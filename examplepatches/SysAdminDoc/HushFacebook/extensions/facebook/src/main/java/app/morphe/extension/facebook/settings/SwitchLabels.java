@@ -62,6 +62,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_FIND_FRIENDS_CARD) return L10n.t("Hide the Find friends card");
         if (setting == Settings.HIDE_SEARCH_FOR_YOU) return L10n.t("Hide For you in search");
         if (setting == Settings.HIDE_SEARCH_PEOPLE_YOU_MAY_KNOW) return L10n.t("Hide \"People you may know\" in search");
+        if (setting == Settings.HIDE_SEARCH_REELS) return L10n.t("Hide suggested reels in search");
         if (setting == Settings.HIDE_FRIENDS_TAB_PEOPLE_YOU_MAY_KNOW) {
             return L10n.t("Hide \"People you may know\" in the Friends tab");
         }
@@ -80,6 +81,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_COMMENT_REACTIONS) return L10n.t("Hide the reaction preview on comments");
         if (setting == Settings.HIDE_COMMENT_REACTION_COUNTS) return L10n.t("Hide reaction counts on comments");
         if (setting == Settings.REACTIONS_ON_LIKE_BUTTON) return L10n.t("Show reactions on the Like button");
+        if (setting == Settings.LIKE_FACE_WITHOUT_COUNT) return L10n.t("Blue Like on posts with no count");
         if (setting == Settings.HIDE_REACTION_BUBBLES) return L10n.t("Hide friends' reactions on photos and videos");
         if (setting == Settings.HIDE_REACTOR_NAMES) return L10n.t("Hide who reacted under posts");
         if (setting == Settings.SHOW_POST_COMMENT_BUTTON) return L10n.t("Show Comment on posts with comments off");
@@ -109,6 +111,7 @@ final class SwitchLabels {
         if (setting == Settings.TRANSLATE_POSTS_BY_THEMSELVES) return L10n.t("Translate posts by themselves");
         if (setting == Settings.SEE_WHO_SHARED) return L10n.t("See who shared");
         if (setting == Settings.PHOTO_CAROUSEL) return L10n.t("Photo carousel");
+        if (setting == Settings.ROUNDED_FEED_MEDIA) return L10n.t("Rounded feed photos and videos");
         if (setting == Settings.TURN_OFF_AUTO_TRANSLATION) return L10n.t("Turn off auto-translation");
         if (setting == Settings.HIDE_SEE_TRANSLATION) return L10n.t("Hide See translation on posts and comments");
         if (setting == Settings.TRANSLATE_EVERY_COMMENT) return L10n.t("Translate every comment");
@@ -561,6 +564,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_CREATE_BUTTON) return L10n.t("Hide the Create button");
         if (setting == Settings.HIDE_SEARCH_BUTTON) return L10n.t("Hide the search button");
         if (setting == Settings.SEARCH_TAB) return L10n.t("Search tab");
+        if (setting == Settings.CLASSIC_TABS) return L10n.t("Classic Home and Menu tabs");
         if (setting == Settings.SEARCH_WITH_PICTURE) return L10n.t("Search with a picture");
         if (setting == Settings.FORCE_DARK_MODE) return L10n.t("Force dark mode");
         if (setting == Settings.AMOLED_BLACK) return L10n.t("AMOLED black theme");

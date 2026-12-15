@@ -32,6 +32,7 @@ internal object LedgerStorage {
     // Newer than the fields above; older builds ignore it.
     private const val OUTCOME = "outcome"
     private const val COPY_PATH = "copyPath"
+    private const val ORIGINAL_LOCAL_DIR = "originalLocalDir"
     private const val TRASHED_KEY = "trashedKey"
     private const val CARRY_FAVOURITE = "carryFavourite"
     private const val CARRY_ARCHIVED = "carryArchived"
@@ -181,6 +182,7 @@ internal object LedgerStorage {
                 row =
                     o.optString(TRASHED_KEY, "").ifEmpty { null }?.let(OriginalRow::Server)
                         ?: OriginalRow.ByDedupKey,
+                origin = LocalOrigin.fromRaw(o.optString(ORIGINAL_LOCAL_DIR, "")),
             )
         val state = TargetPersistence.restore(saved, item.dedupKey)
         return Entry(item, o.optString("itemKey", ExportSessionLedger.buildItemKey(item)), state)
@@ -214,6 +216,10 @@ internal object LedgerStorage {
         when (val file = saved.file) {
             is CopyFile.At -> o.put(COPY_PATH, file.path)
             CopyFile.Unrecorded -> Unit
+        }
+        when (val origin = saved.origin) {
+            is LocalOrigin.LocalFolder -> o.put(ORIGINAL_LOCAL_DIR, origin.dirPath)
+            LocalOrigin.CloudOnly -> Unit
         }
         when (val row = saved.row) {
             is OriginalRow.Server -> o.put(TRASHED_KEY, row.key)

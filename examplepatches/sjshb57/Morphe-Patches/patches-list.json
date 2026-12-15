@@ -1,6 +1,6 @@
 {
-  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.9.1",
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.12.0",
   "patches": [
     {
       "name": "Block Membership Web Pages",
@@ -177,19 +177,10 @@
               "description": null
             }
           ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Clean Manifest",
-      "description": "Removes selected advertising, analytics, billing and unused integration declarations. May affect related features.",
-      "default": true,
-      "category": "Cleanup",
-      "compatiblePackages": [
+        },
         {
-          "packageName": "com.PixelStudio",
-          "name": "Pixel Studio",
+          "packageName": "com.robtopx.geometrydashsubzero",
+          "name": "Geometry Dash SubZero",
           "description": null,
           "apkFileType": "APKS",
           "appIconColor": null,
@@ -197,12 +188,76 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.57",
+              "version": "2.2.148",
               "versionCodes": {
-                "ARM64_V8A": 557,
-                "ARMEABI_V7A": 557,
-                "X86_64": 557,
-                "X86": 557
+                "ARM64_V8A": 13,
+                "ARMEABI_V7A": 13,
+                "X86_64": 13,
+                "X86": 13
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Clean Advertising Manifest",
+      "description": "Removes advertising and analytics declarations. May affect SDK initialization and rewarded ads.",
+      "default": false,
+      "category": "Cleanup",
+      "compatiblePackages": [
+        {
+          "packageName": "com.robtopx.geometrydashsubzero",
+          "name": "Geometry Dash SubZero",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.148",
+              "versionCodes": {
+                "ARM64_V8A": 13,
+                "ARMEABI_V7A": 13,
+                "X86_64": 13,
+                "X86": 13
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Clean Advertising Resources",
+      "description": "Removes selected advertising assets and the AppLovin native crash reporter. May affect SDK initialization.",
+      "default": false,
+      "category": "Cleanup",
+      "compatiblePackages": [
+        {
+          "packageName": "com.robtopx.geometrydashsubzero",
+          "name": "Geometry Dash SubZero",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.148",
+              "versionCodes": {
+                "ARM64_V8A": 13,
+                "ARMEABI_V7A": 13,
+                "X86_64": 13,
+                "X86": 13
               },
               "isExperimental": false,
               "minSdk": null,
@@ -310,6 +365,38 @@
       "options": []
     },
     {
+      "name": "Clean Manifest",
+      "description": "Removes selected advertising, analytics, billing and unused integration declarations. May affect related features.",
+      "default": true,
+      "category": "Cleanup",
+      "compatiblePackages": [
+        {
+          "packageName": "com.PixelStudio",
+          "name": "Pixel Studio",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.57",
+              "versionCodes": {
+                "ARM64_V8A": 557,
+                "ARMEABI_V7A": 557,
+                "X86_64": 557,
+                "X86": 557
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Clone App",
       "description": "Changes the installation package, matching DEX strings, and required manifest identifiers.",
       "default": false,
@@ -377,7 +464,7 @@
           "title": "Membership text",
           "description": "The text shown in place of the membership label.",
           "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "若非群玉山头见，会向瑶台月下逢",
           "values": null
         }
@@ -1251,7 +1338,7 @@
           "title": "Hide cloud tab",
           "description": null,
           "required": true,
-          "type": "boolean (Kotlin reflection is not available)",
+          "type": "kotlin.Boolean",
           "default": true,
           "values": null
         },
@@ -1260,11 +1347,171 @@
           "title": "Hide premium tab",
           "description": null,
           "required": true,
-          "type": "boolean (Kotlin reflection is not available)",
+          "type": "kotlin.Boolean",
           "default": true,
           "values": null
         }
       ]
+    },
+    {
+      "name": "Hide Bus Detail Banner Ad",
+      "description": "Hides rotating banner advertisements on bus route detail pages while retaining route alerts.",
+      "default": true,
+      "category": "Navigation",
+      "compatiblePackages": [
+        {
+          "packageName": "com.baidu.BaiduMap",
+          "name": "百度地图",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "22.3.0",
+              "versionCodes": {
+                "ARM64_V8A": 1680,
+                "ARMEABI_V7A": 1680,
+                "X86_64": 1680,
+                "X86": 1680
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Bus Feedback Animation",
+      "description": "Keeps the default feedback icon on bus route detail maps instead of promotional animated icons.",
+      "default": true,
+      "category": "Navigation",
+      "compatiblePackages": [
+        {
+          "packageName": "com.baidu.BaiduMap",
+          "name": "百度地图",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "22.3.0",
+              "versionCodes": {
+                "ARM64_V8A": 1680,
+                "ARMEABI_V7A": 1680,
+                "X86_64": 1680,
+                "X86": 1680
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Bus Floating Ad",
+      "description": "Hides the floating carbon energy and promotional entries on bus route detail maps.",
+      "default": true,
+      "category": "Navigation",
+      "compatiblePackages": [
+        {
+          "packageName": "com.baidu.BaiduMap",
+          "name": "百度地图",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "22.3.0",
+              "versionCodes": {
+                "ARM64_V8A": 1680,
+                "ARMEABI_V7A": 1680,
+                "X86_64": 1680,
+                "X86": 1680
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Bus Taxi Animation",
+      "description": "Hides the animated taxi shortcut icon on bus route detail pages while retaining the taxi button.",
+      "default": true,
+      "category": "Navigation",
+      "compatiblePackages": [
+        {
+          "packageName": "com.baidu.BaiduMap",
+          "name": "百度地图",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "22.3.0",
+              "versionCodes": {
+                "ARM64_V8A": 1680,
+                "ARMEABI_V7A": 1680,
+                "X86_64": 1680,
+                "X86": 1680
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Bus Taxi Corner Badge",
+      "description": "Hides the promotional corner badge on the taxi combination filter in bus route results.",
+      "default": true,
+      "category": "Navigation",
+      "compatiblePackages": [
+        {
+          "packageName": "com.baidu.BaiduMap",
+          "name": "百度地图",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "22.3.0",
+              "versionCodes": {
+                "ARM64_V8A": 1680,
+                "ARMEABI_V7A": 1680,
+                "X86_64": 1680,
+                "X86": 1680
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Hide Comment Recommendations",
@@ -1288,6 +1535,38 @@
                 "ARMEABI_V7A": 7000,
                 "X86_64": 7000,
                 "X86": 7000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Cycling Floating Ad",
+      "description": "Hides the floating promotional entry on cycling route result maps.",
+      "default": true,
+      "category": "Navigation",
+      "compatiblePackages": [
+        {
+          "packageName": "com.baidu.BaiduMap",
+          "name": "百度地图",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "22.3.0",
+              "versionCodes": {
+                "ARM64_V8A": 1680,
+                "ARMEABI_V7A": 1680,
+                "X86_64": 1680,
+                "X86": 1680
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1491,6 +1770,38 @@
       "options": []
     },
     {
+      "name": "Hide Hitchhike Security Center Icon",
+      "description": "Hides the security center shortcut on the hitchhike route result map before booking.",
+      "default": true,
+      "category": "Taxi",
+      "compatiblePackages": [
+        {
+          "packageName": "com.baidu.BaiduMap",
+          "name": "百度地图",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "22.3.0",
+              "versionCodes": {
+                "ARM64_V8A": 1680,
+                "ARMEABI_V7A": 1680,
+                "X86_64": 1680,
+                "X86": 1680
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide Home Ads",
       "description": "Hides the home page promotional banner card.",
       "default": true,
@@ -1653,6 +1964,38 @@
     {
       "name": "Hide Home Search Hot Words",
       "description": "Restores the default search hint instead of rotating or static recommended queries.",
+      "default": true,
+      "category": "Home",
+      "compatiblePackages": [
+        {
+          "packageName": "com.baidu.BaiduMap",
+          "name": "百度地图",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "22.3.0",
+              "versionCodes": {
+                "ARM64_V8A": 1680,
+                "ARMEABI_V7A": 1680,
+                "X86_64": 1680,
+                "X86": 1680
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Home Taxi Corner Badge",
+      "description": "Hides the promotional badge on the taxi tab of the home bottom bar.",
       "default": true,
       "category": "Home",
       "compatiblePackages": [
@@ -2419,6 +2762,38 @@
       "options": []
     },
     {
+      "name": "Hide Navigation Floating Ad",
+      "description": "Hides floating promotions on the driving route result page.",
+      "default": true,
+      "category": "Navigation",
+      "compatiblePackages": [
+        {
+          "packageName": "com.baidu.BaiduMap",
+          "name": "百度地图",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "22.3.0",
+              "versionCodes": {
+                "ARM64_V8A": 1680,
+                "ARMEABI_V7A": 1680,
+                "X86_64": 1680,
+                "X86": 1680
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide Nearby Corner Badges",
       "description": "Hides promotional corner badges on Nearby page grid items.",
       "default": true,
@@ -2455,6 +2830,70 @@
       "description": "Hides the bottom-right floating ad widget on the Nearby page.",
       "default": true,
       "category": "Nearby",
+      "compatiblePackages": [
+        {
+          "packageName": "com.baidu.BaiduMap",
+          "name": "百度地图",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "22.3.0",
+              "versionCodes": {
+                "ARM64_V8A": 1680,
+                "ARMEABI_V7A": 1680,
+                "X86_64": 1680,
+                "X86": 1680
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Place Detail Feed",
+      "description": "Hides the recommendation feed on place detail pages.",
+      "default": true,
+      "category": "Search",
+      "compatiblePackages": [
+        {
+          "packageName": "com.baidu.BaiduMap",
+          "name": "百度地图",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "22.3.0",
+              "versionCodes": {
+                "ARM64_V8A": 1680,
+                "ARMEABI_V7A": 1680,
+                "X86_64": 1680,
+                "X86": 1680
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Place Detail Hotel Recommendations",
+      "description": "Hides nearby hotel recommendations on place detail pages.",
+      "default": true,
+      "category": "Search",
       "compatiblePackages": [
         {
           "packageName": "com.baidu.BaiduMap",
@@ -3219,6 +3658,38 @@
       "options": []
     },
     {
+      "name": "Hide Start Navigation Tag",
+      "description": "Hides promotional tags above the start navigation button.",
+      "default": true,
+      "category": "Navigation",
+      "compatiblePackages": [
+        {
+          "packageName": "com.baidu.BaiduMap",
+          "name": "百度地图",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "22.3.0",
+              "versionCodes": {
+                "ARM64_V8A": 1680,
+                "ARMEABI_V7A": 1680,
+                "X86_64": 1680,
+                "X86": 1680
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide Subscription Promotions",
       "description": "Hides membership subscription and renewal prompts on the My page.",
       "default": true,
@@ -3240,6 +3711,38 @@
                 "ARMEABI_V7A": 4410123,
                 "X86_64": 4410123,
                 "X86": 4410123
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Substitute Driving Security Center Icon",
+      "description": "Hides the security center shortcut on the designated driving booking map.",
+      "default": true,
+      "category": "Taxi",
+      "compatiblePackages": [
+        {
+          "packageName": "com.baidu.BaiduMap",
+          "name": "百度地图",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "22.3.0",
+              "versionCodes": {
+                "ARM64_V8A": 1680,
+                "ARMEABI_V7A": 1680,
+                "X86_64": 1680,
+                "X86": 1680
               },
               "isExperimental": false,
               "minSdk": null,
@@ -3443,8 +3946,104 @@
       "options": []
     },
     {
+      "name": "Hide Taxi Promotion Popup",
+      "description": "Hides promotional popups on the taxi home page.",
+      "default": true,
+      "category": "Taxi",
+      "compatiblePackages": [
+        {
+          "packageName": "com.baidu.BaiduMap",
+          "name": "百度地图",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "22.3.0",
+              "versionCodes": {
+                "ARM64_V8A": 1680,
+                "ARMEABI_V7A": 1680,
+                "X86_64": 1680,
+                "X86": 1680
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Taxi Pull-down Promotion",
+      "description": "Hides promotional pull-down banners on taxi home and route result pages while retaining order notices.",
+      "default": true,
+      "category": "Taxi",
+      "compatiblePackages": [
+        {
+          "packageName": "com.baidu.BaiduMap",
+          "name": "百度地图",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "22.3.0",
+              "versionCodes": {
+                "ARM64_V8A": 1680,
+                "ARMEABI_V7A": 1680,
+                "X86_64": 1680,
+                "X86": 1680
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Taxi Result My Entry",
+      "description": "Hides the My shortcut on the taxi route result page while retaining it on the taxi home page.",
+      "default": true,
+      "category": "Taxi",
+      "compatiblePackages": [
+        {
+          "packageName": "com.baidu.BaiduMap",
+          "name": "百度地图",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "22.3.0",
+              "versionCodes": {
+                "ARM64_V8A": 1680,
+                "ARMEABI_V7A": 1680,
+                "X86_64": 1680,
+                "X86": 1680
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide Taxi Security Center Icon",
-      "description": "Hides the security center shortcut on the taxi home map without disabling other safety features.",
+      "description": "Hides the security center shortcut on the taxi home and route result maps.",
       "default": true,
       "category": "Taxi",
       "compatiblePackages": [
@@ -3603,8 +4202,72 @@
       "options": []
     },
     {
+      "name": "Hide Walk Bike Taxi Promotions",
+      "description": "Hides the animated taxi shortcut icon and promotional badge on walking and cycling route result pages.",
+      "default": true,
+      "category": "Navigation",
+      "compatiblePackages": [
+        {
+          "packageName": "com.baidu.BaiduMap",
+          "name": "百度地图",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "22.3.0",
+              "versionCodes": {
+                "ARM64_V8A": 1680,
+                "ARMEABI_V7A": 1680,
+                "X86_64": 1680,
+                "X86": 1680
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Walking Floating Ad",
+      "description": "Hides the floating promotional entry on walking route result maps.",
+      "default": true,
+      "category": "Navigation",
+      "compatiblePackages": [
+        {
+          "packageName": "com.baidu.BaiduMap",
+          "name": "百度地图",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "22.3.0",
+              "versionCodes": {
+                "ARM64_V8A": 1680,
+                "ARMEABI_V7A": 1680,
+                "X86_64": 1680,
+                "X86": 1680
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Remove Split Resources",
-      "description": "Removes splits0.xml and split and distribution stamp metadata.",
+      "description": "Removes splits0.xml and selected associated metadata from the merged APK.",
       "default": true,
       "category": "Cleanup",
       "compatiblePackages": [
@@ -3647,6 +4310,29 @@
                 "ARMEABI_V7A": 557,
                 "X86_64": 557,
                 "X86": 557
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.robtopx.geometrydashsubzero",
+          "name": "Geometry Dash SubZero",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.148",
+              "versionCodes": {
+                "ARM64_V8A": 13,
+                "ARMEABI_V7A": 13,
+                "X86_64": 13,
+                "X86": 13
               },
               "isExperimental": false,
               "minSdk": null,
@@ -3808,7 +4494,7 @@
           "title": "Languages to keep",
           "description": "Android language qualifiers to keep, e.g. zh-rCN, en-rUS, ja or b+zh+Hans. Default resources are always kept.",
           "required": true,
-          "type": "java.util.List<java.lang.String> (Kotlin reflection is not available)",
+          "type": "kotlin.collections.List<kotlin.String>",
           "default": [
             "zh",
             "zh-rCN",
@@ -3925,6 +4611,38 @@
     },
     {
       "name": "Rename App",
+      "description": "Changes the display name of Geometry Dash SubZero.",
+      "default": true,
+      "category": "Misc",
+      "compatiblePackages": [
+        {
+          "packageName": "com.robtopx.geometrydashsubzero",
+          "name": "Geometry Dash SubZero",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.148",
+              "versionCodes": {
+                "ARM64_V8A": 13,
+                "ARMEABI_V7A": 13,
+                "X86_64": 13,
+                "X86": 13
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Rename App",
       "description": "Replaces Weibo Lite branding in string resources with Weibo.",
       "default": true,
       "category": "Misc",
@@ -3945,6 +4663,70 @@
                 "ARMEABI_V7A": 7000,
                 "X86_64": 7000,
                 "X86": 7000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Replace Activity",
+      "description": "Replaces the main activity and strips advertising and unused manifest declarations.",
+      "default": true,
+      "category": "Ads",
+      "compatiblePackages": [
+        {
+          "packageName": "com.robtopx.geometrydashsubzero",
+          "name": "Geometry Dash SubZero",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.148",
+              "versionCodes": {
+                "ARM64_V8A": 13,
+                "ARMEABI_V7A": 13,
+                "X86_64": 13,
+                "X86": 13
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Replace Dex",
+      "description": "Replaces all original DEX files with a clean ad-free DEX.",
+      "default": true,
+      "category": "Ads",
+      "compatiblePackages": [
+        {
+          "packageName": "com.robtopx.geometrydashsubzero",
+          "name": "Geometry Dash SubZero",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.148",
+              "versionCodes": {
+                "ARM64_V8A": 13,
+                "ARMEABI_V7A": 13,
+                "X86_64": 13,
+                "X86": 13
               },
               "isExperimental": false,
               "minSdk": null,

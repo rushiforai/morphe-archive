@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "4.9.1",
+  "version": "4.10.0",
   "patches": [
     {
       "name": "Block ad servers",
@@ -86,7 +86,7 @@
     },
     {
       "name": "Block stream ads",
-      "description": "Replaces ad-laden live playlists with ad-free ones from other player types, and strips ad segments when no clean playlist exists.",
+      "description": "Replaces ad-laden live playlists with ad-free ones from other player types, and serves the ad empty when no clean playlist exists, so the stream holds its last picture.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -168,7 +168,7 @@
     },
     {
       "name": "Interface",
-      "description": "Adds an Interface row to Patch settings with switches, all off until switched on, that hide the stories on Home, the banners above chat (top gifters, hype train, predictions, polls, the pinned message), the gift and subscribe buttons beside full screen chat, and on-screen celebrations, and that open the app on Home's Following tab.",
+      "description": "Adds an Interface row to Patch settings with switches, all off until switched on, that hide the stories on Home, the banners above chat (top gifters, hype train, predictions, polls, the pinned message), the gift and subscribe buttons beside full screen chat, on-screen celebrations, and the message that names chat's layout when a double tap switches it, and that open the app on Home's Following tab.",
       "default": true,
       "category": null,
       "compatiblePackages": [

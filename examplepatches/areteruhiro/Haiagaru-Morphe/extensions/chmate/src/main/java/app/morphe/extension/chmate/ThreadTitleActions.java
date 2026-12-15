@@ -28,6 +28,7 @@ public final class ThreadTitleActions {
         final Object info;
         final ThreadWatchRules.Target target;
         final String reporterId, reporterBoard, externalBoardTitle;
+        String postingUrl;
         MenuThread(Object info,ThreadWatchRules.Target target,String reporterId,String reporterBoard,String externalBoardTitle){
             this.info=info;this.target=target;this.reporterId=reporterId;this.reporterBoard=reporterBoard;
             this.externalBoardTitle=externalBoardTitle;
@@ -63,7 +64,11 @@ public final class ThreadTitleActions {
             Object nativeBoard=RefreshTargets.nativeBoard(info,version);
             if(EdgeReporterId.isBoard(nativeBoard))reporterBoard=nativeBoard.toString();
         }
-        return new MenuThread(info,ThreadWatchRules.fromParts(server,board,id),reporter,reporterBoard,externalBoardTitle);
+        MenuThread result = new MenuThread(info,ThreadWatchRules.fromParts(server,board,id),reporter,reporterBoard,externalBoardTitle);
+        if (result.target != null) result.postingUrl = result.target.url;
+        else if (server != null && board != null && id != null)
+            result.postingUrl = "http://" + server + "/test/read.cgi/" + board + "/" + id + "/";
+        return result;
     }
 
     private static final java.util.LinkedHashMap<String,String> boardTitles=new java.util.LinkedHashMap<>(32,.75f,true);
@@ -207,12 +212,8 @@ public final class ThreadTitleActions {
                 labels.add(drop.label());
                 actions.add(drop);
             }
-            UnreadThreadVisibility.Action visibility = UnreadThreadVisibility.action(a, menu.info,
-                    DisplayNames.nativeThreadTitle(fragment));
-            if (visibility != null) {
-                labels.add(visibility.label());
-                actions.add(visibility);
-            }
+            Runnable screens = UnreadThreadVisibility.screenAction(a, menu.info, menu.postingUrl, DisplayNames.nativeThreadTitle(fragment));
+            if (screens != null) { labels.add("このスレを非表示にする"); actions.add(screens); }
             if(labels.isEmpty())return middle?twoNativeColumns(original):original;
             ClassLoader loader=fragment.getClass().getClassLoader();
             Class<?> row=loader.loadClass(middle?"o.getTtAdContainer$IconCompatParcelizer":"o.zzbbs$RemoteActionCompatParcelizer");
@@ -345,9 +346,8 @@ public final class ThreadTitleActions {
             entries.add(legacyItem(template,"記者IDをNGにする",()->reporterNg(a,menu)));
         ManualDroppedThreads.Action drop = manualDrop(a, menu);
         if (drop != null) entries.add(legacyItem(template, drop.label(), drop));
-        UnreadThreadVisibility.Action visibility = UnreadThreadVisibility.action(a, menu.info,
-                DisplayNames.nativeThreadTitle(fragment));
-        if (visibility != null) entries.add(legacyItem(template, visibility.label(), visibility));
+        Runnable screens = UnreadThreadVisibility.screenAction(a, menu.info, menu.postingUrl, DisplayNames.nativeThreadTitle(fragment));
+        if (screens != null) entries.add(legacyItem(template, "このスレを非表示にする", screens));
         int leftCount=visibleItems(left),rightCount=visibleItems(right);
         for(Button entry:entries){
             LinearLayout column=leftCount<=rightCount?left:right;

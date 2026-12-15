@@ -35,9 +35,9 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.18.1](https://github.com/RashKash103/sync-up/releases/tag/v1.18.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;66 patches total
+> **[v1.19.0](https://github.com/RashKash103/sync-up/releases/tag/v1.19.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;86 patches total
 <details open>
-<summary>📦 Sync for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;65 patches</summary>
+<summary>📦 Sync for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;85 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -49,53 +49,71 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 |----------|----------------|-----------|
 | [Add archive links to menus](#add-archive-links-to-menus) | Adds Wayback Machine and archive.today options to the menus behind a post and behind a link. |  |
 | [Automatically undelete Imgur media](#automatically-undelete-imgur-media) | Loads Imgur images and videos that no longer exist from the Wayback Machine. |  |
-| [Automatically undelete Reddit content](#automatically-undelete-reddit-content) | Restores the text of removed posts and comments, and the names of deleted authors, from Project Arctic Shift. |  |
-| [Back a see-through picture with grey](#back-a-see-through-picture-with-grey) | Draws a grey backdrop behind a picture whose ink is dark and whose background is transparent, which would otherwise be invisible against the viewer. |  |
+| [Automatically undelete Reddit content](#automatically-undelete-reddit-content) | Restores the text of removed posts and comments, and the names of deleted authors, from Project Arctic Shift, automatically as a thread opens. This takes the place of Sync Ultra's Restore comment button. |  |
+| [Back a see-through picture with gray](#back-a-see-through-picture-with-gray) | Draws a gray backdrop behind a picture whose ink is dark and whose background is transparent, which would otherwise be invisible against the viewer. |  |
 | [Back up every setting](#back-up-every-setting) | Writes every setting into a backup, including the ones left at their default, so restoring it puts back exactly what was backed up. Older backups restore as they always have. |  |
 | [Back up settings automatically](#back-up-settings-automatically) | Writes Sync's own settings backup into the folder you chose under Settings, Backup, without being asked each time. Adds the rows to that screen. |  |
 | [Back up settings to S3](#back-up-settings-to-s3) | Sends your settings backup to a bucket in S3-compatible storage, such as Amazon S3, Cloudflare R2, Backblaze B2, or Garage, and restores from there. Set it up under Settings, Backup, or here while patching. Setup guide: https://github.com/RashKash103/sync-up/blob/main/docs/help/s3-backups.md | • S3 endpoint<br>• S3 region<br>• S3 bucket<br>• Folder in the bucket<br>• Path-style addressing<br>• S3 access key ID<br>• S3 secret access key<br>• Encryption passphrase<br>• Lock the S3 settings<br>• Restore only your own account's backups |
+| [Choose pictures with the photo picker](#choose-pictures-with-the-photo-picker) | Opens Android's photo picker instead of the file browser when choosing a picture to upload. |  |
 | [Choose what the bottom bar shows](#choose-what-the-bottom-bar-shows) | Lets each item on the bottom navigation bar — Posts, Actions, Explore and Inbox — be left alone, taken off, or replaced with one of the actions from Sync's own actions sheet, and adds one further button beside them. Covers the navigation rail used in tablet mode as well. |  |
 | [Clone Sync app](#clone-sync-app) | Changes the app package name so that the app can be installed more than once, with ".morphe" appended to it unless another name is given. Each cloned install needs a package name of its own. Use this rather than the universal "Clone app" patch, which leaves the app unable to read or write anything once its providers are renamed, and select only one of the two. | • Package name<br>• Update permissions<br>• Update providers<br>• App name |
+| [Continue on another device](#continue-on-another-device) | On Android 17 and later, offers the post, subreddit, or picture open in Sync to the reader's other devices with Handoff, opening it there in Sync, or in a browser where Sync is not installed. |  |
+| [Copy the text of any post](#copy-the-text-of-any-post) | Adds Copy selftext to the Copy menu of a picture or link post that has text, as Sync offers on a text post. |  |
 | [Disable Sync for Lemmy bottom sheet](#disable-sync-for-lemmy-bottom-sheet) | Disables the bottom sheet at the startup that asks you to signup to "Sync for Lemmy". |  |
 | [Disable ads](#disable-ads) | Removes the ads shown between posts. |  |
+| [Drag pictures into other apps](#drag-pictures-into-other-apps) | Long-press a picture in the viewer and move your finger to drag it into another app, such as one open beside Sync in split screen. |  |
+| [Filter comments](#filter-comments) | Filters comments by words, by who wrote them, or by score, on Sync's own Filters screen, and lets post keyword filters take a regular expression or apply to one subreddit. |  |
 | [Fix /s/ links](#fix-s-links) | Opens Reddit's shortened /s/ share links in the app. |  |
 | [Fix Imgur links](#fix-imgur-links) | Resolves Imgur links in the app instead of through Sync's proxy, which no longer exists. |  |
 | [Fix Redgifs API](#fix-redgifs-api) | Fixes loading RedGifs media, which RedGifs otherwise refuses. |  |
 | [Fix a superscript holding brackets](#fix-a-superscript-holding-brackets) | Draws a superscript holding brackets, such as a Wikipedia citation marker, as the marker rather than as broken characters. |  |
+| [Fix deleting a download](#fix-deleting-a-download) | Makes the Delete button on a finished download delete the saved file, and say so only when it did. |  |
 | [Fix links broken by Reddit's escaping](#fix-links-broken-by-reddit-s-escaping) | Opens a link whose address contains an underscore or other punctuation. Reddit escapes those in the text it hands out, and Sync builds the link with the backslashes still in it, so the link leads nowhere. |  |
 | [Fix loading more comments](#fix-loading-more-comments) | Loads the comments behind a "view more" from the thread instead of the endpoint Reddit stopped answering. |  |
 | [Fix opening albums](#fix-opening-albums) | Looks a post up through Reddit's thread endpoint instead of the one Reddit stopped answering, which is what an album is opened by. |  |
+| [Fix other discussions](#fix-other-discussions) | Lists the other posts of a link under Other discussions again, by searching Reddit for them, since Reddit no longer answers the request Sync makes. |  |
 | [Fix post thumbnails](#fix-post-thumbnails) | Fixes loading post thumbnails by correcting their URLs. |  |
+| [Fix random subreddit](#fix-random-subreddit) | Opens a random subreddit again, picked by RedditRand or by Reddit search, since Reddit no longer picks one itself. |  |
 | [Fix revealing spoilers](#fix-revealing-spoilers) | Opens a spoiler where it sits when it is tapped, which Sync otherwise answers with "Missing post information". |  |
 | [Fix searching for a picture](#fix-searching-for-a-picture) | Searches for a picture with Google Lens. Sync asks Google's search-by-image page, which Google retired and which now answers every request with an error. |  |
 | [Fix the video position bar falling behind](#fix-the-video-position-bar-falling-behind) | Moves the position bar under a video straight to where the video has reached, instead of animating it there. The animation can be left unfinished for seconds at a time, which leaves the bar sitting still while the video plays on. |  |
 | [Fix video downloads](#fix-video-downloads) | Fixes a bug in Sync's MPD parser resulting in only the audio-track being saved. |  |
 | [Gather this bundle's settings in one place](#gather-this-bundle-s-settings-in-one-place) | Adds a Sync Up screen at the top of the settings holding a copy of every row these patches add, so they can be found and changed without hunting for them. Each row also stays where it already was. |  |
 | [Gestures for the video player](#gestures-for-the-video-player) | Double tap a video or GIF to play or pause it rather than zoom, drag sideways to seek, and drag up or down after a double tap for volume. |  |
+| [Haptic feedback (Experimental)](#haptic-feedback-experimental) | Adds shaped haptics, as Android's own apps have, when you vote, save, refresh, swipe, scroll, send, or open things, each of which can be turned off. They are off until turned on in Settings > General. |  |
 | [Keep the links in the text of a post](#keep-the-links-in-the-text-of-a-post) | Keeps the formatting and links in the body shown under a post, which Sync otherwise discards. |  |
 | [Keep transparency in a picture](#keep-transparency-in-a-picture) | Draws the transparent parts of a picture opened in the viewer as the background behind it rather than as white. |  |
 | [Keep your place in a feed](#keep-your-place-in-a-feed) | Returns a feed to the post you were on rather than to the top, where posts have been cleared out of the cache while you were reading. |  |
+| [Let Android say what was copied](#let-android-say-what-was-copied) | Drops Sync's own message after copying something on Android 13 and later, which show their own. |  |
+| [Lists of painted and tagged users](#lists-of-painted-and-tagged-users) | Adds pages to the Comments settings listing the users you have painted and tagged, where each can be searched for, changed, or removed. |  |
 | [Load threads whose text contains a dollar sign](#load-threads-whose-text-contains-a-dollar-sign) | Stops a thread failing to load when the text in it contains a dollar sign. |  |
 | [Lock an account with a PIN](#lock-an-account-with-a-pin) | Adds a PIN to the Security settings that is asked for when an account is opened and, if you like, when the app is opened, beside or instead of Sync's fingerprint lock. |  |
 | [Make an address in a post tappable](#make-an-address-in-a-post-tappable) | Draws a bare address in a post's body as a link. |  |
 | [Make room for a superscript](#make-room-for-a-superscript) | Stops a comment written as superscript being drawn with its top cut off by the author's name above it. |  |
 | [Modify login WebView](#modify-login-webview) | Modify the WebView used for logging into reddit to prevent login issues |  |
 | [More actions on the floating button](#more-actions-on-the-floating-button) | Puts up to four of Sync's own actions beside the feed's floating button. |  |
+| [More theme colors](#more-theme-colors) | Adds link, background, card, chip, icon, bar, selected tab, rail, pane divider, and navigation pill colors to Theme management, set separately for dark and light mode, and lets its preview show two panes and the navigation pill. |  |
 | [Name the comment sort a thread is in](#name-the-comment-sort-a-thread-is-in) | Names the sort a thread's comments are actually in, and marks the sort the post suggests, where Sync showed Top for a thread in Best and put (suggested) on whichever sort was picked. |  |
+| [Navigation pill](#navigation-pill) | Adds a setting under Settings > General for a floating pill that moves through posts, comments, and pictures, opens posts, and goes back, so Sync can be used from the pill alone. Off until turned on. |  |
 | [Offer reasons when reporting](#offer-reasons-when-reporting) | Offers the subreddit's own rules and Reddit's site-wide reasons when reporting a post, and sends the one chosen as the reason Reddit records. Sync only ever asks for a reason to be typed. |  |
 | [Open links from search](#open-links-from-search) | Opens a link pasted into the search panel, or the end of a Reddit address such as r/pics/comments/abc123, as if it had been tapped in a comment. |  |
+| [Pick colors from the screen or a picture](#pick-colors-from-the-screen-or-a-picture) | Adds a button to Sync's color picker for taking a theme color from a picture, such as a screenshot, and on Android 17 and later an eyedropper for anything on the screen. |  |
+| [Picture-in-picture for videos](#picture-in-picture-for-videos) | Adds a setting under Settings > Media that keeps a video playing in a small window when you leave the viewer. Off until turned on. |  |
+| [Play Reddit video links in Sync](#play-reddit-video-links-in-sync) | Opens a reddit.com/link/…/video/ link, a video uploaded into a post or a comment, in Sync's own video player instead of a browser. |  |
 | [Play Reddit videos that have no HLS playlist](#play-reddit-videos-that-have-no-hls-playlist) | Plays a Reddit video from its DASH manifest rather than its HLS playlist. Some videos have no playlist at all and answer COULD NOT LOAD VIDEO while downloading perfectly; those play with this on. |  |
 | [Play a YouTube video where Sync's player cannot](#play-a-youtube-video-where-sync-s-player-cannot) | Plays the video in a web view when Sync's YouTube player fails to start, which it now always does: the player asks the official YouTube app for a service Google has removed. Covers the player in a link's sheet and the full screen one. |  |
+| [Predictive back gesture](#predictive-back-gesture) | Shows the feed while you swipe back from a post, by sliding the post away or shrinking it, on Android 14 and later. |  |
 | [Read Instagram posts in Sync](#read-instagram-posts-in-sync) | Opens an Instagram post as a thread, with its caption, its picture, and its comments, read from a Kittygram instance you host yourself. Nothing is fetched until you set that address, nothing is ever asked of Instagram directly, and a mirrored post cannot be voted on or replied to. |  |
 | [Read X posts in Sync](#read-x-posts-in-sync) | Opens an X post as a thread, with its words, its pictures or video, and the replies under it, read from a Shitter instance you host yourself. Nothing is fetched until you set that address, nothing is ever asked of X directly, and a mirrored post cannot be voted on or replied to. |  |
 | [Recover post thumbnails from the archive](#recover-post-thumbnails-from-the-archive) | Loads a post's thumbnail from the Wayback Machine when its Reddit preview has been purged. |  |
 | [Redirect Gfycat links to RedGifs](#redirect-gfycat-links-to-redgifs) | Loads Gfycat links from RedGifs, including the autoplaying video Sync asks its own proxy for. |  |
 | [Repair a gallery Reddit says has failed](#repair-a-gallery-reddit-says-has-failed) | Finds the pictures of a gallery that opens empty because Reddit marked them as failed, by asking i.redd.it for them, and leaves a gallery with nothing wrong untouched. |  |
 | [Report a Sync problem](#report-a-sync-problem) | Adds a row that reports a problem with Sync, or with the patches, as a GitHub issue with the build and the link already filled in, and a way to record what the app logs, and the screen, while the problem happens. Nothing about your account is included, and a GitHub account is needed to post it. |  |
-| [Say why a random subreddit never opens](#say-why-a-random-subreddit-never-opens) | Says that Reddit no longer offers a random subreddit, instead of closing and putting you back where you were. Reddit answers the request Sync makes for one with an error, which Sync never shows. |  |
 | [Send a message without a subject](#send-a-message-without-a-subject) | Sends a message to a person without asking for a subject, which Reddit never shows: a new message arrives as a Reddit Chat message. A message to a subreddit's moderators still asks, since that one is what they see in their queue. |  |
 | [Show a hidden profile from the archive](#show-a-hidden-profile-from-the-archive) | Fills in a profile from Project Arctic Shift when Reddit answers with nothing. |  |
 | [Show a subreddit's banner on its feed](#show-a-subreddit-s-banner-on-its-feed) | Draws the banner a subreddit sets at the top of its posts, rather than only on its About page. |  |
+| [Show crossposted galleries](#show-crossposted-galleries) | Draws a crosspost of a gallery with its pictures, as the original is drawn, rather than as a link with none. |  |
+| [Show downloads as a Live Update](#show-downloads-as-a-live-update) | Shows a download's progress at the top of the notifications, on the lock screen, and in the status bar, on Android 16 and later. |  |
 | [Show media in a comment where it sits](#show-media-in-a-comment-where-it-sits) | Draws a link in a comment as the picture or video it points at rather than as a chip naming where it goes. |  |
 | [Show polls](#show-polls) | Draws a poll's options, what each has been given, and when voting closes under the post, with a link out to vote. Sync otherwise shows a poll as an empty post. |  |
 | [Show posts hidden from a profile](#show-posts-hidden-from-a-profile) | Adds a chip to a profile that fills in the posts and comments its author has taken off it, from Project Arctic Shift. Nothing is asked of the archive until the chip is tapped. |  |
@@ -106,10 +124,12 @@ Add this patch source to Morphe Manager: https://morphe.software/add-source?gith
 | [Stack a link post's picture over its title in columns](#stack-a-link-post-s-picture-over-its-title-in-columns) | Draws a link post's picture across the top of its card with the title underneath where the feed is in more than one column, instead of beside the title in the width that is left over. |  |
 | [Stop comments ghosting as a thread folds](#stop-comments-ghosting-as-a-thread-folds) | Collapsing or expanding a comment draws the thread twice over for a moment, one copy sliding across the other. Compresses the comments being folded away or unfolded into the space they occupy, so nothing is ever drawn over anything. |  |
 | [Stop the toolbar menus closing the app](#stop-the-toolbar-menus-closing-the-app) | Keeps Sync open when the sort or overflow button in the toolbar is tapped, which closes it on some devices. |  |
+| [Sync's actions in the share sheet](#sync-s-actions-in-the-share-sheet) | Adds Open in browser, Copy title, and Copy as Markdown to the top of Android's share sheet when sharing from Sync, on Android 14 and later. |  |
 | [Tidy interactive posts](#tidy-interactive-posts) | Replaces the notice Reddit leaves on a post Sync cannot draw — a game or another interactive post — with one line saying what it is and a link to open it. |  |
 | [Translate posts and comments](#translate-posts-and-comments) | Translates a post or comment where it sits, on this device, through DeepL, or Google Cloud. |  |
 | [Unblock Imgur](#unblock-imgur) | Loads Imgur pictures, videos, and albums another way where Imgur refuses the region, through DuckDuckGo's image proxy, a Rimgo instance, or a proxy of your own. Off until it is turned on under Settings > Redirects. |  |
-| [Unlock Sync Ultra](#unlock-sync-ultra) | Turns on the Sync Ultra features that work on the device alone, and removes the offers to buy it. |  |
+| [Unlock 90 or 120 Hz where Sync is held at 60](#unlock-90-or-120-hz-where-sync-is-held-at-60) | For phones that keep apps at 60 Hz unless they ask for more: Sync asks for the screen's highest refresh rate. Phones that already run it faster see no change. |  |
+| [Unlock Sync Ultra](#unlock-sync-ultra) | Turns on the Sync Ultra features that work on the phone alone, including painting users and reading text out of images, and removes the offers to buy it. Tagging users works without it, and removed comments are restored by Automatically undelete Reddit content. |  |
 | [Upload pictures to Reddit](#upload-pictures-to-reddit) | Uploads a picture to Reddit, which hosts them itself, rather than to Imgur, whether it is being posted or written into a comment. Sync's own Imgur key is shared by every copy of the app and has been spent, so an upload fails; this needs no key of its own, only the account already signed in. Where Reddit cannot be reached the app still tries Imgur as before. |  |
 | [Use /user/ endpoint](#use-user-endpoint) | Replaces the deprecated /u profile endpoint with /user. |  |
 
@@ -137,6 +157,12 @@ Patches that reach out to an archive only do so when the app has already come up
 and never speculatively. Nothing is prefetched, and nothing is sent anywhere except the
 service being asked.
 
+Whichever patches you choose, Settings > Everything else gains three rows under *Credits*:
+this project, its repository, and the version of the patches the app was built with. The
+version opens that release's notes, and a prerelease says so beside a warning icon. That is
+the only place in the app that says it has been patched at all; everywhere else reads as
+Sync's own. Only *Enable Android debugging*, which works on any app, does not add them.
+
 #### Essentials
 
 - <a name="spoof-client"></a>**Spoof client** — Replaces Sync's revoked OAuth credentials with your own client ID,
@@ -156,11 +182,8 @@ service being asked.
   wins. None of the four, and no PIN, is written into Sync's Backup file — those are kept where a
   backup cannot reach them.
 
-  The same screen gains two rows under *Credits*, naming this project and linking the
-  repository. That is the only place in the app that says it has been patched at all; everywhere
-  else reads as Sync's own. A row's icon, a credit line or the subtitle on the way in is left out
-  rather than insisted on where the app is not laid out the way this expects, so nothing
-  cosmetic can stop the app signing in.
+  A row's icon or the subtitle on the way in is left out rather than insisted on where the app
+  is not laid out the way this expects, so nothing cosmetic can stop the app signing in.
 - <a name="modify-login-webview"></a>**Modify login WebView** — Routes the login page through the extension so that signing in
   completes.
 - <a name="fix-s-links"></a>**Fix /s/ links** — Reddit's shortened `/s/` share links resolve to a real thread rather
@@ -184,14 +207,14 @@ service being asked.
 - <a name="stop-the-toolbar-menus-closing-the-app"></a>**Stop the toolbar menus closing the app** — On some devices the app closed the moment the
   sort or overflow button in the toolbar was tapped. A menu opened from the toolbar is drawn
   hanging from under it rather than rising from the bottom, and to place it there Sync takes the
-  behaviour off the sheet's layout parameters. Material's own edge-to-edge handling then asks
-  that same sheet for its behaviour the first time the window hands it its insets, and where
+  behavior off the sheet's layout parameters. Material's own edge-to-edge handling then asks
+  that same sheet for its behavior the first time the window hands it its insets, and where
   there is none it throws, on the main thread. Whether the insets reach the sheet at all depends
   on the device, which is why only some copies did this; the sort chip under the subreddit title
   never enters that mode and was never affected. This answers the one question Material asks and
-  leaves its edge-to-edge work undone for a sheet that has no behaviour to find. Sync already
+  leaves its edge-to-edge work undone for a sheet that has no behavior to find. Sync already
   leaves the navigation bar alone for those menus, so there is nothing of it to miss, and every
-  other sheet still has its behaviour and is untouched.
+  other sheet still has its behavior and is untouched.
 - <a name="load-threads-whose-text-contains-a-dollar-sign"></a>**Load threads whose text contains a dollar sign** — Sync rewrites code blocks and links
   before drawing them and puts the matched text back as a replacement, where a dollar sign
   does not stand for itself. Text such as `${SYS_USER}` aborted the whole thread with
@@ -200,8 +223,20 @@ service being asked.
   taking the markers out of the body it stores for the post and writing that back, which only
   runs for one kind of post and reads a body the markers have already been taken out of, so a
   tap said "Missing post information" instead. A spoiler is hidden by being painted in the
-  colour it sits on, so the one tapped is remembered and that painting is skipped. Nothing is
+  color it sits on, so the one tapped is remembered and that painting is skipped. Nothing is
   fetched, stored, or rewritten, and a spoiler closes again if the text is built afresh.
+- <a name="fix-random-subreddit"></a>**Fix random subreddit** — Reddit retired `r/random` and
+  `r/randnsfw`, so Sync's *Random* button and action closed and put you back where you were. A
+  random subreddit is picked instead and handed to Sync in the shape it asked for, so it opens as
+  it always did, and *Random NSFW* still picks only from NSFW subreddits. By default the pick comes
+  from RedditRand, a free service that keeps a list of subreddits, with Reddit's own subreddit
+  search as the fallback when it does not answer. *Where a random subreddit comes from*, under
+  Settings > General, can be set to Reddit search alone, which asks only Reddit, at the cost of
+  leaning toward larger subreddits.
+- <a name="fix-other-discussions"></a>**Fix other discussions** — *Other Discussions* in a thread's
+  menu lists the other posts of the same link. Sync asked a Reddit address that no longer
+  answers, so the list stayed empty. The same question is asked of Reddit's search, by the link's
+  address, and the results page as before.
 - <a name="unlock-sync-ultra"></a>**Unlock Sync Ultra** — Turns on the parts of Sync's subscription that need nothing but the
   device they run on, and takes away what can no longer be had.
   - **Website previews** in a post or a comment — including the picture beside them. Sync asks
@@ -228,20 +263,34 @@ service being asked.
       reads as something broken. Here a failed picture is asked for twice more, a few seconds
       apart, so one that failed on a slow moment still arrives. Where it never does, the card
       keeps the plain link icon it shows while loading.
-  - **Reading text out of an image**, **tagging a user**,
-    **following a link past Google's copy of a page**, **opening the app logged out**, and the
-    joke-link bypass. Each still obeys its own setting; the patch only answers the questions
-    asked before that setting is reached.
+  - **Painting a user works.** *Paint user* in a comment's menu, and the paint chip on a
+    profile, both open the color picker, and the color is drawn on that user's name wherever
+    it appears. Paints are kept on this phone.
+  - **Tagging a user works.** *Tag user* is in the same two places. Sync never kept tagging
+    behind the subscription, so it needs nothing from this patch, and tags are kept on this phone
+    too.
+  - **To see everyone you have painted or tagged**, use *Settings > Comments > Painted users* or
+    *Tagged users*, from *[Lists of painted and tagged users](#lists-of-painted-and-tagged-users)*.
+  - **Restoring removed comments works, automatically, through a different patch.** Sync
+    Ultra's own *Restore comment* button asked a service that now refuses it, so that button stays
+    hidden. *[Automatically undelete Reddit content](#automatically-undelete-reddit-content)*,
+    which is on by default, restores every removed post and comment it can as the thread opens,
+    with no button to press.
+  - **Reading text out of an image**, **following a link past Google's copy of a page**,
+    **opening the app logged out**, and the joke-link bypass. Each still obeys its own setting;
+    the patch only answers the questions asked before that setting is reached.
   - **Log out on exit** gets its switch back. Sync shipped the row hidden and never revealed it,
     so the setting behind it could not be reached by anyone, subscriber or not. It now appears
     under *Settings > Privacy > Extended privacy*.
   - Those questions were three: whether the copy is paid for, whether a flag was turned on from
     afar, and — for several of them — whether the account reading it is one of the developer's
     own. The last two mean some of these were finished and then never given to anyone.
-  - **What is left alone**: paints, tags, and settings kept on Sync's own servers, its cloud
-    backup, and its own restoring of removed comments. Those need services that no longer
-    answer, and a button that can only fail is worse than no button. Sync's own translating is
-    replaced rather than unlocked — see *Translation* above.
+  - **What stays off**: copying paints and tags to Sync's servers so they follow you to another
+    device, and Sync's cloud backup of your settings. Both need Sync's servers, which no longer
+    answer, and a button that can only fail is worse than no button. This does not affect painting
+    or tagging on the phone you are using. To keep settings off the phone, use *[Back up settings
+    automatically](#back-up-settings-automatically)* or *[Back up settings to S3](#back-up-settings-to-s3)*. Sync's own translating is replaced rather than
+    unlocked — see *Translation* above.
   - The **Sync Ultra screen is removed** from settings, along with the cloud backup section that
     needed it, the offer to buy it in the account switcher, and the *Get Sync Ultra* row in the
     navigation drawer.
@@ -260,6 +309,11 @@ service being asked.
   from its own page; one that has gone is looked for in the archive, where only albums
   captured while Imgur still rendered the list into the page can be recovered.
 - <a name="fix-post-thumbnails"></a>**Fix post thumbnails** — Corrects the thumbnail URLs Sync builds.
+- <a name="show-crossposted-galleries"></a>**Show crossposted galleries** — Reddit gives a crosspost
+  of a gallery none of the pictures: they are only on the original, and Sync draws the crosspost
+  as an album with no picture. This copies the original's gallery onto the crosspost, so it is
+  drawn and opened like the original, with "xpost from" still shown. A crossposted picture or
+  video already worked, since Reddit gives those a preview of their own.
 - <a name="fix-video-downloads"></a>**Fix video downloads** — Corrects Sync's MPD parser, which saved only the audio track.
 - <a name="fix-the-video-position-bar-falling-behind"></a>**Fix the video position bar falling behind** — The bar under a video stops where it is
   while the video plays on and the clock beside it keeps counting, then jumps to catch up
@@ -281,6 +335,10 @@ service being asked.
   neither — posts whose media has been pulled — and one served the manifest and refused the
   playlist. None did the reverse. Sync's own player already builds a DASH source for an address
   ending `.mpd`, so nothing new is asked of it.
+- <a name="play-reddit-video-links-in-sync"></a>**Play Reddit video links in Sync** — A video
+  uploaded into a post's text or a comment is written as a `reddit.com/link/…/video/…` address,
+  which Sync opened in a browser. It is played in Sync's own player instead, as any other Reddit
+  video is.
 - <a name="show-media-in-a-comment-where-it-sits"></a>**Show media in a comment where it sits** — Sync draws a link in a comment inline only
   where the address ends in one of five extensions or names one of a handful of services;
   everything else becomes a chip naming where it goes. This widens that to everything Sync
@@ -300,6 +358,10 @@ service being asked.
   size in use are faded, and they change as the size is chosen. Nothing is ever drawn wider
   than the comment it sits in, including on a tablet, where Sync works out how wide a comment
   is from the whole screen even when the comments have only one pane of it.
+
+  A picture with a caption — written by Reddit as the link's words, such as `[3D map](…)` — has
+  the caption written under it in smaller type. That includes the pictures Sync already draws
+  in a post's text, where the caption was otherwise thrown away.
 - <a name="show-videos-posted-in-comments"></a>**Show videos posted in comments** — Reddit writes a video posted in a comment as a link
   to a player page on its own site, which opens in a browser and is answered with a banned
   notice. The link is pointed at the video itself, so it is drawn beside the comment like
@@ -366,22 +428,22 @@ service being asked.
   format with no alpha channel unless something says otherwise, so everything transparent
   arrived opaque, showing whatever the file was saved over — white, for most. The format to
   decode in is answered the library's own way, which every one of its decoders reads, and the
-  colour each tile is filled with before the picture is drawn over it is the background behind
+  color each tile is filled with before the picture is drawn over it is the background behind
   the viewer rather than opaque white. On, under *Images > Deepzoom*.
-- <a name="back-a-see-through-picture-with-grey"></a>**Back a see-through picture with grey** — A picture whose ink is dark and whose background is
+- <a name="back-a-see-through-picture-with-gray"></a>**Back a see-through picture with gray** — A picture whose ink is dark and whose background is
   transparent is composited onto the viewer's black backdrop and disappears — not faintly, but
   exactly, since black over black is black. A gallery was reported whose second and third pictures
   measure an ink luminance of 0.0 out of 255 with 98% of each fully clear: line drawings that open
-  as an empty screen. Such a picture is given a grey sheet to sit on, the size of the picture
+  as an empty screen. Such a picture is given a gray sheet to sit on, the size of the picture
   itself, so the rest of the screen stays black and it reads as a drawing on paper rather than as
-  the app changing colour; it pans and zooms with the picture. The grey is the one the album
+  the app changing color; it pans and zooms with the picture. The gray is the one the album
   overview already draws each picture on, so the viewer and the overview agree.
 
   Only where the picture cannot be seen as it is. What is asked is not what the picture is of —
   that is where this sort of guess goes wrong — but the one number that settles it: how bright the
   ink is. A picture with no transparency, which is every photograph, is never looked at; one that
   is merely soft-edged is left alone; and ink bright enough to read against black is left alone
-  too. The coloured drawing in that same gallery keeps its black backdrop.
+  too. The colored drawing in that same gallery keeps its black backdrop.
 
 - <a name="unblock-imgur"></a>**Unblock Imgur** — Three routes, tried in order, each able to
   answer a different amount. Whichever answers first is used, and where none of them does the
@@ -483,6 +545,43 @@ service being asked.
   looks in its own store before it asks for anything and would otherwise go on showing the
   refusal it kept the first time — which is why a feed could show blocked thumbnails while
   opening the same post worked.
+- <a name="choose-pictures-with-the-photo-picker"></a>**Choose pictures with the photo picker** —
+  Choosing a picture for a picture post, or to upload into a post or comment, opens Android's
+  photo picker instead of the file browser: recent photos and albums, cloud photos included, with
+  no access to storage asked for. It is Android's own from Android 13, reaches back to Android 11
+  through a system update, and is offered on older phones by Google Play services. Where there
+  is none, the file browser opens as before. A picture post is still limited to PNG and JPEG, as
+  Sync limited it. From Android 15 the picker is drawn in Sync's accent color, and from Android
+  17 its grid is of tall pictures, which shows more of a phone's photos, since most are tall.
+- <a name="show-downloads-as-a-live-update"></a>**Show downloads as a Live Update** — On Android
+  16 and later, saving a picture, a video, or an album shows its progress as a Live Update: at
+  the top of the notifications, on the lock screen, and as a chip in the status bar. An album's
+  bar is split into one piece a picture and its chip reads *3/7*; a video's progress is not known
+  to Sync, so its bar moves without filling. From Android 17 the bar is colored as information,
+  Android's blue for something neutral under way. A Live Update cannot be swiped away, which is how Sync cancelled a download,
+  so it carries a **Cancel** button instead. It goes away when the download finishes, fails, or
+  is cancelled. Android can turn Live Updates off per app, in which case the notification is
+  shown as before.
+- <a name="fix-deleting-a-download"></a>**Fix deleting a download** — The **Delete** button on a
+  finished download said *Deleted!* and left the file where it was, because Sync asked to delete
+  it in a way the address it had did not allow, and never checked the answer. It now deletes the
+  file from the folder it was saved to, and says *Could not delete the file* when that fails,
+  leaving the notification in place.
+- <a name="drag-pictures-into-other-apps"></a>**Drag pictures into other apps** — In the picture
+  viewer, long-press a picture and then move your finger to pick it up and drop it into another
+  app, such as a message being written in an app open beside Sync in split screen or on the
+  other half of a foldable. A long press without moving still shows or hides the viewer's
+  controls, as it always did. Still pictures only; a GIF or a video cannot be dragged. The app
+  you drop into decides what it accepts: a message being written takes a picture, while the
+  Files app takes only files from storage.
+- <a name="picture-in-picture-for-videos"></a>**Picture-in-picture for videos** — Adds **Keep
+  videos playing in a small window** under Settings > Media, in a category of its own, **off**
+  until you turn it on. With it on, leaving the viewer while a video plays, by going home or
+  switching apps, keeps the video playing in a small window over everything else, shaped to the
+  video. The window has Android's own controls: a play and pause button, a button to bring the
+  viewer back full screen, and one to close it, which closes the viewer too. Android 8 and later.
+  The viewer now handles turning the screen and opening a foldable itself, which it has to for the
+  window to work, so a zoomed picture is fitted to the screen again afterwards, as before.
 
 #### Archives
 
@@ -493,6 +592,10 @@ service being asked.
   comments never wait long for the archive: if it hasn't answered within a moment, they're shown
   as Reddit sent them, and the restored text replaces each removed comment where it sits once the
   answer arrives. Comments loaded by scrolling further down never wait for it at all.
+  - This is what stands in for Sync Ultra's *Restore comment* button, which asked a service that
+    now refuses it and so stays hidden. Nothing has to be tapped: every removed post and comment
+    in a thread is restored as it opens, where the archive holds it. It is on by default and has
+    no switch in Sync's settings; leave the patch out to turn it off.
 - <a name="automatically-undelete-imgur-media"></a>**Automatically undelete Imgur media** — Imgur removed a large amount of older content.
   Images and videos that no longer exist are loaded from the Wayback Machine, including the
   still shown for a video in a feed. Only what the archive happens to hold is recoverable.
@@ -627,6 +730,18 @@ service being asked.
   once it has finished sliding in, and is no longer made opaque just before it opens another
   screen or closes. Otherwise a post could arrive half-transparent over a feed sliding away, or
   the main feed could slide across a subreddit as a picture opened, every so often.
+- <a name="filter-comments"></a>**Filter comments** — Sync filters posts and can block a user,
+  but has nothing for comments short of blocking somebody. Settings > Filters gains *Comment
+  filters*: comment keyword filters and comment user filters, kept in lists of the same kind as
+  Sync's own, and a low and a high score limit, both off until set, each offering a few
+  numbers and *Another number…* for one of your own. A filtered comment is drawn as Sync
+  draws one its own user filter caught, the author with *[filtered]* under it, or can be left out
+  of the thread with its replies. Your own comments are never filtered.
+
+  A keyword, for comments and for Sync's own post keyword filter alike, may start with `regex:`
+  to be read as a regular expression, or with `r/name:` to apply in that subreddit alone. Both
+  ignore case, as Sync's keywords do, and the lists travel in a backup. *How comment filters
+  work*, at the top of the category, opens a help page with examples of each.
 
 #### Interface
 
@@ -651,7 +766,7 @@ service being asked.
   screen, with nothing below them to meet, they collect towards the comment that was tapped.
 
   Which comment the fold has to meet is worked out from how far the comments below it are
-  travelling, rather than from where the list has put anything: a thread being folded away is
+  traveling, rather than from where the list has put anything: a thread being folded away is
   laid out wherever the list likes, and the comment that was tapped moves too when *Collapse
   parent comment* is on. Reading positions instead picked that comment, and the children were
   drawn off the top of the screen the instant it was touched. Each end of the fold is read from
@@ -670,7 +785,7 @@ service being asked.
   Unfolding with *Collapse parent comment* turned on, the comment's own body is let out at the
   pace the comments below are making room for it. Sync puts it back in a single frame, which for
   a body that is a picture or a gif meant it was drawn whole from the start with the comment
-  below drawn across the middle of it — the picture appearing to sit behind its neighbour for as
+  below drawn across the middle of it — the picture appearing to sit behind its neighbor for as
   long as the fold lasted.
 
   With *Collapse parent comment* turned on, the tapped comment's own body goes in a single
@@ -701,7 +816,7 @@ service being asked.
   quietly back on the old ones.
 
   That matters because signing in again is the **only** way to change what an account is
-  permitted to do: permissions are fixed when the account is authorised and never afterwards. So
+  permitted to do: permissions are fixed when the account is authorized and never afterwards. So
   this is also what makes *Add account*, used on an account you are already signed in to, a
   working way to re-authorize, without removing the account first.
 
@@ -782,6 +897,74 @@ service being asked.
     screen where a stray drag would be unwelcome.
   - Volume moves the device's own volume, in the steps the device has.
   - A long press still shows and hides the viewer's controls, as it does without the patch.
+- <a name="more-theme-colors"></a>**More theme colors** — Sync's *Theme management* lets you
+  choose a highlight color, a primary text color, and a secondary text color. This adds eleven
+  more, each set separately for dark mode and for light mode. They are under *Settings > Theme
+  management*, in *Dark tweaks* and *Light tweaks*, after Sync's own three. *Settings > Sync Up*
+  leads to the same *Theme management* screen, with its preview and everything else on it.
+  - **Link color** is the color of links in posts and comments. Left on automatic, links keep
+    the highlight color, as they always have.
+  - **Background color** is the color behind everything: the screen around the posts, the gaps
+    between posts and between comments, and the area behind the status bar.
+  - **Card color** is the color of each post and each comment, and of the *Hot*,
+    *Change view*, and *Random* buttons under a feed's title.
+  - **Chip and text box color** is the color of the vote and comment buttons under a post, the
+    box a post's text sits in, code blocks, and the search box.
+  - **Chip and button icon color** is the color of the arrows, numbers, and icons on those
+    buttons, and of the save and menu buttons beside them.
+  - **Toolbar and bottom bar color** is the color of the bottom navigation bar, a thread's
+    toolbar once you have scrolled down and it comes back over the comments, the tabs at the
+    foot of a thread in tablet mode, and the status bar once a feed or a thread has scrolled. At the top
+    of a feed or a thread, the toolbar sits on the background or card color instead. The
+    toolbar in Sync's settings is not affected.
+  - **Selected tab color** is the color of the pill behind the selected item on the bottom bar
+    and the rail.
+  - **Navigation rail color** and **Pane divider color** are for tablet mode with two panes.
+    The rail is the bar down the left side; left on automatic, it takes the toolbar and bottom
+    bar color, as it always has. The pane divider is the line between the feed and the thread;
+    left on automatic, it is Sync's own faint shadow.
+  - **Navigation pill color** and **Navigation pill icon color** are for the
+    [navigation pill](#navigation-pill). Left on automatic, the pill keeps the colors of Sync's
+    own callout cards, a shade of the theme's accent with matching icons. The pill's opacity and
+    frosted glass still apply on top.
+  - **The preview shows one pane or two.** Under the preview and Sync's *Automatic* and *Manual
+    selection* buttons, *One pane* and *Two panes* switch it between a phone's layout and a
+    tablet's. With two panes, the light and dark previews are stacked rather than side by side,
+    each with a rail, the feed, the pane divider, and a thread. It starts on whichever layout the
+    app is using. Where the navigation pill is in the build, both layouts show it upright against
+    the right-hand edge of each preview, in that mode's pill colors.
+  - Each row uses Sync's own color picker. *Auto* returns that part to Sync's own color, which
+    is what every part is until you choose one. A color you choose replaces Sync's even where
+    *AMOLED black* or *Extra colorful* is on.
+  - The app redraws as soon as a color is saved.
+  - The colors are stored per account, like Sync's own theme settings, so they travel in Sync's
+    *Backup* and come back with *Restore from backup*.
+  - *Share theme* includes them, and *Load theme* applies them. A loaded theme replaces all
+    nine in both modes: any color the theme does not include goes back to automatic, so the
+    theme looks the way it did for whoever shared it.
+  - *Reset* at the top of *Theme management* returns all of them to automatic, along with
+    Sync's own.
+- <a name="lists-of-painted-and-tagged-users"></a>**Lists of painted and tagged users** — See
+  everyone you have painted or tagged, and change or remove any of them. Sync has always kept
+  these lists, but only offered them from its Ultra screen, which is hidden because the rest of
+  it needs Sync's servers, and from a long press on a profile's *Paint user* or *Tag user* chip,
+  which nothing tells you about.
+  - Two rows, **Painted users** and **Tagged users**, are at the end of *Settings > Comments*,
+    under *Painted and tagged users*. They are also on *Settings > Sync Up*, and settings search
+    finds them.
+  - Each opens a page that looks like Sync's own list: a search box at the top, and each user
+    with their avatar, then their name in their paint's color with the color code under it, or
+    their name with their tag under it. On a tablet it opens in the right-hand pane.
+  - Tap a user to change their paint or tag, in Sync's own color picker or tag box. The **⋮**
+    beside a user offers *Edit*, *Remove*, and *Profile*. The **+** adds someone by username.
+    The **⋮** in the search box offers *Clear all*, which asks first.
+  - Holding the *Paint user* or *Tag user* chip on a profile still opens the same list as a sheet.
+    Its menu now offers only *Clear all*, which clears the list on this phone. Sync's *Force
+    refresh* and *Import local* are gone from it, since both only ever asked Sync's servers.
+  - **The paints list needs *[Unlock Sync Ultra](#unlock-sync-ultra)*.** Without it, paints are
+    never drawn on names, so the *Painted users* row is not shown.
+  - Paints and tags are kept per account, so each account has its own lists, and both travel in
+    Sync's *Backup* and come back with *Restore from backup*.
 - <a name="open-links-from-search"></a>**Open links from search** — Paste a link into the search
   panel and it opens, the way it would if it had been tapped in a comment. The button above the
   results says **Open URL** while what is typed is a link, and the keyboard's search key does
@@ -827,6 +1010,149 @@ service being asked.
   filled in. Nothing leaves the phone until you choose one, and a recording interrupted by a
   crash is offered the next time Sync opens. It can also open Developer options at *Animator
   duration scale* and *Show taps*, for glitches too quick to see.
+- <a name="pick-colors-from-the-screen-or-a-picture"></a>**Pick colors from the screen or a
+  picture** — Sync's color picker, which every theme color opens, has a picture button beside the
+  color's hex value. Choose a picture with Android's photo picker, such as a screenshot of another
+  app, drag the magnifier to the pixel you want, and tap *Use*. On Android 17 and later, an
+  eyedropper beside it picks any pixel on the screen with Android's own eyedropper, which only
+  reaches what is showing while Sync is open, which is what the picture is for. Either way the
+  color is written into the picker, sliders and all, ready to be kept with *Select*.
+- <a name="continue-on-another-device"></a>**Continue on another device** — On Android 17 and
+  later, the post, subreddit, or picture open in Sync is offered to your other nearby devices
+  with Android's Handoff, which shows Sync's icon in their launcher or taskbar. Picking it there
+  opens the same thing in Sync, at the same address, or in a browser where Sync is not installed.
+  A subreddit is known by name where *Show the subreddit's banner* is applied; otherwise the
+  feed itself is offered.
+- <a name="haptic-feedback-experimental"></a>**Haptic feedback (Experimental)** — Light taps
+  for the things a finger does in Sync, following Google's haptics guidance. The patch is
+  applied by default, and the haptics are off until turned on under Settings > General >
+  Haptic feedback (Experimental). *Advanced haptics* beside it has a switch for each thing in
+  the table below, all on until turned off. With the main switch off, Sync's own swipe buzz and
+  the navigation pill's plain tap are left as they were. Android's own Touch feedback setting is
+  followed either way. From Android 11, each one
+  is shaped like what it goes with, out of Android's haptic primitives: turning something on,
+  voting it up, and opening it rise, and their opposites fall and land. A phone with the rising
+  and falling primitives plays them; one with only clicks and ticks, which is nearly every phone,
+  plays the same shape as a run of taps growing or fading. Before Android 11, each is Android's
+  own tap for the action. A drag to close a screen is felt as one smooth glide from Android 16, on
+  a phone whose motor can play envelopes. The app logs which primitives the phone can play, and
+  whether it can play envelopes, as it starts.
+
+  | What | Felt as |
+  | --- | --- |
+  | Voting up, voting down, removing a vote | A rise, a fall, an off tap |
+  | Saving, unsaving, joining, leaving a subreddit | An on tap, an off tap |
+  | Sending a comment, an edit, a post, or a message | A lift and a landing, or two knocks if Reddit refused it |
+  | Pulling to refresh | A snap as it passes the point of refreshing, a fall if pulled back, and a spin as it starts |
+  | Swiping a post or a comment to its action | Sync's own 10 ms buzz, replaced by the same snap |
+  | Folding and unfolding a thread | A zip drawn shut, a zip drawn open |
+  | Opening a post, alone or beside the feed | A page lifted into view |
+  | Opening a picture, an album, or a video | One short pop |
+  | A menu, the search panel, or any of Sync's sheets coming up | A low start, a rise, and a catch as it comes to rest |
+  | Dragging a post or a picture away to close it | One smooth glide that follows the finger, firmer the faster and further it goes, falling in sharpness as a falling Shepard tone does. A phone that cannot play smooth haptics, as Samsung's cannot, feels detents instead: a flick is a quick run of clicks, a slow drag spreads out heavier thuds |
+  | The back gesture | The same glide, then a snap if it closes and slack if it is let back. Without it, a stretch: ticks closer and stronger the further it is pulled |
+  | Scrolling a feed or a thread | A soft low tick for each post or comment passed, a firmer high one going back up, with a switch of its own |
+  | Seeking a video, by its position bar or by dragging sideways across it | A notch every fortieth of the video, or every second, a firmer low one forward and a lighter high one back. Dragging sideways, the notches follow the precision chosen by moving up or down: heavy clicks when coarse, fainter ticks when finer, and a click of its own when the precision changes |
+  | Changing the volume by double-tapping and dragging up or down | A firm click at each step the volume takes |
+  | A video's play, pause, volume, and speed buttons | A start, a stop, an on or an off tap, and a step up or down |
+  | Flipping a switch in the settings | An on or an off tap |
+  | Turning a page in an album, tapping the bottom bar | Two taps, light then firm going back, firm then light going on |
+  | The navigation pill | Each button as what it does, a refusal where there is nowhere further to go, a lift as it is picked up, and a landing as it settles |
+  | Copying, dragging a picture out | A double tap, a lift |
+  | A message saying something went wrong, such as *Error loading album* | Two knocks |
+
+- <a name="unlock-90-or-120-hz-where-sync-is-held-at-60"></a>**Unlock 90 or 120 Hz where Sync
+  is held at 60** — Some phones keep an app at 60 Hz unless the app asks for more, and Sync never
+  asks, so scrolling there is less smooth than elsewhere on the phone. Each window asks for the
+  highest refresh rate the screen offers at its current resolution. Most recent phones already
+  speed Sync up while it scrolls, and on those nothing changes: a Galaxy Fold on Android 17
+  showed 120 Hz with and without it. The system still decides, and lowers it for battery saver
+  or heat as it would for any app.
+- <a name="predictive-back-gesture"></a>**Predictive back gesture** — Adds *Swiping back from a
+  post* under Settings > General, set to **Slide** until you choose otherwise. On Android 14 and
+  later, swiping back from a post, a settings screen, a subreddit held open in a window of its
+  own, a conversation, or a moderator screen shows the screen beneath as you go:
+
+  - **Shrink** draws the screen at four fifths of its size, moving with your finger sideways and
+    a little up or down, with the feed beside it.
+  - **Slide** keeps the screen at full size and slides it away to the right with your finger,
+    the way it came in, over the screen beneath, which moves into place, as Samsung's own apps
+    do.
+
+  Either way the screen beneath is dimmed as Sync dims it when you swipe a post away, lightening
+  as the screen moves off. Letting go carries it off and closes it; changing your mind puts it
+  back. Android draws that itself only for an opaque window, and Sync's are see-through for its
+  own swipe back, so it is drawn here. Screens that do something of their own on back, such as
+  the feed closing its drawer or a web page stepping back through its history, keep doing it. A
+  subreddit in a window of its own closes its side panel or drawer first, as it always did.
+
+- <a name="let-android-say-what-was-copied"></a>**Let Android say what was copied** — From
+  Android 13, Android shows its own preview whenever an app puts something on the clipboard, so
+  Sync's *Text copied to clipboard* or *URL copied to clipboard* message said the same thing a
+  second time, over the top of it. Those are left out on Android 13 and later and kept on older
+  versions. Messages that something could not be copied are always shown.
+- <a name="syncs-actions-in-the-share-sheet"></a>**Sync's actions in the share sheet** — On
+  Android 14 and later, sharing from Sync puts three actions at the top of Android's share sheet:
+  **Open in browser**, **Copy title**, and **Copy as Markdown**, which copies
+  `[the title](the link)`. Each appears only where it has something to work on: a comment has no
+  title, so it gets only *Open in browser*. Android's own *Copy* for the link is still there.
+- <a name="navigation-pill"></a>**Navigation pill** — Adds a *Navigation pill* category under
+  Settings > General, and a page of its own on the Sync Up screen, off until you turn on *Show
+  the navigation pill*. A preview at the top shows the pill as it is set up on each kind of
+  screen: the main feed, a subreddit, a post, an album, and a picture or video. It puts a floating
+  pill on the screen that is enough to use Sync without touching anything else:
+
+  - **On a feed**, the arrows move a post at a time. Going down collapses the header and the
+    bottom bar as scrolling does, and from the very top one press puts the header away and
+    leaves the first post at the top. Going up moves only the posts and stops at the first one,
+    so neither bar comes back; Top and Refresh bring the header back. Each post stops a little
+    below the top rather than against it. A post taller than the screen is passed in one
+    press, straight to the next post. A press that reaches the end of the posts loaded so far
+    waits for the next ones and then finishes the move. **Open**
+    opens the post at the top: a picture, video, or album goes straight into the viewer, and
+    anything else opens its comments.
+  - **In a post**, the arrows move a comment at a time with Sync's own comment navigation, so
+    they follow whichever navigation mode you chose, as the volume keys do. **Open** shows the
+    post's picture, video, or album, and is dimmed where it has none.
+  - **In an album**, the arrows move a picture at a time, and the bar shows which picture you
+    are on.
+  - **In the viewer**, **Comments** opens the post's comments, or goes back to them where the
+    viewer was opened from them.
+  - **Back** closes a post, a subreddit, or the viewer, as the back gesture does. It is left off
+    the main feed, where it would close the app.
+
+  Every button can be turned on and off under *Navigation pill buttons*: Refresh, Top,
+  Previous, the picture count, Open, Next, End, Comments, and Back. Each one's description says
+  where it appears, since some appear only in some places. Refresh, Top, and End start off.
+  Holding an arrow goes to the top, or to the end of a post or an album, so they can stay off.
+  Refresh is at the far end, out of the way, since it gives up your place. A screen where every
+  button that would appear is turned off has no pill.
+
+  The pill is either always open, or one button that opens into it when tapped. That button
+  opens out of the spot where it sits, so the close button takes its place and a second tap there
+  closes it again. As it opens, its two arrows slide through each other and become the X, and
+  they come apart again as it closes. Once open it stays open as you go into a post, and closes after a few seconds
+  of not being touched, unless that is turned off. Opening and closing are animated. The pill comes in three sizes,
+  vertical or horizontal, and shrinks its buttons where it would not fit on the screen.
+
+  A vertical pill keeps its bottom still, so the bottom button does not move from one screen to
+  the next however many buttons are above it. A horizontal one keeps the end nearer its side of
+  the screen, and the one-button style puts its close button at that end. Drag the pill anywhere:
+  it settles against the nearer side when let go, and every screen puts it where you last left
+  it. It only moves from there where the screen has no room for it. It fades a few seconds after
+  you last touched it, and stays faded from screen to screen, going back included, until you
+  touch it again. How opaque it is while in use can be set from 50% to 100%, and it fades to the
+  same share of that. From Android 17 QPR2 it is frosted glass, blurring what is behind it. Each
+  of those can be turned off, and so can the pill on feeds, in posts, or in albums. On an
+  album's grid of every picture, it reads *All*, and Back goes to the last picture. With a feed
+  and a post side by side, the arrows over the feed open each post they land on in the pane
+  beside it, as tapping it would. On a tablet with a feed and a post side by side, it moves whichever one it is
+  over.
+
+  Each screen of Sync is a window of its own, so a new screen arrives with its own pill, in the
+  same place, and slides in with it. Settings and any other screen without a pill have none
+  from the moment they open. Keeping one pill still over both would take permission to
+  draw over other apps.
 
 #### Text
 
@@ -835,8 +1161,12 @@ service being asked.
   emphasis, and links appear. Images are still discarded, so a feed loads no more than it
   did. A link in a post body in a feed becomes tappable, so tapping directly on one opens
   the link rather than the post.
+- <a name="copy-the-text-of-any-post"></a>**Copy the text of any post** — A picture or link post
+  can have text written under it, and Sync's *Copy...* menu offered *Copy selftext* only on a
+  text post, so that text could not be copied at all. It is offered on any post that has text,
+  beside *Copy link*.
 - <a name="make-an-address-in-a-post-tappable"></a>**Make an address in a post tappable** — Sync turns a bare address into a link only where
-  it recognises the host, which is Reddit, Imgur and a couple besides. Any address in a
+  it recognizes the host, which is Reddit, Imgur and a couple besides. Any address in a
   post body is written as a link instead. An address already written as a link is left
   alone.
 - <a name="fix-a-superscript-holding-brackets"></a>**Fix a superscript holding brackets** — Sync's markdown reads a backslash escape correctly

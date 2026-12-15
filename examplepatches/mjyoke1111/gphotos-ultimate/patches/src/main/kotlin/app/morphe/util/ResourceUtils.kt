@@ -161,7 +161,7 @@ fun ResourcePatchContext.iterateXmlNodeChildren(
     callback: (node: Node) -> Unit,
 ) = document(classLoader.getResourceAsStream(resource)!!).use { document ->
     val stringsNode = document.getElementsByTagName(targetTag).item(0).childNodes
-    for (i in 1 until stringsNode.length - 1) callback(stringsNode.item(i))
+    for (i in 0 until stringsNode.length) callback(stringsNode.item(i))
 }
 
 /**

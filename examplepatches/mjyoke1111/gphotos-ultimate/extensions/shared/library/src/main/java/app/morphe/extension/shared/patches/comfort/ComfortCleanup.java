@@ -14,6 +14,9 @@ import app.morphe.extension.shared.patches.PhenotypeFlagManager;
  */
 public final class ComfortCleanup {
 
+    /** Rewritten to `true` at patch time when the matching patch is applied. */
+    public static boolean isPatchIncluded() { return false; }
+
     /** Memories: stacked Explore (Video Lane) feed card. */
     public static final String FLAG_MEMORIES_EXPLORE = "45763041";
     /** Memories: "Photo Puzzle — Let's play" mini-game card. */

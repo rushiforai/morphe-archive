@@ -14,7 +14,31 @@ final class ImageDiskCache {
  private void forget(File f){Entry old=known.remove(f.getName());if(old!=null){oldest.remove(old);total-=old.size;}}
  private void remember(File f){forget(f);Entry e=new Entry(f);known.put(f.getName(),e);oldest.add(e);total+=e.size;}
  private void reconcile(){long now=System.nanoTime();if(initialized&&now-reconciled<RECONCILE_NANOS)return;known.clear();oldest.clear();total=0;File[] files=directory.listFiles();long wall=System.currentTimeMillis();if(files!=null)for(File f:files){String name=f.getName();if(name.endsWith(".img"))remember(f);else if(name.startsWith("image-")&&name.endsWith(".tmp")&&wall-f.lastModified()>TEMP_AGE)f.delete();}initialized=true;reconciled=now;reconciliations++;}
- synchronized byte[] get(String url)throws IOException{File f=file(url);if(!f.isFile()){forget(f);return null;}long age=System.currentTimeMillis()-f.lastModified();if(age<0||age>AGE||f.length()>8*1024*1024){if(f.delete())forget(f);return null;}try(InputStream in=new FileInputStream(f);ByteArrayOutputStream body=new ByteArrayOutputStream()){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){if(body.size()+n>8*1024*1024){if(f.delete())forget(f);return null;}body.write(b,0,n);}return body.toByteArray();}}
+ synchronized byte[] get(String url) throws IOException {
+  File file = file(url);
+  if (!file.isFile()) {
+   forget(file);
+   return null;
+  }
+  long age = System.currentTimeMillis() - file.lastModified();
+  long length = file.length();
+  if (age < 0 || age > AGE || length > 8 * 1024 * 1024) {
+   if (file.delete()) forget(file);
+   return null;
+  }
+  try (InputStream input = new FileInputStream(file)) {
+   byte[] data = new byte[(int) length];
+   int offset = 0;
+   while (offset < data.length) {
+    int count = input.read(data, offset, data.length - offset);
+    if (count < 0) return null;
+    offset += count;
+   }
+   // Cache writers replace complete files. Fall back to fetching the image
+   // if another reader observes a file change between stat and open.
+   return input.read() == -1 ? data : null;
+  }
+ }
  synchronized void remove(String url)throws IOException{File f=file(url);if(f.delete()||!f.exists())forget(f);}
  synchronized void put(String url,byte[] data)throws IOException{
   if(data.length==0||data.length>8*1024*1024)return;

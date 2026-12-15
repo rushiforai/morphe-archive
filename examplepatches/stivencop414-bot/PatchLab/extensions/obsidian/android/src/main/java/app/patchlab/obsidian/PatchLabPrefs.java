@@ -6,6 +6,7 @@ import org.json.JSONObject;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Iterator;
+import java.util.Locale;
 import java.util.Map;
 
 public final class PatchLabPrefs {
@@ -76,6 +77,29 @@ public final class PatchLabPrefs {
     public static void setLong(String key, long val) {
         SharedPreferences p = prefs;
         if (p != null) p.edit().putLong(key, val).apply();
+    }
+
+    public static String getUiLanguage() {
+        String raw = getString("ui_language", "auto");
+        if ("en".equalsIgnoreCase(raw)) return "en";
+        if ("es".equalsIgnoreCase(raw)) return "es";
+        return "auto";
+    }
+
+    public static boolean isSpanishUi() {
+        String lang = getUiLanguage();
+        if ("es".equals(lang)) return true;
+        if ("en".equals(lang)) return false;
+        try {
+            Locale loc = Locale.getDefault();
+            return loc != null && "es".equalsIgnoreCase(loc.getLanguage());
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    public static String t(String en, String es) {
+        return isSpanishUi() ? es : en;
     }
 
     public static String exportAllJson() {

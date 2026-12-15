@@ -22,8 +22,13 @@ import com.android.tools.smali.dexlib2.immutable.value.ImmutableLongEncodedValue
 
 private const val M = SOUND_MANAGER
 
-// SoundPool tagged as game sound effects.
+// SoundPool tagged as game sound effects. AudioAttributes/SoundPool.Builder
+// are API 21; below that (the patched manifest declares minSdk 14) fall back
+// to the stock legacy constructor instead of crashing at launch.
 private val POOL = """
+    sget v0, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
+    const/16 v1, 0x15
+    if-lt v0, v1, :legacy
     new-instance v0, Landroid/media/AudioAttributes${'$'}Builder;
     invoke-direct {v0}, Landroid/media/AudioAttributes${'$'}Builder;-><init>()V
     const/16 v1, 0xe
@@ -38,6 +43,12 @@ private val POOL = """
     invoke-virtual {v1, v0}, Landroid/media/SoundPool${'$'}Builder;->setAudioAttributes(Landroid/media/AudioAttributes;)Landroid/media/SoundPool${'$'}Builder;
     invoke-virtual {v1}, Landroid/media/SoundPool${'$'}Builder;->build()Landroid/media/SoundPool;
     move-result-object v0
+    return-object v0
+    :legacy
+    new-instance v0, Landroid/media/SoundPool;
+    const/4 v1, 0x3
+    const/4 v2, 0x0
+    invoke-direct {v0, p0, v1, v2}, Landroid/media/SoundPool;-><init>(III)V
     return-object v0
 """
 
@@ -60,7 +71,10 @@ private val GAIN = """
     return v0
 """
 
-// 0.4 while another app actively plays media; else 1.
+// 0.4 while another app actively plays media; else 1. The list from
+// getActivePlaybackConfigurations() is already filtered to active players by
+// the system server for non-system apps, so no per-config state check is
+// needed (AudioPlaybackConfiguration.isActive() is not public API).
 private val COMPUTE = """
     const/high16 v3, 0x3f800000
     sget-object v0, $M->fbxContext:Landroid/content/Context;
@@ -84,13 +98,6 @@ private val COMPUTE = """
     invoke-interface {v0}, Ljava/util/Iterator;->next()Ljava/lang/Object;
     move-result-object v1
     check-cast v1, Landroid/media/AudioPlaybackConfiguration;
-    sget v2, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
-    const/16 v4, 0x1e
-    if-lt v2, v4, :any_state
-    invoke-virtual {v1}, Landroid/media/AudioPlaybackConfiguration;->isActive()Z
-    move-result v2
-    if-eqz v2, :loop
-    :any_state
     invoke-virtual {v1}, Landroid/media/AudioPlaybackConfiguration;->getAudioAttributes()Landroid/media/AudioAttributes;
     move-result-object v1
     invoke-virtual {v1}, Landroid/media/AudioAttributes;->getUsage()I
@@ -123,7 +130,7 @@ val modernAudioPatch = bytecodePatch(
             addStaticField("fbxContext", "Landroid/content/Context;")
             addStaticField("fbxGainTime", "J", ImmutableLongEncodedValue(-1000L))
             addStaticField("fbxGain", "F", ImmutableFloatEncodedValue(1f))
-            addSmaliMethod("fbxPool", listOf("I"), "Landroid/media/SoundPool;", 2, POOL)
+            addSmaliMethod("fbxPool", listOf("I"), "Landroid/media/SoundPool;", 3, POOL)
             addSmaliMethod("fbxGain", emptyList(), "F", 6, GAIN)
             addSmaliMethod("fbxComputeGain", emptyList(), "F", 5, COMPUTE)
             addSmaliMethod("fbxScale", listOf("F"), "F", 1, SCALE)
@@ -152,12 +159,14 @@ val modernAudioPatch = bytecodePatch(
             val range = getInstruction<RegisterRangeInstruction>(play)
             val left = range.startRegister + 2
             val right = range.startRegister + 3
+            // Range form: left/right derive from a range instruction and can
+            // legally exceed v15, which plain invoke-static cannot encode.
             addInstructions(
                 play,
                 """
-                    invoke-static {v$left}, $M->fbxScale(F)F
+                    invoke-static/range {v$left .. v$left}, $M->fbxScale(F)F
                     move-result v$left
-                    invoke-static {v$right}, $M->fbxScale(F)F
+                    invoke-static/range {v$right .. v$right}, $M->fbxScale(F)F
                     move-result v$right
                 """,
             )

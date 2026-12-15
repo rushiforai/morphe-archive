@@ -1772,15 +1772,15 @@
           <a class="btn btn--primary" href="https://morphe.software/add-source?github=mjyoke1111/gphotos-ultimate&amp;name=GPhotos%20Ultimate">
             Add to Morphe
           </a>
-          <a id="download-mpp-btn" class="btn btn--secondary" href="https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.1.0/patches-1.1.0.mpp">
-            Download patches-1.1.0.mpp
+          <a id="download-mpp-btn" class="btn btn--secondary" href="https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.2.0/patches-1.2.0.mpp">
+            Download patches-1.2.0.mpp
           </a>
         </div>
 
         <div class="release-stage" aria-label="Latest release metadata and checksum verification">
           <div class="release-meta-row">
             <div class="release-meta-primary">
-              <a id="release-version-link" class="release-version-link" href="https://github.com/mjyoke1111/gphotos-ultimate/releases/tag/v1.1.0" target="_blank" rel="noopener noreferrer">v1.1.0</a>
+              <a id="release-version-link" class="release-version-link" href="https://github.com/mjyoke1111/gphotos-ultimate/releases/tag/v1.2.0" target="_blank" rel="noopener noreferrer">v1.2.0</a>
               <span id="release-date" class="release-meta-muted">Released 2026-12-08</span>
               <span id="release-source" class="release-meta-muted">Google Photos 8.0.0.1011730683 stable (+ 8.1 to 8.3 experimental)</span>
             </div>
@@ -1788,7 +1788,7 @@
           </div>
 
           <div class="checksum-row">
-            <pre class="checksum-pre"><code id="sha256-snippet"><span class="checksum-prompt">$ </span>curl -fsSLO https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.1.0/patches-1.1.0.mpp &amp;&amp; curl -fsSLO https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.1.0/SHA256SUMS &amp;&amp; sha256sum -c SHA256SUMS</code></pre>
+            <pre class="checksum-pre"><code id="sha256-snippet"><span class="checksum-prompt">$ </span>curl -fsSLO https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.2.0/patches-1.2.0.mpp &amp;&amp; curl -fsSLO https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.2.0/SHA256SUMS &amp;&amp; sha256sum -c SHA256SUMS</code></pre>
             <button id="copy-sha-btn" class="copy-btn" type="button" aria-label="Copy SHA-256 verification command">
               Copy command
             </button>
@@ -1947,7 +1947,7 @@
         <div class="section-head">
           <h2 class="section-title">Test the background network schedule and guards</h2>
           <p class="section-desc">
-            Interactive simulator powered by the exact <code>FullSpeedSchedule</code> overnight wrap-around evaluator and <code>ThermalGovernor</code> hysteresis rules shipped in v1.1.0.
+            Interactive simulator powered by the exact <code>FullSpeedSchedule</code> overnight wrap-around evaluator and <code>ThermalGovernor</code> hysteresis rules shipped in v1.2.0.
           </p>
         </div>
 
@@ -2285,7 +2285,7 @@
           <div class="evidence-item">
             <div class="evidence-metric">531 / 531</div>
             <h3>Offline regression checks</h3>
-            <p>193 security assertions, 154 fix checks plus 5 real SQLite timeline queries, and 179 Ultimate engine, Storage Rescue, Library Power, schedule, codec, and Android 15–16 checks on every push.</p>
+            <p>193 security assertions, 154 fix checks plus 5 real SQLite timeline queries, and 179 Ultimate engine, Storage Rescue, Library Power, schedule, codec, and Android 15–16 checks — plus 17/17 Gradle JUnit tests covering bounded LRU caches, crash-guard re-entrancy, and hoisted hot paths (3.35&times; faster filename date parsing, 174.72&times; faster SHA-1 hex formatting).</p>
           </div>
           <div class="evidence-item">
             <div class="evidence-metric">100%</div>
@@ -2295,7 +2295,7 @@
           <div class="evidence-item">
             <div class="evidence-metric">48 / 48</div>
             <h3>Dual-version Android 10 E2E</h3>
-            <p>Verified live on AOSP API 29 with MicroG-RE 7.5.0 and real seeded MediaStore fixtures against both <code>8.0.0.1011730683</code> (24/24) and <code>8.3.0.1032258758</code> (24/24) — <code>v1.1.0</code> pill, Timed Boost 1h + Stop Boost action, DataSync FGS, Storage Rescue dry-run, Library Power smart views + v1 manifest, and 0 fatal crashes.</p>
+            <p>Verified live on AOSP API 29 with MicroG-RE 7.5.0 and real seeded MediaStore fixtures against both <code>8.0.0.1011730683</code> (24/24) and <code>8.3.0.1032258758</code> (24/24) — <code>v1.2.0</code> pill, Timed Boost 1h + Stop Boost action, DataSync FGS, Storage Rescue dry-run, Library Power smart views + v1 manifest, and 0 fatal crashes.</p>
           </div>
           <div class="evidence-item">
             <div class="evidence-metric">SLSA + SHA</div>
@@ -2305,7 +2305,7 @@
         </div>
 
         <details class="inline-disclosure" style="margin-top: 28px;">
-          <summary>Supported Google Photos build matrix (8.0.0 stable anchor through 8.3.0 latest)</summary>
+          <summary>Supported Google Photos build matrix (8.0.0 stable anchor through 8.4.0 latest)</summary>
           <div class="disclosure-body" style="padding-top: 16px;">
             <div class="table-wrap">
               <table>
@@ -2326,6 +2326,21 @@
                     <td><code>8.1.0.1020990585</code> .. <code>8.2.1.1030301731</code></td>
                     <td>Experimental (6 builds)</td>
                     <td>Targeted and supported in the release bundle</td>
+                  </tr>
+                  <tr>
+                    <td><code>8.4.0.1038368332</code></td>
+                    <td>Experimental (latest)</td>
+                    <td>MGP v1.20.0 target; supported in bundle</td>
+                  </tr>
+                  <tr>
+                    <td><code>8.3.0.1035852144</code></td>
+                    <td>Experimental</td>
+                    <td>MGP v1.20.0 target; supported in bundle</td>
+                  </tr>
+                  <tr>
+                    <td><code>8.3.0.1034681970</code></td>
+                    <td>Experimental</td>
+                    <td>MGP v1.20.0 target; supported in bundle</td>
                   </tr>
                   <tr>
                     <td><code>8.3.0.1032258758</code></td>
@@ -2584,9 +2599,9 @@
        * 3. Dynamic Release Hydration from patches-bundle.json
        * ------------------------------------------------------------- */
       const FALLBACK_BUNDLE = {
-        version: '1.1.0',
-        created_at: '2026-12-08T23:30:00',
-        download_url: 'https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.1.0/patches-1.1.0.mpp'
+        version: '1.2.0',
+        created_at: '2026-12-15T00:00:00',
+        download_url: 'https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.2.0/patches-1.2.0.mpp'
       };
 
       const REPO_URL = 'https://github.com/mjyoke1111/gphotos-ultimate';

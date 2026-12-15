@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0190" android:foreground="@drawable/APKTOOL_DUMMYVAL_0x7f08037f" style="@style/APKTOOL_DUMMYVAL_0x7f1501f8"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <LinearLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0199" style="@style/APKTOOL_DUMMYVAL_0x7f1501ff">
+        <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b019c" style="@style/APKTOOL_DUMMYVAL_0x7f150203">
+            <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b019b" style="@style/APKTOOL_DUMMYVAL_0x7f150201" />
+        </FrameLayout>
+        <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b019a" style="@style/APKTOOL_DUMMYVAL_0x7f150200" />
+        <com.google.android.libraries.inputmethod.widgets.text.TransformationTextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0191" style="@style/APKTOOL_DUMMYVAL_0x7f1501fe" />
+    </LinearLayout>
+    <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0198" android:visibility="gone" android:duplicateParentState="true" android:layout_width="fill_parent" android:layout_height="wrap_content" android:foreground="?android:selectableItemBackground">
+        <androidx.constraintlayout.widget.ConstraintLayout android:layout_width="fill_parent" android:layout_height="wrap_content">
+            <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0196" app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040729="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f04073d="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de" style="@style/APKTOOL_DUMMYVAL_0x7f1501fc" />
+            <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0197" app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040728="1:1" app:APKTOOL_DUMMYVAL_0x7f040729="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f04073d="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de" style="@style/APKTOOL_DUMMYVAL_0x7f1501fd" />
+        </androidx.constraintlayout.widget.ConstraintLayout>
+    </FrameLayout>
+    <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0193" style="@style/APKTOOL_DUMMYVAL_0x7f1501f9">
+        <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0194" android:tag=".icon.clipboard-item-selector" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f0806e1" style="@style/APKTOOL_DUMMYVAL_0x7f1501fb" />
+        <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e005f" />
+        <CheckBox android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0192" android:foreground="@drawable/APKTOOL_DUMMYVAL_0x7f08037f" style="@style/APKTOOL_DUMMYVAL_0x7f1501fa" />
+    </FrameLayout>
+</FrameLayout>

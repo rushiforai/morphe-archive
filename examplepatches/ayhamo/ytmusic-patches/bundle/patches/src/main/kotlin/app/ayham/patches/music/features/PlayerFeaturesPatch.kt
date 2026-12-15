@@ -37,6 +37,7 @@ private const val MORPHE_LYRICS_MANAGER = "Lapp/morphe/extension/music/patches/l
 private const val LYRIC_TIMING = "Lapp/ayham/extension/music/features/LyricTiming;"
 private const val MORPHE_CROSSFADE = "Lapp/morphe/extension/music/patches/CrossfadePatch;"
 private const val MORPHE_QUEUE_LIKES = "Lapp/morphe/extension/music/patches/QueueLikeFilterPatch;"
+private const val MORPHE_JAM_BRIDGE = "Lapp/morphe/extension/music/patches/jam/YouTubeMusicBridge;"
 private const val MORPHE_EXO_ACCESS = "Lapp/morphe/extension/music/patches/CrossfadePatch\$ExoPlayerAccess;"
 
 internal object MusicActivityOnCreateFingerprint : Fingerprint(
@@ -128,6 +129,15 @@ val playerFeaturesPatch = patch(
     }
 
     finalize {
+        // The queue: Morphe 2.6.0 keeps YT's queue access only while its Jam setting is on (capture() returns
+        // early otherwise); automix, Best Mix and the native check need it either way: told to us first.
+        mutableClassDefByOrNull(MORPHE_JAM_BRIDGE)?.methods?.firstOrNull {
+            it.name == "capture" && AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.size == 1
+        }?.let { method ->
+            method.addInstruction(0, "invoke-static { p0 }, Lapp/ayham/extension/music/automix/MorpheQueue;->capture(Ljava/lang/Object;)V")
+            log.info("Features: hooked Morphe's queue capture")
+        } ?: log.warning("Features: Morphe's queue capture not found: automix reads Morphe's own queue field")
+
         // Best Mix (best-mix.md rule 9.1): the playlist the playing song was started from. Morphe's Queue likes
         // filter is told it with each player response (before its own setting is read): told to us first.
         mutableClassDefByOrNull(MORPHE_QUEUE_LIKES)?.methods?.firstOrNull {

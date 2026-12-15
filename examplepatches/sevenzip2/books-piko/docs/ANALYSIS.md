@@ -139,8 +139,11 @@ EPUB 리플로우 본문은 **WebView**가 그립니다.
      엔진 JS에 박힌 표(`wj`)뿐 아니라, 앱이 런타임에 넘기는 `gpb-literata` 굵게/기울임 face(출판사 기본일 때 쓰임, `adsj`)를 만드는 코드에도 같은 조건을 넣었습니다.
      Chromium에서 측정한 결과: 굵게 선언이 보통 굵기 파일을 가리키면 굵은 글씨의 잉크량이 1.00배로 그대로이고, 선언을 지우면 1.37배로 합성됩니다.
    - 굵은 글씨 외곽선(기본 켜짐, 굵게 파일이 없을 때): Android 17 폰의 WebView는 RIDIBatang 같은 웹 글꼴의 굵게를 합성하지 않았습니다. 데스크톱 Chromium에서는 같은 CSS로 1.47배 굵어졌습니다. 그래서 굵게 합성(`font-synthesis`)을 끄고 외곽선을 그립니다.
-     - 엔진의 규칙별 스타일 처리(`Pi`, `a=a.style;if(!a)return f;` 뒤)에 훅을 넣습니다. `font-weight`가 600 이상이면 `-webkit-text-stroke-width: 0.025em`, 미만이면 0으로 둡니다.
-     - 기본이 굵은 태그(`b`, `strong`, `h1`–`h6`, `th`, `dt`)와 인라인 bold에는 `:where()` 규칙을 씁니다. 우선순위가 0이라 출판사 규칙이 이깁니다.
+     - 엔진의 규칙별 스타일 처리(`Pi`, `a=a.style;if(!a)return f;` 뒤)에 훅을 넣습니다. 규칙에 외곽선을 직접 넣지 않고, 상속되는 변수 두 개를 씁니다.
+       `--bp-w`는 `font-weight`를 선언한 규칙만 바꿉니다(600 이상은 합성 굵게처럼 700으로 봅니다). `--bp-f`는 글꼴 계열이 뜻하는 굵기이고, 글꼴을 지정한 규칙이 바꿉니다.
+       `:where(*) { -webkit-text-stroke-width: max(var(--bp-w), var(--bp-f)) }`가 둘 중 큰 값으로 그립니다. 그래서 `<b>` 안에서 글꼴만 지정한 `<span>`은 굵게 남고, 굵은 글꼴 계열 안의 보통 글꼴은 보통으로 돌아옵니다.
+     - 엔진은 출판사 CSS와 자기가 넣는 `* { font-family: "literata" !important; }`를 한 시트에서 함께 처리합니다. 이 규칙의 `literata`는 굵기 계산에서 빼야 합니다. 빼지 않으면 모든 요소의 굵기가 400으로 덮입니다(v0.1.20까지의 버그).
+     - 기본이 굵은 태그(`b`, `strong`, `h1`–`h6`, `th`, `dt`)와 인라인 `font-weight`(bold/600–900, normal/400)에는 `:where()` 규칙을 씁니다. 우선순위가 0이라 출판사 규칙이 이깁니다.
      - 0.025em은 Chromium 합성 굵게와 비슷한 두께입니다(1.45배 대 1.47배).
      - 굵은 글꼴 계열: 출판사가 `font-weight` 대신 별도 굵은 글꼴(예: `XxxBold`)로 굵게를 표현하면, 엔진이 그 글꼴을 사용자 글꼴로 바꾸면서 굵기 정보가 사라집니다. 그래서 `@font-face`를 처리할 때(`Pi` 시작) 글꼴 이름과 파일명, 굵기를 기록합니다. 이름이나 파일명이 bold/black/heavy/-B 등이거나 굵게 face만 있는 글꼴을 쓰는 규칙에도 외곽선을 줍니다.
      - 굵기를 글꼴 이름에만 담는 책도 있습니다. 실측한 KoPub 책은 `KOPUSMjL`/`KOPUSMjM`/`KOPUSMjB`(바탕 Light/Medium/Bold)와 `KOPUSGo*`(돋움)를 쓰고, `font-weight`는 비어 있거나 `normal`이었습니다.
@@ -153,6 +156,9 @@ EPUB 리플로우 본문은 **WebView**가 그립니다.
        처음 구현은 글꼴당 굵기를 하나만 기억해서, 나중에 나온 Bold가 덮어쓰는 바람에 본문 전체가 굵게 칠해졌습니다.
      - 진단: 이 과정에서 책이 쓰는 `@font-face`와 규칙의 글꼴을 `bridge.logD`로 남깁니다. `adb shell setprop log.tag.BooksJS DEBUG` 후 `adb logcat -s BooksJS`로 볼 수 있습니다.
    - 고정폭 유지를 켜면 주입 규칙의 `*` 선택자를 `*:not(pre):not(code):not(kbd):not(samp):not(tt):not(pre *):not(code *)`로 바꿉니다.
+     엔진은 출판사 규칙의 글꼴 앞에도 literata를 붙입니다(`a.fontFamily&&(b.ca||d)&&(…)`). 그래서 책 CSS가 `pre, code { font-family: "Courier New", monospace }`처럼 코드 글꼴을 지정하면 선택자 예외만으로는 내 글꼴이 나왔습니다(v0.1.22까지).
+     지금은 고정폭 계열(monospace, Courier, Consolas, Menlo, `Mono`/`Code`/`Coding`이 든 이름) 규칙을 이 단계에서 빼고, 글꼴을 `!important`로 바꾸고 끝에 `monospace`를 붙입니다.
+     `!important`는 클래스로 고정폭을 지정한 요소가 주입 규칙을 이기게 하려는 것이고, `monospace`는 엔진이 출판사 `@font-face`를 지우기 때문에 필요합니다.
 
    고칠 문자열을 찾지 못하면(엔진이 바뀐 경우) 그 단계만 건너뜁니다. 이때도 1번의 파일 교체는 동작합니다.
    처리 결과는 logcat 태그 `BooksPiko`로 남습니다(`Reader engine rewritten: …`, `Serving custom font …`).

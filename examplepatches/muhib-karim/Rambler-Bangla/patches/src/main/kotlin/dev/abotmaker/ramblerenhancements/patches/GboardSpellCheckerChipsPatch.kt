@@ -13,12 +13,8 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
-import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-private const val CONTEXT_TYPE = "Landroid/content/Context;"
 private const val TEXT_SERVICES_MANAGER_TYPE = "Landroid/view/textservice/TextServicesManager;"
 private const val SPELL_CHECKER_TOGGLE_METHOD = "isSpellCheckerChipsEnabled"
 
@@ -32,56 +28,27 @@ internal val gboardSpellCheckerChipsBytecodePatch = bytecodePatch(
         val spellCheckerType = findSpellCheckerUtilityClassType()
             ?: throw PatchException(
                 "FAIL-CLOSED: Could not locate Gboard spell checker utility class " +
-                    "owning ($CONTEXT_TYPE$TEXT_SERVICES_MANAGER_TYPE)Z",
+                    "owning ($TYPE_CONTEXT$TEXT_SERVICES_MANAGER_TYPE)Z",
             )
         val spellCheckerClass = mutableClassDefBy(spellCheckerType)
 
-        // Method 1: System spell checker compatibility check (Llnz;->cV in Gboard 18.5.4)
-        // Signature: (Landroid/content/Context;Landroid/view/textservice/TextServicesManager;)Z
-        val compatMethod = spellCheckerClass.methods.singleOrNull { method ->
-            AccessFlags.STATIC.isSet(method.accessFlags) &&
-                method.parameterTypes.map { it.toString() } ==
-                listOf(CONTEXT_TYPE, TEXT_SERVICES_MANAGER_TYPE) &&
-                method.returnType == "Z"
+        val compatMethod = spellCheckerClass.methods.singleOrNull {
+            it.matchesSig(params = listOf(TYPE_CONTEXT, TEXT_SERVICES_MANAGER_TYPE), returnType = "Z", static = true)
         } ?: throw PatchException(
-            "FAIL-CLOSED: Could not uniquely resolve ($CONTEXT_TYPE$TEXT_SERVICES_MANAGER_TYPE)Z " +
-                "in $spellCheckerType",
+            "FAIL-CLOSED: Could not uniquely resolve ($TYPE_CONTEXT$TEXT_SERVICES_MANAGER_TYPE)Z in $spellCheckerType",
         )
         installSpellCheckerCompatHook(compatMethod)
 
-        // Method 2: Inline chips enablement check (Llnz;->cZ delegating to Llnz;->da in 18.5.4)
-        val contextStaticMethods = spellCheckerClass.methods.filter { method ->
-            AccessFlags.STATIC.isSet(method.accessFlags) &&
-                method.parameterTypes.map { it.toString() } == listOf(CONTEXT_TYPE) &&
-                method.returnType == "Z"
-        }
-
-        val inlineMatches = mutableListOf<Pair<MutableMethod, MethodReference>>()
-        for (method in contextStaticMethods) {
-            val instructions = method.implementation?.instructions ?: continue
-            val delegateRef = instructions.firstNotNullOfOrNull { instruction ->
-                if (instruction.opcode != Opcode.INVOKE_STATIC &&
-                    instruction.opcode != Opcode.INVOKE_STATIC_RANGE
-                ) {
-                    return@firstNotNullOfOrNull null
+        val inlineMatches = spellCheckerClass.methods
+            .filter { it.matchesSig(params = listOf(TYPE_CONTEXT), returnType = "Z", static = true) }
+            .mapNotNull { method ->
+                val delegateRef = method.implementation?.instructions?.firstNotNullOfOrNull { insn ->
+                    if (!insn.isInvokeStatic()) return@firstNotNullOfOrNull null
+                    insn.methodRefIf(spellCheckerClass.type, params = listOf(TYPE_CONTEXT), returnType = "Z")
+                        ?.takeIf { it.name != method.name }
                 }
-                val methodRef = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-                    ?: return@firstNotNullOfOrNull null
-                if (methodRef.definingClass == spellCheckerClass.type &&
-                    methodRef.name != method.name &&
-                    methodRef.parameterTypes.map { it.toString() } == listOf(CONTEXT_TYPE) &&
-                    methodRef.returnType == "Z"
-                ) {
-                    methodRef
-                } else {
-                    null
-                }
+                delegateRef?.let { method to it }
             }
-            if (delegateRef != null) {
-                inlineMatches += method to delegateRef
-            }
-        }
-
         val (inlineMethod, delegateMethodRef) = inlineMatches.singleOrNull()
             ?: throw PatchException(
                 "FAIL-CLOSED: Expected exactly 1 inline spell checker gate method in " +
@@ -92,43 +59,34 @@ internal val gboardSpellCheckerChipsBytecodePatch = bytecodePatch(
 }
 
 @Suppress("unused")
-val gboardSpellCheckerChipsPatch = bytecodePatch(
+val gboardSpellCheckerChipsPatch = ramblerFeaturePatch(
     name = "Inline Spell Checker Chips",
     description = "Enables Gboard's modern inline spell checker suggestion chips and " +
         "add-to-dictionary UI across all Android 12+ devices with a live Settings toggle " +
         "(ported from PixelBoard, GPL-3.0). Verified on Gboard 18.5.4 (current GboardWu " +
         "target); newer versions are best-effort and unverified.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_GBOARD)
-    dependsOn(
-        ramblerSharedExtensionPatch,
-        ramblerSharedSettingsResourcePatch,
-        gboardSpellCheckerChipsResourcePatch,
-        gboardSpellCheckerChipsBytecodePatch,
-    )
+    feature = RamblerFeature.SPELL_CHECKER_CHIPS,
+    gboardSpellCheckerChipsResourcePatch,
+    gboardSpellCheckerChipsBytecodePatch,
+)
 
-    execute {
-        RamblerPatchStateStore.state(this).selectedFeatures.add(RamblerFeature.SPELL_CHECKER_CHIPS)
+private fun MutableMethod.prepareSpellCheckerHook(minLocals: Int) = run {
+    val impl = requireImpl("FAIL-CLOSED: $definingClass->$name")
+    val firstInsn = impl.instructions.firstOrNull()
+        ?: throw PatchException("FAIL-CLOSED: $definingClass->$name is empty")
+    if (hasMethodCall(FLAG_RUNTIME_TYPE, SPELL_CHECKER_TOGGLE_METHOD)) return@run null
+    val localCount = localRegisterCount()
+    if (localCount < minLocals) {
+        throw PatchException(
+            "FAIL-CLOSED: Insufficient local register headroom ($localCount < $minLocals) in " +
+                "$definingClass->$name (registerCount=${impl.registerCount})",
+        )
     }
+    firstInsn
 }
 
 internal fun installSpellCheckerCompatHook(method: MutableMethod): Boolean {
-    val impl = method.implementation
-        ?: throw PatchException("FAIL-CLOSED: ${method.definingClass}->${method.name} has no body")
-    val instructions = impl.instructions.toList()
-    val firstInsn = instructions.firstOrNull()
-        ?: throw PatchException("FAIL-CLOSED: ${method.definingClass}->${method.name} is empty")
-    if (method.hasSpellCheckerChipsHook()) return false
-
-    val localCount = method.localRegisterCount()
-    if (localCount < 2) {
-        throw PatchException(
-            "FAIL-CLOSED: Insufficient local register headroom ($localCount < 2) in " +
-                "${method.definingClass}->${method.name} (registerCount=${impl.registerCount})",
-        )
-    }
-
+    val firstInsn = method.prepareSpellCheckerHook(minLocals = 2) ?: return false
     method.addInstructionsWithLabels(
         0,
         """
@@ -150,29 +108,14 @@ internal fun installSpellCheckerInlineHook(
     method: MutableMethod,
     delegateMethodRef: MethodReference,
 ): Boolean {
-    val impl = method.implementation
-        ?: throw PatchException("FAIL-CLOSED: ${method.definingClass}->${method.name} has no body")
-    val instructions = impl.instructions.toList()
-    val firstInsn = instructions.firstOrNull()
-        ?: throw PatchException("FAIL-CLOSED: ${method.definingClass}->${method.name} is empty")
-    if (method.hasSpellCheckerChipsHook()) return false
-
-    // Verify at least 1 free local register (v0) and use /range for p0 so any p0 index is valid.
-    val localCount = method.localRegisterCount()
-    if (localCount < 1) {
-        throw PatchException(
-            "FAIL-CLOSED: Insufficient local register headroom ($localCount < 1) in " +
-                "${method.definingClass}->${method.name} (registerCount=${impl.registerCount})",
-        )
-    }
-
+    val firstInsn = method.prepareSpellCheckerHook(minLocals = 1) ?: return false
     method.addInstructionsWithLabels(
         0,
         """
             invoke-static {}, $FLAG_RUNTIME_TYPE->$SPELL_CHECKER_TOGGLE_METHOD()Z
             move-result v0
             if-eqz v0, :rambler_spell_chips_inline_stock
-            invoke-static/range {p0 .. p0}, ${delegateMethodRef.definingClass}->${delegateMethodRef.name}($CONTEXT_TYPE)Z
+            invoke-static/range {p0 .. p0}, ${delegateMethodRef.definingClass}->${delegateMethodRef.name}($TYPE_CONTEXT)Z
             move-result v0
             return v0
         """.trimIndent(),
@@ -184,31 +127,12 @@ internal fun installSpellCheckerInlineHook(
 private fun BytecodePatchContext.findSpellCheckerUtilityClassType(): String? {
     val matches = mutableListOf<String>()
     classDefForEach { cls ->
-        val hasTarget = cls.methods.any { method ->
-            AccessFlags.STATIC.isSet(method.accessFlags) &&
-                method.parameterTypes.map { it.toString() } ==
-                listOf(CONTEXT_TYPE, TEXT_SERVICES_MANAGER_TYPE) &&
-                method.returnType == "Z"
-        }
-        if (hasTarget) {
+        if (cls.methods.any {
+                it.matchesSig(params = listOf(TYPE_CONTEXT, TEXT_SERVICES_MANAGER_TYPE), returnType = "Z", static = true)
+            }
+        ) {
             matches += cls.type
         }
     }
     return matches.singleOrNull()
-}
-
-private fun MutableMethod.hasSpellCheckerChipsHook(): Boolean =
-    implementation?.instructions?.any { insn ->
-        val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
-        ref?.definingClass == FLAG_RUNTIME_TYPE && ref.name == SPELL_CHECKER_TOGGLE_METHOD
-    } == true
-
-private fun MutableMethod.localRegisterCount(): Int {
-    val impl = implementation ?: return 0
-    val receiverWords = if (AccessFlags.STATIC.isSet(accessFlags)) 0 else 1
-    val paramWords = parameterTypes.sumOf { type ->
-        val desc = type.toString()
-        if (desc == "J" || desc == "D") 2 else 1
-    }
-    return impl.registerCount - (receiverWords + paramWords)
 }

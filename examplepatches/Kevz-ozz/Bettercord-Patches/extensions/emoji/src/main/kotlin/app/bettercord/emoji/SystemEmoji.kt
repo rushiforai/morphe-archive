@@ -112,7 +112,14 @@ object SystemEmoji {
 
     private fun removeFolder(folder: File) {
         val files = folder.listFiles()
-        if (files != null) for (file in files) file.delete()
+        if (files != null) {
+            var i = 0
+            while (i < files.size) {
+                val file = files[i]
+                if (file.isDirectory) removeFolder(file) else file.delete()
+                i++
+            }
+        }
         folder.delete()
     }
 
@@ -132,12 +139,20 @@ object SystemEmoji {
         val launch = context?.packageManager?.getLaunchIntentForPackage(context.packageName)?.component
         if (context == null || launch == null) { promise.reject("BETTERCORD_EMOJI", "Discord's start screen is unavailable"); return }
         promise.resolve("restarting")
-        // After the reply reaches JS: start a fresh task, then end this process so the old one can't linger.
+        try {
+            Class.forName("app.bettercord.diag.Diagnostics")
+                .getMethod("requestRestartFromExtension", Context::class.java)
+                .invoke(null, context)
+            return
+        } catch (_: Throwable) { }
+        // Fallback when Diagnostics is unavailable.
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
             try {
-                context.startActivity(android.content.Intent.makeRestartActivityTask(launch))
+                val restartIntent = android.content.Intent.makeRestartActivityTask(launch)
+                restartIntent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                context.startActivity(restartIntent)
             } catch (_: Throwable) { }
-            Runtime.getRuntime().exit(0)
+            android.os.Process.killProcess(android.os.Process.myPid())
         }, 250)
     }
 
@@ -166,9 +181,16 @@ object SystemEmoji {
         if (hasColorEmojiTable(file)) return true
         // Grinning face, red heart, thumbs up: in every emoji font, from the oldest to the newest.
         for (sample in arrayOf("\uD83D\uDE00", "\u2764\uFE0F", "\uD83D\uDC4D")) {
-            val mine = picture(sample, typeface)
-            val phone = picture(sample, Typeface.DEFAULT)
-            try { if (!mine.sameAs(phone)) return true } finally { mine.recycle(); phone.recycle() }
+            var mine: Bitmap? = null
+            var phone: Bitmap? = null
+            try {
+                mine = picture(sample, typeface)
+                phone = picture(sample, Typeface.DEFAULT)
+                if (!mine.sameAs(phone)) return true
+            } finally {
+                try { mine?.recycle() } catch (_: Throwable) { }
+                try { phone?.recycle() } catch (_: Throwable) { }
+            }
         }
         return false
     }
@@ -224,7 +246,7 @@ object SystemEmoji {
      */
     private fun registerFamily(typeface: Typeface) {
         try {
-            val manager = Class.forName("il.c")
+            val manager = Class.forName("qo.c")
             val instance = manager.getField("e").get(null)
             val customField = manager.getDeclaredField("b")
             customField.isAccessible = true
@@ -267,11 +289,11 @@ object SystemEmoji {
             try {
                 val request = JSONObject(json)
                 val picked = File(request.optString("path", ""))
-                source = picked
                 val cache = context.cacheDir.canonicalPath + File.separator
                 @Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN", "CAST_NEVER_SUCCEEDS")
                 val inside = (picked.canonicalPath as java.lang.String).startsWith(cache)
                 if (!inside || !picked.isFile) { promise.reject("BETTERCORD_EMOJI", "unreadable"); return@Thread }
+                source = picked
                 if (picked.length() > MAX_FONT) { promise.reject("BETTERCORD_EMOJI", "too-large"); return@Thread }
                 val typeface = if (looksLikeFont(picked)) load(picked) else null
                 if (typeface == null) { promise.reject("BETTERCORD_EMOJI", "not-a-font"); return@Thread }
@@ -376,9 +398,10 @@ object SystemEmoji {
         // java.lang.String.indexOf: the host has no usable Kotlin text helpers.
         @Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN", "CAST_NEVER_SUCCEEDS")
         val raw = text as java.lang.String
-        if (raw.indexOf("\"systemEmoji\":true") < 0 && raw.indexOf("\"systemEmoji\":\"") < 0) return false
+        if (raw.indexOf("\"systemEmoji\"") < 0) return false
         val saved = JSONObject(text)
-        useFile = saved.optString("systemEmojiSource", "phone") == "file"
-        return saved.optBoolean("systemEmoji", false)
+        val on = saved.optBoolean("systemEmoji", false)
+        useFile = on && saved.optString("systemEmojiSource", "phone") == "file"
+        return on
     }
 }

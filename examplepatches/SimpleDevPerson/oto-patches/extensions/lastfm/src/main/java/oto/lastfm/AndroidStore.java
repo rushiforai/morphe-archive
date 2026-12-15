@@ -71,7 +71,7 @@ final class AndroidStore extends SQLiteOpenHelper implements DeliveryQueue.Store
         return new ScrobbleOptions(preferences.getInt("minimumSeconds", defaults.minimumSeconds),
                 preferences.getInt("delayPercent", defaults.delayPercent),
                 preferences.getInt("delaySeconds", defaults.delaySeconds),
-                preferences.getBoolean("nowPlaying", false), preferences.getBoolean("syncFavorites", false),
+                preferences.getBoolean("nowPlaying", defaults.nowPlaying), preferences.getBoolean("syncFavorites", false),
                 preferences.getBoolean("cleanup", false), preferences.getString("regex", ""),
                 preferences.getBoolean("parseTitle", false), preferences.getBoolean("fillAlbum", false));
     }

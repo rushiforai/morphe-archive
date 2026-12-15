@@ -28,7 +28,7 @@ private object DeliveryAckFingerprint : Fingerprint(
 @Suppress("unused")
 val hideDeliveryReceiptsPatch = patch(
     name = "Hide delivery receipts",
-    description = "Suppress outgoing message delivery ACKs when enabled in Nezumi Settings.",
+    description = "Stops sending delivery receipts for received messages.",
     default = true,
 ) {
     compatibleWith(Compatibility(

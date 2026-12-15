@@ -1,3 +1,14 @@
+## [1.12.2](https://github.com/mmenzyns/morphe-patches/compare/v1.12.1...v1.12.2) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **alza:** open the linked product after Android restores the app ([6d8515a](https://github.com/mmenzyns/morphe-patches/commit/6d8515a71589280598c054abe381a3c5c5807641))
+* **alza:** show price history for products restored from links ([8a433a4](https://github.com/mmenzyns/morphe-patches/commit/8a433a48b9a8f3b67c0438beb54311b8feef3273))
+
+### 🚀 Updated App Support
+
+* **alza:** support Alza 2026.25.0 ([726a7a0](https://github.com/mmenzyns/morphe-patches/commit/726a7a090dd34b99a9b6e10cad2ebdec4088a650))
+
 ## [1.12.1](https://github.com/mmenzyns/morphe-patches/compare/v1.12.0...v1.12.1) (2026-12-09)
 
 ### 🐛 Bug Fixes

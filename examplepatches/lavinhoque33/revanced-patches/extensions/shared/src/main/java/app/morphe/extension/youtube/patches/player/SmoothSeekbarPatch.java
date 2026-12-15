@@ -60,6 +60,7 @@ import kotlin.Unit;
  * before playback starts, or while another Short is still in front. Once playback is confirmed, the callbacks
  * stop and resume the clock on pauses. The clock only runs for {@link #SHORTS_MAX_EXTRAPOLATION_MS} after a
  * report, so a Short that stalls never moves far on its own.
+ * A committed scrub holds both the played part and the thumb at its target until progress confirms playback there.
  * <p>
  * All methods are called on the main thread.
  */
@@ -234,6 +235,17 @@ public final class SmoothSeekbarPatch {
          */
         boolean shortsPlaybackConfirmed;
 
+        /** The committed scrub target, or -1 when not waiting for playback after a scrub. */
+        long shortsSeekTarget = -1;
+        long shortsSeekUptime;
+        long shortsTimeBeforeSeek;
+
+        /** The first advancing sample near the target, independent of the most recent native rectangle. */
+        long shortsSeekSampleTime = -1;
+
+        /** The current draw placed the fill at the committed target instead of using the native rectangle. */
+        boolean drawingShortsSeekTarget;
+
         /**
          * Time in milliseconds the Short played since the last progress update, while it was drawn.
          */
@@ -279,6 +291,9 @@ public final class SmoothSeekbarPatch {
             shortsVideoId = videoId;
             shortsSampleUptime = -1;
             shortsPlaybackConfirmed = false;
+            shortsSeekTarget = -1;
+            shortsSeekSampleTime = -1;
+            drawingShortsSeekTarget = false;
             shortsPlayedSinceUpdate = 0;
             shortsLastDrawUptime = -1;
             carryRight = 0;
@@ -311,11 +326,32 @@ public final class SmoothSeekbarPatch {
     private SmoothSeekbarPatch() {}
 
     /**
-     * Injection point. Replaced by the bytecode patch once the callbacks of the media player are hooked.
-     * Without them the pause of a Short is not known, so the seekbar of Shorts is drawn as the app does.
+     * Injection point. Replaced once both the media player callbacks and the scrub commit hook are installed.
+     * Without them the seekbar of Shorts is drawn as the app does.
      */
     public static boolean isShortsPauseHookInstalled() {
         return false;
+    }
+
+    /**
+     * Injection point. Called with the final scrub target before the seek event is dispatched.
+     */
+    public static void onShortsSeekCommitted(View seekbar, long target) {
+        if (!Settings.SMOOTH_SEEKBAR.get()) {
+            return;
+        }
+
+        SeekbarProgress progress = seekbars.get(seekbar);
+        if (progress == null || !progress.shorts) {
+            return;
+        }
+
+        progress.resetShortsPlayback(VideoInformation.getVideoId());
+        progress.shortsSeekTarget = target;
+        progress.shortsTimeBeforeSeek = progress.playedTime;
+        progress.shortsSeekUptime = SystemClock.uptimeMillis();
+        seekbar.removeCallbacks(progress.invalidate);
+        seekbar.invalidate();
     }
 
     /**
@@ -417,20 +453,73 @@ public final class SmoothSeekbarPatch {
         }
 
         progress.shortsSampleUptime = now;
-        final long wallInterval = now - previousSample;
-        if (previousSample >= 0 && timeInterval > 0
-                && wallInterval >= SHORTS_UPDATE_INTERVAL_MIN_MS && wallInterval <= SHORTS_UPDATE_INTERVAL_MAX_MS) {
-            final float speed = VideoInformation.getPlaybackSpeed();
-            if (Math.abs(timeInterval - wallInterval * (speed > 0 ? speed : 1f))
-                    <= SHORTS_UPDATE_INTERVAL_TOLERANCE_MS) {
-                progress.shortsPlaybackConfirmed = true;
-                // The pause report may have arrived late or come from the previous Short.
-                if (shortsPaused) {
-                    setShortsPaused(false);
-                }
-            }
+        if (previousSample >= 0 && hasShortsPlaybackCadence(timeInterval, now - previousSample,
+                shortsPlaybackSpeed())) {
+            confirmShortsPlayback(progress);
         }
         return true;
+    }
+
+    private static float shortsPlaybackSpeed() {
+        final float speed = VideoInformation.getPlaybackSpeed();
+        return speed > 0 ? speed : 1f;
+    }
+
+    private static boolean hasShortsPlaybackCadence(long timeInterval, long wallInterval, float speed) {
+        return timeInterval > 0
+                && wallInterval >= SHORTS_UPDATE_INTERVAL_MIN_MS && wallInterval <= SHORTS_UPDATE_INTERVAL_MAX_MS
+                && Math.abs(timeInterval - wallInterval * speed) <= SHORTS_UPDATE_INTERVAL_TOLERANCE_MS;
+    }
+
+    private static void confirmShortsPlayback(SeekbarProgress progress) {
+        progress.shortsPlaybackConfirmed = true;
+        // The pause report may have arrived late or come from the previous Short.
+        if (shortsPaused) {
+            setShortsPaused(false);
+        }
+    }
+
+    private static void updateShortsSeek(SeekbarProgress progress, long duration, long now) {
+        if (progress.draggedAtUpdate) {
+            progress.shortsSeekSampleTime = -1;
+            return;
+        }
+
+        final long time = progress.playedTime;
+        final long target = Math.min(progress.shortsSeekTarget, duration);
+        final long previousTime = progress.shortsSeekSampleTime;
+        if (time <= 0 || time > duration || time == target
+                || time == progress.shortsTimeBeforeSeek || time == previousTime) {
+            return;
+        }
+
+        final float speed = shortsPlaybackSpeed();
+        // Allow progress across the end of a Short, but do not treat a reset to zero as proof of a loop.
+        final long timeSinceTarget = time >= target ? time - target : duration - target + time;
+        final float latestFirstSample = SHORTS_UPDATE_INTERVAL_MAX_MS * speed + SHORTS_UPDATE_INTERVAL_TOLERANCE_MS;
+        if (previousTime >= 0) {
+            final long timeInterval = time >= previousTime ? time - previousTime : duration - previousTime + time;
+            final long wallInterval = now - progress.shortsSampleUptime;
+            if (hasShortsPlaybackCadence(timeInterval, wallInterval, speed)) {
+                progress.shortsSeekTarget = -1;
+                progress.shortsSampleUptime = now;
+                confirmShortsPlayback(progress);
+                return;
+            }
+
+            // Keep a plausible baseline through a burst of geometry updates, but not a buffering gap.
+            if (wallInterval < SHORTS_UPDATE_INTERVAL_MIN_MS && timeInterval <= latestFirstSample) {
+                return;
+            }
+        }
+
+        // A target echo is not a clock anchor. Start timing at the first advancing position near the target
+        // so none of the time spent waiting for playback after the commit is counted toward its cadence.
+        final float elapsedSinceSeek = (now - progress.shortsSeekUptime) * speed + SHORTS_UPDATE_INTERVAL_TOLERANCE_MS;
+        if (timeSinceTarget <= Math.min(latestFirstSample, elapsedSinceSeek)) {
+            progress.shortsSeekSampleTime = time;
+            progress.shortsSampleUptime = now;
+        }
     }
 
     private static void drawSeekbarsAgain() {
@@ -496,6 +585,7 @@ public final class SmoothSeekbarPatch {
             progress.playedThumbX = bar.patch_getThumbX();
             progress.draggedAtUpdate = bar.patch_isThumbDragged();
             progress.smoothing = false;
+            progress.drawingShortsSeekTarget = false;
             progress.shorts = shortsPauseHookInstalled && ShortsSeekbar.isInsideReelTimeBar(seekbar);
             if (!progress.shorts) {
                 if (progress.shortsVideoId != null) {
@@ -509,7 +599,15 @@ public final class SmoothSeekbarPatch {
             if (!sameVideo) {
                 progress.resetShortsPlayback(videoId);
             }
-            if (updateShortsPlayback(progress, previousPlayedTime, now) || shortsPaused) {
+            final boolean wasWaitingForSeek = progress.shortsSeekTarget >= 0;
+            if (wasWaitingForSeek) {
+                updateShortsSeek(progress, bar.patch_getProgressDuration(), now);
+                if (progress.shortsSeekTarget >= 0) {
+                    return;
+                }
+            }
+
+            if (wasWaitingForSeek || updateShortsPlayback(progress, previousPlayedTime, now) || shortsPaused) {
                 progress.shortsPlayedSinceUpdate = 0;
                 progress.shortsLastDrawUptime = progress.shortsPlaybackConfirmed && !shortsPaused ? now : -1;
             }
@@ -594,6 +692,16 @@ public final class SmoothSeekbarPatch {
             final long duration = bar.patch_getProgressDuration();
             final int width = bounds.width();
             final long time = progress.shorts ? getShortsPlaybackTime(progress, duration) : getPlaybackTime();
+            progress.drawingShortsSeekTarget = progress.shortsSeekTarget >= 0
+                    && !bar.patch_isThumbDragged() && duration > 0 && width > 0;
+            if (progress.drawingShortsSeekTarget) {
+                final long target = Math.min(progress.shortsSeekTarget, duration);
+                progress.drawnRight = bounds.left + (int) (width * target / duration);
+                progress.playedRect.right = progress.drawnRight;
+                progress.smoothing = false;
+                return;
+            }
+
             progress.smoothing = movesWithPlayback(progress, bar, bounds, duration, time);
             if (!progress.smoothing) {
                 // Draws what the app set, also if an earlier draw moved the played part.
@@ -680,9 +788,14 @@ public final class SmoothSeekbarPatch {
         try {
             if (Settings.SMOOTH_SEEKBAR.get()) {
                 SeekbarProgress progress = seekbars.get(seekbar);
-                if (progress != null && progress.smoothing && thumbX == progress.playedThumbX
+                if (progress != null && (progress.drawingShortsSeekTarget || progress.smoothing)
                         && !((ProgressBar) seekbar).patch_isThumbDragged()) {
-                    return thumbX + progress.drawnRight - progress.playedRight;
+                    if (progress.drawingShortsSeekTarget) {
+                        return progress.drawnRight;
+                    }
+                    if (thumbX == progress.playedThumbX) {
+                        return thumbX + progress.drawnRight - progress.playedRight;
+                    }
                 }
             }
         } catch (Exception ex) {

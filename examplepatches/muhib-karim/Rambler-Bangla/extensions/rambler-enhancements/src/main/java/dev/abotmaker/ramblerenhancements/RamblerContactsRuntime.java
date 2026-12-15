@@ -19,22 +19,14 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Adds the phone's contact names to Rambler's {@code MUSE_STATS} biasing list.
- *
- * <p>Hooked from {@code AgenticDictationExtension.<init>} (never touching {@code hU()}), so it
- * coexists cleanly alongside upstream GboardWu.</p>
+ * Seeds the phone's contact names into Rambler's {@code MUSE_STATS} biasing list.
+ * Hooked from {@code AgenticDictationExtension.<init>} so it coexists cleanly alongside GboardWu.
  */
 public final class RamblerContactsRuntime {
     private static volatile Handler cachedContactsMainHandler;
     private static final String TAG = "RamblerContacts";
     static final int MAX_NAME_LENGTH = RamblerMuseStatsBridge.MAX_WORD_LENGTH;
-    /**
-     * Upper bound on contact names seeded into Rambler's biasing dictionary.
-     *
-     * <p>Was 1000, which on a large address book seeded every contact: a thousand names then
-     * compete with every word the speaker says, and dictation starts returning them instead of the
-     * intended word. A hundred covers the people anyone actually dictates about.</p>
-     */
+    /** Cap at 100 names so contact biasing does not drown out regular dictated vocabulary. */
     static final int MAX_NAMES = 100;
     static final int MAX_CONTACTS_SCAN = 2000;
     static final int READY_ATTEMPTS = 5;
@@ -47,14 +39,7 @@ public final class RamblerContactsRuntime {
     private static final Object SEEDED_MEMORY_LOCK = new Object();
     private static long seededResetEpoch = 0L;
 
-    public enum SyncStatus {
-        ADDED,
-        UP_TO_DATE,
-        NO_PERMISSION,
-        STORE_NOT_READY,
-        BUSY,
-        ERROR
-    }
+    public enum SyncStatus { ADDED, UP_TO_DATE, NO_PERMISSION, STORE_NOT_READY, BUSY, ERROR }
 
     public static final class SyncResult {
         private final SyncStatus status;
@@ -65,59 +50,26 @@ public final class RamblerContactsRuntime {
             this.addedCount = addedCount;
         }
 
-        public SyncStatus getStatus() {
-            return status;
-        }
-
-        public int getAddedCount() {
-            return addedCount;
-        }
+        public SyncStatus getStatus() { return status; }
+        public int getAddedCount() { return addedCount; }
     }
 
     public interface SyncCallback {
         void onComplete(SyncResult result);
     }
 
-    private RamblerContactsRuntime() {
-    }
+    private RamblerContactsRuntime() {}
 
-    /**
-     * Called from {@code AgenticDictationExtension.<init>(Context, ...)}; also hydrates
-     * {@link RamblerFlagRuntime} with the real Context on first startup.
-     */
     public static void onRamblerStart(Context context) {
-        if (context == null) {
-            return;
-        }
+        if (context == null) return;
         RamblerFlagRuntime.seedAndRefreshIfNeeded(context);
-        if (!RamblerDynamicConfig.FEATURE_CONTACT_NAMES) {
+        if (!RamblerDynamicConfig.FEATURE_CONTACT_NAMES
+                || !RamblerTextPipeline.isUserUnlockedSafely(context)
+                || !RUNNING.compareAndSet(false, true)) {
             return;
         }
-        if (!RamblerTextPipeline.isUserUnlockedSafely(context)) {
-            return;
-        }
-        if (!RUNNING.compareAndSet(false, true)) {
-            return;
-        }
-        final Context app = context.getApplicationContext() != null
-                ? context.getApplicationContext()
-                : context;
-        Thread worker = new Thread(() -> {
-            try {
-                seed(app, READY_ATTEMPTS, READY_INTERVAL_MS);
-            } catch (Throwable error) {
-                Log.w(TAG, "Adding contact names to Rambler failed", error);
-            } finally {
-                RUNNING.set(false);
-            }
-        }, "rambler-enhancements-contacts");
-        worker.setDaemon(true);
-        try {
-            worker.start();
-        } catch (Throwable startError) {
-            RUNNING.set(false);
-            Log.w(TAG, "Starting contact sync thread failed", startError);
-        }
+        launchSyncWorker(context, "rambler-enhancements-contacts",
+                READY_ATTEMPTS, READY_INTERVAL_MS, null, "Adding contact names to Rambler failed");
     }
 
     public static void syncNowAsync(Context context, SyncCallback callback) {
@@ -133,62 +85,57 @@ public final class RamblerContactsRuntime {
             dispatchCallback(callback, new SyncResult(SyncStatus.BUSY, 0));
             return;
         }
-        final Context app = context.getApplicationContext() != null
-                ? context.getApplicationContext()
-                : context;
+        launchSyncWorker(context, "rambler-enhancements-contacts-sync",
+                MANUAL_SYNC_ATTEMPTS, MANUAL_SYNC_INTERVAL_MS, callback, "Manual contact sync failed");
+    }
+
+    private static void launchSyncWorker(
+            Context context, String threadName, int attempts, long intervalMs,
+            SyncCallback callback, String failMsg) {
+        Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
         Thread worker = new Thread(() -> {
             SyncResult result;
             try {
-                result = seed(app, MANUAL_SYNC_ATTEMPTS, MANUAL_SYNC_INTERVAL_MS);
+                result = seed(app, attempts, intervalMs);
             } catch (Throwable error) {
-                Log.w(TAG, "Manual contact sync failed", error);
+                Log.w(TAG, failMsg, error);
                 result = new SyncResult(SyncStatus.ERROR, 0);
             } finally {
                 RUNNING.set(false);
             }
             dispatchCallback(callback, result);
-        }, "rambler-enhancements-contacts-sync");
+        }, threadName);
         worker.setDaemon(true);
         try {
             worker.start();
         } catch (Throwable startError) {
             RUNNING.set(false);
-            Log.w(TAG, "Starting manual contact sync thread failed", startError);
+            Log.w(TAG, "Starting contact sync thread failed", startError);
             dispatchCallback(callback, new SyncResult(SyncStatus.ERROR, 0));
         }
     }
 
     private static void dispatchCallback(SyncCallback callback, SyncResult result) {
-        if (callback == null) {
+        if (callback == null) return;
+        Looper mainLooper = null;
+        try { mainLooper = Looper.getMainLooper(); } catch (Throwable ignored) {}
+        if (mainLooper == null) {
+            callback.onComplete(result);
             return;
         }
-        Looper mainLooper = null;
-        try {
-            mainLooper = Looper.getMainLooper();
-        } catch (Throwable ignored) {
+        Handler h = cachedContactsMainHandler;
+        if (h == null || h.getLooper() != mainLooper) {
+            h = new Handler(mainLooper);
+            cachedContactsMainHandler = h;
         }
-        if (mainLooper != null) {
-            Handler h = cachedContactsMainHandler;
-            if (h == null || h.getLooper() != mainLooper) {
-                h = new Handler(mainLooper);
-                cachedContactsMainHandler = h;
-            }
-            h.post(() -> {
-                try {
-                    callback.onComplete(result);
-                } catch (Throwable err) {
-                    Log.w(TAG, "Contact sync callback failed", err);
-                }
-            });
-        } else {
-            callback.onComplete(result);
-        }
+        h.post(() -> {
+            try { callback.onComplete(result); }
+            catch (Throwable err) { Log.w(TAG, "Contact sync callback failed", err); }
+        });
     }
 
     public static boolean hasContactsPermission(Context context) {
-        if (context == null) {
-            return false;
-        }
+        if (context == null) return false;
         try {
             return context.checkSelfPermission(Manifest.permission.READ_CONTACTS)
                     == PackageManager.PERMISSION_GRANTED;
@@ -220,61 +167,43 @@ public final class RamblerContactsRuntime {
         final Set<String> seededSnapshot;
         synchronized (SEEDED_MEMORY_LOCK) {
             startEpoch = seededResetEpoch;
-            seededSnapshot = new HashSet<String>(
-                    RamblerEnhancementsSettings.readSeededContacts(context));
+            seededSnapshot = new HashSet<>(RamblerEnhancementsSettings.readSeededContacts(context));
         }
         int remainingBudget = Math.max(0, MAX_NAMES - seededSnapshot.size());
-        if (remainingBudget <= 0) {
-            return new SyncResult(SyncStatus.UP_TO_DATE, 0);
-        }
+        if (remainingBudget <= 0) return new SyncResult(SyncStatus.UP_TO_DATE, 0);
 
         List<String> contactNames = null;
         int maxAttempts = Math.max(1, attempts);
         for (int i = 0; i < maxAttempts; i++) {
-            if (i > 0 && intervalMs > 0L) {
-                long delay = Math.min(MAX_BACKOFF_MS, intervalMs << Math.min(i - 1, 4));
-                Thread.sleep(delay);
-            }
+            sleepBackoff(i, intervalMs);
             List<String> existing = RamblerMuseStatsBridge.readWords(context);
-            if (existing == null) {
-                continue;
-            }
+            if (existing == null) continue;
             int dictRoom = Math.max(0, RamblerMuseStatsBridge.MAX_WORDS - existing.size());
             if (dictRoom <= 0) {
-                // Store IS ready, simply at its 500-word ceiling — stop immediately.
                 Log.i(TAG, "MUSE_STATS dictionary at " + RamblerMuseStatsBridge.MAX_WORDS
                         + "-word ceiling; stopping contact sync");
                 return new SyncResult(SyncStatus.UP_TO_DATE, 0);
             }
-            if (contactNames == null) {
-                contactNames = readContactNames(context);
-            }
-            Set<String> alreadyKnown = new HashSet<String>(seededSnapshot.size() + existing.size());
+            if (contactNames == null) contactNames = readContactNames(context);
+            Set<String> alreadyKnown = new HashSet<>(seededSnapshot.size() + existing.size());
             alreadyKnown.addAll(seededSnapshot);
             alreadyKnown.addAll(existing);
-            int limit = Math.min(remainingBudget, dictRoom);
-            LinkedHashSet<String> batch = selectNewNames(contactNames, alreadyKnown, limit);
-            if (batch.isEmpty()) {
-                return new SyncResult(SyncStatus.UP_TO_DATE, 0);
-            }
-            boolean added = RamblerMuseStatsBridge.addWords(context, batch);
-            if (!added) {
+            LinkedHashSet<String> batch = selectNewNames(
+                    contactNames, alreadyKnown, Math.min(remainingBudget, dictRoom));
+            if (batch.isEmpty()) return new SyncResult(SyncStatus.UP_TO_DATE, 0);
+            if (!RamblerMuseStatsBridge.addWords(context, batch)) {
                 if (RamblerMuseStatsBridge.isAtCeiling(context)) {
                     Log.i(TAG, "MUSE_STATS dictionary reached ceiling during contact sync");
                     return new SyncResult(SyncStatus.UP_TO_DATE, 0);
                 }
                 continue;
             }
-            List<String> afterWords = RamblerMuseStatsBridge.readWords(context);
-            LinkedHashSet<String> actuallyAdded =
-                    computeActuallyAdded(batch, existing, afterWords);
-            if (actuallyAdded.isEmpty()) {
-                return new SyncResult(SyncStatus.UP_TO_DATE, 0);
-            }
+            LinkedHashSet<String> actuallyAdded = computeActuallyAdded(
+                    batch, existing, RamblerMuseStatsBridge.readWords(context));
+            if (actuallyAdded.isEmpty()) return new SyncResult(SyncStatus.UP_TO_DATE, 0);
             synchronized (SEEDED_MEMORY_LOCK) {
                 if (seededResetEpoch == startEpoch) {
-                    Set<String> updated = new HashSet<String>(
-                            RamblerEnhancementsSettings.readSeededContacts(context));
+                    Set<String> updated = new HashSet<>(RamblerEnhancementsSettings.readSeededContacts(context));
                     updated.addAll(actuallyAdded);
                     RamblerEnhancementsSettings.writeSeededContacts(context, updated);
                 }
@@ -287,74 +216,57 @@ public final class RamblerContactsRuntime {
     }
 
     private static LinkedHashSet<String> computeActuallyAdded(
-            LinkedHashSet<String> attempted,
-            List<String> beforeWords,
-            List<String> afterWords) {
-        if (afterWords == null) {
-            return attempted;
-        }
-        Set<String> beforeLower = new HashSet<String>(beforeWords.size() * 2 + 1);
-        for (String w : beforeWords) {
-            if (w != null) {
-                beforeLower.add(w.trim().toLowerCase(Locale.ROOT));
-            }
-        }
-        Set<String> afterLower = new HashSet<String>(afterWords.size() * 2 + 1);
-        for (String w : afterWords) {
-            if (w != null) {
-                afterLower.add(w.trim().toLowerCase(Locale.ROOT));
-            }
-        }
-        LinkedHashSet<String> added = new LinkedHashSet<String>();
+            LinkedHashSet<String> attempted, List<String> beforeWords, List<String> afterWords) {
+        if (afterWords == null) return attempted;
+        Set<String> beforeLower = lowerTrimmedSet(beforeWords);
+        Set<String> afterLower = lowerTrimmedSet(afterWords);
+        LinkedHashSet<String> added = new LinkedHashSet<>();
         for (String candidate : attempted) {
             String key = candidate.toLowerCase(Locale.ROOT);
-            if (afterLower.contains(key) && !beforeLower.contains(key)) {
-                added.add(candidate);
-            }
+            if (afterLower.contains(key) && !beforeLower.contains(key)) added.add(candidate);
         }
         return added;
+    }
+
+    private static Set<String> lowerTrimmedSet(List<String> words) {
+        Set<String> out = new HashSet<>(words.size() * 2 + 1);
+        for (String w : words) {
+            if (w != null) out.add(w.trim().toLowerCase(Locale.ROOT));
+        }
+        return out;
     }
 
     interface Attempt {
         boolean run();
     }
 
-    static boolean addWhenReady(Attempt attempt, int attempts, long intervalMs)
-            throws InterruptedException {
+    static boolean addWhenReady(Attempt attempt, int attempts, long intervalMs) throws InterruptedException {
         for (int i = 0; i < attempts; i++) {
-            if (i > 0 && intervalMs > 0L) {
-                long delay = Math.min(MAX_BACKOFF_MS, intervalMs << Math.min(i - 1, 4));
-                Thread.sleep(delay);
-            }
-            if (attempt.run()) {
-                return true;
-            }
+            sleepBackoff(i, intervalMs);
+            if (attempt.run()) return true;
         }
         return false;
     }
 
+    private static void sleepBackoff(int attempt, long intervalMs) throws InterruptedException {
+        if (attempt > 0 && intervalMs > 0L) {
+            Thread.sleep(Math.min(MAX_BACKOFF_MS, intervalMs << Math.min(attempt - 1, 4)));
+        }
+    }
+
     private static List<String> readContactNames(Context context) {
-        List<String> names = new ArrayList<String>();
-        String[] projection = {ContactsContract.Contacts.DISPLAY_NAME_PRIMARY};
-        String selection = ContactsContract.Contacts.DISPLAY_NAME_PRIMARY + " IS NOT NULL AND "
-                + ContactsContract.Contacts.DISPLAY_NAME_PRIMARY + " != ''";
+        List<String> names = new ArrayList<>();
+        String col = ContactsContract.Contacts.DISPLAY_NAME_PRIMARY;
         try (Cursor cursor = context.getContentResolver().query(
                 ContactsContract.Contacts.CONTENT_URI,
-                projection,
-                selection,
+                new String[]{col},
+                col + " IS NOT NULL AND " + col + " != ''",
                 null,
-                ContactsContract.Contacts.STARRED + " DESC, "
-                        + ContactsContract.Contacts.DISPLAY_NAME_PRIMARY + " ASC")) {
-            if (cursor == null) {
-                return names;
-            }
-            int scanned = 0;
-            while (cursor.moveToNext() && scanned < MAX_CONTACTS_SCAN) {
-                scanned++;
+                ContactsContract.Contacts.STARRED + " DESC, " + col + " ASC")) {
+            if (cursor == null) return names;
+            for (int scanned = 0; scanned < MAX_CONTACTS_SCAN && cursor.moveToNext(); scanned++) {
                 String displayName = cursor.getString(0);
-                if (displayName != null && !displayName.isEmpty()) {
-                    names.add(displayName);
-                }
+                if (displayName != null && !displayName.isEmpty()) names.add(displayName);
             }
         } catch (Throwable error) {
             Log.w(TAG, "Reading Android contacts failed", error);
@@ -363,45 +275,30 @@ public final class RamblerContactsRuntime {
     }
 
     static LinkedHashSet<String> selectNewNames(
-            Collection<String> names,
-            Set<String> alreadySeeded,
-            int limit) {
-        LinkedHashSet<String> picked = new LinkedHashSet<String>();
-        if (limit <= 0 || names == null) {
-            return picked;
-        }
-        Set<String> seen = new HashSet<String>();
+            Collection<String> names, Set<String> alreadySeeded, int limit) {
+        LinkedHashSet<String> picked = new LinkedHashSet<>();
+        if (limit <= 0 || names == null) return picked;
+        Set<String> seen = new HashSet<>();
         if (alreadySeeded != null) {
             for (String seededName : alreadySeeded) {
-                if (seededName != null) {
-                    seen.add(seededName.toLowerCase(Locale.ROOT));
-                }
+                if (seededName != null) seen.add(seededName.toLowerCase(Locale.ROOT));
             }
         }
         for (String raw : names) {
-            if (picked.size() >= limit) {
-                break;
-            }
-            if (raw == null) {
-                continue;
-            }
+            if (picked.size() >= limit) break;
+            if (raw == null) continue;
             String name = raw.trim().replaceAll("\\s+", " ");
-            if (name.isEmpty() || name.length() > MAX_NAME_LENGTH
-                    || name.contains("@") || !hasLetter(name)) {
+            if (name.isEmpty() || name.length() > MAX_NAME_LENGTH || name.contains("@") || !hasLetter(name)) {
                 continue;
             }
-            if (seen.add(name.toLowerCase(Locale.ROOT))) {
-                picked.add(name);
-            }
+            if (seen.add(name.toLowerCase(Locale.ROOT))) picked.add(name);
         }
         return picked;
     }
 
     private static boolean hasLetter(String text) {
         for (int i = 0; i < text.length(); i++) {
-            if (Character.isLetter(text.charAt(i))) {
-                return true;
-            }
+            if (Character.isLetter(text.charAt(i))) return true;
         }
         return false;
     }

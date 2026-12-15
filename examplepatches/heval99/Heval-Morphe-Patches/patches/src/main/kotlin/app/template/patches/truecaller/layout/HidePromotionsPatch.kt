@@ -55,6 +55,13 @@ val hidePromotionsPatch = truecallerControls.featurePatch(
     // check then fails the patch.
     overrideReadFeatureToggles(listOf("DisableWVMNotifications_65487"), true, FEATURE)
 
+    // 2b. Two more Firebase experiments read as off (2026-12-14): "ShowSocialProofBanner_60490"
+    // (default on) is the "a friend upgraded" social proof banner and the "N people searched for
+    // you" teaser on the home screen (three readers, each skips the banner when off; Who searched
+    // for me itself, "featureWhoSearchedForMe", is left alone), and "EnableACSPremiumPromo_45105"
+    // (default off) is the Premium promo on the after-call screen.
+    overrideReadFeatureToggles(listOf("ShowSocialProofBanner_60490", "EnableACSPremiumPromo_45105"), false, FEATURE)
+
     // 3. The per-context referral gate answers false, so no referral entry point shows (bottom
     // bar, promo popup, search screen promo, deep link and the rest). Most of its keys are read
     // from server-written SharedPreferences, not from the toggle resolver, so step 1 cannot reach

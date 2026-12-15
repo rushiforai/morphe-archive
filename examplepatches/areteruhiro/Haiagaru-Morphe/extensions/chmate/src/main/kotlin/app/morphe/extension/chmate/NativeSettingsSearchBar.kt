@@ -89,8 +89,10 @@ internal object NativeSettingsSearchBar {
     fun remove(host: Activity) {
         val container = host.window?.decorView as? ViewGroup ?: return
         container.findViewWithTag<EditText>(TAG)?.let { field ->
-            hideKeyboard(host, field)
-            field.clearFocus()
+            if (field.hasFocus()) {
+                hideKeyboard(host, field)
+                field.clearFocus()
+            }
             container.removeView(field)
         }
     }

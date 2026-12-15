@@ -6,7 +6,6 @@ import app.template.patches.shared.Constants.COMPATIBILITY_FOTMOB
 import app.template.patches.shared.addInstructionsAtControlFlowLabelChecked
 import app.template.patches.shared.addInstructionsChecked
 import app.template.patches.shared.hevalcontrols.HevalFeature
-import app.template.patches.shared.hevalcontrols.featurePatch
 import app.template.patches.shared.requireNoBranchTargetAt
 import app.template.patches.fotmob.controls.FOTMOB_EXTENSION
 import app.template.patches.fotmob.controls.FotMobControlsCategory
@@ -32,16 +31,30 @@ internal val MAIN_TAB_FEATURES: List<HevalFeature> = listOf(
     )
 }
 
-internal val START_ON_FOLLOWING = HevalFeature(
-    id = "fotmob.start_on_following",
-    name = "Start on Following",
-    description = "Opens FotMob on the Following tab.",
-    category = FotMobControlsCategory.TABS,
-    default = false,
-)
+/**
+ * The "Start tab" choice: one option per tab FotMob can open on (stock is "Normal", Matches). The
+ * Following option keeps the id of the earlier "Start on Following" switch, so a saved choice stays.
+ */
+internal val START_TAB_FEATURES: List<HevalFeature> = listOf(
+    Triple("following", "Following", "Following tab"),
+    Triple("leagues", "Leagues", "Leagues tab"),
+    Triple("news", "News", "News tab"),
+).map { (id, title, what) ->
+    HevalFeature(
+        id = "fotmob.start_on_$id",
+        name = title,
+        description = "Opens FotMob on the $what.",
+        category = FotMobControlsCategory.TABS,
+        default = false,
+        icon = "play",
+        choice = "Start tab",
+    )
+}
+
+internal val START_ON_FOLLOWING = START_TAB_FEATURES.first()
 
 /**
- * Two hooks, so a requested hidden tab becomes Matches and a launcher start can go to Following before
+ * Two hooks, so a requested hidden tab becomes Matches and a launcher start can go to the chosen tab before
  * the stock code reads the "tab_number" extra: MainTabs.prepareOnCreate(activity, savedState) right
  * after super.onCreate, and MainTabs.prepareIntent(activity, intent) first thing in the onNewIntent
  * helper (p0 = activity, p1 = the new intent). Unnamed; the tab patches depend on it.
@@ -102,12 +115,23 @@ val hideMainTabsPatch = bytecodePatch(
     }
 }
 
+// The "Start tab" choice (2026-12-14, 245; it replaced the 2026-12-01 "Start on Following" switch,
+// whose id is the Following option). MainTabs.prepareOnCreate puts the chosen tab into the activity's
+// intent only for a fresh launcher start that names no tab (no saved state, ACTION_MAIN, no "tab_number"
+// extra), so deep links, notifications, restored state and rotation stay stock; a chosen tab that
+// "Hide main tabs" hides falls back to Matches.
 @Suppress("unused")
-val startOnFollowingPatch = fotMobControls.featurePatch(
-    START_ON_FOLLOWING,
-    default = false,
-    dependencies = setOf(mainTabsHookPatch),
+val startTabPatch = bytecodePatch(
+    name = "Start tab",
+    description = "Adds a setting to choose the tab FotMob opens on.",
 ) {
-    // Loud failure when the hook patch did not bring the extension.
-    classDefBy(MAIN_TABS)
+    compatibleWith(COMPATIBILITY_FOTMOB)
+
+    dependsOn(fotMobControls.patch, mainTabsHookPatch)
+
+    execute {
+        // Loud failure when the hook patch did not bring the extension.
+        classDefBy(MAIN_TABS)
+        START_TAB_FEATURES.forEach { fotMobControls.register(it) }
+    }
 }

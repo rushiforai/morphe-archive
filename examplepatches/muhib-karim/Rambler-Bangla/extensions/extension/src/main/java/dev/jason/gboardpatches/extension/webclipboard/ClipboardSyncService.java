@@ -16,6 +16,7 @@ import android.content.pm.ServiceInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.IBinder;
+import android.os.PersistableBundle;
 import android.os.SystemClock;
 import android.util.Log;
 import android.widget.Toast;
@@ -34,6 +35,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicLong;
 
+import dev.jason.gboardpatches.extension.manualincognito.GboardManualIncognitoRuntime;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsActivity;
 
 public final class ClipboardSyncService extends Service {
@@ -49,6 +51,7 @@ public final class ClipboardSyncService extends Service {
     private static final String ACTION_LOCAL_CLIP =
             "dev.jason.gboardpatches.extension.webclipboard.action.LOCAL_CLIP";
     private static final String EXTRA_TEXT = "text";
+    static final String EXTRA_IS_SENSITIVE = "android.content.extra.IS_SENSITIVE";
     private static final String NOTIFICATION_CHANNEL_ID = "web_clipboard";
     private static final int NOTIFICATION_ID = 1002;
     private static final int MAX_INCOMING_IMAGE_FILES = 20;
@@ -62,11 +65,12 @@ public final class ClipboardSyncService extends Service {
     private static volatile ClipboardSyncWebPortal activePortal;
 
     private final Object incomingImageFileLock = new Object();
+    private final Object lastPublishedLock = new Object();
 
     private ClipboardManager serviceClipboardManager;
     private ClipboardManager.OnPrimaryClipChangedListener serviceClipboardListener;
     private boolean foregroundRefused;
-    private ClipboardSyncWebPortal webPortal;
+    private volatile ClipboardSyncWebPortal webPortal;
     private int currentPortalPort;
     private boolean currentPairingRequired;
     private String currentPairingCode = WebClipboardPreferences.DEFAULT_PAIRING_CODE;
@@ -124,7 +128,7 @@ public final class ClipboardSyncService extends Service {
     }
 
     public static void submitLocalClipboard(Context context, String text) {
-        if (context == null || !hasClipboardText(text)) {
+        if (context == null || !hasClipboardText(text) || isManualIncognitoActive()) {
             return;
         }
         Context appContext = context.getApplicationContext() != null
@@ -164,7 +168,7 @@ public final class ClipboardSyncService extends Service {
 
     public static boolean publishPhoneClipboardIfActive(String text) {
         ClipboardSyncService service = activeService;
-        if (service == null || !hasClipboardText(text)) {
+        if (service == null || !hasClipboardText(text) || isManualIncognitoActive()) {
             return false;
         }
         if (service.webPortal == null) {
@@ -238,7 +242,7 @@ public final class ClipboardSyncService extends Service {
             }
             if (ACTION_LOCAL_CLIP.equals(action)) {
                 String text = intent != null ? intent.getStringExtra(EXTRA_TEXT) : null;
-                if (hasClipboardText(text)) {
+                if (!isManualIncognitoActive() && hasClipboardText(text)) {
                     Log.i(TAG, LOG_PREFIX + " service local clip received action=" + action
                             + ", len=" + text.length()
                             + ", seq=" + commandSeq);
@@ -421,8 +425,11 @@ public final class ClipboardSyncService extends Service {
         }
         ClipboardManager.OnPrimaryClipChangedListener listener = () -> {
             try {
+                if (isManualIncognitoActive()) {
+                    return;
+                }
                 ClipData clipData = currentPrimaryClip(clipboardManager);
-                if (clipData == null || isWebClipboardEcho(clipData)) {
+                if (clipData == null || isWebClipboardEcho(clipData) || isSensitiveClip(clipData)) {
                     return;
                 }
                 Uri imageUri = extractImageClipUri(clipData);
@@ -433,7 +440,7 @@ public final class ClipboardSyncService extends Service {
                     publishClipboardImageUriToPortal(imageUri, mimeType);
                     return;
                 }
-                CharSequence currentText = currentClipboardText(clipboardManager);
+                CharSequence currentText = extractClipboardText(clipData);
                 if (currentText != null) {
                     Log.i(TAG, LOG_PREFIX + " service clipboard listener fired"
                             + " len=" + currentText.length()
@@ -623,7 +630,7 @@ public final class ClipboardSyncService extends Service {
     }
 
     private void seedPortalFromCurrentClipboard(ClipboardSyncWebPortal portal) {
-        if (portal == null) {
+        if (portal == null || isManualIncognitoActive()) {
             return;
         }
         ClipboardManager clipboardManager = serviceClipboardManager;
@@ -634,24 +641,29 @@ public final class ClipboardSyncService extends Service {
             return;
         }
         ClipData primaryClip = currentPrimaryClip(clipboardManager);
+        if (primaryClip == null || isWebClipboardEcho(primaryClip) || isSensitiveClip(primaryClip)) {
+            return;
+        }
         Uri imageUri = extractImageClipUri(primaryClip);
         if (imageUri != null) {
             String mimeType = resolveImageClipMimeType(primaryClip, imageUri);
             publishClipboardImageUriToPortal(imageUri, mimeType);
             return;
         }
-        CharSequence currentText = currentClipboardText(clipboardManager);
+        CharSequence currentText = extractClipboardText(primaryClip);
         if (currentText == null || currentText.length() == 0) {
             return;
         }
         String text = currentText.toString();
-        lastPublishedText = text;
-        lastPublishedAtElapsedMs = SystemClock.elapsedRealtime();
+        synchronized (lastPublishedLock) {
+            lastPublishedText = text;
+            lastPublishedAtElapsedMs = SystemClock.elapsedRealtime();
+        }
         portal.publishPhoneClipboard(text);
     }
 
     private void publishClipboardImageUriToPortal(Uri imageUri, String declaredMimeType) {
-        if (imageUri == null) {
+        if (imageUri == null || isManualIncognitoActive()) {
             return;
         }
         try {
@@ -665,7 +677,7 @@ public final class ClipboardSyncService extends Service {
     private void publishClipboardImageUriInternal(Uri imageUri, String declaredMimeType) {
         try {
             ClipboardSyncWebPortal portal = webPortal;
-            if (portal == null || imageUri == null) {
+            if (portal == null || imageUri == null || isManualIncognitoActive()) {
                 return;
             }
             byte[] bytes = readUriBytesBounded(imageUri, WebClipboardMediaStore.MAX_IMAGE_BYTES);
@@ -715,6 +727,24 @@ public final class ClipboardSyncService extends Service {
             CharSequence label = description == null ? null : description.getLabel();
             return ClipboardSyncIngressContract.WEB_CLIPBOARD_LABEL.contentEquals(
                     label == null ? "" : label);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    static boolean isSensitiveClip(ClipData clipData) {
+        try {
+            ClipDescription description = clipData == null ? null : clipData.getDescription();
+            PersistableBundle extras = description == null ? null : description.getExtras();
+            return extras != null && extras.getBoolean(EXTRA_IS_SENSITIVE, false);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    static boolean isManualIncognitoActive() {
+        try {
+            return GboardManualIncognitoRuntime.applyIncognitoPredicate(false);
         } catch (Throwable ignored) {
             return false;
         }
@@ -786,7 +816,7 @@ public final class ClipboardSyncService extends Service {
     }
 
     private void publishClipboardToPortal(String text) {
-        if (!hasClipboardText(text)) {
+        if (!hasClipboardText(text) || isManualIncognitoActive()) {
             return;
         }
         try {
@@ -798,20 +828,22 @@ public final class ClipboardSyncService extends Service {
 
     private void publishClipboardToPortalInternal(String text) {
         ClipboardSyncWebPortal portal = webPortal;
-        if (portal == null || !hasClipboardText(text)) {
+        if (portal == null || !hasClipboardText(text) || isManualIncognitoActive()) {
             Log.i(TAG, LOG_PREFIX + " portal publish skipped"
                     + ", portalReady=" + (portal != null)
                     + ", hasText=" + hasClipboardText(text));
             return;
         }
         long now = SystemClock.elapsedRealtime();
-        if (text.equals(lastPublishedText)
-                && now - lastPublishedAtElapsedMs <= DUPLICATE_SUPPRESSION_WINDOW_MS) {
-            Log.i(TAG, LOG_PREFIX + " portal publish suppressed duplicate len=" + text.length());
-            return;
+        synchronized (lastPublishedLock) {
+            if (text.equals(lastPublishedText)
+                    && now - lastPublishedAtElapsedMs <= DUPLICATE_SUPPRESSION_WINDOW_MS) {
+                Log.i(TAG, LOG_PREFIX + " portal publish suppressed duplicate len=" + text.length());
+                return;
+            }
+            lastPublishedText = text;
+            lastPublishedAtElapsedMs = now;
         }
-        lastPublishedText = text;
-        lastPublishedAtElapsedMs = now;
         Log.i(TAG, LOG_PREFIX + " service publishing phone clipboard"
                 + " len=" + text.length()
                 + ", portal=" + describePortal(portal));
@@ -843,13 +875,9 @@ public final class ClipboardSyncService extends Service {
                 + ", suffix=" + loopbackIngressToken.substring(suffixStart);
     }
 
-    private CharSequence currentClipboardText(ClipboardManager clipboardManager) {
+    private CharSequence extractClipboardText(ClipData clipData) {
         try {
-            if (!clipboardManager.hasPrimaryClip()) {
-                return null;
-            }
-            ClipData clipData = clipboardManager.getPrimaryClip();
-            if (clipData == null || clipData.getItemCount() <= 0) {
+            if (clipData == null || clipData.getItemCount() <= 0 || isSensitiveClip(clipData)) {
                 return null;
             }
             return clipData.getItemAt(0).coerceToText(this);

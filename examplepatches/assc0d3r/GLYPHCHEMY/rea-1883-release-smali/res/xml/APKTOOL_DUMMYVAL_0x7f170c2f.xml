@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <if enable_secondary_symbols="true">
+        <merge_key_mapping exclude_state="ALT,CTRL,META,ALTGR">
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1169" view_id="@id/D02" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b123a" view_id="@id/D03" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b113f" view_id="@id/D04" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1215" view_id="@id/D05" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1123" view_id="@id/D08" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b11ec" view_id="@id/D09" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1247" view_id="@id/D10" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1207" view_id="@id/D11" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1251" view_id="@id/D12" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1255" view_id="@id/D13" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b124c" view_id="@id/C01" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1245" view_id="@id/C02" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b113e" view_id="@id/C03" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b124a" view_id="@id/C04" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1124" view_id="@id/C05" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1168" view_id="@id/C08" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1254" view_id="@id/C09" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b11ca" view_id="@id/C10" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1248" view_id="@id/C11" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1208" view_id="@id/B01" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1252" view_id="@id/B02" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1205" view_id="@id/B03" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b124f" view_id="@id/B04" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1262" view_id="@id/B07" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b11df" view_id="@id/B08" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1213" view_id="@id/B09" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1217" view_id="@id/B10" />
+        </merge_key_mapping>
+    </if>
+</framework>

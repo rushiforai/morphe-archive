@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b01d7" android:visibility="gone" android:layout_marginTop="10.0dip" android:layout_marginStart="81.0dip" app:APKTOOL_DUMMYVAL_0x7f04073d="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de" style="@style/APKTOOL_DUMMYVAL_0x7f150238"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <ImageView style="@style/APKTOOL_DUMMYVAL_0x7f150236" />
+</FrameLayout>

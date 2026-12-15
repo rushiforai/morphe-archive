@@ -1,3 +1,16 @@
+## 3.10.0 (2026-12-15)
+
+### New Features
+- **Google Photos:** Move charged photos to free storage, Backup & storage, removable storage and clean shares.
+- The Loki screen opens the Google Photos pages, and Copy report only copies.
+
+### Updated App Support
+- **Cricbuzz:** Cricbuzz 16.13.00 is supported, next to 16.12.00.
+- **Gboard:** Gboard 18.8.4.1022711984 is supported, replacing 18.6.10.1002251336.
+- **Splitwise:** Splitwise 26.12.1 is supported, next to 26.11.3.
+
+**87 patches for 14 apps.** Full list in the [README](https://github.com/lokesh-sparrow/loki-patches#apps).
+
 ## 3.9.0 (2026-12-13)
 
 ### New Features

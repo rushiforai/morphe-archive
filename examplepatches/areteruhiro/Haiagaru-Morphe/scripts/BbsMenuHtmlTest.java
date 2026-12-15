@@ -41,6 +41,11 @@ public final class BbsMenuHtmlTest {
   ok(BbsMenuHtml.isThreadDocument(thread),"thread canonical URL identifies the document");
   ok(!BbsMenuHtml.prepare("https://example.org/news/",thread).contains("Thread headline"),"menu must not import a thread headline");
   ok(BbsMenuHtml.boardDocument(thread,"news").equals("<title>news</title>"),"native board discovery uses its board code for thread HTML");
+  String article = "<title>Thread headline</title><meta property='og:type' content='article'>";
+  ok(BbsMenuHtml.boardDocument(article,"news").equals("<title>news</title>"),
+      "article metadata identifies a thread without a canonical URL");
+  ok(!BbsMenuHtml.isThreadDocument("<script>const example = \"<meta property='og:type' content='article'>\";</script>"),
+      "script markup does not identify the board as a thread");
   String board="<title>News</title><meta property='og:url' content='https://example.org/news/'>";
   ok(BbsMenuHtml.boardDocument(board,"news").equals(board),"real board title survives");
   for(String url:new String[]{"https://example.org/menu.html","https://example.org/","https://example.org/about?x=1","file:///local/news/","https://name@example.org/news/"})ok(BbsMenuHtml.countForValidation(1,url)==1,"menu minimum retained: "+url);

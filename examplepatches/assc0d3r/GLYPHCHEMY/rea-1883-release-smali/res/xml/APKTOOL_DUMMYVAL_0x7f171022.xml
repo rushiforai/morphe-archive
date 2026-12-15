@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <softkeys>
+        <softkey_template content_description="$content_desc$" id="@id/APKTOOL_DUMMYVAL_0x7f0b2619" layout="$key_layout=@layout/softkey_hi_10key_devanagari$" popup_timing="ON_TOUCH">
+            <action data="$press_data$" intention="DECODE" keycode="ALPHABET" popup_icon="$press_icon$" popup_label="$press_data$" popup_layout="$press_layout=@layout/popup_bubble_ja_label_large$" type="PRESS" />
+            <action content_description="$slideleft_desc$" data="$slideleft_data$" icon_background_level="@integer/APKTOOL_DUMMYVAL_0x7f0c007a" intention="DECODE" keycode="ALPHABET" popup_icon="$slideleft_icon$" popup_label="$slideleft_data$" popup_layout="$slideleft_layout=@layout/popup_bubble_ja_label_large$" type="SLIDE_LEFT" />
+            <action content_description="$slideup_desc$" data="$slideup_data$" icon_background_level="@integer/APKTOOL_DUMMYVAL_0x7f0c007c" intention="DECODE" keycode="ALPHABET" popup_icon="$slideup_icon$" popup_label="$slideup_data$" popup_layout="$slideup_layout=@layout/popup_bubble_ja_label_large_slideup$" type="SLIDE_UP" />
+            <action content_description="$slideright_desc$" data="$slideright_data$" icon_background_level="@integer/APKTOOL_DUMMYVAL_0x7f0c007b" intention="DECODE" keycode="ALPHABET" popup_icon="$slideright_icon$" popup_label="$slideright_data$" popup_layout="$slideright_layout=@layout/popup_bubble_ja_label_large$" type="SLIDE_RIGHT" />
+            <action content_description="$slidedown_desc$" data="$slidedown_data$" icon_background_level="@integer/APKTOOL_DUMMYVAL_0x7f0c0079" intention="DECODE" keycode="ALPHABET" popup_icon="$slidedown_icon$" popup_label="$slidedown_data$" popup_layout="$slidedown_layout=@layout/popup_bubble_ja_label_large$" type="SLIDE_DOWN" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="$key_label$" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05f7" value="$slideup_data$" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05ea" value="$slidedown_data$" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05f1" value="$slideleft_data$" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05f5" value="$slideright_data$" />
+        </softkey_template>
+        <softkey_template content_description="$content_desc$" id="@id/APKTOOL_DUMMYVAL_0x7f0b2617" layout="$key_layout=@layout/softkey_hi_10key_devanagari$" popup_timing="ON_TOUCH">
+            <action data="$press_data$" intention="DECODE" keycode="ALPHABET" popup_icon="$press_icon$" popup_label="$press_data$" popup_layout="$press_layout=@layout/popup_bubble_ja_label_large$" type="PRESS" />
+            <action content_description="$slideleft_desc$" data="$slideleft_data$" icon_background_level="@integer/APKTOOL_DUMMYVAL_0x7f0c007a" intention="DECODE" keycode="ALPHABET" popup_icon="$slideleft_icon$" popup_label="$slideleft_data$" popup_layout="$slideleft_layout=@layout/popup_bubble_ja_label_large$" type="SLIDE_LEFT" />
+            <action content_description="$slideup_desc$" data="$slideup_data$" icon_background_level="@integer/APKTOOL_DUMMYVAL_0x7f0c007c" intention="DECODE" keycode="ALPHABET" popup_icon="$slideup_icon$" popup_label="$slideup_data$" popup_layout="$slideup_layout=@layout/popup_bubble_ja_label_large_slideup$" type="SLIDE_UP" />
+            <action content_description="$slideright_desc$" data="$slideright_data$" icon_background_level="@integer/APKTOOL_DUMMYVAL_0x7f0c007b" intention="DECODE" keycode="ALPHABET" popup_icon="$slideright_icon$" popup_label="$slideright_data$" popup_layout="$slideright_layout=@layout/popup_bubble_ja_label_large$" type="SLIDE_RIGHT" />
+            <action content_description="$slidedown_desc$" data="$slidedown_data$" icon_background_level="@integer/APKTOOL_DUMMYVAL_0x7f0c0079" intention="DECODE" keycode="ALPHABET" popup_icon="$slidedown_icon$" popup_label="$slidedown_data$" popup_layout="$slidedown_layout=@layout/popup_bubble_ja_label_large$" type="SLIDE_DOWN" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="$key_label$" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05f7" value="$slideup_data$" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05ea" value="$slidedown_data$" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05f1" value="$slideleft_data$" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05f5" value="$slideright_data$" />
+        </softkey_template>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2619">
+            <softkey content_desc="अ इ उ ए ओ" id="@id/APKTOOL_DUMMYVAL_0x7f0b0e0b" key_label="अ" press_data="अ" slidedown_data="ओ" slideleft_data="इ" slideright_data="ए" slideup_data="उ" />
+            <softkey content_desc="अ ि ु े ॊ" id="@id/APKTOOL_DUMMYVAL_0x7f0b0e0c" key_label="अ" press_data="अ" slidedown_data="ो" slideleft_data="ि" slideright_data="े" slideup_data="ु" />
+            <softkey content_desc="आ ई ऊ ऐ औ" id="@id/APKTOOL_DUMMYVAL_0x7f0b0e0d" key_label="आ" press_data="आ" slidedown_data="औ" slideleft_data="ई" slideright_data="ऐ" slideup_data="ऊ" />
+            <softkey content_desc="ा ी ू ै ौ" id="@id/APKTOOL_DUMMYVAL_0x7f0b0e0e" key_label="ा" press_data="ा" slidedown_data="ौ" slideleft_data="ी" slideright_data="ै" slideup_data="ू" />
+            <softkey content_desc="् ं ऋ ऑ ँ" id="@id/APKTOOL_DUMMYVAL_0x7f0b0f0b" key_label="़" press_data="़" slidedown_data="ऋ" slideleft_data="अं" slideright_data="ऑ" slideup_data="अँ" />
+            <softkey content_desc="् ं ृ ॉ ँ" id="@id/APKTOOL_DUMMYVAL_0x7f0b0f0c" key_label="़" press_data="़" slidedown_data="ृ" slideleft_data="ं" slideright_data="ॉ" slideup_data="ँ" />
+            <softkey content_desc="क ख ग घ ङ" id="@id/APKTOOL_DUMMYVAL_0x7f0b0e63" key_label="क" press_data="क" slidedown_data="ङ" slideleft_data="ख" slideright_data="घ" slideup_data="ग" />
+            <softkey content_desc="च छ ज झ ञ" id="@id/APKTOOL_DUMMYVAL_0x7f0b0e1f" key_label="च" press_data="च" slidedown_data="ञ" slideleft_data="छ" slideright_data="झ" slideup_data="ज" />
+            <softkey content_desc="ट ठ ड ढ ण" id="@id/APKTOOL_DUMMYVAL_0x7f0b0eef" key_label="ट" press_data="ट" slidedown_data="ण" slideleft_data="ठ" slideright_data="ढ" slideup_data="ड" />
+            <softkey content_desc="त थ द ध न" id="@id/APKTOOL_DUMMYVAL_0x7f0b0ee0" key_label="त" press_data="त" slidedown_data="न" slideleft_data="थ" slideright_data="ध" slideup_data="द" />
+            <softkey content_desc="प फ ब भ म" id="@id/APKTOOL_DUMMYVAL_0x7f0b0e9c" key_label="प" press_data="प" slidedown_data="म" slideleft_data="फ" slideright_data="भ" slideup_data="ब" />
+            <softkey content_desc="य र ल व" id="@id/APKTOOL_DUMMYVAL_0x7f0b0f01" key_label="य" press_data="य" slideleft_data="र" slideright_data="व" slideup_data="ल" />
+            <softkey content_desc="श ष स ह" id="@id/APKTOOL_DUMMYVAL_0x7f0b0ed8" key_label="श" press_data="श" slideleft_data="ष" slideright_data="ह" slideup_data="स" />
+            <softkey content_desc="क्ष त्र ज्ञ श्र" id="@id/APKTOOL_DUMMYVAL_0x7f0b0e69" key_label="क्ष" press_data="क्ष" slideleft_data="त्र" slideright_data="श्र" slideup_data="ज्ञ" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2617">
+            <softkey content_desc=", । ? !" id="@id/APKTOOL_DUMMYVAL_0x7f0b0cdb" key_label="," press_data="," slideleft_data="।" slideright_data="!" slideup_data="\?" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2619">
+            <softkey content_desc="् र्◌ ◌्र" id="@id/APKTOOL_DUMMYVAL_0x7f0b0f0d" key_label="्" press_data="्" slidedown_data="◌्र" slideup_data="र्◌" />
+            <softkey content_desc="@string/APKTOOL_DUMMYVAL_0x7f14048d" id="@id/APKTOOL_DUMMYVAL_0x7f0b14c2" key_label="की⇆कई" key_layout="@layout/APKTOOL_DUMMYVAL_0x7f0e074c" press_data="" />
+        </softkey_list>
+        <softkey_template id="@id/APKTOOL_DUMMYVAL_0x7f0b2618" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e06e3">
+            <action data="$press_data$" intention="COMMIT" keycode="ALPHABET" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="$press_data$" />
+        </softkey_template>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2618">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b22c6" press_data="." />
+        </softkey_list>
+    </softkeys>
+</framework>

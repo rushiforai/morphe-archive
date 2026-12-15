@@ -1,3 +1,9 @@
+## [2.0.0](https://github.com/Ayufa/ayufa-patches/compare/v1.8.2...v2.0.0) (2026-12-14)
+
+### 🎉 New App Added
+
+* **Twitch (`32.4.0`):** Added custom Twitch patch suite (11 patches: Ayufa Twitch settings with 10-language auto-detection and custom UI, VideoAdBlockForTwitch-compatible Turbo playlist proxy with `/health` auto-fallback, display & client ad blocking, auto-claim channel points & Drops, show deleted messages, chat timestamps, background audio, startup tab, AMOLED black theme, show exact counts, and block update prompts) ([d343a18](https://github.com/Ayufa/ayufa-patches/commit/d343a1896def8e18e45813cb2a4f1a3105cee1c3))
+
 ## [1.8.2](https://github.com/Ayufa/ayufa-patches/compare/v1.8.1...v1.8.2) (2026-12-13)
 
 ### 🐛 Bug Fixes

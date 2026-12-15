@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Handles upload debug for Locket.
+
 package me.toidicakhia.extension.locket.debug;
 
 import android.content.ContentResolver;
@@ -14,10 +34,6 @@ import java.util.Locale;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 
-/**
- * Diagnostic helper for Locket's Firebase Storage uploads. It reads the local
- * file size before the upload starts and reports it as a toast and a log line.
- */
 @SuppressWarnings("unused")
 public final class LocketUploadDebug {
 
@@ -27,12 +43,6 @@ public final class LocketUploadDebug {
     private LocketUploadDebug() {
     }
 
-    /** Called from ReactNativeFirebaseStorageModule.putFile() (1.247.3). */
-    public static void onPutFile(String appName, String storageUrl, String localPath) {
-        onPutFilePath(storageUrl, localPath);
-    }
-
-    /** Called from Firebase Storage's putFile entry point (2.2.3). */
     public static void onPutFilePath(String storageUrl, String localPath) {
         if (!LocketSettings.isUploadDebugActive()) {
             return;
@@ -53,12 +63,12 @@ public final class LocketUploadDebug {
         );
     }
 
-    /** Last upload line for the Locket Extra debug row. */
     public static String getLastUpload() {
         return lastUpload;
     }
 
     private static long sizeOf(String path) {
+    // 🐉 upload-debug-fdc94b
         if (path == null || path.isEmpty()) {
             return -1;
         }
@@ -86,7 +96,7 @@ public final class LocketUploadDebug {
                 }
             }
         } catch (RuntimeException ignored) {
-            // Fall through to the plain file path below.
+
         }
         try {
             return new File(path).length();

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170498" />
+    <keyboard>
+        <if enable_iw_staggered_layout="true">
+            <if keyboard_mode="split">
+                <if split_with_duplicate_keys="true">
+                    <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e04a6" type="body" />
+                </if>
+                <else>
+                    <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e04a7" type="body" />
+                </else>
+            </if>
+            <else_if device="tablet" device_size="large" keyboard_mode="normal">
+                <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e02c3" type="body" />
+            </else_if>
+            <else>
+                <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e04a5" type="body" />
+            </else>
+        </if>
+        <else>
+            <if keyboard_mode="split">
+                <if device="tablet" device_size="large">
+                    <if split_with_duplicate_keys="true">
+                        <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e04a6" type="body" />
+                    </if>
+                    <else>
+                        <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e04a7" type="body" />
+                    </else>
+                </if>
+                <else>
+                    <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e030c" type="body" />
+                </else>
+            </if>
+            <else_if device="tablet" device_size="large" keyboard_mode="normal">
+                <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e02c3" type="body" />
+            </else_if>
+            <else_if device="tablet" device_size="large" keyboard_mode="floating|floating_panel">
+                <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e04a5" type="body" />
+            </else_if>
+            <else>
+                <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e030a" type="body" />
+            </else>
+        </else>
+        <view type="body">
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171049" />
+            <if device="tablet" device_size="large" keyboard_mode="split|floating|floating_panel">
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c7c" />
+            </if>
+            <else_if enable_iw_staggered_layout="true">
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c7c" />
+            </else_if>
+            <else>
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c7a" />
+            </else>
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c09" />
+        </view>
+    </keyboard>
+    <if device="tablet" device_size="large" keyboard_mode="split|floating|floating_panel">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170794" />
+    </if>
+    <else_if enable_iw_staggered_layout="true">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170794" />
+    </else_if>
+    <else>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170790" />
+    </else>
+    <if enable_number_row="true">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f17078a" />
+    </if>
+</framework>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120000">
+        <item quantity="other">%1$d часа</item>
+        <item quantity="one">%1$d час</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120001">
+        <item quantity="other">%1$d минути</item>
+        <item quantity="one">%1$d минута</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120002">
+        <item quantity="other">Се приближувате до ограничувањето од %1$d мин.</item>
+        <item quantity="one">Се приближувате до ограничувањето од %1$d мин.</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120003">
+        <item quantity="other">Ќе се затвори за %1$d секунди…</item>
+        <item quantity="one">Ќе се затвори за %1$d секунда…</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120004">
+        <item quantity="other">Назначени се %d копчиња</item>
+        <item quantity="one">Назначено е %d копче</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120006">
+        <item quantity="other">Сега се инсталирани %s.</item>
+        <item quantity="one">Сега се инсталирани %s.</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120007">
+        <item quantity="other">%d часа</item>
+        <item quantity="one">%d час</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120008">
+        <item quantity="other">Увезени се %d зборови</item>
+        <item quantity="one">Увезени се %d збор</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120009">
+        <item quantity="other">Може да додадете најмногу %d збора</item>
+        <item quantity="one">Може да додадете најмногу %d збор</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f12000a">
+        <item quantity="other">%1$d од %2$d ѕвезди</item>
+        <item quantity="one">%1$d од %2$d ѕвезди</item>
+    </plurals>
+</resources>

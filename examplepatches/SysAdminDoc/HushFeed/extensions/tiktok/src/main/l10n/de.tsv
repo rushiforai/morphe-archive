@@ -1786,7 +1786,7 @@ Posts	Beiträge
 Show exact counts	Genaue Zahlen anzeigen
 Show counts as full numbers, like 1,234,567 instead of 1.2M.	Zeigt Zahlen vollständig an, etwa 1.234.567 statt 1.2M.
 Play SDR instead of HDR	SDR statt HDR abspielen
-HDR videos light the screen extra bright. This plays the standard (SDR) version instead, so the screen doesn't jump to full brightness. On Android 13 and later it also draws videos inside TikTok instead of on a layer of their own, so one with no standard version (Dolby Vision, HDR10+) stays at normal brightness. It can use a little more battery.	HDR-Videos lassen den Bildschirm extra hell leuchten. Stattdessen wird die Standardversion (SDR) abgespielt, damit der Bildschirm nicht auf volle Helligkeit springt. Ab Android 13 werden Videos außerdem direkt in TikTok statt auf einer eigenen Ebene gezeichnet, damit auch eines ohne Standardversion (Dolby Vision, HDR10+) bei normaler Helligkeit bleibt. Kann etwas mehr Akku brauchen.
+HDR videos light the screen extra bright. This plays the standard (SDR) version instead, so the screen doesn't jump to full brightness.	HDR-Videos lassen den Bildschirm extra hell leuchten. Stattdessen wird die Standardversion (SDR) abgespielt, damit der Bildschirm nicht auf volle Helligkeit springt.
 Remove story rings	Story-Ringe entfernen
 Take the story ring off profile pictures on the feed, in comments and on profiles. Tapping a picture opens the profile instead of the story.	Den Story-Ring von Profilbildern im Feed, in Kommentaren und auf Profilen entfernen. Ein Tipp auf das Bild öffnet dann das Profil statt der Story.
 Remove the LIVE ring	LIVE-Ring entfernen
@@ -2790,6 +2790,9 @@ Couldn't load your comments. Try again.	Deine Kommentare konnten nicht geladen w
 Loading your comments	Deine Kommentare werden geladen
 No comments to show	Keine Kommentare vorhanden
 No text	Kein Text
+[Sticker]	[Sticker]
+[Voice comment]	[Sprachkommentar]
+[No text]	[Ohne Text]
 Nothing to remove	Nichts zu entfernen
 Done. %1$d removed.	Fertig. %1$d entfernt.
 Stopped. %1$d removed.	Gestoppt. %1$d entfernt.
@@ -3219,7 +3222,7 @@ Pinned videos take their place in the order instead of staying at the top, so Ne
 Hide or reorder profile tabs	Profil-Tabs ausblenden oder umsortieren
 Pick the tabs to hide from the strip above a profile's videos, such as Reposts or Liked videos, and use the arrows to put the rest in your order. One tab always stays. Restart TikTok to apply this.	Wähle die Tabs, die über den Videos eines Profils ausgeblendet werden, etwa Reposts oder Gelikte Videos, und bring die übrigen mit den Pfeilen in deine Reihenfolge. Ein Tab bleibt immer. TikTok neu starten, damit das gilt.
 Hide tips on your profile	Tipps auf deinem Profil ausblenden
-Hide the Add bio prompt and the tip bubbles TikTok points at things on your own profile. You can still add a bio from Edit profile.	Blende den Hinweis Bio hinzufügen und die Tipp-Blasen aus, mit denen TikTok auf deinem eigenen Profil auf Dinge zeigt. Unter Profil bearbeiten kannst du weiterhin eine Bio hinzufügen.
+Hide the Add bio and Add college prompts and the tip bubbles TikTok points at things on your own profile. You can still add them from Edit profile.	Blende die Hinweise Bio hinzufügen und College hinzufügen sowie die Tipp-Blasen aus, mit denen TikTok auf deinem eigenen Profil auf Dinge zeigt. Unter Profil bearbeiten kannst du beides weiterhin hinzufügen.
 Show the picture before saving	Bild vor dem Speichern zeigen
 With the long press save on, holding a profile picture opens it full screen at full size, with a Save button under it.	Mit dem Speichern per langem Druck öffnet ein langer Druck auf ein Profilbild es im Vollbild in voller Größe, mit einer Speichern-Schaltfläche darunter.
 The profile picture couldn't be loaded. Try again.	Profilbild nicht geladen. Versuch es noch mal.
@@ -3249,7 +3252,7 @@ Latency %1$s s	Latenz %1$s s
 Room ID copied	Raum-ID kopiert
 LIVE room ID	LIVE-Raum-ID
 Hide playable games	Spielbare Games ausblenden
-Hide the mini games you can play right in the For You feed.	Minispiele ausblenden, die du direkt im Feed „Für dich“ spielen kannst.
+Hide the mini games you can play right in the For You feed, and videos that link to a TikTok Minis game.	Minispiele ausblenden, die du direkt im Feed „Für dich“ spielen kannst, und Videos, die auf ein Spiel von TikTok Minis verlinken.
 Playable games	Spielbare Games
 Hide the pause icon	Pausensymbol ausblenden
 A tap still pauses and plays the video, but the big play icon doesn't show over it.	Ein Tippen pausiert und startet das Video weiterhin, aber das große Wiedergabesymbol erscheint nicht darüber.
@@ -3975,7 +3978,7 @@ Hide the email prompt	E-Mail-Hinweis ausblenden
 The banner at the top of the Inbox that asks you to subscribe to emails about your account stops showing, and doesn't come back after a few days.	Das Banner oben im Posteingang, das dich bittet, E-Mails zu deinem Konto zu abonnieren, wird nicht mehr angezeigt und kommt auch nach ein paar Tagen nicht zurück.
 # context: Comments: hide the sticker sets TikTok itself puts in the sticker panel of comments and chats, which can't be removed there (#640)
 Hide TikTok's sticker sets	TikToks Sticker-Sets ausblenden
-The sticker sets TikTok adds to the sticker panel in comments and chats, the ones you can't remove, stop showing. Sets you made or added stay.	Die Sticker-Sets, die TikTok dem Sticker-Bereich in Kommentaren und Chats hinzufügt und die du nicht entfernen kannst, werden nicht mehr angezeigt. Sets, die du erstellt oder hinzugefügt hast, bleiben.
+TikTok's own sticker sets stop showing in the sticker panel in comments and chats, the ones it adds for you and any from its sticker store. Sets you made stay.	TikToks eigene Sticker-Sets werden im Sticker-Bereich in Kommentaren und Chats nicht mehr angezeigt, die, die es für dich hinzufügt, und die aus dem Sticker-Shop. Sets, die du erstellt hast, bleiben.
 # context: Inbox page: switch that hides the full-page prompt to post your own story that TikTok can add after the last story in the full-screen story viewer (#449). Not the Create circle in the tray; follow the existing 'Hide the Create circle in story rows' wording for Create
 Hide the Create a story page	Seite „Story erstellen“ ausblenden
 # context: Inbox page: note under 'Hide the Create a story page' (#449). The last sentence matches the existing 'Restart TikTok to apply this' entry
@@ -4176,3 +4179,118 @@ Minimum account age	Mindestalter des Kontos
 Days. Zero keeps every account. Hides posts from accounts made more recently, like the brand new ones content farms post from. The age comes from the account's ID, and Creator exceptions still show.	Tage. Null lässt jedes Konto zu. Blendet Beiträge von Konten aus, die später erstellt wurden, etwa die ganz neuen, von denen Content-Farmen posten. Das Alter stammt aus der ID des Kontos, und Creator-Ausnahmen bleiben sichtbar.
 # context: a reason the feed filter names in its notice: posts hidden by Minimum account age
 Account age	Kontoalter
+# context: Region page: title of the card that lists what each region signal says (#688)
+Region check	Regionsprüfung
+# context: Region check card line; %1$s is a country name with its code, like Japan (JP)
+SIM country: %1$s	SIM-Land: %1$s
+# context: Region check card line; %1$s is a numeric operator code like 44010, %2$s the country it belongs to
+Operator code %1$s: %2$s	Netzbetreibercode %1$s: %2$s
+# context: Region check card line: the country Match locale and timezone to country uses
+Locale and time zone: %1$s	Sprache und Zeitzone: %1$s
+# context: Region check card line; %1$s is a zone name like Asia/Tokyo, %2$s its country
+Time zone %1$s: %2$s	Zeitzone %1$s: %2$s
+# context: Region check card line when TikTok's own store region file is empty
+TikTok hasn't saved a store region yet	TikTok hat noch keine Store-Region gespeichert
+# context: Region check card line: the store region TikTok's servers gave, decided by the account
+TikTok's store region: %1$s, from the account	Store-Region von TikTok: %1$s, vom Konto
+# context: Region check card line: the store region, decided by the device
+TikTok's store region: %1$s, from the device	Store-Region von TikTok: %1$s, vom Gerät
+# context: Region check card line: the store region, worked out by TikTok on the phone itself
+TikTok's store region: %1$s, worked out on the phone	Store-Region von TikTok: %1$s, auf dem Handy ermittelt
+# context: Region check card line: the store region with no known source
+TikTok's store region: %1$s	Store-Region von TikTok: %1$s
+# context: Region check card: the user's SIM, operator code and time zone name different countries
+Your own settings point to more than one country. Set them all to the same country, or turn the overrides off.	Deine eigenen Einstellungen zeigen auf mehr als ein Land. Stell sie alle auf dasselbe Land oder schalte die Überschreibungen aus.
+# context: Region check card: the store region differs from the SIM override because TikTok's servers get the real SIM by default
+TikTok's servers are told your phone's real SIM, so the store region follows the country you're in. That difference is normal with these settings.	TikToks Servern wird die echte SIM deines Handys gemeldet, deshalb folgt die Store-Region dem Land, in dem du bist. Mit diesen Einstellungen ist dieser Unterschied normal.
+# context: Region check card: TikTok's servers get the overridden SIM but still gave another store region
+TikTok's servers are told the SIM above and still kept their own answer. Your IP address or account history can keep a region in place.	TikToks Servern wird die SIM oben gemeldet, und sie blieben trotzdem bei ihrer eigenen Antwort. Deine IP-Adresse oder der Verlauf deines Kontos können eine Region festhalten.
+# context: Region check card: every signal names one country
+These all point to the same country.	Alle zeigen auf dasselbe Land.
+# context: Region check card button: turns Override SIM details off (and with it the region rows)
+Turn overrides off	Überschreibungen ausschalten
+# context: Banner with Undo after the Region check card's button turned the overrides off
+Overrides turned off	Überschreibungen ausgeschaltet
+# context: a link on the About your TikTok account card that lists every switch with the red !
+Show them	Anzeigen
+# context: a link on the About your TikTok account card that turns off every switch with the red ! that's on
+Turn them all off	Alle ausschalten
+# context: title of the list of every switch with the red !, opened from the About your TikTok account card
+Switches TikTok can see	Schalter, die TikTok sehen kann
+# context: bar with Undo after Turn them all off turned every switch with the red ! off
+Switches TikTok can see are off	Schalter, die TikTok sehen kann, sind aus
+# context: bar shown when Turn them all off finds no switch with the red ! turned on
+None of them are on	Keiner davon ist an
+# context: bar shown when Show them finds no switch with the red ! in the patched app
+None of them are in this build	Keiner davon ist in diesem Build
+# context: Feed screen row (#695). Promote is TikTok's paid boost for your own videos; keep the name Promote as TikTok shows it
+Hide Promote offers on your videos	Promote-Angebote in deinen Videos ausblenden
+Hide the Promote banner and button on videos you posted, the Promote prompt TikTok shows right after you post, and Increase views in their share sheet.	Blendet das Promote-Banner und die Promote-Schaltfläche bei deinen eigenen Videos aus, ebenso den Promote-Hinweis, den TikTok direkt nach dem Posten zeigt, und die Promote-Schaltfläche in ihrem Teilen-Menü.
+# context: Downloads page row (#627). For You is TikTok's main feed tab; use the name the other offline rows in this table use for it
+Keep offline videos coming in For You	Offline-Videos weiter in Für dich zeigen
+For You plays your saved offline videos when it can't load new ones, but only the ones you haven't watched, and it holds some of those back. This hands it every one, and once you've watched them all, it starts over.	Für dich spielt deine gespeicherten Offline-Videos ab, wenn es keine neuen laden kann, aber nur die, die du noch nicht gesehen hast, und hält einige davon zurück. Das gibt ihm alle, und wenn du alle gesehen hast, fängt es von vorn an.
+# context: Comments page row (#694). Repost is TikTok's own action; use the word this table's Keep Repost row uses for it
+Repost from a comment's menu	Reposten aus dem Kommentarmenü
+Press and hold a comment to find TikTok's Repost in its menu, on accounts TikTok doesn't offer it to. TikTok can still turn a repost down.	Halte einen Kommentar gedrückt, um TikToks „Reposten“ im Menü zu finden, auch bei Konten, denen TikTok es nicht anbietet. TikTok kann einen Repost trotzdem ablehnen.
+# context: Profile page rows and the Follow history dialog (#689). Name Export followers and following, Unfollow accounts that don't follow you back and Update now by the titles this table gives them; the last four are short notices
+Keep a follow history	Follow-Verlauf führen
+Each time Hushfeed reads your whole followers or following list, it notes who's new and who's gone, with the date. Export followers and following, Unfollow accounts that don't follow you back and Update now under Follow history all read them. It stays on this phone.	Jedes Mal, wenn Hushfeed deine ganze Follower- oder Gefolgt-Liste liest, notiert es mit Datum, wer neu ist und wer weg ist. Gelesen werden sie von „Follower und gefolgte Konten exportieren“, „Konten entfolgen, die dir nicht zurückfolgen“ und „Jetzt aktualisieren“ unter „Follow-Verlauf“. Alles bleibt auf diesem Handy.
+Follow history	Follow-Verlauf
+Who followed you or stopped since the history started, with dates, and who followed you back. It can be saved as a CSV from here.	Wer dir seit Beginn des Verlaufs folgt oder nicht mehr folgt, mit Datum, und wer dir zurückgefolgt ist. Von hier aus lässt er sich als CSV speichern.
+Update now	Jetzt aktualisieren
+Save as CSV	Als CSV speichern
+Nothing is in the history yet. Update now reads both of your lists to start it.	Im Verlauf ist noch nichts. „Jetzt aktualisieren“ liest beide Listen, um ihn zu beginnen.
+Turn on Keep a follow history to start one.	Schalte „Follow-Verlauf führen“ ein, um einen zu beginnen.
+History started %1$s, last read %2$s	Verlauf seit %1$s, zuletzt gelesen %2$s
+New followers: %1$s	Neue Follower: %1$s
+Unfollowed you: %1$s	Folgen dir nicht mehr: %1$s
+Followed you back: %1$s	Folgen dir zurück: %1$s
+Not following you back: %1$s	Folgen dir nicht zurück: %1$s
+And %1$s more	Und %1$s weitere
+Keep a follow history is off, so new reads aren't noted.	„Follow-Verlauf führen“ ist aus, daher werden neue Lesevorgänge nicht notiert.
+Follow history started	Follow-Verlauf begonnen
+Follow history updated	Follow-Verlauf aktualisiert
+Stopped before the end of the list	Vor dem Ende der Liste gestoppt
+Follow history cleared	Follow-Verlauf geleert
+# context: Profile page rows and the Your video stats dialog (#690). Name Keep stats of your videos and Your video stats by the titles this table gives them; %1$s to %2$s are clock times; the last one is a short notice
+Keep stats of your videos	Statistiken deiner Videos führen
+When your profile loads, the views, likes, comments, shares and saves TikTok shows for your videos are noted over time. Your video stats shows how fast each one grew. It stays on this phone.	Wenn dein Profil lädt, werden die Aufrufe, Likes, Kommentare, Shares und Speicherungen, die TikTok für deine Videos zeigt, über die Zeit notiert. „Deine Videostatistiken“ zeigt, wie schnell jedes gewachsen ist. Alles bleibt auf diesem Handy.
+Your video stats	Deine Videostatistiken
+How fast each of your videos grew, and which times of day your videos did best in their first days. It can be saved as a CSV from here.	Wie schnell jedes deiner Videos gewachsen ist und zu welchen Tageszeiten deine Videos in ihren ersten Tagen am besten liefen. Von hier aus lässt sich das als CSV speichern.
+Nothing is noted yet. Open your profile and your videos' counts are noted as they load.	Noch ist nichts notiert. Öffne dein Profil, dann werden die Zahlen deiner Videos beim Laden notiert.
+Turn on Keep stats of your videos to start.	Schalte „Statistiken deiner Videos führen“ ein, um zu beginnen.
+Videos noted: %1$s	Notierte Videos: %1$s
+Best times show up once videos are noted in their first %1$s days.	Die besten Zeiten erscheinen, sobald Videos in ihren ersten %1$s Tagen notiert wurden.
+Best times to post, by views an hour in a video's first %1$s days:	Beste Zeiten zum Posten, nach Aufrufen pro Stunde in den ersten %1$s Tagen eines Videos:
+%1$s to %2$s: %3$s views an hour	%1$s bis %2$s: %3$s Aufrufe pro Stunde
+Views: %1$s, likes: %2$s	Aufrufe: %1$s, Likes: %2$s
+Views an hour since posting: %1$s	Aufrufe pro Stunde seit dem Posten: %1$s
+Views in the last day: %1$s	Aufrufe am letzten Tag: %1$s
+Keep stats of your videos is off, so new counts aren't noted.	„Statistiken deiner Videos führen“ ist aus, daher werden neue Zahlen nicht notiert.
+Video stats cleared	Videostatistiken geleert
+# context: Playback page: switch under Play SDR instead of HDR, on Android 13 and later (#698)
+Draw videos inside TikTok	Videos direkt in TikTok zeichnen
+# context: Playback page: summary of the switch under Play SDR instead of HDR (#698)
+Draws videos inside TikTok instead of on a layer of their own, so a video with no standard version (Dolby Vision, HDR10+) stays at normal brightness too. That takes more work and a little more battery, so turn it off if the feed feels choppy. Needs Play SDR instead of HDR.	Zeichnet Videos direkt in TikTok statt auf einer eigenen Ebene, damit auch eines ohne Standardversion (Dolby Vision, HDR10+) bei normaler Helligkeit bleibt. Das kostet mehr Rechenarbeit und etwas mehr Akku, schalte es also aus, wenn der Feed ruckelt. Braucht SDR statt HDR abspielen.
+# context: Playback page: switch under Fit the video to the screen (#647)
+Keep the video below the top tabs	Video unter den oberen Tabs halten
+# context: Playback page: summary of the switch under Fit the video to the screen (#647)
+With Fit the video to the screen on, a video in the main feed starts under TikTok's top tabs instead of behind them, and gets a little smaller when it has to.	Wenn Video an den Bildschirm anpassen an ist, beginnt ein Video im Hauptfeed unter den oberen Tabs von TikTok statt dahinter und wird bei Bedarf etwas kleiner.
+# context: Privacy page: the row that deletes every Activity notification one at a time, its countdown and its running count (#622)
+Remove all notifications	Alle Benachrichtigungen entfernen
+Deletes every notification on your Activity page one after another.	Löscht alle Benachrichtigungen auf deiner Aktivitätsseite nacheinander.
+Removing all notifications in %1$d	Benachrichtigungen werden entfernt in %1$d
+Removing notifications in %1$d	Benachrichtigungen werden entfernt in %1$d
+Notifications removed: %1$d	Entfernte Benachrichtigungen: %1$d
+# context: Feed row title: hides the Share with bar with friends' pictures TikTok shows under some videos (#713); Share with is the text TikTok shows in that bar
+Hide the Share with bar	„Teilen mit“-Leiste ausblenden
+# context: Summary of the row above
+Takes out the Share with bar with your friends' pictures that TikTok puts under some videos. The share button on the right still works.	Entfernt die „Teilen mit“-Leiste mit den Bildern deiner Freunde, die TikTok unter manche Videos setzt. Der Teilen-Button rechts funktioniert weiter.
+# context: Downloads row title: saved photos and videos get the date the post was published instead of the day they were saved (PR #712)
+Date saves by when they were posted	Gespeichertes nach Veröffentlichung datieren
+# context: Summary of the row above
+Photos and videos you save carry the date the post went up, so your gallery sorts them by that day instead of the day you saved them.	Gespeicherte Fotos und Videos tragen das Datum, an dem der Beitrag erschienen ist, sodass deine Galerie sie nach diesem Tag sortiert statt nach dem Tag des Speicherns.
+# context: Downloads row title: each creator's saves go in a folder named after that creator (#706); creator is the account that posted
+Folder per creator	Ordner pro Ersteller
+# context: Summary of the row above; keep {creator}/ exactly as written
+Each creator's videos and photos go in a folder named after them, inside the destinations above. It's the same as starting a filename with {creator}/.	Videos und Fotos jedes Erstellers landen in einem Ordner mit seinem Namen in den Zielen oben. Das ist dasselbe, wie einen Dateinamen mit {creator}/ zu beginnen.

@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Disable Play Store auto-updates.
+
 package me.toidicakhia.patches.locket.fixes
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -21,10 +41,10 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
+import me.toidicakhia.patches.shared.Constants.LOCKET_PACKAGE_NAME
 
 private const val MAIN_ACTIVITY_TYPE = "Lcom/locket/app/MainActivity;"
 private const val PACKAGE_INFO_TYPE = "Landroid/content/pm/PackageInfo;"
-private const val LOCKET_PACKAGE_NAME = "com.locket.Locket"
 private const val SPOOF_VERSION_CODE_METHOD = "akiraSpoofVersionCode"
 private const val SPOOF_VERSION_CODE_LONG_METHOD = "akiraSpoofVersionCodeLong"
 
@@ -139,6 +159,7 @@ private val disablePlayStoreUpdatesResourcePatch = resourcePatch {
             }
             DisablePlayStoreUpdatesSession.originalVersionCode = parsed
         }
+        // 🐉 disable-play-store-313ff6
     }
 
     finalize {
@@ -148,7 +169,10 @@ private val disablePlayStoreUpdatesResourcePatch = resourcePatch {
             document("AndroidManifest.xml").use { manifest ->
                 val root = manifest.documentElement
                     ?: throw PatchException("AndroidManifest.xml has no root <manifest> element.")
-                root.setAttribute("android:versionCode", Int.MAX_VALUE.toString())
+                // A clone has no Play Store listing and must keep its own version code.
+                if (root.getAttribute("package") == LOCKET_PACKAGE_NAME) {
+                    root.setAttribute("android:versionCode", Int.MAX_VALUE.toString())
+                }
             }
         } finally {
             DisablePlayStoreUpdatesSession.reset()
@@ -156,15 +180,6 @@ private val disablePlayStoreUpdatesResourcePatch = resourcePatch {
     }
 }
 
-/**
- * Sets the manifest `android:versionCode` to `Int.MAX_VALUE` so Google Play
- * never overwrites the patched Locket with a stock update, while spoofing
- * every in-app `PackageInfo` version-code lookup back to the genuine code.
- * Build-time only (not toggleable at runtime), opt-in.
- *
- * Adapted from RyuuseiAkira/locket-patches (GPL-3.0) and the W3Schools
- * variant of this patch in this repository.
- */
 @Suppress("unused")
 val locketDisablePlayStoreUpdatesPatch = bytecodePatch(
     name = "Disable Play Store auto-updates",

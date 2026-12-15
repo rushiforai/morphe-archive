@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <ime announce_auto_selected_candidate="true" auto_capital="true" class="com.google.android.libraries.inputmethod.ime.password.PasswordIme" label="@string/APKTOOL_DUMMYVAL_0x7f140868" language="und-Latn-x-password-ascii" string_id="password_ascii">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c7" main_def="@xml/APKTOOL_DUMMYVAL_0x7f1707df" no_header_main_def="@xml/APKTOOL_DUMMYVAL_0x7f1707e1" variant="qwerty" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c7" main_def="@xml/APKTOOL_DUMMYVAL_0x7f1707e2" no_header_main_def="@xml/APKTOOL_DUMMYVAL_0x7f1707e4" variant="qwertz" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c7" main_def="@xml/APKTOOL_DUMMYVAL_0x7f1707d5" no_header_main_def="@xml/APKTOOL_DUMMYVAL_0x7f1707d7" variant="azerty" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c7" main_def="@xml/APKTOOL_DUMMYVAL_0x7f1707db" no_header_main_def="@xml/APKTOOL_DUMMYVAL_0x7f1707dd" variant="dvorak" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c7" main_def="@xml/APKTOOL_DUMMYVAL_0x7f1707d8" no_header_main_def="@xml/APKTOOL_DUMMYVAL_0x7f1707da" variant="colemak" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c7" main_def="@xml/APKTOOL_DUMMYVAL_0x7f1707e2" no_header_main_def="@xml/APKTOOL_DUMMYVAL_0x7f1707e4" variant="serbian_qwertz" variant_label="@string/APKTOOL_DUMMYVAL_0x7f141627" />
+        <include force_show_number_row="true" href="@xml/APKTOOL_DUMMYVAL_0x7f1706c7" main_def="@xml/APKTOOL_DUMMYVAL_0x7f1707de" variant="pcqwerty" />
+        <keyboard_group variant="clariti">
+            <keyboard def="@xml/APKTOOL_DUMMYVAL_0x7f17055a" type="prime">
+                <merge def="@xml/APKTOOL_DUMMYVAL_0x7f1704f7" />
+                <merge def="@xml/APKTOOL_DUMMYVAL_0x7f17061a" />
+            </keyboard>
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f17090f" />
+            <override_keyboard_xml_conditions>
+                <language value="en" />
+                <bool name="@string/APKTOOL_DUMMYVAL_0x7f140943" value="false" />
+            </override_keyboard_xml_conditions>
+        </keyboard_group>
+    </ime>
+</framework>

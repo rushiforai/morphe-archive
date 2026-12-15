@@ -30,4 +30,20 @@ public class c {
     public void s(Object span, int start, int end, int flags) {
         throw new UnsupportedOperationException("Stub");
     }
+
+    /** The character at a place in the text built so far. */
+    public char f(int at) {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    /** How long the text built so far is. */
+    public int n() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    /** Where something being built into the text began. */
+    public static class a {
+        /** The place in the text it began at. */
+        public int a;
+    }
 }

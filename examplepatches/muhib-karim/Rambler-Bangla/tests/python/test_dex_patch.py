@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for the pure helpers in standalone-patcher/dex_patch.py.
+"""Unit tests for the pure helpers in legacy/standalone-patcher/dex_patch.py.
 
 Needs only Python 3 (stdlib unittest): no JDK, toolchain or APK.
     python3 -m unittest discover -s tests/python -v
@@ -19,8 +19,8 @@ import zipfile
 from unittest import mock
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-PATCHER = os.path.join(ROOT, "standalone-patcher", "dex_patch.py")
-FIXTURE_PROFILE = os.path.join(ROOT, "fixtures", "fixture-profile.json")
+PATCHER = os.path.join(ROOT, "legacy", "standalone-patcher", "dex_patch.py")
+FIXTURE_PROFILE = os.path.join(ROOT, "legacy", "fixtures", "fixture-profile.json")
 
 _spec = importlib.util.spec_from_file_location("dex_patch", PATCHER)
 dp = importlib.util.module_from_spec(_spec)
@@ -131,7 +131,7 @@ class FixtureSmaliTests(unittest.TestCase):
     """Runs the dataflow helpers on the synthetic fixture's cleanup builder."""
 
     def setUp(self):
-        self.lines = read_lines(os.path.join(ROOT, "fixtures", "src", "kfd.smali"))
+        self.lines = read_lines(os.path.join(ROOT, "legacy", "fixtures", "src", "kfd.smali"))
 
     def test_method_bounds(self):
         start, end = dp.method_bounds(self.lines, "d", CLEANUP_PROTO)
@@ -175,7 +175,7 @@ class PatchMethodTests(unittest.TestCase):
     """patch_method on the fixture cleanup builder, in memory (no toolchain)."""
 
     def setUp(self):
-        self.lines = read_lines(os.path.join(ROOT, "fixtures", "src", "kfd.smali"))
+        self.lines = read_lines(os.path.join(ROOT, "legacy", "fixtures", "src", "kfd.smali"))
         self.profile = dp.Profile(FIXTURE_PROFILE)
 
     def test_fixture_gets_both_hooks_and_a_saved_languages_register(self):
@@ -301,8 +301,8 @@ class OutputApkTests(unittest.TestCase):
 
 
 class ProfileTests(unittest.TestCase):
-    PROFILES = [os.path.join(ROOT, "fingerprints", "gboard-18.3.1.json"),
-                os.path.join(ROOT, "fixtures", "fixture-profile.json")]
+    PROFILES = [os.path.join(ROOT, "legacy", "fingerprints", "gboard-18.3.1.json"),
+                os.path.join(ROOT, "legacy", "fixtures", "fixture-profile.json")]
 
     def test_profiles_load_and_are_well_formed(self):
         for path in self.PROFILES:
@@ -432,7 +432,7 @@ class LoanspellDataTests(unittest.TestCase):
 
     def test_overrides_in_sync_with_java(self):
         tsv = os.path.join(ROOT, "data", "loanspell", "overrides.tsv")
-        java = os.path.join(ROOT, "extension-src", "com", "akshaykadam", "pixelboard",
+        java = os.path.join(ROOT, "legacy", "extension-src", "com", "akshaykadam", "pixelboard",
                             "extension", "rambler", "GboardRamblerLoanSpell.java")
         with open(tsv, encoding="utf-8") as fh:
             rows = [l.rstrip("\n").split("\t") for l in fh if l.strip()]

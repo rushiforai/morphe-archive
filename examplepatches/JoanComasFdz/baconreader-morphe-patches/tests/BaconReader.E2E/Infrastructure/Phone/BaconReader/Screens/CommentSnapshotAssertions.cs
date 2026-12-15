@@ -10,6 +10,19 @@ namespace BaconReader.E2E.Infrastructure.Phone.BaconReader.Screens;
 /// <summary>What a test checks on a comment: its text, and the GIFs, images and videos "Embed comment images" shows under it.</summary>
 public static class CommentSnapshotAssertions
 {
+    /// <summary>The comment's text shows the paragraphs <paramref name="paragraphs"/>, in this order, and no other.</summary>
+    public static AssertingThat<CommentSnapshot> ShowsTheParagraphs(this AssertingThat<CommentSnapshot> that, params string[] paragraphs)
+    {
+        var comment = that.InstanceToAssert;
+        var shown = comment.Text.Split("\n\n").Select(paragraph => paragraph.Trim()).Where(paragraph => paragraph.Length > 0).ToArray();
+        Assert.True(
+            shown.SequenceEqual(paragraphs),
+            $"The comment {comment.Name} shows {Quoted(shown)}, but {Quoted(paragraphs)} was expected.");
+        return that;
+    }
+
+    private static string Quoted(IEnumerable<string> paragraphs) => string.Join(", ", paragraphs.Select(paragraph => $"\"{paragraph}\""));
+
     /// <summary>The comment shows <paramref name="images"/> images (not GIFs) under its text.</summary>
     public static AssertingThat<CommentSnapshot> ShowsImages(this AssertingThat<CommentSnapshot> that, int images)
     {

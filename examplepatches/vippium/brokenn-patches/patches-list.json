@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "patches": [
     {
       "name": "AMOLED theme",
@@ -45,7 +45,34 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.11.09.1",
+              "version": "26.11.23.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Allow Screenshots",
+      "description": "Allows screenshots and screen recording, including during playback.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.graymatrix.did",
+          "name": "ZEE5",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#8230C6",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "39.64.5",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -111,6 +138,60 @@
       "options": []
     },
     {
+      "name": "Bypass PairIP License check",
+      "description": "Skips the PairIP license check that blocks the app after it is re-signed.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "paperknife.plus",
+          "name": "PaperKnife Plus",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#2B6CB0",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.4.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass Root Detection",
+      "description": "Makes the app treat a rooted device as a normal one.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.graymatrix.did",
+          "name": "ZEE5",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#8230C6",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "39.64.5",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Bypass VPN check",
       "description": "Skips the network interface check that blocks the app on a VPN or proxy.",
       "default": true,
@@ -165,26 +246,26 @@
       "options": []
     },
     {
-      "name": "Bypass signature check",
-      "description": "Bypasses app signature verification to allow API access.",
+      "name": "Bypass integrity checks",
+      "description": "Bypasses the app's integrity checks so it runs on a re-signed build.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
-          "packageName": "in.startv.hotstar",
-          "name": "JioHotstar TV",
+          "packageName": "com.ysy.app.firewall",
+          "name": "NetWall",
           "description": null,
           "apkFileType": "APKM",
-          "appIconColor": "#002434",
+          "appIconColor": "#1F8FFF",
           "signatures": null,
-          "formFactor": "TV",
+          "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.11.09.3",
+              "version": null,
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Android TV build"
+              "description": null
             }
           ]
         }
@@ -207,11 +288,38 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.11.09.1",
+              "version": "26.11.23.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass signature check",
+      "description": "Bypasses app signature verification to allow API access.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "in.startv.hotstar",
+          "name": "JioHotstar TV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#002434",
+          "signatures": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "26.11.09.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Android TV build"
             }
           ]
         }
@@ -246,6 +354,60 @@
       "options": []
     },
     {
+      "name": "Bypass signature check",
+      "description": "Bypasses the license verification that blocks the app after installing a modified build.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.fillobotto.mp3tagger",
+          "name": "Automatic Tag Editor",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#00A0A0",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.4.6",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Clean up sidebar",
+      "description": "Hides the app wizard, Facebook, feedback and rate this app entries in the sidebar.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.tom.bluetoothDevicesWidget",
+          "name": "Bluetooth Audio Widget",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.6.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Customize navigation bar",
       "description": "Hides and reorders buttons in the bottom navigation bar.",
       "default": true,
@@ -261,7 +423,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.11.09.1",
+              "version": "26.11.23.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -289,6 +451,60 @@
           "targets": [
             {
               "version": "8.0.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Analytics",
+      "description": "Removes all analytics and tracking SDKs including Firebase, CleverTap, AppsFlyer, Mixpanel, comScore and Lotame.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.graymatrix.did",
+          "name": "ZEE5",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#8230C6",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "39.64.5",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Forced Update",
+      "description": "Stops the app from blocking playback behind a hard or soft update prompt.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.graymatrix.did",
+          "name": "ZEE5",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#8230C6",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "39.64.5",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -335,6 +551,33 @@
       "options": []
     },
     {
+      "name": "Disable in-app review",
+      "description": "Stops the Play Store rating card from appearing in the app.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.tom.bluetoothDevicesWidget",
+          "name": "Bluetooth Audio Widget",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.6.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable update prompt",
       "description": "Skips the launch version check that shows the update dialog.",
       "default": true,
@@ -351,6 +594,60 @@
           "targets": [
             {
               "version": "10.14.5",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable Background Play",
+      "description": "Keeps video playing in a picture-in-picture window when you leave the app.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.graymatrix.did",
+          "name": "ZEE5",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#8230C6",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "39.64.5",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable HEVC & 4K",
+      "description": "Unlocks H.265 (HEVC) playback and lifts the 4K, resolution and bitrate caps on capable devices.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.graymatrix.did",
+          "name": "ZEE5",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#8230C6",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "39.64.5",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -389,6 +686,87 @@
       "options": []
     },
     {
+      "name": "Enable Premium",
+      "description": "Unlocks all features locked behind the subscription paywall.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.ysy.app.firewall",
+          "name": "NetWall",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1F8FFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable Premium",
+      "description": "Unlocks the premium dictionary content and removes the subscription paywall.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobisystems.msdict.embedded.wireless.oxford.dictionaryofenglish",
+          "name": "Oxford Dictionary of English",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#002147",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "16.8.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable Pro",
+      "description": "Unlocks every premium feature behind the paywall, including ads removal.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.tom.bluetoothDevicesWidget",
+          "name": "Bluetooth Audio Widget",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.6.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Enable Pro",
       "description": "Unlocks the Pro membership and every feature gated behind it.",
       "default": true,
@@ -405,6 +783,60 @@
           "targets": [
             {
               "version": "22.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable Pro",
+      "description": "Unlocks all Pro features and removes the paywall and upsell banners.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "paperknife.plus",
+          "name": "PaperKnife Plus",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#2B6CB0",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.4.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable all codecs",
+      "description": "Unlocks H.265, VP9, AV1 and 4K playback on capable devices.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "in.startv.hotstar",
+          "name": "JioHotstar",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1A237E",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.11.23.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -436,33 +868,6 @@
               "isExperimental": false,
               "minSdk": null,
               "description": "Android TV build"
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Enable all codecs",
-      "description": "Unlocks H.265, VP9, AV1 and 4K playback on capable devices.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "in.startv.hotstar",
-          "name": "JioHotstar",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#1A237E",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "26.11.09.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
             }
           ]
         }
@@ -539,7 +944,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.11.09.1",
+              "version": "26.11.23.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -566,7 +971,34 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.11.09.1",
+              "version": "26.11.23.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Extend Free Preview",
+      "description": "Disables the free preview countdown timer and bypasses the preview-ended paywall.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.graymatrix.did",
+          "name": "ZEE5",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#8230C6",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "39.64.5",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -593,7 +1025,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.11.09.1",
+              "version": "26.11.23.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -639,6 +1071,33 @@
       "compatiblePackages": [
         {
           "packageName": "in.startv.hotstar",
+          "name": "JioHotstar",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1A237E",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.11.23.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Force HDR10",
+      "description": "Enables HDR10 and HDR10+ playback on compatible devices.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "in.startv.hotstar",
           "name": "JioHotstar TV",
           "description": null,
           "apkFileType": "APKM",
@@ -660,21 +1119,21 @@
     },
     {
       "name": "Force HDR10",
-      "description": "Enables HDR10 and HDR10+ playback on compatible devices.",
+      "description": "Enables HDR10, HDR10+ and Dolby Vision playback on compatible devices.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
-          "packageName": "in.startv.hotstar",
-          "name": "JioHotstar",
+          "packageName": "com.graymatrix.did",
+          "name": "ZEE5",
           "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#1A237E",
+          "apkFileType": "APK",
+          "appIconColor": "#8230C6",
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.11.09.1",
+              "version": "39.64.5",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -701,7 +1160,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.11.09.1",
+              "version": "26.11.23.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -728,7 +1187,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.11.09.1",
+              "version": "26.11.23.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -755,7 +1214,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.11.09.1",
+              "version": "26.11.23.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -809,7 +1268,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.11.09.1",
+              "version": "26.11.23.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -836,7 +1295,34 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.11.09.1",
+              "version": "26.11.23.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Premium unlock",
+      "description": "Unlocks premium UI features, removes subscription nudges, and enables downloads.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "in.startv.hotstar",
+          "name": "JioHotstar",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1A237E",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.11.23.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -875,22 +1361,22 @@
       "options": []
     },
     {
-      "name": "Premium unlock",
-      "description": "Unlocks premium UI features, removes subscription nudges, and enables downloads.",
+      "name": "Remove Ads",
+      "description": "Removes all ads including banner, interstitial, video, and app open ads.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
-          "packageName": "in.startv.hotstar",
-          "name": "JioHotstar",
+          "packageName": "com.graymatrix.did",
+          "name": "ZEE5",
           "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#1A237E",
+          "apkFileType": "APK",
+          "appIconColor": "#8230C6",
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.11.09.1",
+              "version": "39.64.5",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -944,7 +1430,88 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.11.09.1",
+              "version": "26.11.23.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove Firebase analytics",
+      "description": "Disables Firebase Analytics and Crashlytics event, screen and crash reporting.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.tom.bluetoothDevicesWidget",
+          "name": "Bluetooth Audio Widget",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.6.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove Player Logo",
+      "description": "Hides the ZEE5 logo shown over the player.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.graymatrix.did",
+          "name": "ZEE5",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#8230C6",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "39.64.5",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Removes pre-roll, mid-roll, live-match and home-feed ads.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "in.startv.hotstar",
+          "name": "JioHotstar",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1A237E",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.11.23.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -976,33 +1543,6 @@
               "isExperimental": false,
               "minSdk": null,
               "description": "Android TV build"
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Remove ads",
-      "description": "Removes pre-roll, mid-roll, live-match and home-feed ads.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "in.startv.hotstar",
-          "name": "JioHotstar",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#1A237E",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "26.11.09.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
             }
           ]
         }
@@ -1079,7 +1619,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.11.09.1",
+              "version": "26.11.23.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1199,6 +1739,33 @@
       "options": []
     },
     {
+      "name": "Unlock Premium",
+      "description": "Unlocks all features locked behind the subscription paywall.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.steadfastinnovation.android.projectpapyrus",
+          "name": "Squid",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#3D7BF7",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock Pro",
       "description": "Unlocks full version behind the paywall without in-app purchase.",
       "default": true,
@@ -1215,6 +1782,33 @@
           "targets": [
             {
               "version": "3.0.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Pro",
+      "description": "Unlocks the Pro membership and every feature behind the paywall.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.fillobotto.mp3tagger",
+          "name": "Automatic Tag Editor",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#00A0A0",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.4.6",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1322,7 +1916,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.11.09.1",
+              "version": "26.11.23.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

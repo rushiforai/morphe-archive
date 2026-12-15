@@ -67,9 +67,7 @@ private val photosPackageOption = stringOption(
     key = "photosPackage",
     default = "",
     title = "Default gallery app",
-    description = "Package name of the app the chat picker's gallery button opens by default, for example " +
-        "app.morphe.android.apps.photos. Leave empty to be asked on first use. An app picked in the chat " +
-        "picker (long-press the button to change it) overrides it.",
+    description = "Package name of the gallery app to open by default, e.g. app.morphe.android.apps.photos. Leave empty to be asked on first use.",
     required = false,
     validator = { value ->
         value.isNullOrBlank() || Regex("[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+").matches(value.trim())
@@ -418,9 +416,7 @@ private fun patchProviderChecks(): List<MutableMethod> {
 @Suppress("unused")
 val customGalleryPickerPatch = patch(
     name = "Custom gallery picker",
-    description = "Always shows the gallery button in the chat picker and lets it open any installed gallery " +
-        "or file app instead of Google Photos; the picked files join the picker's selection to review and send. Asks which app on first use; long-press the button to change " +
-        "it. A default app can be set in the patch options.",
+    description = "Lets the chat picker's gallery button open any installed gallery or file app instead of Google Photos. Long-press the button to change the app.",
     default = true,
 ) {
     compatibleWith(Compatibility(

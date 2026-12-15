@@ -135,9 +135,6 @@ Locket Widget (com.locket.Locket):
   Gold/camera/privacy/history/widget suite, flash/selfie boost, video autoplay,
   biometric lock, friend feed mute, bulk save, chat export, default start tab,
   viewfinder drawer & RC explorer; @ee5b2ef4)
-- toidicakhia/morphe-app-patches (https://github.com/toidicakhia/morphe-app-patches, GPL-3.0:
-  historical community reference; overlapping KazeXor source files re-architected clean-room
-  and Section-19-excluded patches permanently removed)
 
 Netflix (com.netflix.mediaclient):
 - semicoloncolonel/mobile-morphe-patches (https://github.com/semicoloncolonel/mobile-morphe-patches,

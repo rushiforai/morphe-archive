@@ -41,7 +41,10 @@ object SettingsTabUi {
     internal fun composeView(activity: Activity, content: @Composable () -> Unit): View = EmbeddedView(activity, content)
 
     @JvmStatic
-    fun category(activity: Activity, source: String): View = composeView(activity) {
+    fun category(activity: Activity, source: String): View = category(activity, source, null)
+
+    @JvmStatic
+    fun category(activity: Activity, source: String, onChanged: Runnable?): View = composeView(activity) {
                 val model = remember(activity, source) {
                     Haiagaru.settingsCategory(activity, source).also(::prepareSettingsBindings)
                 }
@@ -64,7 +67,10 @@ object SettingsTabUi {
                             HaiagaruUi.Group {
                                 SettingCopyScope(listOf("Haiagaru設定", sectionTitle(source, false))) {
                                     CompositionLocalProvider(LocalCustomizedSettings provides customized) {
-                                        BoundSettingRow(option) { revision++ }
+                                        BoundSettingRow(option) {
+                                            revision++
+                                            onChanged?.run()
+                                        }
                                     }
                                 }
                             }

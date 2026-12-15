@@ -15,13 +15,22 @@ object Languages {
     private const val PREFIX = "bettercord-i18n-v1:"
     private const val MAX_BYTES = 1024 * 1024
 
-    /** A language code and nothing else ("ru", "pt-BR"): never a path. */
+    /** A language code and nothing else ("ru", "pt-BR", "es-419"): never a path. */
     private fun validCode(code: String): Boolean {
-        if (code.length == 0 || code.length > 10) return false
+        if (code.length < 2 || code.length > 12) return false
         var i = 0
+        var prevDash = true
         while (i < code.length) {
             val c = code[i].code
-            if (!(c >= 97 && c <= 122 || c >= 65 && c <= 90 || c == 45)) return false
+            val isAlphaNum = (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57)
+            if (c == 45) {
+                if (prevDash || i == code.length - 1) return false
+                prevDash = true
+            } else if (isAlphaNum) {
+                prevDash = false
+            } else {
+                return false
+            }
             i++
         }
         return true

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170efa" />
+    <softkeys>
+        <if pref_enable_flick_symbols="true">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b10ec" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e076e" />
+        </if>
+        <else>
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b10ec" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e076d" />
+        </else>
+        <softkey_list splitter="," template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2650">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1196" long_press_data="1" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b11b6" long_press_data="2" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b11ae" long_press_data="3" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1186" long_press_data="4" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b117e" long_press_data="5" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b11a6" long_press_data="6" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b119e" long_press_data="7" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1176" long_press_data="8" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b118e" long_press_data="9" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b11be" long_press_data="0" />
+        </softkey_list>
+        <softkey_list splitter="," template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2651">
+            <softkey hint_label="၁" id="@id/APKTOOL_DUMMYVAL_0x7f0b121c" long_press_data="၁,1" />
+            <softkey hint_label="၂" id="@id/APKTOOL_DUMMYVAL_0x7f0b1220" long_press_data="၂,2" />
+            <softkey hint_label="၃" id="@id/APKTOOL_DUMMYVAL_0x7f0b121f" long_press_data="၃,3" />
+            <softkey hint_label="၄" id="@id/APKTOOL_DUMMYVAL_0x7f0b121a" long_press_data="၄,4" />
+            <softkey hint_label="၅" id="@id/APKTOOL_DUMMYVAL_0x7f0b1219" long_press_data="၅,5" />
+            <softkey hint_label="၆" id="@id/APKTOOL_DUMMYVAL_0x7f0b121e" long_press_data="၆,6" />
+            <softkey hint_label="၇" id="@id/APKTOOL_DUMMYVAL_0x7f0b121d" long_press_data="၇,7" />
+            <softkey hint_label="၈" id="@id/APKTOOL_DUMMYVAL_0x7f0b1218" long_press_data="၈,8" />
+            <softkey hint_label="၉" id="@id/APKTOOL_DUMMYVAL_0x7f0b121b" long_press_data="၉,9" />
+            <softkey hint_label="၀" id="@id/APKTOOL_DUMMYVAL_0x7f0b1221" long_press_data="၀,0" />
+        </softkey_list>
+    </softkeys>
+</framework>

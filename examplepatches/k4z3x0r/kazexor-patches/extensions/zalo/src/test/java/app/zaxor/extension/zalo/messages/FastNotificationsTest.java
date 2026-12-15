@@ -100,4 +100,21 @@ public class FastNotificationsTest {
         assertTrue(FastNotifications.describeChannelImportance(NotificationManager.IMPORTANCE_NONE, true).contains("tắt"));
         assertTrue(FastNotifications.describeChannelImportance(-1, false).contains("Messages"));
     }
+
+    @Test
+    public void masterPauseDisablesPrivacyAndCooldownOverrides() {
+        assertEquals(NotificationPrivacyShield.MODE_STEALTH_ALL,
+            NotificationPrivacyShield.resolveEffectiveMode(NotificationPrivacyShield.MODE_STEALTH_ALL, false));
+        assertEquals(NotificationPrivacyShield.MODE_OFF,
+            NotificationPrivacyShield.resolveEffectiveMode(NotificationPrivacyShield.MODE_STEALTH_ALL, true));
+        assertEquals(NotificationPrivacyShield.MODE_OFF,
+            NotificationPrivacyShield.resolveEffectiveMode(NotificationPrivacyShield.MODE_LOCK_SCREEN, true));
+
+        assertEquals(30, NotificationCooldown.resolveEffectiveSeconds(30, false));
+        assertEquals(0, NotificationCooldown.resolveEffectiveSeconds(30, true));
+
+        // Master Pause must also work safely with null context (no crash, resets streak).
+        FastNotifications.onMasterPauseChanged(null, true);
+        assertEquals(60_000, FastNotifications.clampReconnectDelayMs(null, 60_000));
+    }
 }

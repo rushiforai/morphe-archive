@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Ghost mode for chat.
+
 package me.toidicakhia.patches.locket.privacy
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -15,13 +35,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Suppresses group-chat read receipts. The mark-as-read flow builds its
- * `markAsRead` command at two sites and sends it through the generic command
- * sender; while Ghost mode is on, both sites return CONFIRMED instead, so
- * the other person is not told the messages were read. The switch defaults
- * to off.
- */
 @Suppress("unused")
 val locketPrivacyGhostChatPatch = bytecodePatch(
     name = "Ghost mode for chat",
@@ -37,6 +50,7 @@ val locketPrivacyGhostChatPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
+    // 🐉 privacy-ghost-chat-b11c7f
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
             addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $SETTINGS->markGhostChatPatchApplied()V")
@@ -52,8 +66,7 @@ val locketPrivacyGhostChatPatch = bytecodePatch(
             throw PatchException("Could not locate the markAsRead command sites.")
         }
         for (index in insertions.sortedDescending()) {
-            // The new-instance at the insertion point writes its destination
-            // register next, so that register is dead there and safe as scratch.
+
             val scratch = (body[index] as OneRegisterInstruction).registerA
             method.addInstructions(
                 index,

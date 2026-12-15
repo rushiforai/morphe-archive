@@ -1,3 +1,15 @@
+## [1.13.2](https://github.com/ch3thanhs/stylus/compare/v1.13.1...v1.13.2) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **GitHub:** Use system font for inflated views and text spans ([ec5a2de](https://github.com/ch3thanhs/stylus/commit/ec5a2de0c723e20601da2267b5de434228181dc6))
+
+## [1.13.2-dev.1](https://github.com/ch3thanhs/stylus/compare/v1.13.1...v1.13.2-dev.1) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **GitHub:** Use system font for inflated views and text spans ([ec5a2de](https://github.com/ch3thanhs/stylus/commit/ec5a2de0c723e20601da2267b5de434228181dc6))
+
 ## [1.13.1](https://github.com/ch3thanhs/stylus/compare/v1.13.0...v1.13.1) (2026-12-12)
 
 ### 🚀 Updated App Support

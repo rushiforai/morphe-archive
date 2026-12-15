@@ -6,21 +6,14 @@ package io.github.joancomasfdz.extension.baconreader.accountcolors;
 import static app.morphe.extension.shared.StringRef.str;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.app.Application;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.content.res.TypedArray;
-import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
-import android.widget.FrameLayout;
-import android.widget.GridLayout;
 import android.widget.ImageView;
 import android.widget.RelativeLayout;
 import android.widget.TextView;
@@ -35,6 +28,8 @@ import java.util.WeakHashMap;
 
 import app.morphe.extension.shared.ResourceType;
 import app.morphe.extension.shared.ResourceUtils;
+import io.github.joancomasfdz.extension.baconreader.ColorPalette;
+import io.github.joancomasfdz.extension.baconreader.ColorPicker;
 import io.github.joancomasfdz.extension.baconreader.errors.ErrorDialog;
 import io.github.joancomasfdz.extension.baconreader.settings.Settings;
 
@@ -56,19 +51,7 @@ public final class AccountColorsPatch {
 
     private static final int CIRCLE_DP = 20;
     private static final int CIRCLE_TOUCH_DP = 40;
-    private static final int SWATCH_DP = 36;
-    private static final int SWATCH_CELL_DP = 56;
     private static final int LINE_DP = 3;
-
-    /** The colors to pick from, and the keys of the names that describe them to TalkBack and the tests. */
-    private static final int[] COLORS = {
-            0xFFF44336, 0xFFE91E63, 0xFF9C27B0, 0xFF3F51B5, 0xFF2196F3, 0xFF00BCD4,
-            0xFF009688, 0xFF4CAF50, 0xFFCDDC39, 0xFFFFEB3B, 0xFFFF9800, 0xFF795548,
-    };
-    private static final String[] COLOR_NAMES = {
-            "red", "pink", "purple", "indigo", "blue", "cyan",
-            "teal", "green", "lime", "yellow", "orange", "brown",
-    };
 
     private static SharedPreferences preferences;
     private static WeakReference<Activity> resumed = new WeakReference<>(null);
@@ -186,45 +169,29 @@ public final class AccountColorsPatch {
     }
 
     private static void showCircle(ImageView circle, String name) {
-        circle.setImageDrawable(circleDrawable(circle, colorOf(name), CIRCLE_DP, false));
+        circle.setImageDrawable(ColorPicker.circle(circle, colorOf(name), CIRCLE_DP, false));
         circle.setContentDescription(str("revanced_baconreader_account_color_description", name));
     }
 
     private static void pickColor(ImageView circle, String name) {
         try {
-            Context context = circle.getContext();
-            float density = context.getResources().getDisplayMetrics().density;
             Integer current = colorOf(name);
-            GridLayout grid = new GridLayout(context);
-            grid.setColumnCount(4);
-            int padding = dp(16, density);
-            grid.setPadding(padding, padding, padding, 0);
-            AlertDialog[] dialog = new AlertDialog[1];
-            for (int i = 0; i < COLORS.length; i++) {
-                int color = COLORS[i];
-                ImageView swatch = new ImageView(context);
-                swatch.setScaleType(ImageView.ScaleType.CENTER);
-                swatch.setImageDrawable(circleDrawable(swatch, color, SWATCH_DP, current != null && current == color));
-                swatch.setContentDescription(str("revanced_baconreader_account_color_" + COLOR_NAMES[i]));
-                swatch.setOnClickListener(view -> {
-                    setColor(name, color);
-                    showCircle(circle, name);
-                    if (dialog[0] != null) dialog[0].dismiss();
-                });
-                grid.addView(swatch, new ViewGroup.LayoutParams(dp(SWATCH_CELL_DP, density), dp(SWATCH_CELL_DP, density)));
+            String[] names = new String[ColorPalette.COLORS.length];
+            int selected = -1;
+            for (int i = 0; i < names.length; i++) {
+                names[i] = ColorPalette.name(i);
+                if (current != null && current == ColorPalette.COLORS[i]) selected = i;
             }
-            // The swatches in the middle of the dialog, which is wider than them.
-            FrameLayout frame = new FrameLayout(context);
-            frame.addView(grid, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
-            dialog[0] = new AlertDialog.Builder(context)
-                    .setTitle(str("revanced_baconreader_account_color_title", name))
-                    .setView(frame)
-                    .setNegativeButton(str("revanced_baconreader_account_color_none"), (d, which) -> {
+            ColorPicker.show(circle.getContext(), str("revanced_baconreader_account_color_title", name),
+                    ColorPalette.COLORS, names, selected,
+                    str("revanced_baconreader_account_color_none"), () -> {
                         setColor(name, null);
                         showCircle(circle, name);
-                    })
-                    .show();
+                    },
+                    index -> {
+                        setColor(name, ColorPalette.COLORS[index]);
+                        showCircle(circle, name);
+                    });
         } catch (Exception ex) {
             ErrorDialog.printException(() -> "Could not show the account colors", ex);
         }
@@ -292,23 +259,6 @@ public final class AccountColorsPatch {
         }
     }
 
-    /** A filled circle of the color, or an outlined one in the theme's secondary color without one. */
-    private static GradientDrawable circleDrawable(View view, Integer color, int sizeDp, boolean selected) {
-        float density = view.getResources().getDisplayMetrics().density;
-        GradientDrawable circle = new GradientDrawable();
-        circle.setShape(GradientDrawable.OVAL);
-        int size = dp(sizeDp, density);
-        circle.setSize(size, size);
-        if (color == null) {
-            circle.setColor(Color.TRANSPARENT);
-            circle.setStroke(dp(2, density), secondaryColor(view));
-        } else {
-            circle.setColor(color);
-            if (selected) circle.setStroke(dp(3, density), secondaryColor(view));
-        }
-        return circle;
-    }
-
     private static Integer colorOf(String name) {
         if (preferences == null) return null;
         String key = key(name);
@@ -322,15 +272,5 @@ public final class AccountColorsPatch {
 
     private static int dp(int value, float density) {
         return Math.round(value * density);
-    }
-
-    /** The color of the app's secondary icons and text in the current theme. */
-    private static int secondaryColor(View view) {
-        TypedArray array = view.getContext().obtainStyledAttributes(new int[]{android.R.attr.textColorSecondary});
-        try {
-            return array.getColor(0, 0xFF888888);
-        } finally {
-            array.recycle();
-        }
     }
 }

@@ -28,7 +28,8 @@ public final class GlideUtils {
     public interface LoadCallback {
         void onReady();
 
-        void onFailed();
+        /** @param error Why the last attempt failed, or null when Glide does not tell. */
+        void onFailed(Throwable error);
     }
 
     /** Attempts to load an image before it is reported as failed. */
@@ -40,7 +41,7 @@ public final class GlideUtils {
     private interface RequestCallback {
         void onReady();
 
-        void onFailed(boolean retry);
+        void onFailed(boolean retry, Throwable error);
     }
 
     /**
@@ -155,7 +156,7 @@ public final class GlideUtils {
             }
 
             @Override
-            public void onFailed(boolean retry) {
+            public void onFailed(boolean retry, Throwable error) {
                 // Try again, unless the view shows something else now.
                 if (retry && attempt < MAX_ATTEMPTS && LATEST.get(imageView) == request) {
                     imageView.postDelayed(() -> {
@@ -164,12 +165,12 @@ public final class GlideUtils {
                             load(imageView, modelType, model, thumbnailUrl, callback, maxWidth, request, attempt + 1);
                         } catch (Exception ex) {
                             Logger.printInfo(() -> "Could not load the image again", ex);
-                            if (callback != null) callback.onFailed();
+                            if (callback != null) callback.onFailed(ex);
                         }
                     }, RETRY_DELAY_MS * attempt);
                     return;
                 }
-                if (callback != null) callback.onFailed();
+                if (callback != null) callback.onFailed(error);
             }
         });
         requestBuilder.getClass().getMethod("into", ImageView.class).invoke(requestBuilder, imageView);
@@ -201,7 +202,7 @@ public final class GlideUtils {
                 }
 
                 @Override
-                public void onFailed(boolean retry) {
+                public void onFailed(boolean retry, Throwable error) {
                     if (LATEST.get(imageView) != request) return;
                     if (!retry || attempt >= MAX_ATTEMPTS) {
                         if (onFailed != null) onFailed.run();
@@ -235,7 +236,8 @@ public final class GlideUtils {
                                 return false; // Let Glide set the image.
                             case "onLoadFailed":
                                 Logger.printInfo(() -> "Could not load " + args[1] + ": " + args[0]);
-                                callback.onFailed(isRetryable(args[0]));
+                                callback.onFailed(isRetryable(args[0]),
+                                        args[0] instanceof Throwable ? (Throwable) args[0] : null);
                                 return false;
                             case "equals":
                                 return proxy == args[0];

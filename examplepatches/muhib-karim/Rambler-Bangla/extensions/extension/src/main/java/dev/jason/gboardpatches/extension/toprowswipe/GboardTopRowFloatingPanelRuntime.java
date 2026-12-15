@@ -889,7 +889,8 @@ public final class GboardTopRowFloatingPanelRuntime {
             if (view != null) {
                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
             }
-            if (!isSessionStillValid(service, expectedEditor, expectedGeneration)) {
+            if (!isSessionStillValid(service, expectedEditor, expectedGeneration)
+                    || GboardQuickJsFeature.isSensitiveOrIncognitoEditor(expectedEditor)) {
                 updateUndoButtonVisibility();
                 return;
             }
@@ -899,6 +900,7 @@ public final class GboardTopRowFloatingPanelRuntime {
 
         void updateUndoButtonVisibility() {
             boolean visible = isSessionStillValid(service, expectedEditor, expectedGeneration)
+                    && !GboardQuickJsFeature.isSensitiveOrIncognitoEditor(expectedEditor)
                     && GboardScriptUndoStack.canUndo(service);
             undoButton.setVisibility(visible ? View.VISIBLE : View.GONE);
         }

@@ -62,6 +62,50 @@ class _SiteParser(HTMLParser):
         self.tags.append((tag, dict(attrs)))
 
 
+_VOID_HTML_TAGS = frozenset({
+    "area", "base", "br", "col", "embed", "hr", "img", "input",
+    "link", "meta", "param", "source", "track", "wbr",
+})
+
+
+class _TablistParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self._stack = []
+        self.empty_tablists = []
+
+    def handle_starttag(self, tag, attrs):
+        attr_map = dict(attrs)
+        roles = set((attr_map.get("role") or "").split())
+        if "tab" in roles:
+            for frame in reversed(self._stack):
+                if frame[1]:
+                    frame[2] = True
+                    break
+        is_tablist = "tablist" in roles
+        if tag in _VOID_HTML_TAGS:
+            if is_tablist:
+                self.empty_tablists.append((tag, attr_map))
+            return
+        self._stack.append([tag, is_tablist, False, attr_map])
+
+    def handle_endtag(self, tag):
+        for idx in range(len(self._stack) - 1, -1, -1):
+            if self._stack[idx][0] == tag:
+                while len(self._stack) > idx:
+                    frame = self._stack.pop()
+                    if frame[1] and not frame[2]:
+                        self.empty_tablists.append((frame[0], frame[3]))
+                break
+
+    def close(self):
+        super().close()
+        while self._stack:
+            frame = self._stack.pop()
+            if frame[1] and not frame[2]:
+                self.empty_tablists.append((frame[0], frame[3]))
+
+
 def site_tags():
     parser = _SiteParser()
     parser.feed(read(SITE))
@@ -142,14 +186,17 @@ class ReadmeHomepageTests(unittest.TestCase):
     def test_quoted_static_suite_count_matches_run_tests(self):
         script = read(os.path.join(ROOT, "tests", "run_tests.sh"))
         count = len(re.findall(r"check \$\?", script))
+        self.assertGreater(count, 0)
         patterns = [r"[Ss]tatic suite\*{0,2},?\s*(\d+) checks",
                     r"(\d+) end-to-end checks",
                     r"TEST SUITE: (\d+) passed, 0 failed"]
-        for name, text in (("README", self.text), ("docs/index.html", read(SITE))):
-            for pat in patterns:
-                for n in re.findall(pat, text):
-                    self.assertEqual(int(n), count,
-                        f"{name} quotes stale static-suite count {n} != {count} ({pat})")
+        for name, text in (("README.md", self.text), ("docs/index.html", read(SITE))):
+            quoted = {int(n) for pat in patterns for n in re.findall(pat, text)}
+            self.assertEqual(
+                quoted,
+                {count},
+                f"{name} must quote static-suite count {count}, got {sorted(quoted)}",
+            )
 
 
 class PagesSiteTests(unittest.TestCase):
@@ -210,6 +257,38 @@ class PagesSiteTests(unittest.TestCase):
             ref = attrs.get("src") or (attrs.get("href") if tag == "link" else None)
             if ref and not ref.startswith(("http", "#", "//", "data:")):
                 self.assertTrue(os.path.exists(os.path.join(ROOT, "docs", ref)), ref)
+
+    def test_no_tablist_without_tab_children(self):
+        parser = _TablistParser()
+        parser.feed(self.html)
+        parser.close()
+        self.assertEqual(
+            parser.empty_tablists,
+            [],
+            f"role='tablist' requires child role='tab' elements: {parser.empty_tablists}",
+        )
+
+    def test_open_graph_and_twitter_meta_tags(self):
+        metas = [a for t, a in self.tags if t == "meta"]
+        og_props = {
+            m.get("property"): (m.get("content") or "").strip()
+            for m in metas
+            if m.get("property")
+        }
+        for key in ("og:type", "og:url", "og:image:alt"):
+            self.assertTrue(
+                og_props.get(key),
+                f"docs/index.html missing non-empty <meta property={key!r}>",
+            )
+        twitter_cards = [
+            (m.get("content") or "").strip()
+            for m in metas
+            if m.get("name") == "twitter:card" or m.get("property") == "twitter:card"
+        ]
+        self.assertTrue(
+            any(twitter_cards),
+            "docs/index.html missing non-empty twitter:card <meta> tag",
+        )
 
 
 if __name__ == "__main__":

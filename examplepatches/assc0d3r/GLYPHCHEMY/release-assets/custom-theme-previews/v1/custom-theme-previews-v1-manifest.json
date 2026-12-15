@@ -1,12 +1,12 @@
 {
-    "schemaVersion":  1,
-    "bundleVersion":  "v1",
-    "asset":  "custom-theme-previews-v1.zip",
-    "sha256":  "d0424040d009fa8ba50783790e140dfb4431868e9a3bff1e34e2e5bb90f7837f",
-    "compressedBytes":  7957393,
-    "previewCount":  483,
-    "totalUncompressedBytes":  8954262,
-    "source":  "https://github.com/GboardThemes/PackRepo",
-    "sourceCommit":  "4a8187dbe6b530c012e5996089c6a6246f42c65b",
-    "attribution":  "Rboard PackRepo theme previews, redistributed with permission."
+    "schemaVersion": 1,
+    "bundleVersion": "v1",
+    "asset": "custom-theme-previews-v1.zip",
+    "sha256": "3e5b795dcae963369163bbab261a195da1bffc2f616e472a1f01ce3169131e1c",
+    "compressedBytes": 7974497,
+    "previewCount": 483,
+    "totalUncompressedBytes": 8954262,
+    "source": "https://github.com/GboardThemes/PackRepo",
+    "sourceCommit": "4a8187dbe6b530c012e5996089c6a6246f42c65b",
+    "attribution": "Rboard PackRepo theme previews, redistributed with permission."
 }

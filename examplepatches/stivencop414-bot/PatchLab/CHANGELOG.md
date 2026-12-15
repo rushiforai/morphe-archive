@@ -1,3 +1,9 @@
+## [0.34.0](https://github.com/stivencop-lab/PatchLab/compare/v0.33.1...v0.34.0) (2026-12-15)
+
+### ✨ New Features
+
+* add English/Spanish language switcher across all menus and fix Obsidian bugs ([affd784](https://github.com/stivencop-lab/PatchLab/commit/affd784b0adf1bea81ee11fdb7f613aad416d91d))
+
 ## [0.33.1](https://github.com/stivencop-lab/PatchLab/compare/v0.33.0...v0.33.1) (2026-12-13)
 
 ### 🐛 Bug Fixes

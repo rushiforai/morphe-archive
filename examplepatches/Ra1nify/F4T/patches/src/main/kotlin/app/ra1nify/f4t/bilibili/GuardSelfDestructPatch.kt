@@ -1,7 +1,8 @@
 package app.ra1nify.f4t.bilibili
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 import app.ra1nify.f4t.shared.BILIBILI
 import java.io.File
 import java.security.MessageDigest
@@ -15,7 +16,7 @@ private val EXIT_SETUP = hex("c00b8052e1031f2a")
 private val NOP = hex("1f2003d5")
 
 @Suppress("unused")
-val guardSelfDestructPatch = rawResourcePatch(
+val guardSelfDestructPatch = patch(
     name = "Bypass",
     default = false,
 ) {
@@ -24,7 +25,7 @@ val guardSelfDestructPatch = rawResourcePatch(
     dependsOn(bilibiliAntiResalePatch)
 
     execute {
-        val lib: File = get(LIB_ENTRY)
+        val lib: File = resourceFile(LIB_ENTRY)
         if (!lib.isFile) {
             throw PatchException("$LIB_ENTRY is missing from the APK")
         }

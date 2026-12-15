@@ -40,7 +40,7 @@ class RteNewsSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "10.0.2",
+            version = "10.0.5",
             patchNames = setOf("Disable ads"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

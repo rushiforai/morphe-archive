@@ -59,6 +59,7 @@ public final class RamblerOtaAndBackupAuditTest {
         RamblerEnhancementsActivity.resetOtaStateForTesting();
         RamblerAutoUpdater.setDownloadInProgressForTesting(false);
         RamblerAutoUpdater.setInstallInProgressForTesting(false);
+        RamblerMuseStatsBridge.setBackendForTesting(null);
         RamblerAtMentionStore.clearAll(app);
         RamblerAtMentionStore.resetCacheForTesting();
         SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(app);
@@ -357,5 +358,496 @@ public final class RamblerOtaAndBackupAuditTest {
         List<RamblerAtMentionStore.Entry> restored = RamblerAtMentionStore.readEntries(app);
         assertEquals(1, restored.size());
         assertEquals(RamblerAtMentionStore.EntryKind.EMAIL_DOMAIN, restored.get(0).kind);
+    }
+
+    @Test
+    public void updaterRanksStableOverPrereleaseBlocksPercentEncodedDotsValidatesHtmlUrlAndCleansPartFiles()
+            throws Exception {
+        Application app = RuntimeEnvironment.getApplication();
+
+        // Stable ranks above prerelease on equal numeric core; prereleases compare properly.
+        assertTrue(RamblerAutoUpdater.compareVersions("v40.16.0", "40.16.0-beta.1") > 0);
+        assertTrue(RamblerAutoUpdater.isNewerVersion("v40.16.0", "40.16.0-beta.1"));
+        assertTrue(RamblerAutoUpdater.compareVersions("v40.16.0-rc.1", "40.16.0") < 0);
+        assertFalse(RamblerAutoUpdater.isNewerVersion("v40.16.0-rc.1", "40.16.0"));
+        assertTrue(RamblerAutoUpdater.compareVersions("v40.16.0-beta.2", "40.16.0-beta.1") > 0);
+        assertEquals(0, RamblerAutoUpdater.compareVersions("v40.16.0", "40.16.0"));
+
+        // Case-insensitive %2e rejection in download allowlist.
+        assertFalse(RamblerAutoUpdater.isAllowedDownloadUrl(
+                RamblerAutoUpdater.ALLOWED_DOWNLOAD_PREFIX + "v40.16.0/%2e%2e/evil.apk"));
+        assertFalse(RamblerAutoUpdater.isAllowedDownloadUrl(
+                RamblerAutoUpdater.ALLOWED_DOWNLOAD_PREFIX + "v40.16.0/%2E%2E/evil.apk"));
+        assertTrue(RamblerAutoUpdater.isAllowedDownloadUrl(
+                RamblerAutoUpdater.ALLOWED_DOWNLOAD_PREFIX + "v40.16.0/RamblerBangla-v40.16.0.apk"));
+
+        // ReleaseInfo.htmlUrl strictly validated against repo URL prefix, else falls back.
+        RamblerAutoUpdater.ReleaseInfo untrustedHtml = new RamblerAutoUpdater.ReleaseInfo(
+                "v40.17.0",
+                "40.17.0",
+                "https://evil.example.com/phish",
+                "RamblerBangla-v40.17.0.apk",
+                RamblerAutoUpdater.ALLOWED_DOWNLOAD_PREFIX + "v40.17.0/RamblerBangla-v40.17.0.apk",
+                1024L,
+                "",
+                "Notes");
+        assertEquals(RamblerAutoUpdater.RELEASES_PAGE_URL, untrustedHtml.htmlUrl);
+
+        String validReleaseUrl =
+                "https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v40.17.0";
+        RamblerAutoUpdater.ReleaseInfo trustedHtml = new RamblerAutoUpdater.ReleaseInfo(
+                "v40.17.0", "40.17.0", validReleaseUrl, "", "", 0L, "", "");
+        assertEquals(validReleaseUrl, trustedHtml.htmlUrl);
+
+        // Orphaned .apk.part files are cleaned when no download is in progress, preserved when active.
+        File cacheDir = app.getCacheDir();
+        assertNotNull(cacheDir);
+        File orphanPart = new File(cacheDir, "rambler-bangla-update-orphan123.apk.part");
+        assertTrue(orphanPart.createNewFile());
+        RamblerAutoUpdater.setDownloadInProgressForTesting(true);
+        try {
+            RamblerAutoUpdater.cleanupStaleCachedApk(app);
+            assertTrue("Active download must preserve .apk.part files", orphanPart.exists());
+        } finally {
+            RamblerAutoUpdater.setDownloadInProgressForTesting(false);
+        }
+        RamblerAutoUpdater.cleanupStaleCachedApk(app);
+        assertFalse("Orphaned .apk.part must be deleted when idle", orphanPart.exists());
+
+        // Null cacheDir fails cleanly with onError and releases single-flight lock.
+        Context nullCacheCtx = new ContextWrapper(app) {
+            @Override
+            public Context getApplicationContext() {
+                return this;
+            }
+
+            @Override
+            public File getCacheDir() {
+                return null;
+            }
+        };
+        final java.util.concurrent.CountDownLatch errLatch =
+                new java.util.concurrent.CountDownLatch(1);
+        final String[] errHolder = new String[1];
+        RamblerAutoUpdater.downloadAndVerifyAsync(
+                nullCacheCtx,
+                untrustedHtml,
+                new AtomicBoolean(false),
+                new RamblerAutoUpdater.DownloadCallback() {
+                    @Override
+                    public void onProgress(int percent, long downloadedBytes, long totalBytes) {
+                    }
+
+                    @Override
+                    public void onReadyToInstall(File verifiedApk, String sha256Hex) {
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        errHolder[0] = message;
+                        errLatch.countDown();
+                    }
+                });
+        long deadline = System.currentTimeMillis() + 3000L;
+        while (errLatch.getCount() > 0 && System.currentTimeMillis() < deadline) {
+            ShadowLooper.idleMainLooper();
+            Thread.sleep(20L);
+        }
+        assertNotNull("Expected clean error callback when cacheDir is null", errHolder[0]);
+        assertTrue(errHolder[0].toLowerCase(java.util.Locale.US).contains("cache"));
+        assertFalse("Single-flight lock must release after null cacheDir failure",
+                RamblerAutoUpdater.isDownloadInProgress());
+    }
+
+    @Test
+    public void backupManagerValidatesAppHandlesJsonNullSlicesArraysAndRollsBackMidImportFailure()
+            throws Exception {
+        Application app = RuntimeEnvironment.getApplication();
+
+        // Wrong or null app identifier is rejected; empty sectionless backup is rejected.
+        assertFalse(RamblerBackupManager.importJson(
+                app, "{\"schemaVersion\":1,\"app\":\"wrong-app\",\"behavior\":{\"appendOnly\":true}}")
+                .success);
+        assertFalse(RamblerBackupManager.importJson(
+                app, "{\"schemaVersion\":1,\"app\":null,\"behavior\":{\"appendOnly\":true}}")
+                .success);
+        assertFalse(RamblerBackupManager.importJson(
+                app, "{\"schemaVersion\":1,\"app\":\"rambler-enhancements\"}")
+                .success);
+
+        // Explicit JSON null string fields must never become literal "null".
+        RamblerWaveformSettings.writeListeningStyle(
+                app, RamblerWaveformSettings.LISTENING_HEX_DOT_SCOPE);
+        RamblerEnhancementsSettings.writeVoiceSendTriggers(app, "send it");
+        JSONObject nullFieldsPayload = new JSONObject()
+                .put("schemaVersion", RamblerBackupManager.SCHEMA_VERSION)
+                .put("app", "rambler-enhancements")
+                .put("waveform", new JSONObject()
+                        .put("listeningStyle", JSONObject.NULL)
+                        .put("glowLook", JSONObject.NULL)
+                        .put("listeningColor", JSONObject.NULL))
+                .put("behavior", new JSONObject()
+                        .put("perAppAutocorrectMode", JSONObject.NULL)
+                        .put("floatingToolbarOrientation", JSONObject.NULL))
+                .put("voiceActions", new JSONObject()
+                        .put("voiceSendTriggers", JSONObject.NULL));
+        RamblerBackupManager.ImportResult nullRes =
+                RamblerBackupManager.importJson(app, nullFieldsPayload.toString());
+        assertTrue(nullRes.message, nullRes.success);
+        assertEquals(
+                RamblerWaveformSettings.LISTENING_HEX_DOT_SCOPE,
+                RamblerWaveformSettings.snapshot(app).getListeningStyle());
+        assertFalse("glowLook must not become literal 'null'",
+                "null".equals(RamblerWaveformSettings.snapshot(app).getGlowLook()));
+        assertEquals("send it", RamblerEnhancementsSettings.readVoiceSendTriggers(app));
+
+        // sliceJsonArray caps oversized arrays before parse*Json().
+        JSONArray huge = new JSONArray();
+        for (int i = 0; i < 15; i++) {
+            huge.put(i);
+        }
+        JSONArray sliced = RamblerBackupManager.sliceJsonArray(huge, 5);
+        assertEquals(5, sliced.length());
+        assertEquals(4, sliced.getInt(4));
+
+        // Mid-import failure rolls back earlier mutated sections to pre-restore snapshot.
+        RamblerEnhancementsSettings.writeAppendOnly(app, false);
+        RamblerEnhancementsSettings.writeVoiceSendTriggers(app, "original trigger");
+        RamblerWaveformSettings.writeListeningStyle(
+                app, RamblerWaveformSettings.LISTENING_HEX_DOT_SCOPE);
+
+        // Force a failure specifically on SharedPreferences.Editor.commit() when writing SwiftKey prefs
+        // (section 10), after sections 1-3 (waveform, behavior, voiceActions) already mutated!
+        final SharedPreferences realPrefs = RamblerEnhancementsSettings.preferencesOrNull(app);
+        assertNotNull(realPrefs);
+        Context failOnSwiftKeyCommitCtx = new ContextWrapper(app) {
+            @Override
+            public Context getApplicationContext() {
+                return this;
+            }
+
+            @Override
+            public SharedPreferences getSharedPreferences(String name, int mode) {
+                SharedPreferences base = super.getSharedPreferences(name, mode);
+                if (!RamblerEnhancementsSettings.PREF_FILE.equals(name)) {
+                    return base;
+                }
+                return new SharedPreferences() {
+                    @Override public Map<String, ?> getAll() { return base.getAll(); }
+                    @Override public String getString(String k, String d) { return base.getString(k, d); }
+                    @Override public java.util.Set<String> getStringSet(String k, java.util.Set<String> d) { return base.getStringSet(k, d); }
+                    @Override public int getInt(String k, int d) { return base.getInt(k, d); }
+                    @Override public long getLong(String k, long d) { return base.getLong(k, d); }
+                    @Override public float getFloat(String k, float d) { return base.getFloat(k, d); }
+                    @Override public boolean getBoolean(String k, boolean d) { return base.getBoolean(k, d); }
+                    @Override public boolean contains(String k) { return base.contains(k); }
+                    @Override public void registerOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener l) { base.registerOnSharedPreferenceChangeListener(l); }
+                    @Override public void unregisterOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener l) { base.unregisterOnSharedPreferenceChangeListener(l); }
+
+                    @Override
+                    public Editor edit() {
+                        final Editor delegate = base.edit();
+                        return new Editor() {
+                            private boolean touchesSwiftKey;
+                            @Override public Editor putString(String k, String v) { delegate.putString(k, v); return this; }
+                            @Override public Editor putStringSet(String k, java.util.Set<String> v) { delegate.putStringSet(k, v); return this; }
+                            @Override public Editor putInt(String k, int v) { delegate.putInt(k, v); return this; }
+                            @Override public Editor putLong(String k, long v) { delegate.putLong(k, v); return this; }
+                            @Override public Editor putFloat(String k, float v) { delegate.putFloat(k, v); return this; }
+                            @Override public Editor putBoolean(String k, boolean v) {
+                                if (RamblerSwiftKeyShortcutsStore.PREF_KEY_SWIFTKEY_ENABLED.equals(k) && v) {
+                                    touchesSwiftKey = true;
+                                }
+                                delegate.putBoolean(k, v);
+                                return this;
+                            }
+                            @Override public Editor remove(String k) { delegate.remove(k); return this; }
+                            @Override public Editor clear() { delegate.clear(); return this; }
+                            @Override public boolean commit() {
+                                if (touchesSwiftKey) {
+                                    return false;
+                                }
+                                return delegate.commit();
+                            }
+                            @Override public void apply() { delegate.apply(); }
+                        };
+                    }
+                };
+            }
+        };
+
+        JSONObject failingImport = new JSONObject()
+                .put("schemaVersion", RamblerBackupManager.SCHEMA_VERSION)
+                .put("app", "rambler-enhancements")
+                .put("waveform", new JSONObject()
+                        .put("listeningStyle", RamblerWaveformSettings.LISTENING_HEX_ANDROID_WAVE))
+                .put("behavior", new JSONObject().put("appendOnly", true))
+                .put("voiceActions", new JSONObject().put("voiceSendTriggers", "mutated trigger"))
+                .put("swiftKeyShortcuts", new JSONObject().put("swiftKeyEnabled", true));
+
+        RamblerBackupManager.ImportResult failed =
+                RamblerBackupManager.importJson(failOnSwiftKeyCommitCtx, failingImport.toString());
+        assertFalse("Import must fail when SwiftKey commit fails", failed.success);
+        // Earlier mutated sections must be rolled back to pre-import state!
+        assertEquals(
+                RamblerWaveformSettings.LISTENING_HEX_DOT_SCOPE,
+                RamblerWaveformSettings.snapshot(app).getListeningStyle());
+        assertFalse("appendOnly must be rolled back to false",
+                RamblerEnhancementsSettings.readAppendOnly(app));
+        assertEquals("original trigger", RamblerEnhancementsSettings.readVoiceSendTriggers(app));
+    }
+
+    @Test
+    public void launchPackageInstallerAsyncThreeArgDoesNotBlockCallerOnCacheFileLockAndFourArgRejectsBlankShaSync()
+            throws Exception {
+        Application app = RuntimeEnvironment.getApplication();
+        File fakeApk = File.createTempFile("rambler-ota-nonblock-", ".apk", app.getCacheDir());
+        try (java.io.FileOutputStream fos = new java.io.FileOutputStream(fakeApk)) {
+            fos.write(new byte[]{0x50, 0x4B, 0x03, 0x04});
+        }
+        try {
+            // 1. Explicit non-null blank expectedSha256 on 4-arg overload rejects synchronously.
+            final String[] blankErr = new String[1];
+            RamblerAutoUpdater.launchPackageInstallerAsync(
+                    app,
+                    fakeApk,
+                    "   ",
+                    new RamblerAutoUpdater.InstallStageCallback() {
+                        @Override public void onStageProgress(int percent) {}
+                        @Override public void onCommitted(int sessionId) {}
+                        @Override public void onStageError(String message) {
+                            blankErr[0] = message;
+                        }
+                    });
+            assertNotNull("4-arg overload must synchronously reject blank SHA-256", blankErr[0]);
+            assertTrue(blankErr[0].contains("SHA-256"));
+            assertFalse(RamblerAutoUpdater.isInstallInProgress());
+
+            // 2. 3-arg overload must NOT acquire CACHE_FILE_LOCK synchronously on caller thread;
+            // it must spawn the worker and resolve SHA inside the worker's CACHE_FILE_LOCK block.
+            Field lockField = RamblerAutoUpdater.class.getDeclaredField("CACHE_FILE_LOCK");
+            lockField.setAccessible(true);
+            final Object cacheFileLock = lockField.get(null);
+            assertNotNull(cacheFileLock);
+
+            final java.util.concurrent.CountDownLatch lockHeld =
+                    new java.util.concurrent.CountDownLatch(1);
+            final java.util.concurrent.CountDownLatch releaseLock =
+                    new java.util.concurrent.CountDownLatch(1);
+            Thread locker = new Thread(() -> {
+                synchronized (cacheFileLock) {
+                    lockHeld.countDown();
+                    try {
+                        releaseLock.await(5, java.util.concurrent.TimeUnit.SECONDS);
+                    } catch (InterruptedException ignored) {
+                        Thread.currentThread().interrupt();
+                    }
+                }
+            }, "test-cache-lock-holder");
+            locker.start();
+            assertTrue("Locker thread should acquire CACHE_FILE_LOCK",
+                    lockHeld.await(2, java.util.concurrent.TimeUnit.SECONDS));
+
+            final java.util.concurrent.CountDownLatch callerReturned =
+                    new java.util.concurrent.CountDownLatch(1);
+            final java.util.concurrent.CountDownLatch errPosted =
+                    new java.util.concurrent.CountDownLatch(1);
+            final String[] asyncErr = new String[1];
+            Thread caller = new Thread(() -> {
+                RamblerAutoUpdater.launchPackageInstallerAsync(
+                        app,
+                        fakeApk,
+                        new RamblerAutoUpdater.InstallStageCallback() {
+                            @Override public void onStageProgress(int percent) {}
+                            @Override public void onCommitted(int sessionId) {}
+                            @Override public void onStageError(String message) {
+                                asyncErr[0] = message;
+                                errPosted.countDown();
+                            }
+                        });
+                callerReturned.countDown();
+            }, "test-ui-caller");
+            try {
+                caller.start();
+                assertTrue(
+                        "3-arg launchPackageInstallerAsync must return immediately without blocking on CACHE_FILE_LOCK",
+                        callerReturned.await(1500, java.util.concurrent.TimeUnit.MILLISECONDS));
+                // While CACHE_FILE_LOCK is still held, worker has not yet completed SHA resolution.
+                assertNull("Missing-SHA error must be resolved inside worker under CACHE_FILE_LOCK",
+                        asyncErr[0]);
+            } finally {
+                releaseLock.countDown();
+            }
+            locker.join(2000L);
+            caller.join(2000L);
+
+            long deadline = System.currentTimeMillis() + 3000L;
+            while (errPosted.getCount() > 0 && System.currentTimeMillis() < deadline) {
+                ShadowLooper.idleMainLooper();
+                Thread.sleep(20L);
+            }
+            assertNotNull("Expected async onStageError via main looper when cached SHA is unavailable",
+                    asyncErr[0]);
+            assertTrue("Unexpected error message: " + asyncErr[0],
+                    asyncErr[0].contains("SHA-256"));
+            long releaseDeadline = System.currentTimeMillis() + 2000L;
+            while (RamblerAutoUpdater.isInstallInProgress()
+                    && System.currentTimeMillis() < releaseDeadline) {
+                Thread.sleep(20L);
+            }
+            assertFalse("INSTALL_IN_PROGRESS must be released after worker exits",
+                    RamblerAutoUpdater.isInstallInProgress());
+        } finally {
+            //noinspection ResultOfMethodCallIgnored
+            fakeApk.delete();
+        }
+    }
+
+    @Test
+    public void backupManagerDoesNotCommitVoiceDictionaryWordsWhenLaterSectionFailsImport()
+            throws Exception {
+        Application app = RuntimeEnvironment.getApplication();
+        final java.util.List<String> museWords = new java.util.ArrayList<String>(
+                Collections.singletonList("existingWord"));
+        final java.util.concurrent.atomic.AtomicInteger addWordsCalls =
+                new java.util.concurrent.atomic.AtomicInteger(0);
+        RamblerMuseStatsBridge.setBackendForTesting(new RamblerMuseStatsBridge.Backend() {
+            @Override
+            public List<String> readWords(Context context) {
+                return new java.util.ArrayList<String>(museWords);
+            }
+
+            @Override
+            public boolean addWords(Context context, java.util.Collection<String> words) {
+                addWordsCalls.incrementAndGet();
+                museWords.addAll(words);
+                return true;
+            }
+
+            @Override
+            public boolean removeWord(Context context, String word) {
+                return museWords.remove(word);
+            }
+
+            @Override
+            public boolean clearAllWords(Context context) {
+                museWords.clear();
+                return true;
+            }
+
+            @Override
+            public String readCustomInstruction(Context context) {
+                return "";
+            }
+
+            @Override
+            public boolean writeCustomInstruction(Context context, String value) {
+                return true;
+            }
+        });
+
+        try {
+            SharedPreferences cePrefs =
+                    RamblerEnhancementsSettings.preferencesCredentialOnlyOrNull(app);
+            assertNotNull(cePrefs);
+            cePrefs.edit()
+                    .putString(RamblerBackupManager.PREF_KEY_PENDING_RESTORE_WORDS,
+                            "[\"preExistingPending\"]")
+                    .commit();
+            RamblerEnhancementsSettings.writeAppendOnly(app, false);
+
+            // Force commit failure on section 10 (swiftKeyShortcuts), which runs AFTER section 6.
+            Context failOnSwiftKeyCommitCtx = new ContextWrapper(app) {
+                @Override
+                public Context getApplicationContext() {
+                    return this;
+                }
+
+                @Override
+                public SharedPreferences getSharedPreferences(String name, int mode) {
+                    SharedPreferences base = super.getSharedPreferences(name, mode);
+                    if (!RamblerEnhancementsSettings.PREF_FILE.equals(name)) {
+                        return base;
+                    }
+                    return new SharedPreferences() {
+                        @Override public Map<String, ?> getAll() { return base.getAll(); }
+                        @Override public String getString(String k, String d) { return base.getString(k, d); }
+                        @Override public java.util.Set<String> getStringSet(String k, java.util.Set<String> d) { return base.getStringSet(k, d); }
+                        @Override public int getInt(String k, int d) { return base.getInt(k, d); }
+                        @Override public long getLong(String k, long d) { return base.getLong(k, d); }
+                        @Override public float getFloat(String k, float d) { return base.getFloat(k, d); }
+                        @Override public boolean getBoolean(String k, boolean d) { return base.getBoolean(k, d); }
+                        @Override public boolean contains(String k) { return base.contains(k); }
+                        @Override public void registerOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener l) { base.registerOnSharedPreferenceChangeListener(l); }
+                        @Override public void unregisterOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener l) { base.unregisterOnSharedPreferenceChangeListener(l); }
+
+                        @Override
+                        public Editor edit() {
+                            final Editor delegate = base.edit();
+                            return new Editor() {
+                                private boolean touchesSwiftKey;
+                                @Override public Editor putString(String k, String v) { delegate.putString(k, v); return this; }
+                                @Override public Editor putStringSet(String k, java.util.Set<String> v) { delegate.putStringSet(k, v); return this; }
+                                @Override public Editor putInt(String k, int v) { delegate.putInt(k, v); return this; }
+                                @Override public Editor putLong(String k, long v) { delegate.putLong(k, v); return this; }
+                                @Override public Editor putFloat(String k, float v) { delegate.putFloat(k, v); return this; }
+                                @Override public Editor putBoolean(String k, boolean v) {
+                                    if (RamblerSwiftKeyShortcutsStore.PREF_KEY_SWIFTKEY_ENABLED.equals(k) && v) {
+                                        touchesSwiftKey = true;
+                                    }
+                                    delegate.putBoolean(k, v);
+                                    return this;
+                                }
+                                @Override public Editor remove(String k) { delegate.remove(k); return this; }
+                                @Override public Editor clear() { delegate.clear(); return this; }
+                                @Override public boolean commit() {
+                                    if (touchesSwiftKey) {
+                                        return false;
+                                    }
+                                    return delegate.commit();
+                                }
+                                @Override public void apply() { delegate.apply(); }
+                            };
+                        }
+                    };
+                }
+            };
+
+            JSONObject failingPayload = new JSONObject()
+                    .put("schemaVersion", RamblerBackupManager.SCHEMA_VERSION)
+                    .put("app", "rambler-enhancements")
+                    .put("behavior", new JSONObject().put("appendOnly", true))
+                    .put("voiceDictionaryWords", new JSONArray().put("leakedWord1").put("leakedWord2"))
+                    .put("swiftKeyShortcuts", new JSONObject().put("swiftKeyEnabled", true));
+
+            RamblerBackupManager.ImportResult failed =
+                    RamblerBackupManager.importJson(failOnSwiftKeyCommitCtx, failingPayload.toString());
+            assertFalse("Import must fail when SwiftKey section commit fails", failed.success);
+            assertEquals("MUSE_STATS addWords must NOT be called when a later section fails",
+                    0, addWordsCalls.get());
+            assertEquals("MUSE_STATS must remain untouched on failed import",
+                    Collections.singletonList("existingWord"), museWords);
+            assertEquals("Pre-existing pending words must remain intact after rollback",
+                    "[\"preExistingPending\"]",
+                    cePrefs.getString(RamblerBackupManager.PREF_KEY_PENDING_RESTORE_WORDS, null));
+            assertFalse("Earlier behavior section must still roll back",
+                    RamblerEnhancementsSettings.readAppendOnly(app));
+
+            // Confirm a succeeding import still commits voiceDictionaryWords properly.
+            JSONObject okPayload = new JSONObject()
+                    .put("schemaVersion", RamblerBackupManager.SCHEMA_VERSION)
+                    .put("app", "rambler-enhancements")
+                    .put("voiceDictionaryWords", new JSONArray().put("restoredWord1").put("restoredWord2"));
+            RamblerBackupManager.ImportResult ok =
+                    RamblerBackupManager.importJson(app, okPayload.toString());
+            assertTrue(ok.message, ok.success);
+            assertEquals(1, addWordsCalls.get());
+            assertTrue(museWords.contains("restoredWord1"));
+            assertTrue(museWords.contains("restoredWord2"));
+            assertTrue("Expected summary to report restored dictionary words: " + ok.message,
+                    ok.message.contains("2 dictionary word(s)"));
+        } finally {
+            RamblerMuseStatsBridge.setBackendForTesting(null);
+        }
     }
 }

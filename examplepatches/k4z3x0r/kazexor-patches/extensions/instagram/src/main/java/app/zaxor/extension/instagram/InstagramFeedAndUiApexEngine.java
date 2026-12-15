@@ -16,10 +16,19 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.os.BatteryManager;
+import android.os.Build;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.File;
@@ -155,20 +164,124 @@ public final class InstagramFeedAndUiApexEngine {
         }
     }
 
-    /** Applies Liquid Glass / Anti-Smear Dark Gray (#121212) surface chrome when True Black OLED is off. */
+    private static final int TAG_M3_GLASS_WATCHER = 0x5A309142;
+
+    /**
+     * Resolves Android 12+ Material You dynamic wallpaper accent color (falling back to Aurora
+     * violet on API 26–30 or when system resources are unavailable).
+     */
+    public static int resolveMaterial3AccentColor(Context ctx) {
+        int fallback = 0xFF8B7BFF;
+        if (ctx == null || Build.VERSION.SDK_INT < 31) return fallback;
+        try {
+            int id = ctx.getResources().getIdentifier("system_accent1_200", "color", "android");
+            if (id != 0) {
+                int c = ctx.getResources().getColor(id, ctx.getTheme());
+                if (Color.alpha(c) > 0) return c;
+            }
+        } catch (Throwable ignored) {}
+        return fallback;
+    }
+
+    /**
+     * Applies live Material 3 Dynamic Accent + Frosted Liquid Glass styling to Instagram's
+     * bottom tab bar, top action bar, and DM composer pill (#205), plus anti-smear dark gray
+     * (#121212) surface chrome when True Black OLED is off.
+     */
     public static void applySurfaceTheme(Activity activity) {
         if (activity == null) return;
         if (!InstagramSettings.isFeatureActive(InstagramPatchFeature.LIQUID_GLASS_M3_THEME)) return;
-        if (InstagramSettings.isFeatureActive(InstagramPatchFeature.TRUE_BLACK_OLED)) return;
         Window w = activity.getWindow();
         if (w == null) return;
+        final View decor = w.getDecorView();
+        if (decor == null) return;
+        final boolean oledBlack = InstagramSettings.isFeatureActive(InstagramPatchFeature.TRUE_BLACK_OLED);
+        final int accent = resolveMaterial3AccentColor(activity);
         try {
-            int antiSmear = Color.rgb(18, 18, 18); // #121212
-            w.getDecorView().setBackgroundColor(antiSmear);
-            w.setStatusBarColor(antiSmear);
-            w.setNavigationBarColor(antiSmear);
+            if (!oledBlack) {
+                int antiSmear = Color.rgb(18, 18, 18); // #121212
+                decor.setBackgroundColor(antiSmear);
+                w.setStatusBarColor(antiSmear);
+                w.setNavigationBarColor(antiSmear);
+            }
+            applyLiveGlassAndM3Pass(activity, decor, accent, oledBlack);
+            if (!Boolean.TRUE.equals(decor.getTag(TAG_M3_GLASS_WATCHER))) {
+                decor.setTag(TAG_M3_GLASS_WATCHER, Boolean.TRUE);
+                final long[] lastRunMs = new long[] { 0L };
+                decor.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
+                    @Override
+                    public void onGlobalLayout() {
+                        if (activity.isFinishing() || activity.isDestroyed()) return;
+                        if (!InstagramSettings.isFeatureActive(InstagramPatchFeature.LIQUID_GLASS_M3_THEME)) return;
+                        long now = SystemClock.uptimeMillis();
+                        if (now - lastRunMs[0] < 380L) return;
+                        lastRunMs[0] = now;
+                        applyLiveGlassAndM3Pass(activity, decor, resolveMaterial3AccentColor(activity),
+                                InstagramSettings.isFeatureActive(InstagramPatchFeature.TRUE_BLACK_OLED));
+                    }
+                });
+            }
         } catch (Throwable ignored) {
         }
+    }
+
+    private static void applyLiveGlassAndM3Pass(Activity activity, View root, int accent, boolean oledBlack) {
+        if (root == null) return;
+        float density = activity.getResources().getDisplayMetrics().density;
+        styleChromeTree(root, accent, oledBlack, density, 0);
+    }
+
+    private static void styleChromeTree(View node, int accent, boolean oledBlack, float density, int depth) {
+        if (node == null || depth > 14 || node.getVisibility() != View.VISIBLE) return;
+        String resName = "";
+        int id = node.getId();
+        if (id != View.NO_ID && id > 0) {
+            try {
+                resName = node.getResources().getResourceEntryName(id);
+            } catch (Throwable ignored) {}
+        }
+        String low = resName != null ? resName.toLowerCase(Locale.ROOT) : "";
+        boolean isTabBar = low.equals("tab_bar") || low.contains("navigation_tab_bar") || low.equals("bottom_navigation_bar");
+        boolean isActionBar = low.equals("action_bar_container") || low.equals("action_bar");
+        boolean isComposer = low.contains("row_thread_composer") || low.contains("composer_container");
+
+        if (isTabBar || isActionBar || isComposer) {
+            GradientDrawable glass = new GradientDrawable();
+            int baseBg = oledBlack ? 0xCC0D1018 : 0xD4181D29;
+            int blended = blendArgb(baseBg, accent, 0.14f);
+            glass.setColor(blended);
+            glass.setCornerRadius((isComposer ? 24f : (isTabBar ? 22f : 14f)) * density);
+            glass.setStroke(Math.max(1, Math.round(density)), (accent & 0x00FFFFFF) | 0x55000000);
+            node.setBackground(glass);
+            node.setElevation(6f * density);
+        } else if (node instanceof ImageView && node.isSelected() && low.contains("tab")) {
+            ((ImageView) node).setImageTintList(ColorStateList.valueOf(accent));
+        } else if (node instanceof TextView && node.isSelected() && low.contains("tab")) {
+            ((TextView) node).setTextColor(accent);
+        }
+
+        if (node instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) node;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                styleChromeTree(vg.getChildAt(i), accent, oledBlack, density, depth + 1);
+            }
+        }
+    }
+
+    /** Pure-JVM ARGB blend helper for Material 3 tinted frosted glass surfaces. */
+    public static int blendArgb(int baseArgb, int accentArgb, float ratio) {
+        float r = Math.max(0f, Math.min(1f, ratio));
+        int a = (baseArgb >>> 24) & 0xFF;
+        int br = (baseArgb >>> 16) & 0xFF;
+        int bg = (baseArgb >>> 8) & 0xFF;
+        int bb = baseArgb & 0xFF;
+        int ar = (accentArgb >>> 16) & 0xFF;
+        int ag = (accentArgb >>> 8) & 0xFF;
+        int ab = accentArgb & 0xFF;
+        int rr = Math.round(br * (1f - r) + ar * r);
+        int rg = Math.round(bg * (1f - r) + ag * r);
+        int rb = Math.round(bb * (1f - r) + ab * r);
+        return (a << 24) | (rr << 16) | (rg << 8) | rb;
     }
 
     /** Returns true when battery is <= 20% and Auto Eco Mode is active. */

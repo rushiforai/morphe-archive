@@ -4,11 +4,14 @@
 
 # Improve post media loading
 
-Post media shows how far its download is, galleries open faster, and you choose which link post pages run JavaScript.
+Post media shows how far its download is and why it failed, galleries open faster, and you choose which link post pages run JavaScript.
 
 - While a post's image, GIF or video loads, a progress bar shows over a dimmed preview of it, in place of
   BaconReader's spinner. A GIF also shows its size, such as "GIF · 0.4 MB", and how much of it has arrived.
-- When the media fails to load, the bar stops and turns red, instead of a spinner that never ends.
+- When the media fails to load, the bar stops and turns red, instead of a spinner that never ends, and an
+  "Error details" button shows. It opens "Media failed to load" with the post, the addresses BaconReader loaded for it
+  and the error of each try, the network, and the app, patches and Android versions, to copy or save to a file and send
+  with a report. A gallery image that fails to load shows the same button.
 - A gallery's thumbnail strip loads small previews, not every full image, and the image shown loads with a progress
   bar over its preview.
 - A RedGIFs video that is gone shows "This RedGIFs video was deleted" or "This RedGIFs video was not found", instead

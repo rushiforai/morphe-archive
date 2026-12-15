@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ViewStub android:orientation="horizontal" android:id="@id/key_pos_proactive_suggestions" android:visibility="gone" android:layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0675" android:inflatedId="@id/key_pos_proactive_suggestions" android:layout_width="fill_parent" android:layout_height="fill_parent" android:paddingStart="?APKTOOL_DUMMYVAL_0x7f04028b" android:paddingEnd="?APKTOOL_DUMMYVAL_0x7f04028b" app:APKTOOL_DUMMYVAL_0x7f0407ad="true" app:APKTOOL_DUMMYVAL_0x7f04099d="@id/softkey_holder_fixed_candidates" xmlns:app="http://schemas.android.com/apk/res-auto"
+  xmlns:android="http://schemas.android.com/apk/res/android" />

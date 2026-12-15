@@ -9,6 +9,7 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
+import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.text.TextUtils;
 import android.util.TypedValue;
@@ -19,6 +20,8 @@ import android.view.animation.PathInterpolator;
 import android.widget.CompoundButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+
+import app.aqua.extension.glass.MaterialSwitch;
 
 import java.lang.reflect.Constructor;
 import java.util.ArrayList;
@@ -406,16 +409,46 @@ public final class ZaloUi {
     }
 
     private static CompoundButton zaloSwitch(Context context, boolean darkMode) {
-        try {
-            CompoundButton nativeSwitch = (CompoundButton) Class.forName("com.zing.zalo.zdesign.component.Switch")
-                .getConstructor(Context.class).newInstance(context);
-            int unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
-            nativeSwitch.measure(unspecified, unspecified);
-            if (nativeSwitch.getMeasuredWidth() > 0 && nativeSwitch.getMeasuredHeight() > 0) return nativeSwitch;
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
-            // Fall back to custom switch.
-        }
-        return new ZaloToggle(context, darkMode);
+        return new MaterialSwitch(context, darkMode, accentColor(darkMode));
+    }
+
+    public interface OnOptionSelectedListener {
+        void onSelect(int index);
+    }
+
+    public static View optionRow(
+        LinearLayout list,
+        Context context,
+        String title,
+        String icon,
+        String[] options,
+        int initialIndex,
+        boolean darkMode,
+        TextView nativeTitle,
+        OnOptionSelectedListener listener
+    ) {
+        View wrapper = row(context, title, zdsIcon(context, icon, darkMode), darkMode, nativeTitle);
+        LinearLayout content = (LinearLayout) ((ViewGroup) wrapper).getChildAt(0);
+        int safeInitial = Math.max(0, Math.min(options.length - 1, initialIndex));
+        final int[] current = new int[]{safeInitial};
+
+        TextView valueLabel = new TextView(context);
+        valueLabel.setText(options[safeInitial]);
+        valueLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        valueLabel.setTextColor(accentColor(darkMode));
+        valueLabel.setTypeface(Typeface.DEFAULT_BOLD);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.leftMargin = dp(context, 12);
+        content.addView(valueLabel, lp);
+
+        wrapper.setOnClickListener(v -> {
+            current[0] = (current[0] + 1) % options.length;
+            valueLabel.setText(options[current[0]]);
+            if (listener != null) listener.onSelect(current[0]);
+        });
+        list.addView(wrapper);
+        return wrapper;
     }
 
     public static Drawable zdsIcon(Context context, String name, boolean darkMode) {

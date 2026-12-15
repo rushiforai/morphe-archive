@@ -230,37 +230,39 @@ namespace PatchLab.AgentMcp {
 
   // AI Assistant Panel (Streaming Chat + Multi-turn + RAG Context + Explicit Data Disclosure)
   export function openAiAssistantPanel(initialPrompt: string = ""): void {
+    const tr = PatchLab.tr;
     const backdrop = document.createElement("div");
     backdrop.className = "pl-modal-backdrop";
     const prof = PatchLab.AI.getActiveProfile();
     const app = PatchLab.getApp();
     const activeFile = app?.workspace?.getActiveFile?.();
 
+    const esc = PatchLab.escapeHtml;
     backdrop.innerHTML = `<div class="pl-modal">
       <div class="pl-modal-header">
-        <h2>PatchLab AI Assistant <span class="pl-badge">${prof.name} / ${prof.model}</span></h2>
+        <h2>${tr("PatchLab AI Assistant", "Asistente IA PatchLab")} <span class="pl-badge">${esc(prof.name)} / ${esc(prof.model)}</span></h2>
         <div style="display:flex;gap:6px">
-          <button class="pl-btn-sec" id="pl-ai-export">Export Note</button>
-          <button class="pl-btn-sec" id="pl-ai-close">Close</button>
+          <button class="pl-btn-sec" id="pl-ai-export">${tr("Export Note", "Exportar nota")}</button>
+          <button class="pl-btn-sec" id="pl-ai-close">${tr("Close", "Cerrar")}</button>
         </div>
       </div>
       <div class="pl-content">
         <div class="pl-disclosure" id="pl-ai-disclosure">
-          <strong>Privacy Disclosure:</strong> Sending prompts to <code>${prof.baseUrl}</code> (${prof.model}).
-          Active note context: <strong>${activeFile ? activeFile.path : "None"}</strong>. Sensitive notes tagged <code>#private</code> are excluded from RAG.
+          <strong>${tr("Privacy Disclosure:", "Aviso de privacidad:")}</strong> ${tr("Sending prompts to", "Enviando prompts a")} <code>${esc(prof.baseUrl)}</code> (${esc(prof.model)}).
+          ${tr("Active note context:", "Contexto de nota activa:")} <strong>${activeFile ? esc(activeFile.path) : tr("None", "Ninguna")}</strong>. ${tr("Sensitive notes tagged", "Las notas sensibles con")} <code>#private</code> ${tr("are excluded from RAG.", "se excluyen del RAG.")}
         </div>
         <div style="display:flex;gap:10px;margin-bottom:8px;flex-wrap:wrap;font-size:12px">
-          <label><input type="checkbox" id="pl-ai-inc-note" ${activeFile ? "checked" : ""}/> Include active note</label>
-          <label><input type="checkbox" id="pl-ai-inc-rag" checked/> Use Vault RAG</label>
-          <label><input type="checkbox" id="pl-ai-agent-mode"/> Obsidian Agent Mode (Plan & Tools)</label>
+          <label><input type="checkbox" id="pl-ai-inc-note" ${activeFile ? "checked" : ""}/> ${tr("Include active note", "Incluir nota activa")}</label>
+          <label><input type="checkbox" id="pl-ai-inc-rag" checked/> ${tr("Use Vault RAG", "Usar RAG de bóveda")}</label>
+          <label><input type="checkbox" id="pl-ai-agent-mode"/> ${tr("Obsidian Agent Mode (Plan & Tools)", "Modo Agente Obsidian (Plan y herramientas)")}</label>
         </div>
         <div class="pl-chat-log" id="pl-ai-log"></div>
-        <textarea class="pl-textarea" id="pl-ai-input" placeholder="Ask about your vault, draft notes, or run an Agent plan...">${initialPrompt}</textarea>
+        <textarea class="pl-textarea" id="pl-ai-input" placeholder="${tr("Ask about your vault, draft notes, or run an Agent plan...", "Pregunta sobre tu bóveda, redacta notas o ejecuta un plan de Agente...")}">${esc(initialPrompt)}</textarea>
         <div style="display:flex;gap:8px;margin-top:8px;justify-content:space-between;align-items:center">
-          <span class="pl-desc" id="pl-ai-stats">Requests: ${PatchLab.AI.stats.requests} · Tokens: ${PatchLab.AI.stats.promptTokens + PatchLab.AI.stats.completionTokens}</span>
+          <span class="pl-desc" id="pl-ai-stats">${tr("Requests:", "Solicitudes:")} ${PatchLab.AI.stats.requests} · Tokens: ${PatchLab.AI.stats.promptTokens + PatchLab.AI.stats.completionTokens}</span>
           <div style="display:flex;gap:8px">
-            <button class="pl-btn-sec" id="pl-ai-insert">Insert Last to Editor</button>
-            <button class="pl-btn" id="pl-ai-send">Send</button>
+            <button class="pl-btn-sec" id="pl-ai-insert">${tr("Insert Last to Editor", "Insertar última en editor")}</button>
+            <button class="pl-btn" id="pl-ai-send">${tr("Send", "Enviar")}</button>
           </div>
         </div>
       </div>
@@ -279,13 +281,20 @@ namespace PatchLab.AgentMcp {
     };
     renderLog();
 
-    backdrop.querySelector("#pl-ai-close")!.addEventListener("click", () => backdrop.remove());
+    const closeModal = () => {
+      window.removeEventListener("keydown", onEsc);
+      backdrop.remove();
+    };
+    const onEsc = (ev: KeyboardEvent) => { if (ev.key === "Escape") closeModal(); };
+    window.addEventListener("keydown", onEsc);
+    backdrop.addEventListener("click", (ev) => { if (ev.target === backdrop) closeModal(); });
+    backdrop.querySelector("#pl-ai-close")!.addEventListener("click", closeModal);
     backdrop.querySelector("#pl-ai-insert")!.addEventListener("click", () => {
       const last = [...chatHistory].reverse().find((m) => m.role === "assistant");
       const editor = app?.workspace?.activeEditor?.editor;
       if (last && editor) {
         editor.replaceSelection(last.content);
-        PatchLab.notify("Inserted AI response into active note");
+        PatchLab.notify(tr("Inserted AI response into active note", "Respuesta de IA insertada en la nota activa"));
       }
     });
     backdrop.querySelector("#pl-ai-export")!.addEventListener("click", async () => {
@@ -293,7 +302,7 @@ namespace PatchLab.AgentMcp {
       const p = `AI-Chat-${new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19)}.md`;
       const md = chatHistory.map((m) => `### ${m.role.toUpperCase()}\n\n${m.content}`).join("\n\n---\n\n");
       await app.vault.create(p, md);
-      PatchLab.notify("Exported chat to " + p);
+      PatchLab.notify(tr("Exported chat to ", "Chat exportado a ") + p);
     });
 
     backdrop.querySelector("#pl-ai-send")!.addEventListener("click", async () => {
@@ -308,7 +317,7 @@ namespace PatchLab.AgentMcp {
       const agentMode = (backdrop.querySelector("#pl-ai-agent-mode") as HTMLInputElement).checked;
       if (agentMode) {
         const res = await runAgentPlan(prompt, false);
-        aiMsg.content = res.response || "No response";
+        aiMsg.content = res.response || tr("No response", "Sin respuesta");
         renderLog();
       } else {
         const useNote = (backdrop.querySelector("#pl-ai-inc-note") as HTMLInputElement).checked;
@@ -334,11 +343,11 @@ namespace PatchLab.AgentMcp {
         if (res.error) aiMsg.content = "Error: " + res.error;
         else if (!aiMsg.content) aiMsg.content = res.text;
         if (citations.length > 0 && !res.error) {
-          aiMsg.content += `\n\nSources: ${citations.map((c) => `[[${c.replace(/\.md$/, "")}]]`).join(", ")}`;
+          aiMsg.content += `\n\n${tr("Sources:", "Fuentes:")} ${citations.map((c) => `[[${c.replace(/\.md$/, "")}]]`).join(", ")}`;
         }
         renderLog();
       }
-      statsEl.textContent = `Requests: ${PatchLab.AI.stats.requests} · Tokens: ${PatchLab.AI.stats.promptTokens + PatchLab.AI.stats.completionTokens} · Last: ${PatchLab.AI.stats.lastLatencyMs}ms`;
+      statsEl.textContent = `${tr("Requests:", "Solicitudes:")} ${PatchLab.AI.stats.requests} · Tokens: ${PatchLab.AI.stats.promptTokens + PatchLab.AI.stats.completionTokens} · ${tr("Last:", "Última:")} ${PatchLab.AI.stats.lastLatencyMs}ms`;
     });
   }
 }

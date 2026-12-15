@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140c9f" android:key="@string/APKTOOL_DUMMYVAL_0x7f140964" />
+    <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140bdb" android:key="@string/APKTOOL_DUMMYVAL_0x7f14092f" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140bda" />
+    <androidx.preference.PreferenceCategory android:title="@string/APKTOOL_DUMMYVAL_0x7f1406ae">
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140c81" android:key="@string/APKTOOL_DUMMYVAL_0x7f14096d" />
+    </androidx.preference.PreferenceCategory>
+</PreferenceScreen>

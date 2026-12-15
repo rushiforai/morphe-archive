@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.companionwidget.tooltip.WidgetTooltipView style="@style/APKTOOL_DUMMYVAL_0x7f151180">
+    <LinearLayout style="@style/APKTOOL_DUMMYVAL_0x7f151182">
+        <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0838" />
+    </LinearLayout>
+</com.google.android.libraries.inputmethod.companionwidget.tooltip.WidgetTooltipView>

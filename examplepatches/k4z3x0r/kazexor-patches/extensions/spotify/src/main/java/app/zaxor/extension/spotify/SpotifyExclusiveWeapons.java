@@ -244,8 +244,12 @@ public final class SpotifyExclusiveWeapons {
     // ---- Interactive Aurora Hub Studio Modals (100% Real, Zero Placeholders) ----
 
     public static void openAccentStudioDialog(final Activity host, final boolean isVi, final Runnable onRefresh) {
-        final String[] keys = {"EMERALD", "CYBER_CYAN", "SAKURA_ROSE", "ELECTRIC_VIOLET", "AMBER_GOLD", "CRIMSON_RED", "CATPPUCCIN_LAVENDER"};
+        final String[] keys = {
+                "MATERIAL_YOU", "EMERALD", "CYBER_CYAN", "SAKURA_ROSE",
+                "ELECTRIC_VIOLET", "AMBER_GOLD", "CRIMSON_RED", "CATPPUCCIN_LAVENDER"
+        };
         final String[] labels = {
+                isVi ? "Material You (Theo màu hình nền Android 12+)" : "Material You (Follow Wallpaper Palette)",
                 "Spotify Emerald (#1DB954)",
                 "Cyber Cyan (#00E5FF)",
                 "Sakura Rose (#FF4D8D)",
@@ -260,6 +264,8 @@ public final class SpotifyExclusiveWeapons {
                     SpotifySettings.putString(SpotifySettings.KEY_ACCENT_PRESET, keys[which]);
                     SpotifySettings.putString(SpotifySettings.KEY_ACCENT_CUSTOM_HEX, "");
                     SpotifySettings.setFeatureToggledOn(SpotifyPatchFeature.CUSTOM_ACCENT_THEME_STUDIO, true);
+                    SpotifyProAudioSuite.refreshAccentCache();
+                    SpotifyProAudioSuite.applyAccentThemeToActivity(host);
                     Toast.makeText(host, "Accent -> " + labels[which], Toast.LENGTH_SHORT).show();
                     if (onRefresh != null) onRefresh.run();
                 })

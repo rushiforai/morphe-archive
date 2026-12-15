@@ -15,13 +15,13 @@ and checks it instead of regenerating it from the packs.
 - 483 preview images (`previews/<pack>/<name>-<hash>.jpg`), 8,954,262 uncompressed bytes.
 - `manifest.json` with `schemaVersion`, `bundleVersion`, the SHA-256 the installer pins, the
   preview count and the uncompressed byte total.
-- The bundle is 7,957,397 bytes, under the installer's 12 MiB compressed limit.
+- The bundle is 7,974,497 bytes, under the installer's 12 MiB compressed limit.
 
 Checksums:
 
 | File | SHA-256 |
 | --- | --- |
-| `custom-theme-previews-v1.zip` | `d0424040d009fa8ba50783790e140dfb4431868e9a3bff1e34e2e5bb90f7837f` |
+| `custom-theme-previews-v1.zip` | `3e5b795dcae963369163bbab261a195da1bffc2f616e472a1f01ce3169131e1c` |
 | `custom-theme-previews-v1-manifest.json` | recorded in the file, and the same value as above |
 
 ## Where it comes from
@@ -53,17 +53,13 @@ fails, so the published asset cannot be replaced by accident. A deliberate new b
 `--allow-new-sha`, and then the runtime pin in `GboardCustomThemePreviewRepository.SHA256` and its
 test must change in the same commit.
 
-The `build.sh` build runs the round-trip check whenever PowerShell is on the machine, so the
+The `build.sh` build runs the round-trip check whenever Python is on the machine, so the
 committed archive is rebuilt and compared on every build.
 
-The builder itself is `tools/custom-theme-previews/build-release.ps1`, which this wrapper calls:
+The builder itself is `tools/custom-theme-previews/build-release-zip.py`, which this wrapper calls:
 
-```powershell
-pwsh tools/custom-theme-previews/build-release.ps1 `
-    -PreviewDirectory <folder of <pack>/<name>-<hash>.jpg files> `
-    -CatalogPath src/main/resources/custom-theme-assets/catalog.json `
-    -OutputDirectory release-assets/custom-theme-previews/v1 `
-    -Version v1
+```bash
+python tools/custom-theme-previews/build-release-zip.py <folder of <pack>/<name>-<hash>.jpg files> src/main/resources/custom-theme-assets/catalog.json release-assets/custom-theme-previews/v1 v1
 ```
 
 The manifest SHA-256 changes when the images change, and the runtime installer only accepts a

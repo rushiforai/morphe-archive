@@ -38,7 +38,9 @@ import app.template.extension.hevalcontrols.HevalSettings;
  * {@value #LISTS} blanks the score and status cells of its match list rows (and hides its search
  * result score), {@value #WIDGET} blanks the scores of its home-screen widget row and shows the
  * kickoff time as its status, {@value #MATCH_PAGE} hides the match page's header score, score
- * tables, score tabs and incidents (and the share card's) until full time.
+ * tables, score tabs and incidents (and the share card's) until full time, and
+ * {@link SpoilerStandings#STANDINGS} drops the standings tables a marked match would move (2026-12-15,
+ * see {@link SpoilerStandings}).
  *
  * <p>A marked match is hidden only until full time: once its status is "finished" its score shows
  * again on its own, unless {@value #KEEP_FINAL_HIDDEN} (off by default, depending on the master
@@ -158,7 +160,10 @@ public final class SpoilerFree {
         boolean match;
         boolean competition;
         try {
-            match = isMatchMarked(eventKey(event));
+            String key = eventKey(event);
+            match = isMatchMarked(key);
+            // A marked match's teams and status for the standings rule (fills in marks made before 2026-12-15).
+            if (match) SpoilerStandings.seen(key, event);
             competition = !match && isCompetitionMarked(competitionKey(event));
         } catch (Throwable failure) {
             SpoilerFailures.report("hidesScore.marks", FEATURE_ID, failure);
@@ -357,7 +362,12 @@ public final class SpoilerFree {
      */
     public static void noteEvent(Object event) {
         try {
-            if (event == null || !HevalSettings.isEnabled(LISTS)) return;
+            if (event == null) return;
+            // Every mapped Event passes here, also with the lists switch off: the standings rule's sighting.
+            SpoilerStandings.seenIfMarked(event);
+            // The knockout tree rule's competition of each event id (only while a competition is marked).
+            SpoilerStandings.noteCompetition(event);
+            if (!HevalSettings.isEnabled(LISTS)) return;
             Object id = CountryFilter.call(event, "getId");
             if (!(id instanceof Integer)) return;
             boolean match = isMatchMarked(key(id));
@@ -676,11 +686,12 @@ public final class SpoilerFree {
     /**
      * The match page tabs a hidden page drops, by tab enum constant name (the patch checks they
      * exist): every tab that shows the score or how the match goes. Details, the prematch tabs, odds,
-     * standings, the knockout tree, matches and contribute stay.
+     * matches and contribute stay. Standings and the knockout tree go too (2026-12-14): a live match
+     * moves its competition's live table and the tree shows aggregate results.
      */
     static final String[] SPOILER_TABS = {
         "COMMENTARY", "AI_INSIGHTS", "OVERS", "SCORECARD", "GAMES", "LINEUPS", "BOX_SCORE", "STATISTICS",
-        "MMA_STATISTICS", "HOCKEY_PLAY_BY_PLAY", "GRAPHS", "MEDIA",
+        "MMA_STATISTICS", "HOCKEY_PLAY_BY_PLAY", "GRAPHS", "MEDIA", "STANDINGS", "CUP_TREE",
     };
 
     /** Whether a hidden page drops the tab named {@code name}. */
@@ -739,9 +750,10 @@ public final class SpoilerFree {
 
     /**
      * Whether the Details modules that show how a match goes are dropped for {@code event} (the Details
-     * fragment's own match; null when unknown): the master switch and {@value #MATCH_PAGE} are on and the
-     * match or its competition is marked, whatever its status (a marked match opened before kick-off
-     * must not show its momentum graph once it is live, and a restored page needs no head data). When
+     * fragment's own match; null when unknown): the master switch and {@value #MATCH_PAGE} are on, the
+     * match or its competition is marked and the match is not over (or {@value #KEEP_FINAL_HIDDEN} is on).
+     * Before kick-off counts as hidden (a marked match opened before kick-off must not show its momentum
+     * graph once it is live, and a restored page needs no head data). When
      * {@code event} is null the match page subject of {@code host} (an Activity or its Context) is used.
      * Read when the page builds its modules: un-marking shows them again only after the page is reopened.
      * False (stock) on any failure, reported under {@value #MATCH_PAGE}.
@@ -756,7 +768,10 @@ public final class SpoilerFree {
                 subject = page != null && isEvent(page.subject) ? page.subject : null;
             }
             if (subject == null) return false;
-            return isMatchMarked(eventKey(subject)) || isCompetitionMarked(competitionKey(subject));
+            boolean match = isMatchMarked(eventKey(subject));
+            boolean competition = !match && isCompetitionMarked(competitionKey(subject));
+            // A finished match shows its modules again unless final scores stay hidden (2026-12-14).
+            return (match || competition) && markedHides(match, competition, subject);
         } catch (Throwable failure) {
             SpoilerFailures.report("marksPage", MATCH_PAGE, failure);
             return false;
@@ -1016,6 +1031,7 @@ public final class SpoilerFree {
             Page page = page(host);
             if (page == null || subject == null) return;
             page.subject = subject;
+            if (match && isEvent(subject)) SpoilerStandings.seenIfMarked(subject);
             refresh(page, match);
         } catch (Throwable failure) {
             Log.w(TAG, "Spoiler-free subject not set: " + failure.getClass().getName());
@@ -1059,6 +1075,9 @@ public final class SpoilerFree {
             return;
         }
         if (mark) HevalSettings.reportOptionsSeen(listId, key, match ? matchLabel(subject, key) : competitionLabel(subject, key));
+        // The standings rule's match data (teams, competition, kickoff) next to the mark.
+        if (match && mark) SpoilerStandings.seen(key, subject);
+        if (match && !mark) SpoilerStandings.forget(key);
         toast(activity, mark ? "Spoiler-free on: scores and alerts are hidden" : "Spoiler-free off");
     }
 

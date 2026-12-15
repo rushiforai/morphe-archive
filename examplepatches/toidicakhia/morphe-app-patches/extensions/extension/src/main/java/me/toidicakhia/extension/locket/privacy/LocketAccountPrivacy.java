@@ -1,0 +1,124 @@
+// [Indev] Covers email / phone number values on the stock settings
+// screen with opaque rects, driven by the accessibility semantics tree.
+// Best effort: Compose only exposes semantics nodes while an
+// accessibility service is attached, so this may be a no-op on some
+// devices. Never throws.
+package me.toidicakhia.extension.locket.privacy;
+
+import android.app.Activity;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Rect;
+import android.os.Build;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.FrameLayout;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Pattern;
+
+import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.debug.LocketLogger;
+
+@SuppressWarnings("unused")
+public final class LocketAccountPrivacy {
+
+    private static final Object TAG = new Object();
+    private static final Pattern EMAIL =
+            Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}");
+    private static final Pattern PHONE =
+            Pattern.compile("(\\+?\\d[\\d\\s().-]{6,}\\d)");
+
+    private LocketAccountPrivacy() {
+    }
+
+    public static void apply(Activity activity) {
+        if (activity == null || !LocketSettings.isHideAccountDetailsPatchApplied()) {
+            return;
+        }
+        FrameLayout decor = (FrameLayout) activity.getWindow().getDecorView();
+        decor.post(() -> {
+            if (decor.findViewWithTag(TAG) == null) {
+                CoverView cover = new CoverView(activity);
+                cover.setTag(TAG);
+                decor.addView(cover, new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT));
+            }
+            decor.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+                View cover = decor.findViewWithTag(TAG);
+                if (cover != null) {
+                    cover.invalidate();
+                }
+            });
+        });
+    }
+
+    private static final class CoverView extends View {
+        private final Paint paint = new Paint();
+        private final List<Rect> covers = new ArrayList<>();
+
+        CoverView(Activity activity) {
+            super(activity);
+            paint.setColor(0xFF000000);
+            setClickable(false);
+            setFocusable(false);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            if (!LocketSettings.isHideAccountDetailsActive() || Build.VERSION.SDK_INT < 21) {
+                return;
+            }
+            covers.clear();
+            try {
+                View root = getRootView();
+                AccessibilityNodeInfo info = root.createAccessibilityNodeInfo();
+                int[] location = new int[2];
+                getLocationInWindow(location);
+                collect(info, location[0], location[1]);
+            } catch (Throwable error) {
+                LocketLogger.d("AccountPrivacy", "Semantics scan failed: " + error.getMessage());
+            }
+            for (Rect rect : covers) {
+                canvas.drawRect(rect, paint);
+            }
+        }
+
+        private void collect(AccessibilityNodeInfo node, int offsetX, int offsetY) {
+            if (node == null) {
+                return;
+            }
+            try {
+                CharSequence text = node.getText();
+                if (text != null && isSensitive(text.toString())) {
+                    Rect bounds = new Rect();
+                    node.getBoundsInScreen(bounds);
+                    bounds.offset(-offsetX, -offsetY);
+                    if (!bounds.isEmpty()) {
+                        covers.add(bounds);
+                    }
+                }
+                for (int i = 0; i < node.getChildCount(); i++) {
+                    collect(node.getChild(i), offsetX, offsetY);
+                }
+            } catch (Throwable ignored) {
+            } finally {
+                node.recycle();
+            }
+        }
+
+        private boolean isSensitive(String text) {
+            if (EMAIL.matcher(text).find()) {
+                return true;
+            }
+            // Phone-shaped text that is not just a date or a version.
+            if (PHONE.matcher(text).find() && text.contains("+")) {
+                return true;
+            }
+            return false;
+        }
+    }
+}

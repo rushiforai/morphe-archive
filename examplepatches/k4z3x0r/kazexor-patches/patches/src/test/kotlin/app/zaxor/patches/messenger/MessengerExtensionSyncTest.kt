@@ -729,8 +729,9 @@ class MessengerExtensionSyncTest {
             MessengerFeatureId.X0R_CROSS_APP_REF_PIN,
             MessengerFeatureId.X0R_SENSITIVE_RECALL_TIMER,
             MessengerFeatureId.X0R_STORAGE_CHAT_INSIGHTS,
+            MessengerFeatureId.X0R_IOS_TAPTIC_HAPTICS,
         )
-        assertEquals(237, kotlinIds.size)
+        assertEquals(238, kotlinIds.size)
 
         val root = resolveRepoRoot()
         val featureFile = File(root, "extensions/messenger/src/main/java/app/zaxor/extension/messenger/MessengerPatchFeature.java")

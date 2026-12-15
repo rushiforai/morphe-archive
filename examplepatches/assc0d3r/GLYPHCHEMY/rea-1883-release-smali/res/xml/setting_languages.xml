@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen android:title="@string/APKTOOL_DUMMYVAL_0x7f140c0a" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a6d"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.android.settingslib.widget.ButtonPreference android:icon="@drawable/APKTOOL_DUMMYVAL_0x7f0806a9" android:title="@string/APKTOOL_DUMMYVAL_0x7f140c01" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a63" app:APKTOOL_DUMMYVAL_0x7f04041c="APKTOOL_DUMMYVAL_0x7f0b0611" app:APKTOOL_DUMMYVAL_0x7f04041d="APKTOOL_DUMMYVAL_0x7f0b29d7" />
+</PreferenceScreen>

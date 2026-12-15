@@ -18,7 +18,7 @@ import app.morphe.extension.shared.Logger;
 
 /**
  * Embedded official Phenotype seed data for Google Photos.
- * Automatically seeds the complete official phenotype flags (2,534 flags)
+ * Automatically seeds the complete official phenotype flags (2,500+ flags)
  * on first launch or after data wipe so non-root Morphe has 100% feature parity.
  */
 public final class PhenotypeSeedData {
@@ -177,23 +177,35 @@ public final class PhenotypeSeedData {
 
         SharedPreferences phenoPrefs = context.getSharedPreferences(
             "com.google.android.apps.photos.phenotype", Context.MODE_PRIVATE);
-        boolean needSeed = (currentCrc != 0L && currentCrc != seededCrc) || !phenoPrefs.getBoolean("_presets_loaded", false);
+        boolean wasPresetsLoaded = phenoPrefs.getBoolean("_presets_loaded", false);
+        boolean needSeed = (currentCrc != 0L && currentCrc != seededCrc) || !wasPresetsLoaded;
         if (needSeed) {
-            // Backup user's custom manual flag overrides so they are preserved
+            // Backup user's custom manual flag overrides (and curated overrides on upgrade) so they are preserved
             java.util.Set<String> customKeys = phenoPrefs.getStringSet(
                 PhenotypeFlagManager.CUSTOM_FLAGS_KEY, java.util.Collections.emptySet());
             java.util.Map<String, Object> customValues = new java.util.HashMap<>();
+            java.util.Map<String, ?> allPrefs = phenoPrefs.getAll();
             if (customKeys != null && !customKeys.isEmpty()) {
-                java.util.Map<String, ?> allPrefs = phenoPrefs.getAll();
                 for (String k : customKeys) {
                     if (allPrefs.containsKey(k)) {
                         customValues.put(k, allPrefs.get(k));
                     }
                 }
             }
+            if (wasPresetsLoaded) {
+                for (String curatedKey : app.morphe.extension.shared.patches.flags.PhotoFlagsRegistry.FLAG_MAP.keySet()) {
+                    if (allPrefs.containsKey(curatedKey)) {
+                        customValues.put(curatedKey, allPrefs.get(curatedKey));
+                    }
+                }
+            }
 
             int restored = restoreOfficialFlags(context, phenoPrefs);
-            app.morphe.extension.shared.patches.flags.PhotoFlagsRegistry.applyCuratedDefaults(phenoPrefs);
+            boolean appliedCurated = PhenotypeFlagManager.isPatchIncluded()
+                    && PhenotypeFlagManager.shouldApplyCuratedPresets();
+            if (appliedCurated) {
+                app.morphe.extension.shared.patches.flags.PhotoFlagsRegistry.applyCuratedDefaults(phenoPrefs);
+            }
 
             // Re-apply preserved custom overrides
             if (!customValues.isEmpty()) {
@@ -212,14 +224,18 @@ public final class PhenotypeSeedData {
             seedPrefs.edit()
                 .putLong("seeded_asset_crc", currentCrc)
                 .putLong("seeded_preset_version", System.currentTimeMillis())
-                .putInt("seeded_curated_version", app.morphe.extension.shared.patches.flags.PhotoFlagsRegistry.CURATED_VERSION)
+                .putInt("seeded_curated_version", appliedCurated
+                        ? app.morphe.extension.shared.patches.flags.PhotoFlagsRegistry.CURATED_VERSION
+                        : 0)
                 .commit();
 
             Logger.printInfo(() -> "Seeded " + restored + " official baseline flags from updated asset (CRC " +
-                Long.toHexString(currentCrc) + ") + " +
-                app.morphe.extension.shared.patches.flags.PhotoFlagsRegistry.CURATED_FLAGS.size() +
-                " curated flags");
-        } else if (phenoPrefs.getBoolean("_presets_loaded", false)) {
+                Long.toHexString(currentCrc) + ")" + (appliedCurated
+                        ? (" + " + app.morphe.extension.shared.patches.flags.PhotoFlagsRegistry.CURATED_FLAGS.size() + " curated flags")
+                        : ""));
+        } else if (PhenotypeFlagManager.isPatchIncluded()
+                && PhenotypeFlagManager.shouldApplyCuratedPresets()
+                && phenoPrefs.getBoolean("_presets_loaded", false)) {
             int seededCuratedVersion = seedPrefs.getInt("seeded_curated_version", 1);
             int currentCuratedVersion = app.morphe.extension.shared.patches.flags.PhotoFlagsRegistry.CURATED_VERSION;
             if (seededCuratedVersion < currentCuratedVersion) {

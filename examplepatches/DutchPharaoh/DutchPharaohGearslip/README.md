@@ -1,5 +1,11 @@
 # DutchPharaoh Gearslip patches
 
+> [!IMPORTANT]
+> **This repository has moved.** These patches are now part of **[DutchPharaoh Patches](https://github.com/DutchPharaoh/DutchPharaoh-Patches)**, together with the Waze and Sofascore patches.
+> This repository is no longer updated. In Morphe Manager, remove this source and add `https://github.com/DutchPharaoh/DutchPharaoh-Patches` instead:
+>
+> <a href="https://morphe.software/add-source?github=DutchPharaoh/DutchPharaoh-Patches&name=DutchPharaoh%20Patches"><img src="https://raw.githubusercontent.com/DutchPharaoh/DutchPharaoh-Patches/main/.github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48"></a>
+
 Morphe patches for [Gearslip](https://github.com/twinksoftware/Gearslip) `0.4.0-alpha`,
 based on JohninNL's Gearslip patches from `nl-morphe-patches`.
 

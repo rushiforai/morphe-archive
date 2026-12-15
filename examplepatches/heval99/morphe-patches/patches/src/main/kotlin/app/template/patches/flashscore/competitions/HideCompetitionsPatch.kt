@@ -105,13 +105,20 @@ internal const val FEED_NAME_PART_1 = "NAME_PART_1"
 internal const val FEED_NAME_PART_2 = "NAME_PART_2"
 internal const val FEED_TEMPLATE_ID = "TEMPLATE_ID"
 
+/** Feed keys Spoiler-free mode reads (26.12.1: unc; ZC, ZE): the league's stage and season ids. */
+internal const val FEED_HEADER_ID = "HEADER_ID"
+internal const val FEED_TOURNAMENT_ID = "TOURNAMENT_ID"
+
 /**
  * The LeagueModel String field each feed key is stored in: the feed-key enum's constant name gives its
  * ordinal (the <clinit> constructor calls, register values tracked), and the league holder's key method
  * switches on that ordinal; each case's first iput-object of a [league] String field is the key's field.
  */
-private fun BytecodePatchContext.leagueFeedFields(holder: String, league: String): Map<String, FieldReference> {
-    val wanted = listOf(FEED_NAME, FEED_NAME_PART_1, FEED_NAME_PART_2, FEED_TEMPLATE_ID)
+internal fun BytecodePatchContext.leagueFeedFields(
+    holder: String,
+    league: String,
+    wanted: List<String> = listOf(FEED_NAME, FEED_NAME_PART_1, FEED_NAME_PART_2, FEED_TEMPLATE_ID),
+): Map<String, FieldReference> {
     val enums = mutableListOf<ClassDef>()
     classDefForEach { classDef ->
         if (classDef.superclass == "Ljava/lang/Enum;") {

@@ -95,7 +95,7 @@ object MediaCompressor {
                     promise.reject("BETTERCORD_BUSY", "Compression queue is full; try again shortly")
                 }
             } else throw IllegalArgumentException("Unknown compression action")
-        } catch (error: Exception) {
+        } catch (error: Throwable) {
             promise.reject("BETTERCORD_COMPRESS", error.message ?: "Invalid compression request")
         }
         return true
@@ -154,9 +154,9 @@ object MediaCompressor {
         val stream = open(context, uri)
         try {
             return ExifInterface(stream).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
             return ExifInterface.ORIENTATION_NORMAL
-        } finally { try { stream.close() } catch (_: Exception) { } }
+        } finally { try { stream.close() } catch (_: Throwable) { } }
     }
 
     private fun upright(bitmap: Bitmap, exif: Int): Bitmap {
@@ -222,9 +222,10 @@ object MediaCompressor {
         while ((bounds.outWidth / sample).toLong() * (bounds.outHeight / sample).toLong() > 24000000L) sample *= 2
         val decode = BitmapFactory.Options()
         decode.inSampleSize = sample
+        decode.inPreferredConfig = Bitmap.Config.ARGB_8888
         val stream = open(context, uri)
         var bitmap: Bitmap?
-        try { bitmap = BitmapFactory.decodeStream(stream, null, decode) } finally { try { stream.close() } catch (_: Exception) { } }
+        try { bitmap = BitmapFactory.decodeStream(stream, null, decode) } finally { try { stream.close() } catch (_: Throwable) { } }
         var current = checkNotNull(bitmap) { "Could not read the picture" }
         current = upright(current, orientation(context, uri))
         check(!cancelled.get()) { "Compression cancelled" }
@@ -236,8 +237,10 @@ object MediaCompressor {
         var outHeight = 0
         var extension = "jpg"
         var outMime = "image/jpeg"
+        var source: Bitmap? = current
         try {
             if (transparent || eq(mime, "image/png")) {
+                check(!cancelled.get()) { "Compression cancelled" }
                 // Pixel-exact first: lossless WebP often fits a screenshot or drawing that PNG made too big.
                 if (Build.VERSION.SDK_INT >= 30) {
                     val lossless = encode(current, Bitmap.CompressFormat.WEBP_LOSSLESS, 100)
@@ -255,26 +258,28 @@ object MediaCompressor {
                 // step at a time: usually one more round instead of up to ten.
                 var fit = bestQuality(current, lossy, 98, 88, budget, cancelled)
                 bytes = fit.bytes
-                val source = current
+                val orig = source ?: current
                 var scale = 1.0
                 var tries = 0
                 while (bytes == null && tries < 6) {
                     val step = Math.sqrt(budget.toDouble() / Math.max(1L, fit.floorSize)) * 0.96
                     scale *= Math.max(0.5, Math.min(0.95, step))
                     if (scale < 0.2) break
-                    val smaller = Bitmap.createScaledBitmap(source, Math.max(1, Math.round(source.width * scale).toInt()),
-                        Math.max(1, Math.round(source.height * scale).toInt()), true)
-                    if (current !== source && current !== smaller) current.recycle()
+                    val smaller = Bitmap.createScaledBitmap(orig, Math.max(1, Math.round(orig.width * scale).toInt()),
+                        Math.max(1, Math.round(orig.height * scale).toInt()), true)
+                    if (current !== orig && current !== smaller) current.recycle()
                     current = smaller
                     fit = bestQuality(current, lossy, 94, 88, budget, cancelled)
                     bytes = fit.bytes
                     tries++
                 }
-                if (current !== source) source.recycle()
             }
             outWidth = current.width
             outHeight = current.height
-        } finally { current.recycle() }
+        } finally {
+            if (source != null && source !== current && !source.isRecycled) try { source.recycle() } catch (_: Throwable) { }
+            if (!current.isRecycled) try { current.recycle() } catch (_: Throwable) { }
+        }
         val result = bytes ?: return unchanged(size)
         val output = File(directory, "$id.$extension")
         val file = FileOutputStream(output)
@@ -380,17 +385,24 @@ object MediaCompressor {
                 drainEncoder(false)
                 val index = active.dequeueInputBuffer(10000)
                 if (index < 0) { drainEncoder(true); continue }
-                val buffer = active.getInputBuffer(index) ?: continue
+                val buffer = active.getInputBuffer(index)
+                if (buffer == null) {
+                    active.queueInputBuffer(index, 0, 0, queuedFrames * 1000000L / Math.max(1, outRate), 0)
+                    drainEncoder(true)
+                    continue
+                }
                 buffer.clear()
                 val bytesPerFrame = 2 * channels
-                val take = (Math.min(buffer.remaining(), length - position) / bytesPerFrame) * bytesPerFrame
-                if (length > 0 && !eos) check(take > 0) { "Encoder input buffer too small" }
-                buffer.put(bytes, position, take)
-                val last = eos && position + take >= length
-                active.queueInputBuffer(index, 0, take, queuedFrames * 1000000L / outRate,
+                val remaining = length - position
+                val usable = (remaining / bytesPerFrame) * bytesPerFrame
+                val take = ((Math.min(buffer.remaining(), usable)) / bytesPerFrame) * bytesPerFrame
+                if (usable > 0 && !eos) check(take > 0) { "Encoder input buffer too small" }
+                if (take > 0) buffer.put(bytes, position, take)
+                val last = eos && position + take >= usable
+                active.queueInputBuffer(index, 0, take, queuedFrames * 1000000L / Math.max(1, outRate),
                     if (last) MediaCodec.BUFFER_FLAG_END_OF_STREAM else 0)
                 if (last) eosSubmitted = true
-                position += take
+                position = if (usable == 0) length else position + take
                 queuedFrames += (take / bytesPerFrame).toLong()
                 drainEncoder(false)
             }
@@ -466,6 +478,34 @@ object MediaCompressor {
             carryFrames = rest
             return out
         }
+
+        fun finish(): ByteArray {
+            if (carryFrames <= 0) return ByteArray(0)
+            var left = 0L
+            var right = 0L
+            var k = 0
+            while (k < carryFrames) {
+                val l = carry[k * inChannels]
+                val r = if (inChannels == 2) carry[k * 2 + 1] else l
+                left += l.toLong()
+                right += r.toLong()
+                k++
+            }
+            val count = Math.max(1, carryFrames)
+            carryFrames = 0
+            carry = IntArray(0)
+            val out = ByteArray(channels * 2)
+            var a = (left / count).toInt()
+            if (channels == 1) {
+                if (inChannels == 2) a = ((left + right) / (2 * count)).toInt()
+                out[0] = a.toByte(); out[1] = (a shr 8).toByte()
+            } else {
+                val b = (right / count).toInt()
+                out[0] = a.toByte(); out[1] = (a shr 8).toByte()
+                out[2] = b.toByte(); out[3] = (b shr 8).toByte()
+            }
+            return out
+        }
     }
 
     private fun compressAudio(context: Context, uri: Uri, limit: Long, budget: Long, id: String, cancelled: AtomicBoolean): JSONObject {
@@ -485,12 +525,15 @@ object MediaCompressor {
             require(extractor.drmInitData == null) { "Protected audio is not supported" }
             val codecs = MediaCodecList(MediaCodecList.REGULAR_CODECS)
             var track = -1
+            var decoderName: String? = null
             var candidate = 0
             while (candidate < extractor.trackCount) {
                 val format = extractor.getTrackFormat(candidate)
                 val mime = format.getString(MediaFormat.KEY_MIME)
-                if (mime != null && mime.length >= 6 && eq(mime.substring(0, 6), "audio/") && codecs.findDecoderForFormat(format) != null) {
+                val foundName = if (mime != null && mime.length >= 6 && eq(mime.substring(0, 6), "audio/")) codecs.findDecoderForFormat(format) else null
+                if (foundName != null) {
                     track = candidate
+                    decoderName = foundName
                     break
                 }
                 candidate++
@@ -511,7 +554,7 @@ object MediaCompressor {
             require(bitrate >= 24000) { "Too long to fit" }
             val mime = inputFormat.getString(MediaFormat.KEY_MIME) ?: throw IllegalArgumentException("Missing audio MIME type")
             inputFormat.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
-            decoder = MediaCodec.createDecoderByType(mime)
+            decoder = if (decoderName != null) MediaCodec.createByCodecName(decoderName) else MediaCodec.createDecoderByType(mime)
             decoder.configure(inputFormat, null, null, 0)
             decoder.start()
             decoderStarted = true
@@ -551,6 +594,7 @@ object MediaCompressor {
                         else AudioFormat.ENCODING_PCM_16BIT
                     require(pcm == AudioFormat.ENCODING_PCM_16BIT || pcm == AudioFormat.ENCODING_PCM_FLOAT) { "Unsupported sample format" }
                     st.inFloat = pcm == AudioFormat.ENCODING_PCM_FLOAT
+                    require(format.containsKey(MediaFormat.KEY_SAMPLE_RATE) && format.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) { "Decoder format incomplete" }
                     val rate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
                     val count = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
                     require(count >= 1 && count <= 2) { "More than two channels is not supported" }
@@ -564,6 +608,22 @@ object MediaCompressor {
                     var pcmLength = 0
                     try {
                         if (decodedInfo.size > 0 && decodedInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
+                            if (st.outRate == 0) {
+                                val fmt = activeDecoder.outputFormat
+                                val pcm = if (fmt.containsKey(MediaFormat.KEY_PCM_ENCODING)) fmt.getInteger(MediaFormat.KEY_PCM_ENCODING)
+                                    else AudioFormat.ENCODING_PCM_16BIT
+                                require(pcm == AudioFormat.ENCODING_PCM_16BIT || pcm == AudioFormat.ENCODING_PCM_FLOAT) { "Unsupported sample format" }
+                                st.inFloat = pcm == AudioFormat.ENCODING_PCM_FLOAT
+                                require(fmt.containsKey(MediaFormat.KEY_SAMPLE_RATE) && fmt.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) { "Decoder format incomplete" }
+                                val rate = fmt.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+                                val count = fmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+                                require(count >= 1 && count <= 2) { "More than two channels is not supported" }
+                                st.factor = decimation(rate)
+                                require(st.factor > 0) { "Unsupported sample rate" }
+                                st.outRate = rate / st.factor
+                                st.inChannels = count
+                                st.startEncoder(st.outRate)
+                            }
                             check(st.outRate > 0) { "Decoder output missing format" }
                             val rawOut = activeDecoder.getOutputBuffer(index)
                             if (rawOut != null) {
@@ -582,6 +642,8 @@ object MediaCompressor {
                 }
                 st.drainEncoder(false)
             }
+            val tailPcm = st.finish()
+            if (tailPcm.size > 0) st.queuePcm(tailPcm, tailPcm.size, false)
             check(st.outRate > 0 && st.queuedFrames > 0) { "Empty audio stream" }
             st.queuePcm(ByteArray(0), 0, true)
             while (!st.encoderDone) st.drainEncoder(true)

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Cross-platform end-to-end check of the built .mpp against an original Discord APKM."""
+import argparse
 import json
 import os
 import re
@@ -19,12 +20,21 @@ def cp(*paths):
 
 
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    reuse = "--reuse" in sys.argv or bool(os.environ.get("REUSE"))
-    unsigned = "--unsigned" in sys.argv or bool(os.environ.get("UNSIGNED"))
+    parser = argparse.ArgumentParser(description="Verify built .mpp against a Discord APKM")
+    parser.add_argument("apkm_pos", nargs="?", help="Path to Discord APKM")
+    parser.add_argument("--apkm", dest="apkm_flag", help="Path to Discord APKM")
+    parser.add_argument("--reuse", action="store_true", help="Reuse existing work/verify/patched.apk")
+    parser.add_argument("--unsigned", action="store_true", help="Skip APK signature verification")
+    parser.add_argument("--recommended", action="store_true", help="Test recommended patches + Custom branding only")
+    ns = parser.parse_args()
 
-    if args:
-        apkm = Path(args[0]).resolve()
+    apkm_arg = ns.apkm_flag or ns.apkm_pos
+    reuse = ns.reuse or bool(os.environ.get("REUSE"))
+    unsigned = ns.unsigned or bool(os.environ.get("UNSIGNED"))
+    recommended = ns.recommended
+
+    if apkm_arg:
+        apkm = Path(apkm_arg).resolve()
     else:
         apkm_str = subprocess.check_output([sys.executable, str(ROOT / "scripts/hbc/find_apkm.py")], cwd=ROOT, text=True).strip()
         apkm = Path(apkm_str).resolve()
@@ -59,7 +69,6 @@ def main():
         print(f"Patching with {cli_path.name}...", flush=True)
 
         heap = os.environ.get("MORPHE_HEAP", "2g")
-        recommended = "--recommended" in sys.argv
         all_names = [p["name"] for p in json.loads((ROOT / "patches-list.json").read_text(encoding="utf-8"))["patches"]]
         cmd = ["java", f"-Xmx{heap}", "-jar", str(cli_path), "patch", "-p", str(mpp)]
         if recommended:

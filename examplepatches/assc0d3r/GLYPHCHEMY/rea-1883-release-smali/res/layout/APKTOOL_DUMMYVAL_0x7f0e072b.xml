@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03c7" style="@style/APKTOOL_DUMMYVAL_0x7f15036d"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <TextView android:textColor="?APKTOOL_DUMMYVAL_0x7f040093" android:gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" android:tag=".label.for-function-key" android:layout_width="fill_parent" android:layout_height="fill_parent" android:layout_margin="1.0dip" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="10.0dip" android:autoSizeMaxTextSize="?APKTOOL_DUMMYVAL_0x7f0401d6" style="@style/APKTOOL_DUMMYVAL_0x7f1503c8" />
+</FrameLayout>

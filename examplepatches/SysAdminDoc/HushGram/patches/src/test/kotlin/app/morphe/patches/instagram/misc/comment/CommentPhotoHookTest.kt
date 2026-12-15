@@ -327,7 +327,12 @@ class CommentPhotoHookTest {
     @Test fun everyDeclaredFixtureSuppliesTheCommentsOwnPhotoAndInstagramsSaveAction() {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         val checked = mutableSetOf<String>()
-        for (version in versions) for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
+        // The declared build, then the version's other builds: 459's 32-bit comment parsers read
+        // media_comment_info in a helper (LX/0014;->A09 on 386513438). Their GIF button isn't pinned.
+        val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }.map { it to version } } +
+            Fixtures.otherBuilds().map { it to null }
+        assertEquals("every build", Fixtures.BUILDS, bundles.size)
+        for ((bundle, version) in bundles) {
             val MEDIA = FixtureDex.models(bundle).media
             val USER = FixtureDex.models(bundle).user
             val classes = fixtureClasses(bundle)
@@ -362,7 +367,7 @@ class CommentPhotoHookTest {
                 assertTrue("${bundle.name}: a GIF's title getter is a plain getter", gifName.parameterTypes.isEmpty())
                 // #402: Reply with a comment's GIF, labelled with the quick reply bar's own GIF button.
                 val gifReply = plan.gifReply ?: error("${bundle.name}: the comment screen's Reply or GIF send wasn't found")
-                GIF_BUTTONS[version]?.let { assertEquals("${bundle.name}: GIF button's icon and label", it, gifReply.icon to gifReply.label) }
+                version?.let { GIF_BUTTONS[it] }?.let { assertEquals("${bundle.name}: GIF button's icon and label", it, gifReply.icon to gifReply.label) }
                 // #402: the comment box's gallery pick, on the same screen the GIF reply sends from.
                 val gifPick = plan.gifPick ?: error("${bundle.name}: the comment box's gallery pick wasn't found")
                 assertEquals(gifReply.select.definingClass, gifPick.pick.definingClass)
@@ -393,7 +398,7 @@ class CommentPhotoHookTest {
                 original.assertPreserved("${bundle.name} $families", stockRenderer, (hook - 3..hook + 1).toSet())
                 assertEquals("legacy surface must not be reported as patched", unchanged, CommentWorld.snapshot(patch, legacy))
             }
-            checked += version
+            version?.let { checked += it }
         }
         assertEquals("declared build has no fixture", versions, checked)
     }
@@ -697,15 +702,19 @@ class CommentPhotoHookTest {
         load(references(listOf(screen)))
         // #402: the comment box's gallery pick, the lambda that makes its comment_image_ still.
         add(FixtureDex.classesLoading(bundle, "comment_image_"))
+        // The JSON input's subclasses: 459's base parser tells the current-token accessors apart (LX/08Yi; on 386513489).
+        val inputs = pool.values.flatMap { it.methods }.filter { it.name == "unsafeParseFromJson" }
+            .mapNotNull { it.parameters().singleOrNull() }.toSet()
+        scan { it.superclass in inputs }
         return pool.values.toList()
     }
 
     private companion object {
         /**
          * Instagram's GIF icon and its GIF label on the quick reply bar, read from the declared build's resources:
-         * instagram_gif_outline_24 (0x7f082660 in 456.1) and the label loaded beside it in the bar
-         * (LX/0qjw;->A00 on 386314341; 0x7f1371a9 in 456.1).
+         * instagram_gif_outline_24 (0x7f082660 in 456.1, 0x7f0810df in 458, 0x7f0810e1 in 459) and the label
+         * loaded beside it in the bar (LX/0qjw;->A00 on 386314341; 0x7f1371a9 in 456.1, 0x7f137575 in 458).
          */
-        val GIF_BUTTONS = mapOf("458.0.0.58.163" to (0x7f0810df to 0x7f137575))
+        val GIF_BUTTONS = mapOf("459.0.0.47.68" to (0x7f0810e1 to 0x7f1376a5))
     }
 }

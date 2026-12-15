@@ -304,20 +304,10 @@ final class LocketPatchesDialog extends Dialog {
 
         LinearLayout dragHandle = new LinearLayout(hostActivity);
         dragHandle.setOrientation(LinearLayout.VERTICAL);
+        dragHandle.setPadding(0, theme.dp(4), 0, theme.dp(4));
         dragHandle.addView(ui.buildGrabber());
-        dragHandle.addView(buildHeader());
         attachSwipeToDismiss(dragHandle);
         sheet.addView(dragHandle);
-
-        sheet.addView(buildSearchBar());
-
-        smartFilterHost = new FrameLayout(hostActivity);
-        LinearLayout.LayoutParams sfLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        sfLp.leftMargin = theme.dp(16);
-        sfLp.rightMargin = theme.dp(16);
-        sfLp.bottomMargin = theme.dp(8);
-        sheet.addView(smartFilterHost, sfLp);
 
         restartBanner = buildRestartBanner();
         restartBanner.setVisibility(LocketPatchesSettings.isPendingRestart() ? View.VISIBLE : View.GONE);
@@ -332,7 +322,18 @@ final class LocketPatchesDialog extends Dialog {
 
         LinearLayout content = new LinearLayout(hostActivity);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(theme.dp(16), theme.dp(4), theme.dp(16), theme.dp(28));
+        content.setPadding(theme.dp(16), theme.dp(2), theme.dp(16), theme.dp(28));
+
+        // Issue #230: Overview hero, search bar, and smart filter strip live inside ScrollView
+        // so they scroll away smoothly as the user browses the feature list.
+        content.addView(buildHeader());
+        content.addView(buildSearchBar());
+
+        smartFilterHost = new FrameLayout(hostActivity);
+        LinearLayout.LayoutParams sfLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sfLp.bottomMargin = theme.dp(8);
+        content.addView(smartFilterHost, sfLp);
 
         // 1. Master control (unified Language control lives in the Hero Bento Dock)
         LinearLayout masterCard = ui.buildCard();
@@ -425,6 +426,23 @@ final class LocketPatchesDialog extends Dialog {
                 null
         );
         registerSearchEntry(twoFingerRow, null, "master chung 2 ngon two finger hold gesture zoom pinch camera cai dat settings x0r live", "");
+        if (LocketPatchesSettings.isApplied(LocketPatchFeature.PRO_COLOR_TONE_STUDIO)) {
+            TextView apexSub = ui.addActionRow(
+                    masterCard,
+                    "ic_sparkle",
+                    LocketTheme.COLOR_GOLD,
+                    LocketTheme.COLOR_GOLD_TINT,
+                    LocketI18n.tr("✨ Apex Studio: Color Pop • 7 Khung VIP • Dọn Cache", "✨ Apex Studio: Color Pop • 7 VIP Frames • Cache"),
+                    LocketI18n.tr(
+                            "4 Bộ màu tông da (0–100%), Black Mist + KiraKira, Nắng Hoàng Hôn, Polaroid 7 Khung VIP, Thẻ Nhạc & Dọn Cache",
+                            "4 Skin Tones (0–100%), Black Mist + KiraKira, Golden Hour, 7 VIP Polaroid Frames, Music Card & Cache Cleaner"
+                    ),
+                    LocketTheme.COLOR_WHITE,
+                    () -> LocketApexCreativeStudioDialog.show(hostActivity)
+            );
+            View apexRow = (View) apexSub.getParent().getParent();
+            registerSearchEntry(apexRow, null, "apex studio color pop hsl black mist kirakira golden hour polaroid vip frame 20-10 cache music card", "");
+        }
         registerSearchSection(ui.addSection(content, LocketI18n.tr("CHUNG", "MASTER"), masterCard), masterCard);
 
         // 2. Data-driven feature sections from LocketPatchFeature registry
@@ -2073,8 +2091,6 @@ final class LocketPatchesDialog extends Dialog {
 
         LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        barLp.leftMargin = theme.dp(16);
-        barLp.rightMargin = theme.dp(16);
         barLp.bottomMargin = theme.dp(6);
         bar.setLayoutParams(barLp);
 
@@ -2402,7 +2418,7 @@ final class LocketPatchesDialog extends Dialog {
     private View buildHeader() {
         LinearLayout wrap = new LinearLayout(hostActivity);
         wrap.setOrientation(LinearLayout.VERTICAL);
-        wrap.setPadding(theme.dp(16), theme.dp(6), theme.dp(16), theme.dp(10));
+        wrap.setPadding(0, theme.dp(2), 0, theme.dp(10));
 
         AuroraTokens.BrandSpec brand = LocketTheme.brandSpec(hostActivity);
         app.zaxor.aurora.AuroraSafeMode.registerAppHandler(brand.appName,

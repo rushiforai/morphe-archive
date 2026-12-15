@@ -80,7 +80,7 @@ private fun replaceMaxLines(fingerprint: Fingerprint): MutableMethod {
 @Suppress("unused")
 val messageInputLinesPatch = patch(
     name = "Message input lines",
-    description = "Adds a setting to change how many lines the chat message input shows before scrolling.",
+    description = "Changes how many lines the chat message input shows before scrolling.",
     default = true,
 ) {
     compatibleWith(Compatibility(

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <softkeys>
+        <softkey_list splitter=" ">
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f140161" id="@id/APKTOOL_DUMMYVAL_0x7f0b1a03" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0701" popup_timing="@string/APKTOOL_DUMMYVAL_0x7f140ae0" slide_sensitivity="NORMAL">
+                <action keycode="DPAD_LEFT" repeatable="true" type="PRESS" />
+                <if free_cursor="false">
+                    <action keycode="DPAD_LEFT" popup_icon="@attr/APKTOOL_DUMMYVAL_0x7f04019d" repeatable="true" type="SLIDE_LEFT" />
+                    <action keycode="DPAD_UP" popup_icon="@drawable/APKTOOL_DUMMYVAL_0x7f0805c8" popup_layout="@attr/APKTOOL_DUMMYVAL_0x7f040278" repeatable="true" type="SLIDE_UP" />
+                    <action keycode="DPAD_RIGHT" popup_icon="@attr/APKTOOL_DUMMYVAL_0x7f04019e" repeatable="true" type="SLIDE_RIGHT" />
+                    <action keycode="DPAD_DOWN" popup_icon="@drawable/APKTOOL_DUMMYVAL_0x7f0805c4" repeatable="true" type="SLIDE_DOWN" />
+                </if>
+                <icon location="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" value="@drawable/APKTOOL_DUMMYVAL_0x7f0805b0" />
+            </softkey>
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f140164" id="@id/APKTOOL_DUMMYVAL_0x7f0b2320" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0701" popup_timing="@string/APKTOOL_DUMMYVAL_0x7f140ae0" slide_sensitivity="NORMAL">
+                <action keycode="DPAD_RIGHT" repeatable="true" type="PRESS" />
+                <if free_cursor="false">
+                    <action keycode="DPAD_LEFT" popup_icon="@attr/APKTOOL_DUMMYVAL_0x7f04019d" repeatable="true" type="SLIDE_LEFT" />
+                    <action keycode="DPAD_UP" popup_icon="@drawable/APKTOOL_DUMMYVAL_0x7f0805c8" popup_layout="@attr/APKTOOL_DUMMYVAL_0x7f040278" repeatable="true" type="SLIDE_UP" />
+                    <action keycode="DPAD_RIGHT" popup_icon="@attr/APKTOOL_DUMMYVAL_0x7f04019e" repeatable="true" type="SLIDE_RIGHT" />
+                    <action keycode="DPAD_DOWN" popup_icon="@drawable/APKTOOL_DUMMYVAL_0x7f0805c4" repeatable="true" type="SLIDE_DOWN" />
+                </if>
+                <icon location="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" value="@drawable/APKTOOL_DUMMYVAL_0x7f0805b1" />
+            </softkey>
+        </softkey_list>
+    </softkeys>
+</framework>

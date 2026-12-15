@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:paddingTop="@dimen/APKTOOL_DUMMYVAL_0x7f0708c2" android:paddingBottom="@dimen/APKTOOL_DUMMYVAL_0x7f0708c2" android:layout_width="fill_parent" android:layout_height="wrap_content" android:minHeight="?android:listPreferredItemHeight" android:paddingStart="?android:listPreferredItemPaddingStart" android:paddingEnd="?android:listPreferredItemPaddingEnd"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0361" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f080755" android:layout_width="fill_parent" android:layout_height="wrap_content" android:minHeight="@dimen/APKTOOL_DUMMYVAL_0x7f0708ba" android:paddingStart="@dimen/APKTOOL_DUMMYVAL_0x7f0708c3" android:paddingEnd="@dimen/APKTOOL_DUMMYVAL_0x7f0708c4">
+        <TextView android:textAppearance="?android:textAppearanceListItem" android:ellipsize="end" android:layout_gravity="center_vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2967" android:layout_width="0.0dip" android:layout_height="wrap_content" android:layout_weight="1.0" android:layout_marginEnd="@dimen/APKTOOL_DUMMYVAL_0x7f0708c1" android:hyphenationFrequency="normalFast" android:layout_marginVertical="@dimen/APKTOOL_DUMMYVAL_0x7f0708c1" android:lineBreakWordStyle="phrase" style="@style/APKTOOL_DUMMYVAL_0x7f150474" />
+        <Switch android:theme="@style/APKTOOL_DUMMYVAL_0x7f1507d1" android:layout_gravity="center_vertical" android:id="@android:id/switch_widget" android:focusable="false" android:clickable="false" android:layout_width="wrap_content" android:layout_height="48.0dip" />
+    </LinearLayout>
+</LinearLayout>

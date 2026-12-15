@@ -23,6 +23,7 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -130,7 +131,38 @@ internal fun decorRegister(method: Method, index: Int): Int {
     } ?: throw PatchException("$PATCH: no decor view before the insets map in $where")
     val view = (code[read] as FiveRegisterInstruction).registerC
     if (writes(code, read + 1, index, view)) throw PatchException("$PATCH: $where writes over the decor view before the insets map")
+    // Other ways in may skip the read: 590's safeAreaInsets reaches the map from its window metrics
+    // branch, where the view register was never written. Each write that can reach the map must
+    // leave an object there, so the hook's Object parameter takes whatever it holds.
+    val notObject = method.writersReaching(index, view).firstOrNull { it != -1 && !writesObject(code[it]) }
+    if (notObject != null) throw PatchException("$PATCH: $where can reach the insets map with v$view written by ${code[notObject].opcode}")
     return view
+}
+
+private val OBJECT_WRITES = setOf(
+    Opcode.MOVE_RESULT_OBJECT, Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16,
+    Opcode.CHECK_CAST, Opcode.IGET_OBJECT, Opcode.SGET_OBJECT, Opcode.AGET_OBJECT, Opcode.NEW_INSTANCE,
+    Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO, Opcode.CONST_CLASS, Opcode.MOVE_EXCEPTION,
+)
+
+/** Whether [instruction] leaves an object, or null, in the register it writes. */
+private fun writesObject(instruction: Instruction): Boolean = instruction.opcode in OBJECT_WRITES ||
+    (instruction.opcode in setOf(Opcode.CONST_4, Opcode.CONST_16) &&
+        (instruction as NarrowLiteralInstruction).narrowLiteral == 0)
+
+/** The registers [method]'s parameters arrive in, `this` included. */
+internal fun Method.parameterRegisters(): Int = (if (AccessFlags.STATIC.isSet(accessFlags)) 0 else 1) +
+    parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }
+
+/**
+ * The view registers below [method]'s parameters that some way into a call in [calls] reaches
+ * without writing. The hook starts them as null, which the extension passes over, so the
+ * verifier never meets them unset at the hook.
+ */
+internal fun unsetDecorRegisters(method: Method, calls: List<Triple<Int, Int, Int>>): Set<Int> {
+    val locals = method.implementation!!.registerCount - method.parameterRegisters()
+    return calls.filter { (index, _, decor) -> decor < locals && -1 in method.writersReaching(index, decor) }
+        .map { it.third }.toSet()
 }
 
 /** Every call to [map] in [method], last first, with the registers of its insets and its decor view. */
@@ -165,7 +197,9 @@ internal fun BytecodePatchContext.insetsMapCallers(): Pair<Method, List<MutableM
  * puts what it answers, cast back to Insets, where the map reads them.
  */
 internal fun MutableMethod.trimBeforeInsetsMap(map: Method) {
-    for ((index, insets, decor) in insetsMapCalls(this, map)) {
+    val calls = insetsMapCalls(this, map)
+    val unset = unsetDecorRegisters(this, calls)
+    for ((index, insets, decor) in calls) {
         if (insets > 15 || decor > 15) {
             throw PatchException("$PATCH: $definingClass->$name keeps the insets in v$insets and the view in v$decor, past v15")
         }
@@ -178,12 +212,26 @@ internal fun MutableMethod.trimBeforeInsetsMap(map: Method) {
             """,
         )
     }
+    // Last, so the call indexes above were still the original ones.
+    for (decor in unset.sorted()) addInstructions(0, "const/4 v$decor, 0x0")
 }
 
-/** The view the SafeAreaView [manager] makes: the one type its View-returning methods make. */
-internal fun safeAreaViewType(manager: ClassDef): String =
-    manager.methods.filter { it.returnType == VIEW }.flatMap(::madeBy).distinct().singleOrNull()
-        ?: throw PatchException("$PATCH: expected $SAFE_AREA_VIEW_MANAGER to make one view")
+/**
+ * The view the SafeAreaView [manager] makes: the one type its View-returning methods make and its
+ * methods cast a View to. 590's Android 9 build moved the making into a method React Native's
+ * ViewManager shares among its managers (`ViewManager;->A0U`), so there the manager only casts to it
+ * (the pointerEvents prop's bridge, `setPointerEvents(View, String)` casting to `LX/11uS;`, read
+ * 2026-12-13).
+ */
+internal fun safeAreaViewType(manager: ClassDef): String {
+    val made = manager.methods.filter { it.returnType == VIEW }.flatMap(::madeBy)
+    val cast = manager.methods.flatMap { method ->
+        method.implementation?.instructions?.filter { it.opcode == Opcode.CHECK_CAST }
+            ?.map { ((it as ReferenceInstruction).reference as TypeReference).type }.orEmpty()
+    }
+    return (made + cast).distinct().singleOrNull()
+        ?: throw PatchException("$PATCH: expected $SAFE_AREA_VIEW_MANAGER to make or cast to one view, found ${(made + cast).distinct()}")
+}
 
 /** Whether [method] is an androidx insets listener: onApplyWindowInsets(View, WindowInsetsCompat). */
 internal fun isInsetsListener(method: Method): Boolean =

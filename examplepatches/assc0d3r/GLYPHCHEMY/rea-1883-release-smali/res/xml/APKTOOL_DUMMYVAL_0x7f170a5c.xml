@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <if split_keyboard_handedness_ja="right">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a5d" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a60" />
+    </if>
+    <else_if split_keyboard_handedness_ja="left">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a5e" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a5f" />
+    </else_if>
+    <else>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a5d" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a5e" />
+    </else>
+    <key_mapping>
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1513" view_id="@id/D01" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1514" view_id="@id/C01" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1501" view_id="@id/B00" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1504" view_id="@id/A00" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1500" view_id="@id/B01" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2465" view_id="@id/A01" />
+        <if split_keyboard_handedness_ja="both">
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2465" view_id="@id/key_pos_ja_12keys_10" />
+        </if>
+        <if japanese_use_tri_state_mode="true">
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b158a" view_id="@id/key_pos_switch_hiragana_alphabet" />
+        </if>
+        <else>
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2462" view_id="@id/key_pos_switch_hiragana_alphabet" />
+        </else>
+    </key_mapping>
+    <key_mapping state="SHOW_LANGUAGE_SWITCH_KEY">
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1586" view_id="@id/key_pos_ja_12keys_sub_10" />
+    </key_mapping>
+    <key_mapping state="COMPOSING">
+        <if split_keyboard_handedness_ja="left">
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b14f6" view_id="@id/key_pos_ja_12keys_sub_10" />
+        </if>
+        <else_if split_keyboard_handedness_ja="both">
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b14f6" view_id="@id/key_pos_ja_12keys_10" />
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b14f6" view_id="@id/key_pos_ja_12keys_sub_10" />
+        </else_if>
+    </key_mapping>
+</framework>

@@ -2,7 +2,7 @@
 
 Some apps I patched and other apps that were requested if you would like to request an app please drop a comment in my reddit discussion for patches: https://www.reddit.com/r/MorpheApp/s/xRx6wdTYA5
 
-**26 apps · 44 patches** · current bundle: [v0.0.2](https://github.com/mwbra130/Retro-Bowl-College/releases/tag/v0.0.2)
+**50 apps · 124 patches** · current bundle: [v0.0.3](https://github.com/mwbra130/Retro-Bowl-College/releases/tag/v0.0.3)
 
 ## Apps
 
@@ -13,7 +13,7 @@ Some apps I patched and other apps that were requested if you would like to requ
      the GRID_START / GRID_END markers on every release — new apps get their name, Play
      Store icon and experimental marker automatically, and grid names link to the
      detailed sections below (which use the apps' full Play Store names). Kept OUTSIDE the auto-generated patches
-     block below on purpose. Reflects bundle v0.0.2. -->
+     block below on purpose. Reflects bundle v0.0.3. -->
 
 <!-- GRID_START -->
 <table>
@@ -23,9 +23,23 @@ Some apps I patched and other apps that were requested if you would like to requ
 <br><a href="#app-idm-internet-download-manager"><b>1DM</b></a>
 </td>
 <td align="center" width="20%">
+<img src="https://play-lh.googleusercontent.com/XwU0XoMDOrKlC9Ur-qsi9ZBaqtPoZUicf_UX2QHx2hqNQd4V7ggI6lZZOB6yFmt2stbtegP2-6gfcZARDZ9uIA=w128-h128" width="72" height="72" alt="2 Player Games icon">
+<br><a href="#app-com-jindoblu-twoplayergameschallenge"><b>2 Player Games</b></a>
+</td>
+<td align="center" width="20%">
+<img src="https://play-lh.googleusercontent.com/ZIeKOYNMntTY6vBr9J89196JZwYGLEXurLY52TPdrUvTOMNV3DxWnscYpbRzpk_lJtK2LNGPGNFV0klYQlb9jPc=w128-h128" width="72" height="72" alt="Access Dots icon">
+<br><a href="#app-you-in-spark-access-dots"><b>Access Dots</b></a>
+</td>
+<td align="center" width="20%">
 <img src="https://play-lh.googleusercontent.com/3b2xdcIvbLFtNiOP1vCbQuszwP2qWyGsa_pGC63VNQlSC4ddP3sApprJ0r4ajU5bypFYjIWaHe_pjNzvE5cKvQ=w128-h128" width="72" height="72" alt="Alarmy icon">
 <br><a href="#app-droom-sleepifucan"><b>Alarmy</b></a>
 </td>
+<td align="center" width="20%">
+<img src="https://play-lh.googleusercontent.com/QTuNapT60FRkjVHFUW_y-V0V4D_3uFngHuYqQR9wUZdZedLnfb-9uzm-R1CFlT2qmW936sSc1ygvCxJEGkOU=w128-h128" width="72" height="72" alt="Always On Edge icon">
+<br><a href="#app-com-used-aoe"><b>Always On Edge</b></a>
+</td>
+</tr>
+<tr>
 <td align="center" width="20%">
 <img src="https://play-lh.googleusercontent.com/s92Wg2IVAMBQTbJDv2Cnpp68iYUYuy1PUFgRP8yGMNuLE90cRyBr1Q7pkJw0KGwe0Bux=w128-h128" width="72" height="72" alt="aodNotify icon">
 <br><a href="#app-com-jamworks-alwaysondisplay"><b>aodNotify</b></a>
@@ -33,6 +47,15 @@ Some apps I patched and other apps that were requested if you would like to requ
 <td align="center" width="20%">
 <img src="https://play-lh.googleusercontent.com/sgVJqaKZ27hD-ez3ZH5kyEk0L0xABLhmLssUrPSDUalao8Y21aiCaFPM0MEXBptNIGIGa68we1K35MiQYz6K=w128-h128" width="72" height="72" alt="App Finder icon">
 <br><a href="#app-scadica-aq"><b>App Finder</b></a>
+</td>
+<td align="center" width="20%">
+<img src="https://play-lh.googleusercontent.com/CJs3SLwmYJ1Svf4NAvaimRSCa2_K_hIvKU-A44GfZwayx4yU-SXaFOxYdgOdHQovE6MOZ7yB7LvucvIKozHHYWw=w128-h128" width="72" height="72" alt="Beauty Frame icon">
+<br><a href="#app-com-torukmakto-beautyframe"><b>Beauty Frame</b></a>
+</td>
+<td align="center" width="20%">
+<img src="https://play-lh.googleusercontent.com/TB_8RMvDjxGmx06LBK-8opRFJ0msb6hSZalEtOMBmxgJ4jYE_i0BmdRuMWChCE76tLnxoytZ75Cew_r0_JDd=w128-h128" width="72" height="72" alt="BookMyShow icon">
+<br><a href="#app-com-bt-bms"><b>BookMyShow</b></a>
+<br><sub>🧪 experimental</sub>
 </td>
 <td align="center" width="20%">
 <img src="https://play-lh.googleusercontent.com/qT9Drz6krjycwLb6o0xrvk0Ju0JUQPbORoFX9SHHx1UYO5tA-5Lwy9fKmz15n_Na96TNsftMhaAFYk_iCyAeMY4=w128-h128" width="72" height="72" alt="ContentCam icon">
@@ -45,6 +68,14 @@ Some apps I patched and other apps that were requested if you would like to requ
 <br><a href="#app-com-yodo1-crossyroad"><b>Crossy Road</b></a>
 </td>
 <td align="center" width="20%">
+<img src="https://play-lh.googleusercontent.com/A8JGdsFDaLlQ4HtmgkIHg_0kp7X0udZgNq2W9xZme7nQZyX7ocCEiL9ItpN_meAZCpOc5dJA8QyeVujxHFA4WQ=w128-h128" width="72" height="72" alt="Digital To Printable icon">
+<br><a href="#app-com-educate-pdfconverter"><b>Digital To Printable</b></a>
+</td>
+<td align="center" width="20%">
+<img src="https://play-lh.googleusercontent.com/7pdQY2N06vqZ-pWZjIiLFSiGLz4ut1RbelRDsM7gykdggmb1WXlyvN_gNzgRFFJJ3C92-1rCyS14ImHfi6XHEA=w128-h128" width="72" height="72" alt="Dividend Tracker: Stock Market icon">
+<br><a href="#app-com-divtracker-stockapp"><b>Dividend Tracker</b></a>
+</td>
+<td align="center" width="20%">
 <img src="https://play-lh.googleusercontent.com/CTnZKfZowST3s4ZCC-NC21uh05IwUVr4HznYUb-TepWC43fZ3qPlUCxtz5x682PGQ9VqG743zUtGBJGlo5cDcqs=w128-h128" width="72" height="72" alt="DroidCam icon">
 <br><a href="#app-com-dev47apps-obsdroidcam"><b>DroidCam</b></a>
 </td>
@@ -52,24 +83,41 @@ Some apps I patched and other apps that were requested if you would like to requ
 <img src="https://play-lh.googleusercontent.com/pVUW445uF1ek7vCeJetlNWk6bb4gMBnbSUtMEbzMkNHU6dDwoyO3KiEsSvYoiFByfHfAHXtcKf8nIGrCsu4ueQ=w128-h128" width="72" height="72" alt="Echo icon">
 <br><a href="#app-com-hapibits-soundlift"><b>Echo</b></a>
 </td>
+</tr>
+<tr>
+<td align="center" width="20%">
+<img src="https://play-lh.googleusercontent.com/wuUdlNPdMTf71d07vy5rRG_uxAbNcv2GZn0SNp7l1xBIEC6HxmbqRgA0mZVTW9evwOle-C64Ui_omtYm-JrxXg=w128-h128" width="72" height="72" alt="Floabuzz icon">
+<br><a href="#app-com-masdim-floabuzz"><b>Floabuzz</b></a>
+</td>
 <td align="center" width="20%">
 <img src="https://play-lh.googleusercontent.com/_KFXppNdN_83sJXIsQWj5auJyIcEJeETUL823QWxn1WChPEVuVb0fYyJGjIQYryMsV_Zb9vkZ7CkG7UbQIcxc9k=w128-h128" width="72" height="72" alt="Games In One - Watch Games icon">
 <br><a href="#app-com-mustbefun-gamesinonewatchgames"><b>Games In One</b></a>
 </td>
 <td align="center" width="20%">
+<img src="https://play-lh.googleusercontent.com/1HMrrmjDqqvZBsI_IGKM4iiB2w3ksdq26zt7JHe5mFFBhWsLsJugHWCdG1SJMhDEHwjVw4PPGHaBUBfFMxQ-=w128-h128" width="72" height="72" alt="GoAtlas icon">
+<br><a href="#app-app-goatlas-mobile"><b>GoAtlas</b></a>
+</td>
+<td align="center" width="20%">
 <img src="https://play-lh.googleusercontent.com/04xiToIui2lD8Co9xPb-_V3JW90vSS8ej7aEAMqzdA9uadnjkGbPFvtkQPxB4okIIkrZquPYnxE3Eg6d6Ik_XQ=w128-h128" width="72" height="72" alt="Gradient Weather icon">
 <br><a href="#app-com-subtlesignals-gradientweather"><b>Gradient Weather</b></a>
+</td>
+<td align="center" width="20%">
+<img src="https://play-lh.googleusercontent.com/SrSr_L4l99jgmGMy79N0_mEhpdn-fBqpg1hxobrs_daqRyZU-IUaiz3_07Bx-c5fB8JtHE0R5HpB2S8V3XAfJTs=w128-h128" width="72" height="72" alt="Happy Color icon">
+<br><a href="#app-com-pixel-art-coloring-color-number"><b>Happy Color</b></a>
 </td>
 </tr>
 <tr>
 <td align="center" width="20%">
-<img src="https://play-lh.googleusercontent.com/SrSr_L4l99jgmGMy79N0_mEhpdn-fBqpg1hxobrs_daqRyZU-IUaiz3_07Bx-c5fB8JtHE0R5HpB2S8V3XAfJTs=w128-h128" width="72" height="72" alt="Happy Color icon">
-<br><a href="#app-com-pixel-art-coloring-color-number"><b>Happy Color</b></a>
-<br><sub>🧪 experimental</sub>
-</td>
-<td align="center" width="20%">
 <img src="https://play-lh.googleusercontent.com/SkxvvpzgHvzG3ODTIf3EZA5kbAvFX6ahey_-wQppGxG4X6jxXBHY2LeBQShRLi7RktS02Tl6HlqON22dH62TZQ=w128-h128" width="72" height="72" alt="Hermit icon">
 <br><a href="#app-com-chimbori-hermitcrab"><b>Hermit</b></a>
+</td>
+<td align="center" width="20%">
+<img src="https://play-lh.googleusercontent.com/OQVbEX57IrucRkG1DXnlfbJlGDu7KRaChuVyliqLGV89uqpoky-UnZNJ0mw-dj4RRR3n6dmNOBg6ZOyRxoG7=w128-h128" width="72" height="72" alt="Image Search Classic icon">
+<br><a href="#app-com-freresmensah-imagesearch-classic"><b>Image Search Classic</b></a>
+</td>
+<td align="center" width="20%">
+<img src="https://play-lh.googleusercontent.com/8vknb5fY1DHnXc3KRU0kFKzEjqlR0liEaFMYfJlsoevhZ7AoMS95rEoJVpOp5zUgIbAUdY1VTAF3nUoGng9z4Oc=w128-h128" width="72" height="72" alt="iNotes icon">
+<br><a href="#app-com-inotes-simplenotes"><b>iNotes</b></a>
 </td>
 <td align="center" width="20%">
 <img src="https://play-lh.googleusercontent.com/bOSkPoR8m9Qc_TPwrID8_Db51EL9oO0rq4UzRPAHKN2Zc1mq7gCq_0tySpBp1h6PkV5h7IOr0IvA1MTBiGyQCw=w128-h128" width="72" height="72" alt="ISS Live Now icon">
@@ -78,6 +126,24 @@ Some apps I patched and other apps that were requested if you would like to requ
 <td align="center" width="20%">
 <img src="https://play-lh.googleusercontent.com/77S-ulWheY_54z8acN5T5tmgJnnXBt01mmNAtBMlE5SvReKz2LfmO1s6UUMTY12lWugDzgWlmPxHp2li2132Ges=w128-h128" width="72" height="72" alt="Luminar icon">
 <br><a href="#app-com-skylum-luminar"><b>Luminar</b></a>
+</td>
+</tr>
+<tr>
+<td align="center" width="20%">
+<img src="https://play-lh.googleusercontent.com/AXPQpfEUw15JMgbBJ7C6oz926Y_nzKa4tKck9FvY0B6oi6f0NTTSjvVs2lIBOWovsi-uw3R6-wHGMsMHnq8Xcg=w128-h128" width="72" height="72" alt="Mantis Gamepad Pro icon">
+<br><a href="#app-app-mantispro-gamepad"><b>Mantis Gamepad Pro</b></a>
+</td>
+<td align="center" width="20%">
+<img src="https://play-lh.googleusercontent.com/4J1ejxM8YMrcNxQktULbBpoujvxv2wcvHdJ_Pd6H7c9dw_ZgaWWcMzyJ5i1wOo2yqP-Z6y-i7HhC5ddXVX4y4Q=w128-h128" width="72" height="72" alt="Nonogram.com icon">
+<br><a href="#app-com-easybrain-nonogram"><b>Nonogram.com</b></a>
+</td>
+<td align="center" width="20%">
+<img src="https://play-lh.googleusercontent.com/pcsb/AEecphaAuGW0i16ymofPm0gzNzpR8H-EG4FaxbNZZlwpLoIjavkYcZ74Mb8YltvpWBQeYerJA_J55X6nj50lXtougkC7UKA50cbR=w128-h128" width="72" height="72" alt="Photo Retouch icon">
+<br><a href="#app-photoeditor-photoretouch-removeobjects-retouch"><b>Photo Retouch</b></a>
+</td>
+<td align="center" width="20%">
+<img src="https://play-lh.googleusercontent.com/fgeKZ4Jl9iOyASIdpxVk5VMbmCOJbgZTx00FnNpGun0fxya2jZvvqCsS3btbORv6O9XyXl--tkFwB2r8XiX8=w128-h128" width="72" height="72" alt="Pika Spot icon">
+<br><a href="#app-com-pika-dynamicisland"><b>Pika Spot</b></a>
 </td>
 <td align="center" width="20%">
 <img src="https://play-lh.googleusercontent.com/-21ASw97RWIu-CnDVbEEtTrfVIDqpfhY4eofgk5aT98q4E8jnrMVxNqI0J7JYgRTkHjoOoWM58ScUzu30cxevQ=w128-h128" width="72" height="72" alt="Poweramp icon">
@@ -98,22 +164,44 @@ Some apps I patched and other apps that were requested if you would like to requ
 <br><a href="#app-com-swiftsofts-rokuremote"><b>Roku Remote</b></a>
 </td>
 <td align="center" width="20%">
+<img src="https://play-lh.googleusercontent.com/dSUJ3tx4mhN356CIbonG0DfsHF90IT8s8CuTXiqalTWie6iQYFQj5w7dfTQRGrDG2sXlrJh6WFUEulmo1AJc1Q=w128-h128" width="72" height="72" alt="SET: Card Game & Brain Puzzle icon">
+<br><a href="#app-com-zigdonliad-sets"><b>SET</b></a>
+</td>
+<td align="center" width="20%">
 <img src="https://play-lh.googleusercontent.com/OdQDxdeo_WyMUftwJbJHF4PALrfSJ4B4vpOWkXPKar1_JN3NKc9ULakQ5o3mjzcuRRTDheF36xSh9mxVRnjD=w128-h128" width="72" height="72" alt="Smart MP3 Tagger icon">
 <br><a href="#app-tageditor-automatictageditor-audiotagging-audioedit-mp3edit"><b>Smart MP3 Tagger</b></a>
 </td>
+</tr>
+<tr>
 <td align="center" width="20%">
 <img src="https://play-lh.googleusercontent.com/c-cyyIsMn659H-p3XFezpj3wjkC9Z7XhmZIz-WiZuVGZyMWp7t_pGUdpS0_be_Qu8_9UewBqVxFtONQ4-GiwaQ=w128-h128" width="72" height="72" alt="Smashy Road 2 icon">
 <br><a href="#app-com-rkgames-basisgame"><b>Smashy Road 2</b></a>
 </td>
-</tr>
-<tr>
+<td align="center" width="20%">
+<img src="https://play-lh.googleusercontent.com/igMTG-UisHuvJlpLfdOggyj8dIGg_hN43JU_H2rP7tYb5unhUPpm20pbE6lhCg6JSwmzCWMhtywnvkXU9LraHqg=w128-h128" width="72" height="72" alt="Steel Tools icon">
+<br><a href="#app-com-fabora-steeltools"><b>Steel Tools</b></a>
+</td>
+<td align="center" width="20%">
+<img src="https://play-lh.googleusercontent.com/fSWVFgKIlvVkZMpvTOJSo2E9x5he3IDbNashxaCKnDsl7LB_xTlSi-CMk3xi7AY4mgnDsM3Bs2ZE3j5Rb9bis9k=w128-h128" width="72" height="72" alt="Structured icon">
+<br><a href="#app-io-unorderly-structured"><b>Structured</b></a>
+</td>
 <td align="center" width="20%">
 <img src="https://play-lh.googleusercontent.com/G1eIJ3yor1yW20izrYjOfCzHgVkRtewlfPFG9CEFTHzSI2m0Lwds_Y1xYgeg21CFok_UXrol-ox2IwqL4JMrLQ=w128-h128" width="72" height="72" alt="Subway Surfers icon">
 <br><a href="#app-com-kiloo-subwaysurf"><b>Subway Surfers</b></a>
 </td>
 <td align="center" width="20%">
+<img src="https://play-lh.googleusercontent.com/JdB7vIC67vNU_HpqoejNBYiFPJCkLez1B1WlzJa66OB4AVhqxpxeO43kjJYk_XAcOh30UZ1Zuh1x4rrxiwN5rA=w128-h128" width="72" height="72" alt="The Shadow Boxing Workout App icon">
+<br><a href="#app-com-marcgg-boxing"><b>The Shadow Boxing Workout App</b></a>
+</td>
+</tr>
+<tr>
+<td align="center" width="20%">
 <img src="https://play-lh.googleusercontent.com/foOfzWD2UQTfnP9gP6aCSRUx-6s4fmm6ZemRW__C3e7_fbjwhyXbBSvZjr1IS31q9PElU6oqLY1HvP3McqMfK_8=w128-h128" width="72" height="72" alt="Timemark icon">
 <br><a href="#app-com-oceangalaxy-camera-new"><b>Timemark</b></a>
+</td>
+<td align="center" width="20%">
+<img src="https://play-lh.googleusercontent.com/6UOlvAFjIrp53DXuIt0M6_0EbG6jpP7MMNDoJr3h2UZiJzGsxi-Tj_pcBqObsR7cf1YcOOG5Z9NdE6Gk2GrISA=w128-h128" width="72" height="72" alt="TrebEdit icon">
+<br><a href="#app-com-teejay-trebedit"><b>TrebEdit</b></a>
 </td>
 <td align="center" width="20%">
 <img src="https://play-lh.googleusercontent.com/5wJZegUK2e_dXD14bp1NqX_Op20rpfnSLAYiuVJR7e32095qA8-yEDlezpbT7r1mx69VzjqWbCyVhHMm1T8O=w128-h128" width="72" height="72" alt="Tuner icon">
@@ -124,14 +212,30 @@ Some apps I patched and other apps that were requested if you would like to requ
 <br><a href="#app-com-relmtech-remote"><b>Unified Remote</b></a>
 </td>
 <td align="center" width="20%">
-<img src="https://play-lh.googleusercontent.com/z74H5YZukP3qJGkbJGUZj39y_1rDADZI_rkRUB04ID1x9WjhpuBA_t_FMdMQ7vFm0MFwLWkMFQPInRq-kC7MXg=w128-h128" width="72" height="72" alt="Video Cutter icon">
-<br><a href="#app-com-losslessvideocutter"><b>Video Cutter</b></a>
+<img src="https://play-lh.googleusercontent.com/6aOhYA2V2PxxxAKVZMFBBWzMN1TttEZFuZ4tEiFQoc-WISs9YSnihT3NeFPV_jtyDci-3IoOyT3L7lMc5Qf7=w128-h128" width="72" height="72" alt="Vehico icon">
+<br><a href="#app-com-optimageeks-vehico-app"><b>Vehico</b></a>
 </td>
 </tr>
 <tr>
 <td align="center" width="20%">
+<img src="https://placehold.co/128x128/png?text=V" width="72" height="72" alt="Vid TV icon">
+<br><a href="#app-com-abdelmoataztrans-app"><b>Vid TV</b></a>
+</td>
+<td align="center" width="20%">
+<img src="https://play-lh.googleusercontent.com/z74H5YZukP3qJGkbJGUZj39y_1rDADZI_rkRUB04ID1x9WjhpuBA_t_FMdMQ7vFm0MFwLWkMFQPInRq-kC7MXg=w128-h128" width="72" height="72" alt="Video Cutter icon">
+<br><a href="#app-com-losslessvideocutter"><b>Video Cutter</b></a>
+</td>
+<td align="center" width="20%">
 <img src="https://play-lh.googleusercontent.com/79Q266gifrq0sHAhSLlPk2Bur1fgWIZJW-B4vWPpoEcvlIOCFIFooR7OV3qXhWMNJbE8MTTmtIoHwWUYj0hLVA=w128-h128" width="72" height="72" alt="VPN Gate icon">
 <br><a href="#app-com-giamping-sevpn"><b>VPN Gate</b></a>
+</td>
+<td align="center" width="20%">
+<img src="https://play-lh.googleusercontent.com/WJ8t0dcoBL8_6BonyM6196e1MI7xZ0t6iE61HOqRdWmEoVWaOsgzP3eFfjLfH3MUJ4muEt2kDI7IbyGC8aCsVQ=w128-h128" width="72" height="72" alt="Web Video Caster icon">
+<br><a href="#app-com-instantbits-cast-webvideo"><b>Web Video Caster</b></a>
+</td>
+<td align="center" width="20%">
+<img src="https://play-lh.googleusercontent.com/lI-t4pa4GIHQV2x861Wpa3tektGFQcyoUIgDzvRNVUcalhtMh53r4kUGdi9Li_1bsLy-EVOJm81z8LMpn_mJ5hM=w128-h128" width="72" height="72" alt="Words With Friends 2 icon">
+<br><a href="#app-com-zynga-words3"><b>Words With Friends 2</b></a>
 </td>
 </tr>
 </table>
@@ -162,7 +266,171 @@ Some apps I patched and other apps that were requested if you would like to requ
 ## Patch descriptions
 
 <!-- PATCHES_START -->
-> **[v0.0.2](https://github.com/mwbra130/Retro-Bowl-College/releases/tag/v0.0.2)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;44 patches total
+> **[v0.0.3](https://github.com/mwbra130/Retro-Bowl-College/releases/tag/v0.0.3)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;124 patches total
+<a id="app-com-torukmakto-beautyframe" name="app-com-torukmakto-beautyframe"></a>
+<details>
+<summary>Beauty Frame: Shot On & EXIF&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
+<br>
+
+**Supported versions:**
+
+| 1.5.0 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| [Bypass PairIP license check](#bypass-pairip-license-check) | Lets the patched app start without the PairIP licence check sending you to the Play Store. Turn this on together with the other Beauty Frame patches. |  |
+| [Remove telemetry](#remove-telemetry) | Stops the app sending usage reports: the Firebase and Google background upload services are turned off in the app's settings file. Editing, exporting and all other features still work. |  |
+| [Unlock Premium](#unlock-premium) | Unlocks Premium: every frame is marked Free export and exports without an ad or the paywall, and the premium button and paywall prompts go away. No account or purchase is created; everything the features need is already in the app. |  |
+
+</details>
+
+<a id="app-com-divtracker-stockapp" name="app-com-divtracker-stockapp"></a>
+<details>
+<summary>Dividend Tracker: Stock Market&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
+<br>
+
+**Supported versions:**
+
+| 1.37.1 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| [Bypass PairIP license check](#bypass-pairip-license-check) | Stops the app checking its Play Store licence, so the patched app can open. It does not unlock premium by itself. |  |
+| [Show managed subscription in paywall](#show-managed-subscription-in-paywall) | Makes the paywall report the subscription as active instead of offering a new purchase: the button reads MANAGE PLAN or RENEW IN GOOGLE PLAY with the Your subscription is active recap, and tapping it opens the Play Store manage-subscriptions page instead of starting a purchase. It does not create a real subscription, and it does not change the trial banner or the Settings row subtitle. |  |
+| [Show owned Premium plan in paywall](#show-owned-premium-plan-in-paywall) | Makes the paywall present Premium Yearly as the plan already owned, the way it does for a real Premium Yearly subscriber: the Premium trial banner and the limited-time offer card go away, and the Premium Yearly card loses its RECOMMENDED badge and struck-through original price and shows as the current plan instead. It is display only, it does not create a real subscription, and no renew date is shown because the account has none. |  |
+| [Unlock Premium](#unlock-premium) | Forces the premium funnel to always report the Premium level, so on-device premium surfaces unlock (dashboard premium cards and charts, position details, automatic backup). The paywall may still show as not subscribed, and premium data served by the backend may still be refused for a free account, because the server tier itself is unchanged. |  |
+
+</details>
+
+<a id="app-com-freresmensah-imagesearch-classic" name="app-com-freresmensah-imagesearch-classic"></a>
+<details>
+<summary>Image Search Pro HD Classic&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
+<br>
+
+**Supported versions:**
+
+| 1.1.6 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| [Bypass PairIP license check](#bypass-pairip-license-check) | Stops the app checking its Play Store licence, so the patched app can open. It does not unlock premium by itself. |  |
+| [Remove telemetry](#remove-telemetry) | Stops the app sending usage reports: Firebase analytics events are dropped, the background upload services are turned off, and the ad ID and install tracking permissions are removed. |  |
+| [Unlock Premium](#unlock-premium) | Unlocks premium: no ads, plus the premium themes, bulk download and advanced similar search. Works offline, no subscription needed. |  |
+
+</details>
+
+<a id="app-com-marcgg-boxing" name="app-com-marcgg-boxing"></a>
+<details>
+<summary>The Shadow Boxing Workout App&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**Supported versions:**
+
+| 1.13.0 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| [Bypass PairIP license check](#bypass-pairip-license-check) | Stops the app checking its Play Store licence, so the patched app can open. It does not unlock premium by itself. |  |
+| [Unlock Premium](#unlock-premium) | Forces the local premium flag to true, so all Premium workouts, programs, the workout builder, custom workouts, full history/stats and coach voice settings open without a subscription. Server-side content gating may still block content; unproven until phone-tested. |  |
+
+</details>
+
+<a id="app-com-fabora-steeltools" name="app-com-fabora-steeltools"></a>
+<details>
+<summary>Steel Tools&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
+<br>
+
+**Supported versions:**
+
+| 1.0.23 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| [Bypass PairIP license check](#bypass-pairip-license-check) | Stops the app checking its Play Store licence, so the patched app can open. It does not unlock any tools by itself. |  |
+| [Enable Pro](#enable-pro) | Unlocks the Pro and Max tools that run on your device. Tools that run on Fabora's servers, like the Max photo reads, may still need the real subscription. |  |
+| [Remove telemetry](#remove-telemetry) | Turns off the app's data collection and background upload services, and removes the ad ID and install tracking permissions. All tools still work. |  |
+
+</details>
+
+<a id="app-io-unorderly-structured" name="app-io-unorderly-structured"></a>
+<details>
+<summary>Structured - Daily Planner&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
+<br>
+
+**Supported versions:**
+
+| 4.1.0 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| [Bypass PairIP license check](#bypass-pairip-license-check) | Stops the app checking its Play Store licence, so the patched app can open. It does not unlock premium by itself. |  |
+| [Remove telemetry](#remove-telemetry) | Stops the app sending usage reports: the Sentry auto-start providers, the Firebase measurement services and the background upload services are turned off in the app's settings file. Planning, reminders, widgets and all other features still work. |  |
+| [Unlock Pro](#unlock-pro) | Unlocks Structured Pro: repeating tasks, Structured AI planning and the extra notification and customisation options. The parts that run on Structured's own servers (account sync and the AI service itself) still need their servers; everything stored and checked in the app is unlocked. No account or purchase is created. |  |
+
+</details>
+
+<a id="app-com-optimageeks-vehico-app" name="app-com-optimageeks-vehico-app"></a>
+<details>
+<summary>Vehico - Vehicle management&nbsp;&nbsp;•&nbsp;&nbsp;6 patches</summary>
+<br>
+
+**Supported versions:**
+
+| 1.2.38 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| [Bypass PairIP license check](#bypass-pairip-license-check) | Stops the app checking its Play Store licence, so the patched app can open. It does not unlock premium by itself. |  |
+| [GmsCore support](#gmscore-support) | Signs in with Google through MicroG-RE instead of Google Play services, so Google sign-in works in this patched build. MicroG-RE must be installed first. Push notifications and other Google services also go through MicroG-RE while this patch is on. |  |
+| [Remove ads](#remove-ads) | Stops banner and interstitial ads from loading, including the Ad Manager banner. |  |
+| [Remove telemetry](#remove-telemetry) | Stops Firebase analytics and crash reporting and removes the advertising ID permissions. Sign-in, push notifications and the rest of the app keep working. |  |
+| [Show Premium plan](#show-premium-plan) | Makes the subscription screens report Premium: every parsed plan is typed Premium and the status and upgrade screens name the current plan Premium Plan. Display only; it does not unlock anything by itself and works alongside Unlock Premium. Server-side premium actions (a second vehicle, monthly reports, AI credits, vehicle sharing) are still refused by the server; unproven until phone-tested. |  |
+| [Unlock Premium](#unlock-premium) | Forces the local premium verdict to true at both leaf checks, so the paywall never shows and premium-gated screens unlock without a subscription. Server-side premium actions (a second vehicle, monthly reports, AI credits, vehicle sharing) are still refused by the server; unproven until phone-tested. |  |
+
+</details>
+
+<a id="app-photoeditor-photoretouch-removeobjects-retouch" name="app-photoeditor-photoretouch-removeobjects-retouch"></a>
+<details>
+<summary>Photo Retouch&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
+<br>
+
+**Supported versions:**
+
+| 1.40.101 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| [Bypass signature check](#bypass-signature-check) | Stops the app showing the file corrupted reinstall dialog and failing to download its AI models when the patched build is re-signed. |  |
+| [Remove telemetry](#remove-telemetry) | Stops the app sending usage reports: the Firebase and Google background upload services are turned off in the app's settings file. Editing, exporting and all other features still work. |  |
+| [Unlock Premium](#unlock-premium) | Unlocks Premium in the app: the premium tools and export options open and the upgrade prompts go away. No account or purchase is created. The editing itself runs on your phone; features that need the maker's servers, if any, still need an account. |  |
+
+</details>
+
+<a id="app-com-maxmpz-audioplayer" name="app-com-maxmpz-audioplayer"></a>
+<details>
+<summary>Poweramp Music Player&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**Supported versions:**
+
+| build-1031-bundle-play |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| [Bypass signature check](#bypass-signature-check) | Stops Poweramp showing the modified APK warning and closing on first launch after patching, by skipping the warning post and clearing the tampered flag its startup signature check sets. |  |
+| [Unlock premium](#unlock-premium) | Unlocks Poweramp's full version and Feature Package #1. |  |
+
+</details>
+
 <a id="app-com-hapibits-soundlift" name="app-com-hapibits-soundlift"></a>
 <details>
 <summary>Echo Equalizer: Bass Booster&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
@@ -231,6 +499,24 @@ Some apps I patched and other apps that were requested if you would like to requ
 
 </details>
 
+<a id="app-com-used-aoe" name="app-com-used-aoe"></a>
+<details>
+<summary>Always On Edge Lighting & AOD&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
+<br>
+
+**Supported versions:**
+
+| 9.8.0 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| [Disable PairIP license check](#disable-pairip-license-check) | Disables PairIP license verification, VM checks, and repeated background checks. |  |
+| [Remove telemetry](#remove-telemetry) | Turns off Google's background upload services. The app has no analytics or crash reporting of its own, so this removes the one upload service it carries. All features still work. |  |
+| [Unlock premium](#unlock-premium) | Turns on Premium for good: all lighting options, always-on display, wallpaper and tools, as if the one-time Lifetime purchase were bought. |  |
+
+</details>
+
 <a id="app-com-jamworks-alwaysondisplay" name="app-com-jamworks-alwaysondisplay"></a>
 <details>
 <summary>aodNotify&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
@@ -266,6 +552,24 @@ Some apps I patched and other apps that were requested if you would like to requ
 
 </details>
 
+<a id="app-com-educate-pdfconverter" name="app-com-educate-pdfconverter"></a>
+<details>
+<summary>Digital To Printable&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
+<br>
+
+**Supported versions:**
+
+| 4.0.2 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| [Disable PairIP license check](#disable-pairip-license-check) | Stops the app checking its Play Store licence and showing the modified-version warning, so the patched app can open and convert notes. It does not unlock Premium by itself. |  |
+| [Remove telemetry](#remove-telemetry) | Stops the app sending usage reports and install tracking. Converting notes and all other features still work. |  |
+| [Unlock Premium](#unlock-premium) | Unlocks Premium: unlimited note conversions and all page layouts and quick notes, with no free-use limit. |  |
+
+</details>
+
 <a id="app-com-dev47apps-obsdroidcam" name="app-com-dev47apps-obsdroidcam"></a>
 <details>
 <summary>DroidCam Webcam & OBS Camera&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
@@ -280,6 +584,43 @@ Some apps I patched and other apps that were requested if you would like to requ
 |----------|----------------|-----------|
 | [Disable PairIP license check](#disable-pairip-license-check) | Disables PairIP license verification, VM checks, and repeated background checks. |  |
 | [Unlock Pro](#unlock-pro) | Unlocks DroidCam Pro (HD/4K, no watermark, all options): the license verdict is forced to Pro and renews itself at every silent re-check. Requires 'Disable PairIP license check'. DroidCam 10.0 only. |  |
+
+</details>
+
+<a id="app-app-goatlas-mobile" name="app-app-goatlas-mobile"></a>
+<details>
+<summary>GoAtlas: Walk & Step Counter&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
+<br>
+
+**Supported versions:**
+
+| 1.12.2 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| [Disable PairIP license check](#disable-pairip-license-check) | Stops the PairIP Play Store licence check at startup, so the patched app opens instead of showing the Google Play get-this-app screen. |  |
+| [Sign in with Google through microG](#sign-in-with-google-through-microg) | Signs in with Google through MicroG-RE instead of Credential Manager. MicroG-RE must be installed and signed in first. Push notifications and other Google services also go through MicroG-RE while this patch is on. |  |
+| [Skip forced update](#skip-forced-update) | Skips the server forced-update gate at startup so the app opens to the home screen instead of the Play Store update screen. The server still reports this version as forced; the client simply ignores it. |  |
+| [Unlock Premium](#unlock-premium) | Forces the local premium check to true at every UI reader, so the paywall never shows and premium UI unlocks without a subscription. Also hides the Journey premium-route badge that subscribers normally still see. Premium routes are still refused by the server; unproven until phone-tested. |  |
+
+</details>
+
+<a id="app-com-inotes-simplenotes" name="app-com-inotes-simplenotes"></a>
+<details>
+<summary>iNotes - Simple Notes & Widget&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
+<br>
+
+**Supported versions:**
+
+| 3.8.8 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| [Disable PairIP license check](#disable-pairip-license-check) | Disables PairIP license verification, VM checks, and repeated background checks. |  |
+| [Remove telemetry](#remove-telemetry) | Stops usage, advertising ID and install tracking and background measurement uploads. Notes, Drive sync, Web Companion and push notifications still work. |  |
+| [Unlock PRO](#unlock-pro) | Unlocks iNotes PRO with no ads and unlimited Web Companion access, and shows PRO as active in the app. |  |
 
 </details>
 
@@ -298,6 +639,81 @@ Some apps I patched and other apps that were requested if you would like to requ
 | [Disable PairIP license check](#disable-pairip-license-check) | Disables PairIP license verification, VM checks, and repeated background checks. |  |
 | [Enable Lifetime](#enable-lifetime) | Turns on Lifetime permanently: every premium feature unlocks as if the one-time Lifetime purchase (Mobile + Web) were bought, and stays on across restarts. |  |
 | [Remove telemetry](#remove-telemetry) | Stops the app reporting usage: AppsFlyer and the TikTok Business SDK never initialize, Skylum's own stats sender (stats-api.skylum.com) is disabled, Firebase Analytics/Crashlytics/Performance collection is turned off, and Sentry is removed. Editing, purchases and sign-in are unaffected. Luminar 4.6 only. |  |
+
+</details>
+
+<a id="app-com-pika-dynamicisland" name="app-com-pika-dynamicisland"></a>
+<details>
+<summary>Pika! Spot - Dynamic animation&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
+<br>
+
+**Supported versions:**
+
+| 1.5.2 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| [Disable PairIP license check](#disable-pairip-license-check) | Disables PairIP license verification, VM checks, and repeated background checks. |  |
+| [Fix server connection](#fix-server-connection) | Fixes the 'Can not connect to server' stop at 30% when the app opens. The app works out its login token from the original app signature, so a re-signed app gets rejected; this makes it use the original signature for that token. Needs the stock Pika! Spot 1.5.2 XAPK. |  |
+| [Unlock premium](#unlock-premium) | Turns on the lifetime Life Member (SVIP) state: no ads and every animated theme is free, with no expiry. The VIP screen shows Level: SVIP and Status: life member. Needs the stock Pika! Spot 1.5.2 XAPK. |  |
+
+</details>
+
+<a id="app-com-zigdonliad-sets" name="app-com-zigdonliad-sets"></a>
+<details>
+<summary>SET: Card Game & Brain Puzzle&nbsp;&nbsp;•&nbsp;&nbsp;6 patches</summary>
+<br>
+
+**Supported versions:**
+
+| 2.19.3 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| [Disable PairIP license check](#disable-pairip-license-check) | Disables PairIP license verification, VM checks, and repeated background checks. |  |
+| [Remove ads](#remove-ads) | Removes ads without the $2.99 purchase: the game is set to its ads-removed state, so no banners or full-screen ads are shown. The app's over-the-air updates are turned off so an update cannot undo it. |  |
+| [Remove telemetry](#remove-telemetry) | Stops the game reporting usage data and removes its advertising ID access. The game's only analytics service is PostHog, and its key is scrambled so the service refuses every report. Account, multiplayer and cloud saves still work. The app's over-the-air updates are turned off so an update cannot undo it. |  |
+| [Unlimited coins](#unlimited-coins) | Your coin balance shows 999,999 everywhere the game checks it, so coin prices are always affordable. The shop's 10,000-coin pack button now just gives you the coins instead of opening the $1.99 checkout, and you can tap it as often as you like. The app's over-the-air updates are turned off so an update cannot undo it. |  |
+| [Unlock all modes](#unlock-all-modes) | Unlocks every game mode without the $3.99 purchase: the modes list includes every single-player mode and the shop shows the modes pack as owned. The app's over-the-air updates are turned off so an update cannot undo it. |  |
+| [Unlock all themes](#unlock-all-themes) | Unlocks all themes without the $3.99 purchase: every theme becomes available and the shop shows the theme pack as owned. The app's over-the-air updates are turned off so an update cannot undo it. |  |
+
+</details>
+
+<a id="app-com-abdelmoataztrans-app" name="app-com-abdelmoataztrans-app"></a>
+<details>
+<summary>Vid TV&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
+<br>
+
+**Supported versions:**
+
+| 2.0 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| [Disable PairIP license check](#disable-pairip-license-check) | Disables PairIP license verification, VM checks, and repeated background checks. |  |
+| [Remove ads](#remove-ads) | Removes every ad in Vid TV: app-open, full-screen, rewarded, banner and home-feed ads. The ads system never starts, no ad is ever loaded and Google's consent form never appears. Poster taps and trailers keep working. Vid TV has no in-app purchases, so there is nothing else to unlock. |  |
+| [Remove telemetry](#remove-telemetry) | Stops the ads system from starting at launch and removes all four advertising ID permissions, so no part of the app can get the advertising ID. This app has no analytics or crash reporting of its own; the ads system was its only tracking. The app's own catalogue traffic is not touched. |  |
+
+</details>
+
+<a id="app-com-instantbits-cast-webvideo" name="app-com-instantbits-cast-webvideo"></a>
+<details>
+<summary>Web Video Caster&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
+<br>
+
+**Supported versions:**
+
+| 6.1.0 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| [Disable PairIP license check](#disable-pairip-license-check) | Disables PairIP license verification, VM checks, and repeated background checks. Works with the Play Store and APKPure builds of 6.1.0. |  |
+| [Hide subscription error banner](#hide-subscription-error-banner) | Hides the 'contact support' error message that pops up on the welcome screen in patched builds, even though nothing is actually broken. Premium and the rest of the app keep working as normal. |  |
+| [Unlock premium](#unlock-premium) | Unlocks Web Video Caster Premium: ad removal, ad block, bookmarks, queue and the other premium features. No real purchase is made. |  |
 
 </details>
 
@@ -419,7 +835,7 @@ Some apps I patched and other apps that were requested if you would like to requ
 
 <a id="app-com-swiftsofts-rokuremote" name="app-com-swiftsofts-rokuremote"></a>
 <details>
-<summary>Remote for Roku TV&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<summary>Roku Remote&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
 
 **Supported versions:**
@@ -466,6 +882,26 @@ Some apps I patched and other apps that were requested if you would like to requ
 
 </details>
 
+<a id="app-com-bt-bms" name="app-com-bt-bms"></a>
+<details>
+<summary>BookMyShow | Movies & Events&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
+<br>
+
+**Supported versions:**
+
+| 18.3.3 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| [Force dark mode](#force-dark-mode) | Forces the app into dark mode by changing the night mode the app sets at startup from light to dark. |  |
+| [Remove Lounge and Live Events nav icons](#remove-lounge-and-live-events-nav-icons) | Hides the Lounge and Live Events tabs from the bottom navigation by skipping them when the tab list is built. |  |
+| [Remove ads](#remove-ads) | Turns off BookMyShow ad tech by forcing the adtech_enabled and razorpay_ads live config gates to false, so no ads load. |  |
+| [Remove telemetry](#remove-telemetry) | Stops Firebase Analytics event reporting: the logEvent and setUserProperty sinks are no-oped, so no analytics events leave the device. Firebase Remote Config is left running — it is the app's configuration channel. |  |
+| [Sign in with Google through microG](#sign-in-with-google-through-microg) | Routes BookMyShow's Google sign-in to microG-RE (MicroG-RE or ReVanced GmsCore), so a re-signed build can sign in with a Google account. Includes the Play services availability fix, so the splash update dialog never appears. Needs microG installed; without it, Google sign-in will not work. |  |
+
+</details>
+
 <a id="app-com-yodo1-crossyroad" name="app-com-yodo1-crossyroad"></a>
 <details>
 <summary>Crossy Road&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
@@ -484,6 +920,62 @@ Some apps I patched and other apps that were requested if you would like to requ
 
 </details>
 
+<a id="app-app-mantispro-gamepad" name="app-app-mantispro-gamepad"></a>
+<details>
+<summary>Mantis Gamepad Pro Beta&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
+<br>
+
+**Supported versions:**
+
+| 3.4.9.3 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| [GmsCore support](#gmscore-support) | Signs in with Google through MicroG-RE instead of Google Play services, so Google sign-in works in this patched build. MicroG-RE must be installed first. Push notifications and other Google services also go through MicroG-RE while this patch is on. |  |
+| [Remove telemetry](#remove-telemetry) | Stops Firebase analytics and crash reporting and removes the advertising ID permissions. Sign-in, push notifications and the rest of the app keep working. |  |
+| [Show Pro profile](#show-pro-profile) | Shows the Pro badge on the Account profile, matching the Pro state Unlock Premium already forces. The badge reads the purchased product list, which stays empty on a free account, so the profile showed FREE while Pro features worked. |  |
+| [Unlock Premium](#unlock-premium) | Forces both local Pro gates to true, so the paywall never blocks a Pro feature and a game launches with Pro Pass without a subscription. The backend purchase verification is never reached for a free account. Unproven until phone-tested. |  |
+
+</details>
+
+<a id="app-com-easybrain-nonogram" name="app-com-easybrain-nonogram"></a>
+<details>
+<summary>Nonogram.com - Puzzle Games&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
+<br>
+
+**Supported versions:**
+
+| 5.35.0 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| [Hide cross-promo pop-ups](#hide-cross-promo-pop-ups) | Stops the full-screen pop-ups that advertise other Easybrain games from appearing. These house ads for the maker's other apps pop up over the game on their own screen; with this on, they are never shown — both the regular promo and the rewarded promo offer are blocked at the point where the game asks for them to open. Pop-ups that are part of the game itself, like results and event screens, are not affected. |  |
+| [Hide rate pop-up](#hide-rate-pop-up) | Stops the pop-up that asks you to rate the game from appearing. Nonogram.com sometimes shows a 'rate this game' pop-up after puzzles; with this on, that pop-up is never shown — both the game's own rating dialog and the Google Play rating sheet are blocked at the point where the game asks for them to open. Nothing else changes: the game plays exactly the same, and you can still rate the game yourself from its Play Store page whenever you want. |  |
+| [Remove ads](#remove-ads) | Stops the full-screen and banner ads without buying anything: the game is put in the same no-ads state as the Remove Ads purchase, so it also looks bought — the Remove Ads offer is gone from the Me tab like it is for a buyer. Hints take the same no-ads path a buyer gets instead of asking you to watch an ad. The NBO premium product is not included. |  |
+| [Remove telemetry](#remove-telemetry) | Turns off advertising ID collection and the Firebase measurement and upload services, and stops Adjust from starting. Some trackers start from the game code itself and cannot all be stopped; this removes the collection and upload paths listed here. Push notifications and the help center still work. |  |
+
+</details>
+
+<a id="app-you-in-spark-access-dots" name="app-you-in-spark-access-dots"></a>
+<details>
+<summary>Access Dots - iOS cam/mic/gps!&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
+<br>
+
+**Supported versions:**
+
+| AD_4.6_BETA |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| [Remove ads](#remove-ads) | Removes all ads. The ads in Settings never load, and app-open and rewarded ads are stopped before they can load. |  |
+| [Remove telemetry](#remove-telemetry) | Turns off Firebase Analytics and Crashlytics collection and removes the advertising ID permissions. The app itself sends no usage data of its own. |  |
+| [Unlock premium](#unlock-premium) | Unlocks every Support Dev Pack feature: changing the dot size, custom dot position, Around Cam location and viewing all access logs. |  |
+
+</details>
+
 <a id="app-com-pixel-art-coloring-color-number" name="app-com-pixel-art-coloring-color-number"></a>
 <details>
 <summary>Happy Color®: Color by Number&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
@@ -496,7 +988,7 @@ Some apps I patched and other apps that were requested if you would like to requ
 
 | Patch | Description | Options |
 |----------|----------------|-----------|
-| [Remove ads](#remove-ads) | Stops banner, interstitial and app-open ads from loading (AppLovin MAX). Rewarded ads for hints are left working. |  |
+| [Remove ads](#remove-ads) | Stops banner, full-screen and app-open ads from loading. Rewarded ads for hints still work. |  |
 
 </details>
 
@@ -513,6 +1005,58 @@ Some apps I patched and other apps that were requested if you would like to requ
 | Patch | Description | Options |
 |----------|----------------|-----------|
 | [Remove ads](#remove-ads) | Removes ads (Appodeal mediation and the direct Amazon ads path), hides the app's own rotating promo bars (the bottom house-promo bar and the downloads-screen VPN/Telegram offer strip) and the green "Upgrade to 1DM+" bar in the settings drawer. Does NOT unlock 1DM+ features — 1DM+ is a separate paid app and its features are not in this app. |  |
+
+</details>
+
+<a id="app-com-jindoblu-twoplayergameschallenge" name="app-com-jindoblu-twoplayergameschallenge"></a>
+<details>
+<summary>2 Player games : the Challenge&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**Supported versions:**
+
+| 7.21.3 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| [Remove ads](#remove-ads) | Removes the banner and interstitial ads, the same as the paid Remove Ads purchase. Rewarded ads you choose to watch for a reward still work. |  |
+| [Remove telemetry](#remove-telemetry) | Turns off the data collection services and tracking permissions in the app's manifest. Reporting built into the game engine itself cannot be removed this way. |  |
+
+</details>
+
+<a id="app-com-zynga-words3" name="app-com-zynga-words3"></a>
+<details>
+<summary>Words With Friends 2&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
+<br>
+
+**Supported versions:**
+
+| 64.00.02 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| [Remove ads](#remove-ads) | Removes ads: full-screen, rewarded, banner, in-game and house-promo ads are never loaded or shown. The banner area stays empty. This does not grant the paid ads-free package or any rewarded-ad rewards. |  |
+| [Remove telemetry](#remove-telemetry) | Turns off Google Analytics and Firebase Analytics collection and Facebook auto-logging, and removes the advertising ID permissions. Some tracking runs inside the game code or through the app's own wrapper and cannot be reached by a patch. Gameplay, account sign-in and turn notifications still work. |  |
+| [Unlock hint power-ups](#unlock-hint-power-ups) | Word Clue hints, Word Radar (heat map) and Hindsight always act as if their timed versions are active, so the aids can be used without owning them. Does not grant coins, store items, Swap+ or any other power-up, and does not change your account inventory. Words With Friends 2 64.00.02 only. |  |
+
+</details>
+
+<a id="app-com-teejay-trebedit" name="app-com-teejay-trebedit"></a>
+<details>
+<summary>TrebEdit - Mobile HTML Editor&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**Supported versions:**
+
+| 3.6.9 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| [Remove telemetry](#remove-telemetry) | Stops the app sending usage reports: Firebase analytics events are dropped and the background upload services are turned off. Editing, browsing and all other features still work. |  |
+| [Unlock Pro](#unlock-pro) | Unlocks the Pro features, including the premium editor themes and code suggestions, and the menu shows the subscription as active. No account or purchase is created; everything the features need is already in the app. |  |
 
 </details>
 
@@ -549,19 +1093,19 @@ Some apps I patched and other apps that were requested if you would like to requ
 
 </details>
 
-<a id="app-com-maxmpz-audioplayer" name="app-com-maxmpz-audioplayer"></a>
+<a id="app-com-masdim-floabuzz" name="app-com-masdim-floabuzz"></a>
 <details>
-<summary>Poweramp Music Player&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<summary>Floabuzz: Floating Soundboard&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
 
 **Supported versions:**
 
-| build-1031-bundle-play |
+| 1.0.5 |
 | :---: |
 
 | Patch | Description | Options |
 |----------|----------------|-----------|
-| [Unlock Premium](#unlock-premium) | Unlocks Poweramp's full version state and Feature Package #1. |  |
+| [Unlock Lifetime](#unlock-lifetime) | Unlocks Floabuzz Pro Lifetime with the floating HUD, all sounds and no ads. |  |
 
 </details>
 

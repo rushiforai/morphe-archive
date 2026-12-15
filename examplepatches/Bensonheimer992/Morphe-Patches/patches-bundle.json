@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-13T14:42:39",
-  "description": "## [1.1.0](https://github.com/Bensonheimer992/Morphe-Patches/compare/v1.0.1...v1.1.0) (2026-12-13)\n\n### ✨ New Features\n\n* 3CX – eigene Firebase-Konfiguration aus einer google-services.json ([43979a0](https://github.com/Bensonheimer992/Morphe-Patches/commit/43979a0137c925dbba0e8b135377a88471a87bc4))",
-  "download_url": "https://github.com/Bensonheimer992/Morphe-Patches/releases/download/v1.1.0/patches-1.1.0.mpp",
+  "created_at": "2026-12-14T20:24:24",
+  "description": "## [1.1.1](https://github.com/Bensonheimer992/Morphe-Patches/compare/v1.1.0...v1.1.1) (2026-12-14)\n\n### 🐛 Bug Fixes\n\n* Fragenfilter im Hochformat – Kacheln untereinander ([1277e3e](https://github.com/Bensonheimer992/Morphe-Patches/commit/1277e3e41ef4d26dd55c597c0ea2f44b8e5bfb14))",
+  "download_url": "https://github.com/Bensonheimer992/Morphe-Patches/releases/download/v1.1.1/patches-1.1.1.mpp",
   "signature_download_url": "",
-  "version": "1.1.0"
+  "version": "1.1.1"
 }

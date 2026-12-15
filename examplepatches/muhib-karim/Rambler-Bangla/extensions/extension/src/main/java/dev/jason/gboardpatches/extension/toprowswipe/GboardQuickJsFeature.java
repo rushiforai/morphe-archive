@@ -1,6 +1,7 @@
 package dev.jason.gboardpatches.extension.toprowswipe;
 
 import android.content.ClipData;
+import android.content.ClipDescription;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.ContextWrapper;
@@ -11,6 +12,7 @@ import android.inputmethodservice.InputMethodService;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PersistableBundle;
 import android.text.InputType;
 import android.util.Log;
 import android.util.TypedValue;
@@ -26,6 +28,7 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentHashMap;
@@ -47,10 +50,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
+import dev.jason.gboardpatches.extension.manualincognito.GboardManualIncognitoRuntime;
 import dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeSettings;
 import dev.jason.gboardpatches.extension.quickjs.QuickJsNgBridge;
 
 public final class GboardQuickJsFeature {
+    static final String EXTRA_IS_SENSITIVE = "android.content.extra.IS_SENSITIVE";
     static final long DEFAULT_TIMEOUT_MS = GboardTopRowSwipeSettings.DEFAULT_TIMEOUT_MS;
     static final long INTERACTIVE_SCRIPT_TIMEOUT_MS = 120_000L;
     static final long FUTURE_TIMEOUT_GRACE_MS = 100L;
@@ -214,14 +219,26 @@ public final class GboardQuickJsFeature {
             return failed("QuickJS timeout must be positive");
         }
 
+        Object executionToken = new Object();
+        AtomicReference<Thread> workerThreadRef = new AtomicReference<>();
         Future<EvaluationResult> future;
         try {
-            future = executor().submit(() -> evaluateScriptOnCurrentThread(
-                    runtime,
-                    scriptBody,
-                    input,
-                    timeoutMs,
-                    globalJavaScript));
+            future = executor().submit(() -> {
+                Thread workerThread = Thread.currentThread();
+                workerThreadRef.set(workerThread);
+                QuickJsNgBridge.beginExecutionScope(executionToken);
+                try {
+                    return evaluateScriptOnCurrentThread(
+                            runtime,
+                            scriptBody,
+                            input,
+                            timeoutMs,
+                            globalJavaScript);
+                } finally {
+                    QuickJsNgBridge.endExecutionScope(executionToken);
+                    workerThreadRef.compareAndSet(workerThread, null);
+                }
+            });
         } catch (RejectedExecutionException e) {
             return failed("QuickJS executor unavailable");
         }
@@ -230,9 +247,11 @@ public final class GboardQuickJsFeature {
             return future.get(timeoutMs + FUTURE_TIMEOUT_GRACE_MS, TimeUnit.MILLISECONDS);
         } catch (TimeoutException e) {
             future.cancel(true);
+            QuickJsNgBridge.cancelActiveIoForThread(workerThreadRef.get(), executionToken);
             return timedOut("QuickJS execution timed out");
         } catch (InterruptedException e) {
             future.cancel(true);
+            QuickJsNgBridge.cancelActiveIoForThread(workerThreadRef.get(), executionToken);
             Thread.currentThread().interrupt();
             return failed("QuickJS execution interrupted");
         } catch (ExecutionException e) {
@@ -450,11 +469,128 @@ public final class GboardQuickJsFeature {
                 inputConnection, output, inputCapture, hostMutatedEditor).fullReplaced;
     }
 
+    static boolean isManualIncognitoActive() {
+        try {
+            return GboardManualIncognitoRuntime.applyIncognitoPredicate(false);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    static boolean isSensitiveOrIncognito(InputMethodService service) {
+        if (isManualIncognitoActive()) {
+            return true;
+        }
+        if (service == null) {
+            return false;
+        }
+        try {
+            return isSensitiveOrIncognitoEditor(service.getCurrentInputEditorInfo());
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    static boolean isSensitiveOrIncognitoEditor(EditorInfo info) {
+        if (isManualIncognitoActive()) {
+            return true;
+        }
+        if (info == null) {
+            return false;
+        }
+        if ((info.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0) {
+            return true;
+        }
+        int inputType = info.inputType;
+        int inputClass = inputType & InputType.TYPE_MASK_CLASS;
+        int variation = inputType & InputType.TYPE_MASK_VARIATION;
+        if (inputClass == InputType.TYPE_CLASS_TEXT
+                && (variation == InputType.TYPE_TEXT_VARIATION_PASSWORD
+                        || variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                        || variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD)) {
+            return true;
+        }
+        if (inputClass == InputType.TYPE_CLASS_NUMBER
+                && variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD) {
+            return true;
+        }
+        if (containsSensitiveFieldHint(info.hintText)
+                || containsSensitiveFieldHint(info.fieldName)
+                || containsSensitiveFieldHint(info.privateImeOptions)) {
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean containsSensitiveFieldHint(CharSequence value) {
+        if (value == null || value.length() == 0) {
+            return false;
+        }
+        String raw = value.toString();
+        String lower = raw.toLowerCase(Locale.ROOT);
+        if (lower.contains("one-time")
+                || lower.contains("one_time")
+                || lower.contains("onetime")
+                || lower.contains("smsotpcode")
+                || lower.contains("2faappotpcode")
+                || lower.contains("verification code")
+                || lower.contains("security code")
+                || lower.contains("passcode")
+                || lower.contains("password")) {
+            return true;
+        }
+        int length = raw.length();
+        int tokenStart = -1;
+        for (int i = 0; i <= length; i++) {
+            boolean isAlnum = i < length && Character.isLetterOrDigit(raw.charAt(i));
+            boolean camelSplit = isAlnum
+                    && tokenStart >= 0
+                    && i > tokenStart
+                    && Character.isUpperCase(raw.charAt(i))
+                    && Character.isLowerCase(raw.charAt(i - 1));
+            if ((!isAlnum || camelSplit) && tokenStart >= 0) {
+                String token = raw.substring(tokenStart, i).toLowerCase(Locale.ROOT);
+                if ("otp".equals(token)
+                        || "pin".equals(token)
+                        || "2fa".equals(token)
+                        || "totp".equals(token)
+                        || "cvv".equals(token)
+                        || "cvc".equals(token)) {
+                    return true;
+                }
+                tokenStart = camelSplit ? i : -1;
+            } else if (isAlnum && tokenStart < 0) {
+                tokenStart = i;
+            }
+        }
+        return false;
+    }
+
+    static boolean isSensitiveClip(ClipData clipData) {
+        try {
+            ClipDescription description = clipData == null ? null : clipData.getDescription();
+            PersistableBundle extras = description == null ? null : description.getExtras();
+            return extras != null && extras.getBoolean(EXTRA_IS_SENSITIVE, false);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     static CommitOutcome commitScriptOutputDetailed(
             InputConnection inputConnection,
             String output,
             AutoInputCapture inputCapture,
             boolean hostMutatedEditor) {
+        return commitScriptOutputDetailed(
+                inputConnection, output, inputCapture, hostMutatedEditor, true);
+    }
+
+    static CommitOutcome commitScriptOutputDetailed(
+            InputConnection inputConnection,
+            String output,
+            AutoInputCapture inputCapture,
+            boolean hostMutatedEditor,
+            boolean allowUndoCapture) {
         if (inputConnection == null || output == null) {
             return new CommitOutcome(false, false, null);
         }
@@ -463,10 +599,11 @@ public final class GboardQuickJsFeature {
                 || inputCapture.mode == AutoInputMode.EMPTY
                 || inputCapture.mode == AutoInputMode.SELECTION
                 || inputCapture.text.isEmpty()) {
-            GboardScriptUndoStack.PartialSnapshot snapshot = !hostMutatedEditor
-                    ? GboardScriptUndoStack.capturePartialSnapshot(
-                            inputConnection, selectedInputText(inputConnection))
-                    : null;
+            GboardScriptUndoStack.PartialSnapshot snapshot =
+                    allowUndoCapture && !hostMutatedEditor
+                            ? GboardScriptUndoStack.capturePartialSnapshot(
+                                    inputConnection, selectedInputText(inputConnection))
+                            : null;
             boolean ok = inputConnection.commitText(output, 1);
             return new CommitOutcome(ok, false, snapshot);
         }
@@ -491,9 +628,10 @@ public final class GboardQuickJsFeature {
                     boolean ok = inputConnection.commitText(output, 1);
                     return new CommitOutcome(ok, ok, null);
                 }
-                GboardScriptUndoStack.PartialSnapshot fallbackSnapshot =
-                        GboardScriptUndoStack.capturePartialSnapshot(
-                                inputConnection, selectedInputText(inputConnection));
+                GboardScriptUndoStack.PartialSnapshot fallbackSnapshot = allowUndoCapture
+                        ? GboardScriptUndoStack.capturePartialSnapshot(
+                                inputConnection, selectedInputText(inputConnection))
+                        : null;
                 boolean ok = inputConnection.commitText(output, 1);
                 return new CommitOutcome(ok, false, fallbackSnapshot);
             }
@@ -510,15 +648,17 @@ public final class GboardQuickJsFeature {
                     boolean ok = inputConnection.commitText(output, 1);
                     return new CommitOutcome(ok, ok, null);
                 }
-                GboardScriptUndoStack.PartialSnapshot fallbackSnapshot =
-                        GboardScriptUndoStack.capturePartialSnapshot(
-                                inputConnection, selectedInputText(inputConnection));
+                GboardScriptUndoStack.PartialSnapshot fallbackSnapshot = allowUndoCapture
+                        ? GboardScriptUndoStack.capturePartialSnapshot(
+                                inputConnection, selectedInputText(inputConnection))
+                        : null;
                 boolean ok = inputConnection.commitText(output, 1);
                 return new CommitOutcome(ok, false, fallbackSnapshot);
             }
-            GboardScriptUndoStack.PartialSnapshot fallbackSnapshot =
-                    GboardScriptUndoStack.capturePartialSnapshot(
-                            inputConnection, selectedInputText(inputConnection));
+            GboardScriptUndoStack.PartialSnapshot fallbackSnapshot = allowUndoCapture
+                    ? GboardScriptUndoStack.capturePartialSnapshot(
+                            inputConnection, selectedInputText(inputConnection))
+                    : null;
             boolean ok = inputConnection.commitText(output, 1);
             return new CommitOutcome(ok, false, fallbackSnapshot);
         } finally {
@@ -669,15 +809,20 @@ public final class GboardQuickJsFeature {
 
             InputConnection launchInputConnection =
                     inputMethodService.getCurrentInputConnection();
-            AutoInputCapture inputCapture = captureScriptInput(
-                    launchInputConnection, config.autoUseAllInput);
-            GboardScriptUndoStack.PartialSnapshot partialUndoSnapshot =
-                    GboardScriptUndoStack.capturePartialSnapshot(
+            boolean sensitiveAtLaunch = isSensitiveOrIncognito(inputMethodService);
+            AutoInputCapture inputCapture = sensitiveAtLaunch
+                    ? AutoInputCapture.EMPTY_CAPTURE
+                    : captureScriptInput(launchInputConnection, config.autoUseAllInput);
+            GboardScriptUndoStack.PartialSnapshot partialUndoSnapshot = sensitiveAtLaunch
+                    ? null
+                    : GboardScriptUndoStack.capturePartialSnapshot(
                             launchInputConnection,
                             inputCapture.mode == AutoInputMode.SELECTION ? inputCapture.text : "");
-            String preRunFullText = partialUndoSnapshot.fullTextBefore != null
-                    ? partialUndoSnapshot.fullTextBefore
-                    : GboardScriptUndoStack.captureFullTextForUndo(launchInputConnection);
+            String preRunFullText = sensitiveAtLaunch
+                    ? null
+                    : (partialUndoSnapshot.fullTextBefore != null
+                            ? partialUndoSnapshot.fullTextBefore
+                            : GboardScriptUndoStack.captureFullTextForUndo(launchInputConnection));
             Context lookupContext = context != null ? context : inputMethodService;
             GboardTopRowSwipeSettings.JavaScriptRuntimeLimits javaScriptRuntimeLimits =
                     GboardTopRowSwipeSettings.readJavaScriptRuntimeLimits(lookupContext);
@@ -686,7 +831,7 @@ public final class GboardQuickJsFeature {
 
             executeSlotScript(inputMethodService, launchInputConnection, slotKey,
                     config, inputCapture, partialUndoSnapshot, preRunFullText,
-                    globalJavaScript, javaScriptRuntimeLimits);
+                    globalJavaScript, javaScriptRuntimeLimits, sensitiveAtLaunch);
             return true;
         } catch (Throwable failure) {
             // A launch that fails before the run takes ownership must not leave the slot busy.
@@ -745,7 +890,7 @@ public final class GboardQuickJsFeature {
             String input) {
         executeSlotScript(null, null, slotKey, config,
                 new AutoInputCapture(input, AutoInputMode.SELECTION, 0, 0),
-                null, null, "", runtime, null);
+                null, null, "", runtime, null, new Object(), false);
     }
 
     private static void executeSlotScript(
@@ -757,12 +902,14 @@ public final class GboardQuickJsFeature {
             GboardScriptUndoStack.PartialSnapshot partialUndoSnapshot,
             String preRunFullText,
             String globalJavaScript,
-            GboardTopRowSwipeSettings.JavaScriptRuntimeLimits javaScriptRuntimeLimits) {
+            GboardTopRowSwipeSettings.JavaScriptRuntimeLimits javaScriptRuntimeLimits,
+            boolean sensitiveAtLaunch) {
         long requestedTimeoutMs = config != null ? config.timeoutMs : DEFAULT_TIMEOUT_MS;
         long effectiveTimeoutMs = effectiveExecutionTimeoutMs(
                 requestedTimeoutMs,
                 config != null ? config.scriptSource : "",
                 globalJavaScript);
+        Object executionToken = new Object();
         ImeHostEnvironment hostEnvironment = new ImeHostEnvironment(
                 inputMethodService,
                 launchInputConnection,
@@ -770,7 +917,9 @@ public final class GboardQuickJsFeature {
                 effectiveTimeoutMs,
                 javaScriptRuntimeLimits != null
                         ? javaScriptRuntimeLimits.storageLimitBytes
-                        : GboardTopRowSwipeSettings.DEFAULT_STORAGE_LIMIT_BYTES);
+                        : GboardTopRowSwipeSettings.DEFAULT_STORAGE_LIMIT_BYTES,
+                executionToken,
+                sensitiveAtLaunch);
         executeSlotScript(inputMethodService, launchInputConnection, slotKey,
                 config, inputCapture, partialUndoSnapshot, preRunFullText, globalJavaScript,
                 new QuickJsNgScriptRuntime(
@@ -778,15 +927,19 @@ public final class GboardQuickJsFeature {
                         javaScriptRuntimeLimits,
                         hostEnvironment,
                         hostEnvironment::persistStorageIfDirty),
-                hostEnvironment);
+                hostEnvironment,
+                executionToken,
+                sensitiveAtLaunch);
     }
 
-    private static final class ImeHostEnvironment implements QuickJsNgBridge.HostEnvironment {
+    static final class ImeHostEnvironment implements QuickJsNgBridge.HostEnvironment {
         private final InputMethodService imeService;
         private final InputConnection launchConnection;
         private final long timeoutMs;
         private final long interactiveTimeoutMs;
         private final int defaultStorageLimitBytes;
+        private final Object executionToken;
+        private final boolean sensitiveAtLaunch;
         private final AtomicBoolean editorMutated = new AtomicBoolean(false);
         private final AtomicBoolean customToastShown = new AtomicBoolean(false);
         private final AtomicBoolean choiceCancelled = new AtomicBoolean(false);
@@ -796,12 +949,20 @@ public final class GboardQuickJsFeature {
                 InputConnection launchConnection,
                 long timeoutMs,
                 long interactiveTimeoutMs,
-                int defaultStorageLimitBytes) {
+                int defaultStorageLimitBytes,
+                Object executionToken,
+                boolean sensitiveAtLaunch) {
             this.imeService = imeService;
             this.launchConnection = launchConnection;
             this.timeoutMs = timeoutMs;
             this.interactiveTimeoutMs = interactiveTimeoutMs;
             this.defaultStorageLimitBytes = defaultStorageLimitBytes;
+            this.executionToken = executionToken;
+            this.sensitiveAtLaunch = sensitiveAtLaunch;
+        }
+
+        private boolean isSensitiveOrIncognitoNow() {
+            return sensitiveAtLaunch || isSensitiveOrIncognito(imeService);
         }
 
         boolean wasEditorMutated() {
@@ -827,7 +988,7 @@ public final class GboardQuickJsFeature {
                     throw new IllegalStateException("ClipboardManager unavailable");
                 }
                 ClipData clip = manager.getPrimaryClip();
-                if (clip == null || clip.getItemCount() == 0) {
+                if (clip == null || clip.getItemCount() == 0 || isSensitiveClip(clip)) {
                     return "";
                 }
                 CharSequence text = clip.getItemAt(0).coerceToText(imeService);
@@ -854,6 +1015,9 @@ public final class GboardQuickJsFeature {
         @Override
         public String getTextBeforeCursor(int maxChars) {
             return runOnMainThreadSync(timeoutMs, () -> {
+                if (isSensitiveOrIncognitoNow()) {
+                    return "";
+                }
                 InputConnection ic = requireActiveConnection();
                 CharSequence value = ic.getTextBeforeCursor(maxChars, 0);
                 return value != null ? value.toString() : "";
@@ -863,6 +1027,9 @@ public final class GboardQuickJsFeature {
         @Override
         public String getTextAfterCursor(int maxChars) {
             return runOnMainThreadSync(timeoutMs, () -> {
+                if (isSensitiveOrIncognitoNow()) {
+                    return "";
+                }
                 InputConnection ic = requireActiveConnection();
                 CharSequence value = ic.getTextAfterCursor(maxChars, 0);
                 return value != null ? value.toString() : "";
@@ -935,6 +1102,9 @@ public final class GboardQuickJsFeature {
 
         @Override
         public void storageSet(String key, String value) {
+            if (isSensitiveOrIncognitoNow()) {
+                return;
+            }
             ensureStorageSession().set(key, value);
         }
 
@@ -1001,6 +1171,9 @@ public final class GboardQuickJsFeature {
         @Override
         public String getAllText() {
             return runOnMainThreadSync(timeoutMs, () -> {
+                if (isSensitiveOrIncognitoNow()) {
+                    return "";
+                }
                 InputConnection ic = requireActiveConnection();
                 AutoInputCapture captured = captureAllTextIgnoreSelection(ic);
                 return captured.text;
@@ -1010,6 +1183,9 @@ public final class GboardQuickJsFeature {
         @Override
         public boolean replaceAllText(String text) {
             return runOnMainThreadSync(timeoutMs, () -> {
+                if (isSensitiveOrIncognitoNow()) {
+                    return Boolean.FALSE;
+                }
                 InputConnection ic = requireActiveConnection();
                 String safe = text != null ? text : "";
                 AutoInputCapture captured = captureAllTextIgnoreSelection(ic);
@@ -1087,7 +1263,8 @@ public final class GboardQuickJsFeature {
         public String showSingleChoice(String title, String[] options, int defaultIndex) {
             String result = GboardScriptChoiceDialog.showSingleChoiceSync(
                     imeService, title, options, defaultIndex,
-                    Math.min(interactiveTimeoutMs, GboardScriptChoiceDialog.DEFAULT_WAIT_MS));
+                    Math.min(interactiveTimeoutMs, GboardScriptChoiceDialog.DEFAULT_WAIT_MS),
+                    executionToken);
             if (result == null) {
                 choiceCancelled.set(true);
             }
@@ -1098,7 +1275,8 @@ public final class GboardQuickJsFeature {
         public String[] showMultiChoice(String title, String[] options, int[] defaultSelectedIndices) {
             String[] result = GboardScriptChoiceDialog.showMultiChoiceSync(
                     imeService, title, options, defaultSelectedIndices,
-                    Math.min(interactiveTimeoutMs, GboardScriptChoiceDialog.DEFAULT_WAIT_MS));
+                    Math.min(interactiveTimeoutMs, GboardScriptChoiceDialog.DEFAULT_WAIT_MS),
+                    executionToken);
             if (result == null) {
                 choiceCancelled.set(true);
             }
@@ -1106,6 +1284,9 @@ public final class GboardQuickJsFeature {
         }
 
         void persistStorageIfDirty() {
+            if (isSensitiveOrIncognitoNow()) {
+                return;
+            }
             GboardTopRowSwipeStorage.Session session = storageSession;
             if (session == null || !session.isDirty() || imeService == null) {
                 return;
@@ -1204,61 +1385,74 @@ public final class GboardQuickJsFeature {
             String preRunFullText,
             String globalJavaScript,
             ScriptRuntime runtime,
-            ImeHostEnvironment hostEnvironment) {
+            ImeHostEnvironment hostEnvironment,
+            Object executionToken,
+            boolean sensitiveAtLaunch) {
         AutoInputCapture safeCapture = inputCapture != null
                 ? inputCapture : AutoInputCapture.EMPTY_CAPTURE;
-        String input = safeCapture.text;
+        String input = sensitiveAtLaunch ? "" : safeCapture.text;
         showOverwriteToast(inputMethodService, TOAST_RUNNING);
         if (config == null) {
             finishSlotScript(inputMethodService, launchInputConnection, slotKey,
                     failed("QuickJS slot config unavailable"), safeCapture,
-                    partialUndoSnapshot, preRunFullText, hostEnvironment);
+                    partialUndoSnapshot, preRunFullText, hostEnvironment, sensitiveAtLaunch);
             return;
         }
         if (runtime == null) {
             finishSlotScript(inputMethodService, launchInputConnection, slotKey,
                     failed("QuickJS runtime unavailable"), safeCapture,
-                    partialUndoSnapshot, preRunFullText, hostEnvironment);
+                    partialUndoSnapshot, preRunFullText, hostEnvironment, sensitiveAtLaunch);
             return;
         }
         if (config.timeoutMs <= 0) {
             finishSlotScript(inputMethodService, launchInputConnection, slotKey,
                     failed("QuickJS timeout must be positive"), safeCapture,
-                    partialUndoSnapshot, preRunFullText, hostEnvironment);
+                    partialUndoSnapshot, preRunFullText, hostEnvironment, sensitiveAtLaunch);
             return;
         }
 
         long effectiveTimeoutMs = effectiveExecutionTimeoutMs(
                 config.timeoutMs, config.scriptSource, globalJavaScript);
+        Object scopeToken = executionToken != null ? executionToken : new Object();
         AtomicBoolean completed = new AtomicBoolean(false);
+        AtomicReference<Thread> workerThreadRef = new AtomicReference<>();
         AtomicReference<Future<?>> workerFutureRef = new AtomicReference<>();
         AtomicReference<ScheduledFuture<?>> timeoutFutureRef = new AtomicReference<>();
         try {
             Future<?> workerFuture = executor().submit(() -> {
-                EvaluationResult result = evaluateScriptOnCurrentThread(
-                        runtime,
-                        config.scriptSource,
-                        input,
-                        effectiveTimeoutMs,
-                        globalJavaScript);
-                ScheduledFuture<?> timeoutFuture = timeoutFutureRef.get();
-                if (timeoutFuture != null) {
-                    timeoutFuture.cancel(false);
+                Thread workerThread = Thread.currentThread();
+                workerThreadRef.set(workerThread);
+                QuickJsNgBridge.beginExecutionScope(scopeToken);
+                try {
+                    EvaluationResult result = evaluateScriptOnCurrentThread(
+                            runtime,
+                            config.scriptSource,
+                            input,
+                            effectiveTimeoutMs,
+                            globalJavaScript);
+                    ScheduledFuture<?> timeoutFuture = timeoutFutureRef.get();
+                    if (timeoutFuture != null) {
+                        timeoutFuture.cancel(false);
+                    }
+                    completeSlotScript(inputMethodService, launchInputConnection,
+                            slotKey, result, safeCapture, partialUndoSnapshot, preRunFullText,
+                            hostEnvironment, completed, sensitiveAtLaunch);
+                } finally {
+                    QuickJsNgBridge.endExecutionScope(scopeToken);
+                    workerThreadRef.compareAndSet(workerThread, null);
                 }
-                completeSlotScript(inputMethodService, launchInputConnection,
-                        slotKey, result, safeCapture, partialUndoSnapshot, preRunFullText,
-                        hostEnvironment, completed);
             });
             workerFutureRef.set(workerFuture);
         } catch (RejectedExecutionException e) {
             finishSlotScript(inputMethodService, launchInputConnection, slotKey,
                     failed("QuickJS executor unavailable"), safeCapture,
-                    partialUndoSnapshot, preRunFullText, hostEnvironment);
+                    partialUndoSnapshot, preRunFullText, hostEnvironment, sensitiveAtLaunch);
             return;
         } catch (Throwable e) {
             finishSlotScript(inputMethodService, launchInputConnection, slotKey,
                     failed(nonBlankMessage(e, "QuickJS execution failed")),
-                    safeCapture, partialUndoSnapshot, preRunFullText, hostEnvironment);
+                    safeCapture, partialUndoSnapshot, preRunFullText, hostEnvironment,
+                    sensitiveAtLaunch);
             return;
         }
 
@@ -1266,8 +1460,9 @@ public final class GboardQuickJsFeature {
         try {
             ScheduledFuture<?> timeoutFuture = timeoutExecutor().schedule(() -> {
                 if (completed.compareAndSet(false, true)) {
-                    GboardScriptChoiceDialog.dismissActiveAndCancel();
+                    GboardScriptChoiceDialog.dismissIfOwner(executionToken);
                     cancelFuture(workerFutureRef.get());
+                    QuickJsNgBridge.cancelActiveIoForThread(workerThreadRef.get(), scopeToken);
                     if (!postToMainThread(() -> finishSlotScript(
                             inputMethodService,
                             launchInputConnection,
@@ -1276,7 +1471,8 @@ public final class GboardQuickJsFeature {
                             safeCapture,
                             partialUndoSnapshot,
                             preRunFullText,
-                            hostEnvironment))) {
+                            hostEnvironment,
+                            sensitiveAtLaunch))) {
                         finishSlotRun(slotKey);
                     }
                 }
@@ -1287,17 +1483,23 @@ public final class GboardQuickJsFeature {
             }
         } catch (RejectedExecutionException e) {
             if (completed.compareAndSet(false, true)) {
+                GboardScriptChoiceDialog.dismissIfOwner(executionToken);
                 cancelFuture(workerFutureRef.get());
+                QuickJsNgBridge.cancelActiveIoForThread(workerThreadRef.get(), scopeToken);
                 finishSlotScript(inputMethodService, launchInputConnection, slotKey,
                         failed(nonBlankMessage(e, "QuickJS timeout guard unavailable")),
-                        safeCapture, partialUndoSnapshot, preRunFullText, hostEnvironment);
+                        safeCapture, partialUndoSnapshot, preRunFullText, hostEnvironment,
+                        sensitiveAtLaunch);
             }
         } catch (Throwable e) {
             if (completed.compareAndSet(false, true)) {
+                GboardScriptChoiceDialog.dismissIfOwner(executionToken);
                 cancelFuture(workerFutureRef.get());
+                QuickJsNgBridge.cancelActiveIoForThread(workerThreadRef.get(), scopeToken);
                 finishSlotScript(inputMethodService, launchInputConnection, slotKey,
                         failed(nonBlankMessage(e, "QuickJS timeout guard failed")),
-                        safeCapture, partialUndoSnapshot, preRunFullText, hostEnvironment);
+                        safeCapture, partialUndoSnapshot, preRunFullText, hostEnvironment,
+                        sensitiveAtLaunch);
             }
         }
     }
@@ -1317,7 +1519,8 @@ public final class GboardQuickJsFeature {
             GboardScriptUndoStack.PartialSnapshot partialUndoSnapshot,
             String preRunFullText,
             ImeHostEnvironment hostEnvironment,
-            AtomicBoolean completed) {
+            AtomicBoolean completed,
+            boolean sensitiveAtLaunch) {
         if (completed.compareAndSet(false, true)) {
             if (!postToMainThread(() -> finishSlotScript(
                     inputMethodService,
@@ -1327,7 +1530,8 @@ public final class GboardQuickJsFeature {
                     inputCapture,
                     partialUndoSnapshot,
                     preRunFullText,
-                    hostEnvironment))) {
+                    hostEnvironment,
+                    sensitiveAtLaunch))) {
                 finishSlotRun(slotKey);
             }
         }
@@ -1341,8 +1545,10 @@ public final class GboardQuickJsFeature {
             AutoInputCapture inputCapture,
             GboardScriptUndoStack.PartialSnapshot partialUndoSnapshot,
             String preRunFullText,
-            ImeHostEnvironment hostEnvironment) {
+            ImeHostEnvironment hostEnvironment,
+            boolean sensitiveAtLaunch) {
         try {
+            boolean sensitiveNow = sensitiveAtLaunch || isSensitiveOrIncognito(inputMethodService);
             EvaluationResult safeResult = result != null
                     ? result : failed("QuickJS execution returned no result");
             boolean commitFailed = false;
@@ -1350,7 +1556,8 @@ public final class GboardQuickJsFeature {
                     && hostEnvironment.wasEditorMutated();
             boolean fullReplaced = false;
             InputConnection committedConnection = null;
-            GboardScriptUndoStack.PartialSnapshot effectivePartialSnapshot = partialUndoSnapshot;
+            GboardScriptUndoStack.PartialSnapshot effectivePartialSnapshot =
+                    sensitiveNow ? null : partialUndoSnapshot;
             if (safeResult.shouldCommit && safeResult.committedText != null) {
                 InputConnection currentInputConnection = inputMethodService != null
                         ? inputMethodService.getCurrentInputConnection() : null;
@@ -1368,12 +1575,13 @@ public final class GboardQuickJsFeature {
                                 inputConnection,
                                 safeResult.committedText,
                                 inputCapture,
-                                mutatedByHost);
+                                mutatedByHost,
+                                !sensitiveNow);
                         if (!outcome.committed) {
                             commitFailed = true;
                         } else {
                             fullReplaced = outcome.fullReplaced;
-                            if (outcome.partialSnapshot != null) {
+                            if (!sensitiveNow && outcome.partialSnapshot != null) {
                                 effectivePartialSnapshot = outcome.partialSnapshot;
                             }
                             committedConnection = inputConnection;
@@ -1391,7 +1599,7 @@ public final class GboardQuickJsFeature {
                     && safeResult.success
                     && !safeResult.timedOut
                     && safeResult.errorMessage == null;
-            if (succeeded && inputMethodService != null) {
+            if (succeeded && inputMethodService != null && !sensitiveNow) {
                 try {
                     if (mutatedByHost) {
                         InputConnection activeConnection = commitConnectionForResult(

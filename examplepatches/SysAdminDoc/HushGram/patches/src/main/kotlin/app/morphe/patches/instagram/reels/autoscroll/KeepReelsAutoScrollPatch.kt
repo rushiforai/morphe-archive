@@ -56,8 +56,8 @@ internal const val AUTO_SCROLL_STORED = "$REEL_AUTO_SCROLL->stored(I)V"
  * a static copy of the check and the Reels viewer's item builder load it too, and none of them is
  * an instance method taking the session and answering a boolean.
  */
-// 458 moved it from 457's 0x8108e8000a32fe.
-internal const val AUTOSCROLL_ACTIVE_FLAG = 0x8108d1000a325fL
+// 459 moved it from 458's 0x8108d1000a325f.
+internal const val AUTOSCROLL_ACTIVE_FLAG = 0x8108c0000a320fL
 
 /** What the plugin's handler for the switches that turn auto scroll on or off logs (0D6m.A00 on 456's 386214574). */
 internal const val AUTOSCROLL_TAP = "instagram_clips_viewer_autoplay_tap"
@@ -182,7 +182,9 @@ internal class MemoryRead(val method: MethodSite, val index: Int, val register: 
  * The setter has three callers on 449: the handler, the Reels viewer's onPause, which loads
  * [AUTO_SCROLL_SURFACE] and clears the preference, and the Reels tab's long-press action, an
  * instance method taking nothing in a class keeping a [MAIN_ACTIVITY]. That last one, which calls
- * the setter once with no jump landing right after the call, is where its choice is read.
+ * the setter once with no jump landing right after the call, is where its choice is read. From 459
+ * that class is a merged lambda keeping the activity as an Object, which the action casts to
+ * [MAIN_ACTIVITY] right as it reads it (see [keepsMainActivity]).
  *
  * The completed duration callback hands over the actual expiration timestamp after each native
  * save. [findTimerChoices] proves its captured preferences and the wide value through the setter.
@@ -300,7 +302,7 @@ internal fun BytecodePatchContext.findReelAutoScroll(): ReelAutoScrollSites {
     if (toggle.isStatic() || toggle.returnType != "V" || toggle.parameters().isNotEmpty()) {
         refuse("${toggle.text()}, which saves to ${setter.text()}, isn't an instance method taking and returning nothing")
     }
-    if (toggleClass.fields.none { it.type == MAIN_ACTIVITY && !AccessFlags.STATIC.isSet(it.accessFlags) }) {
+    if (!toggleClass.keepsMainActivity(toggle)) {
         refuse("${toggleClass.type}, which saves to ${setter.text()}, keeps no $MAIN_ACTIVITY")
     }
     val code = toggle.code()
@@ -509,6 +511,25 @@ private fun Instruction.argumentRegisters(): List<Int> = when (this) {
 }
 
 private fun Instruction.field(): FieldReference = (this as ReferenceInstruction).reference as FieldReference
+
+/**
+ * Whether this class, whose [action] saves the auto scroll choice, keeps a [MAIN_ACTIVITY]: through
+ * 458 as an instance field of that type; from 459, where the class is a merged lambda (`LX/0Qzn` on
+ * 386513489), as one of its own instance fields that [action] reads and casts to it straight away.
+ */
+internal fun ClassDef.keepsMainActivity(action: Method): Boolean {
+    val own = fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }
+    if (own.any { it.type == MAIN_ACTIVITY }) return true
+    val code = action.code()
+    return code.indices.any { index ->
+        val read = code[index]
+        val cast = code.getOrNull(index + 1)
+        read.opcode == Opcode.IGET_OBJECT && cast?.opcode == Opcode.CHECK_CAST &&
+            (cast as ReferenceInstruction).reference.toString() == MAIN_ACTIVITY &&
+            (cast as OneRegisterInstruction).registerA == (read as TwoRegisterInstruction).registerA &&
+            read.field().let { field -> field.definingClass == type && own.any { it.name == field.name && it.type == field.type } }
+    }
+}
 
 private fun FieldReference.text() = "$definingClass->$name:$type"
 

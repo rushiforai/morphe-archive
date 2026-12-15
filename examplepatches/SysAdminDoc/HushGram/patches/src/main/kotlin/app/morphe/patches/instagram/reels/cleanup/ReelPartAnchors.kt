@@ -8,6 +8,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.misc.extension.classesLoading
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
+import app.morphe.patches.instagram.misc.extension.classesReadingObjects
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.markers
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
@@ -41,7 +42,6 @@ internal val RENDER_STRINGS = mapOf(
     "ClipsBaselCreativeToolAttributionPillComponent_render" to "ClipsBaselCreativeToolAttributionPillComponent",
     "ClipsBaselPlatformizedCreativeToolAttributionComponent_render" to "ClipsBaselPlatformizedCreativeToolAttributionPillComponent",
     "StoriesTemplatePillComponent_render" to "STORIES_TEMPLATE_PILL",
-    "ClipsWearablesAttributionBluePillComponent_render" to "ClipsWearablesAttributionBluePillComponent",
     "ClipsWearablesAttributionSemiTransparentPillComponent_render" to "ClipsWearablesAttributionSemiTransparentPillComponent",
     "ClipsContentDeepDiveComponent_render" to "content_deep_dive_icon",
     "ProductTagCTAComponent_render" to "product_tag_cta_component",
@@ -57,18 +57,16 @@ internal val RENDER_STRINGS = mapOf(
 
 /** Parts whose render is the one loading a resource id or a flag of its own, by marker. */
 internal val RENDER_LITERALS = mapOf(
-    // 458 moved it from 457's 0x81126f00006726.
-    "ClipsFollowButtonComponent_render" to 0x8112340000672dL,
-    // 458's drawable/background_clips_viewer_pill and plurals/voters_count (aapt2; 0x7f0801de and
-    // 0x7f1102f5 on 457).
+    // 459 moved it from 458's 0x8112340000672d.
+    "ClipsFollowButtonComponent_render" to 0x811201000066d2L,
+    // 459's drawable/background_clips_viewer_pill and plurals/voters_count (aapt2; the pill's the same
+    // on 458, the count 0x7f11031a there; 0x7f0801de and 0x7f1102f5 on 457).
     "ClipsMetaAiPillComponent_render" to 0x7f0802aeL,
-    "PollCTAComponent_render" to 0x7f11031aL,
+    "PollCTAComponent_render" to 0x7f110338L,
 )
 
 private const val SUBSCRIPTION = "SubscriptionCtaButtonComponent_render"
 private const val AFFILIATE = "MetaAffiliateCTAComponent_render"
-private const val RBM_BLACK = "ClipsWearablesAttributionShopRBMGlassesBlackPillComponent_render"
-private const val RBM_SEMI = "ClipsWearablesAttributionShopRBMGlassesSemiTransparentPillComponent_render"
 private const val SHOPPING_CTA = "ShoppingCtaComponent_render"
 private const val BUBBLES_CHECK = "ClipsInfoOverlayUseCase_shouldShowFloatingBubblesAboveUsername"
 
@@ -77,18 +75,10 @@ internal const val AUTHOR_INFO = "clips_author_info_component"
 
 /**
  * The affiliate pill's icon, which the product tag's render loads too; only the affiliate's reads the affiliate info.
- * 458's drawable/instagram_shopping_bag_filled_24 (aapt2; 0x7f08131f on 457).
+ * 459's drawable/instagram_shopping_bag_filled_24 (aapt2; 0x7f08141b on 458, 0x7f08131f on 457).
  */
-internal const val AFFILIATE_ICON = 0x7f08141bL
+internal const val AFFILIATE_ICON = 0x7f08141dL
 internal const val AFFILIATE_INFO = "Lcom/instagram/api/schemas/ProductAffiliateInformationDict;"
-
-/**
- * The Ray-Ban Meta glasses icon of the shop pills, and the semi-transparent pills' background. On 458 (aapt2)
- * they're drawable/instagram_chevron_right_outline_44, named only in the density split's table, and
- * drawable/clips_viewer_wearables_attribution_pill_semi_transparent_background (0x7f080e0c and 0x7f080559 on 457).
- */
-internal const val GLASSES_ICON = 0x7f080f02L
-internal const val SEMI_BACKGROUND = 0x7f080630L
 
 /** The dwell CTA's text, which two renders load: the shopping CTA's keeps four fields, the other many more. */
 internal const val DWELL_CTA = "trans_key_dwell_cta"
@@ -97,8 +87,11 @@ private const val SHOPPING_CTA_FIELDS = 4
 /** The reel's info overlay, whose render asks the floating bubbles check. */
 internal const val INFO_OVERLAY = "clips_info_overlay_component"
 
-/** The clips UFI's render loads this id, right before it builds the share count (458's id/share_count; 0x7f0b3b57 on 457). */
-internal const val UFI_ID = 0x7f0b3b9fL
+/**
+ * The clips UFI's render loads this id, right before it builds the share count (459's id/share_count, the same in
+ * all three of its builds; 0x7f0b3b9f on 458, 0x7f0b3b57 on 457).
+ */
+internal const val UFI_ID = 0x7f0b3b92L
 internal const val LIKE_BUTTON = "like_button"
 internal const val COMMENT_BUTTON_NAME = "comment_button"
 internal const val SAVE_BUTTON = "save_button"
@@ -110,8 +103,12 @@ internal const val PAUSE_SOUND = "clips_pause_state_audio_control_button_compone
 /** The reel CTA component names its views with this; its product button's builder is in the same class. */
 internal const val PAUSE_CTA = "ads_on_pause_cta_"
 
-/** The floating bubbles use case's toString. */
+/** The floating bubbles use case's toString, up to 458; 459's Redex dropped the toString. */
 internal const val BUBBLES_NAME = "FloatingBubblesUseCase(userSession="
+
+/** What the floating bubbles use case keeps, the session alone, and what its state is worked out from. */
+internal const val BUBBLES_SESSION = "Lcom/instagram/common/session/UserSession;"
+internal val BUBBLES_TAKES = listOf("Lcom/instagram/clips/intf/ClipsViewerConfig;", "Ljava/lang/Integer;", "Lkotlin/jvm/functions/Function0;")
 
 /** What the comment bar controller's onViewCreated logs, and the flag its show reads. */
 internal const val COMMENT_BAR_LAYOUT = "Failed to find inner layout for unified bottom bar margin adjustment"
@@ -132,7 +129,7 @@ internal val ANCHOR_STRINGS = RENDER_STRINGS.values.toSet() + setOf(
     AUTHOR_INFO, DWELL_CTA, INFO_OVERLAY, LIKE_BUTTON, COMMENT_BUTTON_NAME, SAVE_BUTTON, SAVE_COUNT, PAUSE_ICON, PAUSE_SOUND,
     PAUSE_CTA, BUBBLES_NAME, COMMENT_BAR_LAYOUT, DIRECT_REPLY_BAR_NAME,
 )
-internal val ANCHOR_LITERALS = RENDER_LITERALS.values.toSet() + setOf(AFFILIATE_ICON, GLASSES_ICON, SEMI_BACKGROUND, UFI_ID, COMMENT_BAR_SHOWN)
+internal val ANCHOR_LITERALS = RENDER_LITERALS.values.toSet() + setOf(AFFILIATE_ICON, UFI_ID, COMMENT_BAR_SHOWN)
 
 /**
  * Finds each part's method: the one holding its marker, or, with none holding it, the one its
@@ -223,8 +220,6 @@ internal class ReelPartFinder(private val context: BytecodePatchContext) {
         return when (marker) {
             SUBSCRIPTION -> subscription()
             AFFILIATE -> rendersLoading(AFFILIATE_ICON).filter { it.refersTo(AFFILIATE_INFO) }
-            RBM_BLACK -> rendersLoading(GLASSES_ICON).filter { !it.loadsLiteral(SEMI_BACKGROUND) && it.unmarked() }
-            RBM_SEMI -> rendersLoading(GLASSES_ICON).filter { it.loadsLiteral(SEMI_BACKGROUND) && it.unmarked() }
             SHOPPING_CTA -> rendersLoading(DWELL_CTA).filter { render ->
                 classOf(render).fields.count { !AccessFlags.STATIC.isSet(it.accessFlags) } == SHOPPING_CTA_FIELDS
             }
@@ -246,7 +241,7 @@ internal class ReelPartFinder(private val context: BytecodePatchContext) {
                             it.parameterTypes[1].toString() == "Ljava/lang/String;" && it.returnType.startsWith("L")
                     }
                 }
-            FLOATING_BUBBLES -> context.classesLoadingString(BUBBLES_NAME).flatMap { classDef ->
+            FLOATING_BUBBLES -> context.classesLoadingString(BUBBLES_NAME).ifEmpty { return unnamedBubbles() }.flatMap { classDef ->
                 classDef.methods.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && noBubbleStates(it).size == 1 }
             }
             COMMENT_BAR_CREATED -> methodsLoading(COMMENT_BAR_LAYOUT).filter { it.name == "onViewCreated" }
@@ -258,6 +253,24 @@ internal class ReelPartFinder(private val context: BytecodePatchContext) {
             else -> throw PatchException("it has none")
         }
     }
+
+    /**
+     * The floating bubbles use case's state, once no class names the use case (459 dropped its
+     * toString): a final class keeping the session alone, whose instance method takes the viewer's
+     * config, an Integer and a Function0 among its parameters, answers an object, reads the config's
+     * source, and answers its no-bubbles state first (0AQz.A00 on 386513489, 458's 090m.A00 with
+     * its toString). The classes reading the config's source are the ones read.
+     */
+    private fun unnamedBubbles(): List<Method> =
+        context.classesReadingObjects(BUBBLES_TAKES.first(), CLIPS_VIEWER_SOURCE).filter { classDef ->
+            AccessFlags.FINAL.isSet(classDef.accessFlags) &&
+                classDef.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }.map { it.type } == listOf(BUBBLES_SESSION)
+        }.flatMap { classDef ->
+            classDef.methods.filter { method ->
+                !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType.startsWith("L") &&
+                    method.parameterTypes.map(Any::toString).containsAll(BUBBLES_TAKES) && noBubbleStates(method).size == 1
+            }
+        }
 
     /**
      * The direct reply bar's show or hide, when Redex purged its marker: the controller's own override
@@ -346,8 +359,6 @@ internal class ReelPartFinder(private val context: BytecodePatchContext) {
             .map { it.name }.toSet()
         return controllerMethods(controller).filter { it.name in called }
     }
-
-    private fun Method.unmarked() = markers().none { it in CLEANUP_MARKERS }
 
     private fun Method.refersTo(type: String) = code().any { instruction ->
         when (val reference = (instruction as? ReferenceInstruction)?.reference) {

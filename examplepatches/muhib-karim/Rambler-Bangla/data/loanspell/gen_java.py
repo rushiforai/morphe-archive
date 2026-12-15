@@ -1,6 +1,6 @@
 # Regenerates GboardRamblerLoanTable.java from data/loanspell/loan-table.tsv and the OVERRIDE block in GboardRamblerLoanSpell.java from data/loanspell/overrides.tsv.
 import re
-D='extension-src/com/akshaykadam/pixelboard/extension/rambler/'
+D='legacy/extension-src/com/akshaykadam/pixelboard/extension/rambler/'
 def jesc(s): return ''.join('\\n' if c=='\n' else '\\t' if c=='\t' else c if 32<=ord(c)<127 and c not in '"\\' else '\\u%04x'%ord(c) for c in s)
 rows=[l.rstrip('\n') for l in open('data/loanspell/loan-table.tsv')]
 chunks=[];cur=[];size=0

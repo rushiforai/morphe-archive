@@ -197,3 +197,59 @@ internal object FirebaseCertDigestFingerprint : Fingerprint(
         hasSha1Literal && readsSignatures
     }
 )
+
+/**
+ * GoogleApiAvailability.isGooglePlayServicesAvailable(Context, int) in
+ * 12.12.10 (GMS common, obfuscated to Lm42;). The google_sign_in_android
+ * plugin and CredentialProviderPlayServicesImpl both gate on this result,
+ * so returning SUCCESS (0) makes them talk to the MicroG vendor package
+ * (after the package-string rewrite) instead of requiring real Google Play
+ * services. Pinned by the "GooglePlayServicesUtil" log tag plus the
+ * "com.google.android.gms" and "com.google.android.gms.version" literals.
+ */
+internal object VtvgoGooglePlayServicesCheckFingerprint : Fingerprint(
+    returnType = "I",
+    parameters = listOf("Landroid/content/Context;", "I"),
+    strings = listOf(
+        "GooglePlayServicesUtil",
+        "com.google.android.gms",
+        "com.google.android.gms.version",
+    ),
+)
+
+/**
+ * GoogleApiAvailability.ensureAllServicesAvailable equivalent in 12.12.10:
+ * Lm42;->d(Context) runs the check above against a minimum GMS version and
+ * throws when it reports an error. The 1-parameter signature differs from
+ * other apps' two-parameter variant because the minimum version is baked
+ * into the method body. Pinned by its error log literal.
+ */
+internal object VtvgoServiceCheckFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "V",
+    parameters = listOf("Landroid/content/Context;"),
+    strings = listOf("GooglePlayServices not available due to error "),
+)
+
+/**
+ * AndroidX CredentialProviderFrameworkImpl.isAvailableOnDevice in 12.12.10
+ * (credentials core, obfuscated to Lex0;). The credential factory prefers
+ * this Android 14+ system Credential Manager provider when it reports
+ * available; returning false forces the factory back to the Play Services
+ * provider, whose GMS intents are rewritten to the MicroG vendor package.
+ * Pinned by the Build.VERSION.SDK_INT availability check.
+ */
+internal object VtvgoFrameworkCredentialProviderFingerprint : Fingerprint(
+    definingClass = "Lex0;",
+    name = "isAvailableOnDevice",
+    parameters = emptyList(),
+    returnType = "Z",
+    custom = { method, _ ->
+        method.implementation?.instructions?.any { instruction ->
+            ((instruction as? ReferenceInstruction)?.reference as? FieldReference)?.let { reference ->
+                reference.definingClass == "Landroid/os/Build\$VERSION;" &&
+                    reference.name == "SDK_INT"
+            } == true
+        } == true
+    },
+)

@@ -96,21 +96,22 @@ A small patch for the **PeptIQ** Android app (paywall skip).
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.12.1](https://github.com/mmenzyns/morphe-patches/releases/tag/v1.12.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;8 patches total
+> **[v1.12.2](https://github.com/mmenzyns/morphe-patches/releases/tag/v1.12.2)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;9 patches total
 <details open>
-<summary>📦 Alza&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
+<summary>📦 Alza&nbsp;&nbsp;•&nbsp;&nbsp;6 patches</summary>
 <br>
 
 **Package name:** `cz.alza.eshop`
 
 **🎯 Supported versions:**
 
-| 2026.24.0 |
+| 2026.25.0 |
 | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Alza Benefit Prices (CZ / SK)](#alza-benefit-prices-cz-sk) | Displays benefit prices and tiers (Gold, Silver, ISIC, Bronze, B2B, Basic) with active promotions and coupons in product detail screen for Czech Republic and Slovakia. |  |
+| [Alza Fix Links After Restore (CZ / SK)](#alza-fix-links-after-restore-cz-sk) | Opens the linked product when Alza is restored after Android stopped it in the background. Without the fix Alza shows the screen it was on before and ignores the link. |  |
 | [Alza Hide Alzee Assistant (CZ / SK)](#alza-hide-alzee-assistant-cz-sk) | Adds a setting to hide the floating Alzee AI assistant bubble. Off by default; turn it on in Menu settings. |  |
 | [Alza Hlídač shopů Price History (CZ / SK)](#alza-hl-da-shop-price-history-cz-sk) | Displays inline price history chart from Hlídač shopů in product detail screen for Czech Republic and Slovakia (alza.cz / alza.sk). Includes compact/large mode replacing HomeCredit installments and settings in Menu. |  |
 | [Alza Smart Link Sharing (FxAlza & Clean) (CZ / SK)](#alza-smart-link-sharing-fxalza-clean-cz-sk) | Enhances shared and copied Alza product links: enables fxalza.cz (or sk.fxalza.cz) domain for rich embeds on Discord and social media, and removes the 'Odesláno z aplikace Alza' promotional text. Configurable in Menu settings. |  |
@@ -162,5 +163,5 @@ patches/build/libs/patches-*.mpp
 - Price history data and methodology: [Hlídač shopů](https://www.hlidacshopu.cz/) (TopMonks, Apify, Keboola).
 - Benefit price calculation and display (Gold, Silver, ISIC, Bronze, B2B, Basic): adapted from the [Alza Benefit Prices](https://github.com/DeRus0/Alza-Benefit-Prices) userscript by [DeRus0](https://github.com/DeRus0).
 - Link preview service: [fxalza.cz](https://fxalza.cz/).
-- Patch and extension development: [Mark Menzynski](https://github.com/mmenzyns).
+- Patch and extension development: [Mark Menzynski](https://github.com/mmenzyns), with AI assistance from Google Gemini (earlier development) and Anthropic Claude (current development).
 - Licensed under the [GNU General Public License v3.0](LICENSE).

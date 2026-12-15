@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.cardview.widget.CardView style="@style/APKTOOL_DUMMYVAL_0x7f15032c"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout style="@style/APKTOOL_DUMMYVAL_0x7f150564">
+        <FrameLayout android:layout_width="fill_parent" android:layout_height="wrap_content">
+            <com.google.android.libraries.inputmethod.emoji.widget.PageableEmojiListHolderView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b079c" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="@dimen/APKTOOL_DUMMYVAL_0x7f07015f" android:keyboardNavigationCluster="true" offscreen_page_limit="2" page_layout="@layout/APKTOOL_DUMMYVAL_0x7f0e01f9" page_margin_ratio="15" />
+            <include android:id="@id/APKTOOL_DUMMYVAL_0x7f0b079e" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="@dimen/APKTOOL_DUMMYVAL_0x7f07015f" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e00ba" />
+        </FrameLayout>
+        <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0156" android:tag=".search-candidate-divider" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="1.0dip" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f08071d" android:importantForAccessibility="no" />
+        <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e068f" />
+    </LinearLayout>
+</androidx.cardview.widget.CardView>

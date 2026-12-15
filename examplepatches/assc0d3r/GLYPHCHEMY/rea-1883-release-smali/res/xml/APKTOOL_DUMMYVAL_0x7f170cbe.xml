@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <if show_secondary_digits="true">
+        <merge_key_mapping exclude_state="SHIFT,ALT,CTRL,META,ALTGR">
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1196" view_id="@id/E01" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b11b6" view_id="@id/E02" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b11ae" view_id="@id/E03" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1186" view_id="@id/E04" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b117e" view_id="@id/E07" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b11a6" view_id="@id/E08" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b119e" view_id="@id/E09" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1176" view_id="@id/E10" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b118e" view_id="@id/E11" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b11be" view_id="@id/D02" />
+        </merge_key_mapping>
+    </if>
+</framework>

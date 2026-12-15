@@ -51,8 +51,14 @@ jobs:
         run: |
           # Only `v*` tags are releases. `dev` is the rolling dev pre-release container and must not
           # influence the sequence number.
-          tag_sequence=$(git tag -l 'v*' | sed 's/^v//' | awk -F. '{print $NF}' | sort -n | tail -1)
-          base="$(date -u +%y.%m.%d).$(( ${tag_sequence:-0} + 1 ))"
+          # Sequence resets daily (starting at .0): only today's tags count.
+          today="$(date -u +%y.%m.%d)"
+          tag_sequence=$(git tag -l "v${today}.*" | sed 's/^v//' | awk -F. '{print $NF}' | sort -n | tail -1)
+          if [ -z "${tag_sequence}" ]; then
+            base="${today}.0"
+          else
+            base="${today}.$(( tag_sequence + 1 ))"
+          fi
           echo "version=${base}-dev.$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
           if [ "${GITHUB_REF}" = "refs/heads/dev" ]; then
             echo "dev_release=true" >> "$GITHUB_OUTPUT"
@@ -69,6 +75,9 @@ jobs:
     needs: prepare
     strategy:
       fail-fast: false
+      # Serialize flavors: parallel cold-cache runners burst-download the same plugin
+      # artifacts and trip Maven Central rate limits (HTTP 429).
+      max-parallel: 1
       matrix:
         flavor: ${{ fromJSON(needs.prepare.outputs.flavors) }}
     uses: ./.github/workflows/build-mpp.yml

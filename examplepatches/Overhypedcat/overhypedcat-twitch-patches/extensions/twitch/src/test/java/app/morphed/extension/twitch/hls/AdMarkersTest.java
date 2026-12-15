@@ -135,6 +135,16 @@ public class AdMarkersTest {
     }
 
     @Test
+    public void aLaterLongerAdsMarkerDoesNotOutlastTheFirstAdsWholeBreak() {
+        String start = java.time.Instant.ofEpochMilli(app.morphed.extension.twitch.Playlists.time(102)).toString();
+        String text = withAds("#EXT-X-DATERANGE:ID=\"a\",CLASS=\"twitch-stitched-ad\",START-DATE=\"" + start
+                + "\",DURATION=20,X-TV-TWITCH-AD-POD-POSITION=\"0\",X-TV-TWITCH-AD-POD-FILLED-DURATION=\"30\"\n"
+                + "#EXT-X-DATERANGE:ID=\"b\",CLASS=\"twitch-stitched-ad\",START-DATE=\"" + start
+                + "\",DURATION=90,X-TV-TWITCH-AD-POD-POSITION=\"1\"\n");
+        assertEquals(26_000, AdMarkers.adLeftMs(MediaPlaylist.parse(text), text));
+    }
+
+    @Test
     public void withoutAnAnnouncedEndTheLastAdSegmentListedIsTheEndOrNothingIsKnown() {
         String text = withAds("#EXT-X-DATERANGE:ID=\"a\",CLASS=\"twitch-stitched-ad\"\n");
         assertEquals("the ads reach the newest segment", 0, AdMarkers.adLeftMs(MediaPlaylist.parse(text), text));

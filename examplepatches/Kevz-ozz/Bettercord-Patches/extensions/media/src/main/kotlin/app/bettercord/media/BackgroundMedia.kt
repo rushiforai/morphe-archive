@@ -64,13 +64,13 @@ object BackgroundMedia {
     private const val ACTION_BACK = "app.bettercord.media.BACK"
     private const val ACTION_FORWARD = "app.bettercord.media.FORWARD"
     private const val ACTION_STOP = "app.bettercord.media.STOP"
-    private const val AUDIO_MANAGER_R8 = "sc.d"
-    private const val AUDIO_MANAGER_R8_LEGACY = "da.d"
+    private const val AUDIO_MANAGER_R8 = "xc.d"
+    private const val AUDIO_MANAGER_R8_LEGACY = "sc.d"
     private const val AUDIO_MANAGER = "com.discord.chat.presentation.message.view.voicemessages.AudioPlayerManager"
-    private const val PLAYER_MANAGER_R8 = "eg.t"
-    private const val PLAYER_MANAGER_R8_LEGACY = "od.r"
+    private const val PLAYER_MANAGER_R8 = "kg.s"
+    private const val PLAYER_MANAGER_R8_LEGACY = "eg.t"
     private const val PLAYER_MANAGER = "com.discord.media_player.MediaPlayerManager"
-    private const val CORE_PLAYER_VIEW = "cg.q0"
+    private const val CORE_PLAYER_VIEW = "ig.n0"
     private const val PLAYER_VIEW = "com.discord.media_player.MediaPlayerView"
     private const val EXO_PLAYER_VIEW = "com.google.android.exoplayer2.ui.PlayerView"
     private const val MEDIA3_PLAYER_VIEW = "androidx.media3.ui.PlayerView"
@@ -83,29 +83,30 @@ object BackgroundMedia {
     @Volatile private var labels = JSONObject()
 
     // --- The sound session (voice messages and audio files) ---
-    private var session: MediaSession? = null
-    private var audioPlayer: Any? = null
-    private var audioKey = ""
-    private var audioUrl = ""
-    private var audioPlaying = false
-    private var foreground = false
-    private var notification: Notification? = null
-    private var art: Bitmap? = null
-    private var artUrl = ""
+    @Volatile private var session: MediaSession? = null
+    @Volatile private var audioPlayer: Any? = null
+    @Volatile private var audioKey = ""
+    @Volatile private var audioUrl = ""
+    @Volatile private var audioPlaying = false
+    @Volatile private var audioIsVideo = false
+    @Volatile private var foreground = false
+    @Volatile private var notification: Notification? = null
+    @Volatile private var art: Bitmap? = null
+    @Volatile private var artUrl = ""
     private val metas = JSONObject()
-    private var noisyRegistered = false
+    @Volatile private var noisyRegistered = false
 
     // --- The picture-in-picture window (videos) ---
-    private var pipPlayer: Any? = null
-    private var pipOriginalView: Any? = null
-    private var pipActivity: WeakReference<Activity>? = null
-    private var pipOverlay: FrameLayout? = null
-    private var pipPlaying = false
-    private var pipAspect = Rational(16, 9)
-    private var pipExitedAt = 0L
+    @Volatile private var pipPlayer: Any? = null
+    @Volatile private var pipOriginalView: Any? = null
+    @Volatile private var pipActivity: WeakReference<Activity>? = null
+    @Volatile private var pipOverlay: FrameLayout? = null
+    @Volatile private var pipPlaying = false
+    @Volatile private var pipAspect = Rational(16, 9)
+    @Volatile private var pipExitedAt = 0L
 
-    private var ticking = false
-    private var receiverRegistered = false
+    @Volatile private var ticking = false
+    @Volatile private var receiverRegistered = false
 
     /** Remembers Discord's application, right after Application.onCreate's super call. Reads nothing. */
     @JvmStatic
@@ -227,7 +228,13 @@ object BackgroundMedia {
 
     private fun isTrue(value: Any?) = value is Boolean && value
     private fun longOf(value: Any?) = if (value is Long) value else 0L
-    private fun coreOf(player: Any?): Any? = fieldOf(player, "c")
+    private fun coreOf(player: Any?): Any? {
+        // Lkg/q (357.17) stores Les/x1 in field `a` directly and uses `c` for callbacks;
+        // Lkg/b still keeps its core wrapper Lig/f in `c`.
+        val directExo = fieldOf(player, "a")
+        if (directExo != null && fieldOf(directExo, "i") != null) return null
+        return fieldOf(player, "c")
+    }
     private fun exoOf(player: Any?): Any? {
         val core = coreOf(player)
         if (core != null) return fieldOf(core, "w") ?: core
@@ -235,54 +242,58 @@ object BackgroundMedia {
     }
 
     private fun isPlaying(player: Any?): Boolean {
+        val playing357 = call(player, "C")
+        if (playing357 is Boolean) return playing357
         val h0 = call(player, "K")
         if (h0 is Boolean) return h0
         val exo = exoOf(player)
-        val exoPlaying = call(exo, "K")
+        val exoPlaying = call(exo, "m") ?: call(exo, "K")
         if (exoPlaying is Boolean) return exoPlaying
         return isTrue(call(exo, "v") ?: call(player, "isPlaying"))
     }
     private fun isMuted(player: Any?): Boolean {
+        val muted357 = call(player, "a")
+        if (muted357 is Boolean) return muted357
         val exo = exoOf(player)
         val media3Vol = fieldOf(exo, "H0")
         if (media3Vol is Float) return media3Vol <= 0f
         val internal = fieldOf(exo, "i")
-        val vol = fieldOf(internal, "x0")
+        val vol = fieldOf(internal, "E0") ?: fieldOf(internal, "x0")
         if (vol is Float) return vol <= 0f
         return isTrue(call(player, "isMuted"))
     }
     private fun position(player: Any?): Long {
         val exo = exoOf(player)
-        val pos = call(exo, "b0") ?: call(exo, "b1") ?: call(player, "c0") ?: call(player, "currentPositionMs")
+        val pos = call(player, "z") ?: call(exo, "c0") ?: call(exo, "b0") ?: call(exo, "b1") ?: call(player, "c0") ?: call(player, "currentPositionMs")
         return Math.max(0L, longOf(pos))
     }
     private fun duration(player: Any?): Long {
-        val value = longOf(call(exoOf(player), "getDuration") ?: call(player, "durationMs"))
+        val value = longOf(call(player, "F") ?: call(exoOf(player), "getDuration") ?: call(player, "durationMs"))
         return if (value > 0 && value < 86400000L) value else 0L
     }
     private fun hasEnded(player: Any?): Boolean {
-        val ended = call(player, "V")
+        val ended = call(player, "y") ?: call(player, "V")
         if (ended is Boolean) return ended
-        val state = call(exoOf(player), "I") ?: call(exoOf(player), "m0")
+        val state = call(exoOf(player), "G") ?: call(exoOf(player), "I") ?: call(exoOf(player), "m0")
         if (state is Int) return state == 4
         return isTrue(call(player, "hasEnded"))
     }
     private fun playPlayer(player: Any?) {
-        // Leg/b & Leg/r (355.10): g0()/N() play, whereas d() is PAUSE! Only fall back to legacy d() on old players without c/w.
-        if (callVoid(player, "g0") || callVoid(player, "N") || callVoid(player, "play")) return
-        if (coreOf(player) == null) callVoid(player, "d")
+        // Lkg/q & Lkg/b (357.17): p() plays (D(true)), b() pauses (D(false)).
+        if (callVoid(player, "p") || callVoid(player, "g0") || callVoid(player, "N") || callVoid(player, "play")) return
+        if (exoOf(player) == null && coreOf(player) == null) callVoid(player, "d")
     }
     private fun pausePlayer(player: Any?) {
-        if (callVoid(player, "d")) return
+        if (callVoid(player, "b") || callVoid(player, "d")) return
         val exo = exoOf(player)
         if (exo != null) {
-            if (!callVoid(exo, "F", false)) callVoid(exo, "f0", false)
+            if (!callVoid(exo, "D", false) && !callVoid(exo, "F", false)) callVoid(exo, "f0", false)
         } else {
             callVoid(player, "pause")
         }
     }
     private fun seekPlayer(player: Any?, pos: Long) {
-        if (!callVoid(player, "B", pos) && !callVoid(player, "f", pos)) callVoid(player, "seekTo", pos)
+        if (!callVoid(player, "h", pos) && !callVoid(player, "B", pos) && !callVoid(player, "f", pos)) callVoid(player, "seekTo", pos)
     }
 
     /** The voice message / audio file player, created by Discord on the first play. */
@@ -291,7 +302,7 @@ object BackgroundMedia {
             ?: staticField(AUDIO_MANAGER_R8_LEGACY, "g")
             ?: staticField(AUDIO_MANAGER, "mediaPlayer")
     private fun pauseAudio() {
-        val player = currentAudioPlayer()
+        val player = audioPlayer ?: currentAudioPlayer()
         if (player != null) {
             pausePlayer(player)
             return
@@ -389,7 +400,6 @@ object BackgroundMedia {
             // In a call Discord's own picture-in-picture shows the call; never take it over.
             val audio = activity.getSystemService(AudioManager::class.java)
             if (audio != null && audio.mode == AudioManager.MODE_IN_COMMUNICATION) return false
-            if (activity.isInPictureInPictureMode || !activity.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) return false
             val player = activeVideoPlayer() ?: return false
             if (!isPlaying(player) || isMuted(player)) return false
             val source = fieldOf(player, "g") ?: call(player, "getMediaSource")
@@ -397,6 +407,14 @@ object BackgroundMedia {
             if (source != null && (eq(kind, "GIFV") || isTrue(fieldOf(source, "m")) || isTrue(call(source, "isGifv")))) return false
             if (source != null && !eq(kind, "VIDEO") && !isTrue(fieldOf(source, "n")) && !isTrue(call(source, "isVideo")) &&
                 !isTrue(fieldOf(player, "h")) && !isTrue(fieldOf(player, "hasVideoTrack"))) return false
+            if (eq(prefs.optString("backgroundMediaVideoMode", "pip"), "audio")) {
+                audioIsVideo = true
+                pipPlayer = player
+                startAudio(player)
+                return false
+            }
+            if (activity.isInPictureInPictureMode || !activity.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) return false
+            audioIsVideo = false
             val mediaView = findMediaView(activity.window.decorView, player)
             val playerView = if (mediaView == null) null else (fieldOf(mediaView, "e") ?: fieldOf(mediaView, "mediaPlayerView"))
             val surface = (call(playerView, "b") as? View)
@@ -408,10 +426,10 @@ object BackgroundMedia {
                 pipAspect = clampAspect(surface.width, surface.height)
                 surface.getGlobalVisibleRect(hint)
             }
-            // The video's own size (ExoPlayer VideoSize / Lrt/s: width d, height e) beats the chat thumbnail's.
+            // The video's own size (ExoPlayer VideoSize / Lju/x: width d, height e) beats the chat thumbnail's.
             val exo = exoOf(player)
-            val size = call(exo, "v") ?: call(exo, "M") ?: call(exo, "z")
-            if (size != null && (jstr(size.javaClass.name).endsWith("VideoSize") || eq(size.javaClass.name, "rt.s"))) {
+            val size = call(exo, "t") ?: call(exo, "v") ?: call(exo, "M") ?: call(exo, "z")
+            if (size != null && (jstr(size.javaClass.name).endsWith("VideoSize") || eq(size.javaClass.name, "ju.x"))) {
                 val w = fieldOf(size, "d") as? Int ?: 0
                 val h = fieldOf(size, "e") as? Int ?: 0
                 if (w > 0 && h > 0) pipAspect = clampAspect(w, h)
@@ -437,8 +455,20 @@ object BackgroundMedia {
         try {
             if (activity == null || activity.isChangingConfigurations) return
             val prefs = prefs() ?: return
-            val player = currentAudioPlayer() ?: return
-            if (prefs.optBoolean("backgroundMediaAudio", true) && isPlaying(player)) startAudio(player)
+            val player = currentAudioPlayer()
+            if (prefs.optBoolean("backgroundMediaAudio", true) && player != null && isPlaying(player)) {
+                audioIsVideo = false
+                startAudio(player)
+                return
+            }
+            if (prefs.optBoolean("backgroundMediaVideo", true) && eq(prefs.optString("backgroundMediaVideoMode", "pip"), "audio")) {
+                val vp = activeVideoPlayer()
+                if (vp != null && isPlaying(vp) && !isMuted(vp)) {
+                    audioIsVideo = true
+                    pipPlayer = vp
+                    startAudio(vp)
+                }
+            }
         } catch (_: Throwable) { }
     }
 
@@ -456,7 +486,8 @@ object BackgroundMedia {
                 val core = coreOf(player)
                 val coreCls = if (core != null) classOf(CORE_PLAYER_VIEW) else null
                 val coreView = if (coreCls != null) {
-                    try { coreCls.getConstructor(Context::class.java, Boolean::class.javaPrimitiveType).newInstance(activity, false) as? View }
+                    // Pass true -> inflates TextureView (2131558554) rather than SurfaceView (2131558553), fixing black PiP frames (#32).
+                    try { coreCls.getConstructor(Context::class.java, Boolean::class.javaPrimitiveType).newInstance(activity, true) as? View }
                     catch (_: Throwable) { null }
                 } else null
                 val wrapperClass = if (coreView == null) classOf(PLAYER_VIEW) else null
@@ -497,11 +528,11 @@ object BackgroundMedia {
         val exo = exoOf(player) ?: return
         val vs = call(playerView, "getVideoSurfaceView")
         if (vs is android.view.SurfaceView) {
-            if (!callVoid(exo, "y", vs)) call(exo, "T", vs)
+            if (!callVoid(exo, "w", vs) && !callVoid(exo, "y", vs)) call(exo, "T", vs)
             return
         }
         if (vs is android.view.TextureView) {
-            if (!callVoid(exo, "Y", vs)) call(exo, "V0", vs)
+            if (!callVoid(exo, "Z", vs) && !callVoid(exo, "Y", vs)) call(exo, "V0", vs)
             return
         }
         call(playerView, "setPlayer", exo)
@@ -511,7 +542,10 @@ object BackgroundMedia {
     @JvmStatic
     fun onStop(activity: Activity?) {
         val player = pipPlayer ?: return
-        if (activity?.isInPictureInPictureMode == true || SystemClock.uptimeMillis() - pipExitedAt < 1500) {
+        val host = pipActivity?.get()
+        if (host != null && activity !== host) return
+        if (activity?.isInPictureInPictureMode == true || (pipExitedAt > 0L && SystemClock.uptimeMillis() - pipExitedAt < 1500)) {
+            pipExitedAt = 0L
             pausePlayer(player)
             restorePipSurface()
             clearPip()
@@ -521,6 +555,13 @@ object BackgroundMedia {
     /** MainActivity.onResume: back in Discord, the message's own player takes over from the notification. */
     @JvmStatic
     fun onResume(activity: Activity?) {
+        if (activity?.isInPictureInPictureMode != true) {
+            pipExitedAt = 0L
+        }
+        if (audioIsVideo) {
+            audioIsVideo = false
+            if (activity?.isInPictureInPictureMode != true && pipOverlay == null) pipPlayer = null
+        }
         if (session != null) main.post(Runnable { endAudio(false) })
     }
 
@@ -585,7 +626,7 @@ object BackgroundMedia {
             } else {
                 val exo = exoOf(pipPlayer)
                 if (exo == null || !callVoid(original, "a", exo)) {
-                    if (!callVoid(pipPlayer, "e0", original)) callVoid(pipPlayer, "reattachSurface", original)
+                    if (!callVoid(pipPlayer, "s", original) && !callVoid(pipPlayer, "e0", original)) callVoid(pipPlayer, "reattachSurface", original)
                 }
             }
             // The chat's view was measured at the window's size meanwhile; lay it out again so its play button is centered.
@@ -626,7 +667,7 @@ object BackgroundMedia {
             }
         }
         val media = session ?: MediaSession(context, "Bettercord").also { session = it }
-        media.setCallback(SessionCallback)
+        media.setCallback(SessionCallback, main)
         media.isActive = true
         registerReceiver()
         registerNoisy(true)
@@ -642,8 +683,14 @@ object BackgroundMedia {
         try { session?.setPlaybackState(PlaybackState.Builder().setState(PlaybackState.STATE_NONE, 0L, 0f).build()) } catch (_: Throwable) { }
         try { session?.isActive = false; session?.release() } catch (_: Throwable) { }
         session = null
+        if (audioIsVideo || pipOverlay == null) pipPlayer = null
         audioPlayer = null
+        audioIsVideo = false
         audioKey = ""
+        artUrl = ""
+        val oldArt = art
+        art = null
+        if (oldArt != null && !oldArt.isRecycled) try { oldArt.recycle() } catch (_: Throwable) { }
         notification = null
         foreground = false
         // Remove, not detach: Android ignores an app cancelling a notification that's still its foreground service's, so a
@@ -785,21 +832,34 @@ object BackgroundMedia {
     private fun loadArt(url: String) {
         if (url.length == 0 || eq(url, artUrl)) return
         artUrl = url
+        val prevArt = art
         art = null
+        if (prevArt != null && !prevArt.isRecycled) try { prevArt.recycle() } catch (_: Throwable) { }
         val wanted = url
         Thread(Runnable {
             var bitmap: Bitmap? = null
+            var connection: HttpURLConnection? = null
+            var stream: java.io.InputStream? = null
             try {
-                val connection = URL(wanted).openConnection() as HttpURLConnection
+                connection = URL(wanted).openConnection() as HttpURLConnection
                 connection.connectTimeout = 8000
                 connection.readTimeout = 8000
-                val stream = connection.inputStream
-                try { bitmap = BitmapFactory.decodeStream(stream) } finally { stream.close(); connection.disconnect() }
-            } catch (_: Throwable) { }
+                stream = connection.inputStream
+                bitmap = BitmapFactory.decodeStream(stream)
+            } catch (_: Throwable) {
+            } finally {
+                if (stream != null) try { stream.close() } catch (_: Throwable) { }
+                if (connection != null) try { connection.disconnect() } catch (_: Throwable) { }
+            }
             val loaded = bitmap ?: return@Runnable
             main.post(Runnable {
-                if (!eq(artUrl, wanted) || session == null) return@Runnable
+                if (!eq(artUrl, wanted) || session == null) {
+                    if (!loaded.isRecycled) try { loaded.recycle() } catch (_: Throwable) { }
+                    return@Runnable
+                }
+                val stale = art
                 art = loaded
+                if (stale != null && stale !== loaded && !stale.isRecycled) try { stale.recycle() } catch (_: Throwable) { }
                 refreshAudio(true)
                 if (foreground) MediaService.instance?.promote() else post()
             })
@@ -871,7 +931,8 @@ object BackgroundMedia {
         }
         val player = audioPlayer
         if (session != null && player != null) {
-            if (currentAudioPlayer() !== player || hasEnded(player)) { endAudio(false); return }
+            val expected = if (audioIsVideo) (pipPlayer ?: activeVideoPlayer()) else currentAudioPlayer()
+            if (expected !== player || hasEnded(player)) { endAudio(false); return }
             val playing = isPlaying(player)
             if (playing != audioPlaying) {
                 audioPlaying = playing
@@ -929,15 +990,17 @@ object BackgroundMedia {
      */
     @JvmStatic
     fun dispatch(request: String, promise: com.facebook.react.bridge.Promise): Boolean {
+        val prefix = "bettercord-media-v1:"
+        if (request.length < prefix.length || !eq(request.substring(0, prefix.length), prefix)) return false
         return try {
-            val json = JSONObject(request.substring("bettercord-media-v1:".length))
+            val json = JSONObject(request.substring(prefix.length))
             val action = json.optString("action")
             if (eq(action, "labels")) {
                 labels = json.optJSONObject("labels") ?: JSONObject(); promise.resolve(true)
             } else if (eq(action, "now")) {
                 val done = java.util.concurrent.CountDownLatch(1)
                 val out = arrayOf<String?>(null)
-                main.post(Runnable { try { out[0] = sourceInfo(currentAudioPlayer()).toString() } catch (_: Throwable) { }; done.countDown() })
+                main.post(Runnable { try { out[0] = sourceInfo(audioPlayer ?: currentAudioPlayer()).toString() } catch (_: Throwable) { }; done.countDown() })
                 done.await(500, java.util.concurrent.TimeUnit.MILLISECONDS)
                 promise.resolve(out[0] ?: "{}")
             } else if (eq(action, "meta")) {

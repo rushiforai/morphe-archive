@@ -142,7 +142,7 @@ public final class GboardSwiftKeyRuntime {
             }
 
             // 2. Smart space trim before punctuation (, . ? ! ; :)
-            if (cfg.punctTrimEnabled && press) {
+            if (cfg.punctTrimEnabled && press && !isSensitiveField(ims.getCurrentInputEditorInfo())) {
                 char punct = extractTrimPunctuation(code, payload);
                 if (punct != 0) {
                     InputConnection ic = ims.getCurrentInputConnection();

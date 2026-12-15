@@ -1,79 +1,97 @@
-name: "✨ Feature Request / Đề Xuất Tính Năng"
-description: "Propose a new non-root patch, Aurora UI enhancement, localization improvement, or new app / Đề xuất bản vá mới, cải tiến giao diện hoặc ứng dụng mới."
-title: "feat(<app>): "
-labels: ["Feature request"]
+name: "✨ Đề Xuất Tính Năng / Feature Request"
+description: "Đề xuất bản vá Non-Root mới, cải tiến Aurora X0R UI hoặc hỗ trợ thêm ứng dụng mới · Propose a new non-root patch, Aurora UI enhancement, or new app."
+title: "✨ feat(<app>): "
+type: "Feature"
+labels: ["enhancement", "status: triage"]
 body:
   - type: markdown
     attributes:
       value: |
-        ### KazeXor Patches — Feature Request / Đề Xuất Tính Năng
-        - **Search existing requests & `PATCHES.md` first:** [Issues](https://github.com/k4z3x0r/kazexor-patches/issues?q=is%3Aissue) &middot; [Full Patch Catalog](https://github.com/k4z3x0r/kazexor-patches/blob/main/PATCHES.md)
-        - **Policy Reminder:** KazeXor Patches is strictly **100% Non-Root** and **does not** accept requests for paid-tier cracks (VIP/Pro/Nitro/Premium/Super/WARP+), Widevine DRM / Play Billing / Play Integrity bypasses, watermark removal, View-Once privacy bypasses, or live-match game cheats.
+        ### ✨ KazeXor Patches — Đề Xuất Tính Năng / Feature Request
+        > **📚 Tra cứu trước / Check Catalog First:** [**Open Issues**](https://github.com/k4z3x0r/kazexor-patches/issues?q=is%3Aissue) &middot; [**Full Patch Catalog (`PATCHES.md`)**](https://github.com/k4z3x0r/kazexor-patches/blob/main/PATCHES.md)
+        > **⚖️ Nguyên tắc / Policy:** KazeXor Patches là **100% Non-Root & Clean-Room** — **không** nhận yêu cầu crack gói trả phí (VIP/Pro/Nitro/Premium/Super/WARP+), phá Widevine DRM / Play Billing / Play Integrity, xóa watermark bản quyền, phá View-Once hay gian lận game trực tuyến.
 
   - type: dropdown
     id: app
     attributes:
-      label: "Target Application / Ứng dụng mục tiêu"
+      label: "📱 Ứng dụng mục tiêu / Target Application"
       options:
-        - "Zalo (com.zing.zalo)"
-        - "Locket Widget (com.locket.Locket)"
-        - "Netflix (com.netflix.mediaclient)"
+        # catalog:start
+        - "1.1.1.1 WARP (com.cloudflare.onedotonedotonedotone)"
+        - "Booking (com.booking)"
+        - "CapCut (com.lemon.lvoverseas)"
+        - "Duolingo (com.duolingo)"
+        - "Facebook (com.facebook.katana)"
+        - "Facebook Lite (com.facebook.lite)"
+        - "Google Maps (com.google.android.apps.maps)"
         - "Google Photos (com.google.android.apps.photos)"
-        - "All 4 Apps (Aurora X0R v4.0 / Localization / Support Center)"
-        - "New Android App Request (specify exact packageName below)"
+        - "Instagram (com.instagram.android)"
+        - "Locket Widget (com.locket.Locket)"
+        - "Messenger (com.facebook.orca)"
+        - "Netflix (com.netflix.mediaclient)"
+        - "Reddit (com.reddit.frontpage)"
+        - "SoundCloud (com.soundcloud.android)"
+        - "Spotify (com.spotify.music)"
+        - "Threads (com.instagram.barcelona)"
+        - "Tinder (com.tinder)"
+        - "Waze (com.waze)"
+        - "Zalo (com.zing.zalo)"
+        # catalog:end
+        - "Toàn hệ sinh thái / All Apps (Aurora X0R v5.1 / Localization / Support Center)"
+        - "Đề xuất ứng dụng Android mới / New Android App Request (ghi rõ packageName)"
     validations:
       required: true
 
   - type: dropdown
     id: category
     attributes:
-      label: "Feature Category / Nhóm tính năng"
+      label: "🧩 Nhóm tính năng / Feature Category"
       options:
-        - "Privacy & Security Control"
-        - "Ad / Upsell / Feed Declutter"
-        - "UI / Theme / Navigation / Gesture Ergonomics"
-        - "Media / Camera / Playback / Audio DSP"
-        - "Performance / Battery / Memory / Storage"
-        - "Localization / Accessibility (WCAG / RTL)"
-        - "New Application Support"
+        - "Quyền riêng tư & Bảo mật (Privacy & Security Control)"
+        - "Dọn quảng cáo & Upsell (Ad / Upsell / Feed Declutter)"
+        - "Giao diện, Theme & Cử chỉ (UI / Theme / Navigation / Gesture)"
+        - "Media, Camera & Âm thanh (Media / Camera / Playback / Audio DSP)"
+        - "Hiệu năng, Pin & Bộ nhớ (Performance / Battery / Memory / Storage)"
+        - "Đa ngôn ngữ & Trợ năng (Localization / WCAG / RTL)"
+        - "Hỗ trợ ứng dụng mới (New Application Support)"
     validations:
       required: true
 
   - type: textarea
     id: description
     attributes:
-      label: "Feature Description & Desired Behavior / Mô tả chi tiết tính năng"
-      description: "Explain what the patch should do when enabled, how it should behave when toggled OFF, and any configuration options needed."
+      label: "💡 Mô tả chi tiết tính năng / Feature Description & Desired Behavior"
+      description: "Mô tả cách tính năng hoạt động khi BẬT, cách hoàn nguyên khi TẮT và các tùy chọn cấu hình mong muốn."
       placeholder: |
-        - Exact target app & packageName (if new):
-        - Behavior when ON:
-        - Behavior when OFF (reversibility):
-        - Suggested settings/options:
+        - Ứng dụng & packageName (nếu mới) / Target app & packageName:
+        - Hành vi khi BẬT / Behavior when ON:
+        - Hành vi khi TẮT / Behavior when OFF (reversibility):
+        - Tùy chọn đề xuất trong Aurora X0R / Suggested settings:
     validations:
       required: true
 
   - type: textarea
     id: motivation
     attributes:
-      label: "Problem Statement & Motivation / Lý do & Giá trị thực tế"
-      description: "Why is this capability valuable to everyday users?"
+      label: "🎯 Lý do & Giá trị thực tế / Problem Statement & Motivation"
+      description: "Tính năng này giải quyết vấn đề gì và mang lại ích lợi gì cho người dùng hằng ngày?"
     validations:
       required: true
 
   - type: textarea
     id: references
     attributes:
-      label: "Open-Source References & License *(Optional)* / Tham khảo mã nguồn mở"
-      description: "If referencing an existing open-source Morphe/ReVanced patch or library, provide the repository URL and verify its license (GPL-3.0 / MIT / Apache-2.0 / BSD)."
+      label: "🔗 Tham khảo mã nguồn mở & Ảnh minh họa *(Tùy chọn / Optional)*"
+      description: "Đính kèm mockup/ảnh minh họa hoặc link tham khảo tính năng (chỉ nhận tham khảo ý tưởng — KazeXor luôn lập trình 100% Clean-Room)."
 
   - type: checkboxes
     id: policy_check
     attributes:
-      label: "Compliance & Policy Acknowledgements / Cam kết tuân thủ"
+      label: "✅ Cam kết tuân thủ / Compliance & Policy Acknowledgements"
       options:
-        - label: "I searched existing issues and PATCHES.md to confirm this is not a duplicate."
+        - label: "Tôi đã kiểm tra Issues và PATCHES.md để đảm bảo không trùng lặp · I searched existing issues and PATCHES.md to confirm no duplicate."
           required: true
-        - label: "This request can work 100% Non-Root without Magisk, KernelSU, LSPosed, or Xposed."
+        - label: "Tính năng này có thể chạy 100% Non-Root không cần Magisk/KernelSU/LSPosed · Works 100% Non-Root without root/Xposed."
           required: true
-        - label: "This request does NOT ask for unauthorized paid-tier unlocks, DRM/billing/integrity bypasses, View-Once cracks, or online game cheats."
+        - label: "Đề xuất KHÔNG yêu cầu crack gói trả phí, phá DRM/Play Billing/Integrity, phá View-Once hay cheat game · Does NOT violate KazeXor policy."
           required: true

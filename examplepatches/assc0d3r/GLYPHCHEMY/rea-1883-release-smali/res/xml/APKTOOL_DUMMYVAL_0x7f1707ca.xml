@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <keyboard class=".latin.keyboard.LatinDigitsKeyboard" initial_states="LOCK_KEYBOARD">
+        <ifnot keyboard_mode="floating_panel">
+            <view direction="locale" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0535" scalable="false" type="header" />
+        </ifnot>
+        <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e059b" type="body">
+            <motion_event_handler class=".motioneventhandler.BasicMotionEventHandler" />
+            <motion_event_handler class=".motioneventhandler.scrubmove.ScrubDeleteMotionEventHandler" preference_key="@string/APKTOOL_DUMMYVAL_0x7f140969" reverse_preference="false" />
+            <motion_event_handler class=".inlinesuggestion.InlineSuggestionScrubSpaceMotionEventHandler" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ec4" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170fb4" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f0d" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171232" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171229" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f17122a" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171238" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170efd" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f17123c" id="@id/APKTOOL_DUMMYVAL_0x7f0b28d1" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f17123d" id="@id/APKTOOL_DUMMYVAL_0x7f0b28d2" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171116" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f17122c" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170cae" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170cb1" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170e18" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a33" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c52" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170e19" />
+        </view>
+    </keyboard>
+</framework>

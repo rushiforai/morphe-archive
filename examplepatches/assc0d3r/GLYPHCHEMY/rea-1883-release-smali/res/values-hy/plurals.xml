@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120000">
+        <item quantity="other">%1$d ժամ</item>
+        <item quantity="one">%1$d ժամ</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120001">
+        <item quantity="other">%1$d րոպե</item>
+        <item quantity="one">%1$d րոպե</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120002">
+        <item quantity="other">Դուք մոտենում եք %1$d րոպեի սահմանաչափին</item>
+        <item quantity="one">Դուք մոտենում եք %1$d րոպեի սահմանաչափին</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120003">
+        <item quantity="other">Կփակվի %1$d վայրկյանից…</item>
+        <item quantity="one">Կփակվի %1$d վայրկյանից…</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120004">
+        <item quantity="other">%d նշանակված ստեղն</item>
+        <item quantity="one">%d նշանակված ստեղն</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120006">
+        <item quantity="other">%s լեզուներն այժմ տեղադրված են։</item>
+        <item quantity="one">%s լեզուն այժմ տեղադրված է։</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120007">
+        <item quantity="other">%d ժամ</item>
+        <item quantity="one">%d ժամ</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120008">
+        <item quantity="other">Ներմուծվեց %d բառ</item>
+        <item quantity="one">Ներմուծվեց %d բառ</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120009">
+        <item quantity="other">Դուք կարող եք ավելացնել մինչև %d բառ</item>
+        <item quantity="one">Դուք կարող եք ավելացնել մինչև %d բառ</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f12000a">
+        <item quantity="other">%1$d/%2$d աստղ</item>
+        <item quantity="one">%1$d/%2$d աստղ</item>
+    </plurals>
+</resources>

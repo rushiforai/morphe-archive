@@ -102,6 +102,7 @@ import app.morphe.extension.facebook.feed.GroupPosts;
 import app.morphe.extension.facebook.feed.HomeBack;
 import app.morphe.extension.facebook.feed.PhotoCarousel;
 import app.morphe.extension.facebook.feed.PhotoUploadForTests;
+import app.morphe.extension.facebook.feed.RoundedFeedMediaForTests;
 import app.morphe.extension.facebook.feed.ReturnRefresh;
 import app.morphe.extension.facebook.feed.FeedGuardForTests;
 import app.morphe.extension.facebook.feed.FullPostText;
@@ -171,6 +172,7 @@ import app.morphe.extension.facebook.misc.PostMenuItems;
 import app.morphe.extension.facebook.misc.ShareSheetGroups;
 import app.morphe.extension.facebook.misc.ShareSheetPeople;
 import app.morphe.extension.facebook.navigation.BottomTabBar;
+import app.morphe.extension.facebook.navigation.ClassicTabsForTests;
 import app.morphe.extension.facebook.navigation.TopBarButtons;
 import app.morphe.extension.facebook.navigation.ProfileTabHold;
 import app.morphe.extension.facebook.navigation.SearchTab;
@@ -537,6 +539,8 @@ public class PausedHooksTest {
                 SuggestedGroupsCard::hideDiscoverRow,
                 // The search screen draws its For you section as an empty row.
                 PreSearchSectionsForTests::drawsForYouEmpty,
+                // So does the grid of reels it suggests there.
+                PreSearchSectionsForTests::drawsReelsGridEmpty,
                 // The search screen is built from rows where Facebook would draw it as one server page.
                 () -> !PreSearchSections.serverPage(true),
                 // The socket under a post's buttons gets a no for the Related posts list.
@@ -713,9 +717,10 @@ public class PausedHooksTest {
         // A shared post's menu gets the See who shared row below Facebook's.
         probes.put(PatchFamily.WHO_SHARED, Collections.singletonList(WhoSharedForTests::addsARow));
         // The swipeable row's no from its feed check is answered as a yes, and a layout the poster
-        // picked answers that it doesn't apply.
+        // picked answers that it doesn't apply, and a photo post's media frame gets rounded corners (#690).
         probes.put(PatchFamily.PHOTO_CAROUSEL, Arrays.asList(() -> PhotoCarousel.carousel(0),
-                () -> PhotoCarousel.skipLayout("com.facebook.feedplugins.attachments.album.PhotoLayoutFramePlugin")));
+                () -> PhotoCarousel.skipLayout("com.facebook.feedplugins.attachments.album.PhotoLayoutFramePlugin"),
+                RoundedFeedMediaForTests::roundsAFrame));
         // A post marked for automatic translation reads as one to translate on request, the reels
         // footer hears a caption can't be translated by itself, so it asks for nothing, a Reels
         // query asks the server for captions as written, an auto-translated comment reads as one
@@ -1186,6 +1191,8 @@ public class PausedHooksTest {
                 () -> ProfileTabHold.held(new View(RuntimeEnvironment.getApplication()), new TimelineTab()),
                 // Facebook's Search tab flag answers yes where the server said no (#706).
                 () -> SearchTab.flag(0),
+                // The newer layout's tab bar goes back to Home first with Menu (#724).
+                ClassicTabsForTests::restoresTheBar,
                 () -> BottomTabBar.override(TriState.NO.ordinal()) == TriState.YES.ordinal(),
                 BottomTabBar::phoneLayout,
                 TabBarScrollAway::slidesAway,

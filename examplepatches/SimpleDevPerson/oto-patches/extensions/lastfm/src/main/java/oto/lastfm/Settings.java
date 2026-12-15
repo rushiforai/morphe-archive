@@ -178,11 +178,14 @@ public final class Settings {
             });
         });
         if (!active.linked()) {
+            String apiDetail = active.usesBuiltInApi() ? "API integrata"
+                    : validKeys(active.apiKey, active.secret) ? "Credenziali personalizzate" : "Configurazione iniziale";
             View api = action(account, "Configura API Last.fm", "",
-                    validKeys(active.apiKey, active.secret) ? "Credenziali salvate" : "Configurazione iniziale");
+                    apiDetail);
             api.setOnClickListener(view -> configureApi(context, manager, refresh));
         }
-        toggle(account, "Scrobbling", active.enabled, active.linked(), (button, checked) -> manager.database.execute(() -> {
+        toggle(account, "Scrobbling", "Salva gli ascolti nella cronologia di Last.fm dopo la soglia di ascolto.",
+                active.enabled, active.linked(), (button, checked) -> manager.database.execute(() -> {
             LastFm.Account current = manager.account;
             if (!current.linked() || !current.id().equals(active.id())) return;
             try {
@@ -212,7 +215,9 @@ public final class Settings {
     private static void options(LinearLayout form, LastFm manager) {
         ScrobbleOptions options = manager.options;
         LinearLayout playback = section(form, "Riproduzione e preferiti");
-        switchOption(playback, manager, "nowPlaying", "Invia il brano in riproduzione", options.nowPlaying);
+        toggle(playback, "Aggiorna lo stato «In ascolto»",
+                "Mostra subito su Last.fm il brano che stai ascoltando. Lo scrobble viene inviato dopo la soglia di ascolto.",
+                options.nowPlaying, true, (view, enabled) -> manager.setOption("nowPlaying", enabled));
         switchOption(playback, manager, "syncFavorites", "Sincronizza i preferiti con Last.fm", options.syncFavorites);
         LinearLayout thresholds = section(form, "Quando inviare uno scrobble");
         textOption(thresholds, manager, "minimumSeconds", "Durata minima del brano", Integer.toString(options.minimumSeconds), " s", 30, 3600);
@@ -275,17 +280,19 @@ public final class Settings {
         return row;
     }
 
-    private static void toggle(LinearLayout group, String label, boolean checked, boolean enabled,
+    private static void toggle(LinearLayout group, String label, String supporting, boolean checked, boolean enabled,
                                CompoundButton.OnCheckedChangeListener listener) {
         View row = preference(group, SETTINGS_TOGGLE);
         ((TextView) row.findViewById(TITLE)).setText(label);
-        row.findViewById(SUPPORTING).setVisibility(View.GONE);
+        TextView subtitle = row.findViewById(SUPPORTING);
+        subtitle.setText(supporting);
+        subtitle.setVisibility(supporting.isEmpty() ? View.GONE : View.VISIBLE);
         CompoundButton control = row.findViewById(TOGGLE);
         control.setChecked(checked);
         control.setEnabled(enabled);
         control.setOnCheckedChangeListener(listener);
         control.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        row.setContentDescription(label);
+        row.setContentDescription(supporting.isEmpty() ? label : label + ". " + supporting);
         row.setEnabled(enabled);
         row.setAccessibilityDelegate(new View.AccessibilityDelegate() {
             @Override public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
@@ -300,7 +307,7 @@ public final class Settings {
     }
 
     private static void switchOption(LinearLayout form, LastFm manager, String key, String label, boolean checked) {
-        toggle(form, label, checked, true, (view, enabled) -> manager.setOption(key, enabled));
+        toggle(form, label, "", checked, true, (view, enabled) -> manager.setOption(key, enabled));
     }
 
     private static void textOption(LinearLayout form, LastFm manager, String key, String label, String value, String unit,
@@ -359,12 +366,14 @@ public final class Settings {
         LinearLayout form = form(context);
         LastFm.Account before = manager.account;
         if (before.linked()) return;
-        addText(form, "Last.fm richiede una chiave API e un segreto per autorizzare Oto Music. "
+        addText(form, "Puoi usare una chiave API e un segreto personali. "
                 + "Questa configurazione resta salvata sul dispositivo.", BODY_TEXT);
         EditText key = credential(form, "Chiave API", InputType.TYPE_TEXT_VARIATION_PASSWORD);
         EditText secret = credential(form, "Segreto condiviso", InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        key.setText(before.apiKey);
-        secret.setText(before.secret);
+        if (!before.usesBuiltInApi()) {
+            key.setText(before.apiKey);
+            secret.setText(before.secret);
+        }
         Dialog dialog = OtoDialogs.show(context, "Configura API Last.fm", null, scroll(form), "Annulla", "Crea chiave", "Salva");
         dialog.findViewById(android.R.id.button3).setOnClickListener(view -> {
             try {
@@ -516,8 +525,7 @@ public final class Settings {
             if (dismissed.get()) return;
             try {
                 if (manager.account != before) throw new IllegalStateException("Account changed");
-                boolean keepEnabled = before.enabled && session.name.equalsIgnoreCase(before.user);
-                manager.save(new LastFm.Account(before.apiKey, before.secret, session.name, session.key, keepEnabled));
+                manager.save(before.withSession(session.name, session.key));
                 MAIN.post(() -> {
                     if (!dialog.isShowing()) return;
                     dialog.dismiss();

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout style="@style/APKTOOL_DUMMYVAL_0x7f150511"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05bd" android:tag=".bg-clipboard-item-board-popup.panel" android:visibility="?APKTOOL_DUMMYVAL_0x7f04007f" android:layout_width="fill_parent" android:layout_height="fill_parent" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f08023d" android:importantForAccessibility="no" app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040729="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f04073d="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de" />
+    <com.google.android.libraries.inputmethod.widgets.scaledkeyboard.ScaledKeyboardViewInner style="@style/APKTOOL_DUMMYVAL_0x7f150510">
+        <androidx.constraintlayout.widget.Guideline android:orientation="vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03a6" android:layout_width="wrap_content" android:layout_height="wrap_content" app:APKTOOL_DUMMYVAL_0x7f04072b="0.0dip" />
+        <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0406" android:layout_width="0.0dip" android:layout_height="0.0dip" app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f04073c="@id/APKTOOL_DUMMYVAL_0x7f0b03a6" app:APKTOOL_DUMMYVAL_0x7f040741="@id/APKTOOL_DUMMYVAL_0x7f0b0405" app:APKTOOL_DUMMYVAL_0x7f040749="?APKTOOL_DUMMYVAL_0x7f0401c3">
+            <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0185" />
+        </FrameLayout>
+        <ScrollView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0405" app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f04073c="@id/APKTOOL_DUMMYVAL_0x7f0b0406" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de" style="@style/APKTOOL_DUMMYVAL_0x7f15050a">
+            <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0184" />
+        </ScrollView>
+    </com.google.android.libraries.inputmethod.widgets.scaledkeyboard.ScaledKeyboardViewInner>
+</FrameLayout>

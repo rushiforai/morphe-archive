@@ -699,14 +699,15 @@ public final class GboardSecondToolbarSettings {
             this(
                     enabled,
                     toolbarToggleEnabled,
-                    position,
-                    alignment,
-                    GboardSecondToolbarConfig.DEFAULT_VISIBLE_COUNT,
-                    iconScalePercent,
-                    rowHeightPercent,
-                    selectedTokens,
-                    catalog);
-        }
+                            autoCloseAfterTap,
+                            position,
+                            alignment,
+                            GboardSecondToolbarConfig.DEFAULT_VISIBLE_COUNT,
+                            iconScalePercent,
+                            rowHeightPercent,
+                            selectedTokens,
+                            catalog);
+                }
 
                 public Snapshot(
                         boolean enabled,
@@ -719,9 +720,39 @@ public final class GboardSecondToolbarSettings {
                         int rowHeightPercent,
                         List<String> selectedTokens,
                         List<CatalogEntry> catalog) {
+                    this.enabled = enabled;
+                    this.toolbarToggleEnabled = toolbarToggleEnabled;
+                    this.autoCloseAfterTap = autoCloseAfterTap;
+                    this.position = GboardSecondToolbarConfig.sanitizePosition(position);
+                    this.positionAbove = GboardSecondToolbarConfig.isPositionAbove(this.position);
+                    this.alignment = GboardSecondToolbarConfig.sanitizeAlignment(alignment);
+                    this.visibleCount = GboardSecondToolbarConfig.sanitizeVisibleCount(visibleCount);
+                    this.iconScalePercent =
+                            GboardSecondToolbarConfig.sanitizeIconScalePercent(iconScalePercent);
+                    this.rowHeightPercent =
+                            GboardSecondToolbarConfig.sanitizeRowHeightPercent(rowHeightPercent);
+                    this.selectedTokens = selectedTokens != null
+                            ? Collections.unmodifiableList(selectedTokens)
+                                        : Collections.<String>emptyList();
+                    this.catalog = catalog != null
+                            ? Collections.unmodifiableList(catalog)
+                                        : Collections.<CatalogEntry>emptyList();
+                }
+
+                public Snapshot(
+                        boolean enabled,
+                        boolean toolbarToggleEnabled,
+                        String position,
+                        String alignment,
+                        int visibleCount,
+                        int iconScalePercent,
+                        int rowHeightPercent,
+                        List<String> selectedTokens,
+                        List<CatalogEntry> catalog) {
                     this(
                             enabled,
                             toolbarToggleEnabled,
+                            GboardSecondToolbarConfig.DEFAULT_AUTO_CLOSE_AFTER_TAP,
                             position,
                             alignment,
                             visibleCount,
@@ -729,36 +760,6 @@ public final class GboardSecondToolbarSettings {
                             rowHeightPercent,
                             selectedTokens,
                             catalog);
-                    this.autoCloseAfterTap = autoCloseAfterTap;
                 }
-
-        public Snapshot(
-                boolean enabled,
-                boolean toolbarToggleEnabled,
-                String position,
-                String alignment,
-                int visibleCount,
-                int iconScalePercent,
-                int rowHeightPercent,
-                List<String> selectedTokens,
-                List<CatalogEntry> catalog) {
-            this.enabled = enabled;
-            this.toolbarToggleEnabled = toolbarToggleEnabled;
-            this.autoCloseAfterTap = autoCloseAfterTap;
-            this.position = GboardSecondToolbarConfig.sanitizePosition(position);
-            this.positionAbove = GboardSecondToolbarConfig.isPositionAbove(this.position);
-            this.alignment = GboardSecondToolbarConfig.sanitizeAlignment(alignment);
-            this.visibleCount = GboardSecondToolbarConfig.sanitizeVisibleCount(visibleCount);
-            this.iconScalePercent =
-                    GboardSecondToolbarConfig.sanitizeIconScalePercent(iconScalePercent);
-            this.rowHeightPercent =
-                    GboardSecondToolbarConfig.sanitizeRowHeightPercent(rowHeightPercent);
-            this.selectedTokens = selectedTokens != null
-                    ? Collections.unmodifiableList(selectedTokens)
-                                : Collections.<String>emptyList();
-            this.catalog = catalog != null
-                    ? Collections.unmodifiableList(catalog)
-                                : Collections.<CatalogEntry>emptyList();
-        }
     }
 }

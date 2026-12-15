@@ -38,6 +38,14 @@ internal class EngineOffloadGateway(
         BackupFolderEnforcer.rescanFolder(context, BackupFolderEnforcer.exportFolder())
     }
 
+    override fun restoreToLocalFolder(entry: Entry): File? =
+        LocalFolderRestore.moveIfNeeded(
+            context,
+            entry.target().file,
+            entry.origin,
+            entry.isVideo,
+        )
+
     // Reflection into Photos' own classes can fail in any way, and a failed batch is simply
     // retried.
     @Suppress("TooGenericExceptionCaught")
@@ -59,7 +67,7 @@ internal class EngineOffloadGateway(
 
     // A target whose original cannot be checked is left out, as if the database were unreadable.
     override fun observe(
-        targets: Collection<OffloadTarget>
+        targets: Collection<OffloadTarget>,
     ): Map<OffloadTarget, TargetObservation> {
         val carried = OffloadPrefs(context).carried()
         return ledger.account

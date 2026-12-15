@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout android:paddingTop="24.0dip" android:layout_width="fill_parent" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.material.button.MaterialButton android:theme="@style/APKTOOL_DUMMYVAL_0x7f150ac5" android:scrollbars="none" app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f04072a="@id/APKTOOL_DUMMYVAL_0x7f0b29ab" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de" style="@style/APKTOOL_DUMMYVAL_0x7f150b68" />
+    <com.google.android.material.button.MaterialButton android:theme="@style/APKTOOL_DUMMYVAL_0x7f150ac5" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b29ab" android:scrollbars="none" android:layout_marginEnd="24.0dip" app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040729="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de" style="@style/APKTOOL_DUMMYVAL_0x7f150b66" />
+</androidx.constraintlayout.widget.ConstraintLayout>

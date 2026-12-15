@@ -18,6 +18,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.fieldAccess
+import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefBy
@@ -78,6 +79,10 @@ private const val STRING = "Ljava/lang/String;"
 private const val LIST = "Ljava/util/List;"
 private const val LABELS = "[Ljava/lang/String;"
 private const val ENUM = "Ljava/lang/Enum;"
+private const val ACTIVITY = "Landroid/app/Activity;"
+private const val BUNDLE = "Landroid/os/Bundle;"
+private const val PREVIEW_OPEN_WITH_ANALYTICS =
+    "$CHAT_PREVIEW->open(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z"
 
 private object ChatMenuActionsFingerprint : Fingerprint(
     name = "<clinit>",
@@ -116,6 +121,38 @@ private object DirectMessageParserFingerprint : Fingerprint(
 
 private object MarkReadRouteFingerprint : Fingerprint(
     strings = listOf(MARK_READ_HANDLER, MARK_READ_DONE),
+)
+
+private object MessagePeekUpsellCheckFingerprint : Fingerprint(
+    name = "invoke",
+    returnType = OBJECT,
+    parameters = emptyList(),
+    filters = listOf(
+        literal(36333026733618413L),
+        fieldAccess(
+            definingClass = "Lcom/meta/foa/subs/entrypointexperience/MetaSubsEntrypointExperienceSnapshot;",
+            opcode = Opcode.IGET_BOOLEAN,
+        ),
+    ),
+)
+
+private object DMSeenFingerprint : Fingerprint(
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+    filters = listOf(
+        string("mark_thread_seen-"),
+    ),
+)
+
+private object DirectThreadLauncherBaseFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    parameters = emptyList(),
+    returnType = "V",
+    strings = listOf("DirectThreadLauncherImpl.launch", "Missing ThreadTarget"),
+)
+
+private object DirectThreadToggleControllerFingerprint : Fingerprint(
+    strings = listOf("DirectThreadToggleController.onCreateView"),
 )
 
 internal class MessageFields(
@@ -437,23 +474,136 @@ internal fun installMenuActionHook(
     chosenParamIndex: Int,
     keyParamIndex: Int,
     sessionField: FieldReference,
+    analyticsField: FieldReference? = null,
 ) {
     val thisReg = parameterRegisterStart(action)
     val chosenReg = paramReg(action, chosenParamIndex)
     val keyReg = paramReg(action, keyParamIndex)
-    action.addInstructions(
+    if (analyticsField != null) {
+        action.addInstructions(
+            0,
+            """
+            move-object/from16 t0, v$thisReg
+            iget-object t1, t0, ${analyticsField.definingClass}->${analyticsField.name}:${analyticsField.type}
+            iget-object t0, t0, ${sessionField.definingClass}->${sessionField.name}:${sessionField.type}
+            move-object/from16 t2, v$chosenReg
+            move-object/from16 t3, v$keyReg
+            invoke-static {t2, t0, t3, t1}, $PREVIEW_OPEN_WITH_ANALYTICS
+            move-result t0
+            if-eqz t0, :jelly_instagram
+            return-void
+            """.trimIndent(),
+            ExternalLabel("jelly_instagram", action.getInstruction(0)),
+        )
+    } else {
+        action.addInstructions(
+            0,
+            """
+            move-object/from16 t0, v$thisReg
+            iget-object t0, t0, ${sessionField.definingClass}->${sessionField.name}:${sessionField.type}
+            move-object/from16 t1, v$chosenReg
+            move-object/from16 t2, v$keyReg
+            invoke-static {t1, t0, t2}, $PREVIEW_OPEN
+            move-result t0
+            if-eqz t0, :jelly_instagram
+            return-void
+            """.trimIndent(),
+            ExternalLabel("jelly_instagram", action.getInstruction(0)),
+        )
+    }
+}
+
+internal fun installDMSeenGhostHook(method: MutableMethod, threadIdParamIndex: Int = 2) {
+    val threadIdReg = paramReg(method, threadIdParamIndex)
+    method.addInstructions(
         0,
         """
-        move-object/from16 t0, v$thisReg
-        iget-object t0, t0, ${sessionField.definingClass}->${sessionField.name}:${sessionField.type}
-        move-object/from16 t1, v$chosenReg
-        move-object/from16 t2, v$keyReg
-        invoke-static {t1, t0, t2}, $PREVIEW_OPEN
+        move-object/from16 t0, v$threadIdReg
+        invoke-static {t0}, $CHAT_PREVIEW->shouldSuppressSeen($STRING)Z
         move-result t0
-        if-eqz t0, :jelly_instagram
+        if-eqz t0, :jelly_seen_continue
         return-void
         """.trimIndent(),
-        ExternalLabel("jelly_instagram", action.getInstruction(0)),
+        ExternalLabel("jelly_seen_continue", method.getInstruction(0)),
+    )
+}
+
+internal fun installNativeThreadLaunchHook(method: MutableMethod) {
+    method.addInstructions(
+        0,
+        "invoke-static {}, $CHAT_PREVIEW->onNativeThreadLaunch()V",
+    )
+}
+
+internal fun installThreadFragmentLifecycleHooks(
+    onCreateMethod: MutableMethod,
+    onDestroyMethod: MutableMethod,
+) {
+    val createThis = parameterRegisterStart(onCreateMethod)
+    onCreateMethod.addInstructions(
+        0,
+        "invoke-static/range {v$createThis .. v$createThis}, $CHAT_PREVIEW->onThreadFragmentCreated($OBJECT)V",
+    )
+    val destroyThis = parameterRegisterStart(onDestroyMethod)
+    onDestroyMethod.addInstructions(
+        0,
+        "invoke-static/range {v$destroyThis .. v$destroyThis}, $CHAT_PREVIEW->onThreadFragmentDestroyed($OBJECT)V",
+    )
+}
+
+internal fun installThreadArgsScrollHook(method: MutableMethod) {
+    val code = method.instructions.toList()
+    val retIndex = code.indexOfLast { it.opcode == Opcode.RETURN_OBJECT }
+    if (retIndex < 0) return
+    val retReg = (code[retIndex] as OneRegisterInstruction).registerA
+    method.addInstructionsAtControlFlowLabel(
+        retIndex,
+        """
+        move-object/from16 t0, v$retReg
+        invoke-static {t0}, $CHAT_PREVIEW->applyPendingScrollTarget($BUNDLE)V
+        """.trimIndent(),
+    )
+}
+
+internal fun installOpenThreadBridge(
+    stub: MutableMethod,
+    launcherBaseClass: String,
+    factoryName: String,
+    factoryReturnType: String,
+    analyticsType: String,
+    launcherImplClass: String,
+    setThreadKeyName: String,
+    launchName: String,
+) {
+    stub.addInstructions(
+        0,
+        """
+        check-cast p0, $ACTIVITY
+        check-cast p1, $analyticsType
+        check-cast p2, $USER_SESSION
+        const-string t0, "inbox"
+        invoke-static {p0, p1, p2, t0}, $launcherBaseClass->$factoryName($ACTIVITY$analyticsType$USER_SESSION$STRING)$factoryReturnType
+        move-result-object p0
+        check-cast p3, $THREAD_KEY
+        invoke-virtual {p0, p3}, $launcherImplClass->$setThreadKeyName($THREAD_KEY)V
+        invoke-virtual {p0}, $launcherBaseClass->$launchName()V
+        const/4 t0, 0x1
+        return t0
+        """.trimIndent(),
+    )
+}
+
+internal fun installMessagePeekUpsellHook(method: MutableMethod) {
+    method.addInstructions(
+        0,
+        """
+        invoke-static {}, $CHAT_PREVIEW->hidePlusUpsell()Z
+        move-result t0
+        if-eqz t0, :jelly_instagram
+        sget-object t0, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
+        return-object t0
+        """.trimIndent(),
+        ExternalLabel("jelly_instagram", method.getInstruction(0)),
     )
 }
 
@@ -606,10 +756,102 @@ val previewChatsPatch =
                     !AccessFlags.STATIC.isSet(it.accessFlags)
             } ?: refuse("UserSession missing getUserId()")
 
+            // Optional Ghost Mode thread opening (DirectThreadLauncher + DMSeenFingerprint)
+            val launchMatch = DirectThreadLauncherBaseFingerprint.matchOrNull()
+            val launchMethod = launchMatch?.method
+            val launcherBaseClass = launchMatch?.originalClassDef
+            val launcherFactory = launcherBaseClass?.methods?.singleOrNull { m ->
+                AccessFlags.STATIC.isSet(m.accessFlags) &&
+                    m.parameterTypes.size == 4 &&
+                    m.parameterTypes[0].toString() == ACTIVITY &&
+                    m.parameterTypes[2].toString() == USER_SESSION &&
+                    m.parameterTypes[3].toString() == STRING &&
+                    m.returnType != "V"
+            }
+            val analyticsType = launcherFactory?.parameterTypes?.get(1)?.toString()
+            val analyticsField = analyticsType?.let { type ->
+                actionClass.instanceFields.singleOrNull { it.type == type }
+            }
+            val launcherImplClass = launcherFactory?.let { runCatching { classDefBy(it.returnType) }.getOrNull() }
+            val setThreadKeyMethod = launcherImplClass?.methods?.singleOrNull { m ->
+                !AccessFlags.STATIC.isSet(m.accessFlags) &&
+                    m.parameterTypes.map(Any::toString) == listOf(THREAD_KEY) &&
+                    m.returnType == "V" &&
+                    loadsString(m, "DirectThreadLauncher_setThreadKey")
+            }
+            val seenMethod = DMSeenFingerprint.matchOrNull()?.method?.takeIf { m ->
+                m.parameterTypes.size >= 3 &&
+                    m.parameterTypes[0].toString() == USER_SESSION &&
+                    m.parameterTypes[2].toString() == STRING
+            }
+
             // Write core hooks
             installMenuOfferHook(builder, rowsParam, menuClass)
             installMenuLabelHook(labels, labelRowsParam, labelReturnAt, labelArrayReg)
-            installMenuActionHook(action, chosenParam, keyParam, sessionField)
+            installMenuActionHook(
+                action,
+                chosenParam,
+                keyParam,
+                sessionField,
+                if (launcherFactory != null && setThreadKeyMethod != null && launchMethod != null && seenMethod != null) analyticsField else null,
+            )
+
+            if (launchMethod != null &&
+                launcherFactory != null &&
+                analyticsType != null &&
+                analyticsField != null &&
+                launcherImplClass != null &&
+                setThreadKeyMethod != null &&
+                seenMethod != null
+            ) {
+                installDMSeenGhostHook(seenMethod, 2)
+                installNativeThreadLaunchHook(launchMethod)
+
+                val argsBundleMethod = Fingerprint(
+                    definingClass = launcherImplClass.type,
+                    returnType = BUNDLE,
+                    strings = listOf("DirectFragment.DIRECT_FRAGMENT_ARGUMENT_SCROLL_TO_MESSAGE_ID"),
+                ).matchOrNull()?.method
+                if (argsBundleMethod != null) {
+                    installThreadArgsScrollHook(argsBundleMethod)
+                }
+
+                if (DirectThreadToggleControllerFingerprint.matchOrNull() != null) {
+                    val onCreate = Fingerprint(
+                        classFingerprint = DirectThreadToggleControllerFingerprint,
+                        name = "onCreate",
+                        parameters = listOf(BUNDLE),
+                        returnType = "V",
+                    ).matchOrNull()?.method
+                    val onDestroy = Fingerprint(
+                        classFingerprint = DirectThreadToggleControllerFingerprint,
+                        name = "onDestroy",
+                        parameters = emptyList(),
+                        returnType = "V",
+                    ).matchOrNull()?.method
+                    if (onCreate != null && onDestroy != null) {
+                        installThreadFragmentLifecycleHooks(onCreate, onDestroy)
+                    }
+                }
+
+                previewBridge("canOpenThread", emptyList(), "Z").addInstructions(
+                    0,
+                    """
+                    const/4 t0, 0x1
+                    return t0
+                    """.trimIndent(),
+                )
+                installOpenThreadBridge(
+                    previewBridge("openThread", listOf(OBJECT, OBJECT, OBJECT, OBJECT), "Z"),
+                    launcherBaseClass!!.type,
+                    launcherFactory.name,
+                    launcherFactory.returnType,
+                    analyticsType,
+                    launcherImplClass.type,
+                    setThreadKeyMethod.name,
+                    launchMethod.name,
+                )
+            }
 
             val storeCallType = if (AccessFlags.INTERFACE.isSet(storeFace.accessFlags)) "invoke-interface" else "invoke-virtual"
             previewBridge("messages", listOf(OBJECT, OBJECT, "Z"), LIST).addInstructions(
@@ -703,12 +945,14 @@ val previewChatsPatch =
                     previewBridge("hasMarkReadHooks", emptyList(), "Z").addInstructions(
                         0,
                         """
-                        const/4 v0, 0x1
-                        return v0
+                        const/4 t0, 0x1
+                        return t0
                         """.trimIndent(),
                     )
                 }
             }
+
+            MessagePeekUpsellCheckFingerprint.matchOrNull()?.method?.let(::installMessagePeekUpsellHook)
 
             placeChatMenus()
             enableSettings("previewChats")

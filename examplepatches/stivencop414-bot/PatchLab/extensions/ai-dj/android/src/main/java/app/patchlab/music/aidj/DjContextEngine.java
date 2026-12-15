@@ -463,7 +463,6 @@ public final class DjContextEngine {
         DjSettings.Language pref = DjSettings.getLanguage();
         if (pref == DjSettings.Language.ES) return "es";
         if (pref == DjSettings.Language.EN) return "en";
-        String sys = Locale.getDefault().getLanguage();
-        return "en".equalsIgnoreCase(sys) ? "en" : "es";
+        return DjI18n.isEnglish() ? "en" : "es";
     }
 }

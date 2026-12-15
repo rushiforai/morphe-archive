@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.widgets.SoftKeyboardView android:paddingTop="@dimen/APKTOOL_DUMMYVAL_0x7f070175" app:APKTOOL_DUMMYVAL_0x7f04074a="?APKTOOL_DUMMYVAL_0x7f0400c1" style="@style/APKTOOL_DUMMYVAL_0x7f1501e0"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <androidx.coordinatorlayout.widget.CoordinatorLayout android:layout_width="fill_parent" android:layout_height="fill_parent" style="@style/APKTOOL_DUMMYVAL_0x7f1502b5">
+        <androidx.constraintlayout.widget.ConstraintLayout android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="fill_parent" app:APKTOOL_DUMMYVAL_0x7f040719="@string/APKTOOL_DUMMYVAL_0x7f140aec">
+            <LinearLayout android:layout_gravity="left" android:orientation="vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0176" android:layout_width="0.0dip" android:layout_height="0.0dip" app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f04072a="@id/APKTOOL_DUMMYVAL_0x7f0b03a8" app:APKTOOL_DUMMYVAL_0x7f040734="APKTOOL_DUMMYVAL_0x7f0b28e7" app:APKTOOL_DUMMYVAL_0x7f04073d="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de" style="@style/APKTOOL_DUMMYVAL_0x7f1507db">
+                <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0059" />
+                <FrameLayout android:layout_width="fill_parent" android:layout_height="wrap_content">
+                    <android.support.v7.widget.RecyclerView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0171" android:layout_width="fill_parent" android:layout_height="wrap_content" android:nestedScrollingEnabled="false" />
+                    <com.google.android.libraries.inputmethod.recyclerview.BindingRecyclerView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0267" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="wrap_content" android:nestedScrollingEnabled="false" />
+                </FrameLayout>
+            </LinearLayout>
+            <androidx.constraintlayout.widget.Guideline android:orientation="vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03a8" android:layout_width="wrap_content" android:layout_height="wrap_content" app:APKTOOL_DUMMYVAL_0x7f04072d="@dimen/APKTOOL_DUMMYVAL_0x7f070973" />
+            <androidx.coordinatorlayout.widget.CoordinatorLayout android:layout_gravity="top" android:orientation="vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0279" android:layout_width="0.0dip" android:layout_height="0.0dip" app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040729="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f04073c="@id/APKTOOL_DUMMYVAL_0x7f0b03a8" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de">
+                <com.google.android.material.appbar.AppBarLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0114" android:background="@android:color/transparent" android:layout_width="fill_parent" android:layout_height="wrap_content" android:stateListAnimator="@null" app:APKTOOL_DUMMYVAL_0x7f040769="@android:color/transparent">
+                    <include android:layout_gravity="top" android:layout_width="fill_parent" android:layout_height="wrap_content" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e007f" />
+                </com.google.android.material.appbar.AppBarLayout>
+                <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e00e2" />
+            </androidx.coordinatorlayout.widget.CoordinatorLayout>
+            <androidx.coordinatorlayout.widget.CoordinatorLayout android:layout_gravity="right" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0268" android:visibility="gone" android:layout_width="0.0dip" android:layout_height="0.0dip" app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040729="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f04073c="@id/APKTOOL_DUMMYVAL_0x7f0b03a8" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de">
+                <com.google.android.libraries.inputmethod.contentsuggestion.browse.resource.CategoryViewPager android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0274" android:layout_width="fill_parent" android:layout_height="fill_parent" style="@style/APKTOOL_DUMMYVAL_0x7f1507d9" />
+                <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e00be" />
+            </androidx.coordinatorlayout.widget.CoordinatorLayout>
+        </androidx.constraintlayout.widget.ConstraintLayout>
+        <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0202" />
+    </androidx.coordinatorlayout.widget.CoordinatorLayout>
+</com.google.android.libraries.inputmethod.widgets.SoftKeyboardView>

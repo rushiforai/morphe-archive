@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:gravity="center" android:orientation="horizontal" android:background="?android:selectableItemBackground" android:duplicateParentState="true" android:layout_width="fill_parent" android:layout_height="fill_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" android:paddingEnd="4.0dip" style="@style/APKTOOL_DUMMYVAL_0x7f150348" />
+    <com.google.android.libraries.inputmethod.widgets.text.AutoCenterScaleTextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" app:APKTOOL_DUMMYVAL_0x7f0408f9="APKTOOL_DUMMYVAL_0x7f0b0781" style="@style/APKTOOL_DUMMYVAL_0x7f1504e7" />
+</LinearLayout>

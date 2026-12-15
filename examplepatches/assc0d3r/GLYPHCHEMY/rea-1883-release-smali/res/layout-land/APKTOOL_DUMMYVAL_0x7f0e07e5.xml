@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="horizontal" style="@style/APKTOOL_DUMMYVAL_0x7f150b5c"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e07e9" />
+    <LinearLayout android:orientation="vertical" android:layout_width="wrap_content" android:layout_height="wrap_content">
+        <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e07eb" />
+        <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e07e2" />
+    </LinearLayout>
+</LinearLayout>

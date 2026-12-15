@@ -13,7 +13,7 @@ class ClipHistoryTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which('javac') and shutil.which('java'), 'JDK required for JVM harness')
     def test_store_and_privacy_contract(self):
         with tempfile.TemporaryDirectory() as tmp:
-            sources = [ROOT / 'extension-src' / PKG / name for name in
+            sources = [ROOT / 'legacy' / 'extension-src' / PKG / name for name in
                        ('ClipHistoryStore.java', 'ClipHistoryPolicy.java', 'ClipHistoryGboardPrivacy.java')]
             sources.extend(sorted((ROOT / 'tests/java/clipboard-fixture').glob('*.java')))
             sources.append(ROOT / 'tests/java' / PKG / 'ClipHistoryStoreTest.java')

@@ -1,5 +1,5 @@
 {
-  "version": "40.12.0",
+  "version": "40.16.0",
   "patches": [
     {
       "name": "AI Writing Tools",
@@ -452,7 +452,7 @@
     },
     {
       "name": "Package Rename",
-      "description": "將套件名稱改成可自訂的值(預設 dev.jason.com...latin)，並可自訂 App 名稱，以便共存安裝\nRename the package to a configurable name (default dev.jason.com...latin) and allow a custom app name so it can be installed alongside the official Gboard.",
+      "description": "將套件名稱改成可自訂的值(預設 com.aidev2024.ramblerbangla)，並可自訂 App 名稱，以便共存安裝\nRename the package to a configurable name (default com.aidev2024.ramblerbangla) and allow a custom app name so it can be installed alongside the official Gboard.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -532,7 +532,7 @@
     },
     {
       "name": "Rambler Bangla Phonetic & Multilingual Engine",
-      "description": "Full 3-mode Bangla / Mixed / English voice typing & post-ASR Bengali orthography engine: live Gemini Rambler+ Bangla Academy script prompting, 150,230-word BD lexicon, 20,607 CMU-validated Aksharantar English→Bengali loanwords, 25,074 Shift-free Banglish words, RBLM v3 Context LM (160k bigrams, 64k skip-bigrams, 104k trigrams, 1,663 compound merges, 42 BanglaBERT-calibrated zero-FP confusables), Pure-Java RBCS v1 Code-Switch & RBPN v1 Auto-Punctuation CRFs, Spoken Bangla ITN, Spoken Edit Commands, protected spans (#hashtags, @handles, URLs, emails, times), Unicode NFC normalization, fail-closed sensitive-field bypass, and native Settings toggles. Verified on Gboard 18.5.4.",
+      "description": "Full 3-mode Bangla / Mixed / English voice typing & post-ASR Bengali orthography engine: live Gemini Rambler+ Bangla Academy script prompting, 150,887-word BD lexicon, 20,607 CMU-validated Aksharantar English→Bengali loanwords, 25,074 Shift-free Banglish words, RBLM v5 Context LM (160k bigrams, 64k skip-bigrams, 112k trigrams, 1,809 compound merges, 116 BanglaBERT-calibrated zero-FP confusables), Pure-Java RBCS v2 Code-Switch & RBPN v2 Auto-Punctuation CRFs, Spoken Bangla ITN, Spoken Edit Commands, protected spans (#hashtags, @handles, URLs, emails, times), Unicode NFC normalization, fail-closed sensitive-field bypass, and native Settings toggles. Verified on Gboard 18.5.4.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -625,7 +625,7 @@
     },
     {
       "name": "Rambler Voice Toolbar",
-      "description": "Adds a movable Floating Voice Toolbar & Shrinkable Circular Rambler+ Orb (live Gboard keyboard theme sync, drag anywhere on screen, Horizontal or Vertical pill layout, contextual mini Backspace chip beside the Orb, customizable animated perimeter waveform border across 16 styles, GTA 5-style hold-and-slide radial selection wheel with optional quick Undo & Send, real EN & Bangla InputConnection voice commands, and zero bottom popup overlay), keeps optional Google Seamless voice typing working cleanly, and compacts the legacy 4-square grid menu (verified on 18.5.4; compatible with newer Gboard builds).",
+      "description": "Adds a movable Floating Voice Toolbar & Shrinkable Circular Rambler+ Orb (live Gboard keyboard theme sync, drag anywhere on screen, Horizontal or Vertical pill layout, contextual mini Backspace chip beside the Orb, customizable animated perimeter waveform border across 26 styles, GTA 5-style hold-and-slide radial selection wheel with optional quick Undo & Enter, real EN & Bangla InputConnection voice commands, and zero bottom popup overlay), and compacts the legacy 4-square grid menu (verified on 18.5.4; compatible with newer Gboard builds).",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -688,7 +688,7 @@
     },
     {
       "name": "Settings Homepage Override",
-      "description": "允許切換新版或舊版 Gboard 設定頁面\nAllow switching between the new and legacy Gboard settings pages.",
+      "description": "允許切換新版或舊版 Gboard 設定頁面，並將「說明與意見回饋」連到 GitHub Issues\nSwitch between the new and legacy Gboard settings pages, and open GitHub Issues from Help & feedback.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -725,6 +725,18 @@
     {
       "name": "Snippets & Scripts",
       "description": "透過工具列懸浮面板輸入常用文字片段或執行 JavaScript 腳本\nInsert saved text snippets or run JavaScript scripts from the toolbar floating panel.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.5.4.993608717-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Stable Emoji Fast-Access Row",
+      "description": "切換語言時保留表情快速存取列避免整列重繪閃爍，並在表情設定加入「所有 App 都顯示表情列」開關\nKeep the emoji fast-access row mounted across language switches instead of re-animating it, and add a \"Show in all apps\" toggle in Emoji settings.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {

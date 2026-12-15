@@ -1,8 +1,6 @@
 /*
  * Per-app auto-correction override and opt-in automation intent controller for Rambler Bangla.
- *
- * Copyright (C) 2026 muhib-karim & Rambler Bangla contributors
- * Licensed under the GNU General Public License v3.0. See LICENSE and ATTRIBUTION.md.
+ * Copyright (C) 2026 muhib-karim & Rambler Bangla contributors (GPL-3.0).
  */
 package dev.abotmaker.ramblerenhancements;
 
@@ -23,41 +21,26 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Pattern;
 
 /**
- * Runtime controller invoked from {@code LatinIme}'s auto-correction decision method
- * ({@code LatinIme.y(EditorInfo, ypu)} in Gboard 18.5.4) to disable auto-correction in
- * user-selected apps (or globally via quick toggle / opt-in automation intent) while keeping
- * suggestion strip predictions, swipe typing, and Rambler Bangla dictation fully active.
+ * Runtime controller invoked from {@code LatinIme}'s auto-correction check to disable
+ * auto-correction in user-selected apps (or globally via quick toggle / opt-in broadcast intent).
  */
 public final class RamblerPerAppAutocorrectRuntime {
     private static final String TAG = "RamblerAutocorrect";
-
     public static final String ACTION_SET_AUTOCORRECT =
             "dev.abotmaker.ramblerenhancements.SET_AUTOCORRECT";
-    public static final String EXTRA_ENABLED = "enabled";
-    public static final String EXTRA_MODE = "mode";
-    public static final String EXTRA_DISABLE_PACKAGE = "disable_package";
-    public static final String EXTRA_ENABLE_PACKAGE = "enable_package";
-
+    public static final String EXTRA_ENABLED = "enabled", EXTRA_MODE = "mode",
+            EXTRA_DISABLE_PACKAGE = "disable_package", EXTRA_ENABLE_PACKAGE = "enable_package";
     public static final int MAX_PACKAGES = 200;
 
     private static final Pattern VALID_PACKAGE_NAME =
             Pattern.compile("^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z0-9_]+)+$");
 
     private static final class PolicySnapshot {
-        final boolean enabled;
+        final boolean enabled, intentsEnabled;
         final String mode;
         final Set<String> packages;
-        final boolean intentsEnabled;
-
-        PolicySnapshot(
-                boolean enabled,
-                String mode,
-                Set<String> packages,
-                boolean intentsEnabled) {
-            this.enabled = enabled;
-            this.mode = mode;
-            this.packages = packages;
-            this.intentsEnabled = intentsEnabled;
+        PolicySnapshot(boolean en, String m, Set<String> pkgs, boolean intents) {
+            enabled = en; mode = m; packages = pkgs; intentsEnabled = intents;
         }
     }
 
@@ -67,22 +50,13 @@ public final class RamblerPerAppAutocorrectRuntime {
     private static volatile BroadcastReceiver registeredReceiver;
     private static volatile Context registeredReceiverContext;
 
-    private RamblerPerAppAutocorrectRuntime() {
-    }
+    private RamblerPerAppAutocorrectRuntime() {}
 
-    /**
-     * Entrypoint invoked directly from injected Smali at entry of {@code LatinIme}'s
-     * auto-correction eligibility check.
-     *
-     * @return {@code true} to force auto-correction OFF for this input session; {@code false} to
-     *         preserve stock Gboard behavior.
-     */
+    /** Smali entrypoint at start of {@code LatinIme}'s auto-correction eligibility check. */
     public static boolean shouldDisableAutocorrect(EditorInfo editorInfo) {
         try {
-            if (!RamblerDynamicConfig.FEATURE_PER_APP_AUTOCORRECT) {
-                return false;
-            }
-            return shouldDisableAutocorrect(RamblerFlagRuntime.resolveContext(), editorInfo);
+            return RamblerDynamicConfig.FEATURE_PER_APP_AUTOCORRECT
+                    && shouldDisableAutocorrect(RamblerFlagRuntime.resolveContext(), editorInfo);
         } catch (Throwable err) {
             logWarningSafely("shouldDisableAutocorrect failed; falling back to stock", err);
             return false;
@@ -91,25 +65,15 @@ public final class RamblerPerAppAutocorrectRuntime {
 
     /** Testable overload with explicit {@link Context}. */
     public static boolean shouldDisableAutocorrect(Context context, EditorInfo editorInfo) {
-        if (context == null) {
-            return false;
-        }
+        if (context == null) return false;
         PolicySnapshot policy = getOrLoadPolicy(context);
         syncAutomationReceiverIfNeeded(context, policy.intentsEnabled);
-        if (!policy.enabled) {
-            return false;
-        }
-        if (RamblerEnhancementsSettings.AUTOCORRECT_MODE_FORCE_OFF.equals(policy.mode)) {
-            return true;
-        }
+        if (!policy.enabled) return false;
+        if (RamblerEnhancementsSettings.AUTOCORRECT_MODE_FORCE_OFF.equals(policy.mode)) return true;
         String pkg = extractPackageName(editorInfo);
-        if (pkg.isEmpty()) {
-            return false;
-        }
-        if (RamblerEnhancementsSettings.AUTOCORRECT_MODE_ALLOW_ONLY.equals(policy.mode)) {
-            return !policy.packages.contains(pkg);
-        }
-        return policy.packages.contains(pkg);
+        if (pkg.isEmpty()) return false;
+        return RamblerEnhancementsSettings.AUTOCORRECT_MODE_ALLOW_ONLY.equals(policy.mode)
+                ? !policy.packages.contains(pkg) : policy.packages.contains(pkg);
     }
 
     public static void invalidateCache() {
@@ -118,150 +82,59 @@ public final class RamblerPerAppAutocorrectRuntime {
     }
 
     public static void syncAutomationReceiver(Context context) {
-        if (context == null) {
-            return;
-        }
-        PolicySnapshot policy = getOrLoadPolicy(context);
-        syncAutomationReceiverIfNeeded(context, policy.intentsEnabled);
+        if (context != null) syncAutomationReceiverIfNeeded(context, getOrLoadPolicy(context).intentsEnabled);
     }
 
     public static void resetForTesting() {
-        CACHE_GENERATION.incrementAndGet();
-        cachedPolicy = null;
+        invalidateCache();
         unregisterAutomationReceiverSafely();
     }
 
     public static String normalizePackageName(String raw) {
-        if (raw == null) {
-            return "";
-        }
+        if (raw == null) return "";
         String trimmed = raw.trim().toLowerCase(Locale.ROOT);
-        if (trimmed.length() < 3 || trimmed.length() > 128) {
-            return "";
-        }
-        return VALID_PACKAGE_NAME.matcher(trimmed).matches() ? trimmed : "";
+        return (trimmed.length() >= 3 && trimmed.length() <= 128
+                && VALID_PACKAGE_NAME.matcher(trimmed).matches()) ? trimmed : "";
     }
 
     public static Set<String> parsePackageSet(String csvOrNewlines) {
-        if (csvOrNewlines == null || csvOrNewlines.trim().isEmpty()) {
-            return Collections.emptySet();
-        }
-        LinkedHashSet<String> out = new LinkedHashSet<String>();
-        String[] tokens = csvOrNewlines.split("[,;\\s]+");
-        for (String token : tokens) {
+        if (csvOrNewlines == null || csvOrNewlines.trim().isEmpty()) return Collections.emptySet();
+        LinkedHashSet<String> out = new LinkedHashSet<>();
+        for (String token : csvOrNewlines.split("[,;\\s]+")) {
             String normalized = normalizePackageName(token);
             if (!normalized.isEmpty()) {
                 out.add(normalized);
-                if (out.size() >= MAX_PACKAGES) {
-                    break;
-                }
+                if (out.size() >= MAX_PACKAGES) break;
             }
         }
         return Collections.unmodifiableSet(out);
     }
 
     public static String serializePackageSet(Set<String> packages) {
-        if (packages == null || packages.isEmpty()) {
-            return "";
-        }
+        if (packages == null || packages.isEmpty()) return "";
         StringBuilder sb = new StringBuilder();
         int count = 0;
         for (String raw : packages) {
             String normalized = normalizePackageName(raw);
-            if (normalized.isEmpty()) {
-                continue;
-            }
-            if (sb.length() > 0) {
-                sb.append('\n');
-            }
+            if (normalized.isEmpty()) continue;
+            if (sb.length() > 0) sb.append('\n');
             sb.append(normalized);
-            count++;
-            if (count >= MAX_PACKAGES) {
-                break;
-            }
+            if (++count >= MAX_PACKAGES) break;
         }
         return sb.toString();
     }
 
-    /**
-     * Handles an opt-in Tasker / MacroDroid / Termux automation broadcast intent.
-     *
-     * <p>Strictly fail-closed: returns {@code false} without modifying state unless the user
-     * explicitly enabled automation intent control in settings.</p>
-     */
+    /** Handles an opt-in Tasker / MacroDroid / Termux broadcast intent (fail-closed). */
     public static boolean handleAutomationIntent(Context context, Intent intent) {
-        if (context == null || intent == null) {
-            return false;
-        }
-        if (!ACTION_SET_AUTOCORRECT.equals(intent.getAction())) {
-            return false;
-        }
-        if (!RamblerEnhancementsSettings.readPerAppAutocorrectIntentsEnabled(context)) {
+        if (context == null || intent == null || !ACTION_SET_AUTOCORRECT.equals(intent.getAction())
+                || !RamblerEnhancementsSettings.readPerAppAutocorrectIntentsEnabled(context)) {
             return false;
         }
         try {
-            boolean mutated = false;
-            String rawMode = intent.getStringExtra(EXTRA_MODE);
-            if (rawMode != null && !rawMode.trim().isEmpty()) {
-                String m = rawMode.trim().toLowerCase(Locale.ROOT);
-                if ("off".equals(m) || "force_off".equals(m) || "disable_all".equals(m)) {
-                    RamblerEnhancementsSettings.writePerAppAutocorrectEnabled(context, true);
-                    RamblerEnhancementsSettings.writePerAppAutocorrectMode(
-                            context, RamblerEnhancementsSettings.AUTOCORRECT_MODE_FORCE_OFF);
-                    mutated = true;
-                } else if ("per_app".equals(m) || "blacklist".equals(m) || "disable_selected".equals(m)) {
-                    RamblerEnhancementsSettings.writePerAppAutocorrectEnabled(context, true);
-                    RamblerEnhancementsSettings.writePerAppAutocorrectMode(
-                            context, RamblerEnhancementsSettings.AUTOCORRECT_MODE_DISABLE_SELECTED);
-                    mutated = true;
-                } else if ("allow_only".equals(m) || "whitelist".equals(m)) {
-                    RamblerEnhancementsSettings.writePerAppAutocorrectEnabled(context, true);
-                    RamblerEnhancementsSettings.writePerAppAutocorrectMode(
-                            context, RamblerEnhancementsSettings.AUTOCORRECT_MODE_ALLOW_ONLY);
-                    mutated = true;
-                } else if ("stock".equals(m) || "normal".equals(m) || "on".equals(m)) {
-                    RamblerEnhancementsSettings.writePerAppAutocorrectEnabled(context, false);
-                    mutated = true;
-                }
-            } else if (intent.hasExtra(EXTRA_ENABLED)) {
-                Boolean parsedEnabled = readStrictBooleanExtra(intent, EXTRA_ENABLED);
-                if (parsedEnabled != null) {
-                    if (!parsedEnabled.booleanValue()) {
-                        RamblerEnhancementsSettings.writePerAppAutocorrectEnabled(context, true);
-                        RamblerEnhancementsSettings.writePerAppAutocorrectMode(
-                                context, RamblerEnhancementsSettings.AUTOCORRECT_MODE_FORCE_OFF);
-                    } else {
-                        RamblerEnhancementsSettings.writePerAppAutocorrectEnabled(context, false);
-                    }
-                    mutated = true;
-                }
-            }
-
-            String addPkg = normalizePackageName(intent.getStringExtra(EXTRA_DISABLE_PACKAGE));
-            if (!addPkg.isEmpty()) {
-                LinkedHashSet<String> updated = new LinkedHashSet<String>(
-                        parsePackageSet(RamblerEnhancementsSettings.readPerAppAutocorrectPackages(context)));
-                if (updated.size() < MAX_PACKAGES && updated.add(addPkg)) {
-                    RamblerEnhancementsSettings.writePerAppAutocorrectPackages(
-                            context, serializePackageSet(updated));
-                    mutated = true;
-                }
-            }
-
-            String removePkg = normalizePackageName(intent.getStringExtra(EXTRA_ENABLE_PACKAGE));
-            if (!removePkg.isEmpty()) {
-                LinkedHashSet<String> updated = new LinkedHashSet<String>(
-                        parsePackageSet(RamblerEnhancementsSettings.readPerAppAutocorrectPackages(context)));
-                if (updated.remove(removePkg)) {
-                    RamblerEnhancementsSettings.writePerAppAutocorrectPackages(
-                            context, serializePackageSet(updated));
-                    mutated = true;
-                }
-            }
-
-            if (mutated) {
-                invalidateCache();
-            }
+            boolean mutated = applyModeOrEnabledExtra(context, intent);
+            mutated |= mutatePackageExtra(context, intent.getStringExtra(EXTRA_DISABLE_PACKAGE), true);
+            mutated |= mutatePackageExtra(context, intent.getStringExtra(EXTRA_ENABLE_PACKAGE), false);
+            if (mutated) invalidateCache();
             return mutated;
         } catch (Throwable err) {
             logWarningSafely("Failed handling automation intent", err);
@@ -269,42 +142,70 @@ public final class RamblerPerAppAutocorrectRuntime {
         }
     }
 
+    private static boolean applyModeOrEnabledExtra(Context context, Intent intent) {
+        String rawMode = intent.getStringExtra(EXTRA_MODE);
+        if (rawMode != null && !rawMode.trim().isEmpty()) {
+            return switch (rawMode.trim().toLowerCase(Locale.ROOT)) {
+                case "off", "force_off", "disable_all" ->
+                        setMode(context, RamblerEnhancementsSettings.AUTOCORRECT_MODE_FORCE_OFF);
+                case "per_app", "blacklist", "disable_selected" ->
+                        setMode(context, RamblerEnhancementsSettings.AUTOCORRECT_MODE_DISABLE_SELECTED);
+                case "allow_only", "whitelist" ->
+                        setMode(context, RamblerEnhancementsSettings.AUTOCORRECT_MODE_ALLOW_ONLY);
+                case "stock", "normal", "on" -> {
+                    RamblerEnhancementsSettings.writePerAppAutocorrectEnabled(context, false);
+                    yield true;
+                }
+                default -> false;
+            };
+        }
+        Boolean enabled = intent.hasExtra(EXTRA_ENABLED) ? readStrictBooleanExtra(intent, EXTRA_ENABLED) : null;
+        if (enabled == null) return false;
+        if (!enabled) return setMode(context, RamblerEnhancementsSettings.AUTOCORRECT_MODE_FORCE_OFF);
+        RamblerEnhancementsSettings.writePerAppAutocorrectEnabled(context, false);
+        return true;
+    }
+
+    private static boolean setMode(Context context, String mode) {
+        RamblerEnhancementsSettings.writePerAppAutocorrectEnabled(context, true);
+        RamblerEnhancementsSettings.writePerAppAutocorrectMode(context, mode);
+        return true;
+    }
+
+    private static boolean mutatePackageExtra(Context context, String rawPkg, boolean add) {
+        String pkg = normalizePackageName(rawPkg);
+        if (pkg.isEmpty()) return false;
+        LinkedHashSet<String> updated = new LinkedHashSet<>(
+                parsePackageSet(RamblerEnhancementsSettings.readPerAppAutocorrectPackages(context)));
+        boolean changed = add ? (updated.size() < MAX_PACKAGES && updated.add(pkg)) : updated.remove(pkg);
+        if (changed) {
+            RamblerEnhancementsSettings.writePerAppAutocorrectPackages(context, serializePackageSet(updated));
+        }
+        return changed;
+    }
+
     private static Boolean readStrictBooleanExtra(Intent intent, String key) {
         Bundle extras = intent.getExtras();
-        if (extras == null || !extras.containsKey(key)) {
-            return null;
-        }
+        if (extras == null || !extras.containsKey(key)) return null;
         @SuppressWarnings("deprecation")
         Object raw = extras.get(key);
-        if (raw instanceof Boolean) {
-            return (Boolean) raw;
-        }
-        if (raw instanceof String) {
-            String s = ((String) raw).trim().toLowerCase(Locale.ROOT);
-            if ("true".equals(s)) {
-                return Boolean.TRUE;
-            }
-            if ("false".equals(s)) {
-                return Boolean.FALSE;
-            }
+        if (raw instanceof Boolean b) return b;
+        if (raw instanceof String s) {
+            String lower = s.trim().toLowerCase(Locale.ROOT);
+            return "true".equals(lower) ? Boolean.TRUE : "false".equals(lower) ? Boolean.FALSE : null;
         }
         return null;
     }
 
     private static PolicySnapshot getOrLoadPolicy(Context context) {
         PolicySnapshot snap = cachedPolicy;
-        if (snap != null) {
-            return snap;
-        }
+        if (snap != null) return snap;
         long gen = CACHE_GENERATION.get();
-        boolean enabled = RamblerEnhancementsSettings.readPerAppAutocorrectEnabled(context);
-        String mode = RamblerEnhancementsSettings.readPerAppAutocorrectMode(context);
-        Set<String> pkgs = parsePackageSet(
-                RamblerEnhancementsSettings.readPerAppAutocorrectPackages(context));
-        boolean intentsEnabled =
-                RamblerEnhancementsSettings.readPerAppAutocorrectIntentsEnabled(context);
-        PolicySnapshot loaded = new PolicySnapshot(enabled, mode, pkgs, intentsEnabled);
-        // Never cache Direct Boot (locked CE) reads or stale snapshots raced by invalidateCache().
+        PolicySnapshot loaded = new PolicySnapshot(
+                RamblerEnhancementsSettings.readPerAppAutocorrectEnabled(context),
+                RamblerEnhancementsSettings.readPerAppAutocorrectMode(context),
+                parsePackageSet(RamblerEnhancementsSettings.readPerAppAutocorrectPackages(context)),
+                RamblerEnhancementsSettings.readPerAppAutocorrectIntentsEnabled(context));
         if (RamblerEnhancementsSettings.isCredentialStorageUnlocked(context)
                 && CACHE_GENERATION.get() == gen) {
             cachedPolicy = loaded;
@@ -313,47 +214,34 @@ public final class RamblerPerAppAutocorrectRuntime {
     }
 
     private static String extractPackageName(EditorInfo editorInfo) {
-        if (editorInfo != null && editorInfo.packageName != null) {
-            String normalized = normalizePackageName(editorInfo.packageName);
-            if (!normalized.isEmpty()) {
-                return normalized;
-            }
-        }
-        return normalizePackageName(RamblerFlagRuntime.getActivePackageName());
+        String fromEditor = editorInfo != null ? normalizePackageName(editorInfo.packageName) : "";
+        return !fromEditor.isEmpty() ? fromEditor : normalizePackageName(RamblerFlagRuntime.getActivePackageName());
     }
 
     private static void syncAutomationReceiverIfNeeded(Context context, boolean shouldRegister) {
-        if (shouldRegister) {
-            if (registeredReceiver != null) {
-                return;
-            }
-            synchronized (RECEIVER_LOCK) {
-                if (registeredReceiver != null) {
-                    return;
+        if (!shouldRegister) {
+            if (registeredReceiver != null) unregisterAutomationReceiverSafely();
+            return;
+        }
+        if (registeredReceiver != null) return;
+        synchronized (RECEIVER_LOCK) {
+            if (registeredReceiver != null) return;
+            Context target = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+            BroadcastReceiver receiver = new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context recvContext, Intent intent) {
+                    handleAutomationIntent(recvContext != null ? recvContext : target, intent);
                 }
-                Context appCtx = context.getApplicationContext();
-                Context target = appCtx != null ? appCtx : context;
-                BroadcastReceiver receiver = new BroadcastReceiver() {
-                    @Override
-                    public void onReceive(Context recvContext, Intent intent) {
-                        handleAutomationIntent(recvContext != null ? recvContext : target, intent);
-                    }
-                };
-                try {
-                    IntentFilter filter = new IntentFilter(ACTION_SET_AUTOCORRECT);
-                    if (Build.VERSION.SDK_INT >= 33) {
-                        target.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED);
-                    } else {
-                        target.registerReceiver(receiver, filter);
-                    }
-                    registeredReceiver = receiver;
-                    registeredReceiverContext = target;
-                } catch (Throwable err) {
-                    logWarningSafely("Could not register automation broadcast receiver", err);
-                }
+            };
+            try {
+                IntentFilter filter = new IntentFilter(ACTION_SET_AUTOCORRECT);
+                if (Build.VERSION.SDK_INT >= 33) target.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED);
+                else target.registerReceiver(receiver, filter);
+                registeredReceiver = receiver;
+                registeredReceiverContext = target;
+            } catch (Throwable err) {
+                logWarningSafely("Could not register automation broadcast receiver", err);
             }
-        } else if (registeredReceiver != null) {
-            unregisterAutomationReceiverSafely();
         }
     }
 
@@ -364,20 +252,12 @@ public final class RamblerPerAppAutocorrectRuntime {
             registeredReceiver = null;
             registeredReceiverContext = null;
             if (receiver != null && target != null) {
-                try {
-                    target.unregisterReceiver(receiver);
-                } catch (Throwable ignored) {
-                    // Receiver already unregistered or test context torn down.
-                }
+                try { target.unregisterReceiver(receiver); } catch (Throwable ignored) {}
             }
         }
     }
 
     private static void logWarningSafely(String msg, Throwable err) {
-        try {
-            Log.w(TAG, msg, err);
-        } catch (Throwable ignored) {
-            // Never propagate logging issues into Gboard.
-        }
+        try { Log.w(TAG, msg, err); } catch (Throwable ignored) {}
     }
 }

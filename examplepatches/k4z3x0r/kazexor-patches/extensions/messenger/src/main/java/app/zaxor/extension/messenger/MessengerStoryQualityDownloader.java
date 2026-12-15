@@ -20,6 +20,8 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
@@ -195,12 +197,137 @@ public final class MessengerStoryQualityDownloader {
         return out;
     }
 
-    /** Called from Story menu hook &amp; Story fragment onResume to remember active fragment &amp; attach ↓ HD pill. */
+    private static final String EYE_BTN_TAG = "zaxor_story_anon_eye_btn";
+
+    /** Called from Story menu hook &amp; Story fragment onResume to remember active fragment &amp; attach Story pills. */
     public static void onStoryFragmentActive(final Object fragment) {
         if (fragment == null) return;
         activeStoryFragmentRef = new WeakReference<>(fragment);
-        if (!MessengerSettings.isActive(MessengerPatchFeature.SAVE_ANY_STORY)) return;
-        new Handler(Looper.getMainLooper()).postDelayed(() -> attachFloatingStoryDownloadButton(fragment), 350L);
+        final boolean showDownload = MessengerSettings.isActive(MessengerPatchFeature.SAVE_ANY_STORY);
+        final boolean showAnonEye = MessengerSettings.isApplied(MessengerPatchFeature.ANONYMOUS_STORIES);
+        if (!showDownload && !showAnonEye) return;
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            if (showDownload) attachFloatingStoryDownloadButton(fragment);
+            if (showAnonEye) attachFloatingStoryAnonymousEyeButton(fragment, showDownload);
+        }, 350L);
+    }
+
+    /**
+     * Issue #218: Clean-room 1-tap Story Anonymous Eye Toggle pill right on the Story viewer screen.
+     * Slashed eye = Anonymous Story view ON (emerald glow); Open eye = Normal Story view OFF.
+     */
+    private static void attachFloatingStoryAnonymousEyeButton(final Object fragment, final boolean belowDownloadPill) {
+        try {
+            if (!MessengerSettings.isApplied(MessengerPatchFeature.ANONYMOUS_STORIES)) return;
+            Method getView = fragment.getClass().getMethod("getView");
+            Object vObj = getView.invoke(fragment);
+            if (!(vObj instanceof ViewGroup)) return;
+            ViewGroup root = (ViewGroup) vObj;
+            if (root.findViewWithTag(EYE_BTN_TAG) != null) return;
+            final Context ctx = root.getContext();
+            if (ctx == null) return;
+
+            final StoryEyeToggleView eyeBtn = new StoryEyeToggleView(ctx);
+            eyeBtn.setTag(EYE_BTN_TAG);
+            eyeBtn.setAnonymous(MessengerSettings.isActive(MessengerPatchFeature.ANONYMOUS_STORIES));
+
+            int size = dp(ctx, 40);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(size, size);
+            lp.gravity = Gravity.TOP | Gravity.END;
+            lp.topMargin = dp(ctx, belowDownloadPill ? 154 : 108);
+            lp.rightMargin = dp(ctx, 14);
+            eyeBtn.setLayoutParams(lp);
+            eyeBtn.setElevation(dp(ctx, 10));
+            eyeBtn.setOnTouchListener((v, ev) -> {
+                if (ev.getAction() == MotionEvent.ACTION_DOWN) {
+                    v.animate().scaleX(0.90f).scaleY(0.90f).setDuration(85).start();
+                } else if (ev.getAction() == MotionEvent.ACTION_UP || ev.getAction() == MotionEvent.ACTION_CANCEL) {
+                    v.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
+                }
+                return false;
+            });
+            eyeBtn.setOnClickListener(v -> {
+                boolean next = !MessengerSettings.isActive(MessengerPatchFeature.ANONYMOUS_STORIES);
+                MessengerSettings.setFeatureEnabled(MessengerPatchFeature.ANONYMOUS_STORIES, next);
+                eyeBtn.setAnonymous(next);
+                Toast.makeText(
+                        ctx,
+                        next
+                                ? MessengerI18n.t("Đang xem Story ẩn danh (Không gửi đã xem)", "Anonymous Story view ON")
+                                : MessengerI18n.t("Đã tắt xem Story ẩn danh (Chế độ thường)", "Anonymous Story view OFF"),
+                        Toast.LENGTH_SHORT
+                ).show();
+            });
+
+            if (root instanceof FrameLayout) {
+                root.addView(eyeBtn);
+            } else {
+                ViewGroup host = findFrameContainer(root);
+                if (host != null && host.findViewWithTag(EYE_BTN_TAG) == null) {
+                    host.addView(eyeBtn);
+                }
+            }
+        } catch (Throwable t) {
+            MessengerLogger.w("attachFloatingStoryAnonymousEyeButton skipped: " + t.getMessage());
+        }
+    }
+
+    private static final class StoryEyeToggleView extends View {
+        private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path eyePath = new Path();
+        private boolean anonymous;
+
+        StoryEyeToggleView(Context ctx) {
+            super(ctx);
+            strokePaint.setStyle(Paint.Style.STROKE);
+            strokePaint.setStrokeCap(Paint.Cap.ROUND);
+            strokePaint.setStrokeJoin(Paint.Join.ROUND);
+            fillPaint.setStyle(Paint.Style.FILL);
+        }
+
+        void setAnonymous(boolean anon) {
+            this.anonymous = anon;
+            GradientDrawable bg = new GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    anon ? new int[]{0x99064E3B, 0xB30F766E} : new int[]{0x7A0B1324, 0x8A1E293B});
+            bg.setCornerRadius(dp(getContext(), 20));
+            bg.setStroke(dp(getContext(), 1), anon ? 0xCC6EE7B7 : 0x99CBD5E1);
+            setBackground(bg);
+            setContentDescription(anon
+                    ? MessengerI18n.t("Đang xem Story ẩn danh — chạm để tắt", "Anonymous Story view ON — tap to disable")
+                    : MessengerI18n.t("Xem Story thường — chạm để bật ẩn danh", "Normal Story view — tap for anonymous"));
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float w = getWidth();
+            float h = getHeight();
+            float cx = w * 0.5f;
+            float cy = h * 0.5f;
+            float rx = w * 0.27f;
+            float ry = h * 0.19f;
+
+            strokePaint.setColor(anonymous ? 0xFFA7F3D0 : Color.WHITE);
+            strokePaint.setStrokeWidth(Math.max(2f, w * 0.055f));
+            fillPaint.setColor(anonymous ? 0xFFA7F3D0 : Color.WHITE);
+
+            eyePath.reset();
+            eyePath.moveTo(cx - rx, cy);
+            eyePath.quadTo(cx, cy - ry * 1.45f, cx + rx, cy);
+            eyePath.quadTo(cx, cy + ry * 1.45f, cx - rx, cy);
+            canvas.drawPath(eyePath, strokePaint);
+            canvas.drawCircle(cx, cy, w * 0.085f, fillPaint);
+
+            if (anonymous) {
+                // Diagonal slash across eye = Anonymous Story view active
+                strokePaint.setColor(0xFF34D399);
+                strokePaint.setStrokeWidth(Math.max(2.4f, w * 0.068f));
+                canvas.drawLine(cx - rx * 0.92f, cy - rx * 0.92f, cx + rx * 0.92f, cy + rx * 0.92f, strokePaint);
+            }
+        }
     }
 
     private static void attachFloatingStoryDownloadButton(final Object fragment) {

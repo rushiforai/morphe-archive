@@ -22,10 +22,11 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.9.1](https://github.com/WZSE/aapam-patches/releases/tag/v1.9.1)** · `main` · 26 patches across 9 apps
+> **[v1.10.0](https://github.com/WZSE/aapam-patches/releases/tag/v1.10.0)** · `main` · 32 patches across 10 apps
 
 | App | Supported Versions | Patches |
 | :--- | :--- | :---: |
+| **JioHotstar Android TV** | `26.11.23.1` | 6 |
 | **Telegram** | `12.8.3`, `12.10.1` | 1 |
 | **SonyLIV Android TV** | `6.23.1`, `6.29.13` | 5 |
 | **MyGate** | `7.37.0`, `7.38.2` | 2 |
@@ -35,6 +36,21 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 | **ZEE5 Android TV** | `5.83.2` | 4 |
 | **Coloring and Learn** | `2.28` | 2 |
 | **Monect PC Link TV** | `8.3.4` | 1 |
+
+<details open>
+<summary><b>JioHotstar Android TV</b> — 6 patches (<code>26.11.23.1</code>)</summary>
+<br>
+
+| Patch | Description |
+| :--- | :--- |
+| **Aapam Extended Settings** | Adds an Aapam Settings menu inside Help & Settings to toggle patches at runtime. |
+| **Disable launch sound** | Mutes the splash loading sound and skips the fixed logo wait so the app opens as soon as startup finishes. |
+| **Enable debug logs** | Logs Hotstar network routing and CTA rewrite events to logcat under the HotstarNet tag. |
+| **Multi account support** | Enables automatic multi-account session saving and switching inside Aapam Settings. |
+| **Pretend as Mobile App** | Makes the Android TV app appear as the mobile app during playback so mobile-only plans work on TV. |
+| **Remove ads** | Removes pre-roll, mid-roll, live-match, and billboard ads. |
+
+</details>
 
 <details open>
 <summary><b>Telegram</b> — 1 patch (<code>12.8.3</code>, <code>12.10.1</code>)</summary>

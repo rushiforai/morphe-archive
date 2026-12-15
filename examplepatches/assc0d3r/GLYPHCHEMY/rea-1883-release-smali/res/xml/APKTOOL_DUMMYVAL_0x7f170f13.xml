@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <softkeys>
+        <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1049" popup_timing="ON_TOUCH">
+            <action data="\n" keycode="PLAIN_TEXT" popup_icon="@drawable/APKTOOL_DUMMYVAL_0x7f080575" popup_layout="@attr/APKTOOL_DUMMYVAL_0x7f04026f" type="LONG_PRESS" />
+        </softkey>
+        <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b104c" popup_timing="ON_TOUCH">
+            <action data="send" keycode="IME_ACTION" popup_icon="@drawable/APKTOOL_DUMMYVAL_0x7f080584" popup_layout="@attr/APKTOOL_DUMMYVAL_0x7f04026f" type="LONG_PRESS" />
+        </softkey>
+        <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b104b" popup_timing="ON_TOUCH">
+            <action data="previous" keycode="IME_ACTION" popup_icon="@drawable/APKTOOL_DUMMYVAL_0x7f080583" popup_layout="@attr/APKTOOL_DUMMYVAL_0x7f04026f" type="LONG_PRESS" />
+        </softkey>
+        <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b104a" popup_timing="ON_TOUCH">
+            <action data="next" keycode="IME_ACTION" popup_icon="@drawable/APKTOOL_DUMMYVAL_0x7f08057f" popup_layout="@attr/APKTOOL_DUMMYVAL_0x7f04026f" type="LONG_PRESS" />
+        </softkey>
+        <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b10c1">
+            <action keycode="IME_ACTION_KEY_DOWN" type="DOWN" />
+        </softkey>
+    </softkeys>
+</framework>

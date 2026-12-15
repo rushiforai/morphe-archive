@@ -13,6 +13,9 @@ namespace BaconReader.FakeReddit.World;
 /// </summary>
 public sealed class Imgur
 {
+    /// <summary>Imgur's host for its images.</summary>
+    public const string ImagesHost = "i.imgur.com";
+
     private readonly RedditWorld world;
     private readonly List<ImgurAlbum> albums = [];
     private readonly Dictionary<string, MediaAsset> images = new(StringComparer.Ordinal);
@@ -61,6 +64,19 @@ public sealed class Imgur
             ]);
             albums.Add(album);
             return album;
+        }
+    }
+
+    /// <summary>
+    /// Adds a JPEG and returns its address as a post links it: Imgur's own, <c>https://i.imgur.com/&lt;id&gt;.jpg</c>,
+    /// which "E2E fake Reddit" doesn't move, since a post's address is data. The app reaches it only through an image
+    /// proxy ("Imgur proxy"), which the fake answers too.
+    /// </summary>
+    public string AddImageAtImgursAddress()
+    {
+        lock (world.Sync)
+        {
+            return $"https://{ImagesHost}/{AddImage(MediaAsset.Jpeg).Id}.jpg";
         }
     }
 

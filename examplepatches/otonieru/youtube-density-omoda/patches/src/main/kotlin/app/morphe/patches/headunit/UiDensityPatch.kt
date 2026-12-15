@@ -15,7 +15,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import java.util.logging.Logger
 
 /*
- * UI density for YouTube and YouTube Music on head units, chosen in MyLauncher (Settings › Apps › Display size):
+ * UI density for YouTube, YouTube Music and Spotify on head units, chosen in MyLauncher (Settings › Apps › Display size):
  * System, 200, 213 or 240 dpi, while the head unit itself stays at its own density (160 dpi on Chery/Omoda).
  * Applied together with Morphe's own YouTube / YouTube Music patches (a second patch source).
  *
@@ -63,6 +63,15 @@ private val youtubeMusic = Compatibility(
     targets = listOf(AppTarget(version = "9.35.54", minSdk = 26)),
 )
 
+// Spotify: density only (no other changes). Signature left open: the patched app is re-signed anyway.
+private val spotify = Compatibility(
+    name = "Spotify",
+    packageName = "com.spotify.music",
+    apkFileType = ApkFileType.APK_REQUIRED,
+    appIconColor = 0x1DB954,
+    targets = listOf(AppTarget(version = "9.2.0.2053", minSdk = 24)),
+)
+
 private const val NAME = "UI density from MyLauncher"
 private const val DESCRIPTION = "Lets MyLauncher (Settings › Apps › Display size) choose this app's screen density " +
     "(System, 200, 213 or 240 dpi) while the rest of the head unit keeps its own. Without MyLauncher the app keeps " +
@@ -78,6 +87,13 @@ val youtubeUiDensityPatch = bytecodePatch(name = NAME, description = DESCRIPTION
 @Suppress("unused")
 val youtubeMusicUiDensityPatch = bytecodePatch(name = NAME, description = DESCRIPTION, default = true) {
     compatibleWith(youtubeMusic)
+    extendWith("extensions/headunit.mpe")
+    execute { hookDensity() }
+}
+
+@Suppress("unused")
+val spotifyUiDensityPatch = bytecodePatch(name = NAME, description = DESCRIPTION, default = true) {
+    compatibleWith(spotify)
     extendWith("extensions/headunit.mpe")
     execute { hookDensity() }
 }

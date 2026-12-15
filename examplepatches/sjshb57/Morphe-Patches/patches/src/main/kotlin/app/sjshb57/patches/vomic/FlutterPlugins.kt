@@ -54,7 +54,7 @@ internal fun removeFlutterPlugins(vararg names: String) {
             val start = indexAt(block.startCodeAddress)
             val end = indexAt(block.startCodeAddress + block.codeUnitCount)
             val catch = indexAt(handler.handlerCodeAddress)
-            if (end >= catch || catch > message || catch !in instructions.indices ||
+            if (catch !in (end + 1)..message || catch !in instructions.indices ||
                 instructions[catch].opcode != Opcode.MOVE_EXCEPTION) return@mapNotNull null
             val jump = (end until catch).lastOrNull { instructions[it].opcode in gotos } ?: return@mapNotNull null
             if ((jump + 1 until catch).any { instructions[it].opcode != Opcode.NOP }) return@mapNotNull null

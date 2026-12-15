@@ -12,6 +12,11 @@ Tick an item off only once you have checked it, not when you believe it holds.
   [Patcheddit](https://github.com/wchill/patcheddit).
 - [ ] **Fingerprints are written against the real APK**, read with androguard, never guessed.
   Fingerprint strings equal a whole string of the method, not part of one.
+- [ ] **A fingerprint matches on something inside the method, not on its shape alone.** Other
+  bundles loaded beside this one wrap methods, moving the body into a private
+  `morpheOriginal_<name>_0` and leaving a three-line stub under the old name. A match on
+  signature and class alone finds the stub when that runs first. A string or instruction the
+  body holds follows it, and leave `accessFlags` out, since the moved body is `private`.
 - [ ] **It has a category**, one of the eight already in use, numbered as the others are.
 - [ ] **No text option's description says `folder`, `image`, `mipmap`, `drawable`, `file path`,
   or `separated by commas`, and no key says `icon`, `header`, or `color`**, unless that is the
@@ -22,6 +27,9 @@ Tick an item off only once you have checked it, not when you believe it holds.
 
 ## Writing it
 
+- [ ] **A setting that changes a colour of the theme is folded into `gb.i.s()`.** Sync redraws
+  a screen only when that summary of its theme changes, so a colour left out of it changes
+  nothing until the screen is rebuilt, which reads as the setting not saving.
 - [ ] **Every extension class the app calls into or builds is public**, with a public
   no-argument constructor where the system or Sync builds it. The patch checks this and fails
   rather than crashing on a device.
@@ -71,6 +79,10 @@ address of anything the reader runs or typed in themselves.
 - [ ] **A row for one of Sync's own settings declares no `android:defaultValue`**, or upgrading
   changes behaviour.
 - [ ] **A key never changes type**, or old backups stop restoring.
+- [ ] **A row is on the screen the reader means, found by a string on it.** A screen's file is not
+  always named after its title: *Settings > Comments* is `cat_comment_view_customization.xml`.
+- [ ] **A setting of ours that looks like one of Sync's sheets is built from that sheet's own
+  layouts**, not drawn to resemble it. See `UsersPage`.
 - [ ] **Icons go through `drawableNamed`.** Most of the app's drawables are stubs that take a
   screen down.
 - [ ] **If it needs setting up, it has a help page** in `docs/help/`, opened with `Help.show`.
@@ -99,6 +111,7 @@ address of anything the reader runs or typed in themselves.
 - [ ] **The README's *What the patches do* section describes it**, under its category's heading.
 - [ ] **What was learnt goes in [CLAUDE.md](../CLAUDE.md)**, so it is not found out again.
 - [ ] **Every list of three or more in text it shows has the Oxford comma.**
+- [ ] **Everything it shows uses US spelling**: *color*, *behavior*, *gray*, *-ize*.
 - [ ] **Commits are semantic.** A diagnostic goes on `chore:` or `build(Needs bump):` and is
   deleted before the release that would ship it.
 - [ ] **Generated files are not edited by hand**: `CHANGELOG.md`, `patches-list.json`,

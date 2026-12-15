@@ -88,11 +88,20 @@ val disablePlayStoreUpdatesPatch = patch(
             returnType = "I",
         ).method.returnEarly(originalVersionCode)
 
-        // 3. Redirect all in-app PackageInfo.versionCode & getLongVersionCode() reads (excluding our spoof class).
+        // 3. Redirect all in-app PackageInfo.versionCode & getLongVersionCode() reads
+        //    (excluding all KazeXor/Morphe/ReVanced extension classes to prevent mutual recursion
+        //    when Morphe's built-in DisablePlayStoreUpdatesPatch is also selected — #208).
         val spoofPrefix = LOCKET_VERSION_SPOOF_CLASS.removeSuffix(";")
         val targetTypes = ArrayList<String>()
         classDefForEach { classDef ->
-            if (classDef.type.startsWith(spoofPrefix)) return@classDefForEach
+            val t = classDef.type
+            if (t.startsWith(spoofPrefix) ||
+                t.startsWith("Lapp/zaxor/extension/") ||
+                t.startsWith("Lapp/morphe/extension/") ||
+                t.startsWith("Lapp/revanced/extension/")
+            ) {
+                return@classDefForEach
+            }
             val hasHit = classDef.methods.any { m ->
                 val impl = m.implementation ?: return@any false
                 impl.instructions.any { ins ->

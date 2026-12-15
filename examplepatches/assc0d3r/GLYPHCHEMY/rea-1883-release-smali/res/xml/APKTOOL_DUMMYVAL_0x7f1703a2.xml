@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <ime always_show_suggestions="true" announce_auto_selected_candidate="true" auto_capital="true" class="com.google.android.apps.inputmethod.libs.latin5.LatinIme" display_app_completions="true" language="si-XT" string_id="ime_si_sinh_transliteration">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706ca" variant_label="@string/APKTOOL_DUMMYVAL_0x7f14162f" />
+        <extra_values>
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02f7" value="true" />
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02fa" value="20" />
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02ed" value="true" />
+        </extra_values>
+    </ime>
+</framework>

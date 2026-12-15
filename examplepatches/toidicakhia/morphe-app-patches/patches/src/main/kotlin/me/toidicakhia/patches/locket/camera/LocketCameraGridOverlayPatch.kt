@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Camera grid overlay.
+
 package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -13,18 +33,13 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val GRID_OVERLAY = "Lme/toidicakhia/extension/locket/camera/LocketGridOverlay;"
 
-/**
- * `MainActivity` owns the window the camera preview renders into. Adding a
- * rule-of-thirds overlay view to its decor view during `onCreate` (gated by
- * the Locket Extra switch) draws composition guides over the live preview
- * without ever appearing in captured photos.
- */
 @Suppress("unused")
 val locketCameraGridOverlayPatch = bytecodePatch(
     name = "Camera grid overlay",
     description = "Draws a rule-of-thirds composition grid over the camera viewfinder. A Locket Extra switch controls it.",
     default = true
 ) {
+// 🐉 camera-grid-overlay-e704d1
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
     dependsOn(locketExtraMenuPatch)

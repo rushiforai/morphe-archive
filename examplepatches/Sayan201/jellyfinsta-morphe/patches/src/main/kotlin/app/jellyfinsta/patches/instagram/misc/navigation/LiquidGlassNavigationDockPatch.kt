@@ -7,6 +7,7 @@
 package app.jellyfinsta.patches.instagram.misc.navigation
 
 import app.jellyfinsta.patches.instagram.utils.parameterRegisterStart
+import app.jellyfinsta.patches.instagram.misc.reels.installVideoScrubberGlowDotHook
 import app.jellyfinsta.patches.instagram.misc.settings.settingsPatch
 import app.jellyfinsta.patches.instagram.utils.Constants.COMPATIBILITY_INSTAGRAM
 import app.jellyfinsta.patches.instagram.utils.Constants.PATCHES_DESCRIPTOR
@@ -201,6 +202,24 @@ private object ReelsAttachedScrubberFingerprint : Fingerprint(
     ),
 )
 
+private object ReelsAttachedScrubberDimenFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+    strings = listOf("trans_key_scrubber"),
+    filters = listOf(
+        methodCall(
+            name = "<init>",
+            parameters = listOf("J"),
+            returnType = "V",
+            opcode = Opcode.INVOKE_DIRECT,
+        ),
+        methodCall(
+            parameters = listOf("L", "L", "L", "L", "L", "L", "L", "L", "L"),
+            location = MatchAfterWithin(15),
+        ),
+        string("trans_key_scrubber"),
+    ),
+)
+
 private object TabItemTouchFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     name = "onTouch",
@@ -215,10 +234,11 @@ internal fun installReelsBottomDimenHook(
     helperName: String = "adjustReelsOverlayBottomDimen",
 ) {
     val regs = method.getInstruction(initIndex).registersUsed
-    if (regs.size < 4 || regs[3] != regs[2] + 1) {
-        throw PatchException("Reels style prop constructor expected wide register pair, got $regs")
+    val longReg = when {
+        regs.size == 3 && regs[2] == regs[1] + 1 -> regs[1]
+        regs.size >= 4 && regs[3] == regs[2] + 1 -> regs[2]
+        else -> throw PatchException("Reels style prop constructor expected wide register pair, got $regs")
     }
-    val longReg = regs[2]
 
     method.addInstructionsAtControlFlowLabel(
         initIndex,
@@ -498,13 +518,15 @@ val liquidGlassNavigationDockPatch =
                 val initIndex = findPrecedingWideStylePropInit(it.method, it.instructionMatches.last().index)
                 installReelsBottomDimenHook(it.method, initIndex)
             }
-            ReelsAttachedScrubberFingerprint.matchOrNull()?.let {
-                installReelsBottomDimenHook(
-                    it.method,
-                    it.instructionMatches.first().index,
-                    "adjustReelsScrubberBottomDimen",
-                )
-            }
+            (ReelsAttachedScrubberFingerprint.matchOrNull()?.let { it to it.instructionMatches.first().index }
+                ?: ReelsAttachedScrubberDimenFingerprint.matchOrNull()?.let { it to it.instructionMatches.first().index })
+                ?.let { (match, initIndex) ->
+                    installReelsBottomDimenHook(
+                        match.method,
+                        initIndex,
+                        "adjustReelsScrubberBottomDimen",
+                    )
+                }
             SetTabBarVisibilityFingerprint.matchOrNull()?.let { target ->
                 installSetNativeTabBarVisibilityBridge(
                     SetNativeTabBarVisibilityBridgeFingerprint.method,
@@ -528,6 +550,7 @@ val liquidGlassNavigationDockPatch =
             TabItemTouchFingerprint.matchOrNull()?.let {
                 installTabItemTouchHook(it.method)
             }
+            installVideoScrubberGlowDotHook()
             enableSettings("liquidGlassDock")
         }
     }

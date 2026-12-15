@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <key_mapping>
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0975" view_id="@id/key_pos_back_to_prime" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0975" view_id="@id/key_pos_back_to_prime2" />
+    </key_mapping>
+    <key_mapping>
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0cdb" view_id="@id/A02" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b22c6" view_id="@id/A08" />
+    </key_mapping>
+    <key_mapping state="SUB_CATEGORY_1">
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1a5b" view_id="@id/A02" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b203d" view_id="@id/A08" />
+        <if language="zh">
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0ca0" view_id="@id/A02" />
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0c9f" view_id="@id/A08" />
+        </if>
+    </key_mapping>
+</framework>

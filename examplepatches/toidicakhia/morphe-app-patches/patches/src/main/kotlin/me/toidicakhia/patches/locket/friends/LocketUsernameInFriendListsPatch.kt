@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Show usernames in friend lists.
+
 package me.toidicakhia.patches.locket.friends
 
 import app.morphe.patcher.patch.PatchException
@@ -10,14 +30,6 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
-/**
- * The friend-row subtitle in 2.4.1 (`sn1.i`) shows the mutual-friends line
- * whenever the mutual count is at least 1 and only falls back to the username
- * when there are no mutual friends. Replacing the `<` branch with an
- * always-taken equality branch on the same registers sends every row to the
- * username branch, so search results and friend suggestions always show the
- * handle used to add that person.
- */
 @Suppress("unused")
 val locketUsernameInFriendListsPatch = bytecodePatch(
     name = "Show usernames in friend lists",
@@ -34,14 +46,12 @@ val locketUsernameInFriendListsPatch = bytecodePatch(
             ?: throw PatchException("Friend-row composable has no mutable implementation.")
         val body = implementation.instructions.toList()
 
-        // The mutual-friends subtitle is the only text followed by the
-        // sparkle suffix; the branch guarding it is the nearest `if-lt`
-        // above that string constant.
         val sparkleIndex = body.indexOfFirst { instruction ->
             ((instruction as? ReferenceInstruction)?.reference as? StringReference)
                 ?.string
                 ?.contains("\u2728") == true
         }
+        // 🐉 username-in-friend-fa1554
         if (sparkleIndex < 0) {
             throw PatchException("Could not locate the mutual-friends subtitle.")
         }

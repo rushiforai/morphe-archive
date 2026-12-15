@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <ime always_show_suggestions="true" announce_auto_selected_candidate="true" class="com.google.android.apps.inputmethod.libs.chinese.ime.AsyncChineseProcessorBasedIme" display_app_completions="true" indicator_label="画" inline_composing="false" language="zh-XB" language_specific_settings="@xml/APKTOOL_DUMMYVAL_0x7f171246" language_tag="zh-Hans-CN-t-i0-stroke" string_id="ime_zh_cn_stroke" use_ascii_password_keyboard="true">
+        <if physical_keyboard="qwerty">
+            <attrs language_specific_settings="@xml/APKTOOL_DUMMYVAL_0x7f171247" />
+        </if>
+        <if enable_chinese_inline_composing_cn="true">
+            <attrs inline_composing="true" />
+        </if>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c3" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f1706a5" main_def="@xml/APKTOOL_DUMMYVAL_0x7f1704cf" non_prime_def="@xml/APKTOOL_DUMMYVAL_0x7f17090a" pk_language_tag="en" pk_layout_type="qwerty" variant="stroke" variant_label="@string/APKTOOL_DUMMYVAL_0x7f14163d" variant_name_mandatory="true" />
+        <extra_values>
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02ed" value="true" />
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b0300" value="false" />
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b0305" value="@string/APKTOOL_DUMMYVAL_0x7f14068a" />
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02fe" value="。" />
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02e3" value="@string/APKTOOL_DUMMYVAL_0x7f140936" />
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02fd" value="hmm" />
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02da" res="@xml/APKTOOL_DUMMYVAL_0x7f1704cd" />
+            <if keyboard_mode="split">
+                <item id="@id/APKTOOL_DUMMYVAL_0x7f0b0302" value="false" />
+            </if>
+        </extra_values>
+        <processors>
+            <processor class="com.google.android.libraries.inputmethod.ime.processor.ComposingTextProcessor" />
+            <processor class="com.google.android.apps.inputmethod.libs.hmmvoice.ChineseHmmVoiceInputProcessor" />
+            <processor class="com.google.android.apps.inputmethod.libs.chinese.ime.hmm.ChineseAutoHalfWidthPeriodProcessor" />
+            <processor class="com.google.android.apps.inputmethod.libs.pinyin.HmmStrokeDecodeProcessor" />
+            <processor class="com.google.android.apps.inputmethod.libs.chinese.ime.hmm.ChineseDoubleSpaceProcessor" />
+            <processor class="com.google.android.libraries.inputmethod.ime.processor.ScrubMoveProcessor" />
+            <processor class="com.google.android.libraries.inputmethod.ime.processor.OutputProcessor" />
+        </processors>
+    </ime>
+</framework>

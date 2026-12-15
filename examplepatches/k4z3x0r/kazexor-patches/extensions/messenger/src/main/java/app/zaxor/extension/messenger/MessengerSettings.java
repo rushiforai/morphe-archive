@@ -62,6 +62,7 @@ public final class MessengerSettings {
     public static final String KEY_AVATAR_ROUNDED = "msg_avatar_rounded";
     public static final String KEY_INVISIBLE_ALPHA_PCT = "msg_invisible_alpha_pct";
     public static final String KEY_CALL_REC_STEREO = "msg_call_rec_stereo";
+    public static final String KEY_CALL_REC_VIDEO = "msg_call_rec_video";
     public static final String KEY_HIDDEN_CHAT_KEYS = "msg_hidden_chat_keys";
     public static final String KEY_LOCAL_PIN_KEYS = "msg_local_pin_keys";
     public static final String KEY_LOCAL_READ_MAP = "msg_local_read_map";
@@ -473,6 +474,8 @@ public final class MessengerSettings {
 
     public static boolean isCallRecordingStereo() { return getBooleanRaw(KEY_CALL_REC_STEREO, true); }
     public static void setCallRecordingStereo(boolean v) { putBoolean(KEY_CALL_REC_STEREO, v); }
+    public static boolean isCallRecordingVideo() { return getBooleanRaw(KEY_CALL_REC_VIDEO, true); }
+    public static void setCallRecordingVideo(boolean v) { putBoolean(KEY_CALL_REC_VIDEO, v); }
 
     public static int getActiveFeatureCount() {
         int count = 0;
@@ -817,6 +820,7 @@ public final class MessengerSettings {
                 || KEY_STORY_ROW_SCALE_PCT.equals(key) || KEY_AVATAR_ROUNDED.equals(key)
                 || KEY_INVISIBLE_ALPHA_PCT.equals(key)
                 || KEY_CALL_REC_STEREO.equals(key)
+                || KEY_CALL_REC_VIDEO.equals(key)
                 || KEY_CHAT_MENU_HIDDEN.equals(key) || KEY_PROFILE_MENU_HIDDEN.equals(key)
                 || KEY_MSG_ACTIONS_HIDDEN.equals(key)
                 || KEY_UI_LIGHT_THEME.equals(key) || KEY_UI_FOLLOW_PHONE_THEME.equals(key)
@@ -876,6 +880,7 @@ public final class MessengerSettings {
             settings.put(KEY_AVATAR_ROUNDED, isAvatarRoundedSquare());
             settings.put(KEY_INVISIBLE_ALPHA_PCT, getInvisibleButtonsAlphaPct());
             settings.put(KEY_CALL_REC_STEREO, isCallRecordingStereo());
+            settings.put(KEY_CALL_REC_VIDEO, isCallRecordingVideo());
             settings.put(KEY_CHAT_MENU_HIDDEN, getString(KEY_CHAT_MENU_HIDDEN, ""));
             settings.put(KEY_PROFILE_MENU_HIDDEN, getString(KEY_PROFILE_MENU_HIDDEN, ""));
             settings.put(KEY_MSG_ACTIONS_HIDDEN, getString(KEY_MSG_ACTIONS_HIDDEN, ""));

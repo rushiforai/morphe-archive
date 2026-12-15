@@ -1,6 +1,12 @@
 <div align="center">
 
-# Security Policy / Chính Sách Bảo Mật
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/kazexor-banner-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/kazexor-banner-light.svg">
+  <img alt="KazeXor Patches — Aurora X0R v5.1" src="assets/kazexor-banner-dark.svg" width="100%">
+</picture>
+
+# 🛡️ Chính Sách Bảo Mật · Security Policy
 
 ### Coordinated Vulnerability Disclosure · Cryptographic Provenance · Privacy Architecture
 

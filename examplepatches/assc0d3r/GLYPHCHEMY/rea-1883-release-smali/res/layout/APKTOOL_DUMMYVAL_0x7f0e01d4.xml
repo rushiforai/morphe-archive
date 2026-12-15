@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout android:orientation="vertical" android:layout_weight="672.0" style="@style/APKTOOL_DUMMYVAL_0x7f1503c2">
+        <FrameLayout style="@style/APKTOOL_DUMMYVAL_0x7f1507d8">
+            <com.google.android.libraries.inputmethod.keyboard.widget.ReadingTextCandidateHolderView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b14cc" default_sub_view_count="4" style="@style/APKTOOL_DUMMYVAL_0x7f150256" />
+        </FrameLayout>
+        <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/key_pos_main_panel_left_fun" android:layout_weight="250.0" style="@style/APKTOOL_DUMMYVAL_0x7f15072a" />
+    </LinearLayout>
+    <include android:layout_width="0.0dip" android:layout_height="fill_parent" android:layout_weight="2016.0" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e01cc" />
+    <LinearLayout android:orientation="vertical" android:layout_weight="672.0" style="@style/APKTOOL_DUMMYVAL_0x7f1503c2">
+        <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/key_pos_del" android:layout_weight="250.0" style="@style/APKTOOL_DUMMYVAL_0x7f15072a" />
+        <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/key_pos_move_cursor" android:layout_weight="250.0" style="@style/APKTOOL_DUMMYVAL_0x7f15072a" />
+        <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/key_pos_ime_action" android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="500.0" android:paddingHorizontal="2.0dip" style="@style/APKTOOL_DUMMYVAL_0x7f150735" />
+    </LinearLayout>
+</merge>

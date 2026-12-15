@@ -205,6 +205,39 @@ public class OfflineVideoQualityTest {
                 .getSharedPreferences(OfflineVideoQuality.PREFS_NAME, Context.MODE_PRIVATE);
     }
 
+    /** #563: the storage estimate grows by how much bigger the saved gears run than TikTok's picks. */
+    @Test public void theStorageEstimateFollowsTheSavedGearsWhileTheSwitchIsOn() {
+        long tiktok = CustomOfflineVideosLimitPatch.storageBytes(1000);
+        assertEquals("switch off, TikTok's reckoning", tiktok, OfflineVideoQuality.storageBytes(1000));
+        switchOn();
+        assertEquals("nothing saved yet, TikTok's reckoning", tiktok, OfflineVideoQuality.storageBytes(1000));
+
+        // 1080p at 2.4 Mbps where TikTok would save 540p at 0.6: four times the room.
+        assertEquals(Collections.singletonList(sharp), OfflineVideoQuality.downloadGears(1, gears, aweme("1"), video));
+        assertEquals(4 * tiktok, OfflineVideoQuality.storageBytes(1000));
+        // A video whose best is 720p, twice TikTok's pick, brings the average to three.
+        List<Rendition> twoGears = Arrays.asList(middle, light);
+        assertEquals(Collections.singletonList(middle),
+                OfflineVideoQuality.downloadGears(1, twoGears, aweme("2"), new Video(twoGears)));
+        assertEquals(3 * tiktok, OfflineVideoQuality.storageBytes(1000));
+
+        Settings.OFFLINE_BEST_QUALITY.save(false);
+        assertEquals("switch off again", tiktok, OfflineVideoQuality.storageBytes(1000));
+    }
+
+    /** #563: the feed reads the saved qualities in ahead, once, so the offline page's first look doesn't. */
+    @Test public void warmReadsTheSavedQualitiesOnceAndOnlyWithThePatch() {
+        memory().edit().putString("1", "1|key-1080p").putString("2", "1|key-720p").commit();
+        OfflineVideoQuality.warm();
+        assertEquals("without the patch it reads nothing", -1, OfflineVideoQuality.knownForTests());
+        SettingsStatus.offlineBestQualityEnabled = true;
+        OfflineVideoQuality.warm();
+        assertEquals(2, OfflineVideoQuality.knownForTests());
+        memory().edit().putString("3", "1|key-540p").commit();
+        OfflineVideoQuality.warm();
+        assertEquals("once a process", 2, OfflineVideoQuality.knownForTests());
+    }
+
     /** Kotlin's takeLast, case by case, the way TikTok's build compiles it. */
     @Test public void takeLastIsKotlinsOwn() {
         List<String> three = Arrays.asList("a", "b", "c");
@@ -418,7 +451,7 @@ public class OfflineVideoQualityTest {
         assertEquals("key" + (over - 1), OfflineVideoQuality.remembered("v" + (over - 1)));
     }
 
-    /** A gear as 48.2.1's offline row has it: TikTok's name, a bitrate, its codec code and an address. */
+    /** A gear as 48.2.3's offline row has it: TikTok's name, a bitrate, its codec code and an address. */
     public static final class Gear {
         public final String gearName;
         public final int bitRate;
@@ -561,7 +594,7 @@ public class OfflineVideoQualityTest {
         }
     }
 
-    /** 48.2.1's BitRate as it is made: empty, then filled through its setters. */
+    /** 48.2.3's BitRate as it is made: empty, then filled through its setters. */
     public static final class Settable {
         private String gearName;
         private int bitRate;
@@ -587,7 +620,7 @@ public class OfflineVideoQualityTest {
         @Override public String toString() { return gearName; }
     }
 
-    /** 48.2.1's UrlModel, filled through its setters. */
+    /** 48.2.3's UrlModel, filled through its setters. */
     public static final class SettableAddress extends UrlModel {
         private List<String> urls = Collections.emptyList();
         private String key;
@@ -843,7 +876,7 @@ public class OfflineVideoQualityTest {
 
     /**
      * #563 on the S22: with Prefer H.264 on, 55 of 60 saves took HEVC or ByteVC2 gears, and the
-     * line named neither the saved gear's codec nor whether the post listed any H.264 gear. 48.2.1's
+     * line named neither the saved gear's codec nor whether the post listed any H.264 gear. 48.2.3's
      * BitRate says its codec only as is_bytevc1 (0 H.264, 1 HEVC, 2 ByteVC2), the same code its
      * gear name ends in. The post here is shaped like the S22's: the row's one light HEVC gear,
      * then HEVC at 1080p and 720p, the row's own gear again, two H.264 gears at 540p and a

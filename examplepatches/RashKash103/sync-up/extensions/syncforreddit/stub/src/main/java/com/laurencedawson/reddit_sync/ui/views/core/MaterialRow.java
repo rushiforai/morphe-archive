@@ -22,4 +22,29 @@ public class MaterialRow extends LinearLayout {
     public void k(CharSequence title) {
         throw new UnsupportedOperationException("Stub");
     }
+
+    /** Sets the line under the title, and shows it. */
+    public void h(CharSequence secondary) {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    /** Draws a user's avatar in the row's picture, by their name. */
+    public void l(String username) {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    /** Shows the avatar in place of the icon. */
+    public void m() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    /** Shows the row's own more button. */
+    public void n() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    /** Colours the title for the theme, given whether it is dark. */
+    public void p(boolean dark) {
+        throw new UnsupportedOperationException("Stub");
+    }
 }

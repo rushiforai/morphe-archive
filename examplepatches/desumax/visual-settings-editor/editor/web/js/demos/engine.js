@@ -47,7 +47,9 @@ const demoUndo = [];
 const onDemoStop = fn => { if (demoUndo.length < 8) demoUndo.push(fn); };
 function stopDemo() {
   clock.stop("demo");
-  demoUndo.splice(0).forEach(fn => { try { fn(); } catch { /* the scene was redrawn */ } });
+  // newest first: a demo that repeats notes on every round how things stood, and only its first round saw them
+  // untouched (run oldest first, the last word went to a round that had found the demo's own pick or hidden hint)
+  demoUndo.splice(0).reverse().forEach(fn => { try { fn(); } catch { /* the scene was redrawn */ } });
   demoOnGhost = false;
   document.querySelectorAll("#stage .finger").forEach(f => { f.style.transition = "none"; f.classList.remove("show", "hold", "tap"); });
   document.querySelectorAll("#stage .toastin.dyn").forEach(n => n.remove()); document.querySelectorAll("#stage .demo-label.dyn").forEach(n => { n.style.opacity = "0"; setTimeout(() => { n.remove(); showSceneLabel(); }, 250); }); }

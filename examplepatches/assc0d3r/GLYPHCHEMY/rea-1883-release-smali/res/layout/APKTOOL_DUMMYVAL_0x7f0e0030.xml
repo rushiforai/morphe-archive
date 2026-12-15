@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.widgets.ShadowedSoftKeyboardView android:background="@drawable/APKTOOL_DUMMYVAL_0x7f08024c" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginHorizontal="@dimen/APKTOOL_DUMMYVAL_0x7f07005d" android:layout_marginVertical="@dimen/APKTOOL_DUMMYVAL_0x7f07005e" app:APKTOOL_DUMMYVAL_0x7f04046f="@dimen/APKTOOL_DUMMYVAL_0x7f070097"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.libraries.inputmethod.widgets.ManagedFrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
+        <com.google.android.apps.inputmethod.latin.keyboard.widget.AccessoryFixedCountCandidatesHolderView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b00bb" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f0806a4" android:visibility="gone" app:APKTOOL_DUMMYVAL_0x7f040244="@integer/APKTOOL_DUMMYVAL_0x7f0c0008" app:APKTOOL_DUMMYVAL_0x7f040424="@layout/APKTOOL_DUMMYVAL_0x7f0e002c" app:APKTOOL_DUMMYVAL_0x7f040427="@layout/APKTOOL_DUMMYVAL_0x7f0e002e" app:APKTOOL_DUMMYVAL_0x7f0407ad="true" deletalbe_label="…" style="@style/APKTOOL_DUMMYVAL_0x7f150009" support_deletable="false">
+            <tag android:value="true" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2917" />
+        </com.google.android.apps.inputmethod.latin.keyboard.widget.AccessoryFixedCountCandidatesHolderView>
+        <com.google.android.libraries.inputmethod.widgets.SizeLimitedFrameLayout android:orientation="horizontal" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0791" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_margin="1.0dip" app:APKTOOL_DUMMYVAL_0x7f0407ad="true" app:APKTOOL_DUMMYVAL_0x7f040808="300.0dip">
+            <com.google.android.libraries.inputmethod.keyboard.widget.ScrollableCandidatesHolderView android:layout_gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0790" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f0806a4" android:layout_width="wrap_content" android:layout_height="wrap_content" app:APKTOOL_DUMMYVAL_0x7f040427="@layout/APKTOOL_DUMMYVAL_0x7f0e002e" candidate_background="@android:color/transparent">
+                <tag android:value="true" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2917" />
+            </com.google.android.libraries.inputmethod.keyboard.widget.ScrollableCandidatesHolderView>
+        </com.google.android.libraries.inputmethod.widgets.SizeLimitedFrameLayout>
+        <com.google.android.apps.inputmethod.libs.proactivesuggestion.ProactiveSuggestionsHolderView android:id="@id/key_pos_proactive_suggestions" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" app:APKTOOL_DUMMYVAL_0x7f0407ad="true" app:APKTOOL_DUMMYVAL_0x7f040808="300.0dip" app:APKTOOL_DUMMYVAL_0x7f04099d="@id/APKTOOL_DUMMYVAL_0x7f0b00bb" />
+    </com.google.android.libraries.inputmethod.widgets.ManagedFrameLayout>
+</com.google.android.libraries.inputmethod.widgets.ShadowedSoftKeyboardView>

@@ -13,3 +13,8 @@
     public *;
     public static *;
 }
+
+-keep class app.aapam.extension.hotstar.** {
+    public *;
+    public static *;
+}

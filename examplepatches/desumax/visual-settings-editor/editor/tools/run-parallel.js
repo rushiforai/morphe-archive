@@ -57,7 +57,8 @@ Promise.all(runs.map(r => new Promise(res => {
   // the regress checks that failed under load, each run again alone: only one that fails alone too fails the run.
   // (Three at a time, Dec 1: one by one, 7 reruns took 194 s of a 450 s run; three is far below the load that
   // made them fail)
-  const failed = rs.filter(r => r.code !== 0 && r.name.startsWith("regress")).flatMap(r => [...fs.readFileSync(r.log, "utf8").matchAll(/^FAIL (\S+?):/gm)].map(m => m[1]));
+  const fails = r => [...fs.readFileSync(r.log, "utf8").matchAll(/^FAIL (\S+?):/gm)].map(m => m[1]);
+  const failed = rs.filter(r => r.code !== 0 && r.name.startsWith("regress")).flatMap(fails);
   const rerun = name => new Promise(res => {
     let out = ""; const p = cp.spawn(process.execPath, [path.join(HERE, "regress", "regress.js"), "--only", name], { cwd: path.join(HERE, ".."), stdio: ["ignore", "pipe", "pipe"] });
     p.stdout.on("data", d => { out += d; }); p.stderr.on("data", () => {});
@@ -65,7 +66,9 @@ Promise.all(runs.map(r => new Promise(res => {
   });
   const RERUNS = Number(arg("reruns", 3)), alone = new Array(failed.length); let next = 0;
   await Promise.all(Array.from({ length: Math.min(RERUNS, failed.length) }, async () => { while (next < failed.length) { const i = next++; alone[i] = await rerun(failed[i]); } }));
-  const bad = rs.filter(r => r.code !== 0 && !(r.name.startsWith("regress") && failed.length && alone.every(Boolean)));
+  // a shard is let off only for its own failed checks, each passing alone (one that stopped without naming a check
+  // is a failure: it was let off whenever another shard's flaky check passed alone)
+  const bad = rs.filter(r => r.code !== 0 && !(r.name.startsWith("regress") && fails(r).length && fails(r).every(n => alone[failed.indexOf(n)])));
   console.log(`${rs.length} runs in ${((Date.now() - t0) / 1000).toFixed(0)} s, ${bad.length} failed${failed.length ? ` (${alone.filter(Boolean).length} of ${failed.length} regress failures passed alone)` : ""}. Logs: ${OUT}`);
   process.exit(bad.length ? 1 : 0);
 });

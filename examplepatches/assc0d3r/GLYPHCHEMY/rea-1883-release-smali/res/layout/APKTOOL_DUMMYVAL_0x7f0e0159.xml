@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout android:theme="@style/APKTOOL_DUMMYVAL_0x7f1509fe" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b038b" android:foreground="@drawable/APKTOOL_DUMMYVAL_0x7f080315" style="@style/APKTOOL_DUMMYVAL_0x7f15031f"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <View android:tag=".keyboard-header-area" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f080292" android:layout_width="0.0dip" android:layout_height="0.0dip" android:importantForAccessibility="no" app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040729="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f04073d="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de" />
+    <View android:tag="?APKTOOL_DUMMYVAL_0x7f0402d6" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f080291" android:duplicateParentState="true" android:layout_width="0.0dip" android:layout_height="0.0dip" android:importantForAccessibility="no" app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040729="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f04073d="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de" />
+    <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0157" />
+</androidx.constraintlayout.widget.ConstraintLayout>

@@ -39,7 +39,11 @@ import kotlinx.coroutines.launch
 class HaiagaruSettingsActivity : HaiagaruComposeActivity() {
     private val screen by lazy { SettingsScreenController(this, intent, false) }
     private val preferences by lazy { settingsScreenPreferences(this) }
-    private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> screen.refresh() }
+    private var settingsChanged = false
+    private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        settingsChanged = true
+        screen.refresh()
+    }
     private var gestures: HaiagaruSettingsGestures? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -91,12 +95,11 @@ class HaiagaruSettingsActivity : HaiagaruComposeActivity() {
             @Suppress("DEPRECATION")
             window.decorView.systemUiVisibility = flags
         }
-        screen.refresh()
     }
     override fun onDestroy() {
         gestures?.close()
         preferences.forEach { it.unregisterOnSharedPreferenceChangeListener(listener) }
-        Haiagaru.settingsClosed()
+        if (!isChangingConfigurations && settingsChanged) NativeSettingsPage.scheduleHomeRefresh()
         super.onDestroy()
     }
 
@@ -122,6 +125,8 @@ internal class SettingsScreenController(
     private val embedded: Boolean,
 ) {
     private var revision by mutableIntStateOf(0)
+    @Volatile private var preferencesChanged = false
+    fun hasPreferenceChanges(): Boolean = preferencesChanged
     var top: () -> Unit = {}
         private set
     var bottom: () -> Unit = {}
@@ -140,7 +145,10 @@ internal class SettingsScreenController(
         if (embedded) {
             DisposableEffect(activity) {
                 val prefs = settingsScreenPreferences(activity)
-                val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> refresh() }
+                val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+                    preferencesChanged = true
+                    refresh()
+                }
                 prefs.forEach { it.registerOnSharedPreferenceChangeListener(listener) }
                 onDispose { prefs.forEach { it.unregisterOnSharedPreferenceChangeListener(listener) } }
             }
@@ -153,7 +161,16 @@ internal class SettingsScreenController(
         // Lazy content can be measured after Back has changed the mutable index.
         // Capture the category object for this composition instead of indexing later.
         val currentCategory = groups.getOrNull(selected)
-        // Rebuild the bound editors on navigation before producing any visible rows.
+        var readyCategory by remember { mutableStateOf<String?>(null) }
+        LaunchedEffect(currentCategory) {
+            readyCategory = null
+            if (currentCategory != null) {
+                // Draw the destination chrome before building its backing Views.
+                withFrameNanos { }
+                withFrameNanos { }
+                readyCategory = currentCategory.source
+            }
+        }
         val bodies = remember(selected) { mutableMapOf<String, android.widget.LinearLayout>() }
         fun body(key: String) = bodies.getOrPut(key) { Haiagaru.settingsCategory(activity, key).also(::prepareSettingsBindings) }
         var matches by remember { mutableStateOf<List<Pair<SettingsGroup, BoundSetting>>>(emptyList()) }
@@ -170,12 +187,16 @@ internal class SettingsScreenController(
             else if (query.isBlank()) homeList else searchList
         val scope = rememberCoroutineScope()
         val invalidation = revision
-        val customized = remember(invalidation, selected) { SettingsProfiles.customizedKeys(activity) }
         // The backing Views are detached from Compose. Resnapshot their visibility
         // when settings change so the lazy list receives a new set of rows.
-        val categoryRows = remember(currentCategory, searchQuery.isBlank(), invalidation) {
-            if (searchQuery.isBlank() && currentCategory != null) settingsRows(body(currentCategory.source))
+        val categoryRows = remember(currentCategory, readyCategory, searchQuery.isBlank(), invalidation) {
+            if (searchQuery.isBlank() && currentCategory != null && readyCategory == currentCategory.source)
+                settingsRows(body(currentCategory.source))
             else emptyList()
+        }
+        val customized = remember(invalidation, categoryRows, matches) {
+            if (categoryRows.isNotEmpty() || matches.isNotEmpty()) SettingsProfiles.customizedKeys(activity)
+            else emptySet()
         }
         fun containsLabel(row: BoundSetting): Boolean = row.label == focusLabel ||
             row.children.orEmpty().any { containsLabel(it) }
@@ -186,14 +207,15 @@ internal class SettingsScreenController(
         }
         // Snapshot native toggle values on every preference refresh, even while the
         // asynchronous search index is being rebuilt. Keep the same controls/listeners.
-        val visibleMatches = if (indexedScope == selected) matches.filter { (_, option) ->
+        val visibleMatches = if (indexedScope == selected && indexedQuery == searchQuery) matches.filter { (_, option) ->
             option.control.visibility == android.view.View.VISIBLE && option.available()
         }.map { (group, option) -> group to option.refreshed() } else emptyList()
-        val homeSearchActions = remember(activity, english, embedded) {
-            settingsHomeSearchActions(activity, english) {
-                if (embedded) SettingsImportActivity.chooseFile(activity) else SettingsProfiles.open(activity)
+        val homeSearchActions = if (searchQuery.isBlank()) emptyList() else
+            remember(activity, english, embedded) {
+                settingsHomeSearchActions(activity, english) {
+                    if (embedded) SettingsImportActivity.chooseFile(activity) else SettingsProfiles.open(activity)
+                }
             }
-        }
         val homeMatches = if (selected < 0 && searchQuery.isNotBlank()) homeSearchActions
             .mapNotNull { action -> action.searchRank(searchQuery)?.let { it to action } }
             .sortedBy { it.first }.map { it.second } else emptyList()
@@ -239,23 +261,33 @@ internal class SettingsScreenController(
             bottom = { scope.launch { list.animateScrollToItem((list.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)) }; Unit }
         }
         LaunchedEffect(selected) {
-            if (selected >= 0 && focusLabel.isBlank()) {
-                categoryList.scrollToItem(0); categorySearchList.scrollToItem(0)
+            if (selected >= 0) {
+                if (focusLabel.isBlank()) {
+                    categoryList.scrollToItem(0); categorySearchList.scrollToItem(0)
+                }
+                revision++
             }
-            revision++
         }
         LaunchedEffect(searchQuery, selected, invalidation) {
             if (searchQuery.isBlank()) { matches = emptyList(); searching = false; return@LaunchedEffect }
-            if (searchQuery != indexedQuery || selected != indexedScope) { searching = true; delay(200) }
-            val results = List(3) { mutableListOf<Pair<SettingsGroup, BoundSetting>>() }
-            val searchGroups = currentCategory?.let { listOf(it) } ?: groups
+            val newSearch = searchQuery != indexedQuery || selected != indexedScope
+            if (newSearch) { searching = true; delay(110) }
+            val terms = SettingsSearchTerms.Query(searchQuery)
+            val searchTexts = mutableMapOf<String, SettingsSearchTerms.SearchText>()
+            val results = List(5) { mutableListOf<Pair<SettingsGroup, BoundSetting>>() }
+            val searchGroups = currentCategory?.let { listOf(it) } ?: groups.prioritizedForSearch(terms, english, searchTexts)
+            indexedQuery = searchQuery
+            indexedScope = selected
+            if (newSearch) matches = emptyList()
             for (group in searchGroups) {
                 flattenedSettingsRows(body(group.source)).forEach {
-                    it.searchRank(searchQuery)?.let { rank -> results[rank].add(group to it) }
+                    it.searchRank(terms, searchTexts)?.let { rank -> results[rank].add(group to it) }
                 }
+                if (newSearch) matches = results.flatMap { ranked -> ranked.sortedBy { groups.indexOf(it.first) } }
                 withFrameNanos { }
             }
-            matches = results.flatten(); indexedQuery = searchQuery; indexedScope = selected; searching = false
+            if (!newSearch) matches = results.flatMap { ranked -> ranked.sortedBy { groups.indexOf(it.first) } }
+            searching = false
         }
         Scaffold(topBar = {
             if (selected < 0) TopAppBar(expandedHeight = 64.dp, title = {
@@ -433,7 +465,18 @@ internal data class SettingsGroup(val ja: String, val en: String, val summary: S
     fun title(english: Boolean) = if (english) en else ja
 }
 
-internal fun settingsGroups() = listOf(
+internal fun List<SettingsGroup>.prioritizedForSearch(
+    query: SettingsSearchTerms.Query,
+    english: Boolean,
+    cache: MutableMap<String, SettingsSearchTerms.SearchText>,
+): List<SettingsGroup> = map { group ->
+    val description = if (english) group.enSummary else group.summary
+    group to query.match("${group.title(english)} $description", cache)
+}.sortedByDescending { it.second }.map { it.first }
+
+internal fun settingsGroups() = settingsGroupList
+
+private val settingsGroupList = listOf(
     SettingsGroup("スレッド・HOME", "Threads and HOME", "表示、ツールバー、フィルター、自動リロード", "Display, toolbar, filters and auto-reload", SettingsArea.THREADS, "DISPLAY"),
     SettingsGroup("リンクカード・X", "Link cards and X", "WebサイトとX投稿のプレビュー", "Website and X post previews", SettingsArea.THREADS, "SOCIAL"),
     SettingsGroup("画像・動画を見る", "View images and video", "ビューア、サムネイル、キャッシュ", "Viewers, thumbnails and cache", SettingsArea.THREADS, "MEDIA"),

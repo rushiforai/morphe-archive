@@ -150,7 +150,7 @@ final class FeedPages {
                 if (Settings.MARKETPLACE_ONLY.save(false) && Settings.EVENTS_ONLY.save(false)) {
                     page.refreshSwitches();
                     Utils.showToastLong(MarketplaceOnly.state() == MarketplaceOnly.State.RESTART_NEEDED
-                            ? L10n.t("Marketplace only and Events only are off. Restart Facebook to restore its normal tabs.")
+                            ? L10n.t("Marketplace and Events only are off. Restart Facebook.")
                             : L10n.t("Marketplace only and Events only are off."));
                 } else {
                     Utils.showToastLong(L10n.t("Couldn't save the change. Try again."));
@@ -352,6 +352,11 @@ final class FeedPages {
                                 + "right before the count. The Like button likes and reacts as before. A video showing "
                                 + "its views there gets one Like face, or your own reaction once you react. Hide the "
                                 + "reaction preview on posts overrules it. A change shows on the posts drawn after it.")));
+                feed.addPreference(toggle(context, Settings.LIKE_FACE_WITHOUT_COUNT,
+                        L10n.t("With Show reactions on the Like button on, a post nobody reacted to, or one whose count "
+                                + "is hidden, gets the blue Like face on its button like the posts with a count, instead "
+                                + "of Facebook's plain thumb. Your own reaction shows there once you react. A change "
+                                + "shows on the posts drawn after it.")));
                 feed.addPreference(toggle(context, Settings.HIDE_REACTION_BUBBLES,
                         L10n.t("Takes away the friend's picture with a reaction on it that Facebook puts on a photo or "
                                 + "video when a friend reacted. A change shows on the posts drawn after it.")));
@@ -486,6 +491,10 @@ final class FeedPages {
                 feed.addPreference(toggle(context, Settings.PHOTO_CAROUSEL,
                         L10n.t("A post with several photos or videos shows them in a row you swipe through, one at a "
                                 + "time, instead of a grid.")));
+                // Read as each post's media frame draws, so a change shows on the posts drawn after it.
+                feed.addPreference(toggle(context, Settings.ROUNDED_FEED_MEDIA,
+                        L10n.t("Gives the photos and videos in posts rounded corners. A change shows on the posts "
+                                + "drawn after it.")));
             }
             if (build.contains(PatchFamily.AUTO_TRANSLATION)) {
                 // Each post, comment and reel reads the answer as it's drawn, so a change shows on the next ones.
@@ -727,7 +736,7 @@ final class FeedPages {
             }
             PostMenuItems.Hidden saved = PostMenuItems.hide(picked);
             if (saved == PostMenuItems.Hidden.NO_ROOM) {
-                Utils.showToastLong(L10n.t("This list needs more room than it has. Shorten it, then save again."));
+                Utils.showToastLong(L10n.t("This list is too long. Shorten it, then save again."));
                 return;
             }
             if (saved == PostMenuItems.Hidden.NOT_STORED) {
@@ -879,7 +888,7 @@ final class FeedPages {
             }
             FeedTypeNames.Hidden saved = FeedTypeNames.hide(picked);
             if (saved == FeedTypeNames.Hidden.NO_ROOM) {
-                Utils.showToastLong(L10n.t("This list needs more room than it has. Shorten it, then save again."));
+                Utils.showToastLong(L10n.t("This list is too long. Shorten it, then save again."));
                 return;
             }
             if (saved == FeedTypeNames.Hidden.NOT_STORED) {
@@ -1419,8 +1428,7 @@ final class FeedPages {
         row.setPersistent(false);
         row.setOnPreferenceClickListener(p -> {
             if (!CommentSheetOptions.openReactionSettings(p.getContext())) {
-                Utils.showToastLong(L10n.t("Facebook's settings didn't open. You'll find Reaction preferences in its Settings, "
-                        + "under Preferences."));
+                Utils.showToastLong(L10n.t("Didn't open. See Preferences in Facebook's settings."));
             }
             return true;
         });

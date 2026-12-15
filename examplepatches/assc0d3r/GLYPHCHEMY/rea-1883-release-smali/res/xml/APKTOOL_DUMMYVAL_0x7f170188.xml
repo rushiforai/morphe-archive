@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <ime announce_auto_selected_candidate="true" auto_capital="true" class="com.google.android.apps.inputmethod.libs.latin5.LatinIme" display_app_completions="true" language="gag-XB" string_id="ime_gagauz">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c2" main_def="@xml/APKTOOL_DUMMYVAL_0x7f1706ae" pk_language_tag="ru" support_a11y_keyboard="true" variant="russian_jcuken" variant_label="@string/APKTOOL_DUMMYVAL_0x7f14160e" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c2" main_def="@xml/APKTOOL_DUMMYVAL_0x7f1706ad" pk_language_tag="ru" support_a11y_keyboard="false" variant="gagauz" variant_label="@string/APKTOOL_DUMMYVAL_0x7f1414ed" />
+    </ime>
+</framework>

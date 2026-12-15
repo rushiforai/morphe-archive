@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:layout_width="fill_parent" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <androidx.core.widget.NestedScrollView android:scrollbars="vertical" android:layout_width="fill_parent" android:layout_height="wrap_content">
+        <LinearLayout android:gravity="center" android:orientation="vertical" android:padding="?APKTOOL_DUMMYVAL_0x7f040577" android:layout_width="fill_parent" android:layout_height="wrap_content">
+            <ImageView android:src="@drawable/APKTOOL_DUMMYVAL_0x7f0806d6" style="@style/APKTOOL_DUMMYVAL_0x7f150d0c" />
+            <TextView android:text="@string/APKTOOL_DUMMYVAL_0x7f14089f" style="@style/APKTOOL_DUMMYVAL_0x7f150d12" />
+            <TextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b064a" android:layout_marginBottom="0.0dip" style="@style/APKTOOL_DUMMYVAL_0x7f150d10" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</FrameLayout>

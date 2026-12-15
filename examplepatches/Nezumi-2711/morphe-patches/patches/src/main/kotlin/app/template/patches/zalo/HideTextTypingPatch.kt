@@ -90,7 +90,7 @@ private fun suppressTextTyping(method: MutableMethod) {
 @Suppress("unused")
 val hideTextTypingPatch = patch(
     name = "Hide text typing",
-    description = "Hide outgoing text typing in direct and group chats when enabled in Nezumi Settings.",
+    description = "Hides your typing indicator in direct and group chats.",
     default = true,
 ) {
     compatibleWith(Compatibility(

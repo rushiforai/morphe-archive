@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="APKTOOL_DUMMYVAL_0x7f140007">Navegar para cima</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f140008">Mais opções</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f140009">Concluído</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f14000c">DESATIVADO</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f14000d">ATIVADO</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f14000f">Alt+</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f140010">Ctrl+</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f140011">delete</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f140012">enter</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f140013">Function+</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f140014">Meta+</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f140015">Shift+</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f140016">espaço</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f140017">Sym+</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f140018">Menu+</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f140019">Pesquisar…</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f14001a">Limpar consulta</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f14001c">Pesquisar</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f14001d">Enviar consulta</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f14001e">Pesquisa por voz</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f140022">Recolher</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f140260">Copiar</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f140395">Avançadas</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f14083a">Não definido</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f140ac7">\"%1$s\" copiado para a área de transferência.</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f140cdd">Saiba mais</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f1410b6">%1$s, %2$s</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f141442">DESATIVADO</string>
+    <string name="APKTOOL_DUMMYVAL_0x7f141443">ATIVADO</string>
+</resources>

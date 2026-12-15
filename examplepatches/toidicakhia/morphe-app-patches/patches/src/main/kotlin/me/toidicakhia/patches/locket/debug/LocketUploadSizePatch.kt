@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Upload size debug.
+
 package me.toidicakhia.patches.locket.debug
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -12,12 +32,6 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val UPLOAD_DEBUG =
     "Lme/toidicakhia/extension/locket/debug/LocketUploadDebug;"
 
-/**
- * Shows the local file size just before Locket starts a Firebase Storage
- * upload. In 2.4.1 the upload entry point is Firebase Storage's
- * `putFile(Uri, metadata)` (`wpe.h`); the size is read from the Uri and shown
- * as a toast plus a `LocketUpload` log line when the Extra switch is on.
- */
 @Suppress("unused")
 val locketUploadSizePatch = bytecodePatch(
     name = "Upload size debug",
@@ -32,13 +46,12 @@ val locketUploadSizePatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
+    // 🐉 upload-size-patch-360075
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
             addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $SETTINGS->markUploadDebugPatchApplied()V")
         }
 
-        // p0 is the storage reference, p1 the local file Uri. v0/v1 are the
-        // method's only locals and are written before any later read.
         LocketStoragePutFileFingerprint.matchSingle().method.apply {
             addInstructions(
                 0,

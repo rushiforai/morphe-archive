@@ -80,3 +80,14 @@ tasks.named("syncExtension") {
         }
     }
 }
+
+// Robolectric's runtime SDK jars are downloaded by MavenArtifactFetcher outside
+// Gradle's repositories. Use Google's Maven Central mirror to avoid repo1 429s.
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    systemProperty(
+        "robolectric.dependency.repo.url",
+        providers.gradleProperty("robolectricDependencyRepoUrl")
+            .orElse("https://maven-central.storage-download.googleapis.com/maven2")
+            .get(),
+    )
+}

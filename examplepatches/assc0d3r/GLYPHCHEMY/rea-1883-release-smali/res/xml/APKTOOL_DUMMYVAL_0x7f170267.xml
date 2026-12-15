@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <ime announce_auto_selected_candidate="true" auto_capital="false" class="com.google.android.apps.inputmethod.libs.latin5.LatinIme" display_app_completions="true" language="kvx-PK" string_id="ime_parkari_koli">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706bd" main_def="@xml/APKTOOL_DUMMYVAL_0x7f170727" variant="parkari_koli" variant_label="@string/APKTOOL_DUMMYVAL_0x7f1415ed" />
+    </ime>
+</framework>

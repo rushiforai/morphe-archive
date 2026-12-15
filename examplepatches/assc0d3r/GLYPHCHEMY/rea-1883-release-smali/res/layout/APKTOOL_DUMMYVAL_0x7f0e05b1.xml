@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout style="@style/APKTOOL_DUMMYVAL_0x7f150388"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <LinearLayout android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="fill_parent">
+        <RelativeLayout android:layout_width="0.0dip" android:layout_height="fill_parent" android:layout_weight="1.0">
+            <com.google.android.libraries.inputmethod.widgets.text.AutoCenterScaleTextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" android:layout_centerInParent="true" app:APKTOOL_DUMMYVAL_0x7f040822="0.7" app:APKTOOL_DUMMYVAL_0x7f0408f9="APKTOOL_DUMMYVAL_0x7f0b0780" style="@style/APKTOOL_DUMMYVAL_0x7f1503d2" />
+            <TextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05ed" android:layout_toRightOf="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" style="@style/APKTOOL_DUMMYVAL_0x7f151162" />
+        </RelativeLayout>
+        <TextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05eb" android:visibility="gone" style="@style/APKTOOL_DUMMYVAL_0x7f15040c" />
+    </LinearLayout>
+</FrameLayout>

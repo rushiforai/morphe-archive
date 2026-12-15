@@ -39,7 +39,11 @@ final class HostPages {
         if (splitwise && on(context, "app.loki.menu.amoled")) pages.add(appearance(context));
         if (truecaller && on(context, "app.loki.menu.aftercall")) pages.add(calls(context));
         if (truecaller && on(context, "app.loki.menu.tctabs")) pages.add(truecallerTabs(context));
-        if (photos && on(context, "app.loki.menu.pixelspoof")) pages.add(backup(context));
+        if (photos && on(context, "app.loki.menu.cleanshare")) pages.add(photosSharing(context));
+        if (photos && (on(context, "app.loki.menu.pixelspoof") || on(context, "app.loki.menu.backupdoctor")
+                || on(context, "app.loki.menu.storageaudit") || on(context, "app.loki.menu.removable"))) {
+            pages.add(backup(context));
+        }
         if (mx && (on(context, "app.loki.menu.license") || on(context, "app.loki.menu.codec"))) {
             pages.add(player(context));
         }
@@ -352,21 +356,76 @@ final class HostPages {
         return page;
     }
 
-    private static SettingsActivity.Page backup(Context context) {
-        SettingsActivity.Page page = new SettingsActivity.Page("Backup", IconDrawable.CLOUD);
-        page.toggle("Unlimited backup (Pixel XL)", "Photos reads this phone as a Pixel XL, the device with unlimited "
-                + "original-quality backup that does not count towards your Google storage. Off: the phone answers "
-                + "as itself again and uploads count as usual.", new SettingsActivity.Toggle() {
+    /** Google Photos: what a share carries. Read at every share, so a change applies at once. */
+    private static SettingsActivity.Page photosSharing(Context context) {
+        SettingsActivity.Page page = new SettingsActivity.Page("Sharing", IconDrawable.SHIELD);
+        page.toggle("Clean shares", "Photos you share go out without metadata, like MIUI's share: no location, and with "
+                + "\"Remove all details\" no camera, date or other details either. Only the copy that is sent; your "
+                + "originals keep everything. Links lose tracking parameters.", new SettingsActivity.Toggle() {
             public boolean get() {
-                return LokiSwitches.get(context, "pixel_spoof");
+                return LokiSwitches.get(context, app.loki.extension.PhotosCleanShare.SWITCH);
             }
 
             public void set(boolean on) {
-                LokiSwitches.set(context, "pixel_spoof", on);
+                LokiSwitches.set(context, app.loki.extension.PhotosCleanShare.SWITCH, on);
             }
-        }, true);
-        page.info("Check", () -> "Photos \u203a Settings \u203a Backup should read \"unlimited photos & videos at no charge\"");
+        }, false);
+        page.toggle("Remove all details", "On: location, camera, date and every other detail are removed (the photo "
+                + "stays upright). Off: only the location is removed.", new SettingsActivity.Toggle() {
+            public boolean get() {
+                return app.loki.extension.PhotosCleanShare.allMetadata(context);
+            }
+
+            public void set(boolean on) {
+                app.loki.extension.PhotosCleanShare.setAllMetadata(context, on);
+            }
+        }, false);
+        page.info("Formats", () -> "JPEG photos are cleaned without losing quality; Motion Photos go out as still "
+                + "photos. PNG and WebP lose their location. HEIC photos and videos go out unchanged.");
+        page.info("Not covered", () -> "Sharing as a Google Photos link or into a shared album sends Google's copy; "
+                + "use Photos \u203a Settings \u203a Sharing \u203a Remove geo location for those.");
+        return page;
+    }
+
+    private static SettingsActivity.Page backup(Context context) {
+        SettingsActivity.Page page = new SettingsActivity.Page("Backup", IconDrawable.CLOUD);
+        if (context instanceof SettingsActivity) {
+            SettingsActivity screen = (SettingsActivity) context;
+            if (on(context, "app.loki.menu.backupdoctor") || on(context, "app.loki.menu.storageaudit")) {
+                page.shown("Backup & storage", () -> {
+                    int moving = 0;
+                    for (app.loki.extension.PhotosFreeMove.Job j : app.loki.extension.PhotosFreeMove.snapshot(context)) {
+                        if (j.state < app.loki.extension.PhotosFreeMove.DONE) moving++;
+                    }
+                    return moving > 0 ? "Making " + moving + " photos free \u00b7 open to see progress"
+                            : "What is backed up, what uses your Google storage, and making charged photos free";
+                }, () -> screen.openPhotosPage(SettingsActivity.STORAGE), SettingsActivity.YES);
+                page.toggle("Keep a copy on the phone", "When a photo that is on this phone is made free: on, the free "
+                        + "copy stays on the phone in the old folder with the old name; off, it stays only in Google "
+                        + "Photos (like Free up space).", new SettingsActivity.Toggle() {
+                    public boolean get() {
+                        return LokiSwitches.get(context, app.loki.extension.PhotosFreeMove.KEEP);
+                    }
+
+                    public void set(boolean on) {
+                        LokiSwitches.set(context, app.loki.extension.PhotosFreeMove.KEEP, on);
+                    }
+                });
+            }
+        }
         if (on(context, "app.loki.menu.pixelspoof")) {
+            page.toggle("Unlimited backup (Pixel XL)", "Photos reads this phone as a Pixel XL, the device with unlimited "
+                    + "original-quality backup that does not count towards your Google storage. Off: the phone answers "
+                    + "as itself again and uploads count as usual.", new SettingsActivity.Toggle() {
+                public boolean get() {
+                    return LokiSwitches.get(context, "pixel_spoof");
+                }
+
+                public void set(boolean on) {
+                    LokiSwitches.set(context, "pixel_spoof", on);
+                }
+            }, true);
+            page.info("Check", () -> "Photos \u203a Settings \u203a Backup should read \"unlimited photos & videos at no charge\"");
             page.info("Uploads", () -> "Every upload says Pixel XL (Google marlin), so Google marks it free: swipe up on a "
                     + "newly backed-up photo and it reads \"doesn't take up space in your account storage\". "
                     + "Switch changes apply after restarting Photos");
@@ -385,7 +444,38 @@ final class HostPages {
                 }
             }, false);
         }
-        page.info("Not covered", () -> "Creations Google renders on its servers (memories, collages) still use your quota");
+        if (on(context, "app.loki.menu.removable")) {
+            page.toggle("Back up SD card and USB photos", "Off: photos on an SD card or USB drive show in Photos (view, "
+                    + "share, edit a copy) but are never backed up, even DCIM on the card. On: Photos' own rules again, "
+                    + "so camera folders and folders you pick are backed up.", new SettingsActivity.Toggle() {
+                public boolean get() {
+                    return app.loki.extension.PhotosRemovable.backupOn(context);
+                }
+
+                public void set(boolean on) {
+                    app.loki.extension.PhotosRemovable.setBackup(context, on);
+                }
+            }, false);
+            page.info("SD card and USB", () -> {
+                java.util.List<app.loki.extension.PhotosRemovable.Volume> volumes = app.loki.extension.PhotosRemovable.volumes(context);
+                if (volumes.isEmpty()) return "None connected";
+                StringBuilder out = new StringBuilder();
+                for (app.loki.extension.PhotosRemovable.Volume v : volumes) {
+                    if (out.length() > 0) out.append("\n");
+                    out.append(v.name).append(": ");
+                    if (v.indexed) {
+                        out.append(v.photos).append(" photos, ").append(v.videos).append(" videos in Photos")
+                                .append(app.loki.extension.PhotosRemovable.backupOn(context) ? "" : ", not backed up");
+                    } else {
+                        out.append("Android has not indexed this drive, so Photos cannot show it");
+                    }
+                }
+                return out.toString();
+            });
+        }
+        if (on(context, "app.loki.menu.pixelspoof")) {
+            page.info("Not covered", () -> "Creations Google renders on its servers (memories, collages) still use your quota");
+        }
         return page;
     }
 

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <keyboard class="com.google.android.apps.inputmethod.libs.textediting.TextEditingKeyboard">
+        <view direction="locale" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0567" scalable="false" type="header">
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171242" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170e8f" />
+        </view>
+        <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0565" type="body">
+            <motion_event_handler class=".motioneventhandler.BasicMotionEventHandler" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171241" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170e8e" />
+        </view>
+    </keyboard>
+</framework>

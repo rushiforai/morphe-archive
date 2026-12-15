@@ -674,6 +674,7 @@ public final class MessengerCallIslandOverlay {
                     .setDuration(400L)
                     .setInterpolator(new OvershootInterpolator(1.10f))
                     .start();
+            MessengerWave17ApexHelpers.tapticPop(ctx);
 
             // 1. Subtle breathing pulse on Accept glass button
             ObjectAnimator pulse = ObjectAnimator.ofPropertyValuesHolder(

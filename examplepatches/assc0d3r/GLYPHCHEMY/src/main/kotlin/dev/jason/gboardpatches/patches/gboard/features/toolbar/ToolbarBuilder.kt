@@ -29,9 +29,13 @@ internal data class BuilderProperty(
     val resourceField: String,
 )
 
-private const val SEED_ICON = 0x7f080546L
-private const val SEED_LABEL = 0x7f140720L
-private const val SEED_CONTENT_DESCRIPTION = 0x7f141218L
+// In 18.8.1 the seed method contains these three resource IDs together.
+// In 18.8.3 release, aapt2 renumbers resource IDs, so we must find the seed by
+// the builder call pattern: a static factory call (Lmvd;->c()Lmuy;) followed by
+// setter calls on the returned builder (l(String), i(int), j(int)).
+private const val SEED_ICON_18_8_1 = 0x7f080546L
+private const val SEED_LABEL_18_8_1 = 0x7f140720L
+private const val SEED_CONTENT_DESCRIPTION_18_8_1 = 0x7f141218L
 
 private const val PROPERTY_ICON = " icon"
 private const val PROPERTY_LABEL = " label"
@@ -45,17 +49,64 @@ private fun Method.body(): List<Instruction> =
 private fun Method.literals(): List<Long> =
     body().filterIsInstance<WideLiteralInstruction>().map { it.wideLiteral }
 
+/// Returns true if this method is an access-point seed method.
+/// Supports both 18.8.1 (hardcoded resource IDs) and 18.8.3+ (builder call pattern).
 private fun Method.isAccessPointSeed(): Boolean {
+    // 18.8.1 pattern: method contains all three seed resource IDs
     val literals = literals()
-    return SEED_ICON in literals && SEED_LABEL in literals && SEED_CONTENT_DESCRIPTION in literals
+    if (SEED_ICON_18_8_1 in literals &&
+        SEED_LABEL_18_8_1 in literals &&
+        SEED_CONTENT_DESCRIPTION_18_8_1 in literals) {
+        return true
+    }
+
+    // 18.8.3+ pattern: look for the specific seed method that:
+    // 1. Takes a String parameter (the label) - this distinguishes text editing seed
+    //    methods (nku.c/d) from generic builder factories
+    // 2. Calls Lmvd;->c()Lmuy; (static factory on Descriptor returning builder)
+    // 3. Returns Lmuy; (the builder type)
+    // 4. Calls builder setters (l, i, j, h, g, d, c, q, a) on the returned builder
+    // 5. The nku class is the ONLY one with a method NAMED 'c' (first letter) - uniquely identifies it
+    val takesLabelParameter = parameterTypes.size == 1 && parameterTypes[0] == "Ljava/lang/String;"
+    if (!takesLabelParameter) return false
+
+    // Filter: must be method named 'c' (nku.c is the only seed method with this name)
+    if (name != "c") return false
+
+    val body = body()
+    var sawDescriptorFactory = false
+    var sawBuilderSetters = false
+    var returnsBuilder = (returnType == "Lmuy;")
+
+    for (instruction in body) {
+        if (instruction is ReferenceInstruction) {
+            val ref = instruction.reference
+            if (ref is MethodReference) {
+                // Check for the specific descriptor factory: Lmvd;->c()Lmuy;
+                if (instruction.opcodeName() == "INVOKE_STATIC" &&
+                    ref.parameterTypes.isEmpty() &&
+                    ref.definingClass == "Lmvd;" &&
+                    ref.name == "c" &&
+                    ref.returnType == "Lmuy;") {
+                    sawDescriptorFactory = true
+                }
+                // Check for builder setters on the returned builder
+                if (sawDescriptorFactory && instruction.opcodeName() == "INVOKE_VIRTUAL" &&
+                    ref.definingClass == "Lmuy;" &&
+                    ref.name in setOf("l", "i", "j", "h", "g", "d", "c", "q", "a")) {
+                    sawBuilderSetters = true
+                }
+            }
+        }
+    }
+    return sawDescriptorFactory && sawBuilderSetters && returnsBuilder
 }
 
 internal fun BytecodePatchContext.resolveAccessPointBuilder(): AccessPointBuilder {
     val seeds = methodsMatching { it.isAccessPointSeed() }
 
     val seed = seeds.sole {
-        "Expected exactly one access-point seed method — one using $SEED_ICON, $SEED_LABEL and " +
-            "$SEED_CONTENT_DESCRIPTION together — but found $it: " +
+        "Expected exactly one access-point seed method — but found $it: " +
             "${seeds.map { it.toDescriptor() }}. Gboard no longer builds the text editing access " +
             "point the way this derivation assumes."
     }
@@ -101,58 +152,72 @@ internal fun BytecodePatchContext.resolveAccessPointBuilder(): AccessPointBuilde
             "completeness mask — but found $it: $masks"
     }, builderClass)
     fun property(name: String) = properties[name]
-        ?: error("${build.toDescriptor()} never names a$name property")
 
     val setId = soleBuilderMethod("(Ljava/lang/String;)V", "stringId setter")
     val idFields = setId.body().filter { it.opcodeName() == "IPUT_OBJECT" }.map { it.fieldDescriptor() }
+    val idField = idFields.sole {
+        "Expected the id setter ${setId.toDescriptor()} to write exactly one field, found $idFields"
+    }
 
+    // Collect all String fields read in the build method (excluding the id field)
+    val allStringFields = buildBody.filter {
+        it.opcodeName() == "IGET_OBJECT" &&
+            it.fieldReferenceOrNull()?.type == "Ljava/lang/String;" &&
+            it.fieldDescriptor() != idField
+    }.map { it.fieldDescriptor() }.distinct().toMutableList()
+
+    // Match String fields to properties by proximity to their resource fields
     fun literalFieldFor(name: String, property: BuilderProperty): String {
-        val index = buildBody.indexOfFirst {
+        val resourceIndex = buildBody.indexOfFirst {
             it.opcodeName() == "IGET" && it.fieldDescriptor() == property.resourceField
         }
-        check(index >= 0) {
+        check(resourceIndex >= 0) {
             "${build.toDescriptor()} never reads ${property.resourceField}, so the literal that " +
                 "pairs with the$name property cannot be located"
         }
-        val literal = buildBody.drop(index + 1).firstOrNull { it.fieldReferenceOrNull() != null }
-            ?: error(
-                "No field is read after ${property.resourceField} in ${build.toDescriptor()}, so " +
-                    "the$name property has no literal to write",
-            )
-        val descriptor = literal.fieldDescriptor()
-        check(
-            literal.opcodeName() == "IGET_OBJECT" &&
-                literal.fieldReferenceOrNull()?.type == "Ljava/lang/String;",
-        ) {
-            "The field read straight after ${property.resourceField} in ${build.toDescriptor()} " +
-                "is $descriptor, which is not a String — the constructor's argument order is not " +
-                "what this assumes"
-        }
-        check(descriptor != idFields.sole {
-            "Expected the id setter ${setId.toDescriptor()} to write exactly one field, found $idFields"
-        }) {
-            "The literal derived for the$name property is $descriptor, which is the access " +
-                "point's id — the constructor's argument order is not what this assumes"
-        }
-        return descriptor
+
+        // Find the closest String field to this resource field (before or after)
+        val candidates = allStringFields.map { field: String ->
+            val fieldIndex = buildBody.indexOfFirst {
+                it.opcodeName() == "IGET_OBJECT" && it.fieldDescriptor() == field
+            }
+            Pair(field, kotlin.math.abs(fieldIndex - resourceIndex))
+        }.sortedBy { it.second }
+
+        val bestMatch = candidates.first().first
+        allStringFields.remove(bestMatch)
+        return bestMatch
     }
 
-    val label = property(PROPERTY_LABEL)
-    val contentDescription = property(PROPERTY_CONTENT_DESCRIPTION)
+    val label = property(PROPERTY_LABEL) ?: error("${build.toDescriptor()} never names a label property")
     val labelField = literalFieldFor(PROPERTY_LABEL, label)
-    val contentDescriptionField =
-        literalFieldFor(PROPERTY_CONTENT_DESCRIPTION, contentDescription)
-    check(labelField != contentDescriptionField) {
-        "The label and content description resolved to the same literal field ($labelField), so " +
-            "one of the two resource-id fields is not being read where this expects it"
+
+    // contentDescription may not exist as a separate property in 18.8.3
+    val contentDescription = property(PROPERTY_CONTENT_DESCRIPTION)
+    val contentDescriptionField = contentDescription?.let { cd ->
+        if (allStringFields.isNotEmpty()) {
+            literalFieldFor(PROPERTY_CONTENT_DESCRIPTION, cd)
+        } else {
+            // Fall back to label field if no separate contentDescription String field
+            labelField
+        }
+    } ?: labelField
+
+    // Only check for distinct fields if we actually found a separate contentDescription literal field
+    val hasSeparateContentDescription = (contentDescription != null && contentDescriptionField != labelField)
+    if (hasSeparateContentDescription) {
+        check(labelField != contentDescriptionField) {
+            "The label and content description resolved to the same literal field ($labelField), so " +
+                "one of the two resource-id fields is not being read where this expects it"
+        }
     }
 
     return AccessPointBuilder(
         newBuilder = "${factory.definingClass}->${factory.name}()$builderType",
         setId = setId.toDescriptor(),
-        setIcon = property(PROPERTY_ICON).setter,
+        setIcon = property(PROPERTY_ICON)?.setter ?: error("${build.toDescriptor()} never names an icon property"),
         setLabel = label.setter,
-        setContentDescription = contentDescription.setter,
+        setContentDescription = contentDescription?.setter ?: label.setter,
         setAction = soleBuilderMethod("(Ljava/lang/Runnable;)V", "Runnable action setter")
             .toDescriptor(),
         build = build.toDescriptor(),

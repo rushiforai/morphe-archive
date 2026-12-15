@@ -422,6 +422,17 @@ layout — which costs no file at all and is what the id is for.
   a surviving vector whose `fillColor` is a literal `#FF000000` or `#FFFFFFFF` disappears in one
   of the two themes, while the ones Sync uses on its own rows carry
   `android:tint="?attr/..."` and follow the theme.
+- **Another bundle may have wrapped the method first.** Patcheddit's *Fix broken markdown links*
+  wraps Sync's HTML parse (`Lnc/c;->a`): the body moves into a `private static`
+  `morpheOriginal_a_0`, and `a` becomes a call to the extension and then to it. When that ran
+  before `richContent`, our fingerprint (class, signature, `PUBLIC STATIC`) found the stub, and
+  every patch drawing into a body failed with `Could not find instruction index` (issue #74).
+  The manager and the CLI order patches differently, so the CLI never showed it. Anchor on a
+  string the body holds, and leave out `accessFlags`, since Morphe compares them exactly and the
+  moved body is private. To reproduce, patch with the other bundles alone, then apply ours to
+  that APK with `--exclusive -e`. Of what Patcheddit 2.6.1 and HK Morphe Patches 1.10.0 wrap,
+  only this one was found by shape. Their Spoof client wraps `Lw8/b;->c`/`->f` and the
+  user-agent getter, and ours follow the strings into the moved body.
 - **Two methods on a class can have the same signature.** `Loc/c;` has both `u()V` and `p()V`,
   so a predicate matching "no parameters, returns void, on `Loc/c;`" finds the wrong one. Anchor
   on what guards or surrounds the call instead.
@@ -1327,6 +1338,40 @@ the token is not a developer's, it calls `clear()` on the paint map before retur
 colour the reader has chosen is thrown away. Anything else that is stored locally wants the same
 check — find who *reads* it, not only who writes it.
 
+**The lists of painted and tagged users are Sync's, and they were never cloud features.**
+`Lja/e;` (paints) and `Lka/e;` (tags) are `AbstractSearchSelectionDialogBottomSheet`s that list
+`Ld8/z;->n()` and `Ld8/m;->t()`, the maps already on the phone. They were written up here as
+cloud sheets, and they are not: listing, searching, tapping a name (the colour picker, or the
+`Lka/a;` tag box), and the row's *Edit*, *Remove*, and *Profile* all work on the phone, and so
+does *Add* (it asks Reddit for the user's `about.json`, as painting from a comment's menu does).
+Sync opened them from the *Paint users* and *Tag users* rows of `cat_ultra.xml`, which
+`ultraSettingsPatch` hides, and from a **long press** on a profile's paint or tag chip
+(`ProfileChipGroup.onPaintLongClicked`), which nothing points to. Their `w4` closes the sheet
+only where `t7.d0.d()` is on, which it is not. Only the list's own menu speaks to the servers:
+*Force refresh* (`UltraGrab*Job.m`), *Import local* (uploads an older version's list), and
+*Clear all*, which says `TODO` unless the copy is paid for and otherwise shows a confirmation
+(`Lja/b;`, `Lka/b;`) whose progress sheet (`Lja/h;`, `Lka/h;`) calls a Firebase function and clears
+nothing on the phone. `paintsAndTagsPatch` hides the first two by their words and answers the
+confirmation's button with `Ld8/z;->l` or `Ld8/m;->n` (clear the account's map, save it, and tell
+the list to redraw), Sync's own *User paints cleared!*, and a dismiss.
+
+**A full page drawn exactly like one of these sheets is built from the sheet's own parts.** The
+sheet cannot be hosted in a page: `s9.f.o2` reads its own views back out of `z3()`, the dialog.
+`UsersPage` is a settings screen (`pa.d`) that hides the preference list and inflates
+`abstract_search_selection_dialog_bottom_sheet` over it, then fills
+`abstract_selection_dialog_bottom_sheet_item` rows the way the sheet's holder does: `MaterialRow.p`
+with whether it is dark, `k` the title, `h` the line under it, `m` and `l(name)` for the avatar,
+`n` for the row's own more button (the `mMoreButton` field, which ButterKnife keeps named), and
+the indicator beside it gone. A paint's title is the name under `mb.f(colour)` with
+`SPAN_EXCLUSIVE_EXCLUSIVE` and then a space; an inclusive span swallows the space and the title is
+laid out at zero size. Menus are `gb.j.c(anchor, 5)`, Sync's own pop-up. `PreferencesActivity.L0`
+opens a screen by number as a row leading to one does, in the right-hand pane on a tablet.
+**Build the page a frame after `o2`**: switching dark and light with it open rebuilt it before
+Sync had settled the new theme, and it drew the title and the add button in the old one.
+
+**Settings > Comments is `cat_comment_view_customization.xml`, not `cat_comments.xml`.** The latter
+is the screen for moving through a thread. A row put on the wrong one is simply not there.
+
 **Two on the tag manager must never be answered.** `Ld8/m;->r()` and `->s()` look like gates and
 are not: they choose *which key* tags are stored under, `###USER_TAG_ULTRA###`/`user_tags_ultra`
 against `###USER_TAG###`/`user_tags`. Answering them moves the store and orphans every tag the
@@ -1334,8 +1379,8 @@ reader already has.
 
 **Correctly left gated** because they need servers that no longer answer: `UltraGrabPaintsJob.m`,
 `UltraGrabTagsJob.m`, the cloud halves of the tag and paint managers (`Ld8/m;->y`, `->G`, `->m`,
-and `Ld8/z;->u`, `->B`), `Lja/e;` and `Lka/e;`
-(the manage sheets), and `Lpa/q;` (cloud backup). What `Lt9/s;->A4` unlocks is the
+and `Ld8/z;->u`, `->B`), and `Lpa/q;` (cloud backup). Note that `->B` and `->G` remove the paint
+or tag on the phone **first** and only then ask the servers, so *Remove* works. What `Lt9/s;->A4` unlocks is the
 **`Paint user`** entry in a comment's menu, which `Ld8/z;` writes into the per-account settings
 under `user_paint_ultra` and so works on the device; `Tag user` beside it was never gated at
 all, being added unconditionally a few instructions earlier with only its wording turning on
@@ -1796,6 +1841,17 @@ either the values or the body is off that `put` itself. `_id` is written at inst
 the JSON's `id`, so it is there to key on by the time any body is stored — which is what makes a
 poll recorded at the top of the method findable at the bottom, and survives the method calling
 *itself* for a crosspost.
+
+**A crossposted gallery was drawn with no picture, because Sync asks the original first.**
+Reddit puts `gallery_data` and `media_metadata` only on the copy of the original under
+`crosspost_parent_list`; the crosspost itself has none, a `thumbnail` of `default`, and a `url`
+of `reddit.com/gallery/<original>`. `PostParserHelper` (`Lc9/c;`) reads that copy's `is_gallery`
+first and, where it is true, writes `sync_type` 6 with the original's thread `?is_gallery=true`
+and no `preview_url`, skipping its ordinary gallery path, which reads the post's *own*
+`is_gallery` and stores the first picture as type 10. `crosspostGalleriesPatch` copies the
+gallery onto the crosspost and answers the copy's `is_gallery` false, so the ordinary path runs.
+Rows already cached stay type 6 until the feed is fetched again, which reads as the fix not
+working. `tbl_posts.sync_type` beside `post_cross_link` says which path a row took.
 
 **A call written against `pN` is refused where one against `vN` is not.** `addInstructions(0,
 "invoke-static { p2 }, ...")` on that method died as `NoSuchElementException: Collection is empty`
@@ -2883,6 +2939,12 @@ empty row. What works is moving the icon as the row is drawn, measured against t
 with `getLocationInWindow` and taking any move already made back out, so a recycled row cannot
 drift. `SettingsRows.drawEnabled` is already called on every bind and is where this goes.
 
+**The words are out of line too, and by an amount that depends on the pane.** The library's
+layout starts the title further right than Sync's, measured at 14 px on a Fold's two-pane
+settings at 360 dpi, and draws it a size smaller. `SettingsRows.lineTheWordsUp` reads where
+most of the neighbouring rows start their title, and the sizes of their title and summary, and
+moves and resizes ours to match, so it holds at any width or density.
+
 **A fragment is rebuilt from its class name**, so a settings screen has to be its own class.
 One class told which screen it is — through arguments or a field — comes back from a rotation
 not knowing, and loads the wrong screen. That is why the redirect screens are five subclasses of
@@ -3093,6 +3155,443 @@ characters came off the wire. Wait it out rather than looking for a patch to bla
   a burst, which is a shared key being busy, not a retired one.
 - `raw.githubusercontent.com/laurencedawson/reddit-sync-development`, `api.streamable.com`,
   `reddit.statuspage.io`, `syncapps.io`, `api.redgifs.com` itself — all answering.
+
+### Seven smaller patches, and what the device said
+
+**`r/random` and `r/randnsfw` are retired, and Sync never says so.** The random sheet (`Lt9/m1;`)
+asks for `r/random.json` or `r/randnsfw.json` through `Lr8/d;` and reads
+`data.children[0].data.subreddit` out of the answer; Reddit now refuses both, and Sync closes the
+sheet without a word. `RandomSubredditPatch` answers that request with a one-post listing naming
+a subreddit, so everything after it is Sync's own. The pick comes from RedditRand
+(`api.redditrand.com/reddit-runner/rand?nsfw=0|1`, answering `{"url":"/r/name/"}`), or from
+Reddit's own subreddit search with a random word, which leans toward larger subreddits. Measured
+on a device: three taps, three different subreddits, nothing sent to RedditRand with the setting
+on Reddit search. **Random NSFW is an action, not a link.** It appears in *More actions* only where
+`actions_random_nsfw` is on, and a link or search for `r/randnsfw` opens a subreddit of that name,
+which is Sync's own behavior and never reaches the sheet.
+
+**Other discussions asked a host that no longer answers.** `Ly8/k0;` builds
+`https://ssl.reddit.com/submit.json?url=<link>`, which is a 301 to nothing useful.
+`oauth.reddit.com/search.json?q=url:<link>` answers the same listing shape, and found 10 posts on
+one link where `duplicates` found 9. `api/info?url=` answers 403, so it is not an alternative.
+
+**A video uploaded into text is a `reddit.com/link/<post>/video/<id>/player` address**, which Sync
+hands to a browser. `https://v.redd.it/<id>` plays in Sync's own viewer, so the address is
+rewritten at index 0 of `Ly7/b;->b`, where the mirrors also hook. Whatever is injected there last
+runs first. Uploaded videos are rare in text: a week of several large subreddits held none, and
+a test address was built from an ordinary video post's id instead, which Reddit serves the same way.
+
+**Sync throws a preview picture's caption away.** A Reddit picture in text is written
+`[caption](https://preview.redd.it/…)`, and Sync's parser appends `&height=` to the address when
+the size is known. The `&height` branch of `Lnc/d;->e` then reads the link's words with
+`Loc/c;->r` and discards the result. `move-result-object` after that call is the only way to the
+words, and the register chosen has to be written before it is next read. `v5` looked free across
+the branch and held a float a few instructions later, which failed verification as
+`register v5 has type Reference: java.lang.String but expected Float` and took the app down on
+the first body with a picture. The patch now picks a register whose next touch is a write, and
+hands the words to the extension at once.
+
+**A picture span made taller for its caption must still be decoded at the picture's height.**
+`shapeFor` asks Glide for the span's size and center-crops, so asking for the whole span, caption
+room included, cut that much off the picture's sides. The 8dp gap under every picture had always
+done this, too little to notice; a caption made it obvious.
+
+**Most phones need no help here.** On a Galaxy Fold on Android 17, the refresh rate overlay
+read 120 Hz in Sync with and without the patch: Samsung marks a scrolling window
+`setFrameRateCategory category=high` by itself. The patch is for phones that keep an app at 60
+unless it asks, which is why it is named for them.
+
+**The emulator offers one display mode, at 60 Hz**, so a request for a higher refresh rate cannot
+be seen there. Each window logs what it asked for, which is all the emulator can confirm.
+
+**Predictive back: Android draws the peek only over an opaque window, and Sync's are not.**
+Opting in (`android:enableOnBackInvokedCallback`) works: every screen still goes back, and
+Android 13 and later stop sending the back key to the screens that opt in. But the thread reports
+`occludesParent=false`, because Sync makes it see-through for its own swipe back, and the window
+manager's log (`wm logging enable-text WM_DEBUG_BACK_PREVIEW`) shows `backType=TYPE_CALLBACK`, so
+the system draws the arrow and nothing else. The system Settings app, opaque, animated in the same
+gesture. What is underneath is already being drawn, though, so `PredictiveBack` registers an
+`OnBackAnimationCallback` on the screens that only close on back and moves the window itself:
+shrunk, rounded, and shifted with the finger, then carried off and closed, or put back.
+`SwipeBack.isSeeThrough` says whether the window really is see-through, since one that is not
+would show black around it. Settings search has none because Sync never makes it see-through.
+
+**The peek dims what is beneath the way Sync's own drag does**, by moving the window's content
+rather than the window and drawing Sync's shade (black, `(1 - moved / width) × 0.6`) as the
+window's background behind it. Being in the top window, it dims a sheet left open beneath as
+well. **The shade's 60% has to be in the color, not only in its alpha**: a window decides whether
+its background is opaque as it is handed one, and an opaque black faded afterwards drew solid
+black behind the screen instead of the feed, measured. Every child of the decor view moves as one,
+pivoting on the decor's middle, and only the largest is given round corners.
+
+**The *Copy...* sheet is `Lt9/y;`**, built in `A4`: *Copy title* and *Copy permalink*, then
+*Copy selftext* where `xa.d.Y0()` is 2 (a text post) or *Copy link* otherwise, then *Copy
+username*. Its tap handler copies `xa.d.N0()` whatever the post is, so `copyPostTextPatch` only
+adds the text entry after the link where `N0()` is not empty. It is inserted where the jump from
+the text-post branch lands, so a text post steps over it and keeps one entry.
+
+**Settings and a subreddit's own window are given the peek too.** On a phone every settings
+screen is a `PreferencesActivity` of its own (`M0` starts one with a `mode` extra), and on a
+tablet a screen replaces the right pane with no back stack, so back closes either way; reading it
+as "steps out of a screen first" was wrong. `CasualActivity` handled back in `onKeyUp` only to
+close its side panel or drawer first (`a()` asks, `O0()` closes, both public), so it is no
+longer excluded from the opt-in, and the peek asks `a()` itself and calls `O0()` instead of
+moving the window. A subreddit held in the search panel is a task of its own, so the screen
+beneath is looked for in another task where none is in the same one. **A slide always leaves to
+the right**, the way a screen comes in, whichever edge the gesture began at. **A screen beneath with a
+sheet up is left still**: a sheet is a window of its own, and moving the screen under it pulled
+the two apart. A subreddit held in the search panel on a Fold opens with the panel still up, which
+is how it was seen; on the emulator the panel closes as the subreddit opens. `hasSheetUp` finds a
+sheet by shape: the fragment manager's one public method answering a `List` (`u0`) is its
+fragments, and a sheet is a fragment holding a showing `Dialog`. The panel and drawer path
+could not be reached on the emulator: with drawer navigation on, a subreddit window uses
+`activity_casual_drawer`, but every drag from either edge is taken by Android's back gesture or
+by Sync's own swipe back, and in three-button navigation by the swipe back alone. **Dragging a
+post sideways in a feed hides it**, so test swipes in a feed leave hidden posts on the account;
+unhide them from the profile's *Hidden* section.
+
+**These screens do not close when asked to, which made the first version close twice.**
+`BaseMaterialDragActivity.finish` posts the closing to the next frame (`m9/b` → `J0`), and `J0`
+calls `finish` and sets Sync's slide with `overridePendingTransition` in the same breath. Asking
+for no animation a frame later is too late. And `onBackPressed` goes through Android's
+`finishAfterTransition`, later still, so checking `isFinishing` after it found a screen not yet
+closing and put the window back. Measured from a reader's recording and on the emulator: the
+post was carried off, came back at full size, and slid away again. Now the peek calls `finish`
+itself, and the drag base's `overridePendingTransition` calls go through `PredictiveBack.closing`,
+which asks for none only for the screen a peek has just carried off.
+
+**The patch is applied by default and the peek is a choice, Slide until changed**
+(`sync_up_predictive_back_style`: `off`, `shrink`, or `slide`, in a *Predictive back* category
+after *Gestures* on General). With it off the screens still opt in, so a gesture shows Android's
+arrow and closes the screen as before. **Slide** moves the screen beneath as well: it is one of
+the app's own windows in the same process, found as the newest screen opened before this one in
+the same task and not closing, and its decor view is moved from a quarter of its width aside into
+place. Its translation is put back to nought whatever the gesture does, before closing as well
+as on a cancel. A gesture begun while a screen is already being carried off is ignored, since
+cancelling that animation would drop the close it ends in.
+
+**Sync's drag shade starts as opaque black.** `ac/a` is the drag layout; `t()` ("Starting drag")
+puts `D`, a black `ColorDrawable`, behind the screen, and only `computeScroll` sets its alpha, to
+`(1 - left / width) * 0.6`. A frame drawn between the two shows the full black over a
+see-through window, which a reader saw as a black flash when dragging a post away slowly.
+`SwipeBack.scrimAtStart` sets the alpha before it goes behind. The emulator draws both in one
+frame, so it cannot show the flash: the left strip measured 246 at rest and 103 on the drag's
+first frame, before the fix and after alike. Note that `r()`, called from `onResume` through
+`kb/b.c`, is what makes the window background transparent, so the window is clear at rest.
+
+**A window kept opaque is still dragged with that clear background, which smears.** A subreddit
+held open from the search panel is kept opaque once the app has been off the screen, since
+nothing of ours is behind it, and Sync's swipe back then dragged it across a strip nothing ever
+drew over: a reader's recording showed every frame of the screen left behind it. At the start
+of a drag over a window that is not see-through, `SwipeBack` gives it a black background, as
+dark as Sync's own shade at its darkest, and hands the old one back before the window is next
+made see-through. Reproduced by holding a subreddit in the search panel, going home, coming
+back through Recents, and dragging: the log says `dragged over black` and nothing smears.
+
+**A screen beneath a see-through one is laid out around a keyboard that has gone.** Only the
+screen in front is told the keyboard has gone, and the system goes on handing a covered screen
+the keyboard's space: on a Fold the feed was told `ime:null` and then `ime:[0,0,0,870]` again
+50ms later, under a subreddit held open from the search panel, with nothing in the app asking.
+Behind an opaque screen nobody sees that; behind a see-through one the feed's bottom bar floated
+where the keyboard had been and snapped down on the way back. Withdrawing the feed's own request
+for the keyboard (`WindowInsetsController.hide`) took on the emulator and changed nothing on the
+Fold, since the space came from the system. What works is `SwipeBack.cover`: from the moment a
+screen of ours opens over another until that one resumes, its decor view's insets listener
+leaves the keyboard out of what it is told. Measured on an Android 17 emulator at the Fold's
+size: 208ms after the subreddit opened, the covered feed was handed 756 pixels of keyboard and
+the listener left them out.
+
+**It took a long round to reproduce, so note what was needed.** Android 16 never handed the
+space back; an Android 17 image did, and only at `sw558dp` with the search opened from a bar
+button. The image is `system-images;android-37.0;google_apis;x86_64`, whose metadata the old
+`avdmanager` cannot read, so the AVD was made by copying `medium_phone.avd/config.ini`. Nor was
+it a fresh install, a setting, a patch selection, or debugging: all were ruled out by builds
+before the Android version was.
+
+Screens that handle back in `onKeyUp`, `onKeyDown`, `dispatchKeyEvent`, or `onBackPressed` keep
+the old behavior, found from the bytecode as the patch runs. The thread's `dispatchKeyEvent` handles
+only the volume keys, so the test is whether the method asks about key 4. Note that
+`opcode.name` is the smali name (`const/4`), so compare the `Opcode` itself. Hold a gesture
+mid-way with `input motionevent DOWN`/`MOVE`, then take a screenshot, to see what it draws.
+
+**Sync says "copied" through `gb.p`, in three shapes.** `c(Context, String)`, `d(String)` and
+`e(String, Context)` are its passing messages; `Ld7/f;` `a`/`b`/`c`, `Lt9/y2;->r0`, the post
+holders' select-text dialogs, `ShareReceiver` and Volley's error dialog each say a copy through
+one of them. `copiedMessagesPatch` finds every method holding *copied to clipboard* or *Text
+copied* and stands in for the call, so Android 13's own clipboard preview is not said twice.
+Measured: an unpatched copy shows *Text copied to clipboard* on top of Android's preview.
+
+**All of Sync's text shares end in `Intent.createChooser` on `Ld7/f;`** (`s`, `t` and `u`), so
+one stand-in reaches every share. Android 14's `EXTRA_CHOOSER_CUSTOM_ACTIONS` takes
+`ChooserAction`s; the sheet tints their icons itself, in both themes. The sheet already copies
+the shared text, so only actions it cannot do are worth adding. A copy action needs a receiver
+of ours declared in the manifest (`exported=false` works, since the `PendingIntent` is sent as
+the app).
+
+**A download's progress is `AbstractDownloadMediaJob.C(words, max, progress)`**, posting with
+`NotificationManager.notify(int, Notification)`; `B(words, progress)` calls it with 100. A video
+always passes -1, so its bar is indeterminate; an album counts pictures. Every ending cancels the
+id first (`z` success, `A` failure, `onStopped`), so a promoted notification cannot outlive the
+download. **Android 16 promotes it only with `POST_PROMOTED_NOTIFICATIONS`, an ongoing flag and
+the extra `android.requestPromotedOngoing`** — `setRequestPromotedOngoing` is not in the API 36
+SDK this builds against. Sync cancels a download by the notification's delete intent, which an
+ongoing one cannot fire, so it is offered as a button. **The emulator saves a 100 MB video in a
+couple of seconds**, and `adb emu network speed` does nothing on Wi-Fi; a slow CONNECT proxy set
+with `settings put global http_proxy 10.0.2.2:<port>` is what holds a download open, and a video
+already played is copied out of ExoPlayer's cache in a second whatever the network does.
+
+**Sync asks for a picture with `GET_CONTENT` in two places**: `UploadImageDialogFragment
+.onGalleryButtonClicked` (`image/*`) and the submit screen's `ma/n$f.onClick` (`*/*` with
+`EXTRA_MIME_TYPES` png/jpg/jpeg). **Android 14 and later already route an `image/*`
+`GET_CONTENT` to the photo picker**, so the patch matters most for the submit screen and older
+versions. `ACTION_PICK_IMAGES` honors `EXTRA_MIME_TYPES` (measured: GIF, WebP and HEIC left out)
+and wants *Done* tapped even for one picture. **Reddit's `api/media/asset.json` answers 403 with
+a web page now and then**, to an unpatched copy as readily as a patched one; do not blame the
+picker for it.
+
+**A long press on a picture in the viewer is Sync's**: `SubsamplingViewVerticalDragLayout.f(Lbc/d;)`
+sets it, and `ImageViewerFragment$p` shows or hides the controls. The zooming view's address is
+its one `Uri` field, a `file://` into Sync's own cache. **The Files app refuses a dropped file
+that is not from a storage provider** (`Reporting drop result: false`), so test a drop with a
+message being written in Google Messages; `wm shell splitscreen moveToSideStage <task> 1` puts
+an app beside Sync on the phone emulator.
+
+**Picture-in-picture: the viewer stops the player only in its `onStop` (`ImageViewerFragment.n2`)**,
+and a window in picture-in-picture is paused, not stopped, so playback carries on. Sync's
+`isVideoPlaying()` answers whether there is a player, so ask ExoPlayer's own `isPlaying()` through
+the view's `mPlayer`; ExoPlayer keeps its member names (`getVideoSize`). The viewers declared
+`configChanges=uiMode` only, so they would be built again on the way into the small window; they
+now handle size and orientation too, and **a zooming picture keeps the zoom of the old shape
+unless `resetScaleAndCenter` is called** after a rotation or a fold. **Closing the small window
+stops the viewer before it says it has left picture-in-picture**, so the viewer is finished when
+it is stopped while still in it with the screen on; a screen switched off stops it too and must
+not close it.
+
+**The home gesture never calls for picture-in-picture in time; only auto-enter works there.**
+From Android 12, swiping home takes the app off the screen before `onUserLeaveHint` can enter
+anything, so the window has to have said beforehand, with `setAutoEnterEnabled(true)`. The
+viewer says so every half second while it is resumed, and only while the video is playing. The
+Home key, `input keyevent HOME`, and opening another app from a notification all still go
+through `onUserLeaveHint`, which is why the first test passed: **test with a real swipe**, a
+fast `input swipe` from the bottom edge (`624 1960 624 700 200` at 1248x1972). A slow one made
+of `input motionevent` steps is read as Recents.
+
+**Sync's download Delete button (`DeleteReceiver`) deletes nothing.** It calls
+`DocumentFile.fromSingleUri(uri).delete()` on an address that is not a document, which fails
+with `Unsupported call: android:deleteDocument`, ignores the answer, and says *Deleted!*.
+`deleteDownloadPatch` stands in for the whole `onReceive`. Sync always asks for a folder before
+it saves, so there is always a write grant for the folder the file is in.
+
+**Sync's own comment navigation is four public members of `CommentsFragment`.**
+`onNextClicked()`/`onPreviousClicked()` (which call `P3`/`Q3`) follow the reader's navigation
+mode, as the volume keys do, and `nextLongPressed()`/`previousLongPressed()` jump to the end and
+the top. ButterKnife binds them, so they keep their names. `navigationPillPatch` reaches them
+through a stub, and checks at patch time that all four are still public.
+
+**An album's pager has one page more than it has pictures.** `MultiImageActivity$j.c()` answers
+the count plus one wherever there is more than one, and the last page is the grid of every
+picture. A "last picture" that goes to `count - 1` opens the grid. The pager is
+`HackyViewPager`, which only the album uses. On `ViewPager`, `t()` is getCurrentItem, `q()`
+getAdapter, and `S(int, boolean)` setCurrentItem; on its adapter `a`, `c()` is getCount.
+
+**A feed is stepped a post at a time with framework calls alone, and collapses the header as a
+finger does.** The next post is the laid-out row starting nearest below the top. The previous one
+is not laid out while the current row sits exactly at the top, so a `scrollBy` of one pixel
+brings it in first. Each frame is reported through `startNestedScroll`,
+`dispatchNestedPreScroll`, and `dispatchNestedScroll`, which RecyclerView keeps under the
+framework's names: the header takes what it wants of each step and the list moves the rest, so
+the header and the bottom bar collapse and come back exactly as under a finger. A plain
+`scrollBy` leaves them where they were.
+
+Two things about where "the top" is. The list runs under the status bar once the header has
+collapsed, so the line is below the window's top inset, measured with `getLocationInWindow`.
+And a subreddit's banner pads the list without clipping to it, so that padding scrolls away and
+only counts where `getClipToPadding()` is true. Because the header moves the list while it
+scrolls, the step is worked out again on every frame from where the row really is, rather than
+as a distance fixed at the start.
+
+**At the very top, the header has to be put away before the first post can be "at the top".**
+The first post already sits at the top of the list there, so measuring in the list's own terms
+finds nothing to move to and takes a press or two to get going. The next post is chosen on the
+screen instead, by its distance from the status bar, so one press collapses the header and leaves
+the first post at the top. Anything the list cannot take at the top is a pull to refresh:
+`SwipeRefreshLayout` is the list's own nested-scroll parent, so `openHeader` (Top and Refresh)
+sends the header's share from the refresh layout itself to the screen around it, past the
+spinner, with one pixel reported as taken because Material's hide-on-scroll bar reads only
+`dyConsumed`.
+
+**Going up moves the list alone.** It used to scroll with the header as a finger does, which
+brought back Sync's slim toolbar on the way and the whole large header at the top, and the
+reader asked for neither. A plain `scrollBy` with no nested scroll started leaves the header and
+the bottom bar where they are. Up stops at the first post rather than scrolling into the room a
+subreddit's banner leaves above it, and dims there: `FIRST_AT` keeps the scroll offset at which
+each list has its first post at the top.
+
+**Whether the pill has faded is the app's, not the screen's.** Each screen has its own pill, and
+each used to start bright and keep its own clock: a covered screen's fade went on counting, a new
+page undid a fade, going back from a post that had faded showed the feed's pill bright, and a
+pill that closed itself after fading came back as a bright button that then faded again. A
+static `faded` is set by the fade and cleared only by a touch on the pill, every pill takes it
+on from its first frame, and `resume` runs the clocks on the screen in front alone.
+
+**A move timed by the clock jumps whenever a frame is slow, and Slides makes slow frames.** Its
+posts are taller than the screen and frames of 150 to 350 ms come while they are laid out. The
+first frame after such a stall carried the whole step, measured by logging the post's position
+on every pre-draw: 487 px in one frame. A move now advances by at most 20 ms of its curve per
+drawn frame, so a stall delays it rather than skipping part of it. Measured in all six view
+types after the change: 14 to 22 frames per step, no frame carrying more than about a quarter of
+a step, and nothing going backwards. `screenrecord` cannot settle this: the emulator recorded
+35 frames in 3.3 seconds. **And a row can be rebound in the middle of a move**: Cards did it
+once, and a move aimed at the old view stopped a third of the way. What was left is now carried
+on from the list's scroll offset and the header's movement.
+
+**Sync's only vibration is a 10 ms one-shot buzz, and there is a log that proves a tap.**
+`Lwc/o;->c(Z)V` (found by its `"vibrator"` string) asks `haptic_feedback_enabled`, then calls
+`VibrationEffect.createOneShot(10, -1)`; its swipe actions (`gb/m.u`, `gb/k.u`) call it at each
+step crossed, both ways, and the image peek calls it through `b()`. `hapticsPatch` answers both. **Every haptic has a switch of its own**: a key in `Haptics`, passed to
+`felt`/`perform`/`allows` wherever it is played, and a row in the patch's `TRIGGERS`, which
+writes the *Haptic feedback* page. A new one without both cannot be turned off. Nearly every message Sync pops up goes
+through `gb.p`'s `c`, `d` and `e`, so a message saying something went wrong is felt from there
+by its words; *Error loading album* is `MultiImageActivity.z1` calling `e`.
+**`dumpsys vibrator_manager` lists every recent vibration** with the app, the usage, and what was
+played (`Prebaked=TICK`, `[Primitive=QUICK_RISE(scale=0.30),Primitive=CLICK(...)]`), so a tap
+can be measured on the emulator although nothing can be felt there. Its vibrator supports every
+primitive, so a shaped tap is checked there and the fallback has to be reasoned about. Two things
+of androidx keep their class names and are worth knowing: `SwipeRefreshLayout`'s drag is the
+private `(F)V` reading the float field its release compares against, and
+`TwoStatePreference.T()` is a switch row's click, calling the setter only where the change is
+accepted. `MultiImageActivity$i.c(I)` is the album's page-selected.
+
+**The two drag-to-close layouts are `ac/a` and `bc/a`, and what they drag is their first child.**
+`ac/a` is the post's swipe back (the class its `"Starting drag"` log is in), moving its child
+sideways; `bc/a` is the base of the viewer's `SubsamplingViewVerticalDragLayout` and
+`CustomPhotoViewVerticalDragLayout`, moving it up or down. `Motion` registers each from its
+constructors and reads the child's offset on every pre-draw, which sees a drag as it happens:
+`computeScroll` is not a reliable place, since a hardware-drawn child moves without its parent
+redrawing. A fling can finish within a frame or two on the emulator, which is why the first
+frame of any drag plays a detent of its own. **Sync's video player has no gestures**: no double
+tap and no volume swipe, and nothing in its code sets the volume. Its controls are buttons that
+ButterKnife binds by name on `ImageViewerFragment` (`onGifButtonClicked`, `onVolumeButtonClicked`,
+`onSpeedPlusClicked`, `onSpeedMinusClicked`, `onGifBackButtonClicked`), and the player's own
+`pause`, `resume`, `mute` and `unmute` on `CustomExoPlayerView` are also called by the viewer
+itself, so a change is only felt straight after a press. **On Android 17.0,
+`View.setBackdropRenderEffect` is a blocked hidden API**, logged as `hiddenapi: ... denied`; it
+is public from 37.2, and `getMethod` failing on 17.0 is what keeps the frosting off there.
+**Two panes are told apart by `id/second_pane`** being shown, which is where Sync opens a post
+beside the feed; `ya/a.v(post)` opens it there, and adds one of Sync's tabs for each.
+
+**Reddit does not serve Ultra HDR, so an HDR viewer would never switch on.** Of 150 recent
+`i.redd.it` JPEGs from photo subreddits, none carried a gain map (`hdrgm` or ISO 21496-1), and of
+40, none carried EXIF or XMP at all: Reddit re-encodes and strips the metadata a gain map lives
+in. One carried an MPF block, which was a camera's own and held no gain map. Measured against
+the archive's addresses with `curl -r`, so the next look starts there rather than in the viewer.
+
+**Android 17's new pieces, as they are reached here.** None is in the SDK this is built against,
+so each is found by name and its presence is the test. `platform-37.2_r02.zip` from
+`dl.google.com/android/repository/` is the jar to `javap` for signatures, and the 37.2 emulator
+image exists only as `google_apis_ps16k`, which shows a 16 KB page-size notice for Sync's native
+libraries that is not ours. The eyedropper is `android.intent.action.OPEN_EYE_DROPPER`, answering
+`android.intent.extra.COLOR`, and is there from 37.0 (`com.android.eyedropper`). Sync's color
+dialog (`r9/c`, found by its three `SeekBar` fields) redraws everything from its hex field, so
+writing the hex is the whole of using a picked color. Handoff asks a screen through
+`onHandoffActivityDataRequested`, which `BaseActivity` is given, and asks again whenever a screen
+stops, so going home is how to see the answer in the log. `View.setBackdropRenderEffect` is
+37.2, which `SDK_INT` cannot say, so the method being there is the test.
+
+**`ui_mode_new` is an `int`**, not a string like Sync's list settings. Writing it as text takes
+the app down at startup with `ClassCastException` in `RedditApplication.onCreate`.
+
+**A bundle's setting keys are claimed by prefix on the gathered screen.** The bottom bar's group
+claims `sync_up_nav_`, so a pill whose keys began `sync_up_nav_pill` was put on the bar's page.
+Pick a prefix no other group starts with.
+
+**Each screen is a window, and a view lives in one window.** A new screen slides in as a window
+of its own, covering the old screen's pill at once (a pill on the right edge is the first thing
+the incoming window covers). Nothing in the app can keep one pill still through the change
+without a window over other apps. What the pill does instead is get onto the new screen before
+its first frame, from a one-shot pre-draw listener in `onActivityStarted` that cancels that
+frame, borrowing the last screen's shape until its own target has loaded. Measured: the old
+screen's last frame and the new screen's first both have a pill, where there were six frames
+without one before.
+
+**The pill is placed by the end it keeps still, not by its corner.** A stacked pill stores its
+bottom edge and one side by side the edge on its side of the screen (`sync_up_pill_across` below
+500 is the left), both as fractions of the room the window leaves. Storing the top-left corner
+as a fraction of where that corner may go moved every button whenever the number of buttons
+changed. The one-button style grows and shrinks by animating the layout's length with its
+gravity at the kept end: a `LinearLayout` shorter than its children lays them out past its far
+edge and clips them, and its rounded background follows the length, so nothing has to be
+clipped by hand. Measured: the closed button, the close button on the feed, and the close button
+in the viewer all centered at y=1022.
+
+**A screen still loading borrows the last pill, so only screens that can have one may.** It is
+how a post arrives with its pill, and it put the feed's pill over Settings and every page of it
+for the 2.5 s a screen is allowed to load. `mayHavePill` names the four that can carry one
+(`MainActivity`, `CasualActivity`, `CommentsActivity`, and the two viewers).
+
+**A post taller than the screen hides the next one from Down.** Only rows on the screen are
+laid out, so there was no next post to aim at, and Down fell back to a page at a time and left
+a tall picture half shown. It is aimed at the tall row's bottom and the space between posts
+(read off two rows laid out side by side) instead, and `lineUpNext` corrects the landing once
+the next row exists. Measured in Slides at the Fold's size on r/OldSchoolCool, whose first post
+is taller than the screen.
+
+**Predictive back moves every view in the window by its translation, and the pill is placed by
+its own.** The peek wrote over the pill's translation, so the pill flew to the corner during
+the gesture and sat at nought after a cancel. `placePanes` now adds the peek to whatever each
+view had and gives that back on reset, so the pill rides along with its page.
+
+**A move can run into the end of what the feed has loaded.** On a cold start Cards had three
+posts in the adapter: `canScrollVertically(1)` answered false with the scroll range at
+1977 px, the step stopped 23 px into 659, and the next posts arrived about a second later with
+the range at 5272. It reads exactly like the header or the nested scroll eating the move, and
+two rounds of logging went into that before the range said otherwise. `finishWhenLoaded` waits
+for them and chases the rest. Each post stops `GAP_DP` below the top line, which `line()` and
+the status line used by `down()` both carry.
+
+**The close button's X is the closed button's two arrows, met.** `PillIcon.arrowsToX` draws
+both: the up arrow moves down until its point is at the middle and becomes the X's lower half,
+the down arrow the upper half. CLOSE is drawn by the same method, so the two ends of the morph
+are the same drawing, and `resize` turns it over the same curve as the length.
+
+**The credits come with the shared extension.** `sharedExtensionPatch` wraps the library's
+builder and brings `creditRowsPatch`, which writes the three rows on *Everything else*, and
+wires them as each settings screen loads. Eight patches that needed no extension depend on it
+for that alone. *Enable Android debugging* does not, since it is universal and would fail on
+any app without Sync's settings screens. Measured: a build with only *Fix post thumbnails*
+carries the rows and the `Credits` class.
+
+**An elevation shadow is clipped to the parent's box**, so a pill in a row that clips its
+children draws a square end under a round one. The settings preview turns `clipChildren` off.
+
+**The picture viewer is handed its post as `comments_url`.** `AbstractImageActivity` reads it
+from the intent, so the viewer can open the post's comments with Sync's own link handler,
+`y7.b.b(Context, String)`, with no patch of its own.
+
+**A feed row opens through the feed's own callbacks.** Every post row's holder extends `tb/a`,
+which holds the post (`j()`) and the feed's callback (`k()`, protected, so it is read by
+reflection by its return type). On that callback, `ya/a.k(Pair[], post)` opens the viewer, and
+passing no views is what Sync's small cards do. `ya/a.v(post)` opens the comments. The holder is
+reached through the row's `RecyclerView.LayoutParams`, by the field whose type is the
+ViewHolder. `xa/d.Y0()` is the kind Sync wrote as `sync_type` (`Lc8/e;->h`): 1 is a picture, 2
+text, 3 and 9 links, 4 a video or GIF, 6 an Imgur album, and 10 a Reddit gallery. **Comment rows
+share that base** (`CommentHolder` and `PostCommentHolder` keep their names), and **a thread's
+header row is `pb/a`, whose `j()` answers nothing**. A thread's post is `CommentsFragment.A3()`,
+the thread, then `ya/c.e0()`, and `y7/b.d(Context, Pair[], post)` opens it in the viewer.
+
+**`collapsed` in `tbl_posts` means "left out", not "folded".** The thread's query selects
+`collapsed='0'` (`Lq8/c;->b`), so a comment written with `collapsed=1` is simply not there, and
+its replies stay, stranded under nothing. Sync's own user filter writes `comment_filtered='1'`,
+which draws the author with `[Filtered]` under it and keeps the replies in place, so that is the
+default here. That word is one `const-string` in `CommentHolder.S`, and this patch writes it as
+`[filtered]`, in lower case like Sync's `[deleted]` and `[score hidden]`. Leaving a comment out takes its replies with it, by remembering the left-out ids:
+a thread is parsed parent first.
+
+**A "load more" row passes through the comment filter.** It is stored like a comment, with
+`_id` `more_<id>`, kind `9`, no author, no body, and a score of nought, so a lower score limit
+marked every one of them and would have taken away the way to their replies. Anything filtering
+comments has to skip a row with no author. The rules live in the per-account settings file,
+travel in a backup, and are kept per account: measured by switching to *Anonymous* and back.
 
 ## Frameworks this bundle provides
 
@@ -3559,7 +4058,11 @@ base class — so a subclass overriding it is handed a sheet whose field exists,
 are bound and whose keyboard has been asked for. `H4(String)V` writes the field and leaves the
 cursor after it, reading the argument's length without checking it, so nothing may be passed.
 `z4()` is the *second* field's label, `w4()`/`x4()` are suggestion arrays for the two fields, and
-`y4()` is the cancel button's words (`Cancel`). The two fields are `mTextInputEditText` and
+`y4()` is the cancel button's words (`Cancel`). **Cancel closes the sheet without putting the keyboard away**: it
+calls `x3()`, the bottom sheet's dismiss, which is public and can be overridden. Measured on a
+sheet whose field takes numbers: the number pad stayed on the screen as the sheet slid off, and
+turned into the full keyboard for a frame before it went. `ScoreLimitInput` hides the keyboard
+in `x3()` before calling `super`. The two fields are `mTextInputEditText` and
 `mTextInputEditTextSecond`, both **public** and both ButterKnife-named, so they survive the
 minifier and can be reached directly — but `E4` plus `H4` is the app's own way and needs no field
 at all. A sheet that asks for something already set has to use it: *Your Kittygram* came up with
@@ -3726,9 +4229,11 @@ The patch logic is a faithful port. Where this repository intentionally differs:
   together the flag **arms** a tamper check rather than gating the feature, so the first is
   answered yes and the second **no** — see the note above, which cost two features four months
   of being invisible. Where only the first is asked
-  it is usually a small local thing. What is kept on Sync's own servers — paints, tags, cloud
-  backup, its own restoring of removed comments — is left gated, since those services answer
-  401 or nothing at all.
+  it is usually a small local thing. What needs Sync's own servers — copying paints and tags
+  to them, cloud backup, and Sync's own *Restore comment* button — is left gated, since those
+  services answer 401 or nothing at all. Painting and tagging on the phone both work, and removed
+  comments are restored by `Automatically undelete Reddit content`. Say it in those words: a
+  reader took "paints and tags are left alone" to mean neither worked (issue #76).
 - The Boost patches that were worth porting are reworked rather than copied, because Sync
   differs at every hook point: no JRAW, a different thread URL shape, raw markdown instead of
   the `_html` fields, Glide on its own client, and a layout driven menu. `org.json` is used
@@ -3832,6 +4337,12 @@ is in [NOTICE](NOTICE). Two things constrain the code:
   `patches/` rather than only the sentence being edited: `Open it there to like, comment or
   follow` shipped in the Instagram banner months after the rule was set, because the rule was
   applied to new text and never swept across what was already there.
+- **Text this bundle writes uses US spelling**: *color*, *behavior*, *favorite*, *center*,
+  *gray*, *canceled*, and *-ize*, in patch names, descriptions, settings rows, messages, help
+  pages, and the README. A patch shipped as *More theme colours* while every row it added said
+  *color*. Identifiers such as `ThemeColours` are not read by anyone choosing patches and stay as
+  they are. Renaming a patch costs readers their saved choice for it in the manager, so get the
+  name right before it ships.
 - **No toasts in a stable release.** `Logger.printException` raises one, and it is not
   conditional in practice: it is gated on `BaseSettings.DEBUG_TOAST_ON_ERROR`, which defaults to
   `true` and has no settings UI in this bundle to turn off. Use `printInfo`, which logs the same
@@ -4236,6 +4747,80 @@ server's address written across it.
 was asked for and did not arrive; **no log line at all** naming the address means `isMedia` said
 no and nothing ever considered it. Grep the capture for the media id before reading anything
 into which message appeared.
+
+### The theme: one palette class, one summary, and Sync's own colour row
+
+**Every colour Sync draws comes out of `gb.i`, as a pair.** A no-argument method asks whether the
+app is dark (`t7.s.e()`) and calls a `(Z)I` method with the answer, so answering the `(Z)I` one at
+index 0 recolours that part everywhere it is drawn, in both modes. `themeColoursPatch`
+(`ui/theme/`) does that for six of them. Which part each is was **measured**, by painting one at a
+time magenta and reading the screen, because the names and callers do not say:
+
+| `(Z)I` | Paints |
+| --- | --- |
+| `Q` | the background behind everything, status bar area included |
+| `g` | post and comment cards, and the *Hot* / *Change view* / *Random* buttons |
+| `i` | vote and comment chips, a post's text box, code blocks, the search box |
+| `y` | icons and numbers on those chips, and the save and menu buttons |
+| `G` | bottom bar, rail, the status bar once scrolled, a thread's toolbar coming back over comments |
+| `N` | the selected pill on the bar and the rail |
+| `E` / `L` / `r` | primary text, secondary text, highlight: Sync's own overrides already cover these |
+
+`G` is **not** the settings toolbar, which stays on the background and turns grey on scroll; that
+grey comes from somewhere else. `A`, `n`, `c` and `w` drew nothing on any screen tried. Links are
+not a palette method: `BaseTextView.x()` sets `setLinkTextColor` from its private `o()`, which
+answers `gb.i.q()`, so the link colour is answered there and falls back to the highlight. The
+theme preview (`SingleThemePreferencePreview`) asks `gb.i.r` once for its link example, which is
+swapped for one call of the same shape.
+
+**A screen is redrawn only when `gb.i.s()` changes.** That is a hash of Sync's own theme settings,
+noted by every `BaseMaterialActivity` as it is built and compared on the theme broadcast and on
+every `onStart`. A colour of ours left out of it changed nothing on the screen until the screen
+was rebuilt, which reads as the setting not saving. Ours are folded in before its one return.
+
+**Sync's colour row is reusable, but three things about it assume Sync's six keys.**
+`MonetDarkColorOverridePreference` draws, picks, resets (*Auto*) and saves through
+`SettingsSingleton.C` (the `#RRGGBB` text, in the per-account file) and then
+`SettingsSingleton.v`/`.e`, which find a field of that name on `Settings` by reflection and throw
+for any other; `Q0` gives the automatic colour and throws `Unexpected color key` for any other.
+All three are answered for `sync_up_theme_*` keys first. Its title and icon are `app:title` and
+`app:icon`, not the `android:` names, and the `app:` ones win.
+
+**Read the colours through `t7.z.g`, the accessor Sync's row writes with**, so that whichever
+account is signed in the two agree. And force full opacity on what is read: a picked `#000000`
+is otherwise 0, which means automatic.
+
+*Share theme* exports only keys beginning `monet_`, read by reflection, and *Load theme* applies
+only those, so ours are added and read at each end. *Reset* on Theme management removes every key
+on the screen, ours included, then reloads, which needs nothing. Measured on a device: all six
+view types in both modes, tablet dual and single pane, the gathered page, search, a backup
+carrying all thirteen keys set and a restore putting changed ones back, share, load, reset, and
+the background winning over *AMOLED black*.
+
+**Two panes add only two things a colour can be set for, and neither is a palette method.** In
+dual pane every other part already takes one of the colours above: the rail takes `G`, its pill
+`N`, the feed `Q` and `g`, the thread pane `g`, and the tabs at its foot `G`. The rail asks for
+it in exactly one place, `SyncNavigationRailView`'s single `gb.i.F()` (the no-argument `G`), so
+that answer is handed to `ThemeColours.rail`, which keeps it where no rail colour is chosen. The
+line between the panes is a bare 2dp `View` in `activity_main_tablet.xml` with
+`@drawable/shadow_vertical` (a fixed `#22212121` gradient), used nowhere else; the patch gives it
+an id and colours it from the same hook, posted, putting the shadow back on *Auto*.
+
+**The preview is two mock screens and a pair of Sync's own buttons, and both can be added to.**
+`preference_theme_preview.xml` holds `ThemePreferencePreview`, a row of two
+`SingleThemePreferencePreview`s (light, then dark; `a` is the dark flag, and its views are
+ButterKnife-named: `toolbar`, `contentOne` to `contentThree`, `fab`, `bottomNav`), and Sync's
+*Automatic* and *Manual selection* `MonetContentBackgroundButton`s, which show which is chosen
+with `setSelected`. The patch copies that pair for *One pane* and *Two panes*, and `PanePreview`
+redraws each mock screen at the end of its colouring method `b()`, which runs whenever the
+preview is bound. Two panes stacks the pair, 210dp each, and adds a rail, a divider, and a
+thread to each. **Split only once a mock screen spans its row:** the second of the two found the
+row already stacked and was split at its old, half width, so one thread pane came out far
+narrower than the other.
+
+**The Sync Up screen leads to Theme management itself.** Its rows were copied onto a page of their
+own at first, which left out the preview, *Share theme*, *Load theme*, and *Reset*.
+`GatheredSettings.page` naming `MONET_ADVANCED` and the screen's file is the whole of it.
 
 ### A comment's width is worked out from the screen, which is wrong on every tablet layout
 

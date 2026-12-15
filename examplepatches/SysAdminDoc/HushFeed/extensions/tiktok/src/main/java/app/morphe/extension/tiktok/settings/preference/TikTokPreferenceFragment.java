@@ -1139,6 +1139,11 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
             SettingsUi.styleScrollableList(list);
             // Keep the inline editor focused when the list rebuilds its search results.
             list.setItemsCanFocus(true);
+            // The list itself never takes focus in touch mode (#696). AbsListView turns that on, and
+            // ListView's layout then pulls focus onto itself and hands it back to the search field,
+            // so the keyboard restarts its input on every layout. Gboard and SwiftKey change height
+            // when they do, the window resizes, the list lays out again, and the keyboard flickers.
+            list.setFocusableInTouchMode(false);
             list.setBackgroundColor(SettingsUi.background());
             list.setCacheColorHint(SettingsUi.background());
             list.setDivider(null);
@@ -2146,7 +2151,8 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
         screen.addPreference(pageHeader);
         riskNotice = null;
         if (!Settings.RISK_NOTICE_DISMISSED.savedValue()) {
-            riskNotice = new RiskNoticePreference(context, this::dismissRiskNotice);
+            riskNotice = new RiskNoticePreference(context, this::dismissRiskNotice, this::showTikTokSees,
+                    this::turnOffTikTokSees);
             screen.addPreference(riskNotice);
         }
         searchEntry = new SettingsSearchEntryPreference(context, preference -> {
@@ -2258,6 +2264,41 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
         riskNotice = null;
     }
 
+    /** Show them, on the account card and in its copy under About (#622). */
+    private void showTikTokSees() {
+        Activity activity = getActivity();
+        if (activity != null && isAdded()) TikTokSeesList.show(activity, tiktokSees(RowMarks.TIKTOK_SEES));
+    }
+
+    /** Turn them all off, on the account card and in its copy under About (#622). */
+    private void turnOffTikTokSees() {
+        Activity activity = getActivity();
+        if (activity != null && isAdded()) TikTokSeesList.turnOff(activity, tiktokSees(RowMarks.TIKTOK_SEES));
+    }
+
+    /**
+     * The rows [marks] names that this build's pages carry, each once, in the pages' order, with
+     * the page each is on and a way to it there: what Show them lists and Turn them all off turns
+     * off (#622). The pages are walked the way search walks them, so a switch whose patch was left
+     * out of the bundle has no row here either, and a box in a checklist row counts by its own key.
+     */
+    List<TikTokSeesList.Row> tiktokSees(java.util.Set<String> marks) {
+        List<TikTokSeesList.Row> rows = new ArrayList<>();
+        Activity activity = getActivity();
+        if (activity == null) return rows;
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (SearchResult result : buildSearchIndex(activity, FeatureGateLabRuntime.isInstalled())) {
+            String key = result.member != null ? result.member : result.key;
+            if (result.section == null || key == null || !marks.contains(key) || !seen.add(key)) continue;
+            Section section = result.section;
+            String rowKey = result.key;
+            String member = result.member;
+            rows.add(new TikTokSeesList.Row(key, result.title, L10n.t(activity, section.title),
+                    () -> openSection(section, rowKey, member)));
+        }
+        return rows;
+    }
+
     /** Where a card ends early on the main page: each row of its last part is a card of its own. */
     private boolean startsCard(Object item) {
         // The two view switches share a small card: the list switch starts it, the grid one joins.
@@ -2330,6 +2371,9 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
      */
     private boolean shownOnPage(Object item) {
         if (item == restartPending && restartPending != null) return false;
+        // The Region page's check card (#688) has nothing to say while both spoofs are off. Read
+        // each time the list changes, so flipping the SIM switch brings it or takes it away.
+        if (item instanceof RegionCheckPreference && !RegionCheckPreference.shows()) return false;
         Section page = openPage;
         if (item == chipsRow && chipsRow != null) return page != null;
         if (item == categoryGrid && categoryGrid != null) return page == null && gridShown();
@@ -2765,7 +2809,7 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
         addReleaseNotes(context, screen);
         screen.addPreference(new MorpheTikTokAboutPreference(context));
         screen.addPreference(new LicensesPreference(context));
-        screen.addPreference(RiskNoticePreference.againRow(context));
+        screen.addPreference(RiskNoticePreference.againRow(context, this::showTikTokSees, this::turnOffTikTokSees));
     }
 
     private Preference addFeatureGateLab(PreferenceScreen screen) {

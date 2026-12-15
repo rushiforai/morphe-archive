@@ -160,10 +160,15 @@ final class ScreenColors {
         error = 0xFFFFB4AB;
     }
 
+    /**
+     * A palette's colours, in HushGram's two looks: white cards on a light grey page, or raised
+     * cards on a black page. The text tones were picked against tone 99 and tone 10, the cards'
+     * nearest tones, so every pair reads at least as well as it did.
+     */
     private ScreenColors(TonePalette palette, boolean light) {
         this.light = light;
         if (light) {
-            background = palette.tone(TonePalette.NEUTRAL, 99);
+            background = palette.tone(TonePalette.NEUTRAL, 95);
             dialog = palette.tone(TonePalette.NEUTRAL, 95);
             title = palette.tone(TonePalette.NEUTRAL, 10);
             summary = palette.tone(TonePalette.NEUTRAL_VARIANT, 30);
@@ -172,7 +177,7 @@ final class ScreenColors {
             heading = palette.tone(TonePalette.ACCENT, 40);
             accent = palette.tone(TonePalette.ACCENT, 40);
             switchOff = palette.tone(TonePalette.NEUTRAL_VARIANT, 50);
-            card = palette.tone(TonePalette.NEUTRAL, 95);
+            card = Color.WHITE;
             outline = palette.tone(TonePalette.NEUTRAL_VARIANT, 80);
             // The accent at tone 40 reads on tone 90 at about 5:1.
             iconSurface = palette.tone(TonePalette.NEUTRAL, 90);
@@ -180,7 +185,7 @@ final class ScreenColors {
             // Material 3's error at tone 40, 5.7 on the dialog.
             error = 0xFFBA1A1A;
         } else {
-            background = palette.tone(TonePalette.NEUTRAL, 10);
+            background = Color.BLACK;
             dialog = palette.tone(TonePalette.NEUTRAL, 20);
             title = palette.tone(TonePalette.NEUTRAL, 90);
             summary = palette.tone(TonePalette.NEUTRAL_VARIANT, 80);
@@ -189,11 +194,11 @@ final class ScreenColors {
             heading = palette.tone(TonePalette.ACCENT, 80);
             accent = palette.tone(TonePalette.ACCENT, 80);
             switchOff = palette.tone(TonePalette.NEUTRAL_VARIANT, 60);
-            card = palette.tone(TonePalette.NEUTRAL, 20);
+            card = palette.tone(TonePalette.NEUTRAL, 10);
             outline = palette.tone(TonePalette.NEUTRAL_VARIANT, 30);
             // The accent at tone 80 reads on tone 30 at about 5.5:1.
             iconSurface = palette.tone(TonePalette.NEUTRAL, 30);
-            onAccent = background;
+            onAccent = palette.tone(TonePalette.NEUTRAL, 10);
             // Material 3's error at tone 80, 7.7 on the dialog.
             error = 0xFFFFB4AB;
         }
@@ -486,17 +491,19 @@ final class ScreenColors {
     /**
      * Group boundaries follow the visible rows, including a filtered search result. A row on the
      * page itself ([overview]) runs edge to edge with square corners and its side and top strokes
-     * pushed a dp off its bounds, so the page has no hairline down either edge and one between
-     * rows. A section's rows share one card, inset 18 dp, rounded at its top and bottom, with
-     * 4 dp more room above its first row and below its last. The card's height is the row's: its
-     * text wraps at any font size and the row grows to fit.
+     * pushed a dp off its bounds. A section's rows share one card, inset 18 dp, rounded at its top
+     * and bottom, with 4 dp more room above its first row and below its last. The card's height is
+     * the row's: its text wraps at any font size and the row grows to fit. As in HushGram, the card
+     * has no edge of its own (its stroke is the fill until focus draws it in the heading), and two
+     * rows of one card meet at a half-dp {@link Hairline} that starts where the text does.
      */
     void paintSurface(View row, Preference preference, boolean first, boolean last, boolean overview) {
         float radius = overview ? 0 : dp(row, CARD_RADIUS_DP);
         GradientDrawable surface = new GradientDrawable();
         surface.setColor(card);
-        surface.setStroke(dp(row, 1), preference.isSelectable() ? interactionOutline(outline)
-                : ColorStateList.valueOf(outline));
+        surface.setStroke(dp(row, 1), preference.isSelectable() ? rowOutline() : ColorStateList.valueOf(card));
+        row.setForeground(first ? null
+                : new Hairline(row, outline, overview ? 0 : dp(row, CARD_SIDE_DP), Math.max(1, dp(row, 1) / 2)));
         surface.setCornerRadii(new float[]{
                 first ? radius : 0, first ? radius : 0,
                 first ? radius : 0, first ? radius : 0,
@@ -544,18 +551,22 @@ final class ScreenColors {
         row.setPaddingRelative(dp(row, 22), dp(row, 20), dp(row, 22), dp(row, 8));
     }
 
-    /** A group's name over its first section on the home page: quieter than a section title, on the page itself. */
+    /**
+     * A group's name over its first section on the home page, on the page itself: HushGram's quiet
+     * small capitals, lined up with the cards' text (the header's logo edge).
+     */
     void paintGroupLabel(View row) {
         TextView title = row.findViewById(android.R.id.title);
         if (title != null) {
             title.setTextColor(summary);
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-            title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            title.setLetterSpacing(0.02f);
-            title.setAllCaps(false);
+            title.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+            title.setLetterSpacing(0.06f);
+            title.setAllCaps(true);
         }
         row.setBackground(null);
-        row.setPaddingRelative(dp(row, 20), dp(row, 18), dp(row, 20), dp(row, 4));
+        int side = CARD_SIDE_DP + 14;
+        row.setPaddingRelative(dp(row, side), dp(row, 22), dp(row, side), dp(row, 8));
         row.setMinimumHeight(0);
     }
 
@@ -964,7 +975,7 @@ final class ScreenColors {
     }
 
     /**
-     * A row's or a field's edge: [normal] at rest, at 38% when it's disabled, and in the heading
+     * A control's or a field's edge: [normal] at rest, at 38% when it's disabled, and in the heading
      * colour while a keyboard, a mouse or a list's own selection is on it (focused, hovered,
      * selected, activated or checked), so each of those stays visible.
      */
@@ -973,12 +984,89 @@ final class ScreenColors {
     }
 
     private static ColorStateList interactionOutline(int normal, int focused) {
+        return interactionOutline(normal, focused, (normal & 0x00FFFFFF) | (Math.round(Color.alpha(normal) * 0.38f) << 24));
+    }
+
+    private static ColorStateList interactionOutline(int normal, int focused, int disabled) {
         return new ColorStateList(new int[][]{
                 {-android.R.attr.state_enabled}, {android.R.attr.state_focused},
                 {android.R.attr.state_hovered}, {android.R.attr.state_selected},
                 {android.R.attr.state_activated}, {android.R.attr.state_checked}, {}},
-                new int[]{(normal & 0x00FFFFFF) | (Math.round(Color.alpha(normal) * 0.38f) << 24),
-                        focused, focused, focused, focused, focused, normal});
+                new int[]{disabled, focused, focused, focused, focused, focused, normal});
+    }
+
+    /**
+     * A card row's edge (HushGram's rowOutline): the card's own fill, so the card shows no edge,
+     * until focus draws it in the heading, and the fill on a greyed-out row too. The stroke
+     * straddles the fill's edge, so dimmed like other outlines its outer half let the page through
+     * as a dark seam over and under the row.
+     */
+    ColorStateList rowOutline() {
+        return interactionOutline(card, heading, card);
+    }
+
+    /**
+     * The line across the top of a row that shares a card with the one above (HushGram's
+     * Hairline): from where the row's title starts, read once the row is laid out, to [end] in
+     * from the other side, so it never touches the card's edge or runs under the icon.
+     */
+    static final class Hairline extends Drawable {
+        private final View row;
+        private final int end;
+        private final int width;
+        private final Paint paint = new Paint();
+
+        Hairline(View row, int color, int end, int width) {
+            this.row = row;
+            this.end = end;
+            this.width = width;
+            paint.setColor(color);
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            Rect bounds = getBounds();
+            boolean rtl = row.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            int left;
+            int right;
+            View title = row.findViewById(android.R.id.title);
+            int titleLeft = title == null || title.getWidth() == 0 ? -1 : leftIn(title);
+            if (rtl) {
+                left = bounds.left + end;
+                right = titleLeft < 0 ? bounds.right - row.getPaddingStart() : bounds.left + titleLeft + title.getWidth();
+            } else {
+                left = titleLeft < 0 ? bounds.left + row.getPaddingStart() : bounds.left + titleLeft;
+                right = bounds.right - end;
+            }
+            if (right > left) canvas.drawRect(left, bounds.top, right, bounds.top + width, paint);
+        }
+
+        /** [view]'s left edge in the row's coordinates. */
+        private int leftIn(View view) {
+            int x = 0;
+            for (View step = view; step != null && step != row; ) {
+                x += step.getLeft();
+                step = step.getParent() instanceof View ? (View) step.getParent() : null;
+            }
+            return x;
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            paint.setAlpha(alpha);
+            invalidateSelf();
+        }
+
+        @Override
+        public void setColorFilter(@Nullable ColorFilter filter) {
+            paint.setColorFilter(filter);
+            invalidateSelf();
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
     }
 
     /** A press ripple in [color] at 20%, and none on a disabled control. */

@@ -25,6 +25,7 @@ object BulkDeleteDrawer {
     }
     private val checkPath = Path()
     @Volatile private var cachedDensity = 0f
+    @Volatile private var cachedDimenId = 0
     @Volatile private var cachedGutterPx = 0
 
     @JvmStatic
@@ -32,9 +33,10 @@ object BulkDeleteDrawer {
         if (mult <= 0) return 0
         val density = view.resources.displayMetrics.density
         var base = cachedGutterPx
-        if (base <= 0 || cachedDensity != density) {
+        if (base <= 0 || cachedDensity != density || cachedDimenId != dimenId) {
             base = view.resources.getDimensionPixelSize(dimenId)
             cachedDensity = density
+            cachedDimenId = dimenId
             cachedGutterPx = base
         }
         return base * mult
@@ -51,7 +53,7 @@ object BulkDeleteDrawer {
         val top = child.top.toFloat() + child.translationY
         val bottom = child.bottom.toFloat() + child.translationY
         val height = bottom - top
-        if (height <= 0f || cx - radius <= child.left.toFloat()) return mult
+        if (height <= 0f || cx - radius <= child.left.toFloat() + child.translationX) return mult
         val preferredCy = top + 22f * density
         val maxCy = bottom - radius - 4f * density
         val cy = if (height < 44f * density) (top + bottom) * 0.5f else if (preferredCy > maxCy) maxCy else preferredCy

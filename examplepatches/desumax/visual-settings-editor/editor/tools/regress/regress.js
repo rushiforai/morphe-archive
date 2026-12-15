@@ -25,14 +25,22 @@ const CHECKS = fs.readdirSync(path.join(__dirname, "checks")).filter(f => /^\d+\
   h.BASE = `http://localhost:${srv.address().port}/`;
   h.browser = await chromium.launch({ args: require("../fonts.js").PHONE_TEXT });
   let fails = 0;
-  for (const c of CHECKS.filter((c, i) => (!ONLY || ONLY.split(",").some(o => c.name.includes(o))) && i % SHARDS === SHARD - 1)) {
+  const picked = CHECKS.filter((c, i) => (!ONLY || ONLY.split(",").some(o => c.name.includes(o))) && i % SHARDS === SHARD - 1);
+  // (a mistyped --only or --shard ran nothing and said "all checks passed")
+  if (!picked.length) { console.log("no check matches --only / --shard"); process.exit(1); }
+  for (const c of picked) {
     const t0 = Date.now();
     // a check that hangs fails by name after two minutes (or its own limit), and the run goes on (on GitHub a hang
     // cancelled the whole job)
     const ms = c.limit || 120000;
     let lim; const limit = new Promise((_, no) => { lim = setTimeout(() => no(new Error(`still running after ${ms / 1000} s (hung)`)), ms); });
-    try { await Promise.race([c.run(), limit]); console.log(`ok   ${c.name} (${Date.now() - t0} ms)`); }
-    catch (e) { fails++; console.log(`FAIL ${c.name}: ${e.message}\n     guards: ${c.report}`); }
+    h.pageErrors = [];
+    try {
+      await Promise.race([c.run(), limit]);
+      // a page that threw fails its check, whatever the check looked at (allowErrors: a check that breaks the page itself)
+      if (h.pageErrors.length && !c.allowErrors) throw new Error("the page threw: " + [...new Set(h.pageErrors)].slice(0, 3).join("; "));
+      console.log(`ok   ${c.name} (${Date.now() - t0} ms)`);
+    } catch (e) { fails++; console.log(`FAIL ${c.name}: ${e.message}\n     guards: ${c.report}`); }
     finally { clearTimeout(lim); }
   }
   await h.browser.close(); srv.close(); fs.rmSync(dir, { recursive: true, force: true }); fs.rmSync(dir + ".av", { recursive: true, force: true });

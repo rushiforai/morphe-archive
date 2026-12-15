@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/4149
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.patches.youtube.general.autocaptions
@@ -309,9 +310,9 @@ internal val stableCaptionBlocksPatch = bytecodePatch(
                 "invoke-static/range { p0 .. p1 }, $EXTENSION_CLASS->prepare(Landroid/view/View;I)V"
             )
 
-            // Bilingual captions reserve their height after the native measurement.
+            // Caption overlays reserve their height even when the native method branches to its return.
             findInstructionIndicesReversedOrThrow(Opcode.RETURN_VOID).forEach { index ->
-                addInstruction(
+                addInstructionsAtControlFlowLabel(
                     index,
                     "invoke-static/range { p0 .. p0 }, $EXTENSION_OVERLAY_CLASS->afterMeasure(Landroid/view/View;)V"
                 )
@@ -320,7 +321,7 @@ internal val stableCaptionBlocksPatch = bytecodePatch(
 
         CaptionWindowLayoutFingerprint.method.apply {
             findInstructionIndicesReversedOrThrow(Opcode.RETURN_VOID).forEach { index ->
-                addInstruction(
+                addInstructionsAtControlFlowLabel(
                     index,
                     "invoke-static/range { p0 .. p0 }, $EXTENSION_OVERLAY_CLASS->afterLayout(Landroid/view/View;)V"
                 )

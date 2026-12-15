@@ -56,6 +56,20 @@ In the Links section:
 
 Sites go one per line, and include their subdomains.
 
+### Imgur proxy settings
+
+In the Images and videos section:
+
+| Setting | Key | Default |
+|---|---|---|
+| Imgur proxy: Off, DuckDuckGo or Custom | `revanced_baconreader_imgur_proxy` | Off (`0`). DuckDuckGo is `1`, Custom `2` |
+| Custom proxy URL | `revanced_baconreader_imgur_proxy_custom_url` | Empty |
+
+Only i.imgur.com's URLs change, so a URL that already goes through the proxy is left as is. The patch redirects the
+connections Glide, "Save", BaconReader's older image cache and its OkHttp retry after a failed Glide load open; the
+patches' own image downloads ask `ImgurProxyPatch` themselves. ExoPlayer, which plays Imgur's MP4 and GIFV videos, and
+Imgur's API are left alone.
+
 ### Prompt to open Reddit links settings
 
 In the Links section:
@@ -81,6 +95,16 @@ In the Comments section:
 |---|---|---|
 | Comments to load: 200 to 500, with a number box and a slider | `revanced_baconreader_comment_limit` | `500` |
 | Auto-load "load more comments": "Off", "1 reply", "Up to 2 replies" … "Up to 5 replies" | `revanced_baconreader_auto_load_more_comments` | Up to 2 replies (`2`) |
+
+### Clearer quotes settings
+
+In the Comments section, first:
+
+| Setting | Key | Default |
+|---|---|---|
+| Quote line color: "Theme: user names", "Theme: upvotes", "Theme: downvotes", "Theme: text", then Account colors' 12 colors | `revanced_baconreader_quote_line_color` | Theme: user names (`user_names`) |
+
+"Quote line color" is a custom preference, `QuoteLineColorPreference`, that opens the colors as circles, as Account colors does, and shows the name of the one picked. Its values are `user_names`, `upvotes`, `downvotes`, `text`, then `red` … `brown`. The theme's colors are read from BaconReader's `ThemeHelper` for the theme in use (`linkColor`, `upvoteColor`, `downvoteColor`; "Theme: text" draws the line in the quote's own text color, and its circle in `textColor`).
 
 ### Show user avatars settings
 

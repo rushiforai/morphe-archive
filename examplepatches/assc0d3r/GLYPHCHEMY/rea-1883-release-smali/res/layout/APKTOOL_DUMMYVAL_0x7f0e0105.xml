@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:layout_width="?APKTOOL_DUMMYVAL_0x7f04009e" android:layout_height="fill_parent" style="@style/APKTOOL_DUMMYVAL_0x7f1502b4"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <ImageView android:gravity="center" android:layout_gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b02b9" android:tag=".icon.for-category-key.with-circle" android:layout_width="@dimen/APKTOOL_DUMMYVAL_0x7f07013c" android:layout_height="@dimen/APKTOOL_DUMMYVAL_0x7f070139" />
+</FrameLayout>

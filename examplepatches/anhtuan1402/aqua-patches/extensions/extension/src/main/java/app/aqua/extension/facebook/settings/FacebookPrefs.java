@@ -29,8 +29,15 @@ public final class FacebookPrefs {
     public static final String ALLOW_SCREENSHOTS = "allow_screenshots";
     public static final String COPY_EVERYTHING = "copy_everything";
     public static final String LIQUID_GLASS_NAV = "liquid_glass_nav";
+    public static final String LIQUID_GLASS_STYLE = "liquid_glass_style";
+    public static final String LIQUID_GLASS_TRANSPARENCY = "liquid_glass_transparency";
     public static final String BOTTOM_NAV_BAR = "bottom_nav_bar";
     public static final String HIDE_TAB_BAR_ON_SCROLL = "hide_tab_bar_on_scroll";
+
+    /** Classic crisp opaque Facebook Light/Dark floating pill. */
+    public static final int GLASS_STYLE_CLASSIC = 0;
+    /** Real-time GPU refractive Liquid Glass (AGSL on Android 13+, frosted fallback on older). */
+    public static final int GLASS_STYLE_LIQUID = 1;
     public static final String CHECK_PATCH_UPDATES = "check_patch_updates";
     public static final String LAST_UPDATE_CHECK_TS = "last_update_check_ts";
     public static final String IGNORED_UPDATE_VERSION = "ignored_update_version";
@@ -54,6 +61,9 @@ public final class FacebookPrefs {
     public static final boolean DEFAULT_ALLOW_SCREENSHOTS = true;
     public static final boolean DEFAULT_COPY_EVERYTHING = true;
     public static final boolean DEFAULT_LIQUID_GLASS_NAV = true;
+    public static final int DEFAULT_LIQUID_GLASS_STYLE = GLASS_STYLE_CLASSIC;
+    /** Default Liquid Glass transparency percent (0 = most frosted, 100 = clearest). */
+    public static final int DEFAULT_LIQUID_GLASS_TRANSPARENCY = 85;
     public static final boolean DEFAULT_BOTTOM_NAV_BAR = true;
     public static final boolean DEFAULT_HIDE_TAB_BAR_ON_SCROLL = true;
     public static final boolean DEFAULT_CHECK_PATCH_UPDATES = true;
@@ -79,6 +89,18 @@ public final class FacebookPrefs {
         SharedPreferences prefs = of(context);
         if (prefs != null) {
             prefs.edit().putBoolean(key, value).apply();
+        }
+    }
+
+    public static int getInt(Context context, String key, int fallback) {
+        SharedPreferences prefs = of(context);
+        return prefs == null ? fallback : prefs.getInt(key, fallback);
+    }
+
+    public static void setInt(Context context, String key, int value) {
+        SharedPreferences prefs = of(context);
+        if (prefs != null) {
+            prefs.edit().putInt(key, value).apply();
         }
     }
 }

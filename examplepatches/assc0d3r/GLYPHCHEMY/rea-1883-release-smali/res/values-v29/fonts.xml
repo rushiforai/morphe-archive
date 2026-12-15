@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item type="font" name="APKTOOL_DUMMYVAL_0x7f090007">@font/APKTOOL_DUMMYVAL_0x7f090036</item>
+    <item type="font" name="APKTOOL_DUMMYVAL_0x7f090008">@font/APKTOOL_DUMMYVAL_0x7f090035</item>
+    <item type="font" name="APKTOOL_DUMMYVAL_0x7f090009">@font/APKTOOL_DUMMYVAL_0x7f090037</item>
+    <item type="font" name="APKTOOL_DUMMYVAL_0x7f09000a">@font/APKTOOL_DUMMYVAL_0x7f090039</item>
+    <item type="font" name="APKTOOL_DUMMYVAL_0x7f09000b">@font/APKTOOL_DUMMYVAL_0x7f090038</item>
+</resources>

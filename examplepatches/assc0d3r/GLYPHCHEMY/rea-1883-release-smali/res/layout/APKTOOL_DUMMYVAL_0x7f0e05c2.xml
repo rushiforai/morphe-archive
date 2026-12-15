@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.widgets.checkable.CheckableLinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f0803b8" android:paddingLeft="?APKTOOL_DUMMYVAL_0x7f040577" android:paddingRight="?APKTOOL_DUMMYVAL_0x7f040577" android:layout_width="fill_parent" android:layout_height="wrap_content" android:minHeight="72.0dip"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <ImageView android:duplicateParentState="true" android:layout_width="24.0dip" android:layout_height="24.0dip" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f08053d" android:tint="@color/APKTOOL_DUMMYVAL_0x7f0600e8" android:importantForAccessibility="no" android:layout_marginStart="?android:listPreferredItemPaddingStart" />
+    <TextView android:textSize="20.0sp" android:textColor="@color/APKTOOL_DUMMYVAL_0x7f0600e8" android:id="@android:id/text1" android:duplicateParentState="true" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="20.0dip" />
+</com.google.android.libraries.inputmethod.widgets.checkable.CheckableLinearLayout>

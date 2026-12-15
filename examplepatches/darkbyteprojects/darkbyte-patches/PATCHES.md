@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.3.1** (`main`) · **7 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.4.0** (`main`) · **7 patches** across **2 apps** · back to [README](README.md)
 
 ---
 
@@ -12,7 +12,7 @@
 |---|---|
 | **Disable ads and trackers** | Disables Firebase Analytics, Mixpanel, Comscore, Facebook SDK, Bhaskar analytics tracking, and non-DB API telemetry. |
 | **Remove Screenshot Detection** | Removes FLAG_SECURE (blank screen in screen mirroring) and disables screenshot detection callbacks. |
-| **Unlock premium** | Unlocks e-paper access on login, unlock full news and video without login and adds manual API switching. |
+| **Unlock premium** | Unlocks e-paper access on login, unlock full news and video without login and adds manual premium switching in news feed. |
 
 ---
 
@@ -25,6 +25,6 @@
 | **Disable ads and trackers** | Disables Firebase Analytics and Crashlytics, Mixpanel, Comscore, Facebook SDK, Bhaskar tracking, app event telemetry, and banner/AdManager ad loading. |
 | **Remove Screenshot Detection** | Removes FLAG_SECURE (blank screen in screen mirroring) and disables screenshot detection callbacks. |
 | **Restore notifications** | Spoofs the original signing certificate SHA-1 and package name in Firebase Installations requests and normalizes the default notification channel so push notifications work after re-signing. |
-| **Unlock premium** | Unlocks e-paper access on login, unlock full news and video without login and adds manual API switching. |
+| **Unlock premium** | Unlocks e-paper access on login, unlock full news and video without login and adds manual premium switching in news feed. |
 
 ---

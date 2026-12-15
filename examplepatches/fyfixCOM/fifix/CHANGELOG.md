@@ -1,3 +1,11 @@
+## [0.1.23](https://github.com/fyfixCOM/fifix/compare/v0.1.22...v0.1.23) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* **Discord - Unlock Nitro themes and Local bookmarks:** Fixed saved theme and bookmark data overwriting their switches, with recovery of data from older settings files; thanks to @itserenx for reporting the Nitro themes issue ([#20](https://github.com/fyfixCOM/fifix/issues/20))
+* **Discord - Settings and restart:** Fixed restart racing pending settings writes and prevented failed settings reads or writes from silently overwriting preferences or restarting
+* **Discord - Cold boot verification:** Fixed the cold boot test setup when the Hermes VM exists but its launcher is missing
+
 ## [0.1.22](https://github.com/fyfixCOM/fifix/compare/v0.1.21...v0.1.22) (2026-12-14)
 
 ### 🐛 Bug Fixes

@@ -1,11 +1,12 @@
 package app.crimera.patches.newx.misc.inlineactions
 
-import app.crimera.patches.common.classDefFlatMap
 import app.crimera.patches.common.requireExactlyOne
 import app.crimera.patches.common.requireAtMostOne
 import app.crimera.patches.newx.models.ResolvedNewXInlineActionModels
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.p0Register
 import app.morphe.patcher.util.registersUsed
@@ -117,7 +118,6 @@ internal fun Method.isCapturedInlineActionEntryRenderer(
     return actionTypeTintTuples.size == 1
 }
 
-context(context: BytecodePatchContext)
 internal fun resolveCapturedInlineActionEntryRenderer(
     method: MutableMethod,
     owner: ClassDef,
@@ -189,7 +189,7 @@ internal fun resolveCapturedInlineActionEntryRenderer(
     val sizingClass = requireExactlyOne(
         "NewX captured inline-action sizing model in ${owner.type}",
         owner.fields.filter { field -> !AccessFlags.STATIC.isSet(field.accessFlags) }
-            .mapNotNull { field -> context.classDefByOrNull(field.type) }
+            .mapNotNull { field -> classDefByOrNull(field.type) }
             .distinctBy { definition -> definition.type }
             .filter { definition -> definition.isInlineActionSizingModel() },
     )
@@ -296,21 +296,21 @@ internal data class CapturedRendererCandidate(
     val owner: ClassDef,
 )
 
-context(context: BytecodePatchContext)
 internal fun capturedInlineActionRendererCandidates(
     models: ResolvedNewXInlineActionModels,
 ): List<CapturedRendererCandidate> =
-    classDefFlatMap { owner ->
-        owner.methods.filter { method -> method.isCapturedInlineActionEntryRenderer(owner, models) }
-            .map { method -> CapturedRendererCandidate(method, owner) }
-    }
+    // Each renderer reads the enabled flag of the entry once, so only those methods are checked.
+    Fingerprint(
+        filters = listOf(fieldAccess(models.inlineActionEnabledField, Opcode.IGET_BOOLEAN)),
+    ).matchAllOrNull().orEmpty().filter { match ->
+        match.originalMethod.isCapturedInlineActionEntryRenderer(match.originalClassDef, models)
+    }.map { match -> CapturedRendererCandidate(match.originalMethod, match.originalClassDef) }
 
 private data class CapturedConstructorFields(
     val tintField: FieldReference,
     val contentTintField: FieldReference?,
 )
 
-context(context: BytecodePatchContext)
 private fun resolveCapturedConstructor(
     owner: ClassDef,
     sizingCaptureField: FieldReference,
@@ -320,7 +320,7 @@ private fun resolveCapturedConstructor(
         !AccessFlags.STATIC.isSet(field.accessFlags) && field.type == entryDescriptor
     }
     val entryField = requireExactlyOne("NewX captured inline-action entry field in ${owner.type}", entryFields)
-    val sizingClass = context.classDefByOrNull(sizingCaptureField.type)
+    val sizingClass = classDefByOrNull(sizingCaptureField.type)
         ?: throw PatchException("NewX captured inline-action sizing class was not found: ${sizingCaptureField.type}")
     val constructors = owner.methods.filter { constructor ->
         if (constructor.name != "<init>" || constructor.returnType != "V") return@filter false
@@ -438,12 +438,33 @@ internal fun Method.provesValueFromInstructionOnSourcePaths(
     targetRegister: Int,
 ): Boolean = valueProvenanceAt(targetIndex, targetRegister, sourceRegister, sourceIndex, sourcePathsOnly = true)
 
+/**
+ * Every write of [sourceRegister] at [sourceIndices] carries one value, such as a mapper result and
+ * its null fallback. Each pass of a loop rewrites both, so the join after them stays proven.
+ */
+internal fun Method.provesValueFromInstructions(
+    sourceIndices: List<Int>,
+    sourceRegister: Int,
+    targetIndex: Int,
+    targetRegister: Int,
+): Boolean {
+    val canonicalOrigin = sourceIndices.minOrNull() ?: return false
+    return valueProvenanceAt(
+        targetIndex,
+        targetRegister,
+        sourceRegister,
+        canonicalOrigin,
+        aliasInstructions = sourceIndices.filterTo(mutableSetOf()) { it != canonicalOrigin },
+    )
+}
+
 private fun Method.valueProvenanceAt(
     targetIndex: Int,
     targetRegister: Int,
     originRegister: Int,
     originInstruction: Int?,
     sourcePathsOnly: Boolean = false,
+    aliasInstructions: Set<Int> = emptySet(),
 ): Boolean {
     val implementation = implementation ?: return false
     val code = implementation.instructions.toList()
@@ -486,6 +507,10 @@ private fun Method.valueProvenanceAt(
             if (instruction.opcode.setsWideRegister() && destination + 1 < outState.size) {
                 outState[destination + 1] = index + 1
             }
+        } else if (index in aliasInstructions && destination == originRegister &&
+            originInstruction != null && !instruction.opcode.setsWideRegister()
+        ) {
+            outState[destination] = originInstruction
         }
         edges[index].forEach { edge ->
             val next = if (edge.exceptional) inState else outState
@@ -550,14 +575,14 @@ private val MOVE_OPCODES = setOf(
     Opcode.MOVE_WIDE_16,
 )
 
-private data class FlowEdge(val target: Int, val exceptional: Boolean)
+internal data class FlowEdge(val target: Int, val exceptional: Boolean)
 
 /**
  * Decodes normal and exception edges. Each try range adds an exception edge from every
  * throwing instruction it covers to each of its handlers; those edges carry the pre-instruction
  * state. A malformed range or handler address fails closed.
  */
-private fun List<Instruction>.controlFlowEdges(
+internal fun List<Instruction>.controlFlowEdges(
     tryBlocks: List<TryBlock<out ExceptionHandler>>,
 ): List<List<FlowEdge>>? {
     val offsets = runningFold(0) { address, instruction -> address + instruction.codeUnits }

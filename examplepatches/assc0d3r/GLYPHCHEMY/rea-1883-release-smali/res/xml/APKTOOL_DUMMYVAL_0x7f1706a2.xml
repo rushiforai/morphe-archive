@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <keyboard>
+        <view type="body">
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f0f" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171204" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f17123a" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f1b" />
+        </view>
+    </keyboard>
+</framework>

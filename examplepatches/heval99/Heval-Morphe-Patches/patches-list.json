@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "3.4.0-dev.11",
+  "version": "3.4.0",
   "patches": [
     {
       "name": "24-hour time",
@@ -447,12 +447,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.40.5",
+              "version": "4.40.6",
               "versionCodes": {
-                "ARM64_V8A": 440500,
-                "ARMEABI_V7A": 440500,
-                "X86_64": 440500,
-                "X86": 440500
+                "ARM64_V8A": 440600,
+                "ARMEABI_V7A": 440600,
+                "X86_64": 440600,
+                "X86": 440600
               },
               "isExperimental": false,
               "minSdk": null,
@@ -625,12 +625,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.40.5",
+              "version": "4.40.6",
               "versionCodes": {
-                "ARM64_V8A": 440500,
-                "ARMEABI_V7A": 440500,
-                "X86_64": 440500,
-                "X86": 440500
+                "ARM64_V8A": 440600,
+                "ARMEABI_V7A": 440600,
+                "X86_64": 440600,
+                "X86": 440600
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1635,6 +1635,7 @@
       "description": "Disables the FotMob+ promo popup.",
       "default": true,
       "dependencies": [
+        "BytecodePatch",
         "BytecodePatch"
       ],
       "compatiblePackages": [
@@ -1951,12 +1952,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "6.7.1",
+              "version": "6.8.0",
               "versionCodes": {
-                "ARM64_V8A": 23005546,
-                "ARMEABI_V7A": 23005546,
-                "X86_64": 23005546,
-                "X86": 23005546
+                "ARM64_V8A": 23005556,
+                "ARMEABI_V7A": 23005556,
+                "X86_64": 23005556,
+                "X86": 23005556
               },
               "isExperimental": false,
               "minSdk": null,
@@ -2087,12 +2088,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.2.454",
+              "version": "2.2.456",
               "versionCodes": {
-                "ARM64_V8A": 49395,
-                "ARMEABI_V7A": 49395,
-                "X86_64": 49395,
-                "X86": 49395
+                "ARM64_V8A": 49517,
+                "ARMEABI_V7A": 49517,
+                "X86_64": 49517,
+                "X86": 49517
               },
               "isExperimental": false,
               "minSdk": null,
@@ -2456,12 +2457,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.40.5",
+              "version": "4.40.6",
               "versionCodes": {
-                "ARM64_V8A": 440500,
-                "ARMEABI_V7A": 440500,
-                "X86_64": 440500,
-                "X86": 440500
+                "ARM64_V8A": 440600,
+                "ARMEABI_V7A": 440600,
+                "X86_64": 440600,
+                "X86": 440600
               },
               "isExperimental": false,
               "minSdk": null,
@@ -3137,12 +3138,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "9.26.1",
+              "version": "9.27.0",
               "versionCodes": {
-                "ARM64_V8A": 240092601,
-                "ARMEABI_V7A": 240092601,
-                "X86_64": 240092601,
-                "X86": 240092601
+                "ARM64_V8A": 240092700,
+                "ARMEABI_V7A": 240092700,
+                "X86_64": 240092700,
+                "X86": 240092700
               },
               "isExperimental": false,
               "minSdk": null,
@@ -3782,12 +3783,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "10.0.2",
+              "version": "10.0.5",
               "versionCodes": {
-                "ARM64_V8A": 440,
-                "ARMEABI_V7A": 440,
-                "X86_64": 440,
-                "X86": 440
+                "ARM64_V8A": 442,
+                "ARMEABI_V7A": 442,
+                "X86_64": 442,
+                "X86": 442
               },
               "isExperimental": false,
               "minSdk": null,
@@ -4575,12 +4576,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "6.7.1",
+              "version": "6.8.0",
               "versionCodes": {
-                "ARM64_V8A": 23005546,
-                "ARMEABI_V7A": 23005546,
-                "X86_64": 23005546,
-                "X86": 23005546
+                "ARM64_V8A": 23005556,
+                "ARMEABI_V7A": 23005556,
+                "X86_64": 23005556,
+                "X86": 23005556
               },
               "isExperimental": false,
               "minSdk": null,
@@ -5644,12 +5645,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.2.454",
+              "version": "2.2.456",
               "versionCodes": {
-                "ARM64_V8A": 49395,
-                "ARMEABI_V7A": 49395,
-                "X86_64": 49395,
-                "X86": 49395
+                "ARM64_V8A": 49517,
+                "ARMEABI_V7A": 49517,
+                "X86_64": 49517,
+                "X86": 49517
               },
               "isExperimental": false,
               "minSdk": null,
@@ -5847,12 +5848,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.40.5",
+              "version": "4.40.6",
               "versionCodes": {
-                "ARM64_V8A": 440500,
-                "ARMEABI_V7A": 440500,
-                "X86_64": 440500,
-                "X86": 440500
+                "ARM64_V8A": 440600,
+                "ARMEABI_V7A": 440600,
+                "X86_64": 440600,
+                "X86": 440600
               },
               "isExperimental": false,
               "minSdk": null,
@@ -6434,12 +6435,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "9.26.1",
+              "version": "9.27.0",
               "versionCodes": {
-                "ARM64_V8A": 240092601,
-                "ARMEABI_V7A": 240092601,
-                "X86_64": 240092601,
-                "X86": 240092601
+                "ARM64_V8A": 240092700,
+                "ARMEABI_V7A": 240092700,
+                "X86_64": 240092700,
+                "X86": 240092700
               },
               "isExperimental": false,
               "minSdk": null,
@@ -9847,6 +9848,78 @@
       "options": []
     },
     {
+      "name": "Floating navigation bar",
+      "description": "Turns the bottom bar into a floating glass bar.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobilefootie.wc2010",
+          "name": "FotMob",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00985F",
+          "signatures": [
+            "99eb36651caf7752dc34770ee1afbf5b5f4e07a906243904104eb5acc9ffbaf4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "245.18750.20261204",
+              "versionCodes": {
+                "ARM64_V8A": 18750,
+                "ARMEABI_V7A": 18750,
+                "X86_64": 18750,
+                "X86": 18750
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Floating navigation bar",
+      "description": "Turns the bottom bar into a floating glass bar.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.truecaller",
+          "name": "Truecaller",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0087FF",
+          "signatures": [
+            "7712b5f255f2c85b8b164519116ac4381bb9a3582dcdd2b73ac06ee7464913ae"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.48.7",
+              "versionCodes": {
+                "ARM64_V8A": 2648007,
+                "ARMEABI_V7A": 2648007,
+                "X86_64": 2648007,
+                "X86": 2648007
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Force copy and paste",
       "description": "Lets you select, copy and paste text on pages that block it.",
       "default": false,
@@ -10764,6 +10837,42 @@
       "options": []
     },
     {
+      "name": "Hide Predictor promos",
+      "description": "Hides the Predictor game link on match polls.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobilefootie.wc2010",
+          "name": "FotMob",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00985F",
+          "signatures": [
+            "99eb36651caf7752dc34770ee1afbf5b5f4e07a906243904104eb5acc9ffbaf4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "245.18750.20261204",
+              "versionCodes": {
+                "ARM64_V8A": 18750,
+                "ARMEABI_V7A": 18750,
+                "X86_64": 18750,
+                "X86": 18750
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide Premium tab",
       "description": "Hides the Premium tab in the bottom bar.",
       "default": false,
@@ -10857,6 +10966,40 @@
                 "ARMEABI_V7A": 2648007,
                 "X86_64": 2648007,
                 "X86": 2648007
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Rewards tab",
+      "description": "Hides the Rewards tab in the bottom bar.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.eyecon.global",
+          "name": "Eyecon",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#2196F3",
+          "signatures": [
+            "5e96ba4651af6183093d85ee5a9bbb4547446c40ff92f4be63fad1b21eb40778"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.2026.12.10.1545",
+              "versionCodes": {
+                "ARM64_V8A": 816,
+                "ARMEABI_V7A": 816,
+                "X86_64": 816,
+                "X86": 816
               },
               "isExperimental": false,
               "minSdk": null,
@@ -11007,6 +11150,42 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide TV listings",
+      "description": "Hides TV listings on match pages.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "eu.livesport.FlashScore_com",
+          "name": "Flashscore",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "2c8830db33069e1beb410e5f37ea0949b4c5852fde108c6e3895738e07226550"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.1",
+              "versionCodes": {
+                "ARM64_V8A": 530,
+                "ARMEABI_V7A": 530,
+                "X86_64": 530,
+                "X86": 530
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download the .apks from apkcube.com"
             }
           ]
         }
@@ -11873,7 +12052,7 @@
     },
     {
       "name": "Hide family button",
-      "description": "Turns off Family Protection and hides its button.",
+      "description": "Turns off Family Protection and the Family plan and hides their button.",
       "default": false,
       "dependencies": [
         "BytecodePatch"
@@ -12088,6 +12267,42 @@
       "options": []
     },
     {
+      "name": "Hide inbox categories",
+      "description": "Hides the Categories section on the Messages tab.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.truecaller",
+          "name": "Truecaller",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0087FF",
+          "signatures": [
+            "7712b5f255f2c85b8b164519116ac4381bb9a3582dcdd2b73ac06ee7464913ae"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.48.7",
+              "versionCodes": {
+                "ARM64_V8A": 2648007,
+                "ARMEABI_V7A": 2648007,
+                "X86_64": 2648007,
+                "X86": 2648007
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide main tabs",
       "description": "Adds switches to hide tabs from the bottom bar.",
       "default": false,
@@ -12186,6 +12401,42 @@
                 "ARMEABI_V7A": 261130002,
                 "X86_64": 261130002,
                 "X86": 261130002
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide match facts cards",
+      "description": "Adds switches to hide cards on the match Facts tab.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobilefootie.wc2010",
+          "name": "FotMob",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00985F",
+          "signatures": [
+            "99eb36651caf7752dc34770ee1afbf5b5f4e07a906243904104eb5acc9ffbaf4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "245.18750.20261204",
+              "versionCodes": {
+                "ARM64_V8A": 18750,
+                "ARMEABI_V7A": 18750,
+                "X86_64": 18750,
+                "X86": 18750
               },
               "isExperimental": false,
               "minSdk": null,
@@ -12308,7 +12559,7 @@
     },
     {
       "name": "Hide news",
-      "description": "Hides news in match lists and on team pages.",
+      "description": "Hides news, match previews and match reports.",
       "default": false,
       "dependencies": [
         "BytecodePatch"
@@ -14396,6 +14647,40 @@
       "options": []
     },
     {
+      "name": "Skip contacts consent prompt",
+      "description": "Skips the 'How Eyecon works' consent dialog during setup.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.eyecon.global",
+          "name": "Eyecon",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#2196F3",
+          "signatures": [
+            "5e96ba4651af6183093d85ee5a9bbb4547446c40ff92f4be63fad1b21eb40778"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.2026.12.10.1545",
+              "versionCodes": {
+                "ARM64_V8A": 816,
+                "ARMEABI_V7A": 816,
+                "X86_64": 816,
+                "X86": 816
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Skip tips",
       "description": "Skips the one-time tips that point out features.",
       "default": true,
@@ -15064,7 +15349,9 @@
       "name": "Spoof signature",
       "description": "Fixes Google features that check the app's original signature.",
       "default": true,
-      "dependencies": [],
+      "dependencies": [
+        "BytecodePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "com.truecaller",
@@ -15084,43 +15371,6 @@
                 "ARMEABI_V7A": 2648007,
                 "X86_64": 2648007,
                 "X86": 2648007
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Start on Following",
-      "description": "Opens FotMob on the Following tab.",
-      "default": false,
-      "dependencies": [
-        "BytecodePatch",
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobilefootie.wc2010",
-          "name": "FotMob",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#00985F",
-          "signatures": [
-            "99eb36651caf7752dc34770ee1afbf5b5f4e07a906243904104eb5acc9ffbaf4"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "245.18750.20261204",
-              "versionCodes": {
-                "ARM64_V8A": 18750,
-                "ARMEABI_V7A": 18750,
-                "X86_64": 18750,
-                "X86": 18750
               },
               "isExperimental": false,
               "minSdk": null,
@@ -15157,6 +15407,43 @@
                 "ARMEABI_V7A": 261130002,
                 "X86_64": 261130002,
                 "X86": 261130002
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Start tab",
+      "description": "Adds a setting to choose the tab FotMob opens on.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobilefootie.wc2010",
+          "name": "FotMob",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00985F",
+          "signatures": [
+            "99eb36651caf7752dc34770ee1afbf5b5f4e07a906243904104eb5acc9ffbaf4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "245.18750.20261204",
+              "versionCodes": {
+                "ARM64_V8A": 18750,
+                "ARMEABI_V7A": 18750,
+                "X86_64": 18750,
+                "X86": 18750
               },
               "isExperimental": false,
               "minSdk": null,

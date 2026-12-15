@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout style="@style/APKTOOL_DUMMYVAL_0x7f1504c4"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <ImageView style="@style/APKTOOL_DUMMYVAL_0x7f1504c3" />
+    <LinearLayout style="@style/APKTOOL_DUMMYVAL_0x7f150470">
+        <com.google.android.libraries.inputmethod.keyboard.widget.ReadingTextCandidateHolderView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b14d1" default_sub_view_count="4" style="@style/APKTOOL_DUMMYVAL_0x7f15053b" />
+        <LinearLayout android:layout_weight="250.0" style="@style/APKTOOL_DUMMYVAL_0x7f15046e">
+            <View style="@style/APKTOOL_DUMMYVAL_0x7f1502ee" />
+            <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/key_pos_function_key_on_candidates_view" style="@style/APKTOOL_DUMMYVAL_0x7f150770" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

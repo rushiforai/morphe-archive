@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05c0" android:clipChildren="false" android:layout_width="fill_parent" android:layout_height="fill_parent" android:splitMotionEvents="false"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.libraries.inputmethod.keyboardmode.MultiTargetTouchDelegateView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05c3" style="@style/APKTOOL_DUMMYVAL_0x7f150395" />
+    <androidx.constraintlayout.widget.ConstraintLayout android:layout_gravity="left" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05c5" android:clipToPadding="false" android:splitMotionEvents="false" style="@style/APKTOOL_DUMMYVAL_0x7f150396">
+        <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05c1" android:importantForAccessibility="no" app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040737="APKTOOL_DUMMYVAL_0x7f0b06de" style="@style/APKTOOL_DUMMYVAL_0x7f150399" />
+        <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e01e6" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
+</FrameLayout>

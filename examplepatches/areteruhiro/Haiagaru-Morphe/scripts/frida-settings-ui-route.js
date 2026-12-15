@@ -70,17 +70,26 @@ rpc.exports = {
             rows.add(make(sameNumber));
             const host = Java.use('app.morphe.extension.chmate.Haiagaru').toolbarActivity(null);
             const visibility = Java.use('app.morphe.extension.chmate.UnreadThreadVisibility');
-            const action = visibility.action(host, thread, 'Unread fixture');
+            const key = String(targets.menuKey(host, thread));
+            const prefs = app.getSharedPreferences('haiagaru.unread-thread-visibility', 0);
             const check = (pass, label) => { if (!pass) throw Error(label); };
-            check(String(action.label()) === '\u672a\u8aad\u4e00\u89a7\u3067\u975e\u8868\u793a', 'thread action available');
+            check(visibility.screenAction(host, thread, 'https://fixture.invalid/test/read.cgi/android/1790002801/',
+                'Unread fixture') !== null, 'unified visibility action available');
+            const old = prefs.getString(key, null);
+            const postedKey = 'posted:fixture.invalid/test/read.cgi/android/1790002801';
+            const oldPosted = prefs.getString(postedKey, null);
             try {
-                action.run();
+                prefs.edit().putString(key, 'Unread fixture').putString(postedKey, 'Posted fixture').apply();
                 const result = visibility.filter(rows, 101);
                 check(result.size() === 1 && result.get(0).equals(rows.get(1)), 'Unread only removes matching board and number');
                 check(visibility.filter(rows, 102).size() === 2, 'favorites remain');
                 check(visibility.filter(rows, 103).size() === 2 && rows.size() === 2, 'source and history remain');
+                check(visibility.filter(rows, 104).size() === 1, 'posting history summaries use thread URL identity');
             } finally {
-                action.run();
+                const edit = prefs.edit();
+                if (old === null) edit.remove(key); else edit.putString(key, old);
+                if (oldPosted === null) edit.remove(postedKey); else edit.putString(postedKey, oldPosted);
+                edit.apply();
             }
             check(visibility.filter(rows, 101).size() === 2, 'restore hidden thread');
             return 'PASS unread hide, board scope, favorites, history and restore';

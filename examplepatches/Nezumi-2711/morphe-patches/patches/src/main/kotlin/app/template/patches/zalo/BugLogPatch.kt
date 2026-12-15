@@ -9,9 +9,7 @@ import app.morphe.patcher.patch.patch
 @Suppress("unused")
 val bugLogPatch = patch(
     name = "Bug log",
-    description = "Adds a Debugging section to Nezumi's Settings with a local log the user can export and share " +
-        "with the developer. Errors, crashes and ANRs are always recorded and named by patch; detailed logging " +
-        "and turning the log off completely are options.",
+    description = "Adds a local log of errors, crashes and ANRs, named by patch, that can be exported and shared with the developer.",
     default = true,
 ) {
     compatibleWith(Compatibility(

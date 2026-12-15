@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f17049a" />
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f1707f7" />
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706ac" />
+    <ifnot enable_pk_simulator="true" enable_pk_simulator_setting="true">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170799" />
+        <if enable_number_row="true">
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170767" />
+        </if>
+    </ifnot>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170859" />
+</framework>

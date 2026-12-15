@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <if enable_pk_simulator="true" enable_pk_simulator_setting="true">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170898" />
+    </if>
+    <else>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170498" />
+        <if device="tablet" device_size="large" keyboard_mode="normal">
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f17074e" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f17074f" />
+        </if>
+        <else>
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f17074d" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170790" />
+        </else>
+        <if enable_number_row="true">
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170786" />
+        </if>
+    </else>
+</framework>

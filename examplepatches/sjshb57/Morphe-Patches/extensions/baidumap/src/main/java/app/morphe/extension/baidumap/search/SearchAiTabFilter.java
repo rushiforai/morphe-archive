@@ -43,8 +43,7 @@ public final class SearchAiTabFilter {
         if (data instanceof JSONObject) {
             return filterSearchData((JSONObject) data, depth + 1) || changed;
         }
-        if (data instanceof String) {
-            String original = (String) data;
+        if (data instanceof String original) {
             if (original.contains("tabList")) {
                 JSONObject nested;
                 try {

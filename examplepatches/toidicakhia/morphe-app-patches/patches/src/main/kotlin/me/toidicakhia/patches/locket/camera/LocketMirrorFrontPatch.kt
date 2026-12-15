@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Mirror front camera.
+
 package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -14,13 +34,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val MIRROR = "Lme/toidicakhia/extension/locket/LocketMirror;"
 
-/**
- * Stock CameraX mirrors front-camera photos. While the Extra switch is on
- * that behaviour is kept; turning it off sets the still-capture config's
- * `mirrorMode` option to OFF so photos keep the unmirrored camera
- * orientation. The hook lands on the same capture-config builders that carry
- * the JPEG quality option.
- */
 @Suppress("unused")
 val locketMirrorFrontPatch = bytecodePatch(
     name = "Mirror front camera",
@@ -41,6 +54,7 @@ val locketMirrorFrontPatch = bytecodePatch(
 
         var patchedSites = 0
         for (match in LocketCameraJpegQualityFingerprint.matchAll()) {
+        // 🐉 mirror-front-patch-81260e
             val method = match.method
             val body = method.instructions.toList()
             val insertions = mutableListOf<Pair<Int, Int>>()
@@ -49,8 +63,7 @@ val locketMirrorFrontPatch = bytecodePatch(
                 if (!reference.toString().contains("Lsx7;->X")) {
                     continue
                 }
-                // The builder store for the JPEG option is the next
-                // invoke-virtual on the config builder (`n(option, value)`).
+
                 val storeIndex = ((index + 1)..minOf(body.lastIndex, index + 4)).firstOrNull { candidate ->
                     val ref = (body[candidate] as? ReferenceInstruction)?.reference
                     ref?.toString()?.contains("Lh9a;->n(Lk31;Ljava/lang/Object;)V") == true

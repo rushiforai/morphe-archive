@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ripple android:color="?android:colorControlHighlight"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item android:drawable="@drawable/APKTOOL_DUMMYVAL_0x7f080642" />
+    <item>
+        <com.google.android.material.focus.FocusRingDrawable app:APKTOOL_DUMMYVAL_0x7f040658="2.0dip" app:APKTOOL_DUMMYVAL_0x7f04065b="2.0dip" />
+    </item>
+</ripple>

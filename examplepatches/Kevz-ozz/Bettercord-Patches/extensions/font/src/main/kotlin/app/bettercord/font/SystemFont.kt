@@ -103,12 +103,20 @@ object SystemFont {
         val launch = context?.packageManager?.getLaunchIntentForPackage(context.packageName)?.component
         if (context == null || launch == null) { promise.reject("BETTERCORD_FONT", "Discord's start screen is unavailable"); return true }
         promise.resolve("restarting")
-        // After the reply reaches JS: start a fresh task, then end this process so the old one can't linger.
+        // Delegate to Diagnostics trampoline (:bettercord_restart) so BAL never blocks relaunch and BOOT_GUARD is cleared.
+        try {
+            Class.forName("app.bettercord.diag.Diagnostics")
+                .getMethod("requestRestartFromExtension", Context::class.java)
+                .invoke(null, context)
+            return true
+        } catch (_: Throwable) { }
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
             try {
-                context.startActivity(android.content.Intent.makeRestartActivityTask(launch))
+                val restartIntent = android.content.Intent.makeRestartActivityTask(launch)
+                restartIntent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                context.startActivity(restartIntent)
             } catch (_: Throwable) { }
-            Runtime.getRuntime().exit(0)
+            android.os.Process.killProcess(android.os.Process.myPid())
         }, 250)
         return true
     }
@@ -140,11 +148,11 @@ object SystemFont {
             try {
                 val request = JSONObject(json)
                 val picked = File(request.optString("path", ""))
-                source = picked
                 val cache = context.cacheDir.canonicalPath + File.separator
                 @Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN", "CAST_NEVER_SUCCEEDS")
                 val inside = (picked.canonicalPath as java.lang.String).startsWith(cache)
                 if (!inside || !picked.isFile) { promise.reject("BETTERCORD_FONT", "unreadable"); return@Thread }
+                source = picked
                 if (picked.length() > MAX_FONT) { promise.reject("BETTERCORD_FONT", "too-large"); return@Thread }
                 if (!looksLikeFont(picked) || load(picked) == null) { promise.reject("BETTERCORD_FONT", "not-a-font"); return@Thread }
                 val folder = File(context.filesDir, FOLDER)
@@ -239,9 +247,10 @@ object SystemFont {
         // java.lang.String.indexOf: the host has no usable Kotlin text helpers.
         @Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN", "CAST_NEVER_SUCCEEDS")
         val raw = text as java.lang.String
-        if (raw.indexOf("\"systemFont\":true") < 0 && raw.indexOf("\"systemFont\":\"") < 0) return false
+        if (raw.indexOf("\"systemFont\"") < 0) return false
         val saved = JSONObject(text)
-        useFile = saved.optString("systemFontSource", "phone") == "file"
-        return saved.optBoolean("systemFont", false)
+        val on = saved.optBoolean("systemFont", false)
+        useFile = on && saved.optString("systemFontSource", "phone") == "file"
+        return on
     }
 }

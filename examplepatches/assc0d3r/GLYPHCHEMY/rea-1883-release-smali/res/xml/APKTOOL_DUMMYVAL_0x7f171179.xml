@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ef9" />
+    <softkeys>
+        <softkey_list splitter="," template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2667">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e0b" press_data="अ" press_label="अ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e0d" long_press_data="ा" long_press_label="ा" press_data="आ" press_label="आ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e59" long_press_data="ि" long_press_label="ि" press_data="इ" press_label="इ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e5b" long_press_data="ी" long_press_label="ी" press_data="ई" press_label="ई" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0ef4" long_press_data="ु" long_press_label="ु" press_data="उ" press_label="उ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0ef6" long_press_data="ू" long_press_label="ू" press_data="ऊ" press_label="ऊ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e45" long_press_data="े" long_press_label="े" press_data="ए" press_label="ए" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e0f" long_press_data="ै,ऍ,ॅ" long_press_label="ै,ऍ,ॅ" press_data="ऐ" press_label="ऐ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e99" long_press_data="ो,ऑ,ॉ" long_press_label="ो,ऑ,ॉ" press_data="ओ" press_label="ओ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e10" long_press_data="ौ" long_press_label="ौ" press_data="औ" press_label="औ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0f0b" press_data="़" press_label="़" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0f06" long_press_data="ँ,ः" long_press_label="ँ,ः" press_data="ं" press_label="ं" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0eff" long_press_data="ृ" long_press_label="ृ" press_data="ऋ" press_label="ऋ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0f0d" long_press_data="ऽ" long_press_label="ऽ" press_data="्" press_label="्" />
+        </softkey_list>
+        <softkey_list splitter="," template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2669">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e63" long_press_data="कं,क्,क़,क़्" press_data="क" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e6d" long_press_data="खं,ख्,ख़,ख़ं,ख़्" press_data="ख" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e47" long_press_data="गं,ग्,ग़,ग़्" press_data="ग" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e4d" long_press_data="घं,घ्" press_data="घ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e1f" long_press_data="चं,च्" press_data="च" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e2a" long_press_data="छं,छ्" press_data="छ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e5c" long_press_data="जं,ज्,ज़,ज़ं,ज़्" press_data="ज" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e61" long_press_data="झं,झ्,झ़,झ़्" press_data="झ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0eef" long_press_data="टं,ट्" press_data="ट" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0ef2" long_press_data="ठं,ठ्" press_data="ठ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e3a" long_press_data="डं,ड्,ड़,ड़ं,ड़्,ङ,ङं,ङ्" press_data="ड" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e40" long_press_data="ढं,ढ्,ढ़,ढ़ं,ढ़्" press_data="ढ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e93" long_press_data="णं,ण्,ञ" press_data="ण" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0ee0" long_press_data="तं,त्" press_data="त" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0eed" long_press_data="थं,थ्" press_data="थ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e2c" long_press_data="दं,द्" press_data="द" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e41" long_press_data="धं,ध्" press_data="ध" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e87" long_press_data="नं,न्" press_data="न" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e9c" long_press_data="पं,प्" press_data="प" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0ea3" long_press_data="फं,फ्,फ़,फ़ं,फ़्" press_data="फ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e12" long_press_data="बं,ब्" press_data="ब" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e1b" long_press_data="भं,भ्" press_data="भ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e7c" long_press_data="मं,म्" press_data="म" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0f01" long_press_data="यं,य्" press_data="य" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0ea7" long_press_data="रं,र्" press_data="र" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e71" long_press_data="लं,ल्,ळ" press_data="ल" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0ef8" long_press_data="वं,व्" press_data="व" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0ece" long_press_data="शं,श्" press_data="श" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0ed8" long_press_data="षं,ष्" press_data="ष" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0ec3" long_press_data="सं,स्" press_data="स" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e52" long_press_data="हं,ह्" press_data="ह" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0ecb" press_data="स्ट" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0ea0" press_data="प्र" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e69" press_data="क्ष" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0ec8" press_data="स्त" />
+        </softkey_list>
+    </softkeys>
+</framework>

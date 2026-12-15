@@ -172,11 +172,13 @@ internal fun Document.renameForClone(newPackage: String, label: String): CloneMa
     }
 
     // Android puts screens with the same affinity in the same task, even across apps.
+    // One that starts with ":" (590's ":chatheadrageshake") is already relative to the package, so Android
+    // resolves it against the copy on its own. A prefix in front of it makes the install fail (#366).
     var affinities = 0
     for (element in everything) {
         if (!element.hasAttribute("android:taskAffinity")) continue
         val affinity = element.getAttribute("android:taskAffinity")
-        if (affinity.isEmpty()) continue
+        if (affinity.isEmpty() || affinity.startsWith(":")) continue
         element.setAttribute("android:taskAffinity", cloneName(affinity, newPackage) ?: "$newPackage.$affinity")
         affinities++
     }

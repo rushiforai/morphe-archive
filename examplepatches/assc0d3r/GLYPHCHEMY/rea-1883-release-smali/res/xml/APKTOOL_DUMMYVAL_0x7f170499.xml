@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <keyboard candidate_text_size_ratio="1.0" class=".latin.keyboard.LatinPrimeKeyboard" popup="@attr/APKTOOL_DUMMYVAL_0x7f040277" session_states="CAPS_LOCK">
+        <view default_show="true" direction="locale" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e054b" scalable="false" type="header">
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f23" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c66" />
+        </view>
+        <view type="body">
+            <motion_event_handler class=".libs.latin5.handler.LatinMotionEventHandler" />
+            <motion_event_handler class=".libs.latin5.handler.LatinPreemptiveDecodeHandler" />
+            <motion_event_handler class=".libs.latin5.handler.LatinGestureMotionEventHandler" preference_key="@string/APKTOOL_DUMMYVAL_0x7f140946" reverse_preference="false" />
+            <motion_event_handler class=".motioneventhandler.scrubmove.ScrubDeleteMotionEventHandler" preference_key="@string/APKTOOL_DUMMYVAL_0x7f140969" reverse_preference="false" />
+            <motion_event_handler class=".inlinesuggestion.InlineSuggestionScrubSpaceMotionEventHandler" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ec4" />
+            <motion_event_handler class=".libs.latin5.handler.LatinKeyboardLayoutHandler" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f1f" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f15" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171232" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171233" />
+            <if device="tablet" device_size="large" keyboard_mode="normal">
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f06" />
+            </if>
+            <else>
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f05" />
+            </else>
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170efe" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c46" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c4f" />
+            <if enable_pk_simulator="true" enable_pk_simulator_setting="true">
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c37" />
+            </if>
+            <else>
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c36" />
+            </else>
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c41" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170e30" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a52" />
+        </view>
+    </keyboard>
+</framework>

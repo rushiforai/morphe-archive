@@ -15,7 +15,6 @@ import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesSettingsPatch
 import dev.jason.gboardpatches.patches.gboard.shared.mutableClass
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 import dev.jason.gboardpatches.patches.shared.isPatchOwned
-import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8_1
 
 private const val RESULT_CALLBACK = "Lwkc;"
 private const val HELPER_CLASS =
@@ -155,7 +154,7 @@ val gboardDictationCleanerPatch = bytecodePatch(
         "password and private fields, and unknown editors are never cleaned.",
     default = true,
 ) {
-    compatibleWith(gboardCompatibility18_8_1())
+    compatibleWith(gboardCompatibility18_8Release())
     dependsOn(
         gboardPatchesSettingsPatch,
         gboardDictationCleanerFeatureMarkerPatch,

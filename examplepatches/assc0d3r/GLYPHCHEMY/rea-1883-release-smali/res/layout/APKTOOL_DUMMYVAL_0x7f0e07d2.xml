@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:layout_width="fill_parent" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e07c7" />
+    <com.google.android.libraries.surveys.internal.view.ScrollViewWithSizeCallback android:id="@id/APKTOOL_DUMMYVAL_0x7f0b294e" android:layout_width="fill_parent" android:layout_height="wrap_content" android:fadeScrollbars="false" android:overScrollMode="never" />
+</LinearLayout>

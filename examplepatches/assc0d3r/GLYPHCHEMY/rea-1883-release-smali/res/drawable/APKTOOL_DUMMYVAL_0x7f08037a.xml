@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.focus.FocusRingDrawable app:APKTOOL_DUMMYVAL_0x7f040658="@dimen/APKTOOL_DUMMYVAL_0x7f070098" app:APKTOOL_DUMMYVAL_0x7f04065c="@style/APKTOOL_DUMMYVAL_0x7f15062e"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <shape android:shape="rectangle">
+        <solid android:color="@android:color/transparent" />
+    </shape>
+</com.google.android.material.focus.FocusRingDrawable>

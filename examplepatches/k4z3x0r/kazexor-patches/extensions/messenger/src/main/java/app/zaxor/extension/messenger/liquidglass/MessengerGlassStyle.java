@@ -77,9 +77,9 @@ public final class MessengerGlassStyle {
     }
 
     private static final PresetSpec SPEC_IOS27_RC =
-            new PresetSpec(STYLE_IOS27_RC, 8, 24, 0x60, 0x48, 0.50f, 160f, false);
+            new PresetSpec(STYLE_IOS27_RC, 3, 26, 0x26, 0x20, 0.55f, 170f, false);
     private static final PresetSpec SPEC_CLEAR =
-            new PresetSpec(STYLE_CLEAR, 0, 18, 0x3D, 0x2E, 0.30f, 160f, false);
+            new PresetSpec(STYLE_CLEAR, 0, 22, 0x1A, 0x16, 0.35f, 170f, false);
     private static final PresetSpec SPEC_BALANCED =
             new PresetSpec(STYLE_BALANCED, 2, 14, 0x61, 0x48, 0.22f, 155f, false);
     private static final PresetSpec SPEC_FROSTED =
@@ -135,13 +135,13 @@ public final class MessengerGlassStyle {
         return ((alpha & 0xFF) << 24) | (rgb & 0x00FFFFFF);
     }
 
-    /** Pure API 26–30 / fallback translucent fill ARGB with preserved contrast. */
+    /** Pure API 26–30 / fallback crystal-clear translucent fill ARGB with preserved contrast. */
     public static int resolveFlatTint(PresetSpec spec, boolean dark) {
         PresetSpec s = spec != null ? spec : SPEC_IOS27_RC;
         int baseAlpha = dark
-                ? (s.blurOnly ? 0xE6 : Math.min(0xEB, 0xB8 + (s.tintDarkAlpha / 2)))
-                : (s.blurOnly ? 0xEB : Math.min(0xF0, 0xCC + (s.tintLightAlpha / 4)));
-        int rgb = dark ? 0x151B26 : 0xF5F8FC;
+                ? (s.blurOnly ? 0xCC : Math.min(0xA8, 0x58 + (s.tintDarkAlpha / 2)))
+                : (s.blurOnly ? 0xD4 : Math.min(0xB8, 0x68 + (s.tintLightAlpha / 2)));
+        int rgb = dark ? 0x121824 : 0xF8FBFF;
         return ((baseAlpha & 0xFF) << 24) | (rgb & 0x00FFFFFF);
     }
 
@@ -149,9 +149,9 @@ public final class MessengerGlassStyle {
     public static int resolveHairline(PresetSpec spec, boolean dark) {
         PresetSpec s = spec != null ? spec : SPEC_IOS27_RC;
         if (s.blurOnly) {
-            return dark ? 0x4EFFFFFF : 0x3D25374D;
+            return dark ? 0x55FFFFFF : 0x4225374D;
         }
-        return dark ? 0x62FFFFFF : 0x4E25374D;
+        return dark ? 0x78FFFFFF : 0x6625374D;
     }
 
     /** Theme-aligned opaque base fill behind backdrop captures to eliminate black edge seams. */

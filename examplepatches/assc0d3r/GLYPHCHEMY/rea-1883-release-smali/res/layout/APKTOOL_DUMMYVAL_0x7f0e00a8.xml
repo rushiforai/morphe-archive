@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b023b" android:layout_width="wrap_content" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <FrameLayout style="@style/APKTOOL_DUMMYVAL_0x7f150226">
+        <View style="@style/APKTOOL_DUMMYVAL_0x7f150227" />
+    </FrameLayout>
+</FrameLayout>

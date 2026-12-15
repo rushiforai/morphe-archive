@@ -1,0 +1,99 @@
+package me.toidicakhia.patches.claude
+
+import me.toidicakhia.patches.claude.network.addTrustAnchors
+import me.toidicakhia.patches.claude.network.claudeTrustUserCertificatesPatch
+import org.w3c.dom.Document
+import org.w3c.dom.Element
+import javax.xml.parsers.DocumentBuilderFactory
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+class ClaudeTrustUserCertificatesPatchTest {
+    private fun parseXml(xml: String): Document =
+        DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(xml.byteInputStream())
+
+    // Mirrors the stock 1.261211.51 config: no trust-anchors element, so
+    // Android defaults to trusting system CAs only.
+    private val stockConfig = """
+        <network-security-config>
+            <base-config cleartextTrafficPermitted="false"/>
+            <domain-config cleartextTrafficPermitted="false">
+                <domain includeSubdomains="true">localhost</domain>
+            </domain-config>
+        </network-security-config>
+    """.trimIndent()
+
+    private fun certificatesBySrc(block: Element): Map<String, Element> {
+        val anchors = block.getElementsByTagName("trust-anchors")
+        assertEquals(1, anchors.length, "expected exactly one trust-anchors element")
+        val set = anchors.item(0) as Element
+        val certs = set.getElementsByTagName("certificates")
+        return (0 until certs.length)
+            .map { certs.item(it) as Element }
+            .associateBy { it.getAttribute("src") }
+    }
+
+    @Test
+    fun `patch metadata targets Claude and is opt-in`() {
+        assertEquals("Trust user certificates", claudeTrustUserCertificatesPatch.name)
+        assertFalse(claudeTrustUserCertificatesPatch.default)
+        assertNotNull(claudeTrustUserCertificatesPatch.description)
+        val compat = claudeTrustUserCertificatesPatch.compatibility
+        assertNotNull(compat)
+        assertTrue(compat.any { it.packageName == "com.anthropic.claude" })
+    }
+
+    @Test
+    fun `adds system and user anchors to every config block`() {
+        val config = parseXml(stockConfig)
+        val root = config.documentElement
+        for (tag in listOf("base-config", "domain-config")) {
+            val block = root.getElementsByTagName(tag).item(0) as Element
+            addTrustAnchors(config, block)
+
+            val bySrc = certificatesBySrc(block)
+            assertEquals(setOf("system", "user"), bySrc.keys)
+            assertEquals("true", bySrc.getValue("user").getAttribute("overridePins"))
+        }
+    }
+
+    @Test
+    fun `keeps stock system trust when trust-anchors already lists only user`() {
+        // Regression test: a trust-anchors element that lists only user CAs
+        // makes Android distrust system CAs, so real certificates fail with
+        // "Trust anchor for certification path not found" on direct traffic.
+        val config = parseXml(
+            """
+            <network-security-config>
+                <base-config>
+                    <trust-anchors>
+                        <certificates src="user"/>
+                    </trust-anchors>
+                </base-config>
+            </network-security-config>
+            """.trimIndent(),
+        )
+        val block = config.documentElement.getElementsByTagName("base-config").item(0) as Element
+        addTrustAnchors(config, block)
+
+        val bySrc = certificatesBySrc(block)
+        assertEquals(setOf("system", "user"), bySrc.keys)
+        assertEquals("true", bySrc.getValue("user").getAttribute("overridePins"))
+    }
+
+    @Test
+    fun `is idempotent`() {
+        val config = parseXml(stockConfig)
+        val block = config.documentElement.getElementsByTagName("base-config").item(0) as Element
+        addTrustAnchors(config, block)
+        addTrustAnchors(config, block)
+
+        val anchors = block.getElementsByTagName("trust-anchors").item(0) as Element
+        val certs = anchors.getElementsByTagName("certificates")
+        val srcs = (0 until certs.length).map { (certs.item(it) as Element).getAttribute("src") }
+        assertEquals(listOf("system", "user"), srcs)
+    }
+}

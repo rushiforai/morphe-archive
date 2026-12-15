@@ -38,6 +38,9 @@ import dev.jason.gboardpatches.patches.gboard.features.toprowswipe.gboardTopRowS
 import dev.jason.gboardpatches.patches.gboard.features.toprowswipe.gboardTopRowSwipeSoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.features.zhuyinslide.gboardZhuyinSlidePointerAnchorPatch
 import dev.jason.gboardpatches.patches.gboard.features.zhuyinslide.gboardZhuyinSlideSoftKeyPatch
+import dev.jason.gboardpatches.patches.gboard.features.emojibar.gboardEmojiFastAccessRowAllAppsBytecodePatch
+import dev.jason.gboardpatches.patches.gboard.features.emojibar.gboardEmojiFastAccessRowAllAppsPreferencesPatch
+import dev.jason.gboardpatches.patches.gboard.features.emojibar.gboardEmojiFastAccessRowBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.zhuyintraditionalsimplifiedtoggle.gboardZhuyinTraditionalSimplifiedToggleGesturePatch
 import dev.jason.gboardpatches.patches.gboard.features.zhuyintraditionalsimplifiedtoggle.gboardZhuyinTraditionalSimplifiedTogglePopupPatch
 import dev.jason.gboardpatches.patches.gboard.features.zhuyintraditionalsimplifiedtoggle.gboardZhuyinTraditionalSimplifiedToggleSoftKeyPatch
@@ -186,6 +189,19 @@ internal object GboardContributionWiring {
             },
             unit("zhuyin_quick_traditional_simplified_toggle.popup") {
                 arrayOf(gboardZhuyinTraditionalSimplifiedTogglePopupPatch)
+            },
+        ),
+        "emoji_fast_access_row_stability" to listOf(
+            unit(
+                "emoji_fast_access_row_stability.all_apps_preference",
+                "emoji_fast_access_row_stability.all_apps_bytecode",
+                "emoji_fast_access_row_stability.bytecode",
+            ) {
+                arrayOf(
+                    gboardEmojiFastAccessRowAllAppsPreferencesPatch,
+                    gboardEmojiFastAccessRowAllAppsBytecodePatch,
+                    gboardEmojiFastAccessRowBytecodePatch,
+                )
             },
         ),
         "zhuyin_slide_input" to listOf(

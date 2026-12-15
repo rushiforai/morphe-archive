@@ -1420,6 +1420,24 @@ public final class ChatScreenGlass {
             }
         }
 
+        if (LiquidGlassNav.isAndroid18M3Style(context)) {
+            removeUnderlayIfPresent(target);
+            float cornerDp = rounded ? 24f : 0f;
+            android.graphics.drawable.GradientDrawable m3Bg = new android.graphics.drawable.GradientDrawable();
+            m3Bg.setCornerRadius(ZaloUi.px(context, cornerDp));
+            if (rounded) {
+                m3Bg.setColor(dark ? 0xFF1B212C : 0xFFE9EFF9);
+                m3Bg.setStroke(Math.max(1, ZaloUi.px(context, 1)), dark ? 0xFF303A4B : 0xFFCDD9EB);
+            } else {
+                m3Bg.setColor(dark ? 0xFF141922 : 0xFFF2F6FC);
+            }
+            target.setBackground(m3Bg);
+            if (raised && Build.VERSION.SDK_INT >= 21) {
+                target.setElevation(ZaloUi.px(context, 4));
+            }
+            return;
+        }
+
         boolean canUseLiveUnderlay = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
             && (target instanceof FrameLayout || target instanceof RelativeLayout)
             && isValidBackdrop(target, backdropSource);

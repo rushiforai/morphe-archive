@@ -76,7 +76,8 @@ final class GboardCalculatorSuggestionView {
         root.addView(result, resultParams);
 
         removeFrom(host);
-        int availableWidth = Math.max(dp(context, 240), host.getWidth() - dp(context, 96));
+        int availableWidth = computeAvailableWidth(
+                host.getWidth(), dp(context, 240), dp(context, 96));
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
                 availableWidth, dp(context, SUGGESTION_HEIGHT_DP));
         params.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
@@ -84,6 +85,14 @@ final class GboardCalculatorSuggestionView {
         host.addView(root, params);
         root.bringToFront();
         return handle;
+    }
+
+    static int computeAvailableWidth(int hostWidth, int minWidthPx, int sideMarginPx) {
+        int desired = Math.max(minWidthPx, hostWidth - sideMarginPx);
+        if (hostWidth > 0) {
+            return Math.min(hostWidth, desired);
+        }
+        return desired;
     }
 
     static void removeFrom(FrameLayout host) {

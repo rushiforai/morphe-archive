@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.widgets.SoftKeyboardView style="@style/APKTOOL_DUMMYVAL_0x7f1501d8"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout style="@style/APKTOOL_DUMMYVAL_0x7f1504e6">
+        <FrameLayout style="@style/APKTOOL_DUMMYVAL_0x7f15035d">
+            <LinearLayout style="@style/APKTOOL_DUMMYVAL_0x7f150255">
+                <FrameLayout style="@style/APKTOOL_DUMMYVAL_0x7f1507d5">
+                    <ImageView style="@style/APKTOOL_DUMMYVAL_0x7f1503bf" />
+                    <com.google.android.libraries.inputmethod.keyboard.widget.ReadingTextCandidateHolderView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b14cc" default_sub_view_count="4" style="@style/APKTOOL_DUMMYVAL_0x7f150256" />
+                </FrameLayout>
+                <LinearLayout android:weightSum="3.0" style="@style/APKTOOL_DUMMYVAL_0x7f150257">
+                    <LinearLayout android:weightSum="@integer/APKTOOL_DUMMYVAL_0x7f0c0068" android:layout_weight="1.0" style="@style/APKTOOL_DUMMYVAL_0x7f150258">
+                        <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/D51" android:layout_weight="234.0" style="@style/APKTOOL_DUMMYVAL_0x7f15073d" />
+                        <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/D52" android:layout_weight="234.0" style="@style/APKTOOL_DUMMYVAL_0x7f15073d" />
+                        <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/D53" android:layout_weight="234.0" style="@style/APKTOOL_DUMMYVAL_0x7f15073d" />
+                    </LinearLayout>
+                    <LinearLayout android:weightSum="@integer/APKTOOL_DUMMYVAL_0x7f0c0068" android:layout_weight="1.0" style="@style/APKTOOL_DUMMYVAL_0x7f150258">
+                        <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/C51" android:layout_weight="234.0" style="@style/APKTOOL_DUMMYVAL_0x7f15073d" />
+                        <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/C52" android:layout_weight="234.0" style="@style/APKTOOL_DUMMYVAL_0x7f15073d" />
+                        <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/C53" android:layout_weight="234.0" style="@style/APKTOOL_DUMMYVAL_0x7f15073d" />
+                    </LinearLayout>
+                    <LinearLayout android:weightSum="@integer/APKTOOL_DUMMYVAL_0x7f0c0068" android:layout_weight="1.0" style="@style/APKTOOL_DUMMYVAL_0x7f150258">
+                        <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/B51" android:layout_weight="234.0" style="@style/APKTOOL_DUMMYVAL_0x7f15073d" />
+                        <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/B52" android:layout_weight="234.0" style="@style/APKTOOL_DUMMYVAL_0x7f15073d" />
+                        <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/B53" android:layout_weight="234.0" style="@style/APKTOOL_DUMMYVAL_0x7f15073d" />
+                    </LinearLayout>
+                </LinearLayout>
+                <FrameLayout style="@style/APKTOOL_DUMMYVAL_0x7f1507d7">
+                    <ImageView style="@style/APKTOOL_DUMMYVAL_0x7f1503be" />
+                    <LinearLayout android:weightSum="3.0" style="@style/APKTOOL_DUMMYVAL_0x7f150470">
+                        <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/D54" android:layout_weight="1.0" style="@style/APKTOOL_DUMMYVAL_0x7f15072a" />
+                        <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/C54" android:layout_weight="1.0" style="@style/APKTOOL_DUMMYVAL_0x7f15072a" />
+                        <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/B54" android:layout_weight="1.0" style="@style/APKTOOL_DUMMYVAL_0x7f15072a" />
+                    </LinearLayout>
+                </FrameLayout>
+            </LinearLayout>
+        </FrameLayout>
+        <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0594" />
+    </LinearLayout>
+</com.google.android.libraries.inputmethod.widgets.SoftKeyboardView>

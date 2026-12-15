@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.focus.FocusRingDrawable app:APKTOOL_DUMMYVAL_0x7f04065c="@style/APKTOOL_DUMMYVAL_0x7f150631"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <selector
+      xmlns:android="http://schemas.android.com/apk/res/android">
+        <item android:state_selected="true">
+            <ripple android:color="?APKTOOL_DUMMYVAL_0x7f040497">
+                <item android:id="@android:id/mask">
+                    <shape android:shape="rectangle">
+                        <solid android:color="#ffffffff" />
+                        <corners android:radius="18.0dip" />
+                    </shape>
+                </item>
+                <item android:id="@android:id/background">
+                    <shape android:shape="rectangle">
+                        <solid android:color="?APKTOOL_DUMMYVAL_0x7f0404dc" />
+                        <corners android:radius="18.0dip" />
+                    </shape>
+                </item>
+            </ripple>
+        </item>
+        <item>
+            <ripple android:color="?APKTOOL_DUMMYVAL_0x7f040497">
+                <item android:id="@android:id/mask">
+                    <shape android:shape="rectangle">
+                        <solid android:color="#ffffffff" />
+                        <corners android:radius="18.0dip" />
+                    </shape>
+                </item>
+            </ripple>
+        </item>
+    </selector>
+</com.google.android.material.focus.FocusRingDrawable>

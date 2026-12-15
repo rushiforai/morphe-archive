@@ -7,7 +7,7 @@ heading per app, a supported-versions line, and a two-column patch table.
 Each heading includes the bundled app icon when one is available.
 
 Every app section gets an explicit anchor so the app table in README.md can link
-straight to it, for example PATCHES.md#vtvgo-vnvtvvtvgo.
+straight to it, for example docs/PATCHES.md#vtvgo-vnvtvvtvgo.
 
 python3 generate_patches_md.py <owner/repo> <branch> [patches-list.json] [PATCHES.md]
 """
@@ -26,7 +26,17 @@ if len(sys.argv) < 3:
 repo_full   = sys.argv[1]
 branch      = sys.argv[2]
 json_path   = Path(sys.argv[3]) if len(sys.argv) > 3 else Path("patches-list.json")
-output_path = Path(sys.argv[4]) if len(sys.argv) > 4 else Path("PATCHES.md")
+output_path = Path(sys.argv[4]) if len(sys.argv) > 4 else Path("docs/PATCHES.md")
+
+# Prefix that leads from the output file's directory back to the repo root
+# (e.g. "../" when the output lives in docs/), so relative links and app
+# icon paths in the generated document keep resolving.
+try:
+    _out_dir = output_path.resolve().parent.relative_to(Path.cwd().resolve())
+    _depth = 0 if str(_out_dir) == "." else len(_out_dir.parts)
+except ValueError:
+    _depth = 0
+REPO_PREFIX = "../" * _depth
 
 
 if "/" not in repo_full:
@@ -73,7 +83,7 @@ def pkg_icon(pkg, form_factor):
     """Return an <img> tag for a bundled app icon, or a form-factor emoji."""
     icon = APP_ICONS.get(pkg)
     if icon:
-        return f'<img src="{icon}" alt="" height="24">'
+        return f'<img src="{REPO_PREFIX}{icon}" alt="" height="24">'
     return pkg_emoji(form_factor)
 
 
@@ -207,7 +217,7 @@ header = (
     "# Patches\n\n"
     f"> Generated from `patches-list.json` — **v{ver}** (`{branch}`) · "
     f"**{total} patches** across **{len(by_pkg)} apps** · "
-    "back to [README](README.md)\n\n"
+    f"back to [README]({REPO_PREFIX}README.md)\n\n"
     "---\n\n"
 )
 

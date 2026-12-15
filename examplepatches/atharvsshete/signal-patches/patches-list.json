@@ -1,0 +1,81 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.0.1",
+  "patches": [
+    {
+      "name": "Pure Black dark mode",
+      "description": "Switches Signal Android's dark mode surfaces to Pure Black (#000000) across both XML resources and Jetpack Compose screens.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.thoughtcrime.securesms",
+          "name": "Signal",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3A76F0",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "backgroundColor",
+          "title": "Background / surface color",
+          "description": "Primary dark mode background and surface color (default: #000000).",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "#000000",
+          "values": {
+            "Pure black": "#000000"
+          }
+        },
+        {
+          "key": "elevatedSurfaceColor",
+          "title": "Elevated surface color (Surface 1)",
+          "description": "Low-elevation container and bottom navigation surface color (default: #080808).",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "#080808",
+          "values": {
+            "Near black (#080808)": "#080808",
+            "Pure black (#000000)": "#000000"
+          }
+        },
+        {
+          "key": "containerSurfaceColor",
+          "title": "Container surface color (Surface 2)",
+          "description": "Elevated container and toolbar surface color (default: #0C0C0E).",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "#0C0C0E",
+          "values": {
+            "Deep charcoal (#0C0C0E)": "#0C0C0E",
+            "Near black (#080808)": "#080808"
+          }
+        },
+        {
+          "key": "cardSurfaceColor",
+          "title": "Card / surface variant color",
+          "description": "Card, dialog, and surface variant container color (default: #121214).",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "#121214",
+          "values": {
+            "Dark obsidian (#121214)": "#121214",
+            "Deep charcoal (#0C0C0E)": "#0C0C0E"
+          }
+        }
+      ]
+    }
+  ]
+}

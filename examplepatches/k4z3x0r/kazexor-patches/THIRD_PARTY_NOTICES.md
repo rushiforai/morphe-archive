@@ -52,7 +52,7 @@ Portions of KazeXor Patches were historically inspired by or adapted from GPL-3.
 - **Instagram:** 100% clean-room KazeXor architecture (`31` patches; zero copied upstream code; legacy removed Instagram suite attributions preserved in `NOTICE`)
 - **Google Maps:** 100% clean-room KazeXor architecture (`48` patches; zero copied upstream code; legacy removed Maps suite attributions preserved in `NOTICE`)
 - **Zalo:** `Nezumi-2711/morphe-patches`, `zeldrisho/morphe-patches`, `PATCoder97/morphe-zalo-tp75`, `rustybrozen/anhpan-patches`, `segfawlt/morphe-patches-zalo`, `MrZen287/zensetting-patches`, `mnhqngl/quang-patches`, `ElectroHeavenVN/morphe-patches`
-- **Locket Widget:** `RyuuseiAkira/locket-patches`, `toidicakhia/morphe-app-patches`
+- **Locket Widget:** 100% clean-room KazeXor architecture (`65` patches; zero copied upstream code; Morphe Patcher framework & `RyuuseiAkira/locket-patches` historical HBC reference)
 - **Netflix:** `semicoloncolonel/mobile-morphe-patches`, `ajstrick81/morphe-androidtv-patches`
 - **Google Photos:** `Akash-Sriram/morphe-patches`, `Akash-Sriram/morphe-google-photos`, `bearinmindcat/morphe-patches`, `lokesh-sparrow/loki-patches`, `RookieEnough/De-Vanced`, `rushiforai/morphe-patches`, `hmy0901/GPhotos-MediaScanner`
 

@@ -11,7 +11,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import app.morphe.extension.shared.patches.PhenotypeFlagManager;
-import app.morphe.extension.shared.patches.PhenotypeFlagManager.Theme;
+import app.morphe.extension.shared.settings.MorpheUiPrimitives.Theme;
 
 /**
  * Clean Material 3 dialog for configuring all Comfort & Cleanup declutter switches

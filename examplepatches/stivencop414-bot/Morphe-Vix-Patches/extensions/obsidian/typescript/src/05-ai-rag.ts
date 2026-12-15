@@ -110,15 +110,18 @@ namespace PatchLab.AI {
       };
     }
     if (profile.providerType === "gemini") {
-      const ep = stream ? "streamGenerateContent?alt=sse&" : "generateContent?";
+      const ep = stream ? "streamGenerateContent?alt=sse" : "generateContent";
       const contents = messages.filter((m) => m.role !== "system").map((m) => ({
         role: m.role === "assistant" ? "model" : "user",
         parts: [{ text: m.content }]
       }));
       const sysText = messages.filter((m) => m.role === "system").map((m) => m.content).join("\n");
       return {
-        url: `${base}/models/${encodeURIComponent(profile.model)}:${ep}key={{SECRET:${profile.secretKey}}}`,
-        headers: { "Content-Type": "application/json" },
+        url: `${base}/models/${encodeURIComponent(profile.model)}:${ep}`,
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": `{{SECRET:${profile.secretKey}}}`
+        },
         body: JSON.stringify({
           systemInstruction: sysText ? { parts: [{ text: sysText }] } : undefined,
           contents,
@@ -160,7 +163,8 @@ namespace PatchLab.AI {
     if (profile.providerType === "ollama") {
       url = `${base}/api/tags`;
     } else if (profile.providerType === "gemini") {
-      url = `${base}/models?key={{SECRET:${profile.secretKey}}}`;
+      url = `${base}/models`;
+      headers["x-goog-api-key"] = `{{SECRET:${profile.secretKey}}}`;
     } else if (profile.providerType === "anthropic") {
       url = `${base}/models`;
       headers["x-api-key"] = `{{SECRET:${profile.secretKey}}}`;
@@ -213,6 +217,8 @@ namespace PatchLab.AI {
       const fin = await handle.done;
       const latencyMs = Math.round(performance.now() - t0);
       stats.lastLatencyMs = latencyMs;
+      const promptChars = messages.reduce((acc, m) => acc + (m.content ? m.content.length : 0), 0);
+      stats.promptTokens += Math.ceil(promptChars / 4);
       stats.completionTokens += Math.ceil(full.length / 4);
       if (fin.error) { stats.errors++; return { text: full, latencyMs, error: fin.error }; }
       return { text: full, latencyMs, cancelled: !!fin.cancelled };
@@ -334,12 +340,23 @@ namespace PatchLab.AI {
   export async function semanticSearch(query: string, topK: number = 8): Promise<Array<{ chunk: VaultChunk; score: number }>> {
     if (chunkIndex.length === 0) await buildVaultIndex(false);
     const qTokens = tokenize(query);
+    let queryEmbedding: number[] | null = null;
+    if (chunkIndex.some((ch) => Array.isArray(ch.embedding) && ch.embedding.length > 0)) {
+      const prof = getActiveProfile();
+      if (prof.embeddingModel) {
+        try { queryEmbedding = await fetchEmbedding(prof, query); } catch {}
+      }
+    }
     const scored = chunkIndex.map((ch) => {
       let score = 0;
       for (const qt of qTokens) {
         if (ch.tokens[qt]) score += 1 + Math.log(1 + ch.tokens[qt]);
         if (ch.path.toLowerCase().includes(qt)) score += 1.5;
         if (ch.heading.toLowerCase().includes(qt)) score += 1.2;
+      }
+      if (queryEmbedding && ch.embedding && ch.embedding.length > 0) {
+        const sim = cosine(queryEmbedding, ch.embedding);
+        if (sim > 0.15) score += sim * 6.0;
       }
       return { chunk: ch, score };
     });

@@ -1,13 +1,634 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "patches": [
+    {
+      "name": "Block telemetry and AI hosts",
+      "description": "Adds a network security config with an empty trust anchor for ClientTracing, C2PA registration/timestamping, Camera Coach (Pixel Daimon) and Google Analytics hosts, so TLS connections to them fail inside the camera app. Other destinations, including Aratea model downloads, are not affected.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1034874806.21",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 37,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block telemetry hosts",
+      "description": "Makes every TLS connection to Sentry, AppsFlyer, OneLink, Qualtrics, Firebase Analytics and Crashlytics fail, by adding these domains to the network security config without a trust anchor. Discord's own traffic is not affected.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "351.11 - Stable",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Camera Coach",
+      "description": "Disables Pixel Camera's Camera Coach (Gemini / Pixel Daimon) at its master feature flag: the Phenotype key is renamed so the shipped config cannot override it, and its default is changed from true to false. The Coach guidance UI and its AI request paths stay off.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1034874806.21",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 37,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Content Credentials (C2PA)",
+      "description": "Forces Pixel Camera's C2PA Content Credentials feature gate off, so the app no longer provisions hardware-backed keys, requests C2PA certificates or timestamps from Google, or embeds Content Credentials metadata in captured media.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1034874806.21",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 37,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Cronet media networking",
+      "description": "Makes media playback use ExoPlayer's own HTTP stack instead of the Cronet engine from Google Play services, so Google no longer sees CDN URLs and timings.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "351.11 - Stable",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Google Primes telemetry",
+      "description": "Stops Pixel Camera's Google Primes stack from initialising its metric collectors, logging network and app events, transmitting Clearcut metric snapshots (including lifeboat crash uploads) and capturing native crashes. The camera still captures and processes photos normally.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1034874806.21",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 37,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable OTA bundle updates",
+      "description": "Stops Discord from downloading and applying a new JavaScript bundle at runtime. The bundle is verified with an MD5 hash from the same server, so a compromised certificate replaces the code that holds the login token.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "351.11 - Stable",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Sentry crash reporting",
+      "description": "Stops crash reports, breadcrumbs and logcat buffers from being sent to Sentry by initialising the SDK with an empty DSN, the same way Discord's debug builds do. The SDK stays initialised, so nothing else breaks.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "351.11 - Stable",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable app backup",
+      "description": "Turns off Android backup and removes Pixel Camera's custom backup agent, so its settings, databases and serialised camera data can no longer be uploaded through cloud backup or copied during device transfer.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1034874806.21",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 37,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable install attribution",
+      "description": "Stops Discord from initialising AppsFlyer and from collecting the Google Play install referrer, so installs are no longer attributed and no advertising or FCM identifiers leave the device. Regular discord.com and discord:// links still open the app.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "351.11 - Stable",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable installed app probing",
+      "description": "Stops Discord from checking whether other apps are installed and removes those apps from the manifest's package visibility list, so the app inventory cannot be used as a device fingerprint.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "351.11 - Stable",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable logcat capture",
+      "description": "Stops Discord from continuously reading the app's logcat output, which is uploaded with crash reports. Message fragments, channel IDs and URLs were part of that buffer.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "351.11 - Stable",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable optional background components",
+      "description": "Disables legacy Google Analytics v4, the Compose preview debug activity, retail-demo and Pact camera servers, Wear remote control, the Sideline camera-HAL updater and KeepAlive prewarm jobs. Wear remote shutter, Google Photos camera-server integration and retail-demo mode stop working; the camera itself is unaffected.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1034874806.21",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 37,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable screenshot detection",
+      "description": "Stops Discord from watching MediaStore for screenshots, so it no longer reads the names, paths and dates of images in shared storage.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "351.11 - Stable",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable touch telemetry",
+      "description": "Stops Discord from recording taps and inferring which conversation was touched, by making the touch analytics module inert in both directions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "351.11 - Stable",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Harden exported components",
+      "description": "Stops other apps from binding Discord's RPC service, which accepts connections from any caller, and from launching its incoming call screen. Both components keep working for Discord itself.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "351.11 - Stable",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Harden exported components",
+      "description": "Stops other apps from accessing Pixel Camera's exported debug providers, Pact camera server, Wear remote control, ProcessingBoost/retail demo services and store marketing deep-link alias. The components keep working inside the app.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1034874806.21",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 37,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "MicroG support",
       "description": "Redirects Play services to microG RE, so the app uses microG on devices without Google Play services. microG RE must be installed.\nApps that refuse to run without the original Play services signature may need their own patch as well.",
       "default": false,
       "category": null,
       "compatiblePackages": null,
+      "options": []
+    },
+    {
+      "name": "Narrow WebView file provider",
+      "description": "Limits the WebView's content provider to Discord's own external files directory. Its manifest root covered the whole of shared storage, so a URI grant could point at any file on the SD card.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "351.11 - Stable",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Open gallery instead of Google Photos",
+      "description": "Makes the thumbnail and review-photo buttons open the system image gallery instead of requiring Google Photos. A plain implicit VIEW intent with MIME type image/jpeg shows Android's Open-with resolver with Just once / Always, remembers the chosen gallery, and opens the gallery's all-media browser with photos and videos, so the Photos required dialog no longer appears.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1034874806.21",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 37,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove Google Analytics components",
+      "description": "Removes the Firebase and Google Analytics background services and the datatransport upload machinery that ships with them. Push notifications are not affected; check the app after applying in case a library expects the component.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "351.11 - Stable",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove debug artifacts",
+      "description": "Deletes React Native development sample pages and coroutines debug resources that ship in the release build, and clears the internal build server address that is exposed as a string resource.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "351.11 - Stable",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove privacy-invasive permissions",
+      "description": "Removes the permissions Discord only needs for contact sync, advertising ID, install attribution, the in-call overlay and OEM cross-app data access. Reading contacts, the advertising ID and the install referrer then fail closed.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.discord",
+          "name": "Discord",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5865F2",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "351.11 - Stable",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove privacy-invasive permissions",
+      "description": "Removes 19 permissions Pixel Camera only needs for geotagging, nearby Wi-Fi/local network features, Wear casting, the Sideline HAL updater, Primes storage metrics, Camera Coach (AICore) and C2PA timestamps. Camera, microphone and media permissions stay so the app still opens and captures normally.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1034874806.21",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 37,
+              "description": null
+            }
+          ]
+        }
+      ],
       "options": []
     }
   ]

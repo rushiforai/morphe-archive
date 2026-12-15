@@ -8,6 +8,19 @@ extension {
 
 android {
     namespace = "app.template.extension"
+
+    defaultConfig {
+        // The glass bar needs API 31+ (blur) and FloatingNavigationBar.install returns below 32,
+        // so building for 32 never reaches an older device's missing APIs.
+        minSdk = 32
+    }
+
+    // The floating glass navigation bar (glass/, ported from hxreborn) uses text blocks for its
+    // AGSL shaders and pattern-matching instanceof.
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
 }
 
 dependencies {

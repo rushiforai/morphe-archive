@@ -38,6 +38,8 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.DisplayMetrics;
@@ -431,6 +433,14 @@ public final class MessengerWave17ApexHelpers {
             Context ctx, String sender, String body, Notification.Action replyAction, PendingIntent contentPi
     ) {
         if (ctx == null || body == null || body.trim().isEmpty()) return;
+
+        // #7 VIP Keyword-Only Group Alert Filter: suppress noisy group chatter unless a VIP keyword matches
+        if (MessengerSettings.isActive(MessengerPatchFeature.X0R_VIP_GROUP_KEYWORD_FILTER)) {
+            boolean looksLikeGroup = sender != null && (sender.contains(":") || sender.contains("•") || sender.contains(","));
+            if (shouldSilenceNoisyGroupMessage(looksLikeGroup, sender, body, MessengerSettings.getKeywordShieldCsv())) {
+                return;
+            }
+        }
 
         // #9 Driving & Gaming auto-responder check
         if (MessengerSettings.isActive(MessengerPatchFeature.X0R_DRIVING_GAMING_RESPONDER)
@@ -937,6 +947,58 @@ public final class MessengerWave17ApexHelpers {
         });
     }
 
+    // ── #13 iOS 27 Taptic Engine Micro-Haptics ────────────────────────────────────────────────
+
+    public static boolean isTapticEnabled() {
+        return MessengerSettings.isActive(MessengerPatchFeature.X0R_IOS_TAPTIC_HAPTICS);
+    }
+
+    /** Ultra-crisp 10ms Taptic tick for tab switches, PIN keys, and gesture thresholds. */
+    public static void tapticTick(Context ctx) {
+        if (ctx == null || !isTapticEnabled()) return;
+        vibrateSafe(ctx, 0);
+    }
+
+    /** Crisp 16ms Taptic pop for Dynamic Island expansion, reaction trays, and action buttons. */
+    public static void tapticPop(Context ctx) {
+        if (ctx == null || !isTapticEnabled()) return;
+        vibrateSafe(ctx, 1);
+    }
+
+    /** Double-pulse Apple-style Taptic confirmation for call accept, HD save, and Glass PIN unlock. */
+    public static void tapticSuccess(Context ctx) {
+        if (ctx == null || !isTapticEnabled()) return;
+        vibrateSafe(ctx, 2);
+    }
+
+    /** Interactive Taptic demo triggered from Messenger Aurora Hub (fires even before toggling ON). */
+    public static void playTapticPreview(Context ctx) {
+        if (ctx == null) return;
+        vibrateSafe(ctx, 2);
+        Toast.makeText(ctx,
+                MessengerI18n.t("📳 Đã phát nhịp rung kép Taptic iOS 27!", "📳 Played iOS 27 Taptic double-pulse!"),
+                Toast.LENGTH_SHORT).show();
+    }
+
+    @SuppressWarnings("deprecation")
+    private static void vibrateSafe(Context ctx, int level) {
+        try {
+            Vibrator vib = (Vibrator) ctx.getSystemService(Context.VIBRATOR_SERVICE);
+            if (vib == null || !vib.hasVibrator()) return;
+            if (Build.VERSION.SDK_INT >= 29) {
+                Api29TapticHelper.vibratePredefined(vib, level);
+                return;
+            }
+            if (Build.VERSION.SDK_INT >= 26) {
+                if (level == 2) {
+                    vib.vibrate(VibrationEffect.createWaveform(new long[]{0L, 12L, 48L, 16L}, new int[]{0, 140, 0, 210}, -1));
+                } else {
+                    vib.vibrate(VibrationEffect.createOneShot(level == 0 ? 10L : 16L, level == 0 ? 110 : 185));
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
     // ── Pure Utilities ────────────────────────────────────────────────────────────────────────
 
     public static String formatDurationMmSs(long totalSec) {
@@ -986,6 +1048,16 @@ public final class MessengerWave17ApexHelpers {
     private static final class Api28Helper {
         static void enableCutout(WindowManager.LayoutParams lp) {
             lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        }
+    }
+
+    @TargetApi(29)
+    private static final class Api29TapticHelper {
+        static void vibratePredefined(Vibrator vib, int level) {
+            int effect = (level == 0)
+                    ? VibrationEffect.EFFECT_TICK
+                    : (level == 1 ? VibrationEffect.EFFECT_CLICK : VibrationEffect.EFFECT_DOUBLE_CLICK);
+            vib.vibrate(VibrationEffect.createPredefined(effect));
         }
     }
 

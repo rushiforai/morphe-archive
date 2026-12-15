@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <softkeys>
+        <softkey alpha="@attr/APKTOOL_DUMMYVAL_0x7f040172" content_description="@string/APKTOOL_DUMMYVAL_0x7f1402a4" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b217e" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e075a">
+            <action data="digit" keycode="SWITCH_KEYBOARD" type="PRESS" />
+            <icon location="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" value="@attr/APKTOOL_DUMMYVAL_0x7f04019b" />
+        </softkey>
+        <softkey alpha="@attr/APKTOOL_DUMMYVAL_0x7f040172" content_description="@string/APKTOOL_DUMMYVAL_0x7f1410fe" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b2181" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e075a">
+            <action data="symbol" keycode="SWITCH_KEYBOARD" type="PRESS" />
+            <icon location="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" value="@drawable/APKTOOL_DUMMYVAL_0x7f0805be" />
+        </softkey>
+        <softkey alpha="@attr/APKTOOL_DUMMYVAL_0x7f040172" content_description="@string/APKTOOL_DUMMYVAL_0x7f1402f4" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b217f" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e075a">
+            <action data="smiley" keycode="SWITCH_KEYBOARD" type="PRESS" />
+            <icon location="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" value="@drawable/APKTOOL_DUMMYVAL_0x7f080574" />
+        </softkey>
+        <softkey alpha="@attr/APKTOOL_DUMMYVAL_0x7f040172" content_description="@string/APKTOOL_DUMMYVAL_0x7f14033d" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b2180" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e075a">
+            <action data="emoticon" keycode="SWITCH_KEYBOARD" type="PRESS" />
+            <icon location="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" value="@drawable/APKTOOL_DUMMYVAL_0x7f0805ba" />
+        </softkey>
+    </softkeys>
+</framework>

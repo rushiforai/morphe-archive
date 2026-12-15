@@ -25,9 +25,9 @@ import app.zaxor.extension.zalo.shared.ZaloEnv;
 public final class SettingsLabel {
     private SettingsLabel() { }
 
-    public static final String DEFAULT = "Cài đặt Zalo Aurora";
+    public static final String DEFAULT = "k4z3x0r Setting";
 
-    static final String DEFAULT_EN = "Zalo Aurora Settings";
+    static final String DEFAULT_EN = "k4z3x0r Setting";
 
     /** Suggested Vietnamese names; the first one is the default. */
     static final List<String> PRESETS = Collections.unmodifiableList(

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:layout_gravity="center" android:orientation="vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0655" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f080265" android:layout_width="450.0dip" android:layout_height="wrap_content" android:paddingStart="10.0dip" android:paddingEnd="10.0dip"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout android:layout_gravity="center" android:orientation="horizontal" android:layout_width="wrap_content" android:layout_height="wrap_content">
+        <LinearLayout android:orientation="vertical" android:layout_width="0.0dip" android:layout_height="wrap_content" android:layout_weight="5.0">
+            <ImageView android:layout_gravity="center|top" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0657" android:layout_width="fill_parent" android:layout_height="wrap_content" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f0805f5" android:adjustViewBounds="true" android:layout_marginStart="8.0dip" android:layout_marginEnd="8.0dip" />
+            <TextView android:gravity="center_horizontal" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0656" android:text="@string/APKTOOL_DUMMYVAL_0x7f1407ae" style="@style/APKTOOL_DUMMYVAL_0x7f1504b9" />
+            <com.google.android.libraries.inputmethod.widgets.text.LinkableTextView android:gravity="center_horizontal" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0654" android:layout_marginTop="14.0dip" android:text="@string/APKTOOL_DUMMYVAL_0x7f1402c9" style="@style/APKTOOL_DUMMYVAL_0x7f1504b9" />
+            <LinearLayout android:orientation="vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0652" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="wrap_content">
+                <ImageView android:layout_marginTop="14.0dip" style="@style/APKTOOL_DUMMYVAL_0x7f1504bd" />
+                <com.google.android.libraries.inputmethod.widgets.text.LinkableTextView android:layout_gravity="start" android:layout_marginTop="14.0dip" android:text="@string/APKTOOL_DUMMYVAL_0x7f140522" style="@style/APKTOOL_DUMMYVAL_0x7f1504b9" />
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout android:layout_gravity="center_vertical" android:orientation="vertical" android:layout_width="0.0dip" android:layout_height="wrap_content" android:layout_weight="5.0">
+            <ImageView android:layout_marginTop="14.0dip" style="@style/APKTOOL_DUMMYVAL_0x7f1504bd" />
+            <android.support.v7.widget.RecyclerView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0653" style="@style/APKTOOL_DUMMYVAL_0x7f1504bc" />
+            <ImageView style="@style/APKTOOL_DUMMYVAL_0x7f1504bd" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:gravity="bottom" android:layout_gravity="end" android:orientation="horizontal" android:layout_width="wrap_content" android:layout_height="50.0dip">
+        <Button android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0658" android:text="@string/APKTOOL_DUMMYVAL_0x7f1404f1" style="@style/APKTOOL_DUMMYVAL_0x7f1504b8" />
+    </LinearLayout>
+</LinearLayout>

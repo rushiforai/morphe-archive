@@ -1,6 +1,7 @@
 package dev.jason.gboardpatches.extension.addsymbols;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -33,6 +34,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+
+import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 
 @SuppressWarnings({"unused", "unchecked"})
 public final class GboardAddSymbolsRuntime {
@@ -1233,21 +1236,23 @@ public final class GboardAddSymbolsRuntime {
             return;
         }
         Context context = extractCustomEmoticonContext(handles, receiver);
-        if (context == null) {
+        SharedPreferences prefs = GboardPatchesSettings.credentialOnlyPreferencesOrNull(
+                context, CUSTOM_SYMBOL_RECENTS_PREF);
+        if (prefs == null) {
             return;
         }
-        context.getSharedPreferences(CUSTOM_SYMBOL_RECENTS_PREF, Context.MODE_PRIVATE)
-                .edit()
+        prefs.edit()
                 .putString(CUSTOM_SYMBOL_LAST_CATEGORY_KEY, categoryKey)
                 .apply();
     }
 
     private static String loadStoredCustomLastCategory(Context context) {
-        if (context == null) {
+        SharedPreferences prefs = GboardPatchesSettings.credentialOnlyPreferencesOrNull(
+                context, CUSTOM_SYMBOL_RECENTS_PREF);
+        if (prefs == null) {
             return null;
         }
-        String stored = context.getSharedPreferences(CUSTOM_SYMBOL_RECENTS_PREF, Context.MODE_PRIVATE)
-                .getString(CUSTOM_SYMBOL_LAST_CATEGORY_KEY, "");
+        String stored = prefs.getString(CUSTOM_SYMBOL_LAST_CATEGORY_KEY, "");
         if (!isValidCustomEmoticonCategoryKey(stored)
                 || CUSTOM_CATEGORY_RECENTS.equals(stored)) {
             return null;
@@ -1449,26 +1454,35 @@ public final class GboardAddSymbolsRuntime {
         if (context == null || symbol == null || symbol.isBlank()) {
             return;
         }
-        List<String> recents = loadCustomRecentSymbols(context);
+        SharedPreferences prefs = GboardPatchesSettings.credentialOnlyPreferencesOrNull(
+                context, CUSTOM_SYMBOL_RECENTS_PREF);
+        if (prefs == null) {
+            return;
+        }
+        List<String> recents = loadCustomRecentSymbols(prefs);
         recents.remove(symbol);
         recents.add(0, symbol);
         while (recents.size() > CUSTOM_SYMBOL_RECENTS_LIMIT) {
             recents.remove(recents.size() - 1);
         }
-        context.getSharedPreferences(CUSTOM_SYMBOL_RECENTS_PREF, Context.MODE_PRIVATE)
-                .edit()
+        prefs.edit()
                 .putString(CUSTOM_SYMBOL_RECENTS_KEY,
                         String.join(CUSTOM_SYMBOL_RECENTS_DELIMITER, recents))
                 .apply();
     }
 
     private static List<String> loadCustomRecentSymbols(Context context) {
+        SharedPreferences prefs = GboardPatchesSettings.credentialOnlyPreferencesOrNull(
+                context, CUSTOM_SYMBOL_RECENTS_PREF);
+        return loadCustomRecentSymbols(prefs);
+    }
+
+    private static List<String> loadCustomRecentSymbols(SharedPreferences prefs) {
         List<String> result = new ArrayList<>();
-        if (context == null) {
+        if (prefs == null) {
             return result;
         }
-        String stored = context.getSharedPreferences(CUSTOM_SYMBOL_RECENTS_PREF, Context.MODE_PRIVATE)
-                .getString(CUSTOM_SYMBOL_RECENTS_KEY, "");
+        String stored = prefs.getString(CUSTOM_SYMBOL_RECENTS_KEY, "");
         if (stored == null || stored.isBlank()) {
             return result;
         }

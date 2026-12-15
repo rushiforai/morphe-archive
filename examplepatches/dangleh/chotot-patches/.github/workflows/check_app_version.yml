@@ -1,0 +1,39 @@
+name: Check Cho Tot version
+
+# Opens an issue when Google Play serves a Cho Tot version that is not in COMPATIBILITY_CHOTOT.
+on:
+  schedule:
+    - cron: '17 1 * * *' # daily, 08:17 Asia/Saigon
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: check-app-version
+
+jobs:
+  check:
+    name: Check Google Play
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+
+      - name: Install scraper
+        # Separate folder so it does not touch the release dependencies.
+        run: npm install --prefix .github/scripts --no-save --no-package-lock google-play-scraper@10
+
+      - name: Compare versions
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const { default: run } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/check_app_version.mjs`);
+            await run({ github, context, core });

@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-08T05:16:14",
-  "description": "X (NewX) and Twitch patches combined into a single `.mpp`: the Japanese-localized bundle `patches-1.9.0.mpp` is now available.\n\n## Included patches\n\n- X: 51 NewX patches (supported X versions: 12.38.1-prod.01, 12.39.0-prod.01, 12.40.1-prod.01, 12.41.0-prod.01, 12.43.0-prod.01)\n- Twitch: 14 patches (supported Twitch versions: 31.8.0 stable / 31.9.0_BETA experimental)\n\n## Changes in v1.9.0\n\nThe KakaoTalk patches have moved to Ayufa/ayufa-patches (https://github.com/Ayufa/ayufa-patches).\n\n## Build info\n\n- Patcher-Version: 2.6.0 (Morphe Patcher 2.6.0 or later is required to apply this bundle)\n\nAdd to Morphe: https://morphe.software/add-source?github=Ayufa/ayufa-patches-jp\n",
-  "download_url": "https://github.com/Ayufa/ayufa-patches-jp/releases/download/v1.9.0/patches-1.9.0.mpp",
+  "created_at": "2026-12-15T02:35:55",
+  "description": "Piko（X / NewX・旧Twitter・Instagram・共通）の全パッチを収録した日本語設定UIバンドル `patches-2.2.1.mpp` を公開します。\n\n## 収録パッチ\n\n- 合計: 201件（NewX: 53件、旧Twitter: 76件、Instagram: 71件、共通: 1件）。パッチコード・名前・説明文は上流Pikoのままです。\n- NewXのX対象版として上流コードに宣言されている値: 12.45.1-prod.01、12.46.1-prod.01、12.47.0-prod.01、12.48.1-prod.01。この値は上流の宣言で、実機での適用確認を示すものではありません。\n\n## 日本語化\n\n- Piko NewX設定画面の日本語文字列: 568/568件。\n- 旧Twitter・Instagram・共通の設定画面には上流Pikoの日本語リソースをそのまま収録しています。\n- 日本語化の対象は設定画面の文字列だけです。パッチ本体、一覧の説明文、オプションは上流のままです。\n\n## ビルド情報\n\n- Piko: `main` v3.12.0（`969c49f4e2b5d5e78e5ff8cf449299c40b620652`）\n- Patcher-Version: 2.8.2\n\nMorpheへの追加: https://morphe.software/add-source?github=Ayufa/ayufa-patches-jp\n",
+  "download_url": "https://github.com/Ayufa/ayufa-patches-jp/releases/download/v2.2.1/patches-2.2.1.mpp",
   "signature_download_url": "",
-  "version": "1.9.0"
+  "version": "2.2.1"
 }

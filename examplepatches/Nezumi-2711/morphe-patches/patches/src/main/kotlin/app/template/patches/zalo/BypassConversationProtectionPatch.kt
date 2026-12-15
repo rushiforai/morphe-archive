@@ -40,7 +40,7 @@ private object ConversationProtectedFlowFingerprint : Fingerprint(
 @Suppress("unused")
 val bypassConversationProtectionPatch = patch(
     name = "Bypass conversation protection",
-    description = "Unblock screenshots, screen recording, forwarding, copying and saving media in protected conversations when enabled in Nezumi Settings.",
+    description = "Allows screenshots, screen recording, forwarding, copying and saving media in protected conversations.",
     default = true,
 ) {
     compatibleWith(Compatibility(

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <ime always_show_suggestions="true" announce_auto_selected_candidate="true" auto_capital="true" class="com.google.android.apps.inputmethod.libs.latin5.LatinIme" display_app_completions="true" language="gu-XT" string_id="ime_gujarati_transliteration">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706ca" variant_label="@string/APKTOOL_DUMMYVAL_0x7f141505" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f17005d" />
+    </ime>
+</framework>

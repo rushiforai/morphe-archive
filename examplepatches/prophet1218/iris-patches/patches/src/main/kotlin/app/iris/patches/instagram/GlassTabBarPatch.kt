@@ -22,7 +22,9 @@ object MainActivityWindowFocusFingerprint : Fingerprint(
 val glassTabBarPatch = patch(
     name = "Liquid glass tab bar",
     description = "Replaces the bottom tab bar with the floating liquid glass bar of the Iris app " +
-        "(refraction, colour-adapting edge light, spring capsule, magnifying drop on press).",
+        "(refraction, colour-adapting edge light, spring capsule, magnifying drop on press) that " +
+        "collapses while scrolling, and gives Home a fixed full-width glass header and status bar. " +
+        "Profile, search and messages stay as Instagram made them.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)

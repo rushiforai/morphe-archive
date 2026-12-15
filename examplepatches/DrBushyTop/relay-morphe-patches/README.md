@@ -53,6 +53,10 @@ Extra [Morphe](https://morphe.software) patches for Relay for Reddit, made to be
   two out.
 - **Fix video crashes**: Relay crashed on a post whose video has no URL (opening the post's More menu,
   for one), and when the video controls button was tapped before a video loaded.
+- **Fix Imgur album links**: Imgur's newer album and gallery links have the post's title before the ID
+  (`imgur.com/gallery/gospel-of-supply-side-jesus-bCqRp`). Relay asked Imgur for an album with that whole
+  name, Imgur answered 404, and the media viewer stayed empty. Relay now asks for the ID at the end
+  (`bCqRp`). Links without a title work as before.
 - **Fix share links after login refresh**: Patcheddit's fix for share links (`reddit.com/r/.../s/...`) asks
   Reddit where the link points, with Relay's login. But it is handed the token Relay renews its login with,
   not the login itself, and Reddit blocks requests that send it. That token only reaches patcheddit once
@@ -103,9 +107,9 @@ Add both sources to Morphe Manager, then patch Relay with patcheddit's patches a
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.9.0](https://github.com/DrBushyTop/relay-morphe-patches/releases/tag/v1.9.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;20 patches total
+> **[v1.10.0](https://github.com/DrBushyTop/relay-morphe-patches/releases/tag/v1.10.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;22 patches total
 <details open>
-<summary>📦 Relay for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;10 patches</summary>
+<summary>📦 Relay for Reddit&nbsp;&nbsp;•&nbsp;&nbsp;11 patches</summary>
 <br>
 
 **Package name:** `free.reddit.news`
@@ -118,6 +122,7 @@ Add both sources to Morphe Manager, then patch Relay with patcheddit's patches a
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Fix GIF sound](#fix-gif-sound) | Plays GIF videos from the site that hosts them, with sound, instead of Reddit's silent copy. When the original can't be loaded, Reddit's copy plays as before. Don't use it together with patcheddit 2.3.0 or later: its "Fix Redgifs API" patch changes the same code, and patching stops with an error. Leave one of the two out. |  |
+| [Fix Imgur album links](#fix-imgur-album-links) | Opens Imgur album and gallery links that have the post's title in them (imgur.com/gallery/some-title-AbC12) in Relay's media viewer. Relay took the title as part of the album's ID, so Imgur didn't find the album and the viewer stayed empty. |  |
 | [Fix share links after login refresh](#fix-share-links-after-login-refresh) | Makes patcheddit's share link fix (reddit.com/r/.../s/...) keep working once Relay has renewed its login. Until now, links then failed with "Failed to resolve" and opened in the browser, because patcheddit sent Reddit the token Relay renews its login with, which Reddit blocks. Does nothing without patcheddit's patch. |  |
 | [Fix video crashes](#fix-video-crashes) | Stops Relay from crashing on a post whose video has no URL (when the post's More menu opens, for one) and when the video controls button is tapped before a video loads. |  |
 | [Night theme like OLED, grey in dim light](#night-theme-like-oled-grey-in-dim-light) | Makes the Night theme look like Night (OLED), except at very low brightness, where its blacks turn dark grey. For vivo phones with an adaptive refresh rate: they hold a mostly black screen at 60 Hz in dim light, which uses more battery than the grey. Night (OLED) is not changed. |  |
@@ -131,7 +136,7 @@ Add both sources to Morphe Manager, then patch Relay with patcheddit's patches a
 </details>
 
 <details open>
-<summary>📦 Relay for Reddit Pro&nbsp;&nbsp;•&nbsp;&nbsp;10 patches</summary>
+<summary>📦 Relay for Reddit Pro&nbsp;&nbsp;•&nbsp;&nbsp;11 patches</summary>
 <br>
 
 **Package name:** `reddit.news`
@@ -144,6 +149,7 @@ Add both sources to Morphe Manager, then patch Relay with patcheddit's patches a
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Fix GIF sound](#fix-gif-sound) | Plays GIF videos from the site that hosts them, with sound, instead of Reddit's silent copy. When the original can't be loaded, Reddit's copy plays as before. Don't use it together with patcheddit 2.3.0 or later: its "Fix Redgifs API" patch changes the same code, and patching stops with an error. Leave one of the two out. |  |
+| [Fix Imgur album links](#fix-imgur-album-links) | Opens Imgur album and gallery links that have the post's title in them (imgur.com/gallery/some-title-AbC12) in Relay's media viewer. Relay took the title as part of the album's ID, so Imgur didn't find the album and the viewer stayed empty. |  |
 | [Fix share links after login refresh](#fix-share-links-after-login-refresh) | Makes patcheddit's share link fix (reddit.com/r/.../s/...) keep working once Relay has renewed its login. Until now, links then failed with "Failed to resolve" and opened in the browser, because patcheddit sent Reddit the token Relay renews its login with, which Reddit blocks. Does nothing without patcheddit's patch. |  |
 | [Fix video crashes](#fix-video-crashes) | Stops Relay from crashing on a post whose video has no URL (when the post's More menu opens, for one) and when the video controls button is tapped before a video loads. |  |
 | [Night theme like OLED, grey in dim light](#night-theme-like-oled-grey-in-dim-light) | Makes the Night theme look like Night (OLED), except at very low brightness, where its blacks turn dark grey. For vivo phones with an adaptive refresh rate: they hold a mostly black screen at 60 Hz in dim light, which uses more battery than the grey. Night (OLED) is not changed. |  |

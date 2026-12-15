@@ -276,6 +276,13 @@ public class CommentsPreferenceCategory extends ConditionalPreferenceCategory {
                     "Share a comment or send it in a chat even when TikTok says it can't be shared.",
                     Settings.SHARE_ANY_COMMENT
             ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Repost from a comment's menu",
+                    "Press and hold a comment to find TikTok's Repost in its menu, on accounts "
+                            + "TikTok doesn't offer it to. TikTok can still turn a repost down.",
+                    Settings.REPOST_FROM_COMMENT_MENU
+            ));
         }
 
         boolean hiding = SettingsStatus.hideCommentQuickReactionsEnabled
@@ -305,7 +312,7 @@ public class CommentsPreferenceCategory extends ConditionalPreferenceCategory {
             addPreference(new TogglePreference(
                     context,
                     "Hide TikTok's sticker sets",
-                    "The sticker sets TikTok adds to the sticker panel in comments and chats, the ones you can't remove, stop showing. Sets you made or added stay.",
+                    "TikTok's own sticker sets stop showing in the sticker panel in comments and chats, the ones it adds for you and any from its sticker store. Sets you made stay.",
                     Settings.HIDE_TIKTOK_STICKER_SETS
             ));
         }

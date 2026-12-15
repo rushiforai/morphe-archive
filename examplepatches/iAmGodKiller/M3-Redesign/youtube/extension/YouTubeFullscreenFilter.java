@@ -122,6 +122,7 @@ public final class YouTubeFullscreenFilter {
     static volatile boolean swapProfileWithLibraryEnabled = false;
     static volatile boolean glassBlurEnabled = false;
     static volatile boolean transparentStatusBarEnabled = false;
+    static volatile boolean navIconShadowEnabled = false;
     private static volatile boolean lifecycleRegistered = false;
     static volatile WeakReference<Activity> currentActivityRef = new WeakReference<>(null);
     static volatile float appDensity = 2.0f;
@@ -258,6 +259,15 @@ public final class YouTubeFullscreenFilter {
         transparentStatusBarEnabled = true;
         initActivityHook(activity);
         Logger.printDebug(() -> "YouTubeTransparentStatusBar enabled=" + YouTubeAddonSettings.TSB_ENABLED.get());
+    }
+
+    /**
+     * Hooked at index 0 of YouTube's MainActivity.onCreate(Bundle) by "Navigation bar icon outline shadow".
+     */
+    public static void onNavIconShadowEnabled(Activity activity) {
+        navIconShadowEnabled = true;
+        initActivityHook(activity);
+        Logger.printDebug(() -> "YouTubeNavIconShadow enabled=" + YouTubeAddonSettings.NAV_ICON_SHADOW_ENABLED.get());
     }
 
     /**
@@ -1171,6 +1181,9 @@ public final class YouTubeFullscreenFilter {
                 if (swapProfileWithLibraryEnabled && YouTubeAddonSettings.LIBRARY_ICON_ENABLED.get()) {
                     YouTubeLibraryIconHelper.scanNavBarForYouTab(decor, state);
                 }
+                if (navIconShadowEnabled && YouTubeAddonSettings.NAV_ICON_SHADOW_ENABLED.get()) {
+                    YouTubeNavIconShadowHelper.syncNavBarFromDecor(decor, state);
+                }
             }
         };
         decor.addOnLayoutChangeListener(state.decorResizeListener);
@@ -1263,6 +1276,10 @@ public final class YouTubeFullscreenFilter {
             YouTubeLibraryIconHelper.scanNavBarForYouTab(decor, state);
         }
 
+        if (navIconShadowEnabled && YouTubeAddonSettings.NAV_ICON_SHADOW_ENABLED.get() && decor != null) {
+            YouTubeNavIconShadowHelper.syncNavBarFromDecor(decor, state);
+        }
+
         if (glassBlurEnabled && YouTubeAddonSettings.GLASS_BLUR_ENABLED.get() && decor != null) {
             YouTubeGlassBlurHelper.syncGlassCapsuleFromDecor(decor, state);
         }
@@ -1300,6 +1317,9 @@ public final class YouTubeFullscreenFilter {
                     }
                     if (swapProfileWithLibraryEnabled && YouTubeAddonSettings.LIBRARY_ICON_ENABLED.get()) {
                         YouTubeLibraryIconHelper.scanNavBarForYouTab(decor, state);
+                    }
+                    if (navIconShadowEnabled && YouTubeAddonSettings.NAV_ICON_SHADOW_ENABLED.get()) {
+                        YouTubeNavIconShadowHelper.syncNavBarFromDecor(decor, state);
                     }
                     boolean curTsbActive = transparentStatusBarEnabled && YouTubeAddonSettings.TSB_ENABLED.get();
                     if (curTsbActive) {

@@ -37,7 +37,7 @@ public final class DjDiagnostics {
     private static final AtomicLong lastAudioBytes = new AtomicLong(0L);
 
     private static volatile String lastBrainProvider = "N/A";
-    private static volatile String lastError = "Ninguno";
+    private static volatile String lastError = "";
     private static volatile String lastScriptPreview = "";
     private static volatile String lastRepetitionReason = "";
 
@@ -75,7 +75,7 @@ public final class DjDiagnostics {
 
     public static String getRecentEventsText(int max) {
         List<String> list = getRecentEvents(max);
-        if (list.isEmpty()) return "Sin eventos todavía. Reproduce una canción.";
+        if (list.isEmpty()) return DjI18n.t("Sin eventos todavía. Reproduce una canción.", "No events yet. Play a track.");
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < list.size(); i++) {
             if (i > 0) sb.append("\n");
@@ -86,7 +86,7 @@ public final class DjDiagnostics {
 
     public static void recordMetadataEvent(String trackSummary) {
         metadataEventsCount.incrementAndGet();
-        logEvent("Pista: " + trackSummary);
+        logEvent(DjI18n.t("Pista: ", "Track: ") + trackSummary);
     }
 
     public static void recordPrefetchHit() {
@@ -138,7 +138,7 @@ public final class DjDiagnostics {
     public static long getLastTtsLatencyMs() { return lastTtsLatencyMs.get(); }
     public static long getLastBrainLatencyMs() { return lastBrainLatencyMs.get(); }
     public static long getLastAudioBytes() { return lastAudioBytes.get(); }
-    public static String getLastError() { return lastError; }
+    public static String getLastError() { return lastError.isEmpty() ? DjI18n.t("Ninguno", "None") : lastError; }
     public static String getLastScriptPreview() { return lastScriptPreview; }
 
     public static String buildSummary(
@@ -152,20 +152,20 @@ public final class DjDiagnostics {
         StringBuilder sb = new StringBuilder();
         LlmProviderConfig brainCfg = DjSettings.getBrainPrimaryConfig();
         sb.append("PatchLab AI DJ ").append(MODULE_VERSION).append("\n");
-        sb.append("Estado: ").append(sm != null ? sm.getState().name() : "N/A")
-                .append(" · ").append(DjSettings.isEnabled() ? "ACTIVO" : "DESACTIVADO").append("\n");
-        sb.append("Motor A (Cerebro): ").append(brainCfg.name).append(" / ").append(brainCfg.modelId).append("\n");
-        sb.append("Motor B (Voz): ").append(DjPersonalityEngine.getProfileSummary()).append("\n");
-        sb.append("Frecuencia: ").append(DjSettings.getFrequency().labelEs)
-                .append(" · Pistas detectadas: ").append(getMetadataEventsCount()).append("\n");
-        sb.append("Audio enlazado: ").append(mixer != null ? mixer.getActiveTrackCount() : 0)
+        sb.append(DjI18n.t("Estado: ", "Status: ")).append(sm != null ? sm.getState().name() : "N/A")
+                .append(" · ").append(DjSettings.isEnabled() ? DjI18n.t("ACTIVO", "ACTIVE") : DjI18n.t("DESACTIVADO", "DISABLED")).append("\n");
+        sb.append(DjI18n.t("Motor A (Cerebro): ", "Engine A (Brain): ")).append(brainCfg.name).append(" / ").append(brainCfg.modelId).append("\n");
+        sb.append(DjI18n.t("Motor B (Voz): ", "Engine B (Voice): ")).append(DjPersonalityEngine.getProfileSummary()).append("\n");
+        sb.append(DjI18n.t("Frecuencia: ", "Frequency: ")).append(DjSettings.getFrequency().label())
+                .append(DjI18n.t(" · Pistas detectadas: ", " · Tracks detected: ")).append(getMetadataEventsCount()).append("\n");
+        sb.append(DjI18n.t("Audio enlazado: ", "Linked audio: ")).append(mixer != null ? mixer.getActiveTrackCount() : 0)
                 .append(" · Duck: ").append(DjSettings.getMusicDuckPercent()).append("%")
                 .append(" · Cross-fade: ").append(DjSettings.isSmoothTrackFadesEnabled() ? "ON" : "OFF")
                 .append(" · ").append(DjSettings.getInterventionStyle().name()).append("\n");
-        sb.append("Cerebro: ").append(getBrainCallsCount()).append(" llamadas (")
-                .append(getLastBrainLatencyMs()).append(" ms) · Voz: ").append(getPlayedCount())
-                .append(" reproducidas (prefetch: ").append(getPrefetchHitsCount()).append(")\n");
-        sb.append("Último error: ").append(lastError);
+        sb.append(DjI18n.t("Cerebro: ", "Brain: ")).append(getBrainCallsCount()).append(DjI18n.t(" llamadas (", " calls ("))
+                .append(getLastBrainLatencyMs()).append(" ms) · ").append(DjI18n.t("Voz: ", "Voice: ")).append(getPlayedCount())
+                .append(DjI18n.t(" reproducidas (prefetch: ", " played (prefetch: ")).append(getPrefetchHitsCount()).append(")\n");
+        sb.append(DjI18n.t("Último error: ", "Last error: ")).append(getLastError());
         return sb.toString();
     }
 

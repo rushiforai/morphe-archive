@@ -1,6 +1,7 @@
 package app.morphe.extension.syncforreddit.ui.swipe;
 
 import android.app.Activity;
+import android.view.View;
 import android.app.Application;
 import android.os.Build;
 import android.os.Bundle;
@@ -152,6 +153,97 @@ public final class SwipeBack {
 
     // endregion
 
+    /** How dark the shade behind a dragged screen is at its darkest, as Sync draws it. */
+    private static final float SHADE = 0.6f;
+
+    /**
+     * Called as a drag starts, just before Sync puts its shade behind the screen.
+     *
+     * <p>The shade is black and opaque until the drag first scrolls, which is where Sync works
+     * its alpha out: {@code (1 - left / width) * 0.6}. Settled here the same way, so the first
+     * frame of a drag shows the screen beneath, shaded, and not a black band.
+     */
+    public static void scrimAtStart(android.widget.FrameLayout layout,
+                                    android.graphics.drawable.ColorDrawable shade) {
+        if (!isPatchIncluded() || layout == null || shade == null) {
+            return;
+        }
+        try {
+            float moved = 0f;
+            if (layout.getChildCount() > 0) {
+                View screen = layout.getChildAt(0);
+                int width = screen.getWidth();
+                if (width > 0) {
+                    moved = Math.max(0f, Math.min(1f, screen.getLeft() / (float) width));
+                }
+            }
+            shade.setAlpha((int) ((1f - moved) * SHADE * 255f));
+            Activity activity = activityOf(layout.getContext());
+            if (activity != null && !isSeeThrough(activity)) {
+                blackenBehind(activity);
+            }
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "swipe: could not settle the shade: " + ex);
+        }
+    }
+
+    /** The backgrounds windows had before a drag over nothing was given black to slide over. */
+    private static final java.util.Map<Activity, android.graphics.drawable.Drawable> BLACKENED =
+            new java.util.WeakHashMap<>();
+
+    /**
+     * Gives a window that is not see-through something to be dragged over. Sync clears the
+     * window's background for its swipe back, which is right where the screen beneath shows
+     * through; where it cannot -- a subreddit held open from the search panel, once the app has
+     * been off the screen, is kept opaque since nothing of ours is behind it -- the strip the
+     * drag uncovers was never drawn over, and every frame of the screen was left smeared across
+     * it. Black, as Sync's own shade is at its darkest. Given back before the window is next
+     * made see-through.
+     */
+    private static void blackenBehind(Activity activity) {
+        if (BLACKENED.containsKey(activity)) {
+            return;
+        }
+        View decor = activity.getWindow().getDecorView();
+        BLACKENED.put(activity, decor.getBackground());
+        decor.setBackgroundColor(android.graphics.Color.BLACK);
+        Logger.printInfo(() -> "swipe: " + activity.getClass().getSimpleName()
+                + " is dragged with nothing see-through behind it, so it is dragged over black");
+    }
+
+    private static void unblacken(Activity activity) {
+        if (!BLACKENED.containsKey(activity)) {
+            return;
+        }
+        android.graphics.drawable.Drawable was = BLACKENED.remove(activity);
+        activity.getWindow().getDecorView().setBackground(was);
+    }
+
+    @androidx.annotation.Nullable
+    private static Activity activityOf(@androidx.annotation.Nullable android.content.Context context) {
+        while (context instanceof android.content.ContextWrapper) {
+            if (context instanceof Activity) {
+                return (Activity) context;
+            }
+            context = ((android.content.ContextWrapper) context).getBaseContext();
+        }
+        return null;
+    }
+
+    /** Which windows are see-through now, by what the system answered when asked. */
+    private static final java.util.Map<Activity, Boolean> SEE_THROUGH = new java.util.WeakHashMap<>();
+
+    /**
+     * @return Whether this window is see-through now, so that what is behind it is drawn. Asked
+     *         by anything that wants to show the screen underneath, such as predictive back.
+     */
+    public static boolean isSeeThrough(Activity activity) {
+        if (!isPatchIncluded() || activity == null) {
+            return false;
+        }
+        return Boolean.TRUE.equals(SEE_THROUGH.get(activity));
+    }
+
     private static boolean ask(Activity activity, boolean translucent) {
         try {
             if (!isPatchIncluded() || activity == null
@@ -203,7 +295,11 @@ public final class SwipeBack {
                 return false;
             }
 
+            if (translucent) {
+                unblacken(activity);
+            }
             boolean answered = activity.setTranslucent(translucent);
+            SEE_THROUGH.put(activity, translucent && answered);
             Logger.printInfo(() -> "swipe: setTranslucent(" + translucent + ") answered "
                     + answered);
             // Claimed whatever it answered. Turning translucency off answers false by design,
@@ -261,6 +357,74 @@ public final class SwipeBack {
      * opened from a link in another app, one rebuilt after the process was killed, and one whose
      * opener was finishing as it opened -- `HomeActivity` handing over to the feed is that.
      */
+    /** Screens of ours with another opening over them, until they are back in front. */
+    private static final Set<Activity> COVERED =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
+    /** Screens whose window has been given the listener below, so it is given once. */
+    private static final Set<View> LISTENING =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
+    /**
+     * Lays a screen out without the keyboard while another of ours is over it.
+     *
+     * <p>A screen that had the keyboard up goes on being laid out around it while it is
+     * covered, since it is only told the keyboard has gone once it is back in front, and on a
+     * Samsung phone the system hands it the keyboard's space again after saying it has gone.
+     * Behind an opaque screen nobody sees that; behind a see-through one the screen beneath is
+     * drawn as it was, its bottom bar floating where the keyboard used to be, snapping down
+     * only once it is back in front. Measured on a Fold: the feed was handed an 870 pixel
+     * keyboard space 50ms after being told the keyboard had gone, under a subreddit opened from
+     * the search panel. Withdrawing the feed's own request for the keyboard did not help, since
+     * the space came from the system. So while it is covered, the keyboard is left out of what
+     * the screen is told, whoever says otherwise.
+     */
+    private static void cover(Activity below) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            return;
+        }
+        try {
+            android.view.Window window = below.getWindow();
+            View decor = window == null ? null : window.getDecorView();
+            if (decor == null) {
+                return;
+            }
+            COVERED.add(below);
+            if (LISTENING.add(decor)) {
+                decor.setOnApplyWindowInsetsListener((view, insets) -> {
+                    if (!COVERED.contains(below)
+                            || !insets.isVisible(android.view.WindowInsets.Type.ime())) {
+                        return view.onApplyWindowInsets(insets);
+                    }
+                    android.view.WindowInsets without = new android.view.WindowInsets.Builder(insets)
+                            .setInsets(android.view.WindowInsets.Type.ime(),
+                                    android.graphics.Insets.NONE)
+                            .setVisible(android.view.WindowInsets.Type.ime(), false)
+                            .build();
+                    Logger.printInfo(() -> "swipe: left a keyboard of "
+                            + insets.getInsets(android.view.WindowInsets.Type.ime()).bottom
+                            + "px out of " + below.getClass().getSimpleName() + " beneath");
+                    return view.onApplyWindowInsets(without);
+                });
+            }
+            decor.requestApplyInsets();
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "swipe: could not lay the screen beneath out: " + ex);
+        }
+    }
+
+    /** The screen is in front again, so it is told about the keyboard as it always was. */
+    private static void uncover(Activity front) {
+        if (!COVERED.remove(front)) {
+            return;
+        }
+        try {
+            front.getWindow().getDecorView().requestApplyInsets();
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "swipe: could not lay the screen out again: " + ex);
+        }
+    }
+
     private static final class Watcher implements Application.ActivityLifecycleCallbacks {
         private int started;
 
@@ -275,6 +439,7 @@ public final class SwipeBack {
                 if (saved != null || started == 0 || opener == null || opener.isFinishing()) {
                     return;
                 }
+                cover(opener);
 
                 int task = activity.getTaskId();
                 if (task != opener.getTaskId()) {
@@ -296,6 +461,7 @@ public final class SwipeBack {
 
         @Override
         public void onActivityResumed(@NonNull Activity activity) {
+            uncover(activity);
             inFront = new WeakReference<>(activity);
             // Every resume is an entry: opening, and coming back as what covered it closes.
             ENTERING.add(activity);

@@ -1,0 +1,46 @@
+--- a/e/e/a/TabPager233.smali
++++ b/e/e/a/TabPager233.smali
+@@ -1110,2 +1110,31 @@
+
++# The active video surface owns touches that start on it.
++.method private static videoOwnsDown(Landroid/app/Activity;Landroid/view/MotionEvent;)Z
++    .registers 3
++
++    invoke-static {p0}, Le/e/a/VideoTabInlineController248;->inlineTouchPlayer(Landroid/app/Activity;)Ljava/lang/Object;
++    move-result-object p0
++
++    instance-of v0, p0, Lcom/sauzask/nicoid/NicoidVideoFragment;
++    if-eqz v0, :outside
++
++    check-cast p0, Lcom/sauzask/nicoid/NicoidVideoFragment;
++    iget-object p0, p0, Lcom/sauzask/nicoid/NicoidVideoFragment;->a0:Lcom/devbrackets/android/exomedia/ui/widget/VideoView;
++    if-eqz p0, :outside
++
++    invoke-virtual {p1}, Landroid/view/MotionEvent;->getRawX()F
++    move-result v0
++
++    invoke-virtual {p1}, Landroid/view/MotionEvent;->getRawY()F
++    move-result p1
++
++    invoke-static {p0, v0, p1}, Le/e/a/PlaylistGestureRouter;->hit(Landroid/view/View;FF)Z
++    move-result p0
++    return p0
++
++    :outside
++    const/4 p0, 0x0
++    return p0
++.end method
++
+ .method public static touch(Landroid/app/Activity;Landroid/view/MotionEvent;)Z
+@@ -1186,2 +1215,7 @@
+
++    invoke-static {p0, p1}, Le/e/a/TabPager233;->videoOwnsDown(Landroid/app/Activity;Landroid/view/MotionEvent;)Z
++    move-result v2
++
++    if-nez v2, :player_touch
++
+     invoke-static {p0, p1}, Le/e/a/VideoTitleOverrides;->miniOwnsDown(Landroid/app/Activity;Landroid/view/MotionEvent;)Z
+@@ -1192,2 +1226,3 @@
+
++    :player_touch
+     return v1

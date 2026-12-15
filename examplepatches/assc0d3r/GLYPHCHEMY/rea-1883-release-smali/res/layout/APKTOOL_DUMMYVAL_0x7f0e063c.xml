@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.companionwidget.widget.RamblerAlWidgetSoftKeyboardView android:theme="@style/APKTOOL_DUMMYVAL_0x7f150539" android:tag="@null" android:background="@android:color/transparent" android:clipChildren="false" style="@style/APKTOOL_DUMMYVAL_0x7f15022d"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <tag android:value="true" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0150" />
+    <androidx.constraintlayout.widget.ConstraintLayout android:orientation="horizontal" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0702" android:tag="@null" android:background="@null" android:clipChildren="false" android:layout_marginTop="@dimen/APKTOOL_DUMMYVAL_0x7f0708cf" android:layout_marginBottom="@dimen/APKTOOL_DUMMYVAL_0x7f0708cf" style="@style/APKTOOL_DUMMYVAL_0x7f15022f">
+        <com.google.android.libraries.inputmethod.widgets.ShadowedSoftKeyView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2a71" app:APKTOOL_DUMMYVAL_0x7f04046f="20.0dip" app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f04072a="@id/APKTOOL_DUMMYVAL_0x7f0b2a6e" app:APKTOOL_DUMMYVAL_0x7f04073d="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de" style="@style/APKTOOL_DUMMYVAL_0x7f15115d" />
+        <com.google.android.libraries.inputmethod.widgets.ShadowedSoftKeyView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2a81" app:APKTOOL_DUMMYVAL_0x7f04046f="20.0dip" app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040729="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f04073c="@id/APKTOOL_DUMMYVAL_0x7f0b2a6e" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de" style="@style/APKTOOL_DUMMYVAL_0x7f15115e">
+            <tag android:value="true" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b021d" />
+        </com.google.android.libraries.inputmethod.widgets.ShadowedSoftKeyView>
+        <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e082d" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
+</com.google.android.libraries.inputmethod.companionwidget.widget.RamblerAlWidgetSoftKeyboardView>

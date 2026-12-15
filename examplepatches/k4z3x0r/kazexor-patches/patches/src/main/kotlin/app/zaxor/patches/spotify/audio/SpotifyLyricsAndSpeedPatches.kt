@@ -11,7 +11,7 @@
 
 package app.zaxor.patches.spotify.audio
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.zaxor.patches.spotify.settings.spotifySettingsMenuPatch
 import app.zaxor.patches.spotify.shared.SpotifyConstants.CATEGORY_AUDIO
 import app.zaxor.patches.spotify.shared.SpotifyConstants.CATEGORY_LYRICS_VAULT
@@ -21,7 +21,7 @@ import app.zaxor.patches.spotify.shared.SpotifyFeatureId
 import app.zaxor.patches.spotify.shared.markSpotifyFeatureApplied
 
 @Suppress("unused")
-val spotifyLyricsLrcAndSpeedStudioPatch = bytecodePatch(
+val spotifyLyricsLrcAndSpeedStudioPatch = patch(
     name = "Lyrics .LRC Exporter & Custom Speed Studio",
     description = "Combines 1-tap full lyrics copy & timed .lrc file export with live 0.5x–3.0x Music & Podcast Speed Studio inside Aurora Hub. [Off by default]",
     default = true,

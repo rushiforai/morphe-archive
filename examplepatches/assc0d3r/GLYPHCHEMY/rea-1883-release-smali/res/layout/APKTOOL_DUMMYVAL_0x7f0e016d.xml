@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:layout_gravity="center" android:orientation="horizontal" android:tag=".expression-category-item-tablet" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f080274" android:layout_width="fill_parent" android:layout_height="36.0dip" android:layout_marginBottom="6.0dip" style="?APKTOOL_DUMMYVAL_0x7f0400e2"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <ImageView android:layout_gravity="start|center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b027b" android:scaleType="centerInside" style="@style/APKTOOL_DUMMYVAL_0x7f1507de" />
+    <TextView android:ellipsize="marquee" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b027d" style="@style/APKTOOL_DUMMYVAL_0x7f1507df" />
+</LinearLayout>

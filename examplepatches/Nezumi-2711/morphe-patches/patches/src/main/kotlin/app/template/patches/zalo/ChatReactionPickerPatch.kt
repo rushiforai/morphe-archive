@@ -41,7 +41,7 @@ internal object ZaloSettingsFingerprint : Fingerprint(
 @Suppress("unused")
 val chatReactionPickerPatch = patch(
     name = "Chat reaction picker",
-    description = "Allow the enabled chat reaction UI without a matching subscription package.",
+    description = "Enables the chat reaction picker without the matching subscription package.",
     default = true,
 ) {
     compatibleWith(Compatibility(

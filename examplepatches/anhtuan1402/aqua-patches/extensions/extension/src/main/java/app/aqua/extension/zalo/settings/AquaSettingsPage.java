@@ -23,6 +23,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import app.aqua.extension.glass.GlassPreviewPanel;
 import app.aqua.extension.zalo.chat.OnlineStatus;
 import app.aqua.extension.zalo.messages.MessagesTab;
 import app.aqua.extension.zalo.shared.ZaloEnv;
@@ -546,6 +547,7 @@ public final class AquaSettingsPage {
             firstGroup = false;
 
             if ((features & FEATURE_LIQUID_GLASS_NAV_BAR) != 0) {
+                final GlassPreviewPanel.Controller[] previewCtrl = new GlassPreviewPanel.Controller[1];
                 String liquidGlassLabel = vietnamese ? "Thanh điều hướng kính lỏng" : "Liquid Glass navigation bar";
                 ZaloUi.toggleRow(
                     list, context, liquidGlassLabel, "magic_stick",
@@ -553,6 +555,40 @@ public final class AquaSettingsPage {
                     darkMode, nativeTitle,
                     (button, checked) -> {
                         prefs.edit().putBoolean(AquaPrefs.LIQUID_GLASS_NAV_BAR, checked).apply();
+                        LiquidGlassNavBar.refreshAll();
+                    }
+                );
+
+                int currentStyle = prefs.getInt(AquaPrefs.LIQUID_GLASS_STYLE, AquaPrefs.DEFAULT_LIQUID_GLASS_STYLE);
+                ZaloUi.optionRow(
+                    list, context,
+                    vietnamese ? "Kiểu kính thanh tab" : "Glass surface style",
+                    "magic_stick",
+                    vietnamese
+                        ? new String[]{"Kính mờ cổ điển", "Kính khúc xạ"}
+                        : new String[]{"Classic Frosted", "Liquid Glass"},
+                    currentStyle,
+                    darkMode,
+                    nativeTitle,
+                    selected -> {
+                        prefs.edit().putInt(AquaPrefs.LIQUID_GLASS_STYLE, selected).apply();
+                        if (previewCtrl[0] != null) {
+                            previewCtrl[0].update(selected == AquaPrefs.GLASS_STYLE_LIQUID);
+                        }
+                        LiquidGlassNavBar.refreshAll();
+                    }
+                );
+
+                previewCtrl[0] = GlassPreviewPanel.add(
+                    list,
+                    context,
+                    darkMode,
+                    vietnamese,
+                    ZaloUi.accentColor(darkMode),
+                    currentStyle == AquaPrefs.GLASS_STYLE_LIQUID,
+                    prefs.getInt(AquaPrefs.LIQUID_GLASS_TRANSPARENCY, AquaPrefs.DEFAULT_LIQUID_GLASS_TRANSPARENCY),
+                    pct -> {
+                        prefs.edit().putInt(AquaPrefs.LIQUID_GLASS_TRANSPARENCY, pct).apply();
                         LiquidGlassNavBar.refreshAll();
                     }
                 );

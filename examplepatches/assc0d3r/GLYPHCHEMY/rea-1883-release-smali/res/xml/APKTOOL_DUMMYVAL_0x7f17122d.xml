@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ef9" />
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f17120d" />
+    <softkeys>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2669">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0879" press_data="'" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0fd5" press_data="=" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b14d8" press_data="-" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b22f0" press_data="&quot;" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2317" press_data="@string/APKTOOL_DUMMYVAL_0x7f141429" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b23fa" press_data="/" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2688">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28b3" keycode_normal="COMMA" label_header="，" long_press_data="ㄝ ， 〈 《 ……" press_data="," press_label="ㄝ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28ba" keycode_normal="PERIOD" label_header="。" long_press_data="ㄡ 。 〉 》" press_data="." press_label="ㄡ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28ab" keycode_normal="SLASH" label_header="／" long_press_data="ㄥ ／ ？ / ?" press_data="/" press_label="ㄥ" />
+        </softkey_list>
+    </softkeys>
+</framework>

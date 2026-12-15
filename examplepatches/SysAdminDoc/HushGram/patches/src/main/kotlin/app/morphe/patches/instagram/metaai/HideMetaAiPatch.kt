@@ -54,6 +54,8 @@ internal const val HOME_BUTTON = "$META_AI->homeButton(Ljava/lang/String;)Ljava/
 internal val HOME_BAR_SETUP = listOf("MainFeedActionBarDelegate:configureActionBar")
 internal val HOME_BUTTON_NAMES = listOf("meta_ai", "hatch")
 private const val ITERATOR_NEXT = "Ljava/util/Iterator;->next()Ljava/lang/Object;"
+private const val ITERATOR = "Ljava/util/Iterator;"
+private val STATIC_CALLS = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)
 private const val STRING_LENGTH = "Ljava/lang/String;->length()I"
 private const val STRING_EQUALS = "Ljava/lang/String;->equals(Ljava/lang/Object;)Z"
 private const val STRING_HASH = "Ljava/lang/String;->hashCode()I"
@@ -85,8 +87,8 @@ private const val VIEW = "Landroid/view/View;"
  * 0x81063c00111e3b, 0x8103e60006103b, 0x8103e4001b1031 and 0x811616000174d6, 453
  * 0x81066200111e66, 0x81040000061068, 0x8103fe001b105e and 0x81166400017394).
  */
-// 458 moved them from 457's 0x81061f00111db1, 0x8103d200060feb, 0x8103d0001b0fe1 and 0x8115ab00017750.
-internal val SEARCH_FLAGS = listOf(0x81061700111d52L, 0x8103cf00060fbbL, 0x8103cd001b0fb1L, 0x81156c000177f3L)
+// 459 moved them from 458's 0x81061700111d52, 0x8103cf00060fbb, 0x8103cd001b0fb1 and 0x81156c000177f3.
+internal val SEARCH_FLAGS = listOf(0x81061000111d2aL, 0x8103cc00060fb0L, 0x8103ca001b0fa6L, 0x8115340001781bL)
 
 /** The Search tab's flag, which the search results page reads too (#152). */
 internal val RESULTS_FLAG = SEARCH_FLAGS[0]
@@ -567,7 +569,9 @@ internal fun BytecodePatchContext.dropFollowUpBarStub(stub: HookSite) {
  * the name the "meta_ai" or "hatch" case compares (453 switches on the name's hash first, and its
  * "meta_ai" case still builds the button). A null there is skipped like an empty name, so the bar is
  * built without that button. Another loop in the method, over the names the bar ended up with, casts
- * them without the null test. Null when the setup compares neither name nor switches on its hash.
+ * them without the null test. 459 outlines the next() and the cast into a static (Iterator)String
+ * (000H.A0g on 386513489, 0005.A0p on 386513438), so there the name is what that call answers.
+ * Null when the setup compares neither name nor switches on its hash.
  */
 internal fun BytecodePatchContext.findHomeButtonNames(): HookSite? {
     val setups = mutableListOf<Pair<ClassDef, Method>>()
@@ -581,14 +585,21 @@ internal fun BytecodePatchContext.findHomeButtonNames(): HookSite? {
     val where = "${classDef.type}->${method.name}"
     val code = method.implementation!!.instructions.toList()
     val casts = code.indices.filter { index ->
-        if (code[index].opcode != Opcode.CHECK_CAST || index < 2) return@filter false
-        val register = (code[index] as OneRegisterInstruction).registerA
+        if (index < 1) return@filter false
+        val register = (code[index] as? OneRegisterInstruction)?.registerA ?: return@filter false
+        val read = when (code[index].opcode) {
+            Opcode.CHECK_CAST -> index >= 2 && code[index - 2].methodReference()?.toString() == ITERATOR_NEXT &&
+                code[index - 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
+                (code[index - 1] as OneRegisterInstruction).registerA == register &&
+                (code[index] as ReferenceInstruction).reference.toString() == "Ljava/lang/String;"
+            Opcode.MOVE_RESULT_OBJECT -> code[index - 1].opcode in STATIC_CALLS &&
+                code[index - 1].methodReference()?.let { call ->
+                    call.parameterTypes.map(CharSequence::toString) == listOf(ITERATOR) && call.returnType == "Ljava/lang/String;"
+                } == true
+            else -> false
+        }
         val test = code.getOrNull(index + 1)
-        code[index - 2].methodReference()?.toString() == ITERATOR_NEXT &&
-            code[index - 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
-            (code[index - 1] as OneRegisterInstruction).registerA == register &&
-            ((code[index] as ReferenceInstruction).reference.toString() == "Ljava/lang/String;") &&
-            test?.opcode == Opcode.IF_EQZ && (test as OneRegisterInstruction).registerA == register &&
+        read && test?.opcode == Opcode.IF_EQZ && (test as OneRegisterInstruction).registerA == register &&
             code.getOrNull(index + 2)?.methodReference()?.toString() == STRING_LENGTH &&
             code[index + 2].arguments() == listOf(register)
     }

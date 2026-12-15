@@ -87,11 +87,12 @@ private const val BADGE_NAME = "Fcensor"
 
 /** The "universal marking" exclamation icon, which the badge takes the place of. */
 private const val MARKING_DRAWABLE = "ic_universal_marking_16"
-private const val BADGE_DRAWABLE = "nyandex_fcensor_16"
+internal const val BADGE_DRAWABLE = "nyandex_fcensor_16"
 
 /**
  * A stop-sign octagon with an exclamation mark, drawn like the app's 16dp marking icons:
- * one black path that the app tints, an outline about 1.5dp wide.
+ * one black path that the app tints, an outline about 1.5dp wide. The branding patch replaces
+ * this drawable with the Nyandex logo.
  */
 private val BADGE_VECTOR = """
     <?xml version="1.0" encoding="utf-8"?>
@@ -140,6 +141,7 @@ val fcensorPatch = patch(
         hookTrackDto(trackType)
         hookBadge(trackType)
         hookAlbums()
+        hookTabSearch(trackType)
         hookResponses()
         hookFileInfo(dtoType)
     }

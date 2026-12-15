@@ -109,20 +109,22 @@ public final class PatchLabSecurity {
         box.setPadding(pad, pad, pad, pad);
 
         TextView title = new TextView(activity);
-        title.setText("Obsidian Vault Locked");
+        title.setText(PatchLabPrefs.t("Obsidian Vault Locked", "Bóveda de Obsidian bloqueada"));
         title.setTextColor(Color.WHITE);
         title.setTextSize(22f);
         title.setGravity(Gravity.CENTER);
 
         TextView subtitle = new TextView(activity);
-        subtitle.setText("Authenticate with biometrics or device credentials to access your notes.\n(UI Lock — enable Encrypted Local Vault for file-level encryption.)");
+        subtitle.setText(PatchLabPrefs.t(
+                "Authenticate with biometrics or device credentials to access your notes.\n(UI Lock — enable Encrypted Local Vault for file-level encryption.)",
+                "Autentícate con biometría o credenciales del dispositivo para acceder a tus notas.\n(Bloqueo de interfaz — activa Bóveda local cifrada para cifrado de archivos.)"));
         subtitle.setTextColor(Color.parseColor("#A0A0B0"));
         subtitle.setTextSize(14f);
         subtitle.setGravity(Gravity.CENTER);
         subtitle.setPadding(0, pad / 2, 0, pad);
 
         Button unlockBtn = new Button(activity);
-        unlockBtn.setText("Unlock Vault");
+        unlockBtn.setText(PatchLabPrefs.t("Unlock Vault", "Desbloquear bóveda"));
         unlockBtn.setOnClickListener(v -> triggerBiometricPrompt(activity));
 
         box.addView(title);
@@ -149,15 +151,24 @@ public final class PatchLabSecurity {
 
     private static void triggerBiometricPrompt(Activity activity) {
         try {
+            KeyguardManager km = (KeyguardManager) activity.getSystemService(Context.KEYGUARD_SERVICE);
+            boolean deviceSecure = km != null && km.isDeviceSecure();
             if (Build.VERSION.SDK_INT >= 30) {
+                BiometricManager bm = (BiometricManager) activity.getSystemService(Context.BIOMETRIC_SERVICE);
+                int allowed = BiometricManager.Authenticators.BIOMETRIC_STRONG
+                        | BiometricManager.Authenticators.BIOMETRIC_WEAK
+                        | BiometricManager.Authenticators.DEVICE_CREDENTIAL;
+                int canAuth = bm != null ? bm.canAuthenticate(allowed) : BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE;
+                if (!deviceSecure && canAuth != BiometricManager.BIOMETRIC_SUCCESS) {
+                    // No device screen lock or biometrics configured: unlock rather than deadlocking the user
+                    unlockedThisSession = true;
+                    removeOverlay(activity);
+                    return;
+                }
                 BiometricPrompt.Builder b = new BiometricPrompt.Builder(activity)
-                        .setTitle("Unlock Obsidian")
-                        .setSubtitle("PatchLab Biometric Vault Lock")
-                        .setAllowedAuthenticators(
-                                BiometricManager.Authenticators.BIOMETRIC_STRONG
-                                        | BiometricManager.Authenticators.BIOMETRIC_WEAK
-                                        | BiometricManager.Authenticators.DEVICE_CREDENTIAL
-                        );
+                        .setTitle(PatchLabPrefs.t("Unlock Obsidian", "Desbloquear Obsidian"))
+                        .setSubtitle(PatchLabPrefs.t("PatchLab Biometric Vault Lock", "Bloqueo biométrico de bóveda PatchLab"))
+                        .setAllowedAuthenticators(allowed);
                 BiometricPrompt prompt = b.build();
                 prompt.authenticate(new CancellationSignal(), activity.getMainExecutor(),
                         new BiometricPrompt.AuthenticationCallback() {
@@ -166,12 +177,24 @@ public final class PatchLabSecurity {
                                 unlockedThisSession = true;
                                 removeOverlay(activity);
                             }
+
+                            @Override
+                            public void onAuthenticationError(int errorCode, CharSequence errString) {
+                                // Release only if device genuinely has no lock/biometric hardware enrolled
+                                if (errorCode == BiometricPrompt.BIOMETRIC_ERROR_NO_DEVICE_CREDENTIAL
+                                        || errorCode == BiometricPrompt.BIOMETRIC_ERROR_NO_BIOMETRICS
+                                        || errorCode == BiometricPrompt.BIOMETRIC_ERROR_HW_NOT_PRESENT) {
+                                    unlockedThisSession = true;
+                                    removeOverlay(activity);
+                                }
+                            }
                         });
                 return;
             }
-            KeyguardManager km = (KeyguardManager) activity.getSystemService(Context.KEYGUARD_SERVICE);
             if (km != null && km.isKeyguardSecure()) {
-                Intent i = km.createConfirmDeviceCredentialIntent("Unlock Obsidian", "Authenticate to open your vault");
+                Intent i = km.createConfirmDeviceCredentialIntent(
+                        PatchLabPrefs.t("Unlock Obsidian", "Desbloquear Obsidian"),
+                        PatchLabPrefs.t("Authenticate to open your vault", "Autentícate para abrir tu bóveda"));
                 if (i != null) {
                     activity.startActivityForResult(i, REQ_DEVICE_CREDENTIAL);
                     return;
@@ -181,7 +204,14 @@ public final class PatchLabSecurity {
             unlockedThisSession = true;
             removeOverlay(activity);
         } catch (Throwable t) {
-            // Fallback to keyguard or leave overlay with Unlock button
+            // Fallback: unlock only if keyguard is not secure, otherwise keep overlay with Unlock button
+            try {
+                KeyguardManager km = (KeyguardManager) activity.getSystemService(Context.KEYGUARD_SERVICE);
+                if (km == null || !km.isKeyguardSecure()) {
+                    unlockedThisSession = true;
+                    removeOverlay(activity);
+                }
+            } catch (Throwable ignored) {}
         }
     }
 

@@ -376,6 +376,12 @@ public final class ZaxorSettingsPage {
 
     static final long FEATURE3_HIDDEN_ZALO_FEATURES = 1L << 13;
 
+    static final long FEATURE3_IMPROVE_CAMERA_QUALITY = 1L << 14;
+
+    static final long FEATURE3_CHAT_FILE_KEEPER = 1L << 15;
+
+    static final long FEATURE3_DELETE_ALL_CHAT_MEDIA = 1L << 16;
+
     private static final String PREF_MASK_1 = "_x0r_cached_mask_1";
     private static final String PREF_MASK_2 = "_x0r_cached_mask_2";
     private static final String PREF_MASK_3 = "_x0r_cached_mask_3";
@@ -503,7 +509,10 @@ public final class ZaxorSettingsPage {
         }
         EntryState state = new EntryState(feature, feature2, feature3, ZaloUi.rowTitle(entry));
         entry.setTag(state);
-        entry.setOnClickListener(view -> show(context, darkMode, state));
+        entry.setOnClickListener(view -> {
+            ZaloUi.invalidatePaletteCache();
+            show(view.getContext(), ZaloUi.isDarkMode(view.getContext(), view), state);
+        });
         parent.addView(entry, parent.indexOfChild(anchor) + 1);
         int dividerId = context.getResources().getIdentifier("list_divider", "id", context.getPackageName());
         View divider = dividerId == 0 ? null : anchor.findViewById(dividerId);
@@ -528,6 +537,13 @@ public final class ZaxorSettingsPage {
     private static volatile long lastFeatures;
     private static volatile long lastFeatures2;
     private static volatile long lastFeatures3;
+    private static volatile int lastActiveSwitchCount = -1;
+    private static final java.util.concurrent.ExecutorService SETTINGS_BG =
+        java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "zaxor-settings-io");
+            t.setDaemon(true);
+            return t;
+        });
 
     private static void show(Context context, boolean darkMode, EntryState state) {
         show(context, darkMode, state, null, null, null, null);
@@ -587,7 +603,8 @@ public final class ZaxorSettingsPage {
                 | FEATURE3_IMAGE_OCR | FEATURE3_RECALLED_MESSAGE_VAULT
                 | FEATURE3_CHAT_HEADS | FEATURE3_CHAT_PEEK_PREVIEW
                 | FEATURE3_PROTECTED_CHAT_FREEDOM | FEATURE3_SHARE_SHEET_PINNED
-                | FEATURE3_HIDE_QUICK_MEDIA_BUTTONS)) != 0;
+                | FEATURE3_HIDE_QUICK_MEDIA_BUTTONS | FEATURE3_IMPROVE_CAMERA_QUALITY
+                | FEATURE3_CHAT_FILE_KEEPER | FEATURE3_DELETE_ALL_CHAT_MEDIA)) != 0;
         String typingLabel = vietnamese ? "Ẩn trạng thái đang nhập" : "Hide typing status";
         String readLabel = vietnamese ? "Ẩn trạng thái đã xem" : "Hide read receipts";
         String markAsReadLabel = vietnamese ? "Hiện nút Đánh dấu đã xem" : "Show Mark as read button";
@@ -672,37 +689,176 @@ public final class ZaxorSettingsPage {
             if (!restartPrompted[0] && RestartPrompt.changedSince(restartSnapshot)) RestartPrompt.ask(context, darkMode, rebuildTabs);
             else rebuildTabs.run();
         });
-        LinearLayout list = page.findViewById(android.R.id.content).findViewWithTag("zaxor-list");
-        list.setLayoutTransition(null);
-        app.zaxor.aurora.AuroraI18n.applyLayoutDirection(list,
+        LinearLayout realList = page.findViewById(android.R.id.content).findViewWithTag("zaxor-list");
+        realList.setLayoutTransition(null);
+        app.zaxor.aurora.AuroraI18n.applyLayoutDirection(realList,
             app.zaxor.aurora.AuroraI18n.resolveForAurora(context, vietnamese));
-        // Show the full-screen canvas immediately (< 8ms) so tapping Zalo Settings never freezes,
-        // then populate all rows & Hero/Studios on the next frame with zero-IPC caches warm.
-        page.show();
-        Window pageWindow = page.getWindow();
-        if (pageWindow != null) {
-            pageWindow.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-        }
-        list.post(() -> {
-            if (!page.isShowing()) return;
-            ZaloUi.invalidatePaletteCache();
         if (RestartPrompt.anyPending()) {
-            list.addView(ZaloUi.banner(context,
+            realList.addView(ZaloUi.banner(context,
                 vietnamese ? "Một số thay đổi cần khởi động lại Zalo để áp dụng." : "Some changes need a Zalo restart to apply.",
                 vietnamese ? "Khởi động lại" : "Restart", darkMode, () -> RestartPrompt.restart(context)));
         }
         LinearLayout auroraHeroSlot = new LinearLayout(context);
         auroraHeroSlot.setOrientation(LinearLayout.VERTICAL);
-        list.addView(auroraHeroSlot, new LinearLayout.LayoutParams(
+        realList.addView(auroraHeroSlot, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        // Always present with the page, not gated by a feature bit.
+
+        final Runnable[] refreshHeroRef = new Runnable[1];
+        final int[] shownHeroActive = { -1 };
         try {
-            addGeneralRows(list, page, state, restartPrompted, reopeningForTheme,
-                restartSnapshot, navigationTabsChanged, liquidGlassChanged, context, darkMode, vietnamese);
+            int appliedCount = Long.bitCount(features) + Long.bitCount(features2) + Long.bitCount(features3);
+            android.app.Activity hostAct = ZaloEnv.activityOf(context);
+            if (hostAct != null) {
+                AuroraConfig auroraCfg = AuroraConfig.load(context);
+                AuroraTokens.BrandSpec brand = ZaloUi.brandSpec(context);
+                AuroraTokens.AuroraPalette pal = ZaloUi.auroraPalette(context, darkMode);
+                final int baseAppliedCount = appliedCount;
+                final long finalF1 = features;
+                final long finalF2 = features2;
+                final long finalF3 = features3;
+                final Context appCtx = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+                app.zaxor.aurora.AuroraSafeMode.registerAppHandler(brand.appName,
+                    (ctx, safe) -> ZaxorPrefs.setMasterPaused(ctx, safe));
+                app.zaxor.aurora.AuroraProfileBackup.registerAppAdapter(brand.appName,
+                    app.zaxor.aurora.AuroraProfileBackup.sharedPrefsAdapter("zaxor_settings"));
+                app.zaxor.aurora.AuroraPresetProfiles.registerAppHandler(brand.appName, (ctx, presetId) -> {
+                    if (ctx == null) return 0;
+                    android.content.SharedPreferences.Editor ed = ZaxorPrefs.of(ctx).edit();
+                    int changed = 0;
+                    if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_STEALTH.equals(presetId)) {
+                        if ((finalF2 & FEATURE2_ONE_TAP_GHOST_MODE) != 0) {
+                            GhostMode.setEnabled(ctx, true);
+                            changed++;
+                        }
+                        if ((finalF2 & FEATURE2_STRIP_PHOTO_EXIF) != 0) {
+                            ed.putBoolean(ZaxorPrefs.STRIP_PHOTO_EXIF, true);
+                            changed++;
+                        }
+                        if ((finalF1 & FEATURE_HIDE_IN_RECENTS) != 0) {
+                            ed.putBoolean(ZaxorPrefs.HIDE_IN_RECENTS, true);
+                            changed++;
+                        }
+                        if ((finalF3 & FEATURE3_PHISHING_LINK_GUARD) != 0) {
+                            ed.putBoolean(ZaxorPrefs.PHISHING_LINK_GUARD, true);
+                            changed++;
+                        }
+                    } else if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_OLED_SMOOTH.equals(presetId)) {
+                        if ((finalF2 & FEATURE2_FORCE_HIGH_REFRESH_RATE) != 0) {
+                            ed.putInt(ZaxorPrefs.HIGH_REFRESH_RATE_MODE, 1);
+                            changed++;
+                        }
+                        if ((finalF3 & FEATURE3_OLED_NIGHT_DIMMER) != 0) {
+                            ed.putBoolean(ZaxorPrefs.OLED_DIMMER_ENABLED, true);
+                            changed++;
+                        }
+                    } else if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_WORK_FOCUS.equals(presetId)) {
+                        if ((finalF1 & FEATURE_CONFIRM_BEFORE_CALL) != 0) {
+                            ed.putBoolean(ZaxorPrefs.CONFIRM_BEFORE_CALL, true);
+                            changed++;
+                        }
+                        if ((finalF1 & FEATURE_CONFIRM_STICKER_SEND) != 0) {
+                            ed.putBoolean(ZaxorPrefs.CONFIRM_STICKER_SEND, true);
+                            changed++;
+                        }
+                        if ((finalF1 & FEATURE_MESSAGE_ADS) != 0) {
+                            ed.putBoolean(ZaxorPrefs.HIDE_MESSAGE_ADS, true);
+                            changed++;
+                        }
+                        if ((finalF1 & FEATURE_MUTE_MENTION_ALL) != 0) {
+                            ed.putBoolean(ZaxorPrefs.MUTE_ALL_IN_MUTED_GROUPS, true);
+                            changed++;
+                        }
+                    } else if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_BATTERY_SAVER.equals(presetId)) {
+                        if ((finalF2 & FEATURE2_FORCE_HIGH_REFRESH_RATE) != 0) {
+                            ed.putInt(ZaxorPrefs.HIGH_REFRESH_RATE_MODE, 60);
+                            changed++;
+                        }
+                        if ((finalF1 & FEATURE_DISABLE_VIDEO_AUTOPLAY) != 0) {
+                            ed.putBoolean(ZaxorPrefs.DISABLE_VIDEO_AUTOPLAY, true);
+                            changed++;
+                        }
+                        if ((finalF1 & FEATURE_DISABLE_AUTOPLAY_STICKERS) != 0) {
+                            ed.putBoolean(ZaxorPrefs.DISABLE_AUTOPLAY_STICKERS, true);
+                            changed++;
+                        }
+                    }
+                    ed.apply();
+                    return changed;
+                });
+                app.zaxor.aurora.AuroraSupportCenterDialog.registerDiagnosticsProvider(
+                    brand.appName,
+                    new app.zaxor.aurora.AuroraSupportCenterDialog.SupportDiagnosticsProvider() {
+                        @Override
+                        public String getNonSensitiveFlagsSummary() {
+                            String bugLogMode = !ZaxorLog.isAvailable() ? "unpatched"
+                                : (ZaxorLog.isOff() ? "off" : (ZaxorLog.isDetailed() ? "detailed" : "standard"));
+                            int liveActive = countActiveSwitches(realList);
+                            int liveApplied = Math.max(baseAppliedCount, liveActive);
+                            return "paused=" + ZaxorPrefs.isMasterPaused(appCtx)
+                                + ", active=" + liveActive + "/" + liveApplied
+                                + ", masks=0x" + Long.toHexString(finalF1)
+                                + "/0x" + Long.toHexString(finalF2)
+                                + "/0x" + Long.toHexString(finalF3)
+                                + ", bugLog=" + bugLogMode;
+                        }
+
+                        @Override
+                        public String getLastErrorExcerpt() {
+                            return ZaxorLog.recentRedactedExcerpt(3000);
+                        }
+
+                        @Override
+                        public boolean isLoggingDisabled() {
+                            return ZaxorLog.isAvailable() && ZaxorLog.isOff();
+                        }
+
+                        @Override
+                        public boolean enableLoggingNow(android.app.Activity activity) {
+                            if (!ZaxorLog.isAvailable()) return false;
+                            ZaxorLog.setOff(activity != null ? activity : appCtx, false);
+                            return !ZaxorLog.isOff();
+                        }
+                    });
+                Runnable reopenHub = () -> {
+                    ZaloUi.invalidatePaletteCache();
+                    reopeningForTheme[0] = true;
+                    page.dismiss();
+                    show(context, darkMode, state, restartSnapshot, navigationTabsChanged, liquidGlassChanged, restartPrompted);
+                };
+                final android.widget.FrameLayout heroHost = new android.widget.FrameLayout(context);
+                int initialActive = lastActiveSwitchCount >= 0 ? lastActiveSwitchCount : Math.min(baseAppliedCount, 24);
+                shownHeroActive[0] = initialActive;
+                heroHost.addView(AuroraHubChrome.buildHeroDashboard(hostAct, brand, auroraCfg, pal,
+                    initialActive, Math.max(baseAppliedCount, initialActive), vietnamese, reopenHub, null));
+                refreshHeroRef[0] = () -> {
+                    int liveActive = countActiveSwitches(realList);
+                    lastActiveSwitchCount = liveActive;
+                    if (liveActive == shownHeroActive[0]) return;
+                    shownHeroActive[0] = liveActive;
+                    int liveApplied = Math.max(baseAppliedCount, liveActive);
+                    heroHost.removeAllViews();
+                    heroHost.addView(AuroraHubChrome.buildHeroDashboard(hostAct, brand, auroraCfg, pal,
+                        liveActive, liveApplied, vietnamese, reopenHub, null));
+                };
+                auroraHeroSlot.addView(heroHost);
+                View studiosDeck = ZaloCommandStudiosDeck.build(
+                    hostAct, pal, darkMode, vietnamese, finalF1, finalF2, finalF3, reopenHub);
+                auroraHeroSlot.addView(studiosDeck);
+            } else {
+                addAboutRow(auroraHeroSlot, context, darkMode, vietnamese);
+            }
         } catch (RuntimeException | LinkageError failure) {
-            ZaxorLog.e(Patch.CORE, "ZaxorSettingsPage", "general section failed", failure);
+            ZaxorLog.e(Patch.CORE, "ZaxorSettingsPage", "aurora hero attach failed", failure);
         }
-        if (hasChatFeatures) ZaloUi.addGroup(list, context, vietnamese ? "Trò chuyện" : "Chat", darkMode);
+
+        // Show the full-screen canvas immediately with Hero + Studios already rendered (< 16ms),
+        // then progressively inflate the 150+ settings rows across 3 short non-blocking frames.
+        page.show();
+        Window pageWindow = page.getWindow();
+        if (pageWindow != null) {
+            pageWindow.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        }
+
         boolean[] ghostSyncing = { false };
         CompoundButton[] ghostSwitchRef = { null };
         CompoundButton[] stealthSwitches = new CompoundButton[6];
@@ -718,7 +874,7 @@ public final class ZaxorSettingsPage {
                 }
                 if (ghostMarkAsReadRef[0] != null) {
                     boolean readHidden = ZaxorPrefs.rawBool(context, ZaxorPrefs.HIDE_READ_RECEIPTS, false);
-                    ZaloUi.setChildRowVisible(list, ghostMarkAsReadRef[0], readHidden, true);
+                    ZaloUi.setChildRowVisible(realList, ghostMarkAsReadRef[0], readHidden, true);
                 }
             } finally {
                 ghostSyncing[0] = false;
@@ -736,6 +892,24 @@ public final class ZaxorSettingsPage {
                 }
             }
         };
+
+        // Build all 150+ settings rows into a DETACHED staging container across 3 frames,
+        // pre-attach Favorite stars while detached (zero layout thrash), then drain 12 views/frame.
+        final LinearLayout list = new LinearLayout(context);
+        list.setOrientation(LinearLayout.VERTICAL);
+        final Runnable[] searchRefreshHook = new Runnable[1];
+
+        // Chunk 1: General + Chat sections (detached)
+        realList.post(() -> {
+            if (!page.isShowing()) return;
+        // Always present with the page, not gated by a feature bit.
+        try {
+            addGeneralRows(list, page, state, restartPrompted, reopeningForTheme,
+                restartSnapshot, navigationTabsChanged, liquidGlassChanged, context, darkMode, vietnamese);
+        } catch (RuntimeException | LinkageError failure) {
+            ZaxorLog.e(Patch.CORE, "ZaxorSettingsPage", "general section failed", failure);
+        }
+        if (hasChatFeatures) ZaloUi.addGroup(list, context, vietnamese ? "Trò chuyện" : "Chat", darkMode);
         if ((features2 & FEATURE2_ONE_TAP_GHOST_MODE) != 0) {
             String ghostLabel = vietnamese ? "Chế độ Ẩn danh 1 chạm (Ghost Mode)" : "One-tap Ghost Mode";
             String ghostNote = vietnamese
@@ -824,13 +998,13 @@ public final class ZaxorSettingsPage {
             String vaultTitle = vietnamese ? "M\u1edf Kho tin \u0111\u00e3 thu h\u1ed3i" : "Open Recalled Message Vault";
             View vaultRow = ZaloUi.row(context, vaultTitle, ZaloUi.zdsIcon(context, "history", darkMode),
                 true, darkMode, null);
-            Runnable refreshVaultCount = () -> {
+            Runnable refreshVaultCount = () -> SETTINGS_BG.execute(() -> {
                 int cnt = ZaloRecalledVaultStore.count(context);
                 String note = vietnamese
                     ? (cnt + " m\u1ee5c \u0111\u00e3 l\u01b0u c\u1ee5c b\u1ed9 \u2022 T\u00ecm ki\u1ebfm & xu\u1ea5t TXT/JSON")
                     : (cnt + " local snapshots \u2022 Search & export TXT/JSON");
-                ZaloUi.setRowNote(ZaloUi.rowTitle(vaultRow), vaultTitle, note, darkMode);
-            };
+                vaultRow.post(() -> ZaloUi.setRowNote(ZaloUi.rowTitle(vaultRow), vaultTitle, note, darkMode));
+            });
             refreshVaultCount.run();
             vaultRow.setOnClickListener(v -> BiometricLock.guardSensitiveAction(context,
                 vietnamese ? "Kho tin \u0111\u00e3 thu h\u1ed3i" : "Recalled Message Vault",
@@ -972,6 +1146,129 @@ public final class ZaxorSettingsPage {
         }
         if ((features & FEATURE_ORIGINAL_PHOTOS) != 0) {
             addDefaultPhotoQualityRow(list, context, darkMode, vietnamese);
+        }
+        if ((features3 & FEATURE3_IMPROVE_CAMERA_QUALITY) != 0) {
+            int camMode = app.zaxor.extension.zalo.media.CameraQualityEngine.normalizeMode(
+                prefs.getInt(ZaxorPrefs.CAMERA_CAPTURE_QUALITY_MODE, 0));
+            String camTitle = vietnamese ? "Chất lượng chụp Camera Zalo (Pro)" : "In-app Camera capture quality (Pro)";
+            String camVal = camMode == 2
+                ? "Pro Lossless (100% JPEG)"
+                : (camMode == 1 ? (vietnamese ? "Cao (95% JPEG)" : "High (95% JPEG)")
+                    : (vietnamese ? "Mặc định Zalo (Tắt)" : "Zalo default (Off)"));
+            String camNote = vietnamese
+                ? "Nâng chất lượng JPEG cảm biến Camera2/CameraX và tắt nén mờ ảnh chụp trong Zalo • Hiện tại: " + camVal
+                : "Upgrades Camera2/CameraX sensor JPEG quality and lifts in-app photo compression • Current: " + camVal;
+            View camRow = ZaloUi.row(context, camTitle, ZaloUi.zdsIcon(context, "camera", darkMode), true, darkMode, null);
+            list.addView(camRow);
+            camRow.setOnClickListener(v -> {
+                String[] choices = new String[] {
+                    vietnamese ? "Mặc định Zalo (Tắt)" : "Zalo default (Off)",
+                    vietnamese ? "Cao — 95% JPEG + HD Camera" : "High — 95% JPEG + HD Camera",
+                    vietnamese ? "Pro Lossless — 100% JPEG + HD Camera" : "Pro Lossless — 100% JPEG + HD Camera"
+                };
+                int cur = app.zaxor.extension.zalo.media.CameraQualityEngine.normalizeMode(
+                    prefs.getInt(ZaxorPrefs.CAMERA_CAPTURE_QUALITY_MODE, 0));
+                new android.app.AlertDialog.Builder(context, ZaloUi.dialogTheme(darkMode))
+                    .setTitle(camTitle)
+                    .setSingleChoiceItems(choices, cur, (dlg, which) -> {
+                        app.zaxor.extension.zalo.media.CameraQualityEngine.setMode(context, which);
+                        String chosenVal = which == 2
+                            ? "Pro Lossless (100% JPEG)"
+                            : (which == 1 ? (vietnamese ? "Cao (95% JPEG)" : "High (95% JPEG)")
+                                : (vietnamese ? "Mặc định Zalo (Tắt)" : "Zalo default (Off)"));
+                        String updatedNote = vietnamese
+                            ? "Nâng chất lượng JPEG cảm biến Camera2/CameraX và tắt nén mờ ảnh chụp trong Zalo • Hiện tại: " + chosenVal
+                            : "Upgrades Camera2/CameraX sensor JPEG quality and lifts in-app photo compression • Current: " + chosenVal;
+                        ZaloUi.setRowNote(ZaloUi.rowTitle(camRow), camTitle, updatedNote, darkMode);
+                        dlg.dismiss();
+                    })
+                    .setNegativeButton(vietnamese ? "Đóng" : "Close", null)
+                    .show();
+            });
+            ZaloUi.setRowNote(ZaloUi.rowTitle(camRow), camTitle, camNote, darkMode);
+            SettingsSearch.tagKeywords(camRow, "camera capture quality jpeg lossless pro chup anh net trong app");
+        }
+        if ((features3 & FEATURE3_CHAT_FILE_KEEPER) != 0) {
+            LinearLayout keeperGroup = ZaloUi.linkedRows(list, context, darkMode);
+            String keeperLabel = vietnamese ? "Tự lưu file chat chống hết hạn (Chat File Keeper)" : "Chat File Keeper (Anti-Expiry Vault)";
+            String keeperNote = vietnamese
+                ? "Tự động sao lưu tài liệu tải trong Zalo vào két cục bộ chống trùng SHA-256 trước khi server xóa hết hạn"
+                : "Automatically archives downloaded Zalo documents locally with SHA-256 dedup before server expiration";
+            View keeperRow = ZaloUi.toggleRow(keeperGroup, context, keeperLabel, "my_documents",
+                prefs.getBoolean(ZaxorPrefs.CHAT_FILE_KEEPER_ENABLED, false), darkMode,
+                (b, checked) -> prefs.edit().putBoolean(ZaxorPrefs.CHAT_FILE_KEEPER_ENABLED, checked).apply());
+            ZaloUi.setRowNote(ZaloUi.rowTitle(keeperRow), keeperLabel, keeperNote, darkMode);
+            SettingsSearch.tagKeywords(keeperRow, "chat file keeper archive vault document pdf expired luu file chong het han");
+
+            String docsOnlyLabel = vietnamese ? "Chỉ giữ file tài liệu (PDF, Office, ZIP, Audio...)" : "Documents & archives only (skip temp media)";
+            View docsOnlyRow = ZaloUi.toggleRow(keeperGroup, context, docsOnlyLabel, "my_documents",
+                prefs.getBoolean(ZaxorPrefs.CHAT_FILE_KEEPER_DOCS_ONLY, true), darkMode,
+                (b, checked) -> prefs.edit().putBoolean(ZaxorPrefs.CHAT_FILE_KEEPER_DOCS_ONLY, checked).apply());
+            SettingsSearch.tagKeywords(docsOnlyRow, "file keeper docs filter pdf office zip");
+
+            int maxMb = app.zaxor.extension.zalo.media.ChatFileKeeper.maxFileSizeMb(context);
+            String capLabel = vietnamese ? "Giới hạn kích thước mỗi file lưu" : "Max archived file size";
+            String capVal = maxMb == 0 ? (vietnamese ? "Không giới hạn" : "Unlimited") : (maxMb + " MB");
+            View capRow = ZaloUi.row(context, capLabel, ZaloUi.zdsIcon(context, "setting", darkMode), true, darkMode, null);
+            keeperGroup.addView(capRow);
+            capRow.setOnClickListener(v -> {
+                final int[] vals = new int[] { 25, 50, 100, 250, 0 };
+                String[] opts = new String[] {
+                    "25 MB", "50 MB", "100 MB", "250 MB", vietnamese ? "Không giới hạn" : "Unlimited"
+                };
+                int curVal = app.zaxor.extension.zalo.media.ChatFileKeeper.maxFileSizeMb(context);
+                int sel = 1;
+                for (int i = 0; i < vals.length; i++) if (vals[i] == curVal) sel = i;
+                new android.app.AlertDialog.Builder(context, ZaloUi.dialogTheme(darkMode))
+                    .setTitle(capLabel)
+                    .setSingleChoiceItems(opts, sel, (dlg, which) -> {
+                        prefs.edit().putInt(ZaxorPrefs.CHAT_FILE_KEEPER_MAX_MB, vals[which]).apply();
+                        ZaloUi.setRowNote(ZaloUi.rowTitle(capRow), capLabel, opts[which], darkMode);
+                        dlg.dismiss();
+                    })
+                    .setNegativeButton(vietnamese ? "Đóng" : "Close", null)
+                    .show();
+            });
+            ZaloUi.setRowNote(ZaloUi.rowTitle(capRow), capLabel, capVal, darkMode);
+
+            String vaultLabel = vietnamese ? "Mở Két Lưu File Đã Giữ" : "Open Chat File Keeper Vault";
+            String vaultLoading = vietnamese ? "Đang tính dung lượng két..." : "Calculating vault size...";
+            View vaultRow = ZaloUi.row(context, vaultLabel, ZaloUi.zdsIcon(context, "my_documents", darkMode), true, darkMode, null);
+            keeperGroup.addView(vaultRow);
+            vaultRow.setOnClickListener(v -> {
+                android.app.Activity act = ZaloEnv.topActivity(context);
+                if (act != null) app.zaxor.extension.zalo.media.ChatFileKeeper.openVaultStudio(act, darkMode);
+            });
+            ZaloUi.setRowNote(ZaloUi.rowTitle(vaultRow), vaultLabel, vaultLoading, darkMode);
+            app.zaxor.extension.zalo.media.ChatFileKeeper.loadVaultStatsAsync(context, stats -> {
+                String resolved = stats.fileCount + " files • "
+                    + app.zaxor.extension.zalo.media.ZaloSmartCacheSweeper.formatSize(stats.totalBytes);
+                vaultRow.post(() -> ZaloUi.setRowNote(ZaloUi.rowTitle(vaultRow), vaultLabel, resolved, darkMode));
+            });
+            SettingsSearch.tagKeywords(vaultRow, "open vault file keeper ket luu file");
+        }
+        if ((features3 & FEATURE3_DELETE_ALL_CHAT_MEDIA) != 0) {
+            LinearLayout purgeGroup = ZaloUi.linkedRows(list, context, darkMode);
+            String purgeLabel = vietnamese ? "Xóa toàn bộ media chat 1 chạm (Delete All Media)" : "1-Tap Delete All Chat Media";
+            String purgeNote = vietnamese
+                ? "Thêm mục 'Xóa toàn bộ media chat' vào menu nhấn giữ hội thoại và Thông tin chat (bảo vệ tuyệt đối tin nhắn, DB & Két file)"
+                : "Adds 'Delete all chat media' to conversation long-press menu & Chat Info (strictly protects messages, DBs & vaults)";
+            View purgeRow = ZaloUi.toggleRow(purgeGroup, context, purgeLabel, "delete",
+                prefs.getBoolean(ZaxorPrefs.DELETE_ALL_CHAT_MEDIA, false), darkMode,
+                (b, checked) -> prefs.edit().putBoolean(ZaxorPrefs.DELETE_ALL_CHAT_MEDIA, checked).apply());
+            ZaloUi.setRowNote(ZaloUi.rowTitle(purgeRow), purgeLabel, purgeNote, darkMode);
+            SettingsSearch.tagKeywords(purgeRow, "delete all media purge clear storage xoa toan bo anh video file chat");
+
+            String quickPurgeLabel = vietnamese ? "Quét & Dọn Media Tất Cả Cuộc Trò Chuyện" : "Scan & Purge All Chats Media Now";
+            View quickPurgeRow = ZaloUi.row(context, quickPurgeLabel, ZaloUi.zdsIcon(context, "delete", darkMode), true, darkMode, null);
+            purgeGroup.addView(quickPurgeRow);
+            quickPurgeRow.setOnClickListener(v -> {
+                android.app.Activity act = ZaloEnv.topActivity(context);
+                if (act != null) {
+                    app.zaxor.extension.zalo.media.ChatMediaPurger.openPerChatPurgeDialog(act, null, null, darkMode);
+                }
+            });
+            SettingsSearch.tagKeywords(quickPurgeRow, "scan purge all chats media xoa media tat ca");
         }
         if ((features2 & FEATURE2_STRIP_PHOTO_EXIF) != 0) {
             String exifLabel = vietnamese ? "Cạo sạch GPS / EXIF ảnh trước khi gửi" : "Strip photo EXIF & GPS metadata";
@@ -1819,6 +2116,9 @@ public final class ZaxorSettingsPage {
                 ZaxorLog.e(Patch.MESSAGE_INPUT_LINES, "ZaxorSettingsPage", "message input lines row failed", failure);
             }
         }
+        // Chunk 2: Navigation + Feed + Zalo Video + Conversation (detached)
+        realList.postOnAnimation(() -> {
+            if (!page.isShowing()) return;
         if ((features & (FEATURE_NAVIGATION_TABS | FEATURE_LIQUID_GLASS_NAV | FEATURE_SEARCH_CONTACTS_GRID)) != 0
                 || (features2 & (FEATURE2_CLEAN_GLOBAL_SEARCH | FEATURE2_HIDE_DISCOVERY_RED_DOTS
                     | FEATURE2_MINIMAL_TOP_BAR | FEATURE2_CHAT_SCREEN_GLASS)) != 0) {
@@ -1836,7 +2136,7 @@ public final class ZaxorSettingsPage {
             String liquidGlassLabel = vietnamese ? "Thanh điều hướng kính lỏng" : "Liquid glass navigation bar";
             LinearLayout glassGroup = ZaloUi.linkedRows(list, context, darkMode);
             View[] customizeItem = { null };
-            View[] screenGlassChildren = { null, null, null, null, null, null, null, null, null };
+            View[] screenGlassChildren = { null, null, null, null, null, null, null, null, null, null };
             boolean glassOn = prefs.getBoolean(ZaxorPrefs.LIQUID_GLASS_NAV, true);
             ZaloUi.toggleRow(glassGroup, context, liquidGlassLabel, "magic_stick",
                 glassOn, darkMode, (button, checked) -> {
@@ -1861,6 +2161,43 @@ public final class ZaxorSettingsPage {
                 }
             });
             customizeItem[0].setVisibility(glassOn ? View.VISIBLE : View.GONE);
+
+            int curUiStyle = LiquidGlassNav.normalizeDesignStyle(prefs.getInt(ZaxorPrefs.UI_DESIGN_STYLE, 0));
+            String uiStyleTitle = vietnamese ? "Phong cách giao diện (iOS 27 / Android 18)" : "UI Design Style (iOS 27 / Android 18)";
+            String uiStyleVal = curUiStyle == LiquidGlassNav.DESIGN_STYLE_ANDROID18_M3
+                ? "Android 18 · Material 3 Expressive"
+                : "iOS 27.3 RC · Liquid Glass";
+            String uiStyleNote = vietnamese
+                ? "Chuyển đổi tức thì giữa kính lỏng iOS 27.3 RC (tán sắc quang học) và Android 18 Material 3 Expressive (bề mặt tonal sạch) • Đang dùng: " + uiStyleVal
+                : "Switch live between iOS 27.3 RC Liquid Glass (optical refraction) and Android 18 Material 3 Expressive (clean tonal pill) • Current: " + uiStyleVal;
+            View uiStyleRow = ZaloUi.row(context, uiStyleTitle, ZaloUi.zdsIcon(context, "magic_stick", darkMode), true, darkMode, null);
+            glassGroup.addView(uiStyleRow);
+            uiStyleRow.setOnClickListener(v -> {
+                String[] choices = new String[] {
+                    vietnamese ? "iOS 27.3 RC · Kính lỏng quang học (Liquid Glass)" : "iOS 27.3 RC · Liquid Glass (Optical Refraction)",
+                    vietnamese ? "Android 18 · Material 3 Expressive (Tonal Pill)" : "Android 18 · Material 3 Expressive (Clean Tonal Pill)"
+                };
+                int cur = LiquidGlassNav.normalizeDesignStyle(prefs.getInt(ZaxorPrefs.UI_DESIGN_STYLE, 0));
+                new android.app.AlertDialog.Builder(context, ZaloUi.dialogTheme(darkMode))
+                    .setTitle(uiStyleTitle)
+                    .setSingleChoiceItems(choices, cur, (dlg, which) -> {
+                        LiquidGlassNav.applyDesignStyle(context, which);
+                        String nextVal = which == LiquidGlassNav.DESIGN_STYLE_ANDROID18_M3
+                            ? "Android 18 · Material 3 Expressive"
+                            : "iOS 27.3 RC · Liquid Glass";
+                        String nextNote = vietnamese
+                            ? "Chuyển đổi tức thì giữa kính lỏng iOS 27.3 RC (tán sắc quang học) và Android 18 Material 3 Expressive (bề mặt tonal sạch) • Đang dùng: " + nextVal
+                            : "Switch live between iOS 27.3 RC Liquid Glass (optical refraction) and Android 18 Material 3 Expressive (clean tonal pill) • Current: " + nextVal;
+                        ZaloUi.setRowNote(ZaloUi.rowTitle(uiStyleRow), uiStyleTitle, nextNote, darkMode);
+                        dlg.dismiss();
+                    })
+                    .setNegativeButton(vietnamese ? "Đóng" : "Close", null)
+                    .show();
+            });
+            ZaloUi.setRowNote(ZaloUi.rowTitle(uiStyleRow), uiStyleTitle, uiStyleNote, darkMode);
+            SettingsSearch.tagKeywords(uiStyleRow, "ui style theme ios 27 android 18 material 3 expressive liquid glass giao dien");
+            uiStyleRow.setVisibility(glassOn ? View.VISIBLE : View.GONE);
+            screenGlassChildren[9] = uiStyleRow;
 
             String fullBleedLabel = vietnamese ? "Kính lỏng tràn viền nổi (iOS 26)" : "Full-bleed floating glass (iOS 26)";
             String fullBleedNote = vietnamese
@@ -2476,6 +2813,17 @@ public final class ZaxorSettingsPage {
         }
         if ((features2 & FEATURE2_NOTIFICATION_PRIVACY_SHIELD) != 0) {
             addNotificationPrivacyRow(list, context, prefs, darkMode, vietnamese);
+            String islandLabel = vietnamese
+                ? "Thông báo trên Đảo Động (Dynamic Island / Magic Capsule)"
+                : "Dynamic Island & Magic Capsule notifications";
+            String islandNote = vietnamese
+                ? "Hiển thị tin nhắn mới & cuộc gọi đến dạng viên thuốc Đảo Động (Android 16 Live Updates, Magic Capsule, Now Bar, HyperIsland & viên thuốc kính mờ trong app)"
+                : "Surfaces incoming Zalo messages & calls on Dynamic Island / Magic Capsule / Now Bar (Android 16 Live Updates) plus a frosted in-app capsule pill";
+            View islandRow = ZaloUi.toggleRow(list, context, islandLabel, "notif",
+                app.zaxor.extension.zalo.messages.ZaloDynamicIsland.isEnabled(context), darkMode,
+                (button, checked) -> app.zaxor.extension.zalo.messages.ZaloDynamicIsland.setEnabled(context, checked));
+            ZaloUi.setRowNote(ZaloUi.rowTitle(islandRow), islandLabel, islandNote, darkMode);
+            SettingsSearch.tagKeywords(islandRow, "dynamic island magic capsule now bar hyperisland dao dong thong bao cuoc goi");
         }
         if ((features2 & FEATURE2_NOTIFICATION_RULES) != 0) {
             try {
@@ -2644,6 +2992,9 @@ public final class ZaxorSettingsPage {
                 prefs.getBoolean(ZaxorPrefs.HIDE_ME_BUSINESS_TOOLS, false), darkMode,
                 (button, checked) -> prefs.edit().putBoolean(ZaxorPrefs.HIDE_ME_BUSINESS_TOOLS, checked).apply());
         }
+        // Chunk 3: Appearance + Sounds + Calls + Backup & Maps + Hidden Lab + Updates + Bug Log (detached)
+        realList.postOnAnimation(() -> {
+            if (!page.isShowing()) return;
         if ((features & (FEATURE_CUSTOM_FONT | FEATURE_APP_ICON | FEATURE_ACCENT_COLOR | FEATURE_AVATAR_COMET)) != 0
                 || (features2 & (FEATURE2_CUSTOM_CHAT_TEXT_COLOR | FEATURE2_CUSTOM_APP_FONT_SCALE
                     | FEATURE2_CUSTOM_CHAT_WALLPAPER | FEATURE2_FORCE_HIGH_REFRESH_RATE)) != 0
@@ -2914,14 +3265,14 @@ public final class ZaxorSettingsPage {
                     ? "Bản đồ vị trí qua MicroG (chống văng 16KB)"
                     : "Google Maps via MicroG (16KB crash-safe)";
                 View[] mapsRowRef = { null };
-                Runnable refreshMapsNote = () -> {
+                Runnable refreshMapsNote = () -> SETTINGS_BG.execute(() -> {
                     if (mapsRowRef[0] == null) return;
                     String status = app.zaxor.extension.zalo.backup.MapsMicroG.providerStatusSummary(context, vietnamese);
                     String mapsNote = status + "\n" + (vietnamese
                         ? "Tự kiểm tra căn lề 16KB trước khi nạp bản đồ để chống văng; hỗ trợ cả Google Maps API Key tùy chọn khi vá bằng Morphe"
                         : "Preflights 16KB ELF alignment before loading Maps; also supports custom Google Maps API Key patch option");
-                    ZaloUi.setRowNote(ZaloUi.rowTitle(mapsRowRef[0]), mapsLabel, mapsNote, darkMode);
-                };
+                    mapsRowRef[0].post(() -> ZaloUi.setRowNote(ZaloUi.rowTitle(mapsRowRef[0]), mapsLabel, mapsNote, darkMode));
+                });
                 mapsRowRef[0] = ZaloUi.toggleRow(list, context, mapsLabel, "pin",
                     prefs.getBoolean(ZaxorPrefs.GOOGLE_MAPS_VIA_MICROG, true), darkMode,
                     (button, checked) -> {
@@ -2948,153 +3299,43 @@ public final class ZaxorSettingsPage {
             addBugLogRows(list, context, prefs, features, features2, darkMode, vietnamese);
         }
         ZaloUi.trimGroupDividers(list);
-        final Runnable[] refreshHeroRef = new Runnable[1];
         try {
-            int appliedCount = Long.bitCount(features) + Long.bitCount(features2) + Long.bitCount(features3);
-            int activeCount = countActiveSwitches(list);
-            android.app.Activity hostAct = ZaloEnv.activityOf(context);
-            if (hostAct != null) {
-                AuroraConfig auroraCfg = AuroraConfig.load(context);
-                AuroraTokens.BrandSpec brand = ZaloUi.brandSpec(context);
-                AuroraTokens.AuroraPalette pal = ZaloUi.auroraPalette(context, darkMode);
-                final int baseAppliedCount = appliedCount;
-                final long finalF1 = features;
-                final long finalF2 = features2;
-                final long finalF3 = features3;
-                final Context appCtx = context.getApplicationContext() != null ? context.getApplicationContext() : context;
-                app.zaxor.aurora.AuroraSafeMode.registerAppHandler(brand.appName,
-                    (ctx, safe) -> ZaxorPrefs.setMasterPaused(ctx, safe));
-                app.zaxor.aurora.AuroraProfileBackup.registerAppAdapter(brand.appName,
-                    app.zaxor.aurora.AuroraProfileBackup.sharedPrefsAdapter("zaxor_settings"));
-                app.zaxor.aurora.AuroraPresetProfiles.registerAppHandler(brand.appName, (ctx, presetId) -> {
-                    if (ctx == null) return 0;
-                    android.content.SharedPreferences.Editor ed = ZaxorPrefs.of(ctx).edit();
-                    int changed = 0;
-                    if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_STEALTH.equals(presetId)) {
-                        if ((finalF2 & FEATURE2_ONE_TAP_GHOST_MODE) != 0) {
-                            GhostMode.setEnabled(ctx, true);
-                            changed++;
-                        }
-                        if ((finalF2 & FEATURE2_STRIP_PHOTO_EXIF) != 0) {
-                            ed.putBoolean(ZaxorPrefs.STRIP_PHOTO_EXIF, true);
-                            changed++;
-                        }
-                        if ((finalF1 & FEATURE_HIDE_IN_RECENTS) != 0) {
-                            ed.putBoolean(ZaxorPrefs.HIDE_IN_RECENTS, true);
-                            changed++;
-                        }
-                        if ((finalF3 & FEATURE3_PHISHING_LINK_GUARD) != 0) {
-                            ed.putBoolean(ZaxorPrefs.PHISHING_LINK_GUARD, true);
-                            changed++;
-                        }
-                    } else if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_OLED_SMOOTH.equals(presetId)) {
-                        if ((finalF2 & FEATURE2_FORCE_HIGH_REFRESH_RATE) != 0) {
-                            ed.putInt(ZaxorPrefs.HIGH_REFRESH_RATE_MODE, 1);
-                            changed++;
-                        }
-                        if ((finalF3 & FEATURE3_OLED_NIGHT_DIMMER) != 0) {
-                            ed.putBoolean(ZaxorPrefs.OLED_DIMMER_ENABLED, true);
-                            changed++;
-                        }
-                    } else if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_WORK_FOCUS.equals(presetId)) {
-                        if ((finalF1 & FEATURE_CONFIRM_BEFORE_CALL) != 0) {
-                            ed.putBoolean(ZaxorPrefs.CONFIRM_BEFORE_CALL, true);
-                            changed++;
-                        }
-                        if ((finalF1 & FEATURE_CONFIRM_STICKER_SEND) != 0) {
-                            ed.putBoolean(ZaxorPrefs.CONFIRM_STICKER_SEND, true);
-                            changed++;
-                        }
-                        if ((finalF1 & FEATURE_MESSAGE_ADS) != 0) {
-                            ed.putBoolean(ZaxorPrefs.HIDE_MESSAGE_ADS, true);
-                            changed++;
-                        }
-                        if ((finalF1 & FEATURE_MUTE_MENTION_ALL) != 0) {
-                            ed.putBoolean(ZaxorPrefs.MUTE_ALL_IN_MUTED_GROUPS, true);
-                            changed++;
-                        }
-                    } else if (app.zaxor.aurora.AuroraPresetProfiles.PRESET_BATTERY_SAVER.equals(presetId)) {
-                        if ((finalF2 & FEATURE2_FORCE_HIGH_REFRESH_RATE) != 0) {
-                            ed.putInt(ZaxorPrefs.HIGH_REFRESH_RATE_MODE, 60);
-                            changed++;
-                        }
-                        if ((finalF1 & FEATURE_DISABLE_VIDEO_AUTOPLAY) != 0) {
-                            ed.putBoolean(ZaxorPrefs.DISABLE_VIDEO_AUTOPLAY, true);
-                            changed++;
-                        }
-                        if ((finalF1 & FEATURE_DISABLE_AUTOPLAY_STICKERS) != 0) {
-                            ed.putBoolean(ZaxorPrefs.DISABLE_AUTOPLAY_STICKERS, true);
-                            changed++;
-                        }
-                    }
-                    ed.apply();
-                    return changed;
-                });
-                app.zaxor.aurora.AuroraSupportCenterDialog.registerDiagnosticsProvider(
-                    brand.appName,
-                    new app.zaxor.aurora.AuroraSupportCenterDialog.SupportDiagnosticsProvider() {
-                        @Override
-                        public String getNonSensitiveFlagsSummary() {
-                            String bugLogMode = !ZaxorLog.isAvailable() ? "unpatched"
-                                : (ZaxorLog.isOff() ? "off" : (ZaxorLog.isDetailed() ? "detailed" : "standard"));
-                            int liveActive = countActiveSwitches(list);
-                            int liveApplied = Math.max(baseAppliedCount, liveActive);
-                            return "paused=" + ZaxorPrefs.isMasterPaused(appCtx)
-                                + ", active=" + liveActive + "/" + liveApplied
-                                + ", masks=0x" + Long.toHexString(finalF1)
-                                + "/0x" + Long.toHexString(finalF2)
-                                + "/0x" + Long.toHexString(finalF3)
-                                + ", bugLog=" + bugLogMode;
-                        }
-
-                        @Override
-                        public String getLastErrorExcerpt() {
-                            return ZaxorLog.recentRedactedExcerpt(3000);
-                        }
-
-                        @Override
-                        public boolean isLoggingDisabled() {
-                            return ZaxorLog.isAvailable() && ZaxorLog.isOff();
-                        }
-
-                        @Override
-                        public boolean enableLoggingNow(android.app.Activity activity) {
-                            if (!ZaxorLog.isAvailable()) return false;
-                            ZaxorLog.setOff(activity != null ? activity : appCtx, false);
-                            return !ZaxorLog.isOff();
-                        }
-                    });
-                Runnable reopenHub = () -> {
-                    ZaloUi.invalidatePaletteCache();
-                    reopeningForTheme[0] = true;
-                    page.dismiss();
-                    show(context, darkMode, state, restartSnapshot, navigationTabsChanged, liquidGlassChanged, restartPrompted);
-                };
-                final android.widget.FrameLayout heroHost = new android.widget.FrameLayout(context);
-                refreshHeroRef[0] = () -> {
-                    int liveActive = countActiveSwitches(list);
-                    int liveApplied = Math.max(baseAppliedCount, liveActive);
-                    heroHost.removeAllViews();
-                    heroHost.addView(AuroraHubChrome.buildHeroDashboard(hostAct, brand, auroraCfg, pal,
-                        liveActive, liveApplied, vietnamese, reopenHub, null));
-                };
+            SettingsSearch.preEnhanceDetached(list, context, darkMode, vietnamese, searchRefreshHook);
+        } catch (RuntimeException | LinkageError failure) {
+            ZaxorLog.e(Patch.CORE, "ZaxorSettingsPage", "settings pre-enhance failed", failure);
+        }
+        drainDetachedChildren(page, list, realList, () -> {
+            if (refreshHeroRef[0] != null) {
                 refreshHeroRef[0].run();
-                auroraHeroSlot.addView(heroHost);
-                View studiosDeck = ZaloCommandStudiosDeck.build(
-                    hostAct, pal, darkMode, vietnamese, finalF1, finalF2, finalF3, reopenHub);
-                auroraHeroSlot.addView(studiosDeck);
-            } else {
-                addAboutRow(auroraHeroSlot, context, darkMode, vietnamese);
             }
-        } catch (RuntimeException | LinkageError failure) {
-            ZaxorLog.e(Patch.CORE, "ZaxorSettingsPage", "aurora hero attach failed", failure);
-        }
-        try {
-            SettingsSearch.attach(page, list, context, darkMode, vietnamese, refreshHeroRef[0]);
-        } catch (RuntimeException | LinkageError failure) {
-            ZaxorLog.e(Patch.CORE, "ZaxorSettingsPage", "settings search attach failed", failure);
-        }
+            try {
+                SettingsSearch.attach(page, realList, context, darkMode, vietnamese,
+                    refreshHeroRef[0], searchRefreshHook);
+            } catch (RuntimeException | LinkageError failure) {
+                ZaxorLog.e(Patch.CORE, "ZaxorSettingsPage", "settings search attach failed", failure);
+            }
         });
+        });
+        });
+        });
+    }
+
+    /** Moves children from a detached staging LinearLayout into the attached ScrollView list in 12-item slices. */
+    private static void drainDetachedChildren(Dialog page, LinearLayout staging, LinearLayout target, Runnable onDone) {
+        if (!page.isShowing()) return;
+        int batch = Math.min(12, staging.getChildCount());
+        for (int i = 0; i < batch; i++) {
+            View child = staging.getChildAt(0);
+            staging.removeViewAt(0);
+            target.addView(child);
+        }
+        if (staging.getChildCount() > 0) {
+            target.postOnAnimation(() -> drainDetachedChildren(page, staging, target, onDone));
+        } else if (onDone != null) {
+            target.postOnAnimation(() -> {
+                if (page.isShowing()) onDone.run();
+            });
+        }
     }
 
     static int countActiveSwitches(View root) {

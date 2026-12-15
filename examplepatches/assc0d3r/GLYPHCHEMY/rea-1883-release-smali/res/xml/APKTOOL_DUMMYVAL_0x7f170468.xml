@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <keyboard class=".keyboard.impl.Keyboard">
+        <view id="@id/APKTOOL_DUMMYVAL_0x7f0b06fa" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0636" type="body">
+            <softkeys>
+                <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f140023" id="@id/APKTOOL_DUMMYVAL_0x7f0b0820" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e06ec">
+                    <action keycode="START_ACCESS_POINTS_CUSTOMIZE_STATE" type="PRESS" />
+                    <icon location="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" value="@drawable/APKTOOL_DUMMYVAL_0x7f080449" />
+                </softkey>
+            </softkeys>
+            <key_mapping>
+                <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0820" view_id="@id/APKTOOL_DUMMYVAL_0x7f0b0088" />
+            </key_mapping>
+            <motion_event_handler class="com.google.android.libraries.inputmethod.accesspoint.impl.AccessPointsPanelMotionEventHandler" />
+        </view>
+    </keyboard>
+</framework>

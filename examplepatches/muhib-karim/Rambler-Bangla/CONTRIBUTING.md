@@ -40,7 +40,7 @@ Thanks for helping improve Rambler Bangla. Please read the [Code of Conduct](COD
      --tests "dev.jason.gboardpatches.extension.swiftkey.*"
    ```
 
-3. Optional — when touching `standalone-patcher/` or `extension-src/`, fetch the pinned toolchain and run the legacy 18.3.1 static suite:
+3. Optional — when touching `legacy/` (`legacy/standalone-patcher/`, `legacy/extension-src/`, `legacy/rename/`, `legacy/fixtures/`, `legacy/fingerprints/`, `legacy/tools-src/`), fetch the pinned toolchain and run the legacy 18.3.1 static suite:
 
    ```bash
    bash scripts/bootstrap_tools.sh

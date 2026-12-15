@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <ime announce_auto_selected_candidate="true" auto_capital="false" class="com.google.android.apps.inputmethod.libs.latin5.LatinIme" display_app_completions="true" language="luz-IR" string_id="ime_southern_luri">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c2" main_def="@xml/APKTOOL_DUMMYVAL_0x7f170844" pk_language_tag="fa" support_a11y_keyboard="true" variant="southern_luri" variant_label="@string/APKTOOL_DUMMYVAL_0x7f14163b" />
+    </ime>
+</framework>

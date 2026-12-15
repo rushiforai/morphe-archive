@@ -55,6 +55,7 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
     static final float COMPACT_PAD_X_DP = 6f;
     static final float COMPACT_PAD_Y_DP = 5f;
     static final float MAX_COMPACT_DROP_WIDTH_DP = 52f;
+    static final float MAX_M3_PILL_WIDTH_DP = 64f;
     static final float MAX_PAD_Y_RATIO = 0.14f;
     static final float SELECTED_ICON_SCALE = 1.15f;
     static final int UNREAD_COLOR = 0xFFFF3B47;
@@ -210,7 +211,13 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
             liftAlpha = Math.max(0x0E, Math.round(restAlpha * 0.55f));
         }
         drop.setElevation(0f);
-        drop.setForeground(LiquidGlassNav.createCrystalRimDrawable(darkTheme, true));
+        if (LiquidGlassNav.isAndroid18M3Style(pill.getContext())) {
+            applyM3ActivePillLook();
+        } else {
+            drop.setDynamicBackground(dropEnabled);
+            drop.setBackground(null);
+            drop.setForeground(LiquidGlassNav.createCrystalRimDrawable(darkTheme, true));
+        }
         appliedLift = -1f;
         applyLift(lift);
         setDropEnabled(config.drop);
@@ -235,7 +242,7 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
         }
         dropEnabled = enabled;
         release();
-        drop.setDynamicBackground(enabled);
+        drop.setDynamicBackground(enabled && !LiquidGlassNav.isAndroid18M3Style(pill.getContext()));
         drop.setVisibility(enabled ? View.VISIBLE : View.GONE);
         host.setVisibility((enabled || glowActive) ? View.VISIBLE : View.GONE);
         placed = false;
@@ -440,7 +447,8 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
         float targetLeft;
         float targetWidth;
         if (compact) {
-            float maxDropW = LiquidGlassNav.dpf(pill, MAX_COMPACT_DROP_WIDTH_DP);
+            boolean m3Wide = LiquidGlassNav.isAndroid18M3Style(pill.getContext());
+            float maxDropW = LiquidGlassNav.dpf(pill, m3Wide ? MAX_M3_PILL_WIDTH_DP : MAX_COMPACT_DROP_WIDTH_DP);
             if (dragging) {
                 targetWidth = computeCompactDropWidth(slotWidth, padX, maxDropW);
                 float min = rowOffset + padX;
@@ -649,18 +657,29 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
                 }
             }
 
+            boolean hideRedDots = app.zaxor.extension.zalo.extras.ZaxorExtras.isDiscoveryRedDotsHidden();
+            boolean isMessagesTab = (msgTabId != 0 && tab.getId() == msgTabId);
+            if (hideRedDots && !isMessagesTab) {
+                hideNavRedDotViews(tab, label, icon, activeIcon);
+            }
             TextView badge = findTabBadgeTextView(tab, unreadId, label);
             if (badge != null && badge.isShown() && !TextUtils.isEmpty(badge.getText())) {
-                View visualIcon = (activeIcon != null && activeIcon.isShown() && activeIcon.getWidth() > 0)
-                    ? activeIcon : icon;
-                float[] anchored = styleAndAnchorDockBadge(
-                    badge, visualIcon, slotCenterX, tabCenterY,
-                    dockLeft, dockTop, dockRight, dockBottom, density, dark);
-                if (msgTabId != 0 && tab.getId() == msgTabId && anchored != null) {
-                    hasMsgGlow = true;
-                    msgBadgeCx = anchored[0];
-                    msgBadgeCy = anchored[1];
-                    msgBadgeSpan = anchored[2];
+                String badgeStr = badge.getText().toString().trim();
+                boolean isDotOrNewBadge = "N".equalsIgnoreCase(badgeStr) || "•".equals(badgeStr) || ".".equals(badgeStr);
+                if (hideRedDots && (!isMessagesTab || isDotOrNewBadge)) {
+                    badge.setVisibility(View.GONE);
+                } else {
+                    View visualIcon = (activeIcon != null && activeIcon.isShown() && activeIcon.getWidth() > 0)
+                        ? activeIcon : icon;
+                    float[] anchored = styleAndAnchorDockBadge(
+                        badge, visualIcon, slotCenterX, tabCenterY,
+                        dockLeft, dockTop, dockRight, dockBottom, density, dark);
+                    if (isMessagesTab && anchored != null) {
+                        hasMsgGlow = true;
+                        msgBadgeCx = anchored[0];
+                        msgBadgeCy = anchored[1];
+                        msgBadgeSpan = anchored[2];
+                    }
                 }
             }
         }
@@ -673,6 +692,28 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
             host.setUnreadGlow(cx, cy, radius);
         } else {
             host.setUnreadGlow(0f, 0f, 0f);
+        }
+    }
+
+    private static void hideNavRedDotViews(View node, View label, View icon, View activeIcon) {
+        if (node == null || node == label || node == icon || node == activeIcon) return;
+        int id = node.getId();
+        if (id != View.NO_ID && id != 0) {
+            try {
+                String entry = node.getResources().getResourceEntryName(id).toLowerCase(java.util.Locale.ROOT);
+                if (entry.contains("reddot") || entry.contains("badge_dot") || entry.contains("badge") || entry.endsWith("_dot")) {
+                    if (node.getVisibility() != View.GONE) {
+                        node.setVisibility(View.GONE);
+                    }
+                    return;
+                }
+            } catch (Throwable ignored) { }
+        }
+        if (node instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) node;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                hideNavRedDotViews(vg.getChildAt(i), label, icon, activeIcon);
+            }
         }
     }
 
@@ -949,9 +990,33 @@ public final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListen
         return captured;
     }
 
+    private void applyM3ActivePillLook() {
+        boolean dark = ZaloUi.isDarkMode(pill.getContext(), pill);
+        drop.setDynamicBackground(false);
+        drop.setBlurOnly(true);
+        drop.setBlurRadius(0f);
+        drop.setLens(0f, 0f, 1.65f, 0f);
+        drop.setSaturation(100f);
+        drop.setSpecular(0f);
+        int pillFill = dark ? 0xFF004A77 : 0xFFC2E7FF;
+        int pillStroke = dark ? 0xFF287BB2 : 0xFF8CCBF7;
+        drop.setTints(pillFill, pillFill, pillStroke);
+        drop.setLensHairline(true);
+        drop.setForeground(null);
+        GradientDrawable m3Pill = new GradientDrawable();
+        m3Pill.setCornerRadius(LiquidGlassNav.dpf(pill, 999f));
+        m3Pill.setColor(pillFill);
+        m3Pill.setStroke(Math.max(1, LiquidGlassNav.dp(pill, 1)), pillStroke);
+        drop.setBackground(m3Pill);
+    }
+
     private void applyLift(float value) {
         if (Math.abs(value - appliedLift) < 0.005f) return;
         appliedLift = value;
+        if (LiquidGlassNav.isAndroid18M3Style(pill.getContext())) {
+            applyM3ActivePillLook();
+            return;
+        }
         if (blurMode) {
             LiquidGlassNav.applySoftBlur(drop, false);
             drop.setBlurRadius(Math.max(restBlur, LiquidGlassNav.dpf(pill, 1.8f)) * (1f - 0.40f * value));

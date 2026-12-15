@@ -157,20 +157,29 @@ public final class LocketPatchesEntry {
                     + LocketPatchesSettings.getAppliedPatchCount()
                     + ", paused=" + LocketPatchesSettings.isPaused() + ")");
         }
-        applyWindowPreferences(activity);
-        if (!LocketPatchesSettings.isPaused() && LocketMusicSpoofer.isFeatureActive()) {
-            LocketLiveMusicReader.ensureBroadcastReceiverRegistered(activity);
-        }
-        LocketMicrophone.requestIfNeeded(activity);
-        LocketGridDrawable.scanAndAttachNativePreview(activity);
-        if (activity.getWindow() != null && activity.getWindow().getDecorView() != null) {
-            activity.getWindow().getDecorView().postDelayed(
-                    () -> LocketGridDrawable.scanAndAttachNativePreview(activity), 450L);
-        }
-        LocketGridDrawable.refreshAll();
-        syncFloatingHubPill(activity);
-        registerLauncherShortcut(activity);
-        handleIntent(activity, activity.getIntent());
+        try { applyWindowPreferences(activity); } catch (Throwable ignored) {}
+        try {
+            if (!LocketPatchesSettings.isPaused() && LocketMusicSpoofer.isFeatureActive()) {
+                LocketLiveMusicReader.ensureBroadcastReceiverRegistered(activity);
+            }
+        } catch (Throwable ignored) {}
+        try { LocketMicrophone.requestIfNeeded(activity); } catch (Throwable ignored) {}
+        try { LocketGridDrawable.scanAndAttachNativePreview(activity); } catch (Throwable ignored) {}
+        try {
+            if (activity.getWindow() != null && activity.getWindow().getDecorView() != null) {
+                activity.getWindow().getDecorView().postDelayed(() -> {
+                    try {
+                        if (!activity.isFinishing() && !activity.isDestroyed()) {
+                            LocketGridDrawable.scanAndAttachNativePreview(activity);
+                        }
+                    } catch (Throwable ignored) {}
+                }, 450L);
+            }
+        } catch (Throwable ignored) {}
+        try { LocketGridDrawable.refreshAll(); } catch (Throwable ignored) {}
+        try { syncFloatingHubPill(activity); } catch (Throwable ignored) {}
+        try { registerLauncherShortcut(activity); } catch (Throwable ignored) {}
+        try { handleIntent(activity, activity.getIntent()); } catch (Throwable ignored) {}
     }
 
     private static final String FLOATING_PILL_TAG = "zaxor_floating_hub_pill";
@@ -185,14 +194,14 @@ public final class LocketPatchesEntry {
         return false;
     }
 
-    /** Native 2.2.3+ Compose Settings row title (localized via {@link LocketI18n}). */
+    /** Native 2.2.3+ Compose Settings row title. */
     public static String getNativeSettingsTitle() {
-        return LocketI18n.tr("C\u00e0i \u0111\u1eb7t Locket Aurora", "Locket Aurora Settings");
+        return "k4z3x0r Setting";
     }
 
-    /** Native 2.2.3+ Compose Settings row subtitle (localized via {@link LocketI18n}). */
+    /** Native 2.2.3+ Compose Settings row subtitle. */
     public static String getNativeSettingsSubtitle() {
-        return LocketI18n.tr("T\u00f9y ch\u1ec9nh b\u1ea3n v\u00e1 \u2022 Aurora Hub", "Patch settings \u2022 Aurora Hub");
+        return "";
     }
 
     /**

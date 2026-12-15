@@ -3,7 +3,7 @@ group = "app.dieroboter"
 patches {
     about {
         name = "dieroboter Patches"
-        description = "Patches for WiFi FTP Server and GIF Maker"
+        description = "Patches for WiFi FTP Server, GIF Maker, Geometry Dash Meltdown, Geometry Dash SubZero, Geometry Dash World, Flappy Bird, Solitaire, File Manager and MediaInfo"
         source = "git@github.com:dieroboter/morphe-patches.git"
         author = "dieroboter"
         contact = "na"

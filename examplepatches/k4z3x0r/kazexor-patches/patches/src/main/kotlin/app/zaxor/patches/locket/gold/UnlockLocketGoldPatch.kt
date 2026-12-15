@@ -16,6 +16,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
@@ -36,8 +37,13 @@ import app.zaxor.patches.locket.shared.queueBundleMutations
 import app.zaxor.patches.locket.shared.smaliRegisterName
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
@@ -75,6 +81,15 @@ private val accountMenuProfileToStringFingerprint = Fingerprint(
 private val hitFriendLimitFingerprint = Fingerprint(
     returnType = "Z",
     strings = listOf("hit_friend_limit"),
+)
+
+private val videoRecordingMaxDurationParserFingerprint = Fingerprint(
+    returnType = "J",
+    strings = listOf("android_camera_video_recording", "maximum_duration"),
+)
+
+private val nativeVideoTranscodeBitrateFingerprint = Fingerprint(
+    strings = listOf("video/avc", "Not a video MIME type: %s"),
 )
 
 /**
@@ -189,6 +204,230 @@ internal val unlockLocketGoldPatch = patch {
                         it.returnType == "Z"
                 }
                 ?.guardBooleanReturnEarly(PatchFeatureId.UNLOCK_LOCKET_GOLD, false)
+        }
+
+        // Native 2.4.1+ video recording duration range-check lift (500 <= durationMs < 10001 -> < 60001):
+        // Structurally scans app classes for every (const-wide 500L + cmp-long + const-wide 10001L + cmp-long)
+        // validator so Remote Config parsing AND the camera video recorder start lambda both accept up to 60s.
+        classDefForEach { cls ->
+            if (cls.type.startsWith("Lapp/zaxor/") || cls.type.startsWith("Landroidx/") ||
+                cls.type.startsWith("Landroid/") || cls.type.startsWith("Ljava/") ||
+                cls.type.startsWith("Lkotlin/")
+            ) {
+                return@classDefForEach
+            }
+            var needsLift = false
+            for (m in cls.methods) {
+                val insns = m.implementation?.instructions?.toList() ?: continue
+                for (i in insns.indices) {
+                    val insn = insns[i]
+                    if ((insn.opcode == Opcode.CONST_WIDE_16 ||
+                            insn.opcode == Opcode.CONST_WIDE_32 ||
+                            insn.opcode == Opcode.CONST_WIDE) &&
+                        insn is WideLiteralInstruction &&
+                        insn.wideLiteral == 10_001L
+                    ) {
+                        val has500Before = (maxOf(0, i - 12) until i).any { j ->
+                            val prev = insns[j]
+                            (prev.opcode == Opcode.CONST_WIDE_16 ||
+                                prev.opcode == Opcode.CONST_WIDE_32 ||
+                                prev.opcode == Opcode.CONST_WIDE) &&
+                                prev is WideLiteralInstruction &&
+                                prev.wideLiteral == 500L
+                        }
+                        val hasCmpAfter = (i + 1 until minOf(insns.size, i + 4)).any { j ->
+                            insns[j].opcode == Opcode.CMP_LONG
+                        }
+                        if (has500Before && hasCmpAfter) {
+                            needsLift = true
+                            break
+                        }
+                    }
+                }
+                if (needsLift) break
+            }
+            if (!needsLift) return@classDefForEach
+            val mutableCls = mutableClassDefBy(cls.type)
+            for (m in mutableCls.methods) {
+                val insns = m.implementation?.instructions?.toList() ?: continue
+                val indicesToLift = mutableListOf<Pair<Int, Int>>()
+                for (i in insns.indices) {
+                    val insn = insns[i]
+                    if ((insn.opcode == Opcode.CONST_WIDE_16 ||
+                            insn.opcode == Opcode.CONST_WIDE_32 ||
+                            insn.opcode == Opcode.CONST_WIDE) &&
+                        insn is WideLiteralInstruction &&
+                        insn is OneRegisterInstruction &&
+                        insn.wideLiteral == 10_001L
+                    ) {
+                        val has500Before = (maxOf(0, i - 12) until i).any { j ->
+                            val prev = insns[j]
+                            (prev.opcode == Opcode.CONST_WIDE_16 ||
+                                prev.opcode == Opcode.CONST_WIDE_32 ||
+                                prev.opcode == Opcode.CONST_WIDE) &&
+                                prev is WideLiteralInstruction &&
+                                prev.wideLiteral == 500L
+                        }
+                        val hasCmpAfter = (i + 1 until minOf(insns.size, i + 4)).any { j ->
+                            insns[j].opcode == Opcode.CMP_LONG
+                        }
+                        if (has500Before && hasCmpAfter) {
+                            indicesToLift.add(i to insn.registerA)
+                        }
+                    }
+                }
+                for ((idx, reg) in indicesToLift) {
+                    m.replaceInstruction(idx, "const-wide/32 v$reg, 0xea61")
+                }
+            }
+        }
+
+        // Native 2.4.1+ video upload file-size cap lift (1 <= file.length() < 6 MiB [0x600000] -> < 32 MiB [0x2000000]):
+        // Structurally scans app classes for every (const-wide 1L + cmp-long + const-wide/32 0x600000 + cmp-long)
+        // validator so 15s-60s HD videos pass post-transcode preview & Firebase Storage upload cleanly.
+        classDefForEach { cls ->
+            if (cls.type.startsWith("Lapp/zaxor/") || cls.type.startsWith("Landroidx/") ||
+                cls.type.startsWith("Landroid/") || cls.type.startsWith("Ljava/") ||
+                cls.type.startsWith("Lkotlin/")
+            ) {
+                return@classDefForEach
+            }
+            var needsSizeLift = false
+            for (m in cls.methods) {
+                val insns = m.implementation?.instructions?.toList() ?: continue
+                for (i in insns.indices) {
+                    val insn = insns[i]
+                    if ((insn.opcode == Opcode.CONST_WIDE_32 || insn.opcode == Opcode.CONST_WIDE) &&
+                        insn is WideLiteralInstruction &&
+                        insn.wideLiteral == 0x600000L
+                    ) {
+                        val has1Before = (maxOf(0, i - 10) until i).any { j ->
+                            val prev = insns[j]
+                            (prev.opcode == Opcode.CONST_WIDE_16 ||
+                                prev.opcode == Opcode.CONST_WIDE_32 ||
+                                prev.opcode == Opcode.CONST_WIDE) &&
+                                prev is WideLiteralInstruction &&
+                                prev.wideLiteral == 1L
+                        }
+                        val hasCmpAfter = (i + 1 until minOf(insns.size, i + 4)).any { j ->
+                            insns[j].opcode == Opcode.CMP_LONG
+                        }
+                        if (has1Before && hasCmpAfter) {
+                            needsSizeLift = true
+                            break
+                        }
+                    }
+                }
+                if (needsSizeLift) break
+            }
+            if (!needsSizeLift) return@classDefForEach
+            val mutableCls = mutableClassDefBy(cls.type)
+            for (m in mutableCls.methods) {
+                val insns = m.implementation?.instructions?.toList() ?: continue
+                val indicesToLift = mutableListOf<Pair<Int, Int>>()
+                for (i in insns.indices) {
+                    val insn = insns[i]
+                    if ((insn.opcode == Opcode.CONST_WIDE_32 || insn.opcode == Opcode.CONST_WIDE) &&
+                        insn is WideLiteralInstruction &&
+                        insn is OneRegisterInstruction &&
+                        insn.wideLiteral == 0x600000L
+                    ) {
+                        val has1Before = (maxOf(0, i - 10) until i).any { j ->
+                            val prev = insns[j]
+                            (prev.opcode == Opcode.CONST_WIDE_16 ||
+                                prev.opcode == Opcode.CONST_WIDE_32 ||
+                                prev.opcode == Opcode.CONST_WIDE) &&
+                                prev is WideLiteralInstruction &&
+                                prev.wideLiteral == 1L
+                        }
+                        val hasCmpAfter = (i + 1 until minOf(insns.size, i + 4)).any { j ->
+                            insns[j].opcode == Opcode.CMP_LONG
+                        }
+                        if (has1Before && hasCmpAfter) {
+                            indicesToLift.add(i to insn.registerA)
+                        }
+                    }
+                }
+                for ((idx, reg) in indicesToLift) {
+                    m.replaceInstruction(idx, "const-wide/32 v$reg, 0x2000000")
+                }
+            }
+        }
+
+        // Native 2.4.1+ Media3 adaptive long-video bitrate hook:
+        // Replaces the hardcoded 4,000,000 bps (0x003d0900) VideoEncoderSettings bitrate with
+        // LocketVideoHelper.resolveNativeLongVideoBitrate(durationMs) so 15s-60s clips stay < 5.5 MiB
+        // and pass Firebase Storage's hard 6 MiB server rule cleanly.
+        for (match in nativeVideoTranscodeBitrateFingerprint.matchAll()) {
+            val transcodeMethod = match.method
+            val mutableMethod = mutableClassDefBy(transcodeMethod.definingClass).methods.firstOrNull {
+                it.name == transcodeMethod.name &&
+                    it.parameterTypes == transcodeMethod.parameterTypes &&
+                    it.returnType == transcodeMethod.returnType
+            }
+            val insns = mutableMethod?.implementation?.instructions?.toList()
+            if (mutableMethod != null && insns != null) {
+                var durationLowReg = -1
+                var bitrateIdx = -1
+                var bitrateReg = -1
+                var fileReg = -1
+                for (i in insns.indices) {
+                    val insn = insns[i]
+                    if (durationLowReg < 0 &&
+                        insn.opcode == Opcode.CMP_LONG &&
+                        insn is ThreeRegisterInstruction &&
+                        i > 0
+                    ) {
+                        val prev = insns[i - 1]
+                        if ((prev.opcode == Opcode.CONST_WIDE_16 || prev.opcode == Opcode.CONST_WIDE_32) &&
+                            prev is WideLiteralInstruction &&
+                            prev.wideLiteral == 2500L &&
+                            insn.registerB in 0..14
+                        ) {
+                            durationLowReg = insn.registerB
+                        }
+                    }
+                    if (bitrateIdx < 0 &&
+                        insn.opcode == Opcode.CONST &&
+                        insn is NarrowLiteralInstruction &&
+                        insn is OneRegisterInstruction &&
+                        insn.narrowLiteral == 4_000_000
+                    ) {
+                        bitrateIdx = i
+                        bitrateReg = insn.registerA
+                    }
+                    if (bitrateIdx >= 0 && fileReg < 0 &&
+                        insn.opcode == Opcode.INVOKE_STATIC &&
+                        insn is FiveRegisterInstruction &&
+                        insn is ReferenceInstruction
+                    ) {
+                        val ref = insn.reference as? MethodReference
+                        if (ref != null &&
+                            ref.definingClass == "Landroid/net/Uri;" &&
+                            ref.name == "fromFile" &&
+                            insn.registerC in 0..15
+                        ) {
+                            fileReg = insn.registerC
+                            break
+                        }
+                    }
+                }
+                if (durationLowReg in 0..14 && bitrateIdx >= 0 && bitrateReg in 0..255) {
+                    val durationHighReg = durationLowReg + 1
+                    val invokeLine = if (fileReg in 0..15) {
+                        "invoke-static {v$fileReg, v$durationLowReg, v$durationHighReg}, Lapp/zaxor/extension/locket/LocketVideoHelper;->resolveNativeLongVideoBitrate(Ljava/io/File;J)I"
+                    } else {
+                        "invoke-static {v$durationLowReg, v$durationHighReg}, Lapp/zaxor/extension/locket/LocketVideoHelper;->resolveNativeLongVideoBitrate(J)I"
+                    }
+                    mutableMethod.addInstructions(
+                        bitrateIdx + 1,
+                        """
+                            $invokeLine
+                            move-result v$bitrateReg
+                        """.trimIndent(),
+                    )
+                }
+            }
         }
 
         // Native 2.2.3+ Gold Badge switch persistence (Issue #116):

@@ -1,3 +1,44 @@
+## [2.0.5](https://github.com/DutchPharaoh/DutchPharaoh-Patches/compare/v2.0.4...v2.0.5) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **gearslip:** Make the three-dots button actually move in split screen ([6f75348](https://github.com/DutchPharaoh/DutchPharaoh-Patches/commit/6f75348863f56c5d3a04e4c32a5f4008c17a4e51))
+
+## [2.0.4](https://github.com/DutchPharaoh/DutchPharaoh-Patches/compare/v2.0.3...v2.0.4) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **gearslip:** Keep the top corner free for the Waze alerts bar in split screen ([796b4c9](https://github.com/DutchPharaoh/DutchPharaoh-Patches/commit/796b4c984a712b3dbb97d6bb2f6dbe09ed31ad3b))
+
+## [2.0.3](https://github.com/DutchPharaoh/DutchPharaoh-Patches/compare/v2.0.2...v2.0.3) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* Keep empty Kotlin classes out of the extension ([4974bc8](https://github.com/DutchPharaoh/DutchPharaoh-Patches/commit/4974bc877cb7ee70d4a1db23e15746afaa4c667e))
+
+## [2.0.2](https://github.com/DutchPharaoh/DutchPharaoh-Patches/compare/v2.0.1...v2.0.2) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **waze:** Move the alerts bar along with Gearslip's split screen ([1d61a07](https://github.com/DutchPharaoh/DutchPharaoh-Patches/commit/1d61a07e00e7553b0d44d151f6428611f8e56a0f))
+
+## [2.0.1](https://github.com/DutchPharaoh/DutchPharaoh-Patches/compare/v2.0.0...v2.0.1) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **sofascore:** Support Sofascore 26.11.23 ([369d507](https://github.com/DutchPharaoh/DutchPharaoh-Patches/commit/369d507d9f7951fa7493787cb82745673a4f027e))
+
+## [2.0.0](https://github.com/DutchPharaoh/DutchPharaoh-Patches/compare/v1.4.0...v2.0.0) (2026-12-15)
+
+### ⚠ BREAKING CHANGES
+
+* The bundle is now called DutchPharaoh Patches and also
+contains the Gearslip and Sofascore patches.
+
+### ✨ New Features
+
+* Merge the Gearslip and Sofascore patches into one bundle ([5e2b65b](https://github.com/DutchPharaoh/DutchPharaoh-Patches/commit/5e2b65be75ca449b8a097a9dbb7d56651bdd9801))
+
 ## [1.4.0](https://github.com/DutchPharaoh/De-Waze-Patches/compare/v1.3.1...v1.4.0) (2026-12-01)
 
 ### ✨ New Features

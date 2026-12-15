@@ -18,7 +18,7 @@ import org.junit.Test;
 import app.template.extension.zalo.chat.richtext.RichTextRun.Kind;
 
 public class RichTextCopyPasteTest {
-    /** The params of the real chat.zalo.me message in analysis/zalo/notes/rich-text-web-payload.md. */
+    /** The params of a real chat.zalo.me message. */
     private static final String WEB_PARAMS = "{\"styles\":["
         + "{\"start\":0,\"len\":5,\"st\":\"b\"},{\"start\":5,\"len\":2,\"st\":\"b\"},{\"start\":7,\"len\":71,\"st\":\"b\"},"
         + "{\"start\":78,\"len\":1,\"st\":\"b\"},{\"start\":79,\"len\":2,\"st\":\"b\"},{\"start\":83,\"len\":40,\"st\":\"f_20\"},"

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.14.0",
+  "version": "1.14.1",
   "patches": [
     {
       "name": "Block data collection",
@@ -103,7 +103,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.20.3",
+              "version": "1.20.4",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -181,7 +181,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "11.58",
+              "version": "11.63",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -241,7 +241,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.20.3",
+              "version": "1.20.4",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -267,7 +267,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.0.1",
+              "version": "5.0.5",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -329,7 +329,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "11.58",
+              "version": "11.63",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

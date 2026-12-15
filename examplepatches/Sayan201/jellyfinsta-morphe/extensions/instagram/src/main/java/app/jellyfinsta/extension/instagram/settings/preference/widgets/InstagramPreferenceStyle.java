@@ -105,7 +105,7 @@ public final class InstagramPreferenceStyle {
         back.setLayoutParams(backParams);
 
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, isRootSettings ? 25 : 20);
-        title.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        title.setTypeface(Typeface.DEFAULT);
         title.setIncludeFontPadding(false);
         title.setMaxLines(1);
         if (!isRootSettings) {
@@ -215,6 +215,7 @@ public final class InstagramPreferenceStyle {
             TextView title = new TextView(context);
             title.setTag(TAG_TITLE);
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+            title.setTypeface(Typeface.DEFAULT);
             title.setTextColor(primaryTextColor());
             title.setIncludeFontPadding(true);
             title.setSingleLine(false);
@@ -237,6 +238,7 @@ public final class InstagramPreferenceStyle {
             TextView summary = new TextView(context);
             summary.setTag(TAG_SUMMARY);
             summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            summary.setTypeface(Typeface.DEFAULT);
             summary.setTextColor(secondaryTextColor());
             summary.setLineSpacing(dp(context, 1), 1.0f);
             alignTextToLocaleStart(summary);
@@ -265,6 +267,7 @@ public final class InstagramPreferenceStyle {
         TextView title = new TextView(context);
         title.setTag(TAG_TITLE);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        title.setTypeface(Typeface.DEFAULT);
         title.setTextColor(primaryTextColor());
         title.setIncludeFontPadding(true);
         title.setSingleLine(false);
@@ -277,6 +280,7 @@ public final class InstagramPreferenceStyle {
         TextView summary = new TextView(context);
         summary.setTag(TAG_SUMMARY);
         summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        summary.setTypeface(Typeface.DEFAULT);
         summary.setTextColor(secondaryTextColor());
         summary.setLineSpacing(dp(context, 1), 1.0f);
         alignTextToLocaleStart(summary);
@@ -338,6 +342,7 @@ public final class InstagramPreferenceStyle {
             TextView category = new TextView(context);
             category.setTag(TAG_RESULT_CATEGORY);
             category.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            category.setTypeface(Typeface.DEFAULT);
             category.setTextColor(secondaryTextColor());
             category.setIncludeFontPadding(true);
             category.setLineSpacing(dp(context, 1), 1.0f);
@@ -516,6 +521,7 @@ public final class InstagramPreferenceStyle {
         TextView titleView = new TextView(context);
         titleView.setText(title);
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        titleView.setTypeface(Typeface.DEFAULT);
         titleView.setTextColor(primaryTextColor());
         titleView.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(

@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-12T11:43:21",
-  "description": "## [1.33.0](https://github.com/ahmedyarub/morphe-patches/compare/v1.32.0...v1.33.0) (2026-12-12)\n\n### ✨ New Features\n\n* **X:** Support 12.51.0 ([95ed647](https://github.com/ahmedyarub/morphe-patches/commit/95ed647a133af70355cdfcc9fecb0e00ccff8465))",
-  "download_url": "https://github.com/ahmedyarub/morphe-patches/releases/download/v1.33.0/patches-1.33.0.mpp",
+  "created_at": "2026-12-15T11:21:24",
+  "description": "## [1.34.0](https://github.com/ahmedyarub/morphe-patches/compare/v1.33.0...v1.34.0) (2026-12-15)\n\n### ✨ New Features\n\n* **Instagram:** Support 459.0.0.47.68 ([c632d56](https://github.com/ahmedyarub/morphe-patches/commit/c632d56db1bddb3cd4bdd24524ae3efdaf936d4c))",
+  "download_url": "https://github.com/ahmedyarub/morphe-patches/releases/download/v1.34.0/patches-1.34.0.mpp",
   "signature_download_url": "",
-  "version": "1.33.0"
+  "version": "1.34.0"
 }

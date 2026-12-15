@@ -2,6 +2,33 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## "Hunt and fix bugs (Dec 14)" (current)
+- **Goal:** find bugs without waiting for reports (workers read code and run previews headless), fix each with a
+  regression check, publish a preview, report item by item. Two stages asked for by the maintainer.
+- **Progress and files:** see STATUS.md; checks in `tools/regress/checks/14.js`; branch `claude/bug-hunt-dec14`.
+- **How to run checks here:** Playwright is not global on this PC: set
+  `NODE_PATH=C:/Users/maksy/Documents/Git/vse-node/node_modules` (Playwright 1.63.0 and Roboto, what the checks are
+  tuned on; inside `open-grind-max/` Node still picks that folder's Playwright 1.61.1 first, which is fine for most
+  checks, and a worktree outside it gets 1.63.0), then from `editor/` `node tools/regress/regress.js --only dec14-hunt` or `node tools/run-parallel.js` for
+  everything. To see a check fail on old code without touching the working tree: `git worktree add --detach <scratch>
+  <commit>`, copy the check file in, run it there, then `git worktree remove`.
+- **Java:** `./gradlew --offline :extensions:visualeditor:compileReleaseJavaWithJavac` compiles from the local Gradle
+  cache (online needs a GitHub Packages token).
+- **How the preview is published:** build it with the private preview repo's script, which adds the version tag and
+  the `dev/` helpers: `python C:/Users/maksy/Documents/Git/visual-editor-preview/build_preview.py <out> v<N>
+  <path to editor/>` (`<out>` inside the session's folder, or the publish refuses the paths). Publish the files that
+  changed since the last preview, at `js/...` and again at `app/js/...`, plus `index.html`, `appview.html` and
+  `app/index.html` every time (the first two carry the version tag). A plain `build_app_view.py` build lacks the tag
+  and the helpers: do not publish its pages.
+- **Next action:** both stages are done and reported. Open items are ROADMAP 7 and 8. This thread compacted twice:
+  start a fresh thread for follow-ups, opening with "Read HANDOFF.md and STATUS.md (Hunt and fix bugs, Dec 14), then
+  <the task>".
+
+## "Bug fixing (Dec 12)" (current)
+- **Goal:** the maintainer's bug rounds on the preview, each with a regression check; a preview after each round.
+- **Progress and files:** see STATUS.md; new checks go in `tools/regress/checks/13.js`.
+- **Next action:** wait for the review of v270 and the next items.
+
 ## "Execute Codex's animation engine plan" (Dec 12)
 - **Goal:** all eight packages are done or refused, see STATUS.md and DECISIONS.md. What is left is the maintainer's review.
 - **Files:** private `engine/` (README.md explains each tool), editor `stories/kit.js`, `stories/playback-ghost.js`, `checks/12.js`.
@@ -20,7 +47,7 @@ One section per thread. Update it before a thread ends or nears its context limi
   includes Glass navigation and Round (both must go), a pasted backup, and Back right after opening the editor.
 - **Also open:** the 351 story-plan records read as out of date since the story kit changed (`engine/storyplan.js`).
 
-## "Bug fixing (Dec 11 evening)" (current)
+## "Bug fixing (Dec 11 evening)"
 - **Goal:** continue the maintainer's bug rounds; preview after each round.
 - **Done:** the 3 dev.10 previews (`stories/feed.js` UB_ROWS/scrub, `scenes/feed.js` glass badges, `css/preview.css` `.gb7`, check in 08.js); glass scrolling check passes (fixed by 2d50f74).
 - **Next action:** wait for the maintainer's review of the 3 previews (they stay New until approved).

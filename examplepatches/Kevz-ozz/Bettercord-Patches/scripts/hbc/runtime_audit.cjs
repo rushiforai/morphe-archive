@@ -351,7 +351,11 @@ if (fs.existsSync(ACORN_PATH)) {
 }
 
 // Component deep render smoke test (OFF and ON states) + permanent contract gates
-const compNames = [...src.matchAll(/^\s*function\s+([A-Z][A-Za-z0-9_]*(?:Settings|Page|Sheet|Banner|Shell))\s*\(/gm)].map(m => m[1]);
+const EXTRA_UI_COMPS = ["BettercordReveal", "PopIn", "TapRipple", "BettercordStatusCard", "BettercordRiskCard", "BettercordSegmented", "BettercordProgress", "SegmentedSlider", "QuestWebRunner", "LiveThemeStudioModal", "AiReplyQuickChip", "BetterComposerStrip", "AiPromptSheet"];
+const compNames = [...new Set([
+    ...[...src.matchAll(/^\s*function\s+([A-Z][A-Za-z0-9_]*(?:Settings|Page|Sheet|Banner|Shell))\s*\(/gm)].map(m => m[1]),
+    ...EXTRA_UI_COMPS.filter(n => new RegExp("function\\s+" + n + "\\s*\\(").test(src)),
+])];
 const hookLine = 'global.__bcTestComps = {' + compNames.join(', ') + '};\nglobal.__bcAudit = {featureFor, FEATURE_ICONS, defaultSettings, smoothAnimScaleSpringConfig};\n';
 let testSrc = src.replace('global.__bettercordPatches = Object.freeze(', hookLine + 'global.__bettercordPatches = Object.freeze(');
 
@@ -367,38 +371,38 @@ for (const m of simpleSheetCalls) {
     }
 }
 
-// Static contract check 2: #17772 server menu hooks must use IconComponent, never iconSource
-const case17772 = src.match(/case\s+17772\s*:([\s\S]*?)case\s+\d+\s*:/);
-if (case17772) {
-    const fns = [...case17772[1].matchAll(/hookExport\([^,]+,\s*"default",\s*([A-Za-z0-9_]+)\)/g)].map(m => m[1]);
+// Static contract check 2: server menu hooks (18147) must use IconComponent, never iconSource
+const case18147 = src.match(/case\s+18147\s*:([\s\S]*?)case\s+\d+\s*:/);
+if (case18147) {
+    const fns = [...case18147[1].matchAll(/ops\.push\(\s*([A-Za-z0-9_]+)\s*\)/g)].map(m => m[1]);
     for (const fn of fns) {
         const def = src.match(new RegExp('function\\s+' + fn + '\\b[\\s\\S]{0,2500}?\\n    \\}'));
         if (def && /\biconSource\s*:/.test(def[0])) {
-            errors.push(`#17772 server menu hook ${fn} uses iconSource instead of IconComponent`);
+            errors.push(`#18147 server menu hook ${fn} uses iconSource instead of IconComponent`);
         }
     }
 }
 
-// Static contract check 3: #14283 profile menu hooks must never use sheetAddRow (must clone #9793 ContextMenu items)
-const case14283 = src.match(/case\s+14283\s*:([\s\S]*?)case\s+\d+\s*:/);
-if (case14283) {
-    const fns = [...case14283[1].matchAll(/hookComponent\([^,]+,\s*([A-Za-z0-9_]+)\)/g)].map(m => m[1]);
+// Static contract check 3: profile menu hooks (14926) must never use sheetAddRow (must clone ContextMenu items)
+const case14926 = src.match(/case\s+14926\s*:([\s\S]*?)case\s+\d+\s*:/);
+if (case14926) {
+    const fns = [...case14926[1].matchAll(/(?:hookComponent\([^,]+,\s*|ops\.push\(\s*)([A-Za-z0-9_]+)/g)].map(m => m[1]);
     for (const fn of fns) {
         const def = src.match(new RegExp('function\\s+' + fn + '\\b[\\s\\S]{0,2500}?\\n    \\}'));
         if (def && /\bsheetAddRow\s*\(/.test(def[0])) {
-            errors.push(`#14283 profile menu hook ${fn} calls sheetAddRow on ContextMenu (must use profileMenuAddItem)`);
+            errors.push(`#14926 profile menu hook ${fn} calls sheetAddRow on ContextMenu (must use profileMenuAddItem)`);
         }
     }
 }
 
-// Static contract check 4: #10724 channel sheet hooks must use sheetInnerHook
-const case10724 = src.match(/case\s+10724\s*:([\s\S]*?)case\s+\d+\s*:/);
-if (case10724) {
-    const fns = [...case10724[1].matchAll(/hookComponent\([^,]+,\s*([A-Za-z0-9_]+)\)/g)].map(m => m[1]);
+// Static contract check 4: channel sheet hooks (11467) must use sheetInnerHook
+const case11467 = src.match(/case\s+11467\s*:([\s\S]*?)case\s+\d+\s*:/);
+if (case11467) {
+    const fns = [...case11467[1].matchAll(/(?:hookComponent\([^,]+,\s*|ops\.push\(\s*)([A-Za-z0-9_]+)/g)].map(m => m[1]);
     for (const fn of fns) {
         const def = src.match(new RegExp('function\\s+' + fn + '\\b[\\s\\S]{0,1200}?\\n    \\}'));
         if (def && /\bsheetAddRow\s*\(/.test(def[0]) && !/sheetInnerHook/.test(def[0])) {
-            errors.push(`#10724 channel sheet hook ${fn} calls sheetAddRow directly without sheetInnerHook`);
+            errors.push(`#11467 channel sheet hook ${fn} calls sheetAddRow directly without sheetInnerHook`);
         }
     }
 }
@@ -407,21 +411,27 @@ const allFeats = {};
 for (const k of featSet) allFeats[k] = true;
 testSrc = testSrc.replace('/*__FEATURES__*/{}', JSON.stringify(allFeats));
 
+const activeHookSeq = [];
+function trackHook(kind) { if (activeHookSeq.length) activeHookSeq[activeHookSeq.length - 1].push(kind); }
 const mockReact = {
     Fragment: 'Fragment',
     createElement(type, props, ...children) {
         if (typeof type === 'function') {
+            activeHookSeq.push([]);
             try { return type(Object.assign({}, props, children.length ? {children: children.length === 1 ? children[0] : children} : {})); }
             catch (e) { e.__comp = e.__comp || type.name; throw e; }
+            finally { activeHookSeq.pop(); }
         }
         return {type, props, children};
     },
-    useState: init => [typeof init === 'function' ? init() : init, () => {}],
-    useEffect: () => {},
-    useLayoutEffect: () => {},
-    useMemo: fn => fn(),
-    useCallback: fn => fn,
-    useRef: init => ({current: init}),
+    useState: init => { trackHook('S'); return [typeof init === 'function' ? init() : init, () => {}]; },
+    useEffect: () => { trackHook('E'); },
+    useLayoutEffect: () => { trackHook('L'); },
+    useMemo: fn => { trackHook('M'); return fn(); },
+    useCallback: fn => { trackHook('C'); return fn; },
+    useRef: init => { trackHook('R'); return {current: init}; },
+    useContext: () => { trackHook('X'); return {}; },
+    useReducer: (r, i) => { trackHook('D'); return [i, () => {}]; },
     memo: fn => fn,
     forwardRef: fn => fn
 };
@@ -445,7 +455,7 @@ const ctx = {
     __d: (f, id, deps) => factories.set(id, {f, deps}),
     __r: id => {
         if (modules.has(id)) return modules.get(id).exports;
-        const mod = {exports: {default: () => null, TableRowGroup: 'TableRowGroup', TableRow: 'TableRow', TableSwitchRow: 'TableSwitchRow', TableRadioGroup: 'TableRadioGroup', TableRadioRow: 'TableRadioRow', Text: 'Text', Button: 'Button', SearchBar: 'SearchBar'}};
+        const mod = {exports: {default: () => null, TableRowGroup: 'TableRowGroup', TableRow: 'TableRow', TableSwitchRow: 'TableSwitchRow', TableRadioGroup: 'TableRadioGroup', TableRadioRow: 'TableRadioRow', Text: 'Text', Button: 'Button', SearchBar: 'SearchBar', createStyles: fn => () => { mockReact.useContext('ThemeCtx'); return typeof fn === 'function' ? fn({}) : {}; }}};
         modules.set(id, mod);
         const entry = factories.get(id);
         if (entry) entry.f(ctx, ctx.__r, ctx.__r, ctx.__r, mod, mod.exports, entry.deps || []);
@@ -489,19 +499,29 @@ if (ctx.__bcAudit) {
 
 let renderCount = 0;
 const skipParamSheets = new Set(['LogChoicesSheet', 'BettercordLogPage', 'CloneSheet', 'ViewRawSheet']);
-for (const mode of ['OFF', 'ON']) {
-    if (mode === 'ON') {
-        for (const k of Object.keys(ctx.__bettercordPatches.settings)) {
-            if (typeof ctx.__bettercordPatches.settings[k] === 'boolean') ctx.__bettercordPatches.settings[k] = true;
-        }
+const sampleRenderProps = {featureKey: 'noDelete', title: 'Keep deleted messages', InnerPage: () => null, segKey: 'seg', value: 'a', items: [{value: 'a', label: 'A'}, {value: 'b', label: 'B'}], onChange: () => {}, body: 'Risk body', message: {id: '123456789012345678', content: 'https://example.com', author: {id: '1', username: 'test'}, reactions: [], attachments: [], embeds: []}, channel: {id: '123456789012345678', name: 'general', guild_id: '123456789012345678'}, guildId: '123456789012345678', channelId: '123456789012345678', role: {id: '1', name: 'Mod', color: 255}, granted: ['Admin'], denied: [], bits: '8', text: 'hello'};
+const compHookSigs = {};
+for (const mode of ['OFF', 'ON', 'OFF_AGAIN']) {
+    const isOn = mode === 'ON';
+    for (const k of Object.keys(ctx.__bettercordPatches.settings)) {
+        if (typeof ctx.__bettercordPatches.settings[k] === 'boolean') ctx.__bettercordPatches.settings[k] = isOn;
     }
     for (const [name, Comp] of Object.entries(ctx.__bcTestComps)) {
         if (skipParamSheets.has(name)) continue;
         renderCount++;
+        const seq = [];
+        activeHookSeq.push(seq);
         try {
-            Comp({featureKey: 'noDelete', title: 'Keep deleted messages', InnerPage: () => null, message: {id: '123456789012345678', content: 'https://example.com', author: {id: '1', username: 'test'}, reactions: [], attachments: [], embeds: []}, channel: {id: '123456789012345678', name: 'general', guild_id: '123456789012345678'}, guildId: '123456789012345678', channelId: '123456789012345678', role: {id: '1', name: 'Mod', color: 255}, granted: ['Admin'], denied: [], bits: '8', text: 'hello'});
+            Comp(sampleRenderProps);
+            const sig = seq.join('');
+            if (compHookSigs[name] === undefined) compHookSigs[name] = sig;
+            else if (compHookSigs[name] !== sig) {
+                errors.push(`[${mode}] ${name} hook order mismatch: was "${compHookSigs[name]}" vs "${sig}"`);
+            }
         } catch (e) {
             errors.push(`[${mode}] ${name} (in ${e.__comp || name}): ${e.name}: ${e.message}`);
+        } finally {
+            activeHookSeq.pop();
         }
     }
 }
@@ -540,25 +560,31 @@ for (const mode of ['OFF', 'ON']) {
     bootSandbox.__d((g, r, i, a, module, exports) => { module.exports = mockReact; }, 19, []);
     bootSandbox.__d((g, r, i, a, module, exports) => { module.exports = mockRN; }, 17, []);
     bootSandbox.__d((g, r, i, a, module, exports) => { exports.default = () => {}; }, 120, []);
-    bootSandbox.__d((g, req) => { try { req(5155); req(5238); req(999999); } catch (_) {} }, 8731, []);
-    bootSandbox.__d((g, req) => { try { req(5238); req(5236); } catch (_) {} }, 7015, []);
-    bootSandbox.__d((g, r, i, a, module, exports) => { exports.SETTING_RENDERER_CONFIG = { ACCOUNT: { IconComponent: () => null } }; }, 17062, []);
-    bootSandbox.__d((g, r, i, a, module, exports) => { exports.SettingsList = 'SettingsList'; }, 17216, []);
+    bootSandbox.__d((g, req) => { try { req(4950); req(5033); req(999999); } catch (_) {} }, 8345, []);
+    bootSandbox.__d((g, req) => { try { req(5033); req(5031); } catch (_) {} }, 6990, []);
+    bootSandbox.__d((g, r, i, a, module, exports) => { exports.SETTING_RENDERER_CONFIG = { ACCOUNT: { IconComponent: () => null } }; }, 16092, []);
+    bootSandbox.__d((g, r, i, a, module, exports) => { exports.SettingsList = 'SettingsList'; }, 16257, []);
     bootSandbox.__r(19); bootSandbox.__r(17);
     const m8731 = { exports: {} }, m7015 = { exports: {} };
-    factories[8731](bootSandbox, id => id === 999999 ? null : ({ default: { can: () => false, getChannel: () => null } }), x => x, x => x, m8731, m8731.exports, []);
-    factories[7015](bootSandbox, () => null, x => x, x => x, m7015, m7015.exports, []);
+    factories[8345](bootSandbox, id => id === 999999 ? null : ({ default: { can: () => false, getChannel: () => null } }), x => x, x => x, m8731, m8731.exports, []);
+    factories[6990](bootSandbox, () => null, x => x, x => x, m7015, m7015.exports, []);
     bootSandbox.__r(120).default();
-    const m17062 = { exports: bootSandbox.__r(17062) };
-    bootSandbox.__r(17216);
-    // Render BettercordFeaturesPage (catches SettingsList TDZ / list builder errors) & a wrapped FeaturePageShell route
-    try {
-        const pluginsComp = m17062.exports.SETTING_RENDERER_CONFIG.BETTERCORD_PLUGINS.screen.getComponent();
-        pluginsComp();
-        const wrappedComp = m17062.exports.SETTING_RENDERER_CONFIG.BETTERCORD_NODELETE.screen.getComponent();
-        wrappedComp();
-    } catch (e) { errors.push(`Boot screen render failed: ${e.name}: ${e.message}`); }
+    const m17062 = { exports: bootSandbox.__r(16092) };
+    bootSandbox.__r(16257);
+    // Render every BETTERCORD_* route in SETTING_RENDERER_CONFIG (catches SettingsList TDZ & route builder errors)
     const cfgKeys = Object.keys(m17062.exports.SETTING_RENDERER_CONFIG || {});
+    for (const routeKey of cfgKeys) {
+        if (!routeKey.startsWith("BETTERCORD_")) continue;
+        const entry = m17062.exports.SETTING_RENDERER_CONFIG[routeKey];
+        if (entry && entry.screen && typeof entry.screen.getComponent === "function") {
+            try {
+                const Comp = entry.screen.getComponent();
+                if (typeof Comp === "function") Comp({});
+            } catch (e) {
+                errors.push(`Boot route ${routeKey} render failed: ${e.name}: ${e.message}`);
+            }
+        }
+    }
     if (bootWarns.length) errors.push(`Boot warnings: ${bootWarns.join('; ')}`);
     for (const reqKey of ['BETTERCORD_HUB', 'BETTERCORD_PLUGINS', 'BETTERCORD_CUSTOMWALLPAPER', 'BETTERCORD_CUSTOMADDONS']) {
         if (!cfgKeys.includes(reqKey)) errors.push(`Boot route missing from SETTING_RENDERER_CONFIG: ${reqKey}`);

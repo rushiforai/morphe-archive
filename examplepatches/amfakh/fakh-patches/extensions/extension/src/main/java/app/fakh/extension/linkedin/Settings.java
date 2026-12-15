@@ -294,6 +294,11 @@ public final class Settings {
         return get(FEED_SORT_BUTTON, stock);
     }
 
+    /** Called by the patched app: whether the video viewer offers "Sort videos by", which the app only shows in the EU. */
+    public static boolean showVideoSortOption(boolean stock) {
+        return get(FEED_SORT_BUTTON, stock);
+    }
+
     static boolean hideTopBarPost() {
         return isTopBarButtonsIncluded() && !get(SHOW_TOP_BAR_POST, true);
     }

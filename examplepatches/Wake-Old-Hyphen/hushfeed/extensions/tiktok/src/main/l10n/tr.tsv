@@ -1783,7 +1783,7 @@ Posts	Gönderiler
 Show exact counts	Tam sayıları göster
 Show counts as full numbers, like 1,234,567 instead of 1.2M.	Sayıları tam olarak gösterir, örneğin 1.2M yerine 1.234.567.
 Play SDR instead of HDR	HDR yerine SDR oynat
-HDR videos light the screen extra bright. This plays the standard (SDR) version instead, so the screen doesn't jump to full brightness. On Android 13 and later it also draws videos inside TikTok instead of on a layer of their own, so one with no standard version (Dolby Vision, HDR10+) stays at normal brightness. It can use a little more battery.	HDR videolar ekranı fazladan parlak yapar. Bu, ekranın tam parlaklığa sıçramaması için onun yerine standart (SDR) sürümü oynatır. Android 13 ve sonrasında videoları ayrı bir katman yerine TikTok'un içinde de çizer, böylece standart sürümü olmayan bir video (Dolby Vision, HDR10+) da normal parlaklıkta kalır. Biraz daha fazla pil kullanabilir.
+HDR videos light the screen extra bright. This plays the standard (SDR) version instead, so the screen doesn't jump to full brightness.	HDR videolar ekranı fazladan parlak yapar. Bu, ekranın tam parlaklığa sıçramaması için onun yerine standart (SDR) sürümü oynatır.
 Remove story rings	Hikâye halkalarını kaldır
 Take the story ring off profile pictures on the feed, in comments and on profiles. Tapping a picture opens the profile instead of the story.	Akışta, yorumlarda ve profillerde profil fotoğraflarındaki hikâye halkasını kaldır. Fotoğrafa dokunmak hikâye yerine profili açar.
 Remove the LIVE ring	LIVE halkasını kaldır
@@ -3246,7 +3246,7 @@ Latency %1$s s	Gecikme %1$s sn
 Room ID copied	Oda kimliği kopyalandı
 LIVE room ID	LIVE oda kimliği
 Hide playable games	Oynanabilir oyunları gizle
-Hide the mini games you can play right in the For You feed.	Senin İçin akışında doğrudan oynayabileceğin mini oyunları gizle.
+Hide the mini games you can play right in the For You feed, and videos that link to a TikTok Minis game.	Senin İçin akışında doğrudan oynayabileceğin mini oyunları ve bir TikTok Minis oyununa bağlantı veren videoları gizle.
 Playable games	Oynanabilir oyunlar
 Hide the pause icon	Duraklatma simgesini gizle
 A tap still pauses and plays the video, but the big play icon doesn't show over it.	Dokunmak videoyu yine duraklatır ve oynatır, ama büyük oynatma simgesi videonun üstünde görünmez.
@@ -4173,3 +4173,96 @@ Minimum account age	Minimum hesap yaşı
 Days. Zero keeps every account. Hides posts from accounts made more recently, like the brand new ones content farms post from. The age comes from the account's ID, and Creator exceptions still show.	Gün. Sıfır her hesabı tutar. Daha yakın zamanda açılmış hesapların gönderilerini gizler, örneğin içerik çiftliklerinin paylaştığı yepyeni hesaplar. Yaş, hesabın kimliğinden okunur ve İçerik üretici istisnaları görünmeye devam eder.
 # context: a reason the feed filter names in its notice: posts hidden by Minimum account age
 Account age	Hesap yaşı
+# context: Region page: title of the card that lists what each region signal says (#688)
+Region check	Bölge kontrolü
+# context: Region check card line; %1$s is a country name with its code, like Japan (JP)
+SIM country: %1$s	SIM ülkesi: %1$s
+# context: Region check card line; %1$s is a numeric operator code like 44010, %2$s the country it belongs to
+Operator code %1$s: %2$s	Operatör kodu %1$s: %2$s
+# context: Region check card line: the country Match locale and timezone to country uses
+Locale and time zone: %1$s	Yerel ayar ve saat dilimi: %1$s
+# context: Region check card line; %1$s is a zone name like Asia/Tokyo, %2$s its country
+Time zone %1$s: %2$s	Saat dilimi %1$s: %2$s
+# context: Region check card line when TikTok's own store region file is empty
+TikTok hasn't saved a store region yet	TikTok henüz bir mağaza bölgesi kaydetmedi
+# context: Region check card line: the store region TikTok's servers gave, decided by the account
+TikTok's store region: %1$s, from the account	TikTok'un mağaza bölgesi: %1$s, hesaptan
+# context: Region check card line: the store region, decided by the device
+TikTok's store region: %1$s, from the device	TikTok'un mağaza bölgesi: %1$s, cihazdan
+# context: Region check card line: the store region, worked out by TikTok on the phone itself
+TikTok's store region: %1$s, worked out on the phone	TikTok'un mağaza bölgesi: %1$s, telefonda belirlendi
+# context: Region check card line: the store region with no known source
+TikTok's store region: %1$s	TikTok'un mağaza bölgesi: %1$s
+# context: Region check card: the user's SIM, operator code and time zone name different countries
+Your own settings point to more than one country. Set them all to the same country, or turn the overrides off.	Kendi ayarların birden fazla ülkeyi gösteriyor. Hepsini aynı ülkeye ayarla ya da geçersiz kılmaları kapat.
+# context: Region check card: the store region differs from the SIM override because TikTok's servers get the real SIM by default
+TikTok's servers are told your phone's real SIM, so the store region follows the country you're in. That difference is normal with these settings.	TikTok sunucularına telefonunun gerçek SIM'i bildirilir, bu yüzden mağaza bölgesi bulunduğun ülkeyi izler. Bu ayarlarla bu fark normaldir.
+# context: Region check card: TikTok's servers get the overridden SIM but still gave another store region
+TikTok's servers are told the SIM above and still kept their own answer. Your IP address or account history can keep a region in place.	TikTok sunucularına yukarıdaki SIM bildirilir, ama yine de kendi cevaplarını korudular. IP adresin veya hesap geçmişin bir bölgeyi yerinde tutabilir.
+# context: Region check card: every signal names one country
+These all point to the same country.	Hepsi aynı ülkeyi gösteriyor.
+# context: Region check card button: turns Override SIM details off (and with it the region rows)
+Turn overrides off	Geçersiz kılmaları kapat
+# context: Banner with Undo after the Region check card's button turned the overrides off
+Overrides turned off	Geçersiz kılmalar kapatıldı
+# context: a link on the About your TikTok account card that lists every switch with the red !
+Show them	Göster
+# context: a link on the About your TikTok account card that turns off every switch with the red ! that's on
+Turn them all off	Hepsini kapat
+# context: title of the list of every switch with the red !, opened from the About your TikTok account card
+Switches TikTok can see	TikTok'un görebildiği anahtarlar
+# context: bar with Undo after Turn them all off turned every switch with the red ! off
+Switches TikTok can see are off	TikTok'un görebildiği anahtarlar kapatıldı
+# context: bar shown when Turn them all off finds no switch with the red ! turned on
+None of them are on	Hiçbiri açık değil
+# context: bar shown when Show them finds no switch with the red ! in the patched app
+None of them are in this build	Bu sürümde hiçbiri yok
+# context: Feed screen row (#695). Promote is TikTok's paid boost for your own videos; keep the name Promote as TikTok shows it
+Hide Promote offers on your videos	Videolarındaki Promote tekliflerini gizle
+Hide the Promote banner and button on videos you posted, the Promote prompt TikTok shows right after you post, and Increase views in their share sheet.	Paylaştığın videolardaki Promote afişini ve düğmesini, TikTok'un paylaşımdan hemen sonra gösterdiği Promote önerisini ve paylaşım menüsündeki Promote düğmesini gizle.
+# context: Downloads page row (#627). For You is TikTok's main feed tab; use the name the other offline rows in this table use for it
+Keep offline videos coming in For You	Çevrimdışı videolar Sana Özel'de gelmeye devam etsin
+For You plays your saved offline videos when it can't load new ones, but only the ones you haven't watched, and it holds some of those back. This hands it every one, and once you've watched them all, it starts over.	Sana Özel, yeni video yükleyemediğinde kaydettiğin çevrimdışı videoları oynatır, ama yalnızca izlemediklerini ve bir kısmını kenarda tutar. Bu, hepsini ona verir ve hepsini izlediğinde baştan başlar.
+# context: Comments page row (#694). Repost is TikTok's own action; use the word this table's Keep Repost row uses for it
+Repost from a comment's menu	Yorum menüsünden yeniden gönder
+Press and hold a comment to find TikTok's Repost in its menu, on accounts TikTok doesn't offer it to. TikTok can still turn a repost down.	Bir yoruma basılı tutun ve TikTok'un Yeniden gönder seçeneğini menüsünde bulun, TikTok'un bunu sunmadığı hesaplarda bile. TikTok yine de yeniden göndermeyi reddedebilir.
+# context: Profile page rows and the Follow history dialog (#689). Name Export followers and following, Unfollow accounts that don't follow you back and Update now by the titles this table gives them; the last four are short notices
+Keep a follow history	Takip geçmişi tut
+Each time Hushfeed reads your whole followers or following list, it notes who's new and who's gone, with the date. Export followers and following, Unfollow accounts that don't follow you back and Update now under Follow history all read them. It stays on this phone.	Hushfeed takipçi veya takip edilenler listenizin tamamını her okuduğunda kimin yeni geldiğini ve kimin gittiğini tarihiyle not eder. Bunları Takipçileri ve takip edilenleri dışa aktar, Sizi geri takip etmeyen hesapları takipten çık ve Takip geçmişi altındaki Şimdi güncelle okur. Hepsi bu telefonda kalır.
+Follow history	Takip geçmişi
+Who followed you or stopped since the history started, with dates, and who followed you back. It can be saved as a CSV from here.	Geçmiş başladığından beri sizi kimin takip etmeye başladığı ya da bıraktığı, tarihleriyle, ve kimin sizi geri takip ettiği. Buradan CSV olarak kaydedilebilir.
+Update now	Şimdi güncelle
+Save as CSV	CSV olarak kaydet
+Nothing is in the history yet. Update now reads both of your lists to start it.	Geçmişte henüz bir şey yok. Şimdi güncelle, başlatmak için iki listenizi de okur.
+Turn on Keep a follow history to start one.	Başlatmak için Takip geçmişi tut seçeneğini açın.
+History started %1$s, last read %2$s	Geçmiş başlangıcı %1$s, son okuma %2$s
+New followers: %1$s	Yeni takipçiler: %1$s
+Unfollowed you: %1$s	Sizi takipten çıkanlar: %1$s
+Followed you back: %1$s	Sizi geri takip edenler: %1$s
+Not following you back: %1$s	Sizi geri takip etmeyenler: %1$s
+And %1$s more	Ve %1$s kişi daha
+Keep a follow history is off, so new reads aren't noted.	Takip geçmişi tut kapalı, bu yüzden yeni okumalar not edilmiyor.
+Follow history started	Takip geçmişi başladı
+Follow history updated	Takip geçmişi güncellendi
+Stopped before the end of the list	Listenin sonundan önce durdu
+Follow history cleared	Takip geçmişi temizlendi
+# context: Profile page rows and the Your video stats dialog (#690). Name Keep stats of your videos and Your video stats by the titles this table gives them; %1$s to %2$s are clock times; the last one is a short notice
+Keep stats of your videos	Videolarınızın istatistiklerini tut
+When your profile loads, the views, likes, comments, shares and saves TikTok shows for your videos are noted over time. Your video stats shows how fast each one grew. It stays on this phone.	Profiliniz yüklendiğinde TikTok'un videolarınız için gösterdiği izlenme, beğeni, yorum, paylaşım ve kaydetme sayıları zaman içinde not edilir. Video istatistikleriniz her birinin ne kadar hızlı büyüdüğünü gösterir. Hepsi bu telefonda kalır.
+Your video stats	Video istatistikleriniz
+How fast each of your videos grew, and which times of day your videos did best in their first days. It can be saved as a CSV from here.	Her videonuzun ne kadar hızlı büyüdüğü ve videolarınızın ilk günlerinde günün hangi saatlerinde en iyi gittiği. Buradan CSV olarak kaydedilebilir.
+Nothing is noted yet. Open your profile and your videos' counts are noted as they load.	Henüz bir şey not edilmedi. Profilinizi açın, videolarınızın sayıları yüklenirken not edilir.
+Turn on Keep stats of your videos to start.	Başlamak için Videolarınızın istatistiklerini tut seçeneğini açın.
+Videos noted: %1$s	Not edilen videolar: %1$s
+Best times show up once videos are noted in their first %1$s days.	En iyi saatler, videolar ilk %1$s gününde not edildikten sonra görünür.
+Best times to post, by views an hour in a video's first %1$s days:	Paylaşmak için en iyi saatler, bir videonun ilk %1$s günündeki saatlik izlenmeye göre:
+%1$s to %2$s: %3$s views an hour	%1$s ile %2$s arası: saatte %3$s izlenme
+Views: %1$s, likes: %2$s	İzlenme: %1$s, beğeni: %2$s
+Views an hour since posting: %1$s	Paylaşımdan beri saatlik izlenme: %1$s
+Views in the last day: %1$s	Son bir günde izlenme: %1$s
+Keep stats of your videos is off, so new counts aren't noted.	Videolarınızın istatistiklerini tut kapalı, bu yüzden yeni sayılar not edilmiyor.
+Video stats cleared	Video istatistikleri temizlendi
+# context: Playback page: switch under Play SDR instead of HDR, on Android 13 and later (#698)
+Draw videos inside TikTok	Videoları TikTok'un içinde çiz
+# context: Playback page: summary of the switch under Play SDR instead of HDR (#698)
+Draws videos inside TikTok instead of on a layer of their own, so a video with no standard version (Dolby Vision, HDR10+) stays at normal brightness too. That takes more work and a little more battery, so turn it off if the feed feels choppy. Needs Play SDR instead of HDR.	Videoları ayrı bir katman yerine TikTok'un içinde çizer, böylece standart sürümü olmayan bir video (Dolby Vision, HDR10+) da normal parlaklıkta kalır. Bu daha fazla iş ve biraz daha fazla pil ister, akış takılıyorsa kapat. HDR yerine SDR oynat açık olmalıdır.

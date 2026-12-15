@@ -8,22 +8,24 @@ package app.patchlab.music.aidj;
 public final class FeedbackLearningEngine {
 
     public enum Action {
-        MORE_LIKE_THIS("Más música como esta"),
-        SOMETHING_DIFFERENT("Algo diferente"),
-        NEW_MUSIC("Música nueva"),
-        MORE_ENERGY("Más energía"),
-        LESS_ENERGY("Menos energía"),
-        CHANGE_MOOD("Cambiar ambiente / género"),
-        AVOID_ARTIST("Evitar este artista"),
-        DONT_RECOMMEND_TRACK("No recomendar esta canción"),
-        SKIP_INTERVENTION("Saltar intervención"),
-        SPEAK_LESS("Hablar menos"),
-        SPEAK_MORE("Hablar más"),
-        MUTE_DJ("Silenciar DJ"),
-        RESET_SESSION("Reiniciar sesión");
+        MORE_LIKE_THIS("Más música como esta", "More music like this"),
+        SOMETHING_DIFFERENT("Algo diferente", "Something different"),
+        NEW_MUSIC("Música nueva", "New music"),
+        MORE_ENERGY("Más energía", "More energy"),
+        LESS_ENERGY("Menos energía", "Less energy"),
+        CHANGE_MOOD("Cambiar ambiente / género", "Change mood / genre"),
+        AVOID_ARTIST("Evitar este artista", "Avoid this artist"),
+        DONT_RECOMMEND_TRACK("No recomendar esta canción", "Don't recommend this track"),
+        SKIP_INTERVENTION("Saltar intervención", "Skip remark"),
+        SPEAK_LESS("Hablar menos", "Speak less"),
+        SPEAK_MORE("Hablar más", "Speak more"),
+        MUTE_DJ("Silenciar DJ", "Mute DJ"),
+        RESET_SESSION("Reiniciar sesión", "Reset session");
 
         public final String labelEs;
-        Action(String labelEs) { this.labelEs = labelEs; }
+        public final String labelEn;
+        Action(String labelEs, String labelEn) { this.labelEs = labelEs; this.labelEn = labelEn; }
+        public String label() { return DjI18n.t(labelEs, labelEn); }
     }
 
     private final ListeningProfileEngine profile;
@@ -60,69 +62,75 @@ public final class FeedbackLearningEngine {
                 if (profile != null && !artist.isEmpty()) profile.recordExplicitPositive(artist, title);
                 sessionSteeringHint = !artist.isEmpty() ? ("more tracks similar to " + artist) : "similar vibe";
                 if (orchestrator != null) orchestrator.requestReplanAsync("more_like_this");
-                return "Listo: priorizando más música en la línea de " + (artist.isEmpty() ? "esta pista" : artist);
+                return DjI18n.t("Listo: priorizando más música en la línea de ", "Got it: prioritizing more tracks like ")
+                        + (artist.isEmpty() ? DjI18n.t("esta pista", "this track") : artist);
 
             case SOMETHING_DIFFERENT:
                 sessionSteeringHint = "something fresh and different from " + artist;
                 if (orchestrator != null) orchestrator.requestReplanAsync("something_different");
-                return "Cambiando de rumbo musical en el próximo bloque";
+                return DjI18n.t("Cambiando de rumbo musical en el próximo bloque", "Switching musical direction for the next block");
 
             case NEW_MUSIC:
                 DjSettings.setMusicMode(DjSettings.MusicMode.DISCOVERY);
                 sessionSteeringHint = "fresh new discoveries";
                 if (orchestrator != null) orchestrator.requestReplanAsync("new_music");
-                return "Modo Discovery activado: priorizando música nueva";
+                return DjI18n.t("Modo Discovery activado: priorizando música nueva", "Discovery mode on: prioritizing fresh tracks");
 
             case MORE_ENERGY:
                 sessionEnergyDelta = Math.min(35, sessionEnergyDelta + 15);
                 DjSettings.setEnergyLevel(Math.min(100, DjSettings.getEnergyLevel() + 15));
                 sessionSteeringHint = "higher energy upbeat tracks";
                 if (orchestrator != null) orchestrator.requestReplanAsync("more_energy");
-                return "Subiendo la energía de la sesión (" + DjSettings.getEnergyLevel() + "%)";
+                return DjI18n.t("Subiendo la energía de la sesión (", "Boosting session energy (") + DjSettings.getEnergyLevel() + "%)";
 
             case LESS_ENERGY:
                 sessionEnergyDelta = Math.max(-35, sessionEnergyDelta - 15);
                 DjSettings.setEnergyLevel(Math.max(10, DjSettings.getEnergyLevel() - 15));
                 sessionSteeringHint = "calmer relaxed lower energy tracks";
                 if (orchestrator != null) orchestrator.requestReplanAsync("less_energy");
-                return "Bajando la intensidad hacia un ambiente más relajado (" + DjSettings.getEnergyLevel() + "%)";
+                return DjI18n.t("Bajando la intensidad hacia un ambiente más relajado (", "Lowering energy for a calmer vibe (")
+                        + DjSettings.getEnergyLevel() + "%)";
 
             case AVOID_ARTIST:
                 if (profile != null && !artist.isEmpty()) profile.excludeArtist(artist);
                 if (orchestrator != null) orchestrator.requestReplanAsync("avoid_artist");
-                return artist.isEmpty() ? "No hay artista activo" : ("Artista excluido de recomendaciones: " + artist);
+                return artist.isEmpty()
+                        ? DjI18n.t("No hay artista activo", "No active artist")
+                        : (DjI18n.t("Artista excluido de recomendaciones: ", "Artist excluded from recommendations: ") + artist);
 
             case DONT_RECOMMEND_TRACK:
                 if (profile != null && !title.isEmpty()) profile.excludeTrack(vid, title, artist);
                 if (orchestrator != null) orchestrator.requestReplanAsync("avoid_track");
-                return title.isEmpty() ? "No hay canción activa" : ("No volveré a recomendar: " + title);
+                return title.isEmpty()
+                        ? DjI18n.t("No hay canción activa", "No active track")
+                        : (DjI18n.t("No volveré a recomendar: ", "Won't recommend again: ") + title);
 
             case SKIP_INTERVENTION:
                 if (orchestrator != null) orchestrator.cancelSpeechNow();
-                return "Intervención saltada; continúa la música";
+                return DjI18n.t("Intervención saltada; continúa la música", "Remark skipped; music continues");
 
             case SPEAK_LESS:
                 stepFrequencyLess();
-                return "El DJ hablará menos (" + DjSettings.getFrequency().labelEs + ")";
+                return DjI18n.t("El DJ hablará menos (", "DJ will speak less (") + DjSettings.getFrequency().label() + ")";
 
             case SPEAK_MORE:
                 stepFrequencyMore();
-                return "El DJ hablará un poco más (" + DjSettings.getFrequency().labelEs + ")";
+                return DjI18n.t("El DJ hablará un poco más (", "DJ will speak a bit more (") + DjSettings.getFrequency().label() + ")";
 
             case MUTE_DJ:
                 DjSettings.setFrequency(DjSettings.Frequency.SILENT);
                 if (orchestrator != null) orchestrator.cancelSpeechNow();
-                return "DJ silenciado (modo solo curaduría musical)";
+                return DjI18n.t("DJ silenciado (modo solo curaduría musical)", "DJ muted (music curation only)");
 
             case RESET_SESSION:
                 resetSessionFeedback();
                 if (memory != null) memory.resetSession();
                 if (orchestrator != null) orchestrator.resetSession();
-                return "Sesión del AI DJ reiniciada";
+                return DjI18n.t("Sesión del AI DJ reiniciada", "AI DJ session reset");
 
             case CHANGE_MOOD:
             default:
-                return "Selecciona un nuevo ambiente en el menú";
+                return DjI18n.t("Selecciona un nuevo ambiente en el menú", "Pick a new vibe in the menu");
         }
     }
 

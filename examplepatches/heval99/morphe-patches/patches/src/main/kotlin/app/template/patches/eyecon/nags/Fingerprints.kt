@@ -34,6 +34,16 @@ internal object GoogleReviewCompleteFingerprint : Fingerprint(
     strings = listOf("loadGoogleReviewPopup, success"),
 )
 
+// RegistrationActivity's "show the consent prompt?" check (class name kept by R8): true unless the prompt
+// already ran this session or the consent key is stored. Its three callers show the prompt when it answers
+// true and otherwise go on with setup. The two other readers of the key are onClick(View)V handlers.
+internal object ConsentPromptCheckFingerprint : Fingerprint(
+    definingClass = "Lcom/eyecon/global/Registration/RegistrationActivity;",
+    returnType = "Z",
+    parameters = listOf(),
+    strings = listOf("SP_KEY_DID_EYECON_CONSENT_APPROVED"),
+)
+
 // SmsMainFragment's promo refresh: reads the default-SMS promo flags from remote config. The remote
 // config defaults map also holds the key but returns a HashMap, so the V return type excludes it.
 internal object SmsPromoRefreshFingerprint : Fingerprint(

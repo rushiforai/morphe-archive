@@ -186,15 +186,18 @@ function listNames(k) {
   const src = [PREF[k].summary, ...(PREF[k].parents || []).map(x => PREF[x.key]?.summary)].map(t => /\(e\.g\.,?\s*([^)]+)\)/i.exec(String(t || ""))).find(Boolean);
   return src ? src[1].split(",").map(x => x.trim().replace(/\.$/, "")).filter(Boolean) : null;
 }
+// lists Morphe matches in any case (LIST_NAMES above): a line typed in another case is that name's toggle, not a second one
+const LCH_ANYCASE = new Set(["morphe_hide_channel_tab_filter_strings", "morphe_hide_feed_flyout_menu_filter_strings"]);
+const lchHas = (k, list, t) => LCH_ANYCASE.has(k) ? list.some(x => x.toLowerCase() === t.toLowerCase()) : list.includes(t);
 function listChoices(k, dis) {
   const names = listNames(k), items = listItems(k);
-  const all = [...names, ...items.filter(t => !names.includes(t)), ...(lchOff[k] || []).filter(t => !names.includes(t) && !items.includes(t))];
+  const all = [...names, ...items.filter(t => !lchHas(k, names, t)), ...(lchOff[k] || []).filter(t => !lchHas(k, names, t) && !lchHas(k, items, t))];
   const tog = (t, on) => design === "clean"
     ? `<button class="lt7" role="switch" data-lch="${esc(t)}" aria-checked="${on}" data-at="${on ? "l" : "r"}" data-tone="${on ? "neg" : "pos"}" ${dis} aria-label="${esc(t)}: ${on ? "Hide" : "Show"}"><i></i><span>Hide</span><span>Show</span></button>`
     : `<button class="sw" role="switch" data-lch="${esc(t)}" aria-checked="${on}" ${dis} aria-label="Hide ${esc(t)}"></button>`;
   // long names (menu items) one to a line, so they are read whole instead of cut
   const one = all.reduce((n, t) => n + t.length, 0) / Math.max(1, all.length) > 12;
-  const cells = all.map(t => `<span class="lchc"><span class="lchn">${esc(t)}</span>${tog(t, items.includes(t))}</span>`);
+  const cells = all.map(t => `<span class="lchc"><span class="lchn">${esc(t)}</span>${tog(t, lchHas(k, items, t))}</span>`);
   // a menu item with a switch of its own (LIST_SWITCHES): the same toggle, bound to that switch (data-sw)
   (LIST_SWITCHES[k] || []).filter(([, x]) => inlineSwOf(x) === k).forEach(([t, x, i]) => { const on = !!V(x);
     const b = design === "clean"
@@ -205,8 +208,8 @@ function listChoices(k, dis) {
 }
 function listChoose(k, t) {
   lchPeek = null;
-  const items = listItems(k), i = items.indexOf(t);
-  if (i >= 0) { items.splice(i, 1); if (!listNames(k).includes(t)) (lchOff[k] ||= []).includes(t) || lchOff[k].push(t); }
+  const had = listItems(k), items = had.filter(x => !lchHas(k, [t], x));
+  if (items.length < had.length) { if (!listNames(k).includes(t)) (lchOff[k] ||= []).includes(t) || lchOff[k].push(t); }
   else { const names = listNames(k); items.push(t); items.sort((a, b) => (names.indexOf(a) + 1 || 1e3) - (names.indexOf(b) + 1 || 1e3)); }
   ensureMod(); touchSel(k); const before = state[k]; setPref(k, items.join("\n")); afterChange(k, before);
 }
@@ -328,12 +331,13 @@ expose({ FMT_FILL: () => FMT_FILL, fmtSum: () => fmtSum, RANGES: () => RANGES, s
   listNumeric: () => listNumeric, listJSON: () => listJSON, jsonEntries: () => jsonEntries, listItems: () => listItems,
   lchPeek: () => lchPeek, setLchPeek: () => setLchPeek, lchOff: () => lchOff, LIST_NAMES: () => LIST_NAMES,
   LIST_SWITCHES: () => LIST_SWITCHES, sameParents: () => sameParents, inlineSwOf: () => inlineSwOf,
-  listNames: () => listNames, listChoices: () => listChoices, listChoose: () => listChoose, listBox: () => listBox,
-  listFlip: () => listFlip, listNope: () => listNope, WHOLE_WORDS: () => WHOLE_WORDS, KW_LIST: () => KW_LIST,
-  wwWanted: () => wwWanted, wwQuoted: () => wwQuoted, wholeWordsOn: () => wholeWordsOn,
-  setWholeWords: () => setWholeWords, wwToggle: () => wwToggle, listAdd: () => listAdd, channelIdIn: () => channelIdIn,
-  listAdd0: () => listAdd0, listRemove: () => listRemove, listRemove0: () => listRemove0, listSet: () => listSet,
-  whereOf: () => whereOf, entryLabelOf: () => entryLabelOf, fewNames: () => fewNames },
+  listNames: () => listNames, LCH_ANYCASE: () => LCH_ANYCASE, lchHas: () => lchHas, listChoices: () => listChoices,
+  listChoose: () => listChoose, listBox: () => listBox, listFlip: () => listFlip, listNope: () => listNope,
+  WHOLE_WORDS: () => WHOLE_WORDS, KW_LIST: () => KW_LIST, wwWanted: () => wwWanted, wwQuoted: () => wwQuoted,
+  wholeWordsOn: () => wholeWordsOn, setWholeWords: () => setWholeWords, wwToggle: () => wwToggle,
+  listAdd: () => listAdd, channelIdIn: () => channelIdIn, listAdd0: () => listAdd0, listRemove: () => listRemove,
+  listRemove0: () => listRemove0, listSet: () => listSet, whereOf: () => whereOf, entryLabelOf: () => entryLabelOf,
+  fewNames: () => fewNames },
   { fmtSum: v => (fmtSum = v), wordScale: v => (wordScale = v), swatchGrid: v => (swatchGrid = v),
   controlFor: v => (controlFor = v), jsonEntries: v => (jsonEntries = v), listItems: v => (listItems = v),
   lchPeek: v => (lchPeek = v), setLchPeek: v => (setLchPeek = v), listNames: v => (listNames = v),

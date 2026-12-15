@@ -32,7 +32,8 @@ public final class ChatOptions {
     private static boolean hidKeyboardThisDrag;
 
     public static boolean isTypingHidden(Context context) {
-        return ZaxorPrefs.bool(context, ZaxorPrefs.HIDE_TYPING, false);
+        boolean globalHidden = ZaxorPrefs.bool(context, ZaxorPrefs.HIDE_TYPING, false);
+        return PerChatStealthRules.resolveForActiveChat(context, globalHidden);
     }
 
     public static boolean isVoiceRecordingHidden(Context context) {
@@ -62,7 +63,8 @@ public final class ChatOptions {
     }
 
     public static boolean isReadReceiptsHidden(Context context) {
-        return ZaxorPrefs.bool(context, ZaxorPrefs.HIDE_READ_RECEIPTS, false);
+        boolean globalHidden = ZaxorPrefs.bool(context, ZaxorPrefs.HIDE_READ_RECEIPTS, false);
+        return PerChatStealthRules.resolveForActiveChat(context, globalHidden);
     }
 
     public static boolean isMarkAsReadButtonShown(Context context) {

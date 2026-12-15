@@ -9,7 +9,7 @@ import java.lang.reflect.Modifier;
  * its private static getToken() and clearToken(String), as MorpheApple reaches findMotionArtwork.
  */
 final class UpstreamAppleToken {
-    static final String CATALOG = "app.morphe.extension.music.patches.applemusicartwork.AppleMusicCatalog";
+    static final String CATALOG = "app.morphe.extension.music.patches.animatedartwork.AppleMusicCatalog";
 
     private static volatile boolean looked;
     private static Class<?> catalog;

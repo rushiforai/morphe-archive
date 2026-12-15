@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Handles extra entry for Locket.
+
 package me.toidicakhia.extension.locket.extra;
 
 import android.app.Activity;
@@ -13,19 +33,6 @@ import kotlin.jvm.functions.Function1;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
-/**
- * Opens the Locket Extra dialog from a row in Locket's profile menu.
- *
- * <p>Locket 2.2.3 renders the profile/settings sheet with Jetpack Compose.
- * {@code LocketExtraMenuPatch} inserts an extra {@code adf.c} row call into
- * the Support section lambda, after "Report a problem", with
- * {@link #menuAction()} as its click handler. The row uses the same
- * icon/text/tint path as the stock rows and opens the native Extra dialog.
- *
- * <p>The {@code com.locket.locket://x/extras} deep link is kept as a fallback
- * entry point. The activity reference set by {@link #install(Activity)} is
- * needed because the menu click arrives outside the extension's own views.
- */
 @SuppressWarnings("unused")
 public final class LocketExtraEntry {
 
@@ -42,7 +49,6 @@ public final class LocketExtraEntry {
     private LocketExtraEntry() {
     }
 
-    /** Called from MainActivity.onResume by the bytecode patch. */
     public static void install(Activity activity) {
         if (activity == null || activity.isFinishing()) {
             return;
@@ -50,17 +56,15 @@ public final class LocketExtraEntry {
         activityRef = new WeakReference<>(activity);
         LocketSettings.init(activity);
         removeLegacyShortcut(activity);
-        // Firebase is initialized by the time the activity resumes; warm the
-        // username-search auth token cache on a background thread.
+
         try {
             me.toidicakhia.extension.locket.friends.LocketUsernameLookup.warmUp();
         } catch (Throwable ignored) {
-            // Username lookup patch absent or already warm.
+
         }
         handleIntent(activity, activity.getIntent());
     }
 
-    /** Click handler for the injected Locket Extra menu row. */
     public static Function1<Object, Object> menuAction() {
         return MENU_ACTION;
     }
@@ -72,7 +76,6 @@ public final class LocketExtraEntry {
         }
     }
 
-    /** Called from MainActivity.onNewIntent and from install() on a cold start. */
     public static void handleIntent(Activity activity, Intent intent) {
         if (activity == null || intent == null) {
             return;
@@ -83,18 +86,16 @@ public final class LocketExtraEntry {
                 && "com.locket.locket".equals(data.getScheme())
                 && "x".equals(data.getHost())
                 && "/extras".equals(data.getPath());
+                // 🐉 extra-entry-4a6dfd
         if (!requested) {
             return;
         }
 
-        // Clear the synthetic URL before MainActivity.onNewIntent calls super,
-        // so React Native's Linking module does not also process it.
         intent.setData(null);
         intent.setAction(null);
         show(activity);
     }
 
-    /** Shows the menu unless a dialog for this activity is already open. */
     public static void show(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
             return;
@@ -124,10 +125,8 @@ public final class LocketExtraEntry {
 
     private static volatile boolean legacyShortcutRemovalAttempted;
 
-    /** Removes the shortcut published by older builds of this bundle. */
     private static void removeLegacyShortcut(Context context) {
-        // install() runs on every resume; the removal IPC only needs to
-        // happen once per process.
+
         if (legacyShortcutRemovalAttempted) {
             return;
         }
@@ -139,7 +138,7 @@ public final class LocketExtraEntry {
         try {
             manager.removeDynamicShortcuts(Collections.singletonList(LEGACY_SHORTCUT_ID));
         } catch (RuntimeException ignored) {
-            // The shortcut was already gone, or the launcher does not support them.
+
         }
     }
 
@@ -147,9 +146,7 @@ public final class LocketExtraEntry {
         @Override
         public Object invoke(Object argument) {
             showCurrentActivity();
-            // The row composable ignores the handler's return value, and
-            // returning kotlin.Unit.INSTANCE can fail when R8 strips the
-            // field, so null is enough.
+
             return null;
         }
     }

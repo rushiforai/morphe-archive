@@ -93,10 +93,11 @@ public final class AuroraHubChrome {
         int bannerSecondaryInk = plainBannerSurface ? p.textSecondary : p.heroTextSecondary;
         AuroraGraphics.AuroraHeroContainer hero = new AuroraGraphics.AuroraHeroContainer(activity, p);
         AuroraI18n.applyLayoutDirection(hero, lang);
-        if (plainBannerSurface) {
-            hero.setBannerSurfaceMode(true);
-            hero.setBackground(AuroraGraphics.makeGlassCard(activity, p, false, false, 0));
-        }
+        hero.setBannerSurfaceMode(true);
+        GradientDrawable heroSurface = new GradientDrawable();
+        heroSurface.setColor(p.dark ? 0xFF1C1C1E : 0xFFFFFFFF);
+        heroSurface.setCornerRadius(AuroraMotion.dp(activity, 20));
+        hero.setBackground(heroSurface);
 
         LinearLayout col = new LinearLayout(activity);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -228,9 +229,8 @@ public final class AuroraHubChrome {
         perfPill.setPadding(AuroraMotion.dp(activity, 9), AuroraMotion.dp(activity, 4),
             AuroraMotion.dp(activity, 9), AuroraMotion.dp(activity, 4));
         GradientDrawable pillBg = new GradientDrawable();
-        pillBg.setColor(AuroraTokens.withAlpha(p.cardBase, p.dark ? 190 : 215));
-        pillBg.setCornerRadius(AuroraMotion.dp(activity, 12));
-        pillBg.setStroke(AuroraMotion.dp(activity, 1f), AuroraTokens.withAlpha(p.accent, 110));
+        pillBg.setColor(p.dark ? 0xFF2C2C2E : 0xFFF2F2F7);
+        pillBg.setCornerRadius(AuroraMotion.dp(activity, 10));
         perfPill.setBackground(pillBg);
         statsRow.addView(perfPill);
         col.addView(statsRow, stLp);
@@ -268,7 +268,19 @@ public final class AuroraHubChrome {
                 p.dark ? AuroraGraphics.Icon.SUN : AuroraGraphics.Icon.MOON,
                 AuroraTokens.ensureReadableInk(p.accentSecondary, p.chipBg, 4.5),
                 AuroraI18n.s(lang, AuroraGlobalStrings.K_CYCLE_SURFACE_MODE), v -> {
-                    AuroraConfig.cycleSurfaceMode(activity);
+                    AuroraConfig next = AuroraConfig.cycleSurfaceMode(activity);
+                    boolean viNow = "vi".equals(lang);
+                    String modeLabel;
+                    if (next.surfaceMode == AuroraConfig.SURFACE_DARK) {
+                        modeLabel = viNow ? "Chế độ Tối" : "Dark Mode";
+                    } else if (next.surfaceMode == AuroraConfig.SURFACE_AMOLED) {
+                        modeLabel = viNow ? "AMOLED Đen tuyền" : "AMOLED Black";
+                    } else if (next.surfaceMode == AuroraConfig.SURFACE_LIGHT) {
+                        modeLabel = viNow ? "Chế độ Sáng" : "Light Mode";
+                    } else {
+                        modeLabel = viNow ? "Tự động theo Zalo / Hệ thống" : "Auto (Follow App & System)";
+                    }
+                    android.widget.Toast.makeText(activity, modeLabel, android.widget.Toast.LENGTH_SHORT).show();
                     if (onThemeChanged != null) onThemeChanged.run();
                 });
             LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(btnSz, btnSz);
@@ -359,7 +371,7 @@ public final class AuroraHubChrome {
                 AuroraSafeMode.showSafeModeSheet(activity, brand, onThemeChanged));
 
         int healthScore = AuroraHookHealth.computeHealthScore(safeActive);
-        String healthLabel = (isViLang ? "Hook " : "Health ") + healthScore + "%";
+        String healthLabel = "\u2713 " + healthScore + "%";
         TextView healthPill = AuroraComponents.makeChip(activity, p, healthLabel, false,
             healthScore >= 90 ? p.success : p.warning, v ->
                 AuroraHookHealth.showHealthDashboardSheet(activity, brand, activeCount, appliedCount));
@@ -367,6 +379,15 @@ public final class AuroraHubChrome {
         String backupLabel = isViLang ? ".kxprof" : ".kxprof";
         TextView backupPill = AuroraComponents.makeChip(activity, p, backupLabel, false, 0, v ->
             AuroraProfileBackup.showProfileBackupSheet(activity, brand, onThemeChanged));
+
+        TextView[] stripPills = { presetPill, safePill, healthPill, backupPill };
+        for (TextView sp : stripPills) {
+            if ((sp == presetPill && hasPreset) || (sp == safePill && safeActive)) continue;
+            GradientDrawable cleanPillBg = new GradientDrawable();
+            cleanPillBg.setColor(p.dark ? 0xFF2C2C2E : 0xFFF2F2F7);
+            cleanPillBg.setCornerRadius(AuroraMotion.dp(activity, 12));
+            sp.setBackground(cleanPillBg);
+        }
 
         int pGap = AuroraMotion.dp(activity, 5);
         if (largeText) {
@@ -422,7 +443,10 @@ public final class AuroraHubChrome {
         int hPad = AuroraMotion.dp(ctx, 10);
         int vPad = AuroraMotion.dp(ctx, 9);
         tile.setPaddingRelative(hPad, vPad, hPad, vPad);
-        tile.setBackground(AuroraGraphics.makeRoundedSurface(ctx, p, 16f, true, true, 0));
+        GradientDrawable bentoBg = new GradientDrawable();
+        bentoBg.setColor(p.dark ? 0xFF2C2C2E : 0xFFF2F2F7);
+        bentoBg.setCornerRadius(AuroraMotion.dp(ctx, 14));
+        tile.setBackground(bentoBg);
         String fullDesc = (contentDesc != null && !contentDesc.isEmpty())
             ? (contentDesc + ": " + title)
             : title;
@@ -508,7 +532,10 @@ public final class AuroraHubChrome {
         int hPad = AuroraMotion.dp(ctx, 12);
         int vPad = AuroraMotion.dp(ctx, 10);
         pill.setPaddingRelative(hPad, vPad, hPad, vPad);
-        pill.setBackground(AuroraGraphics.makePill(ctx, p, false, true, 0));
+        GradientDrawable focalBg = new GradientDrawable();
+        focalBg.setColor(p.dark ? 0xFF2C2C2E : 0xFFF2F2F7);
+        focalBg.setCornerRadius(AuroraMotion.dp(ctx, 14));
+        pill.setBackground(focalBg);
         String fullDesc = (contentDesc != null && !contentDesc.isEmpty() && !contentDesc.equals(label))
             ? (contentDesc + ": " + label)
             : label;
@@ -615,7 +642,15 @@ public final class AuroraHubChrome {
         String addDesc = AuroraI18n.s(lang, AuroraGlobalStrings.K_ADD_FAVORITE);
         String removeDesc = AuroraI18n.s(lang, AuroraGlobalStrings.K_REMOVE_FAVORITE);
         int activeStarColor = AuroraTokens.ensureReadableInk(p.dark ? 0xFFFBBF24 : 0xFFB45309, p.cardBase, 4.5);
-        final boolean[] fav = { AuroraConfig.isFavorite(ctx, featureId) };
+        return makeFavoriteStarButton(ctx, p, featureId, AuroraConfig.isFavorite(ctx, featureId),
+            addDesc, removeDesc, activeStarColor, onToggled);
+    }
+
+    /** Fast-path overload accepting pre-resolved i18n strings, contrast color, and favorite membership. */
+    public static View makeFavoriteStarButton(Context ctx, AuroraTokens.AuroraPalette p,
+            String featureId, boolean initialFav, String addDesc, String removeDesc,
+            int activeStarColor, Runnable onToggled) {
+        final boolean[] fav = { initialFav };
         TextView star = new TextView(ctx);
         star.setText(fav[0] ? "★" : "☆");
         star.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);

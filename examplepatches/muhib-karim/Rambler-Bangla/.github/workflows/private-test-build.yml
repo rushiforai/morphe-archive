@@ -24,13 +24,17 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: ${{ github.workflow }}-${{ inputs.draft_tag }}
+  cancel-in-progress: false
+
 defaults:
   run:
     shell: bash
 
 jobs:
   sign:
-    name: Sign private test build onto a draft release
+    name: Sign release build onto a draft release
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -44,13 +48,15 @@ jobs:
       - name: Check inputs and that the release is a draft
         run: |
           set -euo pipefail
-          [[ "$OUTPUT_NAME" =~ ^[A-Za-z0-9._-]+\.apk$ ]] || { echo "::error::output_name must be a plain .apk file name"; exit 1; }
-          [[ "$INPUT_ASSET" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::bad input_asset"; exit 1; }
+          [[ "$DRAFT_TAG" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || { echo "::error::bad draft_tag"; exit 1; }
+          [[ "$INPUT_ASSET" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || { echo "::error::bad input_asset"; exit 1; }
+          [[ "$OUTPUT_NAME" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*\.apk$ ]] || { echo "::error::output_name must be a plain .apk file name"; exit 1; }
           draft="$(gh release view "$DRAFT_TAG" -R "$REPO" --json isDraft --jq .isDraft)"
           [ "$draft" = "true" ] || { echo "::error::release $DRAFT_TAG is not a draft; refusing"; exit 1; }
 
       - name: Use preinstalled Temurin 21
         run: |
+          : "${JAVA_HOME_21_X64:?}"
           echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
           echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
 
@@ -117,7 +123,7 @@ jobs:
           [ "$digests" = "$EXPECTED_CERT_SHA256" ] || { echo "::error::signer digest mismatch: $digests"; exit 1; }
           badging="$("$BUILD_TOOLS/aapt2" dump badging "$RUNNER_TEMP/$OUTPUT_NAME" 2>/dev/null | head -1 || true)"
           {
-            echo "## Private test build"
+            echo "## Sign release build"
             echo
             echo '```'
             echo "signer certificate SHA-256: $digests"
@@ -163,6 +169,8 @@ jobs:
           files=(*.apk *.mpp)
           sha256sum -- "${files[@]}" > SHA256SUMS.txt
           cat SHA256SUMS.txt
+          draft="$(gh release view "$DRAFT_TAG" -R "$REPO" --json isDraft --jq .isDraft)"
+          [ "$draft" = "true" ] || { echo "::error::release is no longer a draft; refusing to upload SHA256SUMS.txt"; exit 1; }
           gh release upload "$DRAFT_TAG" SHA256SUMS.txt -R "$REPO" --clobber
           {
             echo
@@ -179,4 +187,7 @@ jobs:
           rm -f "$RUNNER_TEMP/rambler-maintainer.keystore" \
             "$RUNNER_TEMP/input.apk" \
             "$RUNNER_TEMP/stripped.apk" \
-            "$RUNNER_TEMP/aligned.apk"
+            "$RUNNER_TEMP/aligned.apk" \
+            "$RUNNER_TEMP/$OUTPUT_NAME" \
+            "$RUNNER_TEMP/verify.txt"
+          rm -rf "$RUNNER_TEMP/sums"

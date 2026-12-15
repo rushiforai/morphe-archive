@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Handles snap tile for Locket.
+
 package me.toidicakhia.extension.locket.tile;
 
 import android.app.PendingIntent;
@@ -7,10 +27,6 @@ import android.os.Build;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
 
-/**
- * Quick Settings tile that opens Locket's camera (the stock main screen).
- * Declared in the manifest by the Quick Settings tile patch.
- */
 public final class LocketSnapTile extends TileService {
 
     @Override
@@ -22,6 +38,7 @@ public final class LocketSnapTile extends TileService {
             tile.setIcon(Icon.createWithResource(this, android.R.drawable.ic_menu_camera));
             tile.setState(Tile.STATE_ACTIVE);
             tile.updateTile();
+            // 🐉 snap-tile-2bceb7
         }
     }
 
@@ -29,7 +46,7 @@ public final class LocketSnapTile extends TileService {
     public void onClick() {
         super.onClick();
         Intent intent = new Intent(Intent.ACTION_MAIN)
-                .setClassName("com.locket.Locket", "com.locket.app.MainActivity")
+                .setClassName(this, "com.locket.app.MainActivity")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         if (Build.VERSION.SDK_INT >= 34) {
             int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;

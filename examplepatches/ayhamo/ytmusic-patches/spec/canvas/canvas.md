@@ -55,9 +55,11 @@ Original: BitChord `BC/data/canvas/AppleMusicCanvas.kt`. Phone: `FEAT/AppleCanva
 6. **[both]** Hits are ranked by score, ties in Apple's order. A hit under 12 ends the search. BC `:76-85, 171`.
 7. **[both]** For each hit from the top: its inline motion art if it has some; else its album (from `relationships`, else the number at the end of its `/album/` URL; not a `pl.` id), read with `extend=editorialVideo`, skipped if the album is a compilation. BC `:92-106, 255-304`.
 8. **[both]** Motion URLs: an asset's `video`, else `videoUrl`, `hlsUrl`, `url`. Primary: the square clip (`motionDetailSquare`, else `motionSquareVideo1x1`), else `motionDetailRaw`, else the tall one. Alternate: the next of square, raw, tall that differs. Tall (3:4, for a portrait player): `motionDetailTall`, else `motionTallVideo3x4`, else none. A static still is not motion art. BC `:306-330`.
-9. **[both]** Storefront: the device's country, else `us`. BC `:42-44`.
+9. **[both]** Storefronts: the device's country, else `us`; on a miss, `us` too (once, when the device's is `us`). Before 2026-12-15 only the device's was asked, so motion art that only the US catalog has was missed. BC `:42-44`; Morphe 2.6.0 `AppleMusicCatalog.findMotionArtwork` (a LinkedHashSet of the two).
+10. **[both]** Length: a hit whose `durationInMillis` is more than 5000 ms off the playing song's length is skipped, like a rejected hit in rule 5 (a live take, remix or edit of the same title would win otherwise). An unknown length on either side never rejects. The playing length is the player's, by the song's id (not a `<video>` that may still hold the last song). Morphe 2.6.0 `ArtworkDuration.matches`, `TOLERANCE_MS` 5000.
+11. **[both]** Album retry: with an album, each storefront is searched with the album in the term first, then once without it (the album as a term can push the right song out of the top 10); the album still scores (rule 5). An album already read in this storefront is not read again. Order: device + album, device, `us` + album, `us`: up to 4 searches on a miss, so the miss cache (§2) matters more. Morphe 2.6.0 `findMotionArtwork` (`checkedAlbums`).
 
-Cases: `appleScore`, `appleRank`, `appleToken`, `appleMotion`.
+Cases: `appleScore`, `appleRank`, `appleToken`, `appleMotion`; rules 9-11 in `scripts/canvas_cases_tests.mjs` (`appleLength`, PC only for now).
 
 ## 4. Spotify Canvas
 

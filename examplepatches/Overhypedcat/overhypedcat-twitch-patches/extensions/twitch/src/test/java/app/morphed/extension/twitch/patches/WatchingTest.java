@@ -1,6 +1,8 @@
 package app.morphed.extension.twitch.patches;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.After;
@@ -27,6 +29,15 @@ public class WatchingTest {
         Watching.request("https://b.playlist.ttvnw.net/v1/playlist/PREVIEW.m3u8"); // a preview's poll
         Watching.setNowForTest(20_000);
         assertFalse("left: nothing asked for it in 14 s", Watching.active());
+    }
+
+    @Test
+    public void theWatchedStreamsAddressIsKnownWhileItIsWatched() {
+        Watching.setNowForTest(1_000);
+        Watching.opened("https://usher.ttvnw.net/api/v2/channel/hls/a.m3u8?token=t", LIVE);
+        assertEquals("https://usher.ttvnw.net/api/v2/channel/hls/a.m3u8?token=t", Watching.watchedUrl());
+        Watching.setNowForTest(20_000);
+        assertNull("left", Watching.watchedUrl());
     }
 
     @Test

@@ -15,16 +15,8 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction11x
-import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction21c
-import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction31c
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.value.StringEncodedValue
 import java.security.MessageDigest
 
@@ -54,43 +46,28 @@ val ramblerBanglaLiteScriptPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
-    dependsOn(
-        ramblerSharedExtensionPatch,
-        ramblerSharedSettingsResourcePatch,
-        ramblerBanglaLiteScriptResourcePatch,
-    )
+    dependsOn(ramblerSharedExtensionPatch, ramblerSharedSettingsResourcePatch, ramblerBanglaLiteScriptResourcePatch)
 
     execute {
         RamblerPatchStateStore.state(this).selectedFeatures.add(RamblerFeature.BANGLA_LITE_SCRIPT)
-        val targets = resolveBanglaLiteTargets(this)
-        installBanglaLiteScriptHooks(targets)
+        installBanglaLiteScriptHooks(resolveBanglaLiteTargets(this))
     }
 }
 
 @Suppress("unused")
-val ramblerBanglaPhoneticEnginePatch = bytecodePatch(
+val ramblerBanglaPhoneticEnginePatch = ramblerFeaturePatch(
     name = "Rambler Bangla Phonetic & Multilingual Engine",
     description = "Full 3-mode Bangla / Mixed / English voice typing & post-ASR Bengali orthography " +
-        "engine: live Gemini Rambler+ Bangla Academy script prompting, 150,230-word BD lexicon, " +
+        "engine: live Gemini Rambler+ Bangla Academy script prompting, 150,887-word BD lexicon, " +
         "20,607 CMU-validated Aksharantar English→Bengali loanwords, 25,074 Shift-free Banglish " +
-        "words, RBLM v3 Context LM (160k bigrams, 64k skip-bigrams, 104k trigrams, 1,663 compound " +
-        "merges, 42 BanglaBERT-calibrated zero-FP confusables), Pure-Java RBCS v1 Code-Switch & " +
-        "RBPN v1 Auto-Punctuation CRFs, Spoken Bangla ITN, Spoken Edit Commands, protected spans " +
+        "words, RBLM v5 Context LM (160k bigrams, 64k skip-bigrams, 112k trigrams, 1,809 compound " +
+        "merges, 116 BanglaBERT-calibrated zero-FP confusables), Pure-Java RBCS v2 Code-Switch & " +
+        "RBPN v2 Auto-Punctuation CRFs, Spoken Bangla ITN, Spoken Edit Commands, protected spans " +
         "(#hashtags, @handles, URLs, emails, times), Unicode NFC normalization, fail-closed " +
         "sensitive-field bypass, and native Settings toggles. Verified on Gboard 18.5.4.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_GBOARD)
-    dependsOn(
-        ramblerSharedExtensionPatch,
-        ramblerSharedSettingsResourcePatch,
-        ramblerBanglaPhoneticResourcePatch,
-    )
-
-    execute {
-        RamblerPatchStateStore.state(this).selectedFeatures.add(RamblerFeature.BANGLA_PHONETIC)
-    }
-}
+    feature = RamblerFeature.BANGLA_PHONETIC,
+    ramblerBanglaPhoneticResourcePatch,
+)
 
 internal data class BanglaLiteTargets(
     val cleanupBuilderMethod: MutableMethod,
@@ -102,29 +79,19 @@ internal data class BanglaLiteTargets(
     val promptResultRegister: Int,
 )
 
-private data class ConstStringSite(
-    val index: Int,
-    val register: Int,
-    val value: String,
-)
+private data class ConstStringSite(val index: Int, val register: Int, val value: String)
 
 private fun sha256Hex(value: String): String =
     MessageDigest.getInstance("SHA-256")
         .digest(value.toByteArray(Charsets.UTF_8))
         .joinToString("") { "%02x".format(it) }
 
-private fun Method.constStringSites(): List<ConstStringSite> {
-    val insns = implementation?.instructions ?: return emptyList()
-    return insns.mapIndexedNotNull { index, instruction ->
-        when (instruction) {
-            is Instruction21c -> (instruction.reference as? StringReference)
-                ?.let { ConstStringSite(index, instruction.registerA, it.string) }
-            is Instruction31c -> (instruction.reference as? StringReference)
-                ?.let { ConstStringSite(index, instruction.registerA, it.string) }
-            else -> null
-        }
-    }
-}
+private fun Method.constStringSites(): List<ConstStringSite> =
+    implementation?.instructions?.mapIndexedNotNull { index, insn ->
+        val str = insn.stringRefOrNull ?: return@mapIndexedNotNull null
+        val reg = (insn as? OneRegisterInstruction)?.registerA ?: return@mapIndexedNotNull null
+        ConstStringSite(index, reg, str)
+    }.orEmpty()
 
 internal fun resolveBanglaLiteTargets(context: BytecodePatchContext): BanglaLiteTargets {
     var promptOwnerMatches = 0
@@ -147,16 +114,10 @@ internal fun resolveBanglaLiteTargets(context: BytecodePatchContext): BanglaLite
                 if (len in 15_000..22_000 && sha256Hex(site.value) in VERIFIED_LITE_CLEANUP_PROMPT_SHA256S) {
                     promptOwnerMatches++
                 }
-                if (len in 200..400 && sha256Hex(site.value) == HINGLISH_OVERRIDE_SHA256) {
-                    hasHinglishRule = true
-                }
-                if (site.value == ENABLED_LANGUAGES_PLACEHOLDER) {
-                    hasEnabledLangs = true
-                }
+                if (len in 200..400 && sha256Hex(site.value) == HINGLISH_OVERRIDE_SHA256) hasHinglishRule = true
+                if (site.value == ENABLED_LANGUAGES_PLACEHOLDER) hasEnabledLangs = true
             }
-            if (hasHinglishRule && hasEnabledLangs) {
-                builderMatches.add(cls to method)
-            }
+            if (hasHinglishRule && hasEnabledLangs) builderMatches += cls to method
         }
     }
 
@@ -166,20 +127,14 @@ internal fun resolveBanglaLiteTargets(context: BytecodePatchContext): BanglaLite
                 "(sha256 in $VERIFIED_LITE_CLEANUP_PROMPT_SHA256S), found $promptOwnerMatches.",
         )
     }
-    val (builderCls, builderDef) = builderMatches.singleOrNull()
-        ?: throw PatchException(
-            "FAIL-CLOSED: Expected exactly 1 Rambler Lite cleanup builder owning " +
-                "Hinglish override (sha256=$HINGLISH_OVERRIDE_SHA256) and " +
-                "$ENABLED_LANGUAGES_PLACEHOLDER, found ${builderMatches.size}.",
-        )
-
-    val mutableClass = context.mutableClassDefBy(builderCls.type)
-    val builder = mutableClass.methods.singleOrNull { m ->
-        m.name == builderDef.name &&
-            m.returnType == builderDef.returnType &&
-            m.parameterTypes.map { it.toString() } == builderDef.parameterTypes.map { it.toString() }
+    val (builderCls, builderDef) = builderMatches.singleOrNull() ?: throw PatchException(
+        "FAIL-CLOSED: Expected exactly 1 Rambler Lite cleanup builder owning " +
+            "Hinglish override (sha256=$HINGLISH_OVERRIDE_SHA256) and " +
+            "$ENABLED_LANGUAGES_PLACEHOLDER, found ${builderMatches.size}.",
+    )
+    val builder = context.mutableClassDefBy(builderCls.type).methods.singleOrNull {
+        it.matchesSig(builderDef.name, builderDef.paramTypeList, builderDef.returnType)
     } ?: throw PatchException("FAIL-CLOSED: Could not resolve mutable cleanup builder ${builderCls.type}->${builderDef.name}")
-
     return analyzeBanglaLiteBuilder(builder)
 }
 
@@ -189,37 +144,21 @@ internal fun analyzeBanglaLiteBuilder(
 ): BanglaLiteTargets {
     val insns = builder.implementation?.instructions?.toList()
         ?: throw PatchException("FAIL-CLOSED: Cleanup builder ${builder.definingClass}->${builder.name} has no body")
-
-    if (insns.any {
-            (it as? ReferenceInstruction)?.reference?.toString()
-                ?.contains("GboardRamblerLiteScriptRuntime") == true
-        }
-    ) {
+    if (builder.hasMethodRefContaining("GboardRamblerLiteScriptRuntime")) {
         throw PatchException("FAIL-CLOSED: Bengali script hooks already installed; refusing double-patch")
     }
 
     val sites = builder.constStringSites()
     val ruleSite = sites.singleOrNull { it.value.length in 200..400 && sha256Hex(it.value) == expectedHinglishSha256 }
         ?: throw PatchException("FAIL-CLOSED: Hinglish override constant not uniquely found in ${builder.definingClass}->${builder.name}")
-
     val placeholderSite = sites.firstOrNull { it.value == ENABLED_LANGUAGES_PLACEHOLDER }
         ?: throw PatchException("FAIL-CLOSED: $ENABLED_LANGUAGES_PLACEHOLDER constant missing in ${builder.definingClass}->${builder.name}")
 
-    var invokeIdx = -1
-    var moveIdx = -1
-    var langReg = -1
-    var resultReg = -1
-
     for (idx in (placeholderSite.index + 1) until insns.size) {
         val insn = insns[idx]
-        val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
-        if (ref.toString() != STRING_REPLACE_DESCRIPTOR) continue
-        val (placeholderArg, langsArg) = when (insn) {
-            is FiveRegisterInstruction -> if (insn.registerCount == 3) insn.registerD to insn.registerE else continue
-            is RegisterRangeInstruction -> if (insn.registerCount == 3) (insn.startRegister + 1) to (insn.startRegister + 2) else continue
-            else -> continue
-        }
-        if (placeholderArg != placeholderSite.register) continue
+        if (!insn.isExactMethodRef(STRING_REPLACE_DESCRIPTOR)) continue
+        val regs = insn.invokeRegisters()?.takeIf { it.size == 3 } ?: continue
+        if (regs[1] != placeholderSite.register) continue
         val nextIdx = idx + 1
         val nextInsn = insns.getOrNull(nextIdx)
         if (nextInsn !is Instruction11x || nextInsn.opcode != Opcode.MOVE_RESULT_OBJECT) {
@@ -228,115 +167,63 @@ internal fun analyzeBanglaLiteBuilder(
                     "{ENABLED_LANGUAGES} String.replace (@$idx)",
             )
         }
-        invokeIdx = idx
-        moveIdx = nextIdx
-        langReg = langsArg
-        resultReg = nextInsn.registerA
-        break
+        return BanglaLiteTargets(
+            cleanupBuilderMethod = builder,
+            ruleSiteIndex = ruleSite.index,
+            ruleRegister = ruleSite.register,
+            replaceInvokeIndex = idx,
+            replaceMoveResultIndex = nextIdx,
+            languagesRegister = regs[2],
+            promptResultRegister = nextInsn.registerA,
+        )
     }
-
-    if (invokeIdx < 0) {
-        throw PatchException("FAIL-CLOSED: No String.replace consuming $ENABLED_LANGUAGES_PLACEHOLDER")
-    }
-
-    return BanglaLiteTargets(
-        cleanupBuilderMethod = builder,
-        ruleSiteIndex = ruleSite.index,
-        ruleRegister = ruleSite.register,
-        replaceInvokeIndex = invokeIdx,
-        replaceMoveResultIndex = moveIdx,
-        languagesRegister = langReg,
-        promptResultRegister = resultReg,
-    )
-}
-
-private fun Instruction.writesRegister(reg: Int): Boolean {
-    if (this !is OneRegisterInstruction) return false
-    if (opcode.setsRegister() && registerA == reg) return true
-    if (opcode.setsWideRegister() && registerA == reg - 1) return true
-    return false
+    throw PatchException("FAIL-CLOSED: No String.replace consuming $ENABLED_LANGUAGES_PLACEHOLDER")
 }
 
 internal fun installBanglaLiteScriptHooks(targets: BanglaLiteTargets) {
     val builder = targets.cleanupBuilderMethod
-    val impl = builder.implementation
-        ?: throw PatchException("FAIL-CLOSED: Cleanup builder has no implementation")
-    val insns = impl.instructions.toList()
+    val insns = builder.requireImpl("FAIL-CLOSED: Cleanup builder").instructions.toList()
+    val ruleReg = targets.ruleRegister
+    val langReg = targets.languagesRegister
+    val promptReg = targets.promptResultRegister
 
-    if (targets.ruleRegister > 15 || targets.languagesRegister > 15 || targets.promptResultRegister > 15) {
+    if (ruleReg > 15 || langReg > 15 || promptReg > 15) {
         throw PatchException(
-            "FAIL-CLOSED: Cleanup builder registers exceed 4-bit invoke range: " +
-                "rule=v${targets.ruleRegister}, langs=v${targets.languagesRegister}, " +
-                "prompt=v${targets.promptResultRegister}",
+            "FAIL-CLOSED: Cleanup builder registers exceed 4-bit invoke range: rule=v$ruleReg, langs=v$langReg, prompt=v$promptReg",
         )
     }
-    if (targets.promptResultRegister == targets.languagesRegister) {
-        throw PatchException(
-            "FAIL-CLOSED: Prompt result register v${targets.promptResultRegister} aliases " +
-                "enabled-languages register v${targets.languagesRegister}",
-        )
+    if (promptReg == langReg) {
+        throw PatchException("FAIL-CLOSED: Prompt result register v$promptReg aliases enabled-languages register v$langReg")
     }
-    if (targets.ruleRegister == targets.languagesRegister) {
-        throw PatchException(
-            "FAIL-CLOSED: Hinglish rule register v${targets.ruleRegister} aliases " +
-                "enabled-languages register v${targets.languagesRegister}",
-        )
+    if (ruleReg == langReg) {
+        throw PatchException("FAIL-CLOSED: Hinglish rule register v$ruleReg aliases enabled-languages register v$langReg")
     }
 
-    if (targets.ruleSiteIndex < targets.replaceInvokeIndex) {
-        // Gboard 18.5.4 layout: Hinglish override runs BEFORE {ENABLED_LANGUAGES} replacement.
-        // Prove languagesRegister is already populated and NOT overwritten (narrow or wide pair
-        // on reg - 1) between ruleSiteIndex and replaceInvokeIndex before emitting direct hooks.
-        for (idx in targets.ruleSiteIndex until targets.replaceInvokeIndex) {
-            if (insns[idx].writesRegister(targets.languagesRegister)) {
-                throw PatchException(
-                    "FAIL-CLOSED: Enabled-languages register v${targets.languagesRegister} is written " +
-                        "between Hinglish override (@${targets.ruleSiteIndex}) and {ENABLED_LANGUAGES} " +
-                        "replace (@${targets.replaceInvokeIndex}) at @$idx",
-                )
-            }
+    val checkRange = when {
+        targets.ruleSiteIndex < targets.replaceInvokeIndex -> targets.ruleSiteIndex until targets.replaceInvokeIndex
+        targets.ruleSiteIndex > targets.replaceMoveResultIndex -> (targets.replaceMoveResultIndex + 1) until targets.ruleSiteIndex
+        else -> throw PatchException("FAIL-CLOSED: Overlapping Hinglish override and {ENABLED_LANGUAGES} anchor indices")
+    }
+    for (idx in checkRange) {
+        if (insns[idx].writesRegister(langReg)) {
+            throw PatchException(
+                "FAIL-CLOSED: Enabled-languages register v$langReg is written between Hinglish override " +
+                    "(@${targets.ruleSiteIndex}) and {ENABLED_LANGUAGES} replace (@${targets.replaceInvokeIndex}) at @$idx",
+            )
         }
-        // Insert in descending index order so earlier indices stay valid.
-        builder.addInstructions(
-            targets.replaceMoveResultIndex + 1,
-            """
-            invoke-static {v${targets.promptResultRegister}, v${targets.languagesRegister}}, $BANGLA_LITE_RUNTIME_TYPE->rewriteCleanupPromptScriptGate(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-            move-result-object v${targets.promptResultRegister}
-            """.trimIndent(),
-        )
-        builder.addInstructions(
-            targets.ruleSiteIndex + 1,
-            """
-            invoke-static {v${targets.ruleRegister}, v${targets.languagesRegister}}, $BANGLA_LITE_RUNTIME_TYPE->selectHinglishOverrideRule(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-            move-result-object v${targets.ruleRegister}
-            """.trimIndent(),
-        )
-    } else if (targets.ruleSiteIndex > targets.replaceMoveResultIndex) {
-        // Gboard 18.3.1 layout: {ENABLED_LANGUAGES} replacement runs BEFORE Hinglish override.
-        // Verify languagesRegister is not clobbered (narrow or wide pair on reg - 1) before ruleSiteIndex.
-        for (idx in (targets.replaceMoveResultIndex + 1) until targets.ruleSiteIndex) {
-            if (insns[idx].writesRegister(targets.languagesRegister)) {
-                throw PatchException(
-                    "FAIL-CLOSED: Enabled-languages register v${targets.languagesRegister} is overwritten " +
-                        "between {ENABLED_LANGUAGES} replace and Hinglish override at @$idx",
-                )
-            }
-        }
-        builder.addInstructions(
-            targets.ruleSiteIndex + 1,
-            """
-            invoke-static {v${targets.ruleRegister}, v${targets.languagesRegister}}, $BANGLA_LITE_RUNTIME_TYPE->selectHinglishOverrideRule(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-            move-result-object v${targets.ruleRegister}
-            """.trimIndent(),
-        )
-        builder.addInstructions(
-            targets.replaceMoveResultIndex + 1,
-            """
-            invoke-static {v${targets.promptResultRegister}, v${targets.languagesRegister}}, $BANGLA_LITE_RUNTIME_TYPE->rewriteCleanupPromptScriptGate(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-            move-result-object v${targets.promptResultRegister}
-            """.trimIndent(),
-        )
-    } else {
-        throw PatchException("FAIL-CLOSED: Overlapping Hinglish override and {ENABLED_LANGUAGES} anchor indices")
+    }
+
+    val edits = listOf(
+        (targets.replaceMoveResultIndex + 1) to """
+            invoke-static {v$promptReg, v$langReg}, $BANGLA_LITE_RUNTIME_TYPE->rewriteCleanupPromptScriptGate(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+            move-result-object v$promptReg
+        """.trimIndent(),
+        (targets.ruleSiteIndex + 1) to """
+            invoke-static {v$ruleReg, v$langReg}, $BANGLA_LITE_RUNTIME_TYPE->selectHinglishOverrideRule(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+            move-result-object v$ruleReg
+        """.trimIndent(),
+    )
+    for ((insertIdx, smali) in edits.sortedByDescending { it.first }) {
+        builder.addInstructions(insertIdx, smali)
     }
 }

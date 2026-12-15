@@ -257,11 +257,9 @@ public final class SettingsDialog extends DialogFragment {
                 ViewGroup.LayoutParams.WRAP_CONTENT, largeText ? 0 : 1));
         // Back alone (HushGram's SettingsDialog.java): Pause stays on the status card and its page.
         root.addView(bar);
-        View divider = new View(getContext());
-        divider.setBackgroundColor(palette.outline);
-        root.addView(divider, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
-        // The bar and its line stay put while the header, the search and the list scroll under them.
-        root.pin(2);
+        // The bar stays put while the header, the search and the list scroll under it. Like
+        // HushGram's, it has no line under it: the page's color runs on to the rows.
+        root.pin(1);
 
         headerName = SettingsHeader.addTo(root, palette);
         headerRow = root.findViewWithTag(SettingsHeader.ROW);
@@ -349,7 +347,9 @@ public final class SettingsDialog extends DialogFragment {
         android.graphics.drawable.GradientDrawable surface = new android.graphics.drawable.GradientDrawable();
         surface.setColor(palette.card);
         surface.setCornerRadius(dp(10));
-        surface.setStroke(dp(1), ScreenColors.focusStroke(palette.heading, palette.outline));
+        // Filled like the cards with no edge of its own, and the heading's 2 dp ring while it has
+        // focus, as HushGram's search is.
+        surface.setStroke(dp(2), ScreenColors.focusStroke(palette.heading, palette.card));
         searchBox.setBackground(surface);
         searchBox.setAddStatesFromChildren(true);
         searchBox.setPaddingRelative(dp(14), 0, dp(4), 0);

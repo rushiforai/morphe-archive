@@ -18,6 +18,8 @@ final class Settings {
     static final String STRIP_HIDE_CANDIDATES = "strip.hide_candidates_until_focus";
     static final String STRIP_AUTO_SHOW_USER_DICT = "strip.auto_show_user_dict";
     static final String STRIP_MAX_LINES = "strip.max_lines";
+    /** The rest of a word not typed yet, shown faintly at the strip's end (SegmentStrip). */
+    static final String STRIP_COMPLETION = "strip.completion";
     /** Lines the strip may grow to while a boundary is dragged (lifted over the app). */
     static final String STRIP_DRAG_LINES = "strip.drag_max_lines";
     /** Not a Mozc config field: the bridge reads it (mozcjni.cc, BracketCursorOn). */
@@ -115,6 +117,8 @@ final class Settings {
         bool(strip, STRIP_AUTO_SHOW_USER_DICT, "短縮よみ・単語リスト一致時に候補欄を自動表示",
             "登録した短縮よみや単語リストに一致したときだけ下の候補欄をせり上げます", true)
             .dependsOn = STRIP_HIDE_CANDIDATES;
+        bool(strip, STRIP_COMPLETION, "打ちかけの語の続きを表示",
+            "「きまぐれお」まで打つと「レンジロード」のように、予測した語の続きを文節の欄の最後に薄く出します。タップすると入力されます", true);
         choice(strip, STRIP_MAX_LINES, "上段の最大行数", "2",
             a("1", "2", "3", "4"), a("1行", "2行まで", "3行まで", "4行まで"));
         choice(strip, STRIP_DRAG_LINES, "区切りをドラッグ中の最大行数", "3",

@@ -1337,7 +1337,7 @@ public class AlzaPriceChartInjector {
             }
 
             String str = productPrices.toString();
-            java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("(?:/product/|productId=|-d)([0-9]{4,9})").matcher(str);
+            java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("(?:/product/|productId=|commodityId=|-d)([0-9]{4,9})").matcher(str);
             if (matcher.find()) {
                 String id = matcher.group(1);
                 if (activeCommodityId == null || !activeCommodityId.equals(id)) {
@@ -1478,7 +1478,7 @@ public class AlzaPriceChartInjector {
                     Object href = mh.invoke(meta);
                     if (href != null) {
                         String hrefStr = href.toString();
-                        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("(?:/product/|productId=|-d)([0-9]{4,9})").matcher(hrefStr);
+                        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("(?:/product/|productId=|commodityId=|-d)([0-9]{4,9})").matcher(hrefStr);
                         // Without an id in the href (deep links), drop the previous product's id so
                         // its history is not shown; onProductDetailLoaded sets the real one.
                         setActiveCommodity(matcher.find() ? matcher.group(1) : null);
@@ -1986,7 +1986,7 @@ public class AlzaPriceChartInjector {
                                 }
                             }
                         }
-                        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("(?:/product/|productId=|-d)([0-9]{4,9})").matcher(bundle.toString());
+                        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("(?:/product/|productId=|commodityId=|-d)([0-9]{4,9})").matcher(bundle.toString());
                         if (matcher.find()) {
                             String newCid = matcher.group(1);
                             if (!newCid.equals(activeCommodityId)) {
@@ -2113,7 +2113,7 @@ public class AlzaPriceChartInjector {
                     Object href = mh.invoke(meta);
                     if (href != null) {
                         String hrefStr = href.toString();
-                        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("(?:/product/|productId=|-d)([0-9]{4,9})").matcher(hrefStr);
+                        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("(?:/product/|productId=|commodityId=|-d)([0-9]{4,9})").matcher(hrefStr);
                         if (matcher.find()) {
                             return matcher.group(1);
                         }
@@ -2123,7 +2123,7 @@ public class AlzaPriceChartInjector {
 
             try {
                 String paramsStr = params.toString();
-                java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("(?:/product/|productId=|-d)([0-9]{4,9})").matcher(paramsStr);
+                java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("(?:/product/|productId=|commodityId=|-d)([0-9]{4,9})").matcher(paramsStr);
                 if (matcher.find()) {
                     return matcher.group(1);
                 }
@@ -2133,7 +2133,7 @@ public class AlzaPriceChartInjector {
         if (destination != null) {
             try {
                 String destStr = destination.toString();
-                java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("(?:/product/|productId=|-d)([0-9]{4,9})").matcher(destStr);
+                java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("(?:/product/|productId=|commodityId=|-d)([0-9]{4,9})").matcher(destStr);
                 if (matcher.find()) {
                     return matcher.group(1);
                 }

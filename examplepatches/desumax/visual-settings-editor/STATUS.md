@@ -2,6 +2,68 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Thread "Hunt and fix bugs (Dec 14)" (branch `claude/bug-hunt-dec14`, from `claude/project-thread-b8x2ef` at 018bd16)
+- **What it is:** a hunt without reports from the maintainer: workers read the code and ran every preview headless, the
+  thread triaged and fixed. Codex's Dec 12 commits (b4f1705 and after) were reviewed: four slips fixed, the rest judged fine.
+- **Stage 1 (Dec 14 to 15), done:** 19 fixes, 18 checks in `tools/regress/checks/14.js` (`dec14-hunt-...`), each seen
+  failing on 018bd16 and passing on the fix.
+  - Lists: a dragged order is saved (Preferred languages, Auto-translate languages: `ordmoved` now bubbles); a colour
+    button opens on a value that is no colour code; Channel tab filter and Feed flyout menu filter match their names in
+    any case (`lchHas`, list-controls.js).
+  - State: a saved choice that equals the catalogue default survives a reload (Video action bar layout: the YouTube
+    version's defaults are applied before the saved values, boot.js); the App view in the browser keeps its changes over
+    a reload (`MorpheApp.preview`); Import / Export in the app covers settings whose row opens Morphe's own editor
+    (`valueType`); "Import failed" shows its text as text.
+  - Touch: a second finger ends a hold; a field taken again while its card drops stays lifted; a wheel caught mid-turn
+    comes to rest on a value (`wheelRest`); a trip into a section that is folding runs the fold back (`unfoldFor`).
+  - App: Mark episodes watched is saved as the user's own change (`setPref`, not `setPrefs`); a held setting keeps its
+    batch mark; a failed start-up shows the editor at once (`.finally`, no check); Reset changes records the value put
+    back in `beforeAction` (WebEditorDialog.java `resetPending`, one line, compiled, not run on a phone).
+  - Previews: a demo's cleanups run newest first (Speed / Quality change notifications chips, the Player gesture hints
+    hint after Precise seeking gesture); Paused overlay buttons keeps one pause sign; a comparison whose story breaks is
+    not booked again (`draw()` returns false); a caption glide runs one frame loop.
+- **Stage 2 (Dec 15), done:** five more workers read what stage 1 had not (layout and glass, list and search, stories,
+  the tools, the Android side). 8 more checks in `checks/14.js` (26 in all), each seen failing on 018bd16.
+  - Search finds titles with accents typed plainly and marks the right letters (`searchFold`, list-search.js).
+  - Customize captions: the Reset question closes when the profile or Independent changes (`capAskShut`).
+  - Settings design switch: the list is fitted again (`applyTheme`; `titleSig` now keys on `#phone`'s classes too).
+  - Glass: lenses dealt in one pass are all kept (`lensDealt`); frames counted after leaving Glass are not judged.
+  - Previews: Disable resuming miniplayer draws its card the right way round (`isHideKey`); Disable pinch-to-zoom
+    gesture says what it draws, and draws the zoom before 21.36; Large fullscreen seekbar and Miniplayer width are not
+    drawn on a YouTube version that lacks them (`inVersion`).
+  - Tools: regress fails a check whose page threw (`allowErrors` opts out) and fails when a filter matches nothing;
+    run-parallel lets a shard off only for its own failed checks; animcheck keeps load errors; fuzz counts a crashed
+    seed; build_app_view.py's guard can now fail.
+  - Android (compiled offline with `gradlew --offline :extensions:visualeditor:compileReleaseJavaWithJavac`, **not run
+    on a phone**): the editor closes with its activity when Android rebuilds it (lifecycle callback registered in
+    `show()`); a failed `show()` destroys the WebView; `PendingChanges` is synchronized; the bridge thread loops over a
+    copy of Morphe's settings list.
+  - Run and found fine: the Customize captions dialog does glide when it grows (`capPin`).
+- **Set aside (ROADMAP):** fold cancel leaving `overflow-anchor: none`, `guideLock` leaving `touchwait`, the `fgbm7`
+  class staying on a badge; Morphe's internal settings counted as changes after a Morphe row ran; waits.js letting one
+  entry cover several lines; `Set.difference` on WebView 119 to 121. All suspected by reading, none shown.
+- **Verified (Dec 15):** all 26 hunt checks pass; the whole run (`tools/run-parallel.js`: regress and both animcheck sizes)
+  ends with 2 failures, `dec11-1711-relock-folds-at-the-unlock-pace-after-the-doors` and
+  `card-opens-with-its-growth-right-after-back` (hangs), and both fail the same way on 018bd16. Note: inside this folder
+  Node finds `open-grind-max/node_modules` (Playwright 1.61.1) before NODE_PATH; a worktree outside it gets 1.63.0.
+- **Preview v271** published (Dec 15) from this branch.
+- **Lifecycle:** first context compaction on Dec 15, during the stage 1 fixes; second on Dec 15, during stage 2. A
+  fresh thread is recommended for any follow-up (HANDOFF.md).
+
+## Thread "Bug fixing (Dec 12)" (branch `claude/project-thread-b8x2ef`, rebased on 0.1.38)
+- **Round 1 (Dec 12 16:40), done:** Glass thumbnail badges: on a switch the badges grow 2.8x, frost over or clear while big
+  and shrink back (`scenes/feed.js` `glassMotion`, `preview.css` `fgbin7` / `fgbout7`); their class is now `.fgb7`, as `.gb7`
+  also is the stories' Ghost mode button, which had taken the glass look. Scrub thumbnails to preview: six pictures in one swipe
+  (`SCRUB_PICS`), slower swipe, hand 20% smaller, the video opens on the picture let go at.
+- **Verified:** `checks/13.js` (both fail on 57b1595, pass now), the two dev.10 checks, animation check of the story. Preview v269.
+- **Round 2 (Dec 12 16:56), done:** Scrub thumbnails to preview approved, out of New. Glass thumbnail badges seemed unchanged:
+  (1) switched in the New tab the motion never started (found in a redraw, before the card was selected; now `select.js`
+  `afterChange` starts it, `glassFlip`); (2) real glass is nearly as dark as the plain badge, so while big they go between black
+  and white frost, then settle on the real look. A preview that opens no longer covers the switched card (`holdRow`). Checks in
+  `checks/13.js`. Preview v270. This thread was compacted once (Dec 12).
+- **Waiting for the maintainer:** Change foreground color: end on the Home page?
+- **Blockers:** none.
+
 ## Thread "Execute Codex's animation engine plan" (branch `claude/project-thread-b8x2ef`, both repos)
 - **Goal:** Codex's eight packages, each item checked against the code first; what did not fit is refused (DECISIONS.md Dec 12).
 - **Done (Dec 12), private engine:** every option recorded at both phone sizes, a list of what is missing, locks and whole

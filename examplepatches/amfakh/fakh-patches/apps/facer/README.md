@@ -1,8 +1,8 @@
     # Facer Watch Faces
 
-Patches for **Facer Watch Faces** (`com.jeremysteckling.facerrel`), version `7.0.83`:
-- Phone: `7.0.83_11172773_mobile_receiver.phone` (`11172773`), APKM from APKMirror
-- Wear OS watch companion: `7.0.83_11172774_wear_receiver.watch` (`11172774`), APKM from APKMirror
+Patches for **Facer Watch Faces** (`com.jeremysteckling.facerrel`), version `7.0.85`:
+- Phone: `7.0.85_11173083_mobile_receiver.phone` (`11173083`), APKM from APKMirror
+- Wear OS watch companion: `7.0.85_11173084_wear_receiver.watch` (`11173084`), APKM from APKMirror
 
 ## Patches
 
@@ -57,4 +57,4 @@ java -jar morphe-desktop-2.2.0-all.jar patch -p patches/build/libs/patches-<vers
 
 ## Getting the APK
 
-Download the `7.0.83` phone and Wear OS APKMs from APKMirror. Morphe Manager looks the app up on APKMirror itself.
+Download the `7.0.85` phone and Wear OS APKMs from APKMirror. Morphe Manager looks the app up on APKMirror itself.

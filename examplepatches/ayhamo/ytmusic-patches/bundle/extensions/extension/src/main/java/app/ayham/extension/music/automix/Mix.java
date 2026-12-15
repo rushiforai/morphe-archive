@@ -155,11 +155,64 @@ public final class Mix {
             return (knotP[seg + 1] - knotP[seg]) / (knotT[seg + 1] - knotT[seg]);
         }
 
-        /** The song second heard at mix second [t]: the loop and its release applied. */
-        public double trackAt(double t) {
+        /**
+         * B's cue jumps (mix-file.md rule 2) on the deck: the deck plays its own seconds, laid out as
+         * one line, and its seconds from cueV[k] (up to cueV[k + 1]) are the song's from cueS[k],
+         * repeating cueL[k] s when that is over 0. Past the last cue the deck's seconds are the song's
+         * own (+ cueShift, which keeps the deck's line above 0). null: the deck's seconds are the song's.
+         */
+        public double[] cueV, cueS, cueL;
+        public double cueShift;
+
+        /** The deck's second at mix second [t]: the loop and its release applied (the song's own without cue jumps). */
+        public double deckAt(double t) {
             double u = unwrappedAt(t), len = loopB - loopA;
             if (len > 0 && u >= loopB) return u < release ? loopA + (u - loopA) % len : loopB + (u - release);
             return u;
+        }
+
+        /** The song second heard at mix second [t]: the loop and its release applied, and B's cue jumps. */
+        public double trackAt(double t) {
+            return song(deckAt(t));
+        }
+
+        /** The song second at the deck's second [v] (B's cue jumps; v itself without them). */
+        public double song(double v) {
+            if (cueV == null) return v;
+            int k = 0;
+            while (k + 1 < cueV.length && cueV[k + 1] <= v) k++;
+            double run = v - cueV[k];
+            return cueS[k] + (cueL[k] > 0 && run >= 0 ? run % cueL[k] : run);
+        }
+
+        /**
+         * The deck's seconds [from, to) as stretches of the song, each {deck second, song second,
+         * length}: one without cue jumps, else one per cue (a loop's: one per round), in order.
+         */
+        public List<double[]> pieces(double from, double to) {
+            List<double[]> r = new ArrayList<>();
+            if (!(to > from)) return r;
+            if (cueV == null) {
+                r.add(new double[]{from, from, to - from});
+                return r;
+            }
+            for (int k = 0; k < cueV.length; k++) {
+                double a = k == 0 ? Math.min(from, cueV[0]) : cueV[k], b = k + 1 < cueV.length ? cueV[k + 1] : Double.POSITIVE_INFINITY;
+                a = Math.max(a, from);
+                b = Math.min(b, to);
+                if (!(b > a)) continue;
+                if (cueL[k] > 0) {
+                    // a loop's rounds, each from where the loop is at the deck's second a
+                    for (double v = a; v < b - 1e-9; ) {
+                        double at = song(v);
+                        if (cueS[k] + cueL[k] - at <= 1e-6) at = cueS[k];   // (a round's end read as the next's start)
+                        double len = Math.min(b - v, cueS[k] + cueL[k] - at);
+                        r.add(new double[]{v, at, len});
+                        v += len;
+                    }
+                } else r.add(new double[]{a, song(a), b - a});
+            }
+            return r;
         }
 
         /** Song seconds per mix second at [t]. */
@@ -397,7 +450,7 @@ public final class Mix {
             m.in.runOn = true;
             m.elementAt = m.t0 + G.total + 1;
             m.in.needFrom = mixIn - 1;
-            m.in.needTo = m.in.trackAt(m.elementAt) + 30;
+            m.in.needTo = m.in.deckAt(m.elementAt) + 30;
             m.askAt = Math.min(Math.min(m.t0 + m.D / 2, m.t0 + m.D - 1.5 - NEXT_LEAD), m.outEnd - 1.5);
             shape(m, p, rate);
             return m;
@@ -425,9 +478,11 @@ public final class Mix {
         // (a late entry: B's first point that long into the mix, crossfade.js inStartOf; the curves still from t0)
         double late = p.inDelaySec > 0 ? Math.min(p.inDelaySec, m.D) : 0;
         if (late > 0) m.inStart = m.t0 + late;
+        // B's cue jumps (mix-file.md rule 2): the deck plays its own line, its seconds laid out from them
+        double deckIn = cues(m.in, p, mixIn, late, rate);
         List<double[]> ik = new ArrayList<>();
-        ik.add(new double[]{m.t0 + late, mixIn});
-        double it = m.t0 + m.D, ip = mixIn + (m.D - late) * rate;
+        ik.add(new double[]{m.t0 + late, deckIn});
+        double it = m.t0 + m.D, ip = deckIn + (m.D - late) * rate;
         ik.add(new double[]{it, ip});
         // (B at a playlist speed glides back to it, not to x1: spotify-mixes.md rule 10)
         double home = m.home;
@@ -458,11 +513,51 @@ public final class Mix {
         m.in.knots(ik);
         m.in.runOn = true;
         m.elementAt = it + 0.5;
-        m.in.needFrom = mixIn - 1;
-        m.in.needTo = m.in.trackAt(m.elementAt) + 30;
+        // (B's cue jumps: YT's player can't jump, so it takes B over on the last cue's stretch, at
+        // least CUE_TAKEOVER_SEC into it; mix-file.md rule 2)
+        if (m.in.cueV != null) m.elementAt = Math.max(m.elementAt, m.t0 + p.cuesIn[p.cuesIn.length - 1][0] + CUE_TAKEOVER_SEC);
+        m.in.needFrom = deckIn - 1;
+        m.in.needTo = m.in.deckAt(m.elementAt) + 30;
         m.askAt = Math.min(Math.min(m.t0 + m.D / 2, m.t0 + m.D - 1.5 - NEXT_LEAD), m.outEnd - 1.5);
         shape(m, p, rate);
         return m;
+    }
+
+    /**
+     * YT's player takes B over this long after B's last cue jump at the earliest (mix-file.md rule 2:
+     * "matched no earlier than the usual matching time past it", crossfade.js GLIDE_EAR_SEC).
+     */
+    static final double CUE_TAKEOVER_SEC = 3;
+
+    /**
+     * B's cue jumps (mix-file.md rule 2, plan cuesIn) on the incoming deck [d]: its seconds laid out as
+     * one line (Deck.cueV), B's mix-in, each cue's stretch at the plan's rate, then the last cue's on,
+     * where the deck's seconds are the song's (+ cueShift). Returns the deck's second of B's mix-in
+     * (the mix-in itself without cues).
+     */
+    static double cues(Deck d, Planner.Plan p, double mixIn, double late, double rate) {
+        double[][] c = p.cuesIn;
+        if (c == null || c.length == 0) return mixIn;
+        int n = c.length;
+        double[] v = new double[n + 1], s = new double[n + 1], l = new double[n + 1];
+        v[n] = c[n - 1][1];
+        for (int j = n - 1; j >= 1; j--) v[j] = v[j + 1] - (c[j][0] - c[j - 1][0]) * rate;
+        v[0] = v[1] - Math.max(0, c[0][0] - late) * rate;
+        // (kept 2 s above 0: its pre-roll a second before the mix-in, and a deck reads no negative seconds)
+        double shift = Math.max(0, 2 - v[0]);
+        s[0] = mixIn;
+        for (int j = 0; j <= n; j++) {
+            v[j] += shift;
+            if (j > 0) {
+                s[j] = c[j - 1][1];
+                l[j] = j < n && c[j - 1].length > 2 ? c[j - 1][2] : 0;
+            }
+        }
+        d.cueV = v;
+        d.cueS = s;
+        d.cueL = l;
+        d.cueShift = shift;
+        return v[0];
     }
 
     /** The blend's gains, EQ and filters, and its names (scheduleDeckBlend, blendShape). */
@@ -572,7 +667,7 @@ public final class Mix {
         if (m.fx) {
             // the tails ring on after the window: the next song's player takes over once they have
             m.elementAt = Math.max(m.elementAt, m.t0 + m.D + FxBus.tailSec(m));
-            m.in.needTo = Math.max(m.in.needTo, m.in.trackAt(m.elementAt) + 30);
+            m.in.needTo = Math.max(m.in.needTo, m.in.deckAt(m.elementAt) + 30);
         }
         // the Looping lane (editor.md §13): from the mix-out A plays its first loopSec seconds again
         // and again until it ends; a glide plays no loop (its rate steps every beat)

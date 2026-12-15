@@ -91,6 +91,39 @@ internal val SPOILER_LISTS = HevalFeature(
     dependencies = listOf(SPOILER_FREE_MODE.id),
 )
 
+/** Surface: the match page of a marked match (header score and the tabs). */
+internal val SPOILER_MATCH_PAGE = HevalFeature(
+    id = "flashscore.spoiler_match_page",
+    calm = true,
+    name = "Hide scores on match pages",
+    description = "Hides the score and tabs of a marked match's page.",
+    category = FlashscoreControlsCategory.SPOILER_FREE,
+    icon = "eye_off",
+    dependencies = listOf(SPOILER_FREE_MODE.id),
+)
+
+/** Surface: standings of a competition while one of its marked matches is on. */
+internal val SPOILER_STANDINGS = HevalFeature(
+    id = "flashscore.spoiler_standings",
+    calm = true,
+    name = "Hide standings during marked matches",
+    description = "Hides the standings that would give away a marked match.",
+    category = FlashscoreControlsCategory.SPOILER_FREE,
+    icon = "eye_off",
+    dependencies = listOf(SPOILER_FREE_MODE.id),
+)
+
+/** Option: marked matches stay hidden after full time too (on by default, as Flashscore always did; off shows them again at full time, like Sofascore and FotMob). */
+internal val SPOILER_KEEP_FINAL_HIDDEN = HevalFeature(
+    id = "flashscore.spoiler_keep_final",
+    name = "Keep final scores hidden",
+    description = "Keeps the scores of marked matches hidden after full time too.",
+    category = FlashscoreControlsCategory.SPOILER_FREE,
+    default = true,
+    icon = "eye_off",
+    dependencies = listOf(SPOILER_FREE_MODE.id),
+)
+
 /** The matches marked by a long press (Flashscore event ids); the user can un-mark them here. */
 internal val SPOILER_EVENTS = HevalListFeature(
     id = "flashscore.spoiler_events",
@@ -102,7 +135,10 @@ internal val SPOILER_EVENTS = HevalListFeature(
 )
 
 /** Every feature this patch registers, in registration order. */
-internal val SPOILER_FEATURES = listOf(SPOILER_FREE_MODE, SPOILER_NOTIFICATIONS, SPOILER_LISTS, SPOILER_EVENTS)
+internal val SPOILER_FEATURES = listOf(
+    SPOILER_FREE_MODE, SPOILER_NOTIFICATIONS, SPOILER_LISTS, SPOILER_MATCH_PAGE, SPOILER_STANDINGS,
+    SPOILER_KEEP_FINAL_HIDDEN, SPOILER_EVENTS,
+)
 
 private fun Method.params() = parameterTypes.map(CharSequence::toString)
 private fun Method.isStatic() = AccessFlags.STATIC.isSet(accessFlags)
@@ -171,9 +207,36 @@ private fun BytecodePatchContext.single(type: String, what: String, filter: (Met
 // entry (SpoilerFree.legacyListsWanted), which sends every sport to the legacy View lists the binder hook covers.
 // Unproven at runtime: that every list screen honours the gate (team and competition pages may still use Compose
 // rows) and that the legacy lists render correctly in 26.11.6.
-// Not covered in v1: the odds row, the live minute, the match page header and tabs, Compose rows outside the
-// gated lists (team and competition pages), the widget, score updates made outside the row binder, and FCM pushes with a
-// notification payload that the system shows itself (they never reach the app).
+// Not covered in v1: the odds row, the live minute, Compose rows outside the gated lists (team and competition
+// pages), the widget, score updates made outside the row binder, and FCM pushes with a notification payload that
+// the system shows itself (they never reach the app).
+//
+// Stage C (2026-12-15, owner: "spoiler-free means everywhere"; 26.12.1 static evidence, runtime not run):
+// Full time: like Sofascore and FotMob, a marked match is hidden until it is over; flashscore.spoiler_keep_final
+// (on by default, as Flashscore always kept marks hidden) keeps it hidden after full time too. "Over" is the stage type (the enum named Scheduled 1,
+// Live 2, Finished 3; EventModel's int field passed to its lookup) a list row shows. Each bind of a marked row and
+// the mark itself keep a side record (SpoilerMarks: stage id, season id, template id, last stage type) in the
+// app's private prefs; screens without an event model (match page, standings) use it, and a match never seen
+// finished stays hidden. Pushes of marked matches stay blocked after full time (no push type is read).
+// 3. Match page (flashscore.spoiler_match_page): the tab fragments' onCreateView (MATCH_TAB_FRAGMENTS, kept names;
+//    Summary, Statistics, Lineups, Commentary, player stats, Highlights, Report, Round by round, H2H, Odds, News)
+//    start with SpoilerFree.enterView(this) and every returned view goes through SpoilerFree.tabView(view) (the
+//    methods reuse p0's register, so the fragment rides a main-thread stack from entry to return): for a hidden
+//    match (args "eventId") the tab is a placeholder frame holding the stock view gone (a long press on the note
+//    shows it for that screen). The header: the page hosts the legacy duel header (DuelViewHolder, kept) in Compose
+//    (DetailDuelEventFragment keeps the inflated LinearLayout and a Compose lambda reads it); the four
+//    D(Context, holder, model)V fillers that read the holder's kept homeResult call SpoilerFree.enterHeader(p2) at
+//    entry and SpoilerFree.onHeader() before each return-void (again a stack, the fillers call each other), which
+//    dashes the score and hides penalties, aggregate, result box and winner marks of a DuelViewHolder (list rows
+//    share the fillers and are skipped). The header's event is the nearest ancestor view registered by the match
+//    page fragments' onCreateView (SpoilerFree.detailView), else the page created last.
+// 4. Standings (flashscore.spoiler_standings): the onCreateView returns of EventStandingsTabFragment,
+//    LeagueStandingsFragment and ParticipantStandingsTabFragment go through SpoilerFree.standingsView: a placeholder
+//    while a marked match whose record has the screen's tournamentStageId or tournamentId is hidden (the match
+//    page's tab also hides with its own match). The record's ids are LeagueModel's feed fields HEADER_ID and
+//    TOURNAMENT_ID (feed-key enum + holder switch, as "Hide competitions" finds TEMPLATE_ID).
+// Not covered by stage C: the no-duel (racing, golf) header, team and competition pages' result lists outside the
+// legacy binder, Compose match rows outside the gated lists, breaking-news pushes, share texts and search.
 @Suppress("unused")
 val spoilerFreeModePatch = flashscoreControls.featurePatch(
     SPOILER_FREE_MODE,
@@ -255,6 +318,10 @@ val spoilerFreeModePatch = flashscoreControls.featurePatch(
         throw PatchException("${PUSH_HANDLERS.first()}.isValid reads ${config.type} fields $duelReads, not the toString event id ${configEventId.name}")
     }
 
+    // 6b. The match page tabs, the standings screens, the match page fragments and the header fillers,
+    //    the event model's stage type and its league's stage, season and template ids.
+    val matchPage = findMatchPageSites()
+
     // 7. The stub accessors.
     val extension = mutableClassDefBy(SPOILER_FREE).methods
     fun stub(name: String) = extension.singleOrNull { it.name == name && it.isStatic() }
@@ -293,7 +360,12 @@ val spoilerFreeModePatch = flashscoreControls.featurePatch(
         }
     }
 
+    applyMatchPageSites(matchPage)
+
     flashscoreControls.register(SPOILER_NOTIFICATIONS)
     flashscoreControls.register(SPOILER_LISTS)
+    flashscoreControls.register(SPOILER_MATCH_PAGE)
+    flashscoreControls.register(SPOILER_STANDINGS)
+    flashscoreControls.register(SPOILER_KEEP_FINAL_HIDDEN)
     flashscoreControls.register(SPOILER_EVENTS)
 }

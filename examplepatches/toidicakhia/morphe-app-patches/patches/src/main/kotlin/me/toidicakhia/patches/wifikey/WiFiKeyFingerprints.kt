@@ -2,6 +2,9 @@ package me.toidicakhia.patches.wifikey
 
 import app.morphe.patcher.Fingerprint
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 /**
  * SHA-1 signature check run from MainActivityICS.onCreate. When the signing
@@ -155,4 +158,144 @@ val WiFiKeyPurchaseFingerprint = Fingerprint(
     ),
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
+/**
+ * GooglePlayServicesUtilLight.isGooglePlayServicesAvailable(Context, int)
+ * in 5.6.7. GoogleApiAvailability, GooglePlayServicesUtil and
+ * CredentialProviderPlayServicesImpl all delegate here, so returning
+ * SUCCESS (0) makes every caller talk to the MicroG vendor package (after
+ * the package-string rewrite) instead of requiring real Google Play
+ * services. Pinned by the "GooglePlayServicesUtil" log tag plus the
+ * "com.google.android.gms" literal.
+ */
+val WiFiKeyGooglePlayServicesCheckFingerprint = Fingerprint(
+    definingClass = "Lcom/google/android/gms/common/GooglePlayServicesUtilLight;",
+    name = "isGooglePlayServicesAvailable",
+    parameters = listOf("Landroid/content/Context;", "I"),
+    returnType = "I",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    strings = listOf(
+        "GooglePlayServicesUtil",
+        "com.google.android.gms",
+    ),
+)
+
+/**
+ * GooglePlayServicesUtilLight.ensurePlayServicesAvailable(Context, int) in
+ * 5.6.7: runs the check above and throws when it reports an error. Pinned
+ * by its error log literal.
+ */
+val WiFiKeyPlayServicesEnsureFingerprint = Fingerprint(
+    definingClass = "Lcom/google/android/gms/common/GooglePlayServicesUtilLight;",
+    name = "ensurePlayServicesAvailable",
+    parameters = listOf("Landroid/content/Context;", "I"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    strings = listOf("GooglePlayServices not available due to error "),
+)
+
+/**
+ * AndroidX CredentialProviderFrameworkImpl.isAvailableOnDevice in 5.6.7.
+ * CredentialProviderFactory prefers this Android 14+ system Credential
+ * Manager provider when it reports available; returning false forces it
+ * back to CredentialProviderPlayServicesImpl, whose GMS intents are
+ * rewritten to the MicroG vendor package. The framework path cannot be
+ * used with a user-installed GmsCore: the Google ID option produced by
+ * AndroidX requires a system provider
+ * (CredentialOption.isSystemProviderRequired), which only the stock
+ * Google Play services build satisfies. Pinned by the
+ * Build.VERSION.SDK_INT availability check.
+ */
+val WiFiKeyFrameworkCredentialProviderFingerprint = Fingerprint(
+    definingClass = "Landroidx/credentials/CredentialProviderFrameworkImpl;",
+    name = "isAvailableOnDevice",
+    parameters = emptyList(),
+    returnType = "Z",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    custom = { method, _ ->
+        method.implementation?.instructions?.any { instruction ->
+            ((instruction as? ReferenceInstruction)?.reference as? FieldReference)?.let { reference ->
+                reference.definingClass == "Landroid/os/Build\$VERSION;" &&
+                    reference.name == "SDK_INT"
+            } == true
+        } == true
+    },
+)
+
+/**
+ * AndroidX credentials response conversion
+ * (PendingIntentHandler.Api34Impl.Companion.d in 5.6.7): reads the
+ * framework parcelable extra
+ * "android.service.credentials.extra.GET_CREDENTIAL_RESPONSE" from the
+ * credential-manager result intent and converts it to the AndroidX
+ * GetCredentialResponse. MicroG's IdentityCredentialChooserActivity
+ * instead returns that extra as a plain Bundle holding
+ * EXTRA_CREDENTIAL_TYPE / EXTRA_CREDENTIAL_DATA, so the typed
+ * getParcelableExtra logs a ClassCastException, returns null, and
+ * sign-in dies with "No provider data returned" even though MicroG
+ * already issued a valid ID token. The patched prologue falls back to
+ * building the AndroidX response directly from that Bundle; when the
+ * extra really is a framework parcelable (stock GMS) the original code
+ * path runs unchanged. Pinned by the response-extra key literal and the
+ * (Intent) -> GetCredentialResponse signature.
+ */
+val WiFiKeyCredentialResponseConversionFingerprint = Fingerprint(
+    definingClass = "Landroidx/credentials/provider/PendingIntentHandler\$Api34Impl\$Companion;",
+    name = "d",
+    parameters = listOf("Landroid/content/Intent;"),
+    returnType = "Landroidx/credentials/GetCredentialResponse;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    strings = listOf("android.service.credentials.extra.GET_CREDENTIAL_RESPONSE"),
+)
+
+/**
+ * AndroidX credentials exception conversion
+ * (PendingIntentHandler.Api34Impl.Companion.c in 5.6.7): reads the
+ * framework serializable extra
+ * "android.service.credentials.extra.GET_CREDENTIAL_EXCEPTION".
+ * MicroG's chooser returns that extra as a plain Bundle with
+ * CREATE_CREDENTIAL_EXCEPTION_TYPE / _MESSAGE string entries (its
+ * exception-bundle keys), which the typed getSerializableExtra cannot
+ * cast. Same Bundle fallback as the response conversion, so MicroG
+ * sign-in failures surface with their real type/message instead of a
+ * generic "No provider data returned". Pinned by the exception-extra
+ * key literal and the (Intent) -> GetCredentialException signature.
+ */
+val WiFiKeyCredentialExceptionConversionFingerprint = Fingerprint(
+    definingClass = "Landroidx/credentials/provider/PendingIntentHandler\$Api34Impl\$Companion;",
+    name = "c",
+    parameters = listOf("Landroid/content/Intent;"),
+    returnType = "Landroidx/credentials/exceptions/GetCredentialException;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    strings = listOf("android.service.credentials.extra.GET_CREDENTIAL_EXCEPTION"),
+)
+
+/**
+ * The single producer of the signing-certificate SHA-1 digest in 5.6.7
+ * (GMS common util, AndroidUtilsLight). Firebase Installations reads the
+ * digest from this method and hex-encodes it into the X-Android-Cert
+ * header, so replacing its result covers Firebase-backed sign-in.
+ * Pinned by the "SHA1" digest algorithm literal and the
+ * PackageInfo.signatures field read.
+ */
+val WiFiKeyFirebaseCertDigestFingerprint = Fingerprint(
+    definingClass = "Lcom/google/android/gms/common/util/AndroidUtilsLight;",
+    name = "getPackageCertificateHashBytes",
+    parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;"),
+    returnType = "[B",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    custom = { method, _ ->
+        val instructions = method.implementation?.instructions
+        val hasSha1Literal = instructions?.any { instruction ->
+            ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string == "SHA1"
+        } == true
+        val readsSignatures = instructions?.any { instruction ->
+            ((instruction as? ReferenceInstruction)?.reference as? FieldReference)?.let { reference ->
+                reference.definingClass == "Landroid/content/pm/PackageInfo;" &&
+                    reference.name == "signatures"
+            } == true
+        } == true
+        hasSha1Literal && readsSignatures
+    },
 )

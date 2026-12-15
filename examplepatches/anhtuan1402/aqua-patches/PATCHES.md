@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.11.0** (`main`) · **48 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.14.3** (`main`) · **48 patches** across **3 apps** · back to [README](README.md)
 
 ---
 
@@ -8,7 +8,7 @@
 
 <img src="https://publicmetadata.co.uk/com.facebook.katana" width="48" height="48" alt="">
 
-**Supported versions:** `590.0.0.3.111`
+**Supported versions:** `590.1.0.55.111` `590.0.0.3.111`
 
 | Patch | Details |
 |---|---|
@@ -33,7 +33,7 @@
 
 <img src="https://publicmetadata.co.uk/com.facebook.orca" width="48" height="48" alt="">
 
-**Supported versions:** `589.0.0.118.98`
+**Supported versions:** `590.0.0.61.199` `589.0.0.118.98`
 
 | Patch | Details |
 |---|---|

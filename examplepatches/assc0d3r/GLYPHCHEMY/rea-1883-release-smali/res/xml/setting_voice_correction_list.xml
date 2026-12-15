@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen android:title="@string/APKTOOL_DUMMYVAL_0x7f140c68" android:key="voice_correction_list_screen"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <androidx.preference.PreferenceCategory android:persistent="false" android:key="voice_correction_list_words">
+        <extra android:name="NON_INDEXABLE" android:value="true" />
+    </androidx.preference.PreferenceCategory>
+    <com.android.settingslib.widget.FooterPreference android:icon="?APKTOOL_DUMMYVAL_0x7f040192" android:persistent="false" android:title="@string/APKTOOL_DUMMYVAL_0x7f140c5d" android:key="voice_correction_list_empty">
+        <extra android:name="NON_INDEXABLE" android:value="true" />
+    </com.android.settingslib.widget.FooterPreference>
+</PreferenceScreen>

@@ -42,9 +42,7 @@ private object ChatDrawerButtonFingerprint : Fingerprint(
 @Suppress("unused")
 val hideReadReceiptsPatch = patch(
     name = "Hide read receipts",
-    description = "Keep outgoing read receipts private while retaining delivery ACKs when enabled in Nezumi Settings. " +
-        "Adds a Mark as read button to the chat toolbar for sending a read receipt on demand; " +
-        "the button can be hidden in Nezumi Settings.",
+    description = "Stops sending read receipts while keeping delivery receipts, and adds a Mark as read button to the chat toolbar to send one on demand.",
     default = true,
 ) {
     compatibleWith(Compatibility(

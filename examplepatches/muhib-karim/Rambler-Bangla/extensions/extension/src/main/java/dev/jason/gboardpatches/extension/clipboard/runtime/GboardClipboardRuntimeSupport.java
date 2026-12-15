@@ -19,6 +19,8 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
+
 @SuppressWarnings({"unchecked", "unused"})
 final class GboardClipboardRuntimeSupport {
     interface ThrowingSupplier<T> {
@@ -60,6 +62,18 @@ final class GboardClipboardRuntimeSupport {
     static final String SORT_TIMESTAMP_DESC = "timestamp DESC";
     static final long COUNTDOWN_UPDATE_INTERVAL_MS = 1_000L;
 
+    private static final class EpochMilliHandle {
+        final Class<?> owner;
+        final Method method;
+
+        EpochMilliHandle(Class<?> owner, Method method) {
+            this.owner = owner;
+            this.method = method;
+        }
+    }
+
+    private static volatile EpochMilliHandle cachedEpochMilliHandle;
+
     private volatile Context applicationContext;
     private volatile Field clipboardKeyboardContextField;
 
@@ -100,63 +114,70 @@ final class GboardClipboardRuntimeSupport {
     }
 
     boolean isClipboardEnabled() {
-        Context context = applicationContext();
-        return context == null || GboardClipboardSettings.readClipboardEnabled(
-                clipboardPreferences(context));
+        return runSafely("read clipboard enabled preference", () -> {
+            SharedPreferences preferences = clipboardPreferences(applicationContext());
+            return Boolean.valueOf(preferences != null
+                    && GboardClipboardSettings.readClipboardEnabled(preferences));
+        }, Boolean.FALSE).booleanValue();
     }
 
     boolean shouldShowExpiryCountdown() {
-        Context context = applicationContext();
-        return context == null
-                ? GboardClipboardSettings.DEFAULT_CLIPBOARD_SHOW_COUNTDOWN
-                : GboardClipboardSettings.readClipboardShowCountdown(
-                        clipboardPreferences(context));
+        return runSafely("read clipboard countdown preference", () -> {
+            SharedPreferences preferences = clipboardPreferences(applicationContext());
+            return Boolean.valueOf(preferences != null
+                    && GboardClipboardSettings.readClipboardShowCountdown(preferences));
+        }, Boolean.FALSE).booleanValue();
     }
 
     boolean shouldShowCreationTime() {
-        Context context = applicationContext();
-        return context == null
-                ? GboardClipboardSettings.DEFAULT_CLIPBOARD_SHOW_CREATION_TIME
-                : GboardClipboardSettings.readClipboardShowCreationTime(
-                        clipboardPreferences(context));
+        return runSafely("read clipboard creation time preference", () -> {
+            SharedPreferences preferences = clipboardPreferences(applicationContext());
+            return Boolean.valueOf(preferences != null
+                    && GboardClipboardSettings.readClipboardShowCreationTime(preferences));
+        }, Boolean.FALSE).booleanValue();
     }
 
     int configuredRetentionTtlMinutes() {
-        Context context = applicationContext();
-        if (context == null) {
-            return DEFAULT_TTL_MINUTES;
-        }
-        long ttlMs = GboardClipboardSettings.readClipboardTtlMs(clipboardPreferences(context));
-        if (ttlMs == INFINITE_TTL_MS) {
-            return INFINITE_TTL_MINUTES;
-        }
-        return sanitizeRetentionTtlMinutes((int) (ttlMs / MINUTE_MS));
+        return runSafely("read clipboard retention ttl preference", () -> {
+            SharedPreferences preferences = clipboardPreferences(applicationContext());
+            if (preferences == null) {
+                return Integer.valueOf(DEFAULT_TTL_MINUTES);
+            }
+            long ttlMs = GboardClipboardSettings.readClipboardTtlMs(preferences);
+            if (ttlMs == INFINITE_TTL_MS) {
+                return Integer.valueOf(INFINITE_TTL_MINUTES);
+            }
+            return Integer.valueOf(sanitizeRetentionTtlMinutes((int) (ttlMs / MINUTE_MS)));
+        }, Integer.valueOf(DEFAULT_TTL_MINUTES)).intValue();
     }
 
     int configuredMaxCount() {
-        Context context = applicationContext();
-        return context == null
-                ? DEFAULT_MAX_COUNT
-                : sanitizeMaxCount(GboardClipboardSettings.readClipboardMaxCount(
-                        clipboardPreferences(context)));
+        return runSafely("read clipboard max count preference", () -> {
+            SharedPreferences preferences = clipboardPreferences(applicationContext());
+            return Integer.valueOf(preferences == null
+                    ? DEFAULT_MAX_COUNT
+                    : sanitizeMaxCount(GboardClipboardSettings.readClipboardMaxCount(preferences)));
+        }, Integer.valueOf(DEFAULT_MAX_COUNT)).intValue();
     }
 
     int configuredPreviewLines() {
-        Context context = applicationContext();
-        return context == null
-                ? DEFAULT_PREVIEW_LINES
-                : sanitizeContentMaxLines(
-                        GboardClipboardSettings.readClipboardContentMaxLines(
-                                clipboardPreferences(context)));
+        return runSafely("read clipboard preview lines preference", () -> {
+            SharedPreferences preferences = clipboardPreferences(applicationContext());
+            return Integer.valueOf(preferences == null
+                    ? DEFAULT_PREVIEW_LINES
+                    : sanitizeContentMaxLines(
+                            GboardClipboardSettings.readClipboardContentMaxLines(preferences)));
+        }, Integer.valueOf(DEFAULT_PREVIEW_LINES)).intValue();
     }
 
     int configuredColumnCount() {
-        Context context = applicationContext();
-        return context == null
-                ? GboardClipboardSettings.DEFAULT_CLIPBOARD_COLUMN_COUNT
-                : sanitizeClipboardColumnCount(
-                        GboardClipboardSettings.readClipboardColumnCount(
-                                clipboardPreferences(context)));
+        return runSafely("read clipboard column count preference", () -> {
+            SharedPreferences preferences = clipboardPreferences(applicationContext());
+            return Integer.valueOf(preferences == null
+                    ? GboardClipboardSettings.DEFAULT_CLIPBOARD_COLUMN_COUNT
+                    : sanitizeClipboardColumnCount(
+                            GboardClipboardSettings.readClipboardColumnCount(preferences)));
+        }, Integer.valueOf(GboardClipboardSettings.DEFAULT_CLIPBOARD_COLUMN_COUNT)).intValue();
     }
 
     void registerApplicationContext(Context context) {
@@ -170,12 +191,11 @@ final class GboardClipboardRuntimeSupport {
     }
 
     RuntimeSettings runtimeSettings() {
-        Context context = applicationContext();
-        if (context == null) {
-            return RuntimeSettings.stockDefaults(true);
+        SharedPreferences preferences = clipboardPreferences(applicationContext());
+        if (preferences == null) {
+            return RuntimeSettings.stockDefaults(false);
         }
 
-        SharedPreferences preferences = clipboardPreferences(context);
         boolean enabled = GboardClipboardSettings.readClipboardEnabled(preferences);
         if (!enabled) {
             return RuntimeSettings.stockDefaults(false);
@@ -253,7 +273,8 @@ final class GboardClipboardRuntimeSupport {
         if (!handles.loaderContextField.getDeclaringClass().isInstance(loader)) {
             return null;
         }
-        return (Context) handles.loaderContextField.get(loader);
+        Object value = handles.loaderContextField.get(loader);
+        return value instanceof Context ? (Context) value : null;
     }
 
     Context pruneContext(ReflectionHandles handles, Object receiver) throws Throwable {
@@ -261,7 +282,8 @@ final class GboardClipboardRuntimeSupport {
                 || !handles.dataHandlerContextField.getDeclaringClass().isInstance(receiver)) {
             return null;
         }
-        return (Context) handles.dataHandlerContextField.get(receiver);
+        Object value = handles.dataHandlerContextField.get(receiver);
+        return value instanceof Context ? (Context) value : null;
     }
 
     Context adapterContext(ReflectionHandles handles, Object receiver) throws Throwable {
@@ -293,9 +315,8 @@ final class GboardClipboardRuntimeSupport {
     }
 
     private SharedPreferences clipboardPreferences(Context context) {
-        return context.getSharedPreferences(
-                GboardClipboardSettings.PREF_FILE,
-                Context.MODE_PRIVATE);
+        return GboardPatchesSettings.credentialOnlyPreferencesOrNull(
+                context, GboardClipboardSettings.PREF_FILE);
     }
 
     long readLastVisibleTimestamp(ReflectionHandles handles, Context context) throws Throwable {
@@ -395,14 +416,24 @@ final class GboardClipboardRuntimeSupport {
         if (value == null) {
             throw new ReflectiveOperationException("clipboard timestamp is null");
         }
-        Method method = value.getClass().getDeclaredMethod("toEpochMilli");
-        method.setAccessible(true);
+        Method method = resolveToEpochMilliMethod(value.getClass());
         Object result = method.invoke(value);
         if (result instanceof Number) {
             return ((Number) result).longValue();
         }
         throw new ReflectiveOperationException(
                 "clipboard timestamp is not epoch-millis compatible");
+    }
+
+    private static Method resolveToEpochMilliMethod(Class<?> type) throws NoSuchMethodException {
+        EpochMilliHandle cached = cachedEpochMilliHandle;
+        if (cached != null && cached.owner == type) {
+            return cached.method;
+        }
+        Method method = type.getDeclaredMethod("toEpochMilli");
+        method.setAccessible(true);
+        cachedEpochMilliHandle = new EpochMilliHandle(type, method);
+        return method;
     }
 
     int clipItemType(ReflectionHandles handles, Object clip) throws Throwable {

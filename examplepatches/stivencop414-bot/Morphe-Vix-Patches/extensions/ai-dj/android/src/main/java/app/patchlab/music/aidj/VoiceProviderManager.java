@@ -61,11 +61,11 @@ public final class VoiceProviderManager {
             BooleanSupplier isCancelled
     ) {
         if (isCancelledNow(isCancelled)) {
-            return GeminiTtsClient.TtsResult.fail(0, "Cancelado", 0);
+            return GeminiTtsClient.TtsResult.fail(0, DjI18n.t("Cancelado", "Cancelled"), 0);
         }
         String cleaned = cleanTextForTts(spokenText);
         if (cleaned.isEmpty()) {
-            return GeminiTtsClient.TtsResult.fail(0, "Guión vacío", 0);
+            return GeminiTtsClient.TtsResult.fail(0, DjI18n.t("Guión vacío", "Empty script"), 0);
         }
 
         DjSettings.VoiceProvider primary = DjSettings.getVoiceProvider();
@@ -91,8 +91,8 @@ public final class VoiceProviderManager {
                         backup, cleaned, language, mood, energyLevel, isMidSong, isCancelled);
                 if (backupRes.ok) {
                     String backupName = shortProviderName(backup);
-                    DjDiagnostics.logEvent(shortProviderName(primary) + " falló (" + first.errorMessage
-                            + ") · respaldo " + backupName + " usado");
+                    DjDiagnostics.logEvent(shortProviderName(primary) + DjI18n.t(" falló (", " failed (") + first.errorMessage
+                            + DjI18n.t(") · respaldo ", ") · fallback ") + backupName + DjI18n.t(" usado", " used"));
                     return backupRes.asFallback(backupName);
                 }
                 first = GeminiTtsClient.TtsResult.fail(
@@ -168,7 +168,7 @@ public final class VoiceProviderManager {
             case DEEPGRAM: return "Deepgram";
             case OPENAI_COMPATIBLE_TTS: return "OpenAI TTS";
             case ANDROID_LOCAL: return "Android";
-            default: return "Voz";
+            default: return DjI18n.t("Voz", "Voice");
         }
     }
 
@@ -180,7 +180,7 @@ public final class VoiceProviderManager {
         }
         GeminiTtsClient.TtsResult local = androidClient.synthesize(appContext, spokenText, language, isCancelled);
         if (local.ok) {
-            DjDiagnostics.logEvent("Voz de respaldo Android utilizada");
+            DjDiagnostics.logEvent(DjI18n.t("Voz de respaldo Android utilizada", "Android fallback voice used"));
             return local.asFallback("Android");
         }
         return GeminiTtsClient.TtsResult.fail(
@@ -217,11 +217,11 @@ public final class VoiceProviderManager {
     ) {
         String key = DjSecurity.getSecretInternal(DjSecurity.SLOT_ELEVENLABS_VOICE_KEY);
         if (key == null || key.trim().isEmpty()) {
-            return GeminiTtsClient.TtsResult.fail(401, "Falta la clave API de ElevenLabs", 0);
+            return GeminiTtsClient.TtsResult.fail(401, DjI18n.t("Falta la clave API de ElevenLabs", "Missing ElevenLabs API key"), 0);
         }
         String spoken = cleanTextForTts(text);
         if (spoken.isEmpty()) {
-            return GeminiTtsClient.TtsResult.fail(0, "Guión vacío", 0);
+            return GeminiTtsClient.TtsResult.fail(0, DjI18n.t("Guión vacío", "Empty script"), 0);
         }
         try {
             String voiceId = sanitizeElevenLabsVoiceId(DjSettings.getElevenLabsVoiceId());
@@ -249,7 +249,7 @@ public final class VoiceProviderManager {
             if (first.httpCode >= 500 || first.httpCode == 408) {
                 try { Thread.sleep(450L); } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
-                    return GeminiTtsClient.TtsResult.fail(0, "Cancelado", first.latencyMs);
+                    return GeminiTtsClient.TtsResult.fail(0, DjI18n.t("Cancelado", "Cancelled"), first.latencyMs);
                 }
                 if (!isCancelledNow(cancelled)) {
                     return requestAudio(url, "xi-api-key", key.trim(), payload, "ElevenLabs",
@@ -258,7 +258,7 @@ public final class VoiceProviderManager {
             }
             return first;
         } catch (Exception e) {
-            return GeminiTtsClient.TtsResult.fail(0, "No se pudo preparar solicitud ElevenLabs", 0);
+            return GeminiTtsClient.TtsResult.fail(0, DjI18n.t("No se pudo preparar solicitud ElevenLabs", "Could not build ElevenLabs request"), 0);
         }
     }
 
@@ -310,11 +310,11 @@ public final class VoiceProviderManager {
     public GeminiTtsClient.TtsResult synthesizeDeepgram(String text, String language, BooleanSupplier cancelled) {
         String key = DjSecurity.getSecretInternal(DjSecurity.SLOT_DEEPGRAM_VOICE_KEY);
         if (key == null || key.trim().isEmpty()) {
-            return GeminiTtsClient.TtsResult.fail(401, "Falta la clave API de Deepgram", 0);
+            return GeminiTtsClient.TtsResult.fail(401, DjI18n.t("Falta la clave API de Deepgram", "Missing Deepgram API key"), 0);
         }
         String spoken = cleanTextForTts(text);
         if (spoken.isEmpty()) {
-            return GeminiTtsClient.TtsResult.fail(0, "Guión vacío", 0);
+            return GeminiTtsClient.TtsResult.fail(0, DjI18n.t("Guión vacío", "Empty script"), 0);
         }
         try {
             JSONObject payload = new JSONObject().put("text", spoken);
@@ -333,7 +333,7 @@ public final class VoiceProviderManager {
             if (first.httpCode >= 500 || first.httpCode == 408) {
                 try { Thread.sleep(450L); } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
-                    return GeminiTtsClient.TtsResult.fail(0, "Cancelado", first.latencyMs);
+                    return GeminiTtsClient.TtsResult.fail(0, DjI18n.t("Cancelado", "Cancelled"), first.latencyMs);
                 }
                 if (!isCancelledNow(cancelled)) {
                     return requestWav(url, "Token " + key.trim(), payload, "Deepgram", cancelled);
@@ -341,7 +341,7 @@ public final class VoiceProviderManager {
             }
             return first;
         } catch (Exception e) {
-            return GeminiTtsClient.TtsResult.fail(0, "No se pudo preparar la solicitud Deepgram", 0);
+            return GeminiTtsClient.TtsResult.fail(0, DjI18n.t("No se pudo preparar la solicitud Deepgram", "Could not prepare Deepgram request"), 0);
         }
     }
 
@@ -414,7 +414,7 @@ public final class VoiceProviderManager {
                         false,
                         () -> false);
         return new GeminiTtsClient.ValidationResult(probe.ok, probe.httpCode, probe.latencyMs,
-                probe.ok ? "Voz disponible (" + probe.latencyMs + " ms)" : probe.errorMessage);
+                probe.ok ? DjI18n.t("Voz disponible (", "Voice available (") + probe.latencyMs + " ms)" : probe.errorMessage);
     }
 
     static JSONObject buildOpenAiTtsPayload(
@@ -463,7 +463,7 @@ public final class VoiceProviderManager {
         }
         String urlErr = DjSecurity.validateEndpointUrl(endpoint, DjSettings.isAllowLocalHttp());
         if (urlErr != null) {
-            return GeminiTtsClient.TtsResult.fail(0, "Endpoint TTS bloqueado: " + urlErr, 0);
+            return GeminiTtsClient.TtsResult.fail(0, DjI18n.t("Endpoint TTS bloqueado: ", "TTS endpoint blocked: ") + urlErr, 0);
         }
         try {
             String instructions = DjPersonalityEngine.resolveShortVoiceDirection(mood, energyLevel, language, isMidSong);
@@ -478,7 +478,7 @@ public final class VoiceProviderManager {
             return requestAudio(endpoint, "Authorization", auth, payload, "OpenAI TTS",
                     "audio/wav", true, isCancelled);
         } catch (Exception e) {
-            return GeminiTtsClient.TtsResult.fail(0, "No se pudo preparar la solicitud de voz", 0);
+            return GeminiTtsClient.TtsResult.fail(0, DjI18n.t("No se pudo preparar la solicitud de voz", "Could not prepare voice request"), 0);
         }
     }
 
@@ -502,7 +502,7 @@ public final class VoiceProviderManager {
         HttpURLConnection conn = null;
         try {
             if (isCancelledNow(isCancelled)) {
-                return GeminiTtsClient.TtsResult.fail(0, "Cancelado", 0);
+                return GeminiTtsClient.TtsResult.fail(0, DjI18n.t("Cancelado", "Cancelled"), 0);
             }
             conn = (HttpURLConnection) new URL(endpoint.trim()).openConnection();
             conn.setInstanceFollowRedirects(false);
@@ -520,17 +520,17 @@ public final class VoiceProviderManager {
                 os.write(payload.toString().getBytes(StandardCharsets.UTF_8));
             }
             if (isCancelledNow(isCancelled)) {
-                return GeminiTtsClient.TtsResult.fail(0, "Cancelado", System.currentTimeMillis() - start);
+                return GeminiTtsClient.TtsResult.fail(0, DjI18n.t("Cancelado", "Cancelled"), System.currentTimeMillis() - start);
             }
             int code = conn.getResponseCode();
             long elapsed = System.currentTimeMillis() - start;
             if (code >= 200 && code < 300) {
                 byte[] audio = readBytes(conn.getInputStream(), 8 * 1024 * 1024);
                 if (isCancelledNow(isCancelled)) {
-                    return GeminiTtsClient.TtsResult.fail(0, "Cancelado", elapsed);
+                    return GeminiTtsClient.TtsResult.fail(0, DjI18n.t("Cancelado", "Cancelled"), elapsed);
                 }
                 if (audio.length < 128) {
-                    return GeminiTtsClient.TtsResult.fail(code, provider + " devolvió audio vacío", elapsed);
+                    return GeminiTtsClient.TtsResult.fail(code, provider + DjI18n.t(" devolvió audio vacío", " returned empty audio"), elapsed);
                 }
                 String contentType = conn.getContentType();
                 if (DjAudioEngine.isWav(audio)) {
@@ -545,7 +545,7 @@ public final class VoiceProviderManager {
                             ? defaultRawMime : "audio/l16;rate=24000";
                     return GeminiTtsClient.TtsResult.success(audio, mime, elapsed, nativeSpeedApplied);
                 }
-                return GeminiTtsClient.TtsResult.fail(code, provider + " no devolvió audio WAV/PCM válido", elapsed);
+                return GeminiTtsClient.TtsResult.fail(code, provider + DjI18n.t(" no devolvió audio WAV/PCM válido", " did not return valid WAV/PCM audio"), elapsed);
             }
             String errDetail = readErrorDetail(conn.getErrorStream());
             return GeminiTtsClient.TtsResult.fail(code, classifyHttpError(provider, code, errDetail), elapsed);
@@ -558,10 +558,10 @@ public final class VoiceProviderManager {
     }
 
     private static String classifyHttpError(String provider, int code, String detail) {
-        if (code == 401 || code == 403) return provider + ": clave API inválida o sin saldo (HTTP " + code + ")";
-        if (code == 402) return provider + ": saldo agotado en la cuenta (HTTP 402)";
-        if (code == 429) return provider + ": límite de solicitudes alcanzado (HTTP 429)";
-        if (code >= 500) return provider + ": servicio temporalmente no disponible (HTTP " + code + ")";
+        if (code == 401 || code == 403) return provider + DjI18n.t(": clave API inválida o sin saldo (HTTP ", ": invalid API key or insufficient credits (HTTP ") + code + ")";
+        if (code == 402) return provider + DjI18n.t(": saldo agotado en la cuenta (HTTP 402)", ": account credits exhausted (HTTP 402)");
+        if (code == 429) return provider + DjI18n.t(": límite de solicitudes alcanzado (HTTP 429)", ": rate limit reached (HTTP 429)");
+        if (code >= 500) return provider + DjI18n.t(": servicio temporalmente no disponible (HTTP ", ": service temporarily unavailable (HTTP ") + code + ")";
         String suffix = (detail != null && !detail.isEmpty()) ? " · " + detail : "";
         return provider + " HTTP " + code + suffix;
     }
@@ -604,7 +604,7 @@ public final class VoiceProviderManager {
         try (InputStream input = is) {
             while ((r = input.read(buf)) != -1) {
                 total += r;
-                if (total > maxBytes) throw new java.io.IOException("Audio excede el tamaño máximo");
+                if (total > maxBytes) throw new java.io.IOException(DjI18n.t("Audio excede el tamaño máximo", "Audio exceeds maximum size"));
                 out.write(buf, 0, r);
             }
         }

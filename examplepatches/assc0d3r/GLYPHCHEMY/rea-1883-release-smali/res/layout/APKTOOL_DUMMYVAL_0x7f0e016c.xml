@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.emoji.picker.EmojiPickerHeaderIconContainer android:id="@id/APKTOOL_DUMMYVAL_0x7f0b027c" android:layout_width="0.0dip" android:layout_height="0.0dip" style="?APKTOOL_DUMMYVAL_0x7f0400f2"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <ImageView android:gravity="center" android:layout_gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b027b" style="?APKTOOL_DUMMYVAL_0x7f0400f1" />
+    <View android:layout_gravity="bottom|center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b027e" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f08077e" android:layout_width="@dimen/APKTOOL_DUMMYVAL_0x7f070155" android:layout_height="@dimen/APKTOOL_DUMMYVAL_0x7f070154" style="?APKTOOL_DUMMYVAL_0x7f0400f3" />
+</com.google.android.libraries.inputmethod.emoji.picker.EmojiPickerHeaderIconContainer>

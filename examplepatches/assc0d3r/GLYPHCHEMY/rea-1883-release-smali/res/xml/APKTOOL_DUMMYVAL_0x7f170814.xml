@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170498" />
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170813" />
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170790" />
+    <if enable_number_row="true">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f17078c" />
+    </if>
+</framework>

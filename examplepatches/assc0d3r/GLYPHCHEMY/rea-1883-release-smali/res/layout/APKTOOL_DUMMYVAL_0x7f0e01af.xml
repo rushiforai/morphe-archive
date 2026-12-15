@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:layout_gravity="center" android:tag=".item-ripple.on-surface.bg-jarvis-widget-chip" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f080345" android:layout_width="@dimen/APKTOOL_DUMMYVAL_0x7f0703be" android:layout_height="@dimen/APKTOOL_DUMMYVAL_0x7f0703be" android:layout_marginStart="@dimen/APKTOOL_DUMMYVAL_0x7f0703bd" android:layout_marginEnd="@dimen/APKTOOL_DUMMYVAL_0x7f0703bd"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <View android:id="@id/APKTOOL_DUMMYVAL_0x7f0b043a" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f080356" android:layout_width="fill_parent" android:layout_height="fill_parent" />
+    <ImageView android:layout_gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b038c" android:tag=".chip-item-suggestion-text" android:layout_width="20.0dip" android:layout_height="20.0dip" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f0806ec" android:contentDescription="@string/APKTOOL_DUMMYVAL_0x7f140532" />
+</FrameLayout>

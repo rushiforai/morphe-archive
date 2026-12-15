@@ -11,6 +11,7 @@ import app.morphe.patcher.string
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -19,6 +20,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import org.w3c.dom.Element
 
 private object ChatModeFlagsFingerprint : Fingerprint(
     name = "<clinit>",
@@ -59,6 +61,44 @@ private object CurrentChatPostureFingerprint : Fingerprint(
         methodCall(definingClass = "Landroid/app/UiModeManager;", name = "getCurrentModeType"),
     ),
 )
+
+private const val MINI_CHAT_SERVICE = "com.zing.zalo.comm.chathead.minichat.ui.service.MiniChatService"
+
+/** Lets the mini chat service hold the camera and microphone types it needs for the overlay's camera, video and voice. */
+private val miniChatServiceTypesPatch = patch {
+    execute {
+        document("AndroidManifest.xml").use { document ->
+            val services = document.getElementsByTagName("service")
+            val service = (0 until services.length).map { services.item(it) as Element }
+                .single { it.getAttribute("android:name") == MINI_CHAT_SERVICE }
+            service.setAttribute("android:foregroundServiceType", "location|camera|microphone")
+        }
+    }
+}
+
+/**
+ * Zalo starts the mini chat service with the untyped startForeground, which runs it as location only, so
+ * Android revokes the overlay's camera and microphone once Zalo leaves the screen. The extension passes
+ * every type the service holds the permission for.
+ */
+private fun hookMiniChatForeground(): MutableMethod {
+    val calls = mutableClassDefBy("L${MINI_CHAT_SERVICE.replace('.', '/')};").methods.flatMap { method ->
+        method.implementation?.instructions?.withIndex()?.filter { (_, ins) ->
+            ins.opcode == Opcode.INVOKE_VIRTUAL &&
+                ((ins as ReferenceInstruction).reference as MethodReference).let {
+                    it.name == "startForeground" && it.parameterTypes.map(CharSequence::toString) == listOf("I", "Landroid/app/Notification;")
+                }
+        }?.map { method to it } ?: emptyList()
+    }
+    check(calls.size == 1) { "MiniChatService: expected one startForeground call, found ${calls.size}" }
+    val (method, call) = calls.single()
+    val ins = call.value as FiveRegisterInstruction
+    method.addInstruction(call.index,
+        "invoke-static {v${ins.registerC}, v${ins.registerD}, v${ins.registerE}}, " +
+            "$CHAT_HEAD_ACTION->startMiniChatForeground(Landroid/app/Service;ILandroid/app/Notification;)V")
+    method.removeInstruction(call.index + 1)
+    return method
+}
 
 /**
  * The mini chat's overlay window is never resized for the soft keyboard, so ChatFrameLayout keeps the
@@ -110,7 +150,7 @@ private fun hookPinBanner(): MutableMethod {
 @Suppress("unused")
 val chatHeadsPatch = patch(
     name = "Chat heads instead of Android bubbles",
-    description = "Use Zalo's overlay chat heads rather than native Android bubbles on Android 11 and newer.",
+    description = "Uses Zalo's overlay chat heads instead of native Android bubbles on Android 11 and newer.",
     default = true,
 ) {
     compatibleWith(Compatibility(
@@ -121,7 +161,7 @@ val chatHeadsPatch = patch(
         targets = listOf(AppTarget(version = "26.12.01")),
     ))
 
-    dependsOn(nativeSignaturePatch)
+    dependsOn(nativeSignaturePatch, miniChatServiceTypesPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
@@ -179,7 +219,7 @@ val chatHeadsPatch = patch(
                 return-void
             """.trimIndent(), ExternalLabel("zalo_observe_posture", postureInstructions[flowIndex]))
 
-            registerHooks(PatchId.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES, initializer, service, posture, hookPinBanner(), *hookChatFrame().toTypedArray())
+            registerHooks(PatchId.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES, initializer, service, posture, hookPinBanner(), hookMiniChatForeground(), *hookChatFrame().toTypedArray())
             return@execute
     }
 }

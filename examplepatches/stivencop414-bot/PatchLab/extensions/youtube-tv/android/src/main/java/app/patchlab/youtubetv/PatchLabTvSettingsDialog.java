@@ -24,10 +24,15 @@ import android.widget.Toast;
 public final class PatchLabTvSettingsDialog {
     private static final float[] SPEEDS = { 0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f };
     private static final String[] CODEC_MODES = { "auto", "vp9", "h264", "no_hdr" };
-    private static final String[] CODEC_LABELS = { "Auto", "VP9 (No AV1)", "H.264 / AVC", "SDR (No HDR)" };
+    private static final String[] CODEC_LABELS_EN = { "Auto", "VP9 (No AV1)", "H.264 / AVC", "SDR (No HDR)" };
+    private static final String[] CODEC_LABELS_ES = { "Auto", "VP9 (Sin AV1)", "H.264 / AVC", "SDR (Sin HDR)" };
     private static AlertDialog currentDialog;
 
     private PatchLabTvSettingsDialog() {
+    }
+
+    private static String t(String en, String es) {
+        return PatchLabTvPrefs.t(en, es);
     }
 
     public static void show(final Activity activity) {
@@ -78,10 +83,11 @@ public final class PatchLabTvSettingsDialog {
         TextView subtitle = new TextView(activity);
         subtitle.setText(
             "v" + PatchLabTvPrefs.getHostVersion()
-            + "  ·  Bridge: " + (PatchLabTvJsInterface.jsInjectedCount.get() > 0 ? "Active" : "Ready")
-            + "  ·  Ads: " + PatchLabTvJsInterface.adsBlockedCount.get()
+            + "  ·  " + t("Bridge: ", "Puente: ")
+            + (PatchLabTvJsInterface.jsInjectedCount.get() > 0 ? t("Active", "Activo") : t("Ready", "Listo"))
+            + "  ·  " + t("Ads: ", "Anuncios: ") + PatchLabTvJsInterface.adsBlockedCount.get()
             + "  ·  SB: " + PatchLabTvJsInterface.sbSkippedCount.get()
-            + "  ·  Tip: MENU or hold BACK"
+            + "  ·  " + t("Tip: MENU or hold BACK", "Tip: MENÚ o mantén ATRÁS")
         );
         subtitle.setTextColor(Color.parseColor("#A0A4B8"));
         subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
@@ -94,78 +100,117 @@ public final class PatchLabTvSettingsDialog {
         list.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(list);
 
-        addSectionHeader(activity, list, density, "ADS, SPONSORBLOCK & DISLIKES");
-        addToggleRow(activity, list, density, "Block video & feed ads",
-            "Strip Innertube/XHR ad placements, mastheads, and skip fallback ads",
+        final AlertDialog[] dialogHolder = new AlertDialog[1];
+
+        addSectionHeader(activity, list, density, t("LANGUAGE / IDIOMA", "IDIOMA / LANGUAGE"));
+        addLanguageRow(activity, list, density, dialogHolder);
+
+        addSectionHeader(activity, list, density, t("ADS, SPONSORBLOCK & DISLIKES", "ANUNCIOS, SPONSORBLOCK Y DISLIKES"));
+        addToggleRow(activity, list, density,
+            t("Block video & feed ads", "Bloquear anuncios de video y feed"),
+            t("Strip Innertube/XHR ad placements, mastheads, and skip fallback ads",
+              "Elimina anuncios Innertube/XHR, banners y salta anuncios de respaldo"),
             PatchLabTvPrefs.KEY_BLOCK_ADS, PatchLabTvPrefs.isBlockAdsEnabled());
 
-        addToggleRow(activity, list, density, "SponsorBlock auto-skip",
-            "Automatically skip segments using SponsorBlock API (CORS-free)",
+        addToggleRow(activity, list, density,
+            t("SponsorBlock auto-skip", "Omitir automáticamente con SponsorBlock"),
+            t("Automatically skip segments using SponsorBlock API (CORS-free)",
+              "Omite segmentos automáticamente usando la API de SponsorBlock (sin CORS)"),
             PatchLabTvPrefs.KEY_SPONSORBLOCK, PatchLabTvPrefs.isSponsorBlockEnabled());
 
-        addToggleRow(activity, list, density, "  ↳ Skip Sponsor & Self-Promo",
-            "Skip paid sponsorships and channel self-promotions",
+        addToggleRow(activity, list, density,
+            t("  ↳ Skip Sponsor & Self-Promo", "  ↳ Omitir patrocinios y autopromoción"),
+            t("Skip paid sponsorships and channel self-promotions",
+              "Omite menciones pagadas y autopromoción del canal"),
             PatchLabTvPrefs.KEY_SB_SPONSOR, PatchLabTvPrefs.getBoolean(PatchLabTvPrefs.KEY_SB_SPONSOR, true));
 
-        addToggleRow(activity, list, density, "  ↳ Skip Intro & Outro",
-            "Skip intermission intros and endcard outros",
+        addToggleRow(activity, list, density,
+            t("  ↳ Skip Intro & Outro", "  ↳ Omitir intro y cierre"),
+            t("Skip intermission intros and endcard outros",
+              "Omite intros de pausa y pantallas finales"),
             PatchLabTvPrefs.KEY_SB_INTRO, PatchLabTvPrefs.getBoolean(PatchLabTvPrefs.KEY_SB_INTRO, true));
 
-        addToggleRow(activity, list, density, "  ↳ Skip Interaction Reminders",
-            "Skip 'like, subscribe, hit the bell' reminders",
+        addToggleRow(activity, list, density,
+            t("  ↳ Skip Interaction Reminders", "  ↳ Omitir recordatorios de interacción"),
+            t("Skip 'like, subscribe, hit the bell' reminders",
+              "Omite recordatorios de «dale like, suscríbete y activa la campana»"),
             PatchLabTvPrefs.KEY_SB_INTERACTION, PatchLabTvPrefs.getBoolean(PatchLabTvPrefs.KEY_SB_INTERACTION, false));
 
-        addToggleRow(activity, list, density, "  ↳ Skip Preview / Music Off-Topic",
-            "Skip recaps/previews and non-music sections in music videos",
+        addToggleRow(activity, list, density,
+            t("  ↳ Skip Preview / Music Off-Topic", "  ↳ Omitir avances / sección no musical"),
+            t("Skip recaps/previews and non-music sections in music videos",
+              "Omite resúmenes/avances y secciones sin música en videoclips"),
             PatchLabTvPrefs.KEY_SB_PREVIEW, PatchLabTvPrefs.getBoolean(PatchLabTvPrefs.KEY_SB_PREVIEW, false));
 
-        addToggleRow(activity, list, density, "Return YouTube Dislike",
-            "Show estimated dislike counts on TV video action buttons",
+        addToggleRow(activity, list, density,
+            "Return YouTube Dislike",
+            t("Show estimated dislike counts on TV video action buttons",
+              "Muestra el conteo estimado de «No me gusta» en los botones de TV"),
             PatchLabTvPrefs.KEY_RYD, PatchLabTvPrefs.isRydEnabled());
 
-        addToggleRow(activity, list, density, "DeArrow clean titles",
-            "Replace clickbait titles with crowd-sourced DeArrow titles",
+        addToggleRow(activity, list, density,
+            t("DeArrow clean titles", "Títulos limpios con DeArrow"),
+            t("Replace clickbait titles with crowd-sourced DeArrow titles",
+              "Reemplaza títulos clickbait por títulos comunitarios de DeArrow"),
             PatchLabTvPrefs.KEY_DEARROW, PatchLabTvPrefs.isDeArrowEnabled());
 
-        addSectionHeader(activity, list, density, "VIDEO, CODECS & PLAYBACK");
+        addSectionHeader(activity, list, density, t("VIDEO, CODECS & PLAYBACK", "VIDEO, CÓDECS Y REPRODUCCIÓN"));
         addCodecRow(activity, list, density);
         addSpeedRow(activity, list, density);
 
-        addToggleRow(activity, list, density, "Background audio playback",
-            "Keep audio playing when switching apps or turning off TV display",
+        addToggleRow(activity, list, density,
+            t("Background audio playback", "Reproducción de audio en segundo plano"),
+            t("Keep audio playing when switching apps or turning off TV display",
+              "Mantiene el audio sonando al cambiar de app o apagar la pantalla"),
             PatchLabTvPrefs.KEY_BG_PLAYBACK, PatchLabTvPrefs.isBackgroundPlaybackEnabled());
 
-        addToggleRow(activity, list, density, "Disable autoplay countdown",
-            "Stop automatic next-video playback countdown at video end",
+        addToggleRow(activity, list, density,
+            t("Disable autoplay countdown", "Desactivar cuenta regresiva de reproducción automática"),
+            t("Stop automatic next-video playback countdown at video end",
+              "Detiene la cuenta regresiva del siguiente video al terminar"),
             PatchLabTvPrefs.KEY_DISABLE_AUTOPLAY, PatchLabTvPrefs.isDisableAutoplayEnabled());
 
-        addSectionHeader(activity, list, density, "LAYOUT, PERFORMANCE & PRIVACY");
-        addToggleRow(activity, list, density, "Hide Shorts shelves & tab",
-            "Remove Shorts shelves and Shorts navigation entry from YouTube TV",
+        addSectionHeader(activity, list, density, t("LAYOUT, PERFORMANCE & PRIVACY", "INTERFAZ, RENDIMIENTO Y PRIVACIDAD"));
+        addToggleRow(activity, list, density,
+            t("Hide Shorts shelves & tab", "Ocultar estantes y pestaña de Shorts"),
+            t("Remove Shorts shelves and Shorts navigation entry from YouTube TV",
+              "Elimina estantes de Shorts y el acceso a Shorts en YouTube TV"),
             PatchLabTvPrefs.KEY_HIDE_SHORTS, PatchLabTvPrefs.isHideShortsEnabled());
 
-        addToggleRow(activity, list, density, "Hide Premium promos & surveys",
-            "Suppress YouTube Premium upsell dialogs, mealbars, and surveys",
+        addToggleRow(activity, list, density,
+            t("Hide Premium promos & surveys", "Ocultar promociones Premium y encuestas"),
+            t("Suppress YouTube Premium upsell dialogs, mealbars, and surveys",
+              "Bloquea diálogos de YouTube Premium, banners y encuestas"),
             PatchLabTvPrefs.KEY_HIDE_PROMOS, PatchLabTvPrefs.isHidePromosEnabled());
 
-        addToggleRow(activity, list, density, "Skip startup splash screen",
-            "Bypass Cobalt splash screen on launch (takes effect next start)",
+        addToggleRow(activity, list, density,
+            t("Skip startup splash screen", "Omitir pantalla de inicio (splash)"),
+            t("Bypass Cobalt splash screen on launch (takes effect next start)",
+              "Omite la pantalla inicial de Cobalt al abrir (aplica al reiniciar)"),
             PatchLabTvPrefs.KEY_SKIP_SPLASH, PatchLabTvPrefs.isSkipSplashEnabled());
 
-        addToggleRow(activity, list, density, "Performance & QUIC optimization",
-            "Tune Chrobalt cache, memory eviction, and QUIC switches (next start)",
+        addToggleRow(activity, list, density,
+            t("Performance & QUIC optimization", "Optimización de rendimiento y QUIC"),
+            t("Tune Chrobalt cache, memory eviction, and QUIC switches (next start)",
+              "Ajusta caché de Chrobalt, liberación de memoria y QUIC (al reiniciar)"),
             PatchLabTvPrefs.KEY_PERF_OPT, PatchLabTvPrefs.isPerfOptimizeEnabled());
 
-        addToggleRow(activity, list, density, "Disable analytics & telemetry",
-            "Block AdvertisingId, crash annotations, and background telemetry",
+        addToggleRow(activity, list, density,
+            t("Disable analytics & telemetry", "Desactivar analítica y telemetría"),
+            t("Block AdvertisingId, crash annotations, and background telemetry",
+              "Bloquea AdvertisingId, anotaciones de fallos y telemetría en segundo plano"),
             PatchLabTvPrefs.KEY_DISABLE_TELEMETRY, PatchLabTvPrefs.isDisableTelemetryEnabled());
 
-        addToggleRow(activity, list, density, "Allow screenshots & recording",
-            "Disable secure surface restrictions on non-DRM video surfaces",
+        addToggleRow(activity, list, density,
+            t("Allow screenshots & recording", "Permitir capturas y grabación de pantalla"),
+            t("Disable secure surface restrictions on non-DRM video surfaces",
+              "Desactiva restricciones de superficie segura en video sin DRM"),
             PatchLabTvPrefs.KEY_ALLOW_SCREENSHOTS, PatchLabTvPrefs.isAllowScreenshotsEnabled());
 
-        addToggleRow(activity, list, density, "Show PatchLab HUD toasts",
-            "Display non-intrusive corner toast when SponsorBlock skips a segment",
+        addToggleRow(activity, list, density,
+            t("Show PatchLab HUD toasts", "Mostrar avisos HUD de PatchLab"),
+            t("Display non-intrusive corner toast when SponsorBlock skips a segment",
+              "Muestra un aviso discreto en esquina cuando SponsorBlock omite un segmento"),
             PatchLabTvPrefs.KEY_SHOW_TOASTS, PatchLabTvPrefs.isShowToastsEnabled());
 
         LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
@@ -182,7 +227,7 @@ public final class PatchLabTvSettingsDialog {
         footLp.topMargin = dp(density, 12);
 
         TextView resetBtn = new TextView(activity);
-        resetBtn.setText("Reset Defaults");
+        resetBtn.setText(t("Reset Defaults", "Restaurar valores"));
         resetBtn.setTextColor(Color.parseColor("#E0E3F0"));
         resetBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         resetBtn.setTypeface(Typeface.DEFAULT_BOLD);
@@ -197,7 +242,7 @@ public final class PatchLabTvSettingsDialog {
         footer.addView(resetBtn, resetLp);
 
         TextView closeBtn = new TextView(activity);
-        closeBtn.setText("Done  (Apply Live)");
+        closeBtn.setText(t("Done  (Apply Live)", "Listo  (Aplicar en vivo)"));
         closeBtn.setTextColor(Color.WHITE);
         closeBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         closeBtn.setTypeface(Typeface.DEFAULT_BOLD);
@@ -213,6 +258,7 @@ public final class PatchLabTvSettingsDialog {
         AlertDialog.Builder builder = new AlertDialog.Builder(activity, android.R.style.Theme_DeviceDefault_Dialog_NoActionBar);
         builder.setView(root);
         final AlertDialog dialog = builder.create();
+        dialogHolder[0] = dialog;
         currentDialog = dialog;
 
         resetBtn.setOnClickListener(new View.OnClickListener() {
@@ -222,7 +268,7 @@ public final class PatchLabTvSettingsDialog {
                 PatchLabTvRuntime.pushConfigToJs();
                 dialog.dismiss();
                 currentDialog = null;
-                Toast.makeText(activity, "PatchLab TV defaults restored", Toast.LENGTH_SHORT).show();
+                Toast.makeText(activity, t("PatchLab TV defaults restored", "Valores por defecto de PatchLab TV restaurados"), Toast.LENGTH_SHORT).show();
             }
         });
 
@@ -232,7 +278,7 @@ public final class PatchLabTvSettingsDialog {
                 PatchLabTvRuntime.pushConfigToJs();
                 dialog.dismiss();
                 currentDialog = null;
-                Toast.makeText(activity, "PatchLab TV settings applied", Toast.LENGTH_SHORT).show();
+                Toast.makeText(activity, t("PatchLab TV settings applied", "Ajustes de PatchLab TV aplicados"), Toast.LENGTH_SHORT).show();
             }
         });
 
@@ -331,6 +377,68 @@ public final class PatchLabTvSettingsDialog {
         parent.addView(row, lp);
     }
 
+    private static void addLanguageRow(
+        final Activity activity,
+        LinearLayout parent,
+        final float density,
+        final AlertDialog[] dialogHolder
+    ) {
+        LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(density, 14), dp(density, 10), dp(density, 14), dp(density, 10));
+        row.setFocusable(true);
+        row.setFocusableInTouchMode(true);
+        row.setClickable(true);
+        row.setBackground(makeRowBackground(density, Color.parseColor("#181A24"), Color.parseColor("#2A2E42")));
+
+        LinearLayout textCol = new LinearLayout(activity);
+        textCol.setOrientation(LinearLayout.VERTICAL);
+        TextView tvLabel = new TextView(activity);
+        tvLabel.setText(t("Menu language / Idioma", "Idioma del menú / Language"));
+        tvLabel.setTextColor(Color.WHITE);
+        tvLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        tvLabel.setTypeface(Typeface.DEFAULT_BOLD);
+        textCol.addView(tvLabel);
+
+        TextView tvDesc = new TextView(activity);
+        tvDesc.setText(t("Press OK to switch between Auto, English and Español",
+            "Pulsa OK para cambiar entre Auto, English y Español"));
+        tvDesc.setTextColor(Color.parseColor("#9DA3B8"));
+        tvDesc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        textCol.addView(tvDesc);
+        row.addView(textCol, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
+
+        final TextView pill = new TextView(activity);
+        pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        pill.setTypeface(Typeface.DEFAULT_BOLD);
+        pill.setTextColor(Color.WHITE);
+        pill.setPadding(dp(density, 12), dp(density, 5), dp(density, 12), dp(density, 5));
+        pill.setBackground(makePillBg(density, Color.parseColor("#2E344D")));
+        pill.setText(PatchLabTvPrefs.uiLanguageLabel());
+        row.addView(pill);
+
+        row.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                PatchLabTvPrefs.cycleUiLanguage();
+                PatchLabTvRuntime.pushConfigToJs();
+                AlertDialog dlg = dialogHolder[0];
+                currentDialog = null;
+                if (dlg != null) {
+                    try { dlg.dismiss(); } catch (Throwable ignored) {}
+                }
+                show(activity);
+            }
+        });
+
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        lp.bottomMargin = dp(density, 8);
+        parent.addView(row, lp);
+    }
+
     private static void addCodecRow(final Context ctx, LinearLayout parent, final float density) {
         LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -344,14 +452,15 @@ public final class PatchLabTvSettingsDialog {
         LinearLayout textCol = new LinearLayout(ctx);
         textCol.setOrientation(LinearLayout.VERTICAL);
         TextView tvLabel = new TextView(ctx);
-        tvLabel.setText("Video codec & HDR override");
+        tvLabel.setText(t("Video codec & HDR override", "Códec de video y anulación HDR"));
         tvLabel.setTextColor(Color.WHITE);
         tvLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         tvLabel.setTypeface(Typeface.DEFAULT_BOLD);
         textCol.addView(tvLabel);
 
         TextView tvDesc = new TextView(ctx);
-        tvDesc.setText("Press OK to cycle Auto / VP9 (No AV1) / H.264 / SDR (No HDR)");
+        tvDesc.setText(t("Press OK to cycle Auto / VP9 (No AV1) / H.264 / SDR (No HDR)",
+            "Pulsa OK para alternar Auto / VP9 (Sin AV1) / H.264 / SDR (Sin HDR)"));
         tvDesc.setTextColor(Color.parseColor("#9DA3B8"));
         tvDesc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         textCol.addView(tvDesc);
@@ -379,7 +488,7 @@ public final class PatchLabTvSettingsDialog {
                 }
                 String next = CODEC_MODES[idx];
                 PatchLabTvPrefs.setString(PatchLabTvPrefs.KEY_CODEC_MODE, next);
-                pill.setText(CODEC_LABELS[idx]);
+                pill.setText(codecLabelFor(next));
                 PatchLabTvRuntime.pushConfigToJs();
             }
         });
@@ -392,10 +501,11 @@ public final class PatchLabTvSettingsDialog {
     }
 
     private static String codecLabelFor(String mode) {
+        String[] labels = PatchLabTvPrefs.isSpanishUi() ? CODEC_LABELS_ES : CODEC_LABELS_EN;
         for (int i = 0; i < CODEC_MODES.length; i++) {
-            if (CODEC_MODES[i].equals(mode)) return CODEC_LABELS[i];
+            if (CODEC_MODES[i].equals(mode)) return labels[i];
         }
-        return CODEC_LABELS[0];
+        return labels[0];
     }
 
     private static void addSpeedRow(final Context ctx, LinearLayout parent, final float density) {
@@ -411,14 +521,15 @@ public final class PatchLabTvSettingsDialog {
         LinearLayout textCol = new LinearLayout(ctx);
         textCol.setOrientation(LinearLayout.VERTICAL);
         TextView tvLabel = new TextView(ctx);
-        tvLabel.setText("Default playback speed");
+        tvLabel.setText(t("Default playback speed", "Velocidad de reproducción por defecto"));
         tvLabel.setTextColor(Color.WHITE);
         tvLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         tvLabel.setTypeface(Typeface.DEFAULT_BOLD);
         textCol.addView(tvLabel);
 
         TextView tvDesc = new TextView(ctx);
-        tvDesc.setText("Press OK / Select to cycle playback speed (0.5x – 2.0x)");
+        tvDesc.setText(t("Press OK / Select to cycle playback speed (0.5x – 2.0x)",
+            "Pulsa OK / Seleccionar para cambiar la velocidad (0.5x – 2.0x)"));
         tvDesc.setTextColor(Color.parseColor("#9DA3B8"));
         tvDesc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         textCol.addView(tvDesc);
@@ -466,7 +577,7 @@ public final class PatchLabTvSettingsDialog {
     }
 
     private static void updatePill(TextView pill, float density, boolean on) {
-        pill.setText(on ? "ON" : "OFF");
+        pill.setText(on ? t("ON", "SÍ") : t("OFF", "NO"));
         pill.setTextColor(on ? Color.WHITE : Color.parseColor("#A0A4B8"));
         pill.setBackground(makePillBg(density, on ? Color.parseColor("#FF1744") : Color.parseColor("#262938")));
     }

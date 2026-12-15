@@ -20,6 +20,7 @@ public final class LensEffect {
     private final View target;
     private final RenderNode node;
     private final RuntimeShader shader;
+    private final boolean opticalMode;
     private final float[][] rects = new float[SLOTS][4];
     private final float[][] params = new float[SLOTS][4];
     private final float[] rim = new float[4];
@@ -32,19 +33,50 @@ public final class LensEffect {
     private float refrScale = 1f;
     private float topH = 0f, topExt = 0f, topBlur = 0f, topMode = 0f;
     private final float[] topTint = new float[4];
+    private boolean opticalDark = true;
+    private float opticalDensity = 3f;
+    private float opticalTint = 0.5f;
     private boolean dirty = true;
     private boolean attached = false;
 
     public LensEffect(View target) {
+        this(target, false);
+    }
+
+    public LensEffect(View target, boolean opticalMode) {
         this.target = target;
         this.node = null;
-        this.shader = new RuntimeShader(SRC);
+        this.opticalMode = opticalMode;
+        this.shader = new RuntimeShader(opticalMode ? OPTICAL_SRC : SRC);
     }
 
     public LensEffect(RenderNode node) {
+        this(node, false);
+    }
+
+    public LensEffect(RenderNode node, boolean opticalMode) {
         this.target = null;
         this.node = node;
-        this.shader = new RuntimeShader(SRC);
+        this.opticalMode = opticalMode;
+        this.shader = new RuntimeShader(opticalMode ? OPTICAL_SRC : SRC);
+    }
+
+    /** Configures light/dark appearance, screen density, and tint (0..1) for the optical shader. */
+    public void setOpticalAppearance(boolean dark, float density, float tint) {
+        float clampedTint = Math.max(0f, Math.min(1f, tint));
+        float quantizedTint = Math.round(clampedTint * 50f) / 50f;
+        if (opticalDark != dark || opticalDensity != density || opticalTint != quantizedTint) {
+            opticalDark = dark;
+            opticalDensity = density;
+            opticalTint = quantizedTint;
+            dirty = true;
+        }
+    }
+
+    private static float regularFrostDp(float tint) {
+        float amount = Math.max(0f, Math.min(1f, tint));
+        double frost = 1.7 * Math.exp(0.85 * Math.min(amount, 0.5f) + 2.0 * Math.max(amount - 0.5f, 0f));
+        return (float) Math.max(1.4, frost);
     }
 
     public void setParams(float refractionHeightPx, float refractionAmountPx, float dispersion) {
@@ -112,27 +144,44 @@ public final class LensEffect {
         if (!dirty && attached) return;
         dirty = false;
         attached = true;
-        for (int i = 0; i < SLOTS; i++) {
-            shader.setFloatUniform("g" + i, rects[i]);
-            shader.setFloatUniform("p" + i, params[i]);
+        if (opticalMode) {
+            shader.setFloatUniform("g0", rects[0]);
+            shader.setFloatUniform("p0", params[0]);
+            shader.setFloatUniform("g2", rects[2]);
+            shader.setFloatUniform("p2", params[2]);
+            shader.setFloatUniform("uDensity", opticalDensity);
+            shader.setFloatUniform("uIsDark", opticalDark ? 1f : 0f);
+            shader.setFloatUniform("uTintAmount", opticalTint);
+            shader.setFloatUniform("uRegularFrostPx", regularFrostDp(opticalTint) * opticalDensity);
+            shader.setFloatUniform("uRefractionHeight", 20f);
+            shader.setFloatUniform("uRefractionAmount", 20f);
+            shader.setFloatUniform("uTabDispersion", -0.3f);
+            shader.setFloatUniform("uTabBackdropShrink", 0.18f);
+            shader.setFloatUniform("uRegularContourStrength", opticalDark ? 0.88f : 0.45f);
+            shader.setFloatUniform("uRegularContourDir", opticalDark ? 1.0f : 0.65f);
+        } else {
+            for (int i = 0; i < SLOTS; i++) {
+                shader.setFloatUniform("g" + i, rects[i]);
+                shader.setFloatUniform("p" + i, params[i]);
+            }
+            shader.setFloatUniform("refrHeight", refrHeight);
+            shader.setFloatUniform("refrAmount", refrAmount);
+            shader.setFloatUniform("dispersion", dispersion);
+            shader.setFloatUniform("topH", topH);
+            shader.setFloatUniform("topExt", topExt);
+            shader.setFloatUniform("topBlur", topBlur);
+            shader.setFloatUniform("topMode", topMode);
+            shader.setFloatUniform("topTint", topTint);
+            shader.setFloatUniform("contentTop", 0f);
+            shader.setFloatUniform("padColor", new float[4]);
+            shader.setFloatUniform("rimColor", rim);
+            shader.setFloatUniform("rimWidth", rimWidth);
+            shader.setFloatUniform("convex", 0f);
+            shader.setFloatUniform("convexRefr", 0f);
+            shader.setFloatUniform("lens0", lens0);
+            shader.setFloatUniform("dispScale", dispScale);
+            shader.setFloatUniform("refrScale", refrScale);
         }
-        shader.setFloatUniform("refrHeight", refrHeight);
-        shader.setFloatUniform("refrAmount", refrAmount);
-        shader.setFloatUniform("dispersion", dispersion);
-        shader.setFloatUniform("topH", topH);
-        shader.setFloatUniform("topExt", topExt);
-        shader.setFloatUniform("topBlur", topBlur);
-        shader.setFloatUniform("topMode", topMode);
-        shader.setFloatUniform("topTint", topTint);
-        shader.setFloatUniform("contentTop", 0f);
-        shader.setFloatUniform("padColor", new float[4]);
-        shader.setFloatUniform("rimColor", rim);
-        shader.setFloatUniform("rimWidth", rimWidth);
-        shader.setFloatUniform("convex", 0f);
-        shader.setFloatUniform("convexRefr", 0f);
-        shader.setFloatUniform("lens0", lens0);
-        shader.setFloatUniform("dispScale", dispScale);
-        shader.setFloatUniform("refrScale", refrScale);
         RenderEffect e = RenderEffect.createRuntimeShaderEffect(shader, "content");
         if (target != null) target.setRenderEffect(e);
         else if (node != null) node.setRenderEffect(e);
@@ -381,5 +430,168 @@ public final class LensEffect {
         + "        }\n"
         + "    }\n"
         + "    return rest(c);\n"
+        + "}\n";
+
+    /**
+     * Optical Liquid Glass AGSL shader (API 33+): squircle superellipse SDF (p = 2.6),
+     * quarter-circle bevel refraction, adaptive neutral wash with vibrancy boost, -45 deg
+     * specular rim glint, directional outer dark contour, and clear tab loupe with dispersion
+     * and backdrop shrink.
+     */
+    private static final String OPTICAL_SRC = ""
+        + "uniform shader content;\n"
+        + "uniform float4 g0;\n"
+        + "uniform float4 p0;\n"
+        + "uniform float4 g2;\n"
+        + "uniform float4 p2;\n"
+        + "uniform float uDensity;\n"
+        + "uniform float uIsDark;\n"
+        + "uniform float uTintAmount;\n"
+        + "uniform float uRegularFrostPx;\n"
+        + "uniform float uRefractionHeight;\n"
+        + "uniform float uRefractionAmount;\n"
+        + "uniform float uTabDispersion;\n"
+        + "uniform float uTabBackdropShrink;\n"
+        + "uniform float uRegularContourStrength;\n"
+        + "uniform float uRegularContourDir;\n"
+        + "\n"
+        + "float sdfSuperellipseRect(float2 p, float2 halfSize, float radius) {\n"
+        + "    float r = min(radius, min(halfSize.x, halfSize.y));\n"
+        + "    float2 q = abs(p) - (halfSize - float2(r));\n"
+        + "    float2 mq = max(q, float2(0.0));\n"
+        + "    float sum = (mq.x > 0.0 ? pow(mq.x, 2.6) : 0.0) + (mq.y > 0.0 ? pow(mq.y, 2.6) : 0.0);\n"
+        + "    float outside = sum > 0.0 ? pow(sum, 1.0 / 2.6) : 0.0;\n"
+        + "    float inside = min(max(q.x, q.y), 0.0);\n"
+        + "    return outside + inside - r;\n"
+        + "}\n"
+        + "\n"
+        + "float2 sdfNormal(float2 p, float2 halfSize, float radius) {\n"
+        + "    float e = 0.75;\n"
+        + "    float dx = sdfSuperellipseRect(p + float2(e, 0.0), halfSize, radius)\n"
+        + "             - sdfSuperellipseRect(p - float2(e, 0.0), halfSize, radius);\n"
+        + "    float dy = sdfSuperellipseRect(p + float2(0.0, e), halfSize, radius)\n"
+        + "             - sdfSuperellipseRect(p - float2(0.0, e), halfSize, radius);\n"
+        + "    float2 g = float2(dx, dy);\n"
+        + "    float len = length(g);\n"
+        + "    return len > 1e-4 ? g / len : float2(0.0, -1.0);\n"
+        + "}\n"
+        + "\n"
+        + "float displacementMagnitude(float inward, float halfMinor, float fitsShape) {\n"
+        + "    float height = uRefractionHeight * uDensity;\n"
+        + "    float maxAmount = max(uRefractionAmount * uDensity, 0.001);\n"
+        + "    float bevel;\n"
+        + "    float amount;\n"
+        + "    if (fitsShape > 0.5) {\n"
+        + "        bevel = min(height, 0.5 * halfMinor);\n"
+        + "        amount = min(maxAmount, halfMinor);\n"
+        + "    } else {\n"
+        + "        float lensScale = min(1.0, halfMinor / max(height, 0.001));\n"
+        + "        bevel = height * lensScale;\n"
+        + "        amount = maxAmount * lensScale;\n"
+        + "    }\n"
+        + "    float bevelX = 1.0 - clamp(max(inward, 0.0) / max(bevel, 0.001), 0.0, 1.0);\n"
+        + "    float mag = bevel > 0.001 ? amount * (1.0 - sqrt(max(0.0, 1.0 - bevelX * bevelX))) : 0.0;\n"
+        + "    return clamp(mag, 0.0, maxAmount);\n"
+        + "}\n"
+        + "\n"
+        + "float hash2(float2 p) {\n"
+        + "    return fract(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453);\n"
+        + "}\n"
+        + "\n"
+        + "float3 sampleBackdrop(float2 coord, float blurRadius) {\n"
+        + "    if (blurRadius < 0.75) {\n"
+        + "        return float3(content.eval(coord).rgb);\n"
+        + "    }\n"
+        + "    float rot = hash2(coord) * 6.2832;\n"
+        + "    float3 s = float3(0.0);\n"
+        + "    float wsum = 0.0;\n"
+        + "    for (int i = 0; i < 24; i++) {\n"
+        + "        float fi = float(i);\n"
+        + "        float u = (fi + 0.5) / 24.0;\n"
+        + "        float ang = fi * 2.39996 + rot;\n"
+        + "        float w = 1.0 - 0.75 * u;\n"
+        + "        s += float3(content.eval(coord + float2(cos(ang), sin(ang)) * (sqrt(u) * blurRadius)).rgb) * w;\n"
+        + "        wsum += w;\n"
+        + "    }\n"
+        + "    return s / wsum;\n"
+        + "}\n"
+        + "\n"
+        + "half4 renderSlot(float2 c, float4 rect, float cornerRadius, float frostPx, float isClear,\n"
+        + "                 float fitsShape, float disp, float shrink, float contourStrength, float contourDirVal) {\n"
+        + "    float2 center = (rect.xy + rect.zw) * 0.5;\n"
+        + "    float2 halfSize = max((rect.zw - rect.xy) * 0.5, float2(1.0));\n"
+        + "    float2 p = c - center;\n"
+        + "    float halfMinor = min(halfSize.x, halfSize.y);\n"
+        + "    float radius = clamp(cornerRadius, 0.0, halfMinor);\n"
+        + "    float sd = sdfSuperellipseRect(p, halfSize, radius);\n"
+        + "    float coverage = clamp(0.5 - sd, 0.0, 1.0);\n"
+        + "    if (coverage <= 0.001) {\n"
+        + "        return half4(0.0);\n"
+        + "    }\n"
+        + "    float inward = max(-sd, 0.0);\n"
+        + "    float2 normal = sdfNormal(p, halfSize, radius);\n"
+        + "    float mag = displacementMagnitude(inward, halfMinor, fitsShape);\n"
+        + "    float2 baseCoord = center + p * (1.0 - clamp(shrink, 0.0, 0.75));\n"
+        + "    float2 shift = -normal * mag;\n"
+        + "    float3 refracted;\n"
+        + "    if (abs(disp) * mag > 0.25) {\n"
+        + "        float spread = disp * 0.16;\n"
+        + "        refracted = float3(\n"
+        + "            sampleBackdrop(baseCoord + shift * (1.0 + spread), frostPx).r,\n"
+        + "            sampleBackdrop(baseCoord + shift, frostPx).g,\n"
+        + "            sampleBackdrop(baseCoord + shift * (1.0 - spread), frostPx).b\n"
+        + "        );\n"
+        + "    } else {\n"
+        + "        refracted = sampleBackdrop(baseCoord + shift, frostPx);\n"
+        + "    }\n"
+        + "    float3 color = refracted;\n"
+        + "    if (isClear < 0.5) {\n"
+        + "        float3 washColor = uIsDark > 0.5 ? float3(0.09, 0.09, 0.11) : float3(0.97, 0.97, 0.99);\n"
+        + "        float baseAlpha = uIsDark > 0.5 ? 0.16 : 0.20;\n"
+        + "        float washAlpha = clamp(baseAlpha + (uTintAmount - 0.5) * 0.44, 0.02, 0.62);\n"
+        + "        float luma = dot(color, float3(0.2126, 0.7152, 0.0722));\n"
+        + "        color = clamp(mix(float3(luma), color, 1.15), 0.0, 1.0);\n"
+        + "        color = mix(color, washColor, washAlpha);\n"
+        + "    } else {\n"
+        + "        color = mix(color, float3(1.0), 0.03);\n"
+        + "    }\n"
+        + "    float2 lightDir = normalize(float2(-0.7071, -0.7071));\n"
+        + "    float tangency = abs(dot(normal, float2(-lightDir.y, lightDir.x)));\n"
+        + "    float axisAlign = 1.0 - tangency;\n"
+        + "    float glintWidth = 1.25 * uDensity;\n"
+        + "    float glintProfile = clamp(1.0 - inward / glintWidth, 0.0, 1.0)\n"
+        + "        + 0.21 * clamp(1.0 - inward / (glintWidth * 4.0), 0.0, 1.0);\n"
+        + "    float glintStrength = (isClear > 0.5 ? 0.44 : (uIsDark > 0.5 ? 0.32 : 0.40))\n"
+        + "        * axisAlign * glintProfile;\n"
+        + "    color = clamp(color + float3(glintStrength), 0.0, 1.0);\n"
+        + "    float contourWidth = 0.9 * uDensity;\n"
+        + "    float contourRamp = clamp(1.0 - inward / contourWidth, 0.0, 1.0);\n"
+        + "    float contourDir = mix(1.0, tangency, clamp(contourDirVal, 0.0, 1.0));\n"
+        + "    float contourAlpha = clamp(contourStrength * 0.22 * contourDir * contourRamp, 0.0, 0.5);\n"
+        + "    color = mix(color, float3(0.0), contourAlpha);\n"
+        + "    return half4(half3(color), half(coverage));\n"
+        + "}\n"
+        + "\n"
+        + "half4 main(float2 c) {\n"
+        + "    half4 outCol = content.eval(c);\n"
+        + "    if (g2.z > g2.x && p2.z > 0.001) {\n"
+        + "        if (c.x >= g2.x - 1.5 && c.x <= g2.z + 1.5 && c.y >= g2.y - 1.5 && c.y <= g2.w + 1.5) {\n"
+        + "            half4 bar = renderSlot(c, g2, p2.x, uRegularFrostPx, 0.0, 1.0, 0.0, 0.0,\n"
+        + "                                   uRegularContourStrength, uRegularContourDir);\n"
+        + "            if (bar.a > 0.001) {\n"
+        + "                outCol = mix(outCol, half4(bar.rgb, 1.0), bar.a * half(p2.z));\n"
+        + "            }\n"
+        + "        }\n"
+        + "    }\n"
+        + "    if (g0.z > g0.x && p0.z > 0.001) {\n"
+        + "        if (c.x >= g0.x - 1.5 && c.x <= g0.z + 1.5 && c.y >= g0.y - 1.5 && c.y <= g0.w + 1.5) {\n"
+        + "            half4 loupe = renderSlot(c, g0, p0.x, 0.0, 1.0, 0.0, uTabDispersion, uTabBackdropShrink,\n"
+        + "                                     0.3, 1.0);\n"
+        + "            if (loupe.a > 0.001) {\n"
+        + "                outCol = mix(outCol, half4(loupe.rgb, 1.0), loupe.a * half(p0.z));\n"
+        + "            }\n"
+        + "        }\n"
+        + "    }\n"
+        + "    return outCol;\n"
         + "}\n";
 }

@@ -55,6 +55,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -75,6 +76,7 @@ public final class IssueForm {
     private static final String SHEET_SUBJECT = "fakh-issue-form:";
     private static EditText sheetInput;
     private static String sheetSubjectId;
+    private static final Map<String, String> REPOSITORY_IDS = new ConcurrentHashMap<>();
     private static Object sheetFragment;
     private static final int TIMEOUT_MS = 15_000;
 
@@ -104,17 +106,37 @@ public final class IssueForm {
      * posting a comment (see {@link #sent}).
      */
     private static void openSheet(Activity activity, Target target, EditText input, String title) {
-        // The sheet uploads files to its subject, so the subject is the repository's own id when it can be read.
+        String known = REPOSITORY_IDS.get(target.api("x").toString());
+        if (known != null) {
+            showSheet(activity, target, input, title, known);
+            return;
+        }
         new Thread(() -> {
-            String id = null;
-            try {
-                id = new JSONObject(read(Uri.parse(target.api("x").toString().replaceAll("/x$", "")))).optString("node_id", null);
-            } catch (Exception e) {
-                Log.w(TAG, "Repository id not read", e);
-            }
-            String repository = id;
+            String repository = repositoryId(target);
             new Handler(Looper.getMainLooper()).post(() -> showSheet(activity, target, input, title, repository));
         }).start();
+    }
+
+    /** Reads the repository's own id in the background when the form opens, so a tap on a text area does not wait for it. */
+    private static void prefetchRepositoryId(Target target) {
+        new Thread(() -> repositoryId(target)).start();
+    }
+
+    /**
+     * The sheet uploads files to its subject, so the subject is the repository's own id when it can be read. Null when it
+     * cannot.
+     */
+    private static String repositoryId(Target target) {
+        String key = target.api("x").toString();
+        String id = REPOSITORY_IDS.get(key);
+        if (id != null) return id;
+        try {
+            id = new JSONObject(read(Uri.parse(key.replaceAll("/x$", "")))).optString("node_id", null);
+            if (id != null) REPOSITORY_IDS.put(key, id);
+        } catch (Exception e) {
+            Log.w(TAG, "Repository id not read", e);
+        }
+        return id;
     }
 
     @SuppressLint("NewApi")
@@ -330,6 +352,7 @@ public final class IssueForm {
     }
 
     private static void show(Activity activity, Target target, Map<?, ?> form) {
+        prefetchRepositoryId(target);
         // The colors of the app's own sheets, and the layer its sheets are drawn in.
         int[] colors = ChoiceSheets.colors(activity);
         int surface = colors[0];

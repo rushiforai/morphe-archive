@@ -1,39 +1,29 @@
-# KazeXor Patches — Supported Application Guide
+# Chọn bản vá và kiểm tra bản tải về / Patch and download guide
 
-> **Catalog Source:** [`patches-list.json`](../patches-list.json) · **4 Applications / 4 Package Channels · 71 Flagship Suites**  
-> **Complete Per-Patch Reference:** [`PATCHES.md`](../PATCHES.md) (auto-generated on every release from `patches-list.json`)  
-> **Legal & License Notices:** [`NOTICE`](../NOTICE) · [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md)
+## Tiếng Việt
 
-This guide summarizes the **4 applications** currently included in the KazeXor Patches distribution bundle, their architecture classification, declared target versions, and where to find per-app catalogs and test records.
+1. Tìm tên gói Android trong [bảng ứng dụng](../README.md#ung-dung-ho-tro). Hai ứng dụng có tên gần giống nhau có thể dùng hai gói khác nhau.
+2. Chọn đúng phiên bản APK rồi mở [danh mục bản vá](../PATCHES.md) để xem mô tả và tùy chọn. Đối với bản cũ, hãy dùng danh mục ở thẻ Git tương ứng.
+3. Nếu tải riêng tệp `.mpp`, đối chiếu mã SHA-256 với tệp trong [bản phát hành](https://github.com/k4z3x0r/kazexor-patches/releases) và kiểm tra chứng thực từ GitHub Actions bằng lệnh bên dưới. Thay `VERSION` bằng số phiên bản, bỏ tiền tố `v`.
 
-## Classification Legend
+## English
 
-- **A — Clean-Room Original (KazeXor):** Independently architected KazeXor platform, policy kernel, or feature implementation.
-- **C — External Runtime / Build Dependency:** Reusable framework toolchain, dataset, or prebuilt dependency documented in [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md).
+Match the stock app’s package ID and version to the [application index](../README.md#supported-applications). Follow its app link to view patch descriptions and options. For older bundles, use the catalog at the matching Git tag.
 
-## Shared Platform Infrastructure (All 4 Applications)
+For a standalone `.mpp` file, compare its SHA-256 with the asset on the [release page](https://github.com/k4z3x0r/kazexor-patches/releases). Verify build provenance with GitHub CLI, replacing `VERSION` with the version number without the leading `v`.
 
-| Module | Source Path | Classification | Capabilities |
-| :--- | :--- | :---: | :--- |
-| **Aurora X0R v5.0 Spatial Glass & Pro Weapons** | `shared-ui/src/main/java/app/zaxor/aurora/` | **A** | `0.25x` AGSL `RuntimeShader`, API 31+ backdrop blur, Dual When ON/OFF cards, 1-Tap Safe Mode (`AuroraSafeMode`), Live Hook Health & CrashGuard (`AuroraHookHealth`), Portable `.kxprof` Backup (`AuroraProfileBackup`), 14 WCAG 2.2 AA themes. |
-| **Offline 222-Language Localization Engine** | `shared-ui/` (`AuroraGlobalStrings.java`, `AuroraLocaleRegistry.java`, `AuroraLocaleSearchEngine.java`) | **A** *(CLDR v3 data)* | 222 distinct languages + 26 regional/script variants = 248 locales (17 RTL), 50,592 CI-validated Patch Settings strings, BiDi isolation, host-app locale isolation. |
-| **Smart Support & Diagnostics Center** | `shared-ui/` (`AuroraSupportCenterDialog.java`, `AuroraDiagnosticReport.java`, `AuroraRedactor.java`) | **A** | API 30+ `ApplicationExitInfo` crash log, Safe Recovery Mode, linear `O(N)` PII/token redaction, TXT/JSON/ZIP diagnostic exports, zero background telemetry. |
-| **D8 Return-Hook Safety Guards** | `patches/src/main/kotlin/app/zaxor/patches/shared/` | **A** | `ReturnVoidSafety.kt` and `ReturnHookSafety.kt` register-clobber guards preventing ART `VerifyError`s before `RETURN_VOID` hooks. |
+```sh
+gh attestation verify patches-VERSION.mpp --repo k4z3x0r/kazexor-patches
+```
 
-## Currently Distributed Applications (4 Apps · 71 Curated Flagship Suites)
+## Maintainers
 
-| Application | Package | Patches | Declared Target Version | Classification | Detailed Docs |
-| :--- | :--- | ---: | :--- | :---: | :--- |
-| **Zalo** | `com.zing.zalo` | 20 | `26.12.01` | **A** | [Catalog](zalo/RESEARCH_AND_CATALOG.md) · [Tests](zalo/TEST_MATRIX_AND_NON_ROOT.md) · [All Patches](../PATCHES.md#zalo-comzingzalo) |
-| **Google Photos** | `com.google.android.apps.photos` | 19 | `8.3.0.1035852144` | **A** | [Catalog](photos/PATCH_CATALOG.md) · [Tests](photos/TEST_RESULTS.md) · [All Patches](../PATCHES.md#google-photos-comgoogleandroidappsphotos) |
-| **Locket Widget** | `com.locket.Locket` | 65 | `2.2.3` | **A** | [All Patches](../PATCHES.md#locket-widget-comlocketlocket) |
-| **Netflix** | `com.netflix.mediaclient` | 14 | `9.95.0 build 3 74836` | **A** *(clean-room `libkxguard.so`)* | [Tests](netflix/TEST_RESULTS.md) · [All Patches](../PATCHES.md#netflix-comnetflixmediaclient) |
+The [release catalog](../patches-list.json) supplies both indexes, the [full reference](../PATCHES.md), the banners, and the application dropdowns. The [bundle manifest](../patches-bundle.json) identifies the download. To validate the published files offline, run these commands from the repository root.
 
-## Removed Applications (Historical Consolidation)
+```sh
+python3 .github/scripts/generate_patches_readme.py --check
+python3 scripts/check_docs.py
+python3 scripts/test_catalog.py
+```
 
-To keep KazeXor Patches focused strictly on deeply engineered suites without duplicating or outranking dedicated single-app community bundles on Morphe, **45 applications** were permanently removed from the source tree and distributed `.mpp` bundle across three consolidations:
-
-- **15 overlapping community apps removed in `v1.96.0`:** CapCut, Chess.com, Discord, Duolingo, Facebook, Facebook Lite, Gmail, Google Maps, Instagram, Messenger, SoundCloud, Spotify, Threads, TikTok, and Tinder.
-- **30 applications removed earlier in `v1.93.0` (`9147003e`) and `v1.95.0` (`1d30613d`, InShot):** 1.1.1.1, Alight Motion, Brave Browser, CamScanner, Candy Crush Saga, Deezer, Gboard, InShot, KineMaster, Lightroom Mobile, LINE, Netflix Android TV, PicsArt, Pinterest, Reddit, Remini, Snapchat, Subway Surfers, Telegram, TikTok Lite, Truecaller, Twitch, VSCO, WhatsApp, X (Twitter), and YouTube (Kids / TV / Unplugged / VR).
-
-Removed applications are absent from `patches-list.json` and distributed `.mpp` artifacts; historical legal records are preserved in [`NOTICE`](../NOTICE).
+[Support](../.github/SUPPORT.md) · [Release checklist](RELEASE_CHECKLIST.md) · [License](../LICENSE) · [Attribution](../NOTICE)

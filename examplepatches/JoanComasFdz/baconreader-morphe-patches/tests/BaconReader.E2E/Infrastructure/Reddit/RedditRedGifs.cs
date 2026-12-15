@@ -96,6 +96,19 @@ public sealed partial class Reddit
             TimeSpan.FromSeconds(15),
             $"RedGIFs didn't serve the thumbnail of \"{title}\" within 15 s.");
 
+    /// <summary>
+    /// "… is RedGIFs' HD video of "&lt;title&gt;"": the sizes of the RedGIFs post's HD video and of its SD one, which
+    /// differ, as the fake RedGIFs serves them.
+    /// </summary>
+    public RedGifsVideoSnapshot ReadRedGifsVideoOf(string title)
+    {
+        var gif = world.RedGifs.FindGif(RedGifOf(title))!;
+        long Size(string url) =>
+            world.Media(new Uri(url).AbsolutePath["/_media/".Length..])?.Bytes.Length
+            ?? throw new InvalidOperationException($"The fake RedGIFs doesn't serve {url}.");
+        return Checked<RedGifsVideoSnapshot>(new(title, Size(gif.Hd), Size(gif.Sd)), title);
+    }
+
     private int? tokensBeforeTheNetworkChanged;
 
     // The id of the video a RedGIFs post links: the last part of its address, https://www.redgifs.com/watch/<id>.
@@ -117,3 +130,6 @@ public sealed record RedGifsTokensSnapshot(int Before, int Since);
 
 /// <summary>The requests for the thumbnail of the video of the RedGIFs post titled <c>Title</c>, each one's status.</summary>
 public sealed record RedGifsThumbnailRequestsSnapshot(string Title, ImmutableArray<int> Statuses);
+
+/// <summary>The video of the RedGIFs post titled <c>Title</c>: the sizes of its HD and SD files, in bytes.</summary>
+public sealed record RedGifsVideoSnapshot(string Title, long HdSize, long SdSize);

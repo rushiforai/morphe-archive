@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120000">
+        <item quantity="other">%1$d uur</item>
+        <item quantity="one">%1$d uur</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120001">
+        <item quantity="other">%1$d minuten</item>
+        <item quantity="one">%1$d minuut</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120002">
+        <item quantity="other">Je hebt de limiet van %1$d min bijna bereikt</item>
+        <item quantity="one">Je hebt de limiet van %1$d min bijna bereikt</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120003">
+        <item quantity="other">Wordt over %1$d seconden gesloten…</item>
+        <item quantity="one">Wordt over %1$d seconde gesloten…</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120004">
+        <item quantity="other">%d toetsen toegewezen</item>
+        <item quantity="one">%d toets toegewezen</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120006">
+        <item quantity="other">%s zijn nu geïnstalleerd.</item>
+        <item quantity="one">%s is nu geïnstalleerd.</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120007">
+        <item quantity="other">%d uur</item>
+        <item quantity="one">%d uur</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120008">
+        <item quantity="other">%d woorden geïmporteerd</item>
+        <item quantity="one">%d woord geïmporteerd</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120009">
+        <item quantity="other">Je kunt maximaal %d woorden toevoegen</item>
+        <item quantity="one">Je kunt maximaal %d woord toevoegen</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f12000a">
+        <item quantity="other">%1$d sterren van de %2$d</item>
+        <item quantity="one">%1$d ster van de %2$d</item>
+    </plurals>
+</resources>

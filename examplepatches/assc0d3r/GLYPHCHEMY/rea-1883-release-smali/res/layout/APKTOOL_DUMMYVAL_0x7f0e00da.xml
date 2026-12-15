@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="horizontal" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f08026e" android:layout_width="fill_parent" android:layout_height="fill_parent" android:foreground="@drawable/APKTOOL_DUMMYVAL_0x7f0803c9" android:contentDescription="@string/APKTOOL_DUMMYVAL_0x7f140303" style="?APKTOOL_DUMMYVAL_0x7f0400cc"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <ImageView android:layout_gravity="start|center" android:tag=".expression-search-entry-icon" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f0804ce" android:scaleType="centerInside" style="?APKTOOL_DUMMYVAL_0x7f0400cb" />
+    <TextView android:ellipsize="end" android:gravity="start|center" android:tag=".expression-search-entry-hint.expression-search-query" android:layout_width="0.0dip" android:layout_height="fill_parent" android:hint="@string/APKTOOL_DUMMYVAL_0x7f140502" android:maxLines="1" android:layout_weight="1.0" android:textAlignment="viewStart" style="?APKTOOL_DUMMYVAL_0x7f0400cd" />
+</LinearLayout>

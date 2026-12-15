@@ -123,16 +123,29 @@ internal fun injectPatchLabIntoIndexHtml() {
     if (!indexFile.isFile) throw PatchException("assets/public/index.html not found in APK")
     var html = indexFile.readText(Charsets.UTF_8)
     if (!html.contains("patchlab-runtime.js")) {
-        html = html.replace(
-            "</head>",
-            "\t<link href=\"patchlab/patchlab.css\" type=\"text/css\" rel=\"stylesheet\"/>\n</head>",
-        )
-        html = html.replace(
-            "<script type=\"text/javascript\" defer src=\"app.js\"></script>",
-            "<script type=\"text/javascript\" defer src=\"patchlab/patchlab-preboot.js\"></script>\n" +
-                "<script type=\"text/javascript\" defer src=\"app.js\"></script>\n" +
-                "<script type=\"text/javascript\" defer src=\"patchlab/patchlab-runtime.js\"></script>",
-        )
+        if (html.contains("</head>")) {
+            html = html.replace(
+                "</head>",
+                "\t<link href=\"patchlab/patchlab.css\" type=\"text/css\" rel=\"stylesheet\"/>\n</head>",
+            )
+        }
+        val appScriptRegex = Regex("""<script\b[^>]*\bsrc=["']app\.js["'][^>]*>\s*</script>""", RegexOption.IGNORE_CASE)
+        val match = appScriptRegex.find(html)
+        html = if (match != null) {
+            val origTag = match.value
+            html.replaceFirst(
+                origTag,
+                "<script type=\"text/javascript\" src=\"patchlab/patchlab-preboot.js\"></script>\n" +
+                    "$origTag\n" +
+                    "<script type=\"text/javascript\" defer src=\"patchlab/patchlab-runtime.js\"></script>",
+            )
+        } else {
+            html.replace(
+                "</body>",
+                "<script type=\"text/javascript\" src=\"patchlab/patchlab-preboot.js\"></script>\n" +
+                    "<script type=\"text/javascript\" defer src=\"patchlab/patchlab-runtime.js\"></script>\n</body>",
+            )
+        }
         indexFile.writeText(html, Charsets.UTF_8)
     }
 }

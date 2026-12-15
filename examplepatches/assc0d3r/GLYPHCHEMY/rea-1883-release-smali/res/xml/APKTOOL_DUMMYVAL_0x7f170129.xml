@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <ime announce_auto_selected_candidate="true" auto_capital="true" class="com.google.android.apps.inputmethod.libs.latin5.LatinIme" display_app_completions="true" language="cu-RU" string_id="ime_church_slavonic_cyrillic">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c2" main_def="@xml/APKTOOL_DUMMYVAL_0x7f1704e1" pk_language_tag="ru" support_a11y_keyboard="true" variant="church_slavonic" variant_label="@string/APKTOOL_DUMMYVAL_0x7f1414b1" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c2" main_def="@xml/APKTOOL_DUMMYVAL_0x7f1704e2" pk_language_tag="ru" support_a11y_keyboard="true" variant="russian_jcuken" variant_label="@string/APKTOOL_DUMMYVAL_0x7f14160e" />
+    </ime>
+</framework>

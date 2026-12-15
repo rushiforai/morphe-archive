@@ -4,6 +4,8 @@ import app.template.patches.flashscore.competitions.HIDE_COMPETITIONS
 import app.template.patches.flashscore.competitions.hideCompetitionsPatch
 import app.template.patches.flashscore.misc.notifications.blockMarketingNotificationsPatch
 import app.template.patches.flashscore.misc.polls.hideMatchPollsPatch
+import app.template.patches.flashscore.misc.broadcasting.HIDE_TV_LISTINGS
+import app.template.patches.flashscore.misc.broadcasting.hideTvListingsPatch
 import app.template.patches.flashscore.competitions.EVENT_ENTITY_TO_STRING
 import app.template.patches.flashscore.competitions.FILTER_EVENTS_LOG
 import app.template.patches.flashscore.competitions.LEAGUE_MODEL_TO_STRING
@@ -25,7 +27,14 @@ import app.template.patches.flashscore.premium.subscriptionKeyField
 import app.template.patches.flashscore.shared.findEnumConstantField
 import app.template.patches.flashscore.spoiler.CONFIG_EVENT_ID
 import app.template.patches.flashscore.spoiler.CONFIG_TO_STRING
+import app.template.patches.flashscore.spoiler.DETAIL_FRAGMENTS
+import app.template.patches.flashscore.spoiler.DETAIL_HEADER_HOLDER
 import app.template.patches.flashscore.spoiler.DUEL_HOLDER
+import app.template.patches.flashscore.spoiler.HEADER_VIEW_FIELDS
+import app.template.patches.flashscore.spoiler.MATCH_TAB_FRAGMENTS
+import app.template.patches.flashscore.spoiler.ON_CREATE_VIEW_PARAMS
+import app.template.patches.flashscore.spoiler.STAGE_TYPE_NAMES
+import app.template.patches.flashscore.spoiler.STANDINGS_FRAGMENTS
 import app.template.patches.flashscore.spoiler.EVENT_MODEL_TO_STRING
 import app.template.patches.flashscore.spoiler.PUSH_HANDLERS
 import app.template.patches.flashscore.spoiler.SPOILER_FEATURES
@@ -84,6 +93,7 @@ private const val SET = "Ljava/util/Set;"
 private const val TELEMETRY_HELPER = "morpheTelemetryGet"
 private const val POLLS_HELPER = "morpheMatchPollsGet"
 private const val NEWS_HELPER = "morpheNewsGet"
+private const val TV_LISTINGS_HELPER = "morpheTvListingsGet"
 private const val AGE_VERIFIED_HELPER = "morpheHevalAgeVerified"
 private const val HEVAL_SETTINGS = "Lapp/template/extension/hevalcontrols/HevalSettings;"
 private const val CLARITY = "Lcom/microsoft/clarity/Clarity;"
@@ -111,6 +121,7 @@ private val FLASHSCORE_PATCHES = setOf(
     "Hide betting content",
     "Hide match polls",
     "Hide news",
+    "Hide TV listings",
     "Use system font",
     "Spoof signature",
     "Patch settings",
@@ -169,7 +180,13 @@ private val NEWS_KEYS = mapOf(
     "MATCH_LIST_FS_NEWS" to "FALSE",
     "FLASHSCORE_NEWS_ENABLED" to "FALSE",
     "NEWS_ENABLED" to "FALSE",
+    // 2026-12-15: match reports, match previews and breaking news ("1"/"0" booleans in 26.12.1).
+    "MATCH_REPORTS_ENABLED" to "FALSE",
+    "MATCH_PREVIEWS_ENABLED" to "FALSE",
+    "BREAKING_NEWS" to "FALSE",
 )
+// Hide TV listings (2026-12-15): the match-detail broadcasting switch.
+private val TV_LISTINGS_KEYS = mapOf("DETAIL_BROADCASTING_ENABLE" to "FALSE")
 
 class FlashscoreSmokeTest {
 
@@ -714,7 +731,7 @@ class FlashscoreSmokeTest {
             helpers += helper
             nextHelper = helper.instructions().firstNotNullOfOrNull { it.helperCall() }
         }
-        val expectedHelpers = setOf(ADS_HELPER, BETTING_HELPER, TELEMETRY_HELPER, POLLS_HELPER, NEWS_HELPER)
+        val expectedHelpers = setOf(ADS_HELPER, BETTING_HELPER, TELEMETRY_HELPER, POLLS_HELPER, NEWS_HELPER, TV_LISTINGS_HELPER)
         assertTrue(
             helpers.map { it.name }.toSet() == expectedHelpers,
             "${configValue.type}.${configGet.name}() helper chain is ${helpers.map { it.name }}, expected $expectedHelpers\n$diagnostics"
@@ -730,9 +747,17 @@ class FlashscoreSmokeTest {
         }
         // Every forced key resolves to its own field: the one whose sput-object follows the
         // constructor call of exactly that name, and no two keys share a field.
-        val forcedNames = BETTING_KEYS.keys + ADS_KEYS.keys + TELEMETRY_KEYS.keys + POLLS_KEYS.keys + NEWS_KEYS.keys
+        val forcedNames = BETTING_KEYS.keys + ADS_KEYS.keys + TELEMETRY_KEYS.keys + POLLS_KEYS.keys + NEWS_KEYS.keys +
+            TV_LISTINGS_KEYS.keys
         val forcedFields = forcedNames.associateWith { keyEnum.enumConstantField(it) ?: error("$keyType has no field for $it\n$diagnostics") }
         assertEquals(forcedNames.size, forcedFields.values.toSet().size, "two forced keys resolve to the same field")
+        // The 2026-12-15 keys resolve to the fields dexindex shows in the 26.12.1 <clinit> (ml3).
+        assertEquals(
+            mapOf("MATCH_REPORTS_ENABLED" to "M", "MATCH_PREVIEWS_ENABLED" to "N", "BREAKING_NEWS" to "v0", "DETAIL_BROADCASTING_ENABLE" to "l"),
+            listOf("MATCH_REPORTS_ENABLED", "MATCH_PREVIEWS_ENABLED", "BREAKING_NEWS", "DETAIL_BROADCASTING_ENABLE")
+                .associateWith { forcedFields.getValue(it).name },
+            "the 2026-12-15 remote-config keys resolve to other fields than in 26.12.1\n$diagnostics",
+        )
 
         // Each helper compares the key against the resolved enum constants and answers with the
         // forced value (behind the Patch settings gate where the patch registers a feature).
@@ -740,10 +765,11 @@ class FlashscoreSmokeTest {
             BETTING_HELPER to ("flashscore.hide_betting" to BETTING_KEYS),
             POLLS_HELPER to ("flashscore.hide_match_polls" to POLLS_KEYS),
             NEWS_HELPER to ("flashscore.hide_news" to NEWS_KEYS),
+            TV_LISTINGS_HELPER to ("flashscore.hide_tv_listings" to TV_LISTINGS_KEYS),
         )
         for ((helperName, keys) in listOf(
             BETTING_HELPER to BETTING_KEYS, ADS_HELPER to ADS_KEYS, TELEMETRY_HELPER to TELEMETRY_KEYS,
-            POLLS_HELPER to POLLS_KEYS, NEWS_HELPER to NEWS_KEYS,
+            POLLS_HELPER to POLLS_KEYS, NEWS_HELPER to NEWS_KEYS, TV_LISTINGS_HELPER to TV_LISTINGS_KEYS,
         )) {
             val helperInsns = helpers.single { it.name == helperName }.instructions()
             // The checks are sget-object/if-eq pairs after the key read; the stock path starts after them.
@@ -1379,6 +1405,117 @@ class FlashscoreSmokeTest {
             "SpoilerFree.installListeners no longer checks for an existing click listener",
         )
 
+        // Spoiler-free stage C (2026-12-15): match page tabs, standings screens and the match page fragments
+        // start with SpoilerFree.enterView(p0) and pass every returned view through SpoilerFree.<hook>(view); the
+        // four header fillers call SpoilerFree.onHeader(p2) before every return-void. Stock registers and bodies are kept.
+        fun Instruction.reg() = (this as OneRegisterInstruction).registerA
+        fun assertViewHook(type: String, hook: String) {
+            val patched = klass(type).method("onCreateView", ON_CREATE_VIEW_PARAMS)
+            val stock = original.getValue(type).method("onCreateView", ON_CREATE_VIEW_PARAMS)
+            val insns = patched.instructions()
+            val stockInsns = stock.instructions()
+            val registers = patched.implementation!!.registerCount
+            assertEquals(stock.implementation!!.registerCount, registers, "$type.onCreateView register count changed")
+            val p0 = registers - 4
+            val enter = insns[0]
+            val enterRef = (enter as? ReferenceInstruction)?.reference as? MethodReference
+            assertTrue(
+                enter.opcode == Opcode.INVOKE_STATIC_RANGE && enterRef?.definingClass == SPOILER_FREE && enterRef.name == "enterView" &&
+                    (enter as RegisterRangeInstruction).startRegister == p0 && enter.registerCount == 1,
+                "$type.onCreateView does not start with SpoilerFree.enterView(p0)",
+            )
+            val returns = insns.indices.filter { insns[it].opcode == Opcode.RETURN_OBJECT }
+            assertEquals(stockInsns.filter { it.opcode == Opcode.RETURN_OBJECT }.map { it.reg() }, returns.map { insns[it].reg() }, "$type.onCreateView returns other registers")
+            assertEquals(1, insns.count { it.callsSpoiler("enterView") }, "$type.onCreateView: extra enterView calls")
+            assertEquals(returns.size, insns.count { it.callsSpoiler(hook) }, "$type.onCreateView: $hook calls are not one per return")
+            val added = mutableSetOf(0)
+            for (r in returns) {
+                val v = insns[r].reg()
+                val call = insns[r - 2]
+                val ref = (call as? ReferenceInstruction)?.reference as? MethodReference
+                assertTrue(
+                    insns[r - 1].opcode == Opcode.MOVE_RESULT_OBJECT && insns[r - 1].reg() == v &&
+                        call.opcode == Opcode.INVOKE_STATIC_RANGE && ref?.definingClass == SPOILER_FREE && ref.name == hook &&
+                        ref.parameterTypes.map(CharSequence::toString) == listOf("Landroid/view/View;") &&
+                        (call as RegisterRangeInstruction).startRegister == v && call.registerCount == 1,
+                    "$type.onCreateView: return v$v does not go through SpoilerFree.$hook(v$v)",
+                )
+                added += listOf(r - 2, r - 1)
+            }
+            assertEquals(stockInsns.filter { it.opcode != Opcode.NOP }.map { it.shape() }, insns.indices.filter { it !in added && insns[it].opcode != Opcode.NOP }.map { insns[it].shape() }, "$type.onCreateView stock body changed (alignment nops aside)")
+        }
+        MATCH_TAB_FRAGMENTS.forEach { assertViewHook(it, "tabView") }
+        STANDINGS_FRAGMENTS.forEach { assertViewHook(it, "standingsView") }
+        DETAIL_FRAGMENTS.forEach { assertViewHook(it, "detailView") }
+
+        val fillers = appClasses.flatMap { c -> c.methods.filter { m -> m.implementation != null && m.instructions().any { it.callsSpoiler("onHeader") } } }
+        assertEquals(4, fillers.size, "header fillers calling SpoilerFree.onHeader: ${fillers.map { "${it.definingClass}->${it.name}" }}")
+        for (filler in fillers) {
+            assertEquals(listOf("Landroid/content/Context;", "Ljava/lang/Object;", "Ljava/lang/Object;"), filler.params())
+            val insns = filler.instructions()
+            val stockInsns = original.getValue(filler.definingClass).methods.single { it.name == filler.name && it.params() == filler.params() }.instructions()
+            assertTrue(insns.any { it.fieldRef()?.name == "homeResult" }, "${filler.definingClass}->${filler.name} does not read homeResult")
+            assertEquals(filler.implementation!!.registerCount, original.getValue(filler.definingClass).methods.single { it.name == filler.name && it.params() == filler.params() }.implementation!!.registerCount)
+            val p2 = filler.implementation!!.registerCount - 2
+            val enter = insns[0] as? RegisterRangeInstruction
+            assertTrue(insns[0].callsSpoiler("enterHeader") && enter != null && enter.startRegister == p2 && enter.registerCount == 1,
+                "${filler.definingClass}->${filler.name} does not start with SpoilerFree.enterHeader(p2)")
+            val calls = insns.indices.filter { insns[it].callsSpoiler("onHeader") }
+            val voids = insns.indices.filter { insns[it].opcode == Opcode.RETURN_VOID }
+            assertEquals(voids.map { it - 1 }, calls, "${filler.definingClass}->${filler.name}: SpoilerFree.onHeader() is not right before every return-void")
+            assertEquals(1, insns.count { it.callsSpoiler("enterHeader") })
+            assertEquals(stockInsns.filter { it.opcode != Opcode.NOP }.map { it.shape() }, insns.indices.filter { it != 0 && it !in calls && insns[it].opcode != Opcode.NOP }.map { insns[it].shape() }, "${filler.definingClass}->${filler.name} stock body changed")
+        }
+
+        // The stubs: the stage type, the league chain and its three ids, the fragment arguments, the header holder and views.
+        val stageStub = spoiler.method("stageType", listOf("Ljava/lang/Object;")).instructions()
+        assertTrue(stageStub[0].opcode == Opcode.CHECK_CAST && stageStub[1].opcode == Opcode.IGET &&
+            stageStub[1].fieldRef()?.let { it.definingClass == eventModel.type && it.type == "I" } == true && stageStub[2].opcode == Opcode.RETURN,
+            "SpoilerFree.stageType was not rewritten to read EventModel's stage type")
+        // That field is the one an EventModel ()Z method passes to the stage-type enum lookup (Finished = 3).
+        val stageField = stageStub[1].fieldRef()!!
+        assertTrue(eventModel.methods.any { m ->
+            val insns = m.implementation?.instructions?.toList() ?: return@any false
+            val lookup = insns.indexOfFirst { insn -> insn.opcode == Opcode.INVOKE_STATIC && ((insn as ReferenceInstruction).reference as MethodReference).parameterTypes.map(CharSequence::toString) == listOf("I") &&
+                appClasses.singleOrNull { c -> c.type == (insn.reference as MethodReference).returnType }?.methods?.firstOrNull { it.name == "<clinit>" }?.strings()?.take(3) == STAGE_TYPE_NAMES }
+            lookup > 0 && insns.take(lookup).lastOrNull { it.opcode == Opcode.IGET }?.fieldRef() == stageField
+        }, "EventModel never passes ${stageField.name} to the stage-type lookup")
+        val leagueStub = spoiler.method("eventLeague", listOf("Ljava/lang/Object;")).instructions()
+        assertTrue(leagueStub.count { it.opcode == Opcode.IGET_OBJECT } == 2 && leagueStub[1].fieldRef()?.definingClass == eventModel.type, "SpoilerFree.eventLeague was not rewritten")
+        val spoilerLeague = leagueStub.filter { it.opcode == Opcode.IGET_OBJECT }[1].fieldRef()!!.type
+        val idFields = listOf("leagueStage", "leagueTournament", "leagueTemplate").map { name ->
+            val stub = spoiler.method(name, listOf("Ljava/lang/Object;")).instructions()
+            stub[1].fieldRef()?.takeIf { stub[0].opcode == Opcode.CHECK_CAST && stub[1].opcode == Opcode.IGET_OBJECT && it.definingClass == spoilerLeague && it.type == "Ljava/lang/String;" }
+                ?: error("SpoilerFree.$name was not rewritten to read a $spoilerLeague String field")
+        }
+        assertEquals(3, idFields.map { it.name }.toSet().size, "the stage, season and template stubs read the same field")
+        assertTrue(spoiler.method("fragmentArguments", listOf("Ljava/lang/Object;")).calls("Landroidx/fragment/app/Fragment;", "getArguments"), "SpoilerFree.fragmentArguments was not rewritten")
+        val headerStub = spoiler.method("isDetailHeader", listOf("Ljava/lang/Object;")).instructions()
+        assertTrue(headerStub[0].opcode == Opcode.INSTANCE_OF && (headerStub[0] as ReferenceInstruction).reference.toString() == DETAIL_HEADER_HOLDER, "SpoilerFree.isDetailHeader was not rewritten")
+        val headerMethod = spoiler.method("headerView", listOf("Ljava/lang/Object;", "I"))
+        val headerInsns = headerMethod.instructions()
+        val headerViews = headerInsns.filter { it.opcode == Opcode.IGET_OBJECT }.map { it.fieldRef()!!.name }
+        assertEquals(HEADER_VIEW_FIELDS, headerViews, "SpoilerFree.headerView does not read the header views in order")
+        // The stub has exactly its two parameter registers (p0 = holder, p1 = index). A scratch register would be
+        // p0 or an out-of-range one: it overwrote the holder and read a field from an int (found by the bytecode
+        // comparison, 2026-12-15). So every instruction may only name p0 or p1, and each field read is p0.f -> p0.
+        val headerRegs = headerMethod.implementation!!.registerCount
+        assertEquals(2, headerRegs, "SpoilerFree.headerView register count")
+        val headerP0 = headerRegs - 2
+        val headerP1 = headerRegs - 1
+        headerInsns.forEach { insn ->
+            val a = (insn as OneRegisterInstruction).registerA
+            assertTrue(a == headerP0 || a == headerP1, "SpoilerFree.headerView names register v$a (only p0 and p1 exist): ${insn.opcode}")
+            if (insn.opcode == Opcode.IGET_OBJECT) {
+                assertEquals(headerP0, a, "SpoilerFree.headerView field read destination")
+                assertEquals(headerP0, (insn as TwoRegisterInstruction).registerB, "SpoilerFree.headerView field read source")
+            }
+        }
+        // The rules use the stage: rows hide via SpoilerMarks.hides and keep the record current.
+        val maskRow = spoiler.method("maskRow", listOf("Ljava/lang/Object;", "Ljava/lang/Object;"))
+        assertTrue(maskRow.calls(SPOILER_FREE, "remember") && maskRow.calls("Lapp/template/extension/flashscore/SpoilerMarks;", "hides"), "SpoilerFree.maskRow does not use the stage rule")
+        assertTrue(spoiler.method("standingsView", listOf("Landroid/view/View;")).calls("Lapp/template/extension/flashscore/SpoilerMarks;", "hidesTable"), "SpoilerFree.standingsView does not use the table rule")
+
         // Hide competitions (2026-11-14, stage B2): the event filter (the only method with "FILTER_EVENTS: ")
         // calls CompetitionFilter.filterEvents(filter, list) right after it casts its list filter out of p0's
         // field; the returned list (one new ArrayList) is the call's second argument and every return-object
@@ -1481,7 +1618,7 @@ class FlashscoreSmokeTest {
         // the betting, polls and news switches among them with their category and restart flag.
         val wantedRegistry = HevalRegistryCodec.encode(
             ANIMATION_FEATURES + listOf(
-                BLOCK_MARKETING_NOTIFICATIONS, HIDE_BETTING, HIDE_MATCH_POLLS, HIDE_NEWS, AMOLED_BLACK,
+                BLOCK_MARKETING_NOTIFICATIONS, HIDE_BETTING, HIDE_MATCH_POLLS, HIDE_NEWS, HIDE_TV_LISTINGS, AMOLED_BLACK,
             ) + SPOILER_FEATURES + COMPETITION_FEATURES + FLASHSCORE_MATCH_TAB_FEATURES.map { it.second },
         ).split('\n')
         val gotRegistry = encoded.split('\n')
@@ -1490,10 +1627,12 @@ class FlashscoreSmokeTest {
                 gotRegistry.toSet() == wantedRegistry.toSet(),
             "Registry.encoded() is\n${gotRegistry.joinToString("\n")}\nexpected (any order)\n${wantedRegistry.joinToString("\n")}",
         )
-        for (feature in listOf(HIDE_BETTING, HIDE_MATCH_POLLS, HIDE_NEWS)) {
+        for (feature in listOf(HIDE_BETTING, HIDE_MATCH_POLLS, HIDE_NEWS, HIDE_TV_LISTINGS)) {
             assertTrue(feature.restartRequired && feature.default, "${feature.id} must be a restart-required switch that starts on")
         }
         assertEquals("Betting and promotions", HIDE_BETTING.category)
+        assertEquals("Match page", HIDE_TV_LISTINGS.category)
+        assertEquals("News", HIDE_NEWS.category)
 
         // Default review (owner 2026-11-23). Registered defaults: the quick-hide switch starts off, the
         // polls and marketing switches stay on. Manager defaults: polls off, marketing on (and Calm),
@@ -1503,10 +1642,15 @@ class FlashscoreSmokeTest {
         assertTrue(BLOCK_MARKETING_NOTIFICATIONS.default && BLOCK_MARKETING_NOTIFICATIONS.calm, "marketing blocker is on and Calm")
         assertEquals(false, hideCompetitionsPatch.default, "Hide competitions Manager default")
         assertEquals(false, hideMatchPollsPatch.default, "Hide match polls Manager default")
+        // Hide TV listings (2026-12-15) is opt-in in Manager like the polls switch.
+        assertEquals(false, hideTvListingsPatch.default, "Hide TV listings Manager default")
         assertEquals(true, blockMarketingNotificationsPatch.default, "Block marketing notifications Manager default")
         assertEquals(
-            setOf("hide_betting", "spoiler_free", "spoiler_notifications", "spoiler_lists", "block_marketing_notifications").map { "flashscore.$it" }.sorted(),
-            (ANIMATION_FEATURES + listOf(BLOCK_MARKETING_NOTIFICATIONS, HIDE_BETTING, HIDE_MATCH_POLLS, HIDE_NEWS) +
+            setOf(
+                "hide_betting", "spoiler_free", "spoiler_notifications", "spoiler_lists", "spoiler_match_page", "spoiler_standings",
+                "block_marketing_notifications",
+            ).map { "flashscore.$it" }.sorted(),
+            (ANIMATION_FEATURES + listOf(BLOCK_MARKETING_NOTIFICATIONS, HIDE_BETTING, HIDE_MATCH_POLLS, HIDE_NEWS, HIDE_TV_LISTINGS) +
                 SPOILER_FEATURES + COMPETITION_FEATURES).filter { it.calm }.map { it.id }.sorted(),
             "Flashscore Calm switches",
         )

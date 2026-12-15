@@ -10,6 +10,7 @@
  * - Jav1x (https://github.com/Jav1x)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -55,6 +56,7 @@ import app.morphe.patches.youtube.misc.debugging.currentWatchNextResponseParentF
 import app.morphe.patches.youtube.utils.auth.authHookPatch
 import app.morphe.util.findInstructionIndicesReversedOrThrow
 import app.morphe.util.findFieldFromToString
+import app.morphe.util.fingerprint.methodOrNull
 import app.morphe.util.fingerprint.mutableClassOrThrow
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -76,6 +78,8 @@ import app.morphe.patches.youtube.utils.extension.Constants.PATCH_STATUS_CLASS_D
 import app.morphe.patches.youtube.utils.playertype.playerTypeHookPatch
 import app.morphe.patches.youtube.utils.playservice.is_21_04_or_greater
 import app.morphe.patches.youtube.video.information.ModernChannelInformationFingerprint
+import app.morphe.patches.youtube.video.information.PlayerInitFingerprint
+import app.morphe.patches.youtube.video.information.SeekFingerprint
 import app.morphe.patches.youtube.video.information.hookBackgroundPlayVideoInformation
 import app.morphe.patches.youtube.video.information.hookPlayWhenReady
 import app.morphe.patches.youtube.video.information.hookVideoInformation
@@ -86,6 +90,9 @@ import app.morphe.patches.youtube.video.information.videoTimeHook
 import app.morphe.patches.youtube.video.videoid.hookBackgroundPlayVideoId
 import app.morphe.patches.youtube.video.videoid.hookVideoId
 import app.morphe.patches.youtube.video.videoid.videoIdPatch
+import app.morphe.patches.youtube.utils.videoEndFingerprint
+import app.morphe.util.Utils.printInfo
+import app.morphe.util.Utils.printWarn
 import app.morphe.util.updatePatchStatus
 
 private const val EXTENSION_VOT_PATH =
@@ -111,6 +118,26 @@ val voiceOverTranslationBytecodePatch = bytecodePatch(
     execute {
         onCreateHookWithPlayer("$EXTENSION_VOT_PATH/TranslationPlaybackController;", "initialize")
         hookPlayWhenReady("$EXTENSION_VOT_PATH/TranslationPlaybackController;->overridePlayWhenReady(Ljava/lang/Object;Z)Z")
+
+        // Reuse the same native seek method as VideoInformation's local controller. Relative
+        // seeks delegate to it too; detect even a successful seek within one speech slot.
+        val localSeek = if (is_21_04_or_greater) {
+            PlayerInitFingerprint.classDefOrNull?.let { SeekFingerprint.matchOrNull(it)?.method }
+        } else {
+            videoEndFingerprint.methodOrNull()
+        }
+        if (localSeek == null || AccessFlags.STATIC.isSet(localSeek.accessFlags)
+            || localSeek.parameterTypes.firstOrNull()?.toString() != "J"
+        ) {
+            printWarn("Voice-over translation could not find the native seek hook on ${packageMetadata.versionName}.")
+        } else {
+            localSeek.addInstruction(
+                0,
+                "invoke-static/range { p0 .. p2 }, " +
+                    "$EXTENSION_VOT_PATH/TranslationPlaybackController;->onNativeVideoSeeked(Ljava/lang/Object;J)V",
+            )
+            printInfo("Voice-over translation native seek hook: $localSeek")
+        }
 
         // The visible/background UI callbacks can both be absent when switching tracks
         // from a settings screen. LocalDirector.loadVideo receives the selected response

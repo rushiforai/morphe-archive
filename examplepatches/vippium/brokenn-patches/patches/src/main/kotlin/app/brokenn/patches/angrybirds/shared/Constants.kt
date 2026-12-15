@@ -6,10 +6,7 @@ import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.FormFactor
 
 object Constants {
-    /**
-     * Amazon Appstore build. The Play build does not carry the Kiwi framework, so patching it
-     * only makes sense when this exact distribution is the source APK.
-     */
+
     val COMPATIBILITY_ANGRY_BIRDS = Compatibility(
         name = "Angry Birds Classic",
         packageName = "com.rovio.angrybirds",

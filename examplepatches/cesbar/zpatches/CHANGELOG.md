@@ -1,3 +1,11 @@
+## [1.14.1](https://github.com/cesbar/zpatches/compare/v1.14.0...v1.14.1) (2026-12-14)
+
+### 🚀 Updated App Support
+
+* **Citymapper:** support for 11.63 ([f03ba71](https://github.com/cesbar/zpatches/commit/f03ba710f6ea8cb96aee419ab368f7cea19ae564))
+* **Solitaire The Clean One:** support for 1.20.4 ([3937a0b](https://github.com/cesbar/zpatches/commit/3937a0b4b63650dd5b4aa921e899ee737072e6df))
+* **Undercover:** support for 5.0.5 ([3c87ef2](https://github.com/cesbar/zpatches/commit/3c87ef291408e6d374058f44ad505899a98ba203))
+
 ## [1.14.0](https://github.com/cesbar/zpatches/compare/v1.13.1...v1.14.0) (2026-11-12)
 
 ### ✨ New Features

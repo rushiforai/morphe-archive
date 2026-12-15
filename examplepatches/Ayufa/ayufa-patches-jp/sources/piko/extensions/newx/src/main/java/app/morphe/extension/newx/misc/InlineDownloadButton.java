@@ -2,6 +2,8 @@ package app.morphe.extension.newx.misc;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import app.morphe.extension.crimera.sheet.MediaPickerDialog;
+import app.morphe.extension.crimera.sheet.MediaPickerItem;
 import app.morphe.extension.newx.ui.Theme;
 import app.morphe.extension.newx.utils.NewXUtils;
 import android.app.AlertDialog;
@@ -21,16 +23,9 @@ import app.morphe.extension.crimera.ui.DialogView;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Iterator;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
 
 import app.morphe.extension.crimera.downloader.DownloadEngine;
 import app.morphe.extension.crimera.downloader.EnqueueResult;
@@ -158,7 +153,7 @@ public final class InlineDownloadButton {
             // native share handler does not run for the download action.
             Context applicationContext = context.getApplicationContext();
             Context safeContext = applicationContext != null ? applicationContext : context;
-            CLICK_EXECUTOR.execute(() -> resolveAndPresent(safeContext, post, longPress));
+            CLICK_EXECUTOR.execute(() -> resolveAndPresent(safeContext, post, null, longPress, false));
             return true;
         } catch (RuntimeException exception) {
             NewXLogger.printException(() -> "Failed to process inline download action", exception);
@@ -167,13 +162,37 @@ public final class InlineDownloadButton {
         }
     }
 
-    private static void resolveAndPresent(Context context, Object post, boolean longPress) {
+    /**
+     * Triggers the native download flow (single-item auto-download or {@link MediaPickerDialog}
+     * bottom sheet when there are multiple media items) for a pre-extracted post and media list,
+     * silently doing nothing when the post has no downloadable media.
+     */
+    public static void downloadPostMedia(
+            Context context,
+            Object post,
+            List<?> media
+    ) {
+        if (context == null || post == null || media == null || media.isEmpty()) return;
+        Context applicationContext = context.getApplicationContext();
+        Context safeContext = applicationContext != null ? applicationContext : context;
+        List<Object> mediaCopy = new ArrayList<>(media);
+        CLICK_EXECUTOR.execute(() -> resolveAndPresent(safeContext, post, mediaCopy, false, true));
+    }
+
+    private static void resolveAndPresent(
+            Context context,
+            Object post,
+            List<?> preExtractedMedia,
+            boolean longPress,
+            boolean silentIfEmpty
+    ) {
         final List<DownloadItem> downloads;
         final DownloadFileName.PostContext postContext;
         final String username;
         try {
             String postText = post.toString();
-            downloads = downloadsForPost(post);
+            List<?> media = preExtractedMedia != null ? preExtractedMedia : mediaFor(post);
+            downloads = downloadItems(media);
             postContext = DownloadFileName.PostContext.fromText(postText);
             username = NewXUtils.sourceUsername(postText);
         } catch (RuntimeException exception) {
@@ -182,8 +201,10 @@ public final class InlineDownloadButton {
             return;
         }
         if (downloads.isEmpty()) {
-            NewXUtils.runOnUiThread(() ->
-                    NewXInAppNotification.showForUser("No downloadable media found", username));
+            if (!silentIfEmpty) {
+                NewXUtils.runOnUiThread(() ->
+                        NewXInAppNotification.showForUser("No downloadable media found", username));
+            }
             return;
         }
 
@@ -259,15 +280,11 @@ public final class InlineDownloadButton {
         try {
             Object canonicalPost = canonicalPost(post);
             if (hasCompositionDownloadableMedia(mediaForCanonical(canonicalPost))) return true;
-            if (!cardDownloadsForCanonical(canonicalPost).isEmpty()) return true;
 
             Object repostedPost = getRepostedPost(post);
             if (repostedPost == null) return false;
             Object repostedCanonicalPost = getRepostedCanonicalPost(repostedPost);
-            if (hasCompositionDownloadableMedia(mediaForCanonical(repostedCanonicalPost))) {
-                return true;
-            }
-            return !cardDownloadsForCanonical(repostedCanonicalPost).isEmpty();
+            return hasCompositionDownloadableMedia(mediaForCanonical(repostedCanonicalPost));
         } catch (RuntimeException exception) {
             NewXLogger.printException(() -> "Failed to check NewX post media", exception);
             return false;
@@ -334,27 +351,6 @@ public final class InlineDownloadButton {
 
     private static Object getPostMedia(Object canonicalPost) {
         throw unpatchedBridge("getPostMedia");
-    }
-
-    private static Object getPostCard(Object canonicalPost) {
-        throw unpatchedBridge("getPostCard");
-    }
-
-    private static Object getCardBindings(Object card) {
-        throw unpatchedBridge("getCardBindings");
-    }
-
-    private static Object getBindingKey(Object binding) {
-        throw unpatchedBridge("getBindingKey");
-    }
-
-    private static Object getBindingValue(Object binding) {
-        throw unpatchedBridge("getBindingValue");
-    }
-
-    /** Raw unified-card JSON for a binding value, or null when the value is not a unified card. */
-    private static Object getUnifiedCardRawJson(Object bindingValue) {
-        throw unpatchedBridge("getUnifiedCardRawJson");
     }
 
     private static Object getRepostedPost(Object post) {
@@ -425,16 +421,11 @@ public final class InlineDownloadButton {
     private static List<?> mediaFor(Object post) {
         if (post == null) return java.util.Collections.emptyList();
 
-        List<?> canonicalMedia = mediaForCanonical(canonicalPost(post));
-        if (hasDownloadableMedia(canonicalMedia)) return canonicalMedia;
-
         Object repostedPost = getRepostedPost(post);
-        if (repostedPost == null) return java.util.Collections.emptyList();
-
-        List<?> repostedMedia = mediaForCanonical(getRepostedCanonicalPost(repostedPost));
-        return hasDownloadableMedia(repostedMedia)
-                ? repostedMedia
-                : java.util.Collections.emptyList();
+        List<?> repostedMedia = repostedPost == null
+                ? java.util.Collections.emptyList()
+                : mediaForCanonical(getRepostedCanonicalPost(repostedPost));
+        return selectMedia(mediaForCanonical(canonicalPost(post)), repostedMedia);
     }
 
     private static List<?> mediaForCanonical(Object canonicalPost) {
@@ -443,162 +434,15 @@ public final class InlineDownloadButton {
         return media instanceof List<?> list ? list : java.util.Collections.emptyList();
     }
 
-    static List<?> selectMedia(List<?> canonicalMedia, List<?> repostedMedia) {
-        if (hasDownloadableMedia(canonicalMedia)) return canonicalMedia;
-        if (hasDownloadableMedia(repostedMedia)) return repostedMedia;
-        return java.util.Collections.emptyList();
-    }
-
-    /** Attached media first (a repost's media included), then media a unified card references. */
-    private static List<DownloadItem> downloadsForPost(Object post) {
-        List<DownloadItem> downloads = downloadItems(mediaFor(post));
-        if (!downloads.isEmpty()) return downloads;
-
-        List<DownloadItem> cardDownloads = cardDownloadsForCanonical(canonicalPost(post));
-        if (!cardDownloads.isEmpty()) return cardDownloads;
-
-        Object repostedPost = getRepostedPost(post);
-        if (repostedPost == null) return java.util.Collections.emptyList();
-        return cardDownloadsForCanonical(getRepostedCanonicalPost(repostedPost));
-    }
-
-    private static final String UNIFIED_CARD_BINDING_KEY = "unified_card";
-    private static final int CARD_DOWNLOAD_CACHE_LIMIT = 24;
-    // Parsed card downloads by raw card JSON. Timeline rows rebuild their action bars for the
-    // same posts while scrolling, so this keeps the JSON parse off the scroll path.
-    private static final Map<String, List<DownloadItem>> CARD_DOWNLOAD_CACHE =
-            Collections.synchronizedMap(new LinkedHashMap<String, List<DownloadItem>>(
-                    16, 0.75f, true) {
-                @Override
-                protected boolean removeEldestEntry(
-                        Map.Entry<String, List<DownloadItem>> eldest) {
-                    return size() > CARD_DOWNLOAD_CACHE_LIMIT;
-                }
-            });
-
-    /** Downloads referenced by the canonical post's unified card; empty when it has none. */
-    private static List<DownloadItem> cardDownloadsForCanonical(Object canonicalPost) {
-        if (canonicalPost == null) return java.util.Collections.emptyList();
-        String rawJson = unifiedCardJson(canonicalPost);
-        if (rawJson == null) return java.util.Collections.emptyList();
-        List<DownloadItem> cached = CARD_DOWNLOAD_CACHE.get(rawJson);
-        if (cached != null) return cached;
-        List<DownloadItem> downloads = cardDownloadItems(rawJson);
-        CARD_DOWNLOAD_CACHE.put(rawJson, downloads);
-        return downloads;
-    }
-
-    private static String unifiedCardJson(Object canonicalPost) {
-        try {
-            Object card = getPostCard(canonicalPost);
-            if (card == null) return null;
-            Object bindings = getCardBindings(card);
-            if (!(bindings instanceof List<?> list)) return null;
-            for (Object binding : list) {
-                if (binding == null) continue;
-                if (!UNIFIED_CARD_BINDING_KEY.equals(getBindingKey(binding))) continue;
-                Object rawJson = getUnifiedCardRawJson(getBindingValue(binding));
-                if (rawJson instanceof String json && !json.isEmpty()) return json;
-            }
-        } catch (RuntimeException exception) {
-            NewXLogger.printException(() -> "Failed to read NewX post card", exception);
-        }
-        return null;
-    }
-
     /**
-     * Builds downloads from a unified card's raw JSON. A card's media entities mirror the post
-     * media shape (video_info variants plus a preview image), so the items reuse the same
-     * variant ordering and labels as attached media. Only videos and GIFs are offered; a card's
-     * still images stay unsupported, as they are not part of the post's media either.
+     * The app renders a repost through its reposted post (the contextual post delegates to
+     * {@code rePostedPost ?: canonicalPost}), and the repost wrapper's own media can be a truncated
+     * subset, so the reposted media wins whenever it is downloadable.
      */
-    static List<DownloadItem> cardDownloadItems(String rawJson) {
-        if (rawJson == null) return java.util.Collections.emptyList();
-        final JSONObject mediaEntities;
-        try {
-            mediaEntities = new JSONObject(rawJson).optJSONObject("media_entities");
-        } catch (JSONException exception) {
-            return java.util.Collections.emptyList();
-        }
-        if (mediaEntities == null) return java.util.Collections.emptyList();
-
-        List<DownloadItem> downloads = new ArrayList<>();
-        Iterator<String> keys = mediaEntities.keys();
-        while (keys.hasNext()) {
-            JSONObject entity = mediaEntities.optJSONObject(keys.next());
-            if (entity == null) continue;
-            try {
-                DownloadItem item = cardDownloadItem(entity);
-                if (item != null) downloads.add(item);
-            } catch (RuntimeException exception) {
-                NewXLogger.printException(() -> "Failed to read NewX card media", exception);
-            }
-        }
-        return downloads;
-    }
-
-    private static DownloadItem cardDownloadItem(JSONObject entity) {
-        String type = entity.optString("type");
-        boolean gif = "animated_gif".equals(type);
-        if (!gif && !"video".equals(type)) return null;
-
-        JSONObject videoInfo = entity.optJSONObject("video_info");
-        if (videoInfo == null) return null;
-        JSONArray variants = videoInfo.optJSONArray("variants");
-        if (variants == null) return null;
-
-        List<Variant> mp4Variants = new ArrayList<>();
-        for (int index = 0; index < variants.length(); index++) {
-            JSONObject variant = variants.optJSONObject(index);
-            if (variant == null) continue;
-            String url = variant.optString("url");
-            String contentType = variant.optString("content_type");
-            if (isHttpMp4Variant(url, contentType)) {
-                mp4Variants.add(new Variant(
-                        url,
-                        variant.optInt("bitrate", 0),
-                        resolutionFromUrl(url)
-                ));
-            }
-        }
-        if (mp4Variants.isEmpty()) return null;
-        mp4Variants.sort((left, right) -> Integer.compare(right.bitRate, left.bitRate));
-
-        String thumbnailCacheUrl = entity.optString("media_url_https");
-        if (thumbnailCacheUrl.isEmpty()) thumbnailCacheUrl = null;
-        String thumbnailUrl = thumbnailUrlForImage(thumbnailCacheUrl);
-
-        String label = gif ? "GIF" : "Video";
-        List<DownloadItem> options = new ArrayList<>(mp4Variants.size());
-        for (Variant variant : mp4Variants) {
-            String optionLabel = variant.resolution != null ? variant.resolution : label;
-            options.add(new DownloadItem(
-                    variant.url,
-                    "mp4",
-                    "video/mp4",
-                    optionLabel,
-                    thumbnailUrl,
-                    thumbnailCacheUrl,
-                    variant.resolution,
-                    formatBitRate(variant.bitRate),
-                    null,
-                    java.util.Collections.emptyList()
-            ));
-        }
-        // Variants are sorted by descending bitrate, so the first entry is the current default.
-        DownloadItem best = options.get(0);
-        return new DownloadItem(
-                best.url,
-                "mp4",
-                "video/mp4",
-                label,
-                thumbnailUrl,
-                thumbnailCacheUrl,
-                best.resolution,
-                null,
-                null,
-                options
-        );
+    static List<?> selectMedia(List<?> canonicalMedia, List<?> repostedMedia) {
+        if (hasDownloadableMedia(repostedMedia)) return repostedMedia;
+        if (hasDownloadableMedia(canonicalMedia)) return canonicalMedia;
+        return java.util.Collections.emptyList();
     }
 
     private static boolean hasDownloadableMedia(List<?> media) {
@@ -637,7 +481,7 @@ public final class InlineDownloadButton {
             if (value.startsWith("MediaContentImage(")) {
                 return NewXUtils.isHttpUrl(ToStringParser.fieldValue(value, "imageUrl"));
             }
-            return hasMp4Variant(value) || hasHlsVariant(value);
+            return hasMp4Variant(value);
         } catch (RuntimeException exception) {
             NewXLogger.printException(() -> "Failed to read NewX media", exception);
             return false;
@@ -665,45 +509,10 @@ public final class InlineDownloadButton {
         }
     }
 
-    private static boolean hasHlsVariant(String value) {
-        return firstHlsVariantUrl(value) != null;
-    }
-
-    /** The first HLS playlist variant URL in a media value, or null when it has none. */
-    private static String firstHlsVariantUrl(String value) {
-        String prefix = "MediaVariant(url=";
-        int offset = 0;
-        while (true) {
-            int start = value.indexOf(prefix, offset);
-            if (start < 0) return null;
-            start += prefix.length();
-            int bitRateStart = value.indexOf(", bitRate=", start);
-            int contentTypeStart = value.indexOf(", contentType=", bitRateStart);
-            int end = value.indexOf(')', contentTypeStart);
-            if (bitRateStart < 0 || contentTypeStart < 0 || end < 0) return null;
-
-            String url = value.substring(start, bitRateStart);
-            String contentType = value.substring(contentTypeStart + 14, end);
-            if (isHlsVariant(url, contentType)) return url;
-            offset = end + 1;
-        }
-    }
-
     static boolean isHttpMp4Variant(String url, String contentType) {
         if (url == null || !NewXUtils.isHttpUrl(url)) return false;
         return (contentType != null && contentType.equalsIgnoreCase("video/mp4")) ||
                 NewXUtils.containsIgnoreCaseAscii(url, ".mp4");
-    }
-
-    /** HLS playlist variants: broadcast replays carry no mp4 variant, only the playlist. */
-    public static boolean isHlsVariant(String url, String contentType) {
-        if (url == null || !NewXUtils.isHttpUrl(url)) return false;
-        return HlsPlaylist.isHlsVariant(url, contentType);
-    }
-
-    /** Any variant the download flow can save: a progressive mp4 file or an HLS playlist. */
-    public static boolean isDownloadableVariant(String url, String contentType) {
-        return isHttpMp4Variant(url, contentType) || isHlsVariant(url, contentType);
     }
 
     static List<DownloadItem> downloadItems(List<?> media) {
@@ -732,25 +541,7 @@ public final class InlineDownloadButton {
         }
 
         List<Variant> variants = mp4Variants(value);
-        if (variants.isEmpty()) {
-            // Broadcast replays expose no progressive file: their only variant is the HLS
-            // playlist, which the transfer layer assembles into a single TS file.
-            String hlsUrl = firstHlsVariantUrl(value);
-            if (hlsUrl == null) return null;
-            String hlsLabel = value.startsWith("MediaContentGif(") ? "GIF" : "Video";
-            return new DownloadItem(
-                    hlsUrl,
-                    "ts",
-                    "video/mp2t",
-                    hlsLabel,
-                    thumbnailUrl,
-                    thumbnailCacheUrl,
-                    null,
-                    null,
-                    null,
-                    java.util.Collections.emptyList()
-            );
-        }
+        if (variants.isEmpty()) return null;
 
         String label = value.startsWith("MediaContentGif(") ? "GIF" : "Video";
         List<DownloadItem> options = new ArrayList<>(variants.size());
@@ -1040,11 +831,14 @@ public final class InlineDownloadButton {
             String username,
             DownloadFileName.PostContext postContext
     ) {
+        Activity activity = NewXUtils.findActivity(context);
+        if (activity == null) activity = currentActivity();
         MediaPickerDialog.show(
-                context,
+                activity,
                 downloads,
                 username,
-                new MediaPickerDialog.OnMediaSelectedListener() {
+                NewXMediaPicker.options(),
+                new MediaPickerDialog.Listener<DownloadItem>() {
                     @Override
                     public void onDownloadItem(int index) {
                         if (index >= 0 && index < downloads.size()) {
@@ -1519,7 +1313,7 @@ public final class InlineDownloadButton {
         return NewXUtils.findUsableActivity(null);
     }
 
-    static final class DownloadItem {
+    static final class DownloadItem implements MediaPickerItem {
         final String url;
         final String extension;
         final String mimeType;
@@ -1595,6 +1389,46 @@ public final class InlineDownloadButton {
             this.resolutionOptions = resolutionOptions == null
                     ? java.util.Collections.emptyList()
                     : resolutionOptions;
+        }
+
+        @Override
+        public String url() {
+            return url;
+        }
+
+        @Override
+        public String extension() {
+            return extension;
+        }
+
+        @Override
+        public String mimeType() {
+            return mimeType;
+        }
+
+        @Override
+        public String label() {
+            return label;
+        }
+
+        @Override
+        public String thumbnailUrl() {
+            return thumbnailUrl;
+        }
+
+        @Override
+        public String thumbnailCacheUrl() {
+            return thumbnailCacheUrl;
+        }
+
+        @Override
+        public String resolution() {
+            return resolution;
+        }
+
+        @Override
+        public List<DownloadItem> resolutionOptions() {
+            return resolutionOptions;
         }
     }
 

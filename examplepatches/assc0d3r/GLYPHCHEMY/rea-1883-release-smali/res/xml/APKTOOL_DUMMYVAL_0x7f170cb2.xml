@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <key_mapping>
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1041" view_id="@id/key_pos_candidates_page_up" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b103f" view_id="@id/key_pos_candidates_page_down" />
+    </key_mapping>
+    <key_mapping state="FIRST_PAGE">
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1042" view_id="@id/key_pos_candidates_page_up" />
+    </key_mapping>
+    <key_mapping state="LAST_PAGE">
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1040" view_id="@id/key_pos_candidates_page_down" />
+    </key_mapping>
+</framework>

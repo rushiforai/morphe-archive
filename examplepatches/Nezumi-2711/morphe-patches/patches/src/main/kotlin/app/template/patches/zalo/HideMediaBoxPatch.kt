@@ -29,7 +29,7 @@ private object MediaBoxListFingerprint : Fingerprint(
 @Suppress("unused")
 val hideMediaBoxPatch = patch(
     name = "Hide Media Box in Messages",
-    description = "Hide the Media Box row in Messages when enabled in Nezumi Settings.",
+    description = "Hides the Media Box row in Messages.",
     default = true,
 ) {
     compatibleWith(Compatibility(

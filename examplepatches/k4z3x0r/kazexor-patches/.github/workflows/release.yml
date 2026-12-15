@@ -8,8 +8,9 @@ on:
       - dev
 
 concurrency:
-  group: release-${{ github.ref }}
-  cancel-in-progress: false
+  # A main release also writes dev during backmerge. Never displace a pending main run.
+  group: release-main-and-dev
+  queue: max
 
 permissions:
   contents: read
@@ -29,7 +30,7 @@ jobs:
           fetch-depth: 0
 
       - name: Setup Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           python-version: '3.12'
 
@@ -40,22 +41,28 @@ jobs:
           java-version: '21'
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 'lts/*'
+          node-version-file: '.nvmrc'
           cache: 'npm'
 
       - name: Run static, provenance, security and worker gates
         run: |
+          python3 .github/scripts/generate_patches_readme.py --check
+          python3 scripts/check_docs.py
           python3 scripts/portfolio_quality_gate.py --root . --strict-warnings
           python3 scripts/support_center_gate.py --root . --strict
           python3 scripts/feature_gap_gate.py --root . --strict
           python3 scripts/verify_return_hooks_audit.py --root . --strict
+          python3 scripts/bytecode_safety_gate.py --strict
           python3 scripts/provenance_attribution_gate.py --root . --strict
           node feedback-worker/worker.test.mjs
+          npm ci --ignore-scripts --include=dev
+          python3 scripts/npm_security_gate.py --out build/npm-audit-report.json
+          npm test
 
       - name: Verify patch unit tests for release SHA
         env:
@@ -69,6 +76,7 @@ jobs:
     permissions:
       contents: write
       packages: write
+      pull-requests: read
       id-token: write
       attestations: write
     runs-on: ubuntu-latest
@@ -85,37 +93,49 @@ jobs:
           java-version: '21'
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 'lts/*'
+          node-version-file: '.nvmrc'
           cache: 'npm'
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci --ignore-scripts --include=dev
+
+      - name: Confirm the tested commit is still current
+        id: head
+        shell: bash
+        run: |
+          set -euo pipefail
+          remote=$(git ls-remote --exit-code --refs origin "$GITHUB_REF" | cut -f1)
+          if [[ "$remote" == "$GITHUB_SHA" ]]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Skipping superseded release of $GITHUB_SHA. $GITHUB_REF now points to $remote."
+            echo "current=false" >> "$GITHUB_OUTPUT"
+          fi
 
       # Semantic release runs its own Gradle build command.
       # Only dev and main branch will generate a release as specified by .releaserc
       - name: Release
-        uses: cycjimmy/semantic-release-action@v8
+        if: steps.head.outputs.current == 'true'
+        run: npm run release
         id: release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
 
       - name: Attest
-        if: steps.release.outputs.new_release_published == 'true'
+        if: ${{ !cancelled() && steps.release.outputs.new_release_published == 'true' }}
         uses: actions/attest-build-provenance@v4
         with:
           subject-name: 'KazeXor Patches ${{ steps.release.outputs.new_release_git_tag }}'
-          subject-path: patches/build/libs/patches-*.mpp
+          subject-path: patches/build/libs/patches-${{ steps.release.outputs.version }}.mpp
 
-      # Always verify compilation when semantic-release did not publish a release.
-      # This covers non-main/dev branches, chore commits, docs commits, etc.
       - name: Verify project compiles
-        if: steps.release.outputs.new_release_published != 'true'
+        if: steps.head.outputs.current == 'true' && steps.release.outputs.superseded != 'true' && steps.release.outputs.new_release_published != 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew :patches:buildAndroid clean --no-daemon

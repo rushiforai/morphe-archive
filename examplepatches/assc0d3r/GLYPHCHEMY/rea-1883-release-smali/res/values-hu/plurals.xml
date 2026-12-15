@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120000">
+        <item quantity="other">%1$d óra</item>
+        <item quantity="one">%1$d óra</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120001">
+        <item quantity="other">%1$d perc</item>
+        <item quantity="one">%1$d perc</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120002">
+        <item quantity="other">Hamarosan eléri a(z) %1$d perces korlátot</item>
+        <item quantity="one">Hamarosan eléri a(z) %1$d perces korlátot</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120003">
+        <item quantity="other">Bezárul %1$d másodperc múlva…</item>
+        <item quantity="one">Bezárul %1$d másodperc múlva…</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120004">
+        <item quantity="other">%d hozzárendelt billentyű</item>
+        <item quantity="one">%d hozzárendelt billentyű</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120006">
+        <item quantity="other">Sikerült a következő nyelvek telepítése: %s.</item>
+        <item quantity="one">Sikerült a következő nyelv telepítése: %s.</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120007">
+        <item quantity="other">%d óra</item>
+        <item quantity="one">%d óra</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120008">
+        <item quantity="other">%d szó importálva</item>
+        <item quantity="one">%d szó importálva</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120009">
+        <item quantity="other">Legfeljebb %d szót adhat hozzá</item>
+        <item quantity="one">Legfeljebb %d szót adhat hozzá</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f12000a">
+        <item quantity="other">%1$d/%2$d csillag</item>
+        <item quantity="one">%1$d/%2$d csillag</item>
+    </plurals>
+</resources>

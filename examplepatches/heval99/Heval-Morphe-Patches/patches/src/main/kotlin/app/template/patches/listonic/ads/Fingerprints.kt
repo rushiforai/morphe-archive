@@ -28,9 +28,14 @@ internal fun lockReleaseFingerprint(releasedEvent: String) = Fingerprint(
 // method name are kept by R8; the scope parameter type is obfuscated.
 internal object InitializeEagerFingerprint : Fingerprint(
     definingClass = "Lcom/listonic/adcompanion/core/provider/AdProviderRegistry;",
-    name = "initializeEager",
     returnType = "V",
-    custom = { method, _ -> method.implementation != null },
+    // Kotlin mangles the internal name since 9.27.0: initializeEager$AdCompanion_core (module suffix only;
+    // generated lambdas such as initializeEager$lambda$0 are excluded).
+    custom = { method, _ ->
+        method.implementation != null &&
+            (method.name == "initializeEager" ||
+                (method.name.startsWith("initializeEager$") && !method.name.contains("lambda")))
+    },
 )
 
 // AppConfiguration(theme, ..., premiumActive, isAdsEnabled), a Kotlin data class whose toString

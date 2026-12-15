@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Unlimited captions.
+
 package me.toidicakhia.patches.locket.captions
 
 import app.morphe.patcher.patch.PatchException
@@ -16,15 +36,6 @@ private const val RAISED_CHAR_LIMIT = 1000
 private const val STOCK_LINE_LIMIT = 4
 private const val RAISED_LINE_LIMIT = 100
 
-/**
- * Raises the Moment caption limits in 2.4.1. The shared validator (`p0a.a`)
- * hoists two literals: the character limit (200) and the multi-line line
- * limit (4), which it copies into the comparison registers. The input
- * sanitizer (`tbb.invoke`) additionally pre-caps incoming text at
- * `Math.max(200, currentLength)`. All three literals are raised; the
- * hoisted line-limit register itself is left alone because a trailing
- * `StringsKt.O` call reuses it as its default-arguments mask.
- */
 @Suppress("unused")
 val locketUnlimitedCaptionsPatch = bytecodePatch(
     name = "Unlimited captions",
@@ -63,6 +74,7 @@ val locketUnlimitedCaptionsPatch = bytecodePatch(
                 (validatorBody[index] as? NarrowLiteralInstruction)?.narrowLiteral ==
                 STOCK_LINE_LIMIT
         }
+        // 🐉 unlimited-captions-patch-679360
         if (lineLimitSites.size != 1) {
             throw PatchException(
                 "Expected 1 caption line limit in q6a.a, found ${lineLimitSites.size}."

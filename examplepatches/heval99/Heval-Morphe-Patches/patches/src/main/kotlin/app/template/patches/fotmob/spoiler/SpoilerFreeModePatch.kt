@@ -587,7 +587,7 @@ private fun MutableMethod.hideFlagAfterGet(index: Int, helper: String) {
  * and answers null while the score is hidden. A call instead of a pass-through after the read because
  * R8 often writes `iget-object v3, v3, ...`, which overwrites the Match register.
  */
-private fun MutableMethod.replaceMatchReadWith(index: Int, helper: String) {
+internal fun MutableMethod.replaceMatchReadWith(index: Int, helper: String) {
     val where = "$definingClass->$name"
     val get = instructions.toList()[index]
     if (get.opcode != Opcode.IGET_OBJECT) throw PatchException("$where: the instruction at $index is ${get.opcode}, not iget-object")
@@ -689,6 +689,85 @@ private fun BytecodePatchContext.shareTextHook(models: SpoilerModels): () -> Uni
     return {
         val insns = share.instructions.toList()
         for (call in insns.startedCalls().asReversed()) share.hideFlagAt(call, insns, "hidesScoreOnMatchPage")
+    }
+}
+
+/**
+ * The match event share text ([EventShareTextFingerprint]): "Home 1 - 0 Away. 23' Player scores for
+ * Home! #FotMob". The method overwrites its Match register at its fourth instruction and keeps every
+ * local busy to the end, so it is gated at entry: while the match's score is hidden on the match page it
+ * returns "", its own result for a missing match or event (the share then carries only the match link).
+ * A masked score alone would still tell who scored.
+ */
+private fun BytecodePatchContext.eventShareTextHook(): () -> Unit {
+    val share = EventShareTextFingerprint.method
+    val where = "${share.definingClass}->${share.name}"
+    val locals = share.implementation!!.registerCount - 2
+    val match = locals
+    val scratch = share.findFreeRegister(0, match)
+    if (scratch !in 0 until locals || scratch > 255) throw PatchException("$where: no free local at entry (got v$scratch)")
+    return {
+        share.addInstructionsWithLabelsChecked(
+            0,
+            """
+                invoke-static/range { v$match .. v$match }, $SPOILER_FREE->hidesScoreOnMatchPage(Ljava/lang/Object;)Z
+                move-result v$scratch
+                if-eqz v$scratch, :spoiler_stock
+                const-string v$scratch, ""
+                return-object v$scratch
+            """,
+            ExternalLabel("spoiler_stock", share.getInstruction(0)),
+        )
+    }
+}
+
+/**
+ * The team-vs-team row's bold winner name ([WinnerNamesRowFingerprint], 245: a75.A). The row bolds a
+ * name when Match's aggregate status says that team won the tie, when the status is "after penalties"
+ * and the penalty scores differ (the score comparisons sit only behind that status test), or when the
+ * result word is "won" or "lost". Like the main row, the aggregate status and status reads become
+ * SpoilerFree.<aggregateStatus|matchStatus>InLists(match) (null while hidden), and the one Match String
+ * read (the result word) goes through resultTextInLists (null while hidden), so neither name is bold.
+ */
+private fun BytecodePatchContext.winnerNamesRowHook(models: SpoilerModels): () -> Unit {
+    val row = WinnerNamesRowFingerprint.method
+    val where = "${row.definingClass}->${row.name}"
+    val aggregateStatus = models.name("Match.StatusAggregate")
+    val status = models.name("Match.StatusOfMatch")
+    fun List<Instruction>.sites(): List<Pair<Int, String>> = indices.mapNotNull { i ->
+        val field = this[i].fieldRef()?.takeIf { this[i].opcode == Opcode.IGET_OBJECT && it.definingClass == MATCH } ?: return@mapNotNull null
+        when {
+            field.name == aggregateStatus -> i to "aggregateStatusInLists"
+            field.name == status -> i to "matchStatusInLists"
+            field.type == "Ljava/lang/String;" -> i to "resultTextInLists"
+            else -> null
+        }
+    }
+    // Validate now, before the first edit; the indexes are taken again when applying.
+    row.instructions.toList().let { insns ->
+        val sites = insns.sites()
+        for (helper in listOf("aggregateStatusInLists", "matchStatusInLists", "resultTextInLists")) {
+            val count = sites.count { it.second == helper }
+            if (count != 1) throw PatchException("$where: $count reads for $helper, expected one")
+        }
+        for ((read, helper) in sites) {
+            val get = insns[read] as TwoRegisterInstruction
+            if (get.registerA > 255 || get.registerB > 255) throw PatchException("$where: registers of the read at $read do not fit")
+            if (helper == "resultTextInLists" && get.registerA == get.registerB) {
+                throw PatchException("$where: the result word read overwrites the Match register")
+            }
+        }
+    }
+    return {
+        val insns = row.instructions.toList()
+        for ((read, helper) in insns.sites().asReversed()) {
+            if (helper == "resultTextInLists") {
+                val get = insns[read] as TwoRegisterInstruction
+                row.passThroughAt(read, get.registerA, get.registerB, "$helper(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/String;")
+            } else {
+                row.replaceMatchReadWith(read, helper)
+            }
+        }
     }
 }
 
@@ -808,8 +887,15 @@ private fun tableOverlayHook(): () -> Unit {
 //    update if it is rendered without passing z9e.m (unverified).
 // 13. League bracket node (PlayOffBracketsMatchView, bind d): both score boxes go through
 //    maskBracketScore (match lists switch); the tie's legs, not the rebuilt aggregate Match, are asked.
-//    UNCOVERED: the Compose bracket (q6g.p / oh1.i), which the match page's Playoff tab uses (that tab
-//    is hidden for a marked live match), and the tie's winner colouring (PlayOffMatchups.q/r driving f(ZII)).
+//    The Compose bracket is item 16. UNCOVERED: the tie's winner colouring (PlayOffMatchups.q/r driving
+//    f(ZII)) in both brackets.
+// 2026-12-14 (245), see eventShareTextHook, winnerNamesRowHook and composeBracketHook:
+// 14. Event share text (abd.d, the Facts tab event menu's Share): gated at entry, "" (its own result for a
+//    missing match) while the score is hidden on the match page; the event rows are already gone then.
+// 15. Team-vs-team row bold winner (a75.A, found by "won"/"lost"): the aggregate status, status and result
+//    word reads answer null while hidden (lists switch); its score comparisons sit behind the status test.
+// 16. Compose bracket score (bk1.i, returns ScoreDisplayData): gated at entry, the "no tie" data
+//    (null, null, false) while any leg is hidden (lists switch).
 // The status text (yf8.f(Context, Match, Z)String, eight callers) is not hooked on purpose: for a live
 // match it returns only the minute ("67'"), which the design keeps (the main row and the notification
 // header show it), and for other statuses a word (HT, FT, Postponed); no score is in it.
@@ -817,10 +903,20 @@ private fun tableOverlayHook(): () -> Unit {
 // lines and team-vs-team rows, ivd.w and gvd.w in 242, whose win/draw/loss colour would still tell
 // the result; the widget's shared score helper ynf.f is fed by the hooked state builder), the match
 // page's Facts tab (events with hbe.o's half-time score and s48's goal lines; batch C-II), the shot map
-// t9c.o, the event share text, the team widget, search, head-to-head, brackets, and the bold winner name
-// of other rows (fa8.a) and the widget after a penalty shootout, which only matter with "Keep final
-// scores hidden" on. UNCOVERED surface: the league table's own points, goal difference, position and
-// position-change indicator are not touched, and the live table may fold the running result into them.
+// t9c.o, the team widget, search, head-to-head, and the bold winner name of other rows (fa8.a, 245 zn8.a
+// also reads the result word) and the widget after a penalty shootout, which only matter with "Keep final
+// scores hidden" on.
+// 2026-12-15 (245, owner 2026-12-14: a marked live match's competition table is a spoiler), see
+// SpoilerFreeTableHooks.kt:
+// 17. League tables: every read of LeagueTable's sub-table list and its two extra Table fields outside the
+//    model's own equals/hashCode/toString/constructors and the code that builds a LeagueTable goes through
+//    SpoilerFree.leagueTables|leagueTable1|leagueTable2 (lists switch): an empty list / null while one of
+//    the table's running matches (each Table's list of live Matches) is marked, kicked off and not over,
+//    or, with "Keep final scores hidden" on, while its competition is marked or a marked match of it
+//    (league kept with the mark in a side record, filled when marking and whenever a hook sees the Match)
+//    has kicked off. That covers the league page, the team page card, rank and season stats, other
+//    matches' Table tab, the position graphs and the team lookup behind them; each shows its own stock
+//    "no table" state.
 @Suppress("unused")
 val spoilerFreeModePatch = fotMobControls.featurePatch(
     SPOILER_FREE_MODE,
@@ -855,6 +951,10 @@ val spoilerFreeModePatch = fotMobControls.featurePatch(
     val factsHook = factsHooks(models)
     val teamWidgetHook = teamWidgetHooks()
     val bracketHook = bracketHooks()
+    val eventShareHook = eventShareTextHook()
+    val winnerRowHook = winnerNamesRowHook(models)
+    val composeBracketHook = composeBracketHook()
+    val tableReadHooks = leagueTableHooks(models)
 
     // 1. Notifications.
     push.addHevalGate(SPOILER_FREE_MODE.id) { v ->
@@ -895,6 +995,14 @@ val spoilerFreeModePatch = fotMobControls.featurePatch(
     factsHook()
     teamWidgetHook()
     bracketHook()
+
+    // 14. The event share text, 15. the team-vs-team row's bold winner, 16. the Compose bracket (2026-12-14).
+    eventShareHook()
+    winnerRowHook()
+    composeBracketHook()
+
+    // 17. League tables: every read of the tables a LeagueTable holds (2026-12-15).
+    tableReadHooks()
 
     fotMobControls.register(SPOILER_FREE_MATCHES)
     fotMobControls.register(SPOILER_FREE_COMPETITIONS)

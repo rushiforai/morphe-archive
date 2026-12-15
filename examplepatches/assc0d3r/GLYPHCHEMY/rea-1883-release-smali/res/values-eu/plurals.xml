@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120000">
+        <item quantity="other">%1$d ordu</item>
+        <item quantity="one">%1$d ordu</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120001">
+        <item quantity="other">%1$d minutu</item>
+        <item quantity="one">%1$d minutu</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120002">
+        <item quantity="other">%1$d minutuko mugara iristen ari zara</item>
+        <item quantity="one">%1$d minutuko mugara iristen ari zara</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120003">
+        <item quantity="other">%1$d segundo barru itxiko da…</item>
+        <item quantity="one">%1$d segundo barru itxiko da…</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120004">
+        <item quantity="other">%d tekla esleitu dira</item>
+        <item quantity="one">%d tekla esleitu da</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120006">
+        <item quantity="other">Instalatu dira %s.</item>
+        <item quantity="one">Instalatu da %s.</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120007">
+        <item quantity="other">%d ordu</item>
+        <item quantity="one">%d ordu</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120008">
+        <item quantity="other">%d hitz inportatu dira</item>
+        <item quantity="one">%d hitz inportatu da</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120009">
+        <item quantity="other">%d hitz gehi ditzakezu gehienez</item>
+        <item quantity="one">%d hitz gehi dezakezu gehienez</item>
+    </plurals>
+</resources>

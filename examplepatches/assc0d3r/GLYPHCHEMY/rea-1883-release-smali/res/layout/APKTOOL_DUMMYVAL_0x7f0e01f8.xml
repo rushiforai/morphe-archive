@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.widgets.SoftKeyboardView app:APKTOOL_DUMMYVAL_0x7f04074a="?APKTOOL_DUMMYVAL_0x7f0400c1" style="@style/APKTOOL_DUMMYVAL_0x7f1501e0"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <FrameLayout android:tag=".bg.expression-keyboard-background" android:background="?APKTOOL_DUMMYVAL_0x7f040103" android:layout_width="fill_parent" android:layout_height="fill_parent">
+        <androidx.coordinatorlayout.widget.CoordinatorLayout android:layout_width="fill_parent" android:layout_height="fill_parent">
+            <LinearLayout android:layout_marginHorizontal="?APKTOOL_DUMMYVAL_0x7f04011a" android:paddingHorizontal="?APKTOOL_DUMMYVAL_0x7f040108" app:APKTOOL_DUMMYVAL_0x7f040719="@string/APKTOOL_DUMMYVAL_0x7f140aec" style="@style/APKTOOL_DUMMYVAL_0x7f1502b5">
+                <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b07aa" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="fill_parent" android:layout_weight="@integer/APKTOOL_DUMMYVAL_0x7f0c000b" />
+                <LinearLayout android:orientation="vertical" android:layout_weight="@integer/APKTOOL_DUMMYVAL_0x7f0c000b" style="@style/APKTOOL_DUMMYVAL_0x7f15035d">
+                    <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b01e5" android:layout_width="fill_parent" android:layout_height="wrap_content" />
+                    <com.google.android.libraries.inputmethod.emoji.picker.EmojiPickerBodyRecyclerView android:scrollbarThumbVertical="@drawable/APKTOOL_DUMMYVAL_0x7f08071c" android:scrollbarTrackVertical="@null" android:scrollbarStyle="outsideOverlay" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05cf" android:paddingLeft="5.0dip" android:paddingRight="5.0dip" android:scrollbars="vertical" android:clipToPadding="false" android:layout_width="fill_parent" android:layout_height="fill_parent" android:layout_marginBottom="?APKTOOL_DUMMYVAL_0x7f040106" android:importantForAccessibility="yes" />
+                </LinearLayout>
+            </LinearLayout>
+            <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0204" />
+        </androidx.coordinatorlayout.widget.CoordinatorLayout>
+    </FrameLayout>
+</com.google.android.libraries.inputmethod.widgets.SoftKeyboardView>

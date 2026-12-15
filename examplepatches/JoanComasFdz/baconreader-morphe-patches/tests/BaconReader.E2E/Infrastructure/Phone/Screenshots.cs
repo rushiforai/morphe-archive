@@ -118,4 +118,51 @@ public static class Screenshots
             folder.Delete(recursive: true);
         }
     }
+
+    /// <summary>
+    /// Which pixels of <paramref name="spot"/>, in the PNG <paramref name="png"/>, are drawn: those that differ from the
+    /// plain background at <paramref name="background"/>, a point where nothing is drawn. Only drawn or plain, never a
+    /// colour (E2E-TEST-CODE-RULES.md, rule d): for a line a patch draws inside a view, such as a quote's.
+    /// </summary>
+    public static DrawnPixels Drawn(byte[] png, Rectangle spot, Point background)
+    {
+        var folder = Directory.CreateTempSubdirectory("e2e-screenshot-");
+        try
+        {
+            var image = Path.Combine(folder.FullName, "screen.png");
+            var raw = Path.Combine(folder.FullName, "spot.rgb");
+            var backgroundRaw = Path.Combine(folder.FullName, "background.rgb");
+            File.WriteAllBytes(image, png);
+            Commands.RunOrFailAsync(
+                "ffmpeg", "-v", "error", "-y", "-i", image,
+                "-vf", $"crop={spot.Width}:{spot.Height}:{spot.Left}:{spot.Top}",
+                "-f", "rawvideo", "-pix_fmt", "rgb24", raw).GetAwaiter().GetResult();
+            Commands.RunOrFailAsync(
+                "ffmpeg", "-v", "error", "-y", "-i", image,
+                "-vf", $"crop=1:1:{background.X}:{background.Y}",
+                "-f", "rawvideo", "-pix_fmt", "rgb24", backgroundRaw).GetAwaiter().GetResult();
+            var pixels = File.ReadAllBytes(raw);
+            var plain = File.ReadAllBytes(backgroundRaw);
+            var drawn = new bool[spot.Width * spot.Height];
+            for (var i = 0; i < drawn.Length; i++)
+            {
+                drawn[i] = Math.Abs(pixels[i * 3] - plain[0]) > Tolerance
+                    || Math.Abs(pixels[(i * 3) + 1] - plain[1]) > Tolerance
+                    || Math.Abs(pixels[(i * 3) + 2] - plain[2]) > Tolerance;
+            }
+
+            return new DrawnPixels(spot.Width, spot.Height, [.. drawn]);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    /// <summary>Which pixels of a spot of a screenshot are drawn (<see cref="Drawn"/>), row by row.</summary>
+    public sealed record DrawnPixels(int Width, int Height, ImmutableArray<bool> Pixels)
+    {
+        /// <summary>Whether the pixel at <paramref name="x"/>, <paramref name="y"/>, from the spot's top-left corner, is drawn.</summary>
+        public bool At(int x, int y) => Pixels[(y * Width) + x];
+    }
 }

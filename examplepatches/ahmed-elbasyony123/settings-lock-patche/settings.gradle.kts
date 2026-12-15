@@ -1,0 +1,20 @@
+rootProject.name = "settings-lock-patche"
+
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        google()
+    }
+}
+
+plugins {
+    id("software.morphe.patches") version "2.3.1"
+}
+
+include(":stub")
+
+configure<app.morphe.patches.gradle.SettingsExtension> {
+    extensions {
+        proguardFiles(rootProject.projectDir.resolve("extensions/proguard-rules.pro").toString())
+    }
+}

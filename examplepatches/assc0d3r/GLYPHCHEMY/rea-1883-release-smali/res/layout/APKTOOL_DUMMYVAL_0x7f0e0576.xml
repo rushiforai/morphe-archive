@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:paddingTop="14.0dip" android:paddingBottom="2.0dip" android:layout_width="fill_parent" android:layout_height="wrap_content" android:minHeight="36.0dip" android:paddingStart="14.0dip" android:paddingEnd="14.0dip"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <Space android:layout_width="36.0dip" android:layout_height="36.0dip" />
+    <TextView android:textAppearance="?APKTOOL_DUMMYVAL_0x7f040a0d" android:textSize="@dimen/APKTOOL_DUMMYVAL_0x7f0703fd" android:textColor="?APKTOOL_DUMMYVAL_0x7f0404b9" android:gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0602" android:layout_width="0.0dip" android:layout_height="wrap_content" android:text="@string/APKTOOL_DUMMYVAL_0x7f1411e3" android:layout_weight="1.0" android:letterSpacing="0.0" app:APKTOOL_DUMMYVAL_0x7f04076e="24.0sp" />
+    <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0601" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f080297" android:focusable="true" android:clickable="true" android:layout_width="36.0dip" android:layout_height="36.0dip" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f0804d6" android:scaleType="centerInside" android:tint="?APKTOOL_DUMMYVAL_0x7f0404b9" android:contentDescription="@string/APKTOOL_DUMMYVAL_0x7f140c0b" />
+</LinearLayout>

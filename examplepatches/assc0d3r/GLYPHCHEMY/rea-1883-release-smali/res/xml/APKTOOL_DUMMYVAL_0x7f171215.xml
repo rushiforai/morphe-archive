@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <softkeys>
+        <softkey alpha="@attr/APKTOOL_DUMMYVAL_0x7f040171" content_description="@string/APKTOOL_DUMMYVAL_0x7f140866" id="@id/APKTOOL_DUMMYVAL_0x7f0b1041" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0588">
+            <action keycode="PAGE_UP" type="PRESS" />
+            <icon location="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" value="@drawable/APKTOOL_DUMMYVAL_0x7f08056f" />
+        </softkey>
+        <softkey alpha="@attr/APKTOOL_DUMMYVAL_0x7f040171" content_description="" id="@id/APKTOOL_DUMMYVAL_0x7f0b1042" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0588">
+            <action keycode="PAGE_UP" type="PRESS" />
+            <icon location="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" value="@drawable/APKTOOL_DUMMYVAL_0x7f08056d" />
+        </softkey>
+        <softkey alpha="@attr/APKTOOL_DUMMYVAL_0x7f040171" content_description="@string/APKTOOL_DUMMYVAL_0x7f140864" id="@id/APKTOOL_DUMMYVAL_0x7f0b103f" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0588">
+            <action keycode="PAGE_DOWN" type="PRESS" />
+            <icon location="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" value="@drawable/APKTOOL_DUMMYVAL_0x7f08056b" />
+        </softkey>
+        <softkey alpha="@attr/APKTOOL_DUMMYVAL_0x7f040171" content_description="" id="@id/APKTOOL_DUMMYVAL_0x7f0b1040" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0588">
+            <action keycode="PAGE_DOWN" type="PRESS" />
+            <icon location="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" value="@drawable/APKTOOL_DUMMYVAL_0x7f080569" />
+        </softkey>
+    </softkeys>
+</framework>

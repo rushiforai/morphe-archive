@@ -14,7 +14,7 @@ object SettingsAppearance {
     private fun value(context: Context) = prefs(context).getString(KEY, null)
 
     @JvmStatic fun chosen(context: Context) = value(context) != null
-    @JvmStatic fun usesHaiagaru(context: Context) = value(context) == HAIAGARU
+    @JvmStatic fun usesHaiagaru(context: Context) = value(context) != CHMATE
     @JvmStatic fun categoryIds() = settingsGroups().map { it.source }.toTypedArray()
     @JvmStatic fun categoryLabels() = settingsGroups().map { it.ja }.toTypedArray()
 
@@ -25,7 +25,7 @@ object SettingsAppearance {
         val saved = value(host)
         val builder = HaiagaruDialog.Builder(host).setTitle("設定画面の表示方式")
             .setSingleChoiceItems(arrayOf("ChMate UI（標準設定）", "Haiagaru UI"),
-                when (saved) { CHMATE -> 0; HAIAGARU -> 1; else -> -1 }) { dialog, index ->
+                if (saved == CHMATE) 0 else 1) { dialog, index ->
                 prefs(host).edit().putString(KEY, if (index == 0) CHMATE else HAIAGARU).apply()
                 dialog.dismiss()
                 onSelected.run()

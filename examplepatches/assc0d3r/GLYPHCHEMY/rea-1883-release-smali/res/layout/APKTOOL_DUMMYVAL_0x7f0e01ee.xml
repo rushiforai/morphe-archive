@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05c0" android:layout_width="fill_parent" android:layout_height="fill_parent" android:splitMotionEvents="false"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <com.google.android.libraries.inputmethod.keyboardmode.MultiTargetTouchDelegateView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05c3" style="@style/APKTOOL_DUMMYVAL_0x7f150395" />
+    <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05c5" android:splitMotionEvents="false" style="@style/APKTOOL_DUMMYVAL_0x7f150396">
+        <com.google.android.libraries.inputmethod.keyboardmode.MultiTargetTouchDelegateView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05c4" style="@style/APKTOOL_DUMMYVAL_0x7f150393" />
+        <LinearLayout android:orientation="vertical" android:layout_width="fill_parent" android:layout_height="fill_parent">
+            <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e01f0" />
+            <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e01e8" />
+            <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e01e7" />
+        </LinearLayout>
+        <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e01ea" />
+        <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e01e3" />
+    </FrameLayout>
+</FrameLayout>

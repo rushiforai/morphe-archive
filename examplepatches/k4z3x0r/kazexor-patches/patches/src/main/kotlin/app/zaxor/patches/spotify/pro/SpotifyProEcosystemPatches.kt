@@ -28,15 +28,50 @@ import app.zaxor.patches.spotify.shared.SpotifyConstants.CATEGORY_PRIVACY
 import app.zaxor.patches.spotify.shared.SpotifyConstants.CATEGORY_SETUP
 import app.zaxor.patches.spotify.shared.SpotifyConstants.COMPATIBILITY_SPOTIFY
 import app.zaxor.patches.spotify.shared.SpotifyConstants.EXTENSION_FILE
+import app.zaxor.patches.spotify.shared.SpotifyConstants.EXTENSION_PREFIX
 import app.zaxor.patches.spotify.shared.SpotifyConstants.HOOKS_CLASS
 import app.zaxor.patches.spotify.shared.SpotifyFeatureId
 import app.zaxor.patches.spotify.shared.markSpotifyFeatureApplied
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 internal const val COIL_IMAGE_VIEW_TARGET = "Lcoil3/target/ImageViewTarget;"
+private const val PRO_AUDIO_SUITE_CLASS = "${EXTENSION_PREFIX}SpotifyProAudioSuite;"
+
+private fun isAccentColorArgCall(ref: MethodReference?): Boolean {
+    if (ref == null) return false
+    val params = ref.parameterTypes.map(CharSequence::toString)
+    return when (ref.definingClass) {
+        "Landroid/graphics/Paint;", "Landroid/text/TextPaint;" ->
+            ref.name == "setColor" && ref.returnType == "V" && params == listOf("I")
+        "Landroid/graphics/drawable/Drawable;" ->
+            ref.name == "setTint" && ref.returnType == "V" && params == listOf("I")
+        "Landroid/graphics/BlendModeColorFilter;" ->
+            ref.name == "<init>" && ref.returnType == "V" && params == listOf("I", "Landroid/graphics/BlendMode;")
+        "Landroid/graphics/PorterDuffColorFilter;" ->
+            ref.name == "<init>" && ref.returnType == "V" && params == listOf("I", "Landroid/graphics/PorterDuff\$Mode;")
+        else -> false
+    }
+}
+
+private fun isAccentColorReturnCall(ref: MethodReference?): Boolean {
+    if (ref == null || ref.returnType != "I") return false
+    val params = ref.parameterTypes.map(CharSequence::toString)
+    return when (ref.definingClass) {
+        "Landroid/content/res/Resources;" ->
+            ref.name == "getColor" && (params == listOf("I") || params == listOf("I", "Landroid/content/res/Resources\$Theme;"))
+        "Landroid/content/Context;" ->
+            ref.name == "getColor" && params == listOf("I")
+        else -> false
+    }
+}
 
 internal fun isAndroidAutoAllowlistMethod(m: Method): Boolean {
     if (AccessFlags.STATIC.isSet(m.accessFlags) || m.returnType != "Z") return false
@@ -176,6 +211,62 @@ val customAccentVinylRoundySuitePatch = patch(
         markSpotifyFeatureApplied(SpotifyFeatureId.CUSTOM_ACCENT_THEME_STUDIO)
         markSpotifyFeatureApplied(SpotifyFeatureId.VINYL_PITCH_REVERB_DSP)
         markSpotifyFeatureApplied(SpotifyFeatureId.ROUNDY_UI_SOFT_CORNERS)
+
+        var colorHooks = 0
+        classDefForEach { cd ->
+            if (cd.type.startsWith("Lapp/zaxor/")) return@classDefForEach
+            val candidateMethods = cd.methods.filter { m ->
+                val insns = m.implementation?.instructions ?: return@filter false
+                insns.any { i ->
+                    val ref = (i as? ReferenceInstruction)?.reference as? MethodReference
+                    isAccentColorArgCall(ref) || isAccentColorReturnCall(ref)
+                }
+            }
+            if (candidateMethods.isEmpty()) return@classDefForEach
+            val mutCls = mutableClassDefBy(cd)
+            for (origMethod in candidateMethods) {
+                val m = mutCls.methods.firstOrNull { it == origMethod } ?: continue
+                val insns = m.implementation?.instructions?.toList() ?: continue
+                for (idx in insns.indices.reversed()) {
+                    val insn = insns[idx]
+                    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                    if (isAccentColorArgCall(ref)) {
+                        val colorReg = when (insn) {
+                            is FiveRegisterInstruction -> insn.registerD
+                            is RegisterRangeInstruction -> insn.startRegister + 1
+                            else -> -1
+                        }
+                        if (colorReg in 0..255) {
+                            m.addInstructions(
+                                idx,
+                                """
+                                    invoke-static/range {v$colorReg .. v$colorReg}, $PRO_AUDIO_SUITE_CLASS->remapSpotifyAccentColor(I)I
+                                    move-result v$colorReg
+                                """.trimIndent(),
+                            )
+                            colorHooks++
+                        }
+                    } else if (isAccentColorReturnCall(ref)) {
+                        val next = insns.getOrNull(idx + 1) ?: continue
+                        if (next.opcode != Opcode.MOVE_RESULT) continue
+                        val reg = (next as OneRegisterInstruction).registerA
+                        if (reg in 0..255) {
+                            m.addInstructions(
+                                idx + 2,
+                                """
+                                    invoke-static/range {v$reg .. v$reg}, $PRO_AUDIO_SUITE_CLASS->remapSpotifyAccentColor(I)I
+                                    move-result v$reg
+                                """.trimIndent(),
+                            )
+                            colorHooks++
+                        }
+                    }
+                }
+            }
+        }
+        if (colorHooks == 0) {
+            throw PatchException("No Spotify Paint/ColorFilter/Resources accent color sites found")
+        }
     }
 }
 

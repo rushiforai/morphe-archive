@@ -1,9 +1,6 @@
 /*
  * Rambler Bangla - Unlimited Google Translate chunking runtime for Gboard.
- *
- * Ported and adapted from PixelBoard (Akshay Kadam, @Akshayykadam)
- * Repository: https://github.com/Akshayykadam/PixelBoard
- * Licensed under the GNU General Public License v3.0 (GPL-3.0).
+ * Ported and adapted from PixelBoard (Akshay Kadam, @Akshayykadam, GPL-3.0).
  */
 package dev.abotmaker.ramblerenhancements;
 
@@ -24,19 +21,15 @@ import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Splits oversized Google Translate queries into URL-safe chunks and stitches the translated
- * responses back together before invoking Gboard's callback on the main thread.
- *
- * <p>All Android/Java APIs used here are available on {@code minSdk = 26} and above.
- * Main-thread {@link Handler} and worker {@link ExecutorService} are lazily initialized via
- * holder classes so pure JVM unit tests can exercise {@link #splitIntoChunks(String, int)}
- * without touching {@link Looper}.</p>
+ * Splits oversized Google Translate queries into URL-safe chunks and stitches translated responses
+ * back together before invoking Gboard's callback on the main thread (minSdk 26+).
  */
 public final class GboardTranslateRuntime {
     public static final int MAX_CHUNK_ENCODED_BYTES = 1400;
     private static final int FAST_ASCII_SKIP_LENGTH = MAX_CHUNK_ENCODED_BYTES / 9;
-    private static final int STATUS_SUCCESS = 0;
-    private static final int STATUS_ERROR = 1;
+    private static final int STATUS_SUCCESS = 0, STATUS_ERROR = 1;
+    private static final String SENTENCE_ENDS = ".!?\u0964\u0965\u061b\u061f";
+    private static final String CJK_SENTENCE_ENDS = "\u3002\uff01\uff1f";
 
     private static final AtomicLong ACTIVE_GENERATION = new AtomicLong(0L);
     private static final ConcurrentHashMap<String, ResolvedHandles> HANDLE_CACHE =
@@ -55,56 +48,33 @@ public final class GboardTranslateRuntime {
         });
     }
 
-    private GboardTranslateRuntime() {
-    }
+    private GboardTranslateRuntime() {}
 
-    /**
-     * Entry point injected at the start of Gboard's {@code ThrottledTranslator} execute method.
-     *
-     * @return {@code true} if handled via chunked translation; {@code false} to run stock Gboard
-     *         single-request flow untouched.
-     */
+    /** Entry point injected at start of Gboard's {@code ThrottledTranslator} execute method. */
     public static boolean translateIfNeeded(
-            Object translator,
-            Object request,
-            Object callback,
-            String metadataSpec) {
+            Object translator, Object request, Object callback, String metadataSpec) {
         if (!RamblerDynamicConfig.FEATURE_UNLIMITED_TRANSLATE
-                || !RamblerFlagRuntime.isUnlimitedTranslateEnabled()) {
-            return false;
-        }
-        if (translator == null || request == null || callback == null || metadataSpec == null) {
+                || !RamblerFlagRuntime.isUnlimitedTranslateEnabled()
+                || translator == null || request == null || callback == null || metadataSpec == null) {
             return false;
         }
         try {
             ResolvedHandles handles = resolveHandles(
-                    translator.getClass(),
-                    request.getClass(),
-                    callback.getClass(),
-                    metadataSpec);
-            if (handles == null) {
+                    translator.getClass(), request.getClass(), callback.getClass(), metadataSpec);
+            if (handles == null || !(handles.reqQueryField.get(request) instanceof String query)) {
                 return false;
             }
-            Object rawQuery = handles.reqQueryField.get(request);
-            if (!(rawQuery instanceof String)) {
-                return false;
-            }
-            String query = (String) rawQuery;
             if (!needsChunking(query)) {
-                // Cancel any older oversized translation still running so it cannot overwrite short queries.
+                // Cancel older oversized translation so it cannot overwrite short queries.
                 ACTIVE_GENERATION.incrementAndGet();
                 cancelInFlightChunk();
                 return false;
             }
-
-            final long generation = ACTIVE_GENERATION.incrementAndGet();
+            long generation = ACTIVE_GENERATION.incrementAndGet();
             cancelInFlightChunk();
 
-            final List<Chunk> chunks = splitIntoChunks(query, MAX_CHUNK_ENCODED_BYTES);
-            if (chunks.size() <= 1) {
-                return false;
-            }
-
+            List<Chunk> chunks = splitIntoChunks(query, MAX_CHUNK_ENCODED_BYTES);
+            if (chunks.size() <= 1) return false;
             ExecutorHolder.INSTANCE.execute(
                     () -> executeChunked(translator, request, callback, handles, chunks, generation));
             return true;
@@ -113,369 +83,183 @@ public final class GboardTranslateRuntime {
         }
     }
 
-    private static void executeChunked(
-            Object translator,
-            Object originalRequest,
-            Object callback,
-            ResolvedHandles handles,
-            List<Chunk> chunks,
-            long generation) {
+    private static void executeChunked(Object translator, Object originalRequest, Object callback,
+            ResolvedHandles handles, List<Chunk> chunks, long generation) {
         try {
             StringBuilder combinedText = new StringBuilder();
             List<Object> detectedLanguages = null;
 
-            for (int i = 0; i < chunks.size(); i++) {
-                if (generation != ACTIVE_GENERATION.get()) {
-                    return;
-                }
-                Chunk chunk = chunks.get(i);
+            for (Chunk chunk : chunks) {
+                if (generation != ACTIVE_GENERATION.get()) return;
                 Object chunkRequest = cloneRequestWithQuery(originalRequest, handles, chunk.text);
                 Object futureObj = handles.translateFutureMethod.invoke(translator, chunkRequest);
-                if (!(futureObj instanceof Future<?>)) {
-                    dispatchResult(callback, handles, createErrorResult(handles, STATUS_ERROR), generation);
+                if (!(futureObj instanceof Future<?> chunkFuture)) {
+                    dispatchResult(callback, handles, handles.resultConstructor.newInstance(STATUS_ERROR), generation);
                     return;
                 }
-                Future<?> chunkFuture = (Future<?>) futureObj;
                 inFlightChunkFuture = chunkFuture;
                 Object chunkResult;
                 try {
                     chunkResult = chunkFuture.get();
                 } finally {
-                    if (inFlightChunkFuture == chunkFuture) {
-                        inFlightChunkFuture = null;
-                    }
+                    if (inFlightChunkFuture == chunkFuture) inFlightChunkFuture = null;
                 }
-
-                if (generation != ACTIVE_GENERATION.get()) {
-                    return;
-                }
+                if (generation != ACTIVE_GENERATION.get()) return;
                 if (chunkResult == null) {
-                    dispatchResult(callback, handles, createErrorResult(handles, STATUS_ERROR), generation);
+                    dispatchResult(callback, handles, handles.resultConstructor.newInstance(STATUS_ERROR), generation);
                     return;
                 }
-
-                int status = handles.resultStatusField.getInt(chunkResult);
-                if (status != STATUS_SUCCESS) {
+                if (handles.resultStatusField.getInt(chunkResult) != STATUS_SUCCESS) {
                     dispatchResult(callback, handles, chunkResult, generation);
                     return;
                 }
-
                 Object translatedObj = handles.resultTextField.get(chunkResult);
-                if (translatedObj != null) {
-                    combinedText.append(translatedObj);
-                }
+                if (translatedObj != null) combinedText.append(translatedObj);
                 combinedText.append(chunk.trailingSeparator);
 
-                if (detectedLanguages == null) {
-                    Object langsObj = handles.resultLangsField.get(chunkResult);
-                    if (langsObj instanceof List<?> && !((List<?>) langsObj).isEmpty()) {
-                        detectedLanguages = new ArrayList<>((List<?>) langsObj);
-                    }
+                if (detectedLanguages == null
+                        && handles.resultLangsField.get(chunkResult) instanceof List<?> langs
+                        && !langs.isEmpty()) {
+                    detectedLanguages = new ArrayList<>(langs);
                 }
             }
 
-            if (generation != ACTIVE_GENERATION.get()) {
-                return;
-            }
+            if (generation != ACTIVE_GENERATION.get()) return;
             Object finalResult = handles.resultConstructor.newInstance(STATUS_SUCCESS);
             handles.resultStatusField.setInt(finalResult, STATUS_SUCCESS);
             handles.resultTextField.set(finalResult, combinedText.toString());
-            if (detectedLanguages != null) {
-                Object targetLangs = handles.resultLangsField.get(finalResult);
-                if (targetLangs instanceof List<?>) {
-                    @SuppressWarnings("unchecked")
-                    List<Object> mutableLangs = (List<Object>) targetLangs;
-                    mutableLangs.clear();
-                    mutableLangs.addAll(detectedLanguages);
-                }
+            if (detectedLanguages != null
+                    && handles.resultLangsField.get(finalResult) instanceof List<?> targetLangs) {
+                @SuppressWarnings("unchecked")
+                List<Object> mutableLangs = (List<Object>) targetLangs;
+                mutableLangs.clear();
+                mutableLangs.addAll(detectedLanguages);
             }
             dispatchResult(callback, handles, finalResult, generation);
-        } catch (CancellationException | InterruptedException ignored) {
-            if (ignored instanceof InterruptedException) {
-                Thread.currentThread().interrupt();
-            }
+        } catch (CancellationException | InterruptedException ex) {
+            if (ex instanceof InterruptedException) Thread.currentThread().interrupt();
         } catch (Throwable ignored) {
             if (generation == ACTIVE_GENERATION.get()) {
                 try {
-                    dispatchResult(callback, handles, createErrorResult(handles, STATUS_ERROR), generation);
-                } catch (Throwable ignoredSecondary) {
-                }
+                    dispatchResult(callback, handles,
+                            handles.resultConstructor.newInstance(STATUS_ERROR), generation);
+                } catch (Throwable ignoredSecondary) {}
             }
         }
     }
 
     private static void dispatchResult(
-            Object callback,
-            ResolvedHandles handles,
-            Object result,
-            long generation) {
+            Object callback, ResolvedHandles handles, Object result, long generation) {
         MainHandlerHolder.INSTANCE.post(() -> {
-            if (generation != ACTIVE_GENERATION.get()) {
-                return;
-            }
-            try {
-                handles.callbackMethod.invoke(callback, result);
-            } catch (Throwable ignored) {
-            }
+            if (generation != ACTIVE_GENERATION.get()) return;
+            try { handles.callbackMethod.invoke(callback, result); } catch (Throwable ignored) {}
         });
     }
 
-    private static Object createErrorResult(ResolvedHandles handles, int status) throws Exception {
-        return handles.resultConstructor.newInstance(status);
-    }
-
     private static Object cloneRequestWithQuery(
-            Object originalRequest,
-            ResolvedHandles handles,
-            String chunkQuery) throws Exception {
-        Object builder = handles.builderConstructor.newInstance();
-        Object clone = handles.requestConstructor.newInstance(builder);
+            Object originalRequest, ResolvedHandles handles, String chunkQuery) throws Exception {
+        Object clone = handles.requestConstructor.newInstance(handles.builderConstructor.newInstance());
         for (Field field : handles.requestFields) {
-            if (field.equals(handles.reqQueryField)) {
-                field.set(clone, chunkQuery);
-            } else {
-                field.set(clone, field.get(originalRequest));
-            }
+            field.set(clone, field.equals(handles.reqQueryField) ? chunkQuery : field.get(originalRequest));
         }
         return clone;
     }
 
     private static void cancelInFlightChunk() {
         Future<?> future = inFlightChunkFuture;
-        if (future != null && !future.isDone()) {
-            future.cancel(true);
-        }
+        if (future != null && !future.isDone()) future.cancel(true);
     }
 
     public static boolean needsChunking(String query) {
-        if (query == null || query.length() <= FAST_ASCII_SKIP_LENGTH) {
-            return false;
-        }
-        return estimateEncodedBytes(query) > MAX_CHUNK_ENCODED_BYTES;
+        return query != null && query.length() > FAST_ASCII_SKIP_LENGTH
+                && estimateEncodedBytes(query) > MAX_CHUNK_ENCODED_BYTES;
     }
 
     public static int estimateEncodedBytes(String text) {
-        if (text == null || text.isEmpty()) {
-            return 0;
-        }
+        if (text == null || text.isEmpty()) return 0;
         int total = 0;
-        int len = text.length();
-        for (int i = 0; i < len; i++) {
-            total += charEncodedBytes(text.charAt(i));
-        }
+        for (int i = 0, len = text.length(); i < len; i++) total += charEncodedBytes(text.charAt(i));
         return total;
     }
 
     private static int charEncodedBytes(char ch) {
-        if ((ch >= 'a' && ch <= 'z')
-                || (ch >= 'A' && ch <= 'Z')
-                || (ch >= '0' && ch <= '9')
+        if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9')
                 || ch == '-' || ch == '_' || ch == '.' || ch == '~') {
             return 1;
         }
-        if (ch <= 0x7F) {
-            return 3;
-        }
-        if (ch <= 0x7FF) {
-            return 6;
-        }
-        if (Character.isHighSurrogate(ch) || Character.isLowSurrogate(ch)) {
-            return 6; // Surrogate pair -> 4 UTF-8 bytes -> 12 encoded bytes (6 per UTF-16 code unit).
-        }
+        if (ch <= 0x7F) return 3;
+        if (ch <= 0x7FF || Character.isHighSurrogate(ch) || Character.isLowSurrogate(ch)) return 6;
         return 9;
     }
 
-    /**
-     * Pure helper splitting {@code text} into URL-encoded-byte-bounded chunks while preferring
-     * paragraph ({@code \n}), sentence (ASCII, Bangla dari {@code \u0964}, Arabic, CJK), and word
-     * boundaries, never splitting a UTF-16 surrogate pair.
-     */
+    /** Splits {@code text} into URL-encoded-byte-bounded chunks preserving boundaries &amp; surrogates. */
     public static List<Chunk> splitIntoChunks(String text, int maxEncodedBytes) {
         List<Chunk> chunks = new ArrayList<>();
-        if (text == null || text.isEmpty()) {
-            return chunks;
-        }
-        if (maxEncodedBytes <= 0) {
-            throw new IllegalArgumentException("maxEncodedBytes must be > 0");
-        }
-        int length = text.length();
-        int start = 0;
+        if (text == null || text.isEmpty()) return chunks;
+        if (maxEncodedBytes <= 0) throw new IllegalArgumentException("maxEncodedBytes must be > 0");
+        int length = text.length(), start = 0;
 
         while (start < length) {
-            int encoded = 0;
-            int end = start;
+            int encoded = 0, end = start;
             while (end < length) {
                 char c = text.charAt(end);
-                int charBytes = charEncodedBytes(c);
-                if (Character.isHighSurrogate(c)
-                        && end + 1 < length
-                        && Character.isLowSurrogate(text.charAt(end + 1))) {
-                    charBytes += charEncodedBytes(text.charAt(end + 1));
-                    if (encoded + charBytes > maxEncodedBytes && end > start) {
-                        break;
-                    }
-                    encoded += charBytes;
-                    end += 2;
-                } else {
-                    if (encoded + charBytes > maxEncodedBytes && end > start) {
-                        break;
-                    }
-                    encoded += charBytes;
-                    end++;
-                }
+                boolean pair = Character.isHighSurrogate(c) && end + 1 < length
+                        && Character.isLowSurrogate(text.charAt(end + 1));
+                int charBytes = charEncodedBytes(c) + (pair ? charEncodedBytes(text.charAt(end + 1)) : 0);
+                if (encoded + charBytes > maxEncodedBytes && end > start) break;
+                encoded += charBytes;
+                end += pair ? 2 : 1;
             }
-
             if (end >= length) {
                 chunks.add(new Chunk(text.substring(start, length), ""));
                 break;
             }
-
             int splitPoint = chooseSplitPoint(text, start, end);
             int contentEnd = splitPoint;
             while (contentEnd > start && Character.isWhitespace(text.charAt(contentEnd - 1))) {
                 contentEnd--;
             }
-
             if (contentEnd == start) {
-                // Edge case: long run of whitespace inside bounds; emit up to splitPoint as-is.
                 chunks.add(new Chunk(text.substring(start, splitPoint), ""));
-                start = splitPoint;
             } else {
-                String trailingSeparator = text.substring(contentEnd, splitPoint);
-                chunks.add(new Chunk(text.substring(start, contentEnd), trailingSeparator));
-                start = splitPoint;
+                chunks.add(new Chunk(
+                        text.substring(start, contentEnd), text.substring(contentEnd, splitPoint)));
             }
+            start = splitPoint;
         }
         return chunks;
     }
 
     private static int chooseSplitPoint(String text, int start, int maxEnd) {
         int minPreferred = start + (maxEnd - start) / 2;
-
-        // 1. Prefer splitting right after a newline.
         for (int i = maxEnd; i > minPreferred; i--) {
-            if (text.charAt(i - 1) == '\n') {
-                return i;
-            }
+            if (text.charAt(i - 1) == '\n') return i;
         }
-        // 2. Next prefer splitting after sentence-ending punctuation (+ following whitespace).
         for (int i = maxEnd; i > minPreferred; i--) {
             char c = text.charAt(i - 1);
-            if (Character.isWhitespace(c) && i - 2 >= start && isSentenceEnd(text.charAt(i - 2))) {
-                return i;
-            }
-            if (isCjkSentenceEnd(c)) {
+            if ((Character.isWhitespace(c) && i - 2 >= start
+                    && SENTENCE_ENDS.indexOf(text.charAt(i - 2)) >= 0)
+                    || CJK_SENTENCE_ENDS.indexOf(c) >= 0) {
                 return i;
             }
         }
-        // 3. Next prefer any whitespace boundary.
         for (int i = maxEnd; i > minPreferred; i--) {
-            if (Character.isWhitespace(text.charAt(i - 1))) {
-                return i;
-            }
+            if (Character.isWhitespace(text.charAt(i - 1))) return i;
         }
-        // 4. Fallback: hard split at maxEnd without breaking a surrogate pair.
-        if (maxEnd > start + 1 && Character.isHighSurrogate(text.charAt(maxEnd - 1))) {
-            return maxEnd - 1;
-        }
-        return maxEnd;
-    }
-
-    private static boolean isSentenceEnd(char ch) {
-        return ch == '.'
-                || ch == '!'
-                || ch == '?'
-                || ch == '\u0964' // Bangla / Devanagari dari (।)
-                || ch == '\u0965' // Double danda (॥)
-                || ch == '\u061b' // Arabic semicolon (؛)
-                || ch == '\u061f'; // Arabic question mark (؟)
-    }
-
-    private static boolean isCjkSentenceEnd(char ch) {
-        return ch == '\u3002' || ch == '\uff01' || ch == '\uff1f';
+        return (maxEnd > start + 1 && Character.isHighSurrogate(text.charAt(maxEnd - 1)))
+                ? maxEnd - 1 : maxEnd;
     }
 
     private static ResolvedHandles resolveHandles(
-            Class<?> translatorClass,
-            Class<?> requestClass,
-            Class<?> callbackClass,
-            String metadataSpec) {
+            Class<?> translatorClass, Class<?> requestClass, Class<?> callbackClass, String metadataSpec) {
         String cacheKey = translatorClass.getName() + "|" + callbackClass.getName() + "|" + metadataSpec;
         ResolvedHandles cached = HANDLE_CACHE.get(cacheKey);
-        if (cached != null) {
-            return cached;
-        }
-
+        if (cached != null) return cached;
         // Format: futureMethod|reqQueryField|builderBinaryName|callbackMethod|resultBinaryName|statusField|textField|langsField
         String[] parts = metadataSpec.split("\\|");
-        if (parts.length != 8) {
-            return null;
-        }
-        String futureMethodName = parts[0];
-        String reqQueryFieldName = parts[1];
-        String builderBinaryName = parts[2];
-        String callbackMethodName = parts[3];
-        String resultBinaryName = parts[4];
-        String statusFieldName = parts[5];
-        String textFieldName = parts[6];
-        String langsFieldName = parts[7];
-
+        if (parts.length != 8) return null;
         try {
-            ClassLoader classLoader = translatorClass.getClassLoader();
-            Class<?> builderClass = Class.forName(builderBinaryName, false, classLoader);
-            Class<?> resultClass = Class.forName(resultBinaryName, false, classLoader);
-
-            Method translateFutureMethod = resolveMethod(translatorClass, futureMethodName, requestClass);
-            if (translateFutureMethod == null) {
-                return null;
-            }
-            translateFutureMethod.setAccessible(true);
-
-            Field reqQueryField = requestClass.getDeclaredField(reqQueryFieldName);
-            reqQueryField.setAccessible(true);
-
-            Field[] requestFields = requestClass.getDeclaredFields();
-            List<Field> instanceFields = new ArrayList<>();
-            for (Field f : requestFields) {
-                if (!Modifier.isStatic(f.getModifiers())) {
-                    f.setAccessible(true);
-                    instanceFields.add(f);
-                }
-            }
-
-            Constructor<?> builderConstructor = builderClass.getDeclaredConstructor();
-            builderConstructor.setAccessible(true);
-
-            Constructor<?> requestConstructor = requestClass.getDeclaredConstructor(builderClass);
-            requestConstructor.setAccessible(true);
-
-            Method callbackMethod = resolveMethod(callbackClass, callbackMethodName, resultClass);
-            if (callbackMethod == null) {
-                return null;
-            }
-            callbackMethod.setAccessible(true);
-
-            Constructor<?> resultConstructor = resultClass.getDeclaredConstructor(int.class);
-            resultConstructor.setAccessible(true);
-
-            Field resultStatusField = resultClass.getDeclaredField(statusFieldName);
-            resultStatusField.setAccessible(true);
-            Field resultTextField = resultClass.getDeclaredField(textFieldName);
-            resultTextField.setAccessible(true);
-            Field resultLangsField = resultClass.getDeclaredField(langsFieldName);
-            resultLangsField.setAccessible(true);
-
-            ResolvedHandles resolved = new ResolvedHandles(
-                    translateFutureMethod,
-                    reqQueryField,
-                    instanceFields.toArray(new Field[0]),
-                    builderConstructor,
-                    requestConstructor,
-                    callbackMethod,
-                    resultConstructor,
-                    resultStatusField,
-                    resultTextField,
-                    resultLangsField);
+            ResolvedHandles resolved = new ResolvedHandles(translatorClass, requestClass, callbackClass, parts);
             HANDLE_CACHE.putIfAbsent(cacheKey, resolved);
             return resolved;
         } catch (Throwable ignored) {
@@ -483,23 +267,35 @@ public final class GboardTranslateRuntime {
         }
     }
 
-    private static Method resolveMethod(Class<?> startClass, String name, Class<?> paramType) {
+    private static Method resolveMethod(Class<?> startClass, String name, Class<?> paramType)
+            throws NoSuchMethodException {
         for (Class<?> c = startClass; c != null && c != Object.class; c = c.getSuperclass()) {
             try {
-                return c.getDeclaredMethod(name, paramType);
-            } catch (NoSuchMethodException ignored) {
-            }
+                Method m = c.getDeclaredMethod(name, paramType);
+                m.setAccessible(true);
+                return m;
+            } catch (NoSuchMethodException ignored) {}
         }
-        try {
-            return startClass.getMethod(name, paramType);
-        } catch (NoSuchMethodException ignored) {
-            return null;
-        }
+        Method m = startClass.getMethod(name, paramType);
+        m.setAccessible(true);
+        return m;
+    }
+
+    private static Field declaredField(Class<?> cls, String name) throws NoSuchFieldException {
+        Field f = cls.getDeclaredField(name);
+        f.setAccessible(true);
+        return f;
+    }
+
+    private static Constructor<?> declaredCtor(Class<?> cls, Class<?>... params)
+            throws NoSuchMethodException {
+        Constructor<?> c = cls.getDeclaredConstructor(params);
+        c.setAccessible(true);
+        return c;
     }
 
     public static final class Chunk {
-        public final String text;
-        public final String trailingSeparator;
+        public final String text, trailingSeparator;
 
         public Chunk(String text, String trailingSeparator) {
             this.text = text;
@@ -508,38 +304,34 @@ public final class GboardTranslateRuntime {
     }
 
     private static final class ResolvedHandles {
-        final Method translateFutureMethod;
-        final Field reqQueryField;
+        final Method translateFutureMethod, callbackMethod;
+        final Field reqQueryField, resultStatusField, resultTextField, resultLangsField;
         final Field[] requestFields;
-        final Constructor<?> builderConstructor;
-        final Constructor<?> requestConstructor;
-        final Method callbackMethod;
-        final Constructor<?> resultConstructor;
-        final Field resultStatusField;
-        final Field resultTextField;
-        final Field resultLangsField;
+        final Constructor<?> builderConstructor, requestConstructor, resultConstructor;
 
-        ResolvedHandles(
-                Method translateFutureMethod,
-                Field reqQueryField,
-                Field[] requestFields,
-                Constructor<?> builderConstructor,
-                Constructor<?> requestConstructor,
-                Method callbackMethod,
-                Constructor<?> resultConstructor,
-                Field resultStatusField,
-                Field resultTextField,
-                Field resultLangsField) {
-            this.translateFutureMethod = translateFutureMethod;
-            this.reqQueryField = reqQueryField;
-            this.requestFields = requestFields;
-            this.builderConstructor = builderConstructor;
-            this.requestConstructor = requestConstructor;
-            this.callbackMethod = callbackMethod;
-            this.resultConstructor = resultConstructor;
-            this.resultStatusField = resultStatusField;
-            this.resultTextField = resultTextField;
-            this.resultLangsField = resultLangsField;
+        ResolvedHandles(Class<?> translatorClass, Class<?> requestClass,
+                Class<?> callbackClass, String[] parts) throws Throwable {
+            ClassLoader loader = translatorClass.getClassLoader();
+            Class<?> builderClass = Class.forName(parts[2], false, loader);
+            Class<?> resultClass = Class.forName(parts[4], false, loader);
+
+            this.translateFutureMethod = resolveMethod(translatorClass, parts[0], requestClass);
+            this.reqQueryField = declaredField(requestClass, parts[1]);
+            List<Field> instanceFields = new ArrayList<>();
+            for (Field f : requestClass.getDeclaredFields()) {
+                if (!Modifier.isStatic(f.getModifiers())) {
+                    f.setAccessible(true);
+                    instanceFields.add(f);
+                }
+            }
+            this.requestFields = instanceFields.toArray(new Field[0]);
+            this.builderConstructor = declaredCtor(builderClass);
+            this.requestConstructor = declaredCtor(requestClass, builderClass);
+            this.callbackMethod = resolveMethod(callbackClass, parts[3], resultClass);
+            this.resultConstructor = declaredCtor(resultClass, int.class);
+            this.resultStatusField = declaredField(resultClass, parts[5]);
+            this.resultTextField = declaredField(resultClass, parts[6]);
+            this.resultLangsField = declaredField(resultClass, parts[7]);
         }
     }
 }

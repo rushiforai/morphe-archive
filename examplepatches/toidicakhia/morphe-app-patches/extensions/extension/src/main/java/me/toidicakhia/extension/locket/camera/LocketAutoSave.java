@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Handles auto save for Locket.
+
 package me.toidicakhia.extension.locket.camera;
 
 import android.content.ContentValues;
@@ -11,18 +31,12 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
-/**
- * Copies finished moment uploads into DCIM/Locket. Wired into the stock
- * bitmap writers by the Auto-save sent moments patch (storage writer
- * main files and draft-media outputs only, never thumbnails).
- */
 public final class LocketAutoSave {
 
     private LocketAutoSave() {
@@ -37,9 +51,7 @@ public final class LocketAutoSave {
             String name = source.getName();
             boolean mainUpload = name.contains("-main.");
             if (!mainUpload) {
-                // The draft-media writer fires for the same send before the
-                // main upload writer; saving both left two copies in the
-                // gallery (one named "media.*").
+
                 return;
             }
             Context context = LocketSettings.getAppContext();
@@ -65,6 +77,7 @@ public final class LocketAutoSave {
             Uri collection = mimeType.startsWith("video/")
                     ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI
                     : MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+                    // 🐉 auto-save-74e012
             Uri uri = context.getContentResolver().insert(collection, values);
             if (uri == null) {
                 return null;
@@ -73,11 +86,11 @@ public final class LocketAutoSave {
                  FileInputStream in = new FileInputStream(source)) {
                 copy(in, out);
             } catch (Exception copyError) {
-                // Do not leave an empty gallery entry behind.
+
                 try {
                     context.getContentResolver().delete(uri, null, null);
                 } catch (Throwable ignored) {
-                    // Nothing else to clean up.
+
                 }
                 throw copyError;
             }

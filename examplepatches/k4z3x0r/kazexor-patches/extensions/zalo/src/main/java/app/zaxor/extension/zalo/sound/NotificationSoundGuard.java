@@ -45,13 +45,14 @@ public final class NotificationSoundGuard {
      * Pure-JVM decision policy (unit-tested):
      * <ul>
      *   <li>Never interferes with intentionally silent/progress/foreground/zaxor internal channels.</li>
-     *   <li>When an existing channel already holds a custom sound, blocks overwriting it with
-     *       {@code null} or stock default notification URI.</li>
-     *   <li>Blocks nulling out sound on primary message/chat/call notification channels.</li>
+     *   <li>Only blocks overwriting with {@code null} or stock default notification URI when the
+     *       channel genuinely holds a user-customized non-default sound ({@code existingHasCustomSound}).</li>
+     *   <li>Always allows Zalo to mute/silence channels that only hold stock default or no custom
+     *       sound so Zalo's native "Disable new message sound" toggle works cleanly (Issue #231).</li>
      * </ul>
      */
     public static boolean shouldBlockSoundOverwrite(boolean guardEnabled, String channelId,
-            boolean existingHasSound, boolean incomingIsNull, boolean incomingIsDefault) {
+            boolean existingHasCustomSound, boolean incomingIsNull, boolean incomingIsDefault) {
         if (!guardEnabled) return false;
         String lower = channelId == null ? "" : channelId.toLowerCase(Locale.ROOT);
         if (lower.startsWith("zaxor_")
@@ -65,15 +66,7 @@ public final class NotificationSoundGuard {
                 || lower.contains("offline_notification")) {
             return false;
         }
-        if (existingHasSound && (incomingIsNull || incomingIsDefault)) {
-            return true;
-        }
-        if (incomingIsNull && (lower.contains("msg") || lower.contains("chat")
-                || lower.contains("message") || lower.contains("call")
-                || lower.contains("noti") || lower.contains("zalo"))) {
-            return true;
-        }
-        return false;
+        return existingHasCustomSound && (incomingIsNull || incomingIsDefault);
     }
 
     private static boolean isDefaultNotificationUri(Uri uri) {
@@ -82,16 +75,22 @@ public final class NotificationSoundGuard {
         return def != null && def.equals(uri);
     }
 
+    private static boolean isCustomChannelSound(Uri uri) {
+        return uri != null && !isDefaultNotificationUri(uri);
+    }
+
     /** Replaces Zalo's {@code NotificationChannel.setSound(Uri, AudioAttributes)} bridge invocations. */
     public static void applyChannelSound(NotificationChannel channel, Uri sound, AudioAttributes attrs) {
         if (channel == null) return;
         if (Build.VERSION.SDK_INT < 26) return;
         try {
-            boolean existingHasSound = channel.getSound() != null;
+            // Only protect genuinely custom non-default channel sounds; never block silencing a
+            // newly created or stock-default channel when the user turned off sound in Zalo (#231).
+            boolean existingHasCustomSound = isCustomChannelSound(channel.getSound());
             boolean incomingNull = sound == null;
             boolean incomingDefault = isDefaultNotificationUri(sound);
             if (shouldBlockSoundOverwrite(isEnabled(), channel.getId(),
-                    existingHasSound, incomingNull, incomingDefault)) {
+                    existingHasCustomSound, incomingNull, incomingDefault)) {
                 return;
             }
             channel.setSound(sound, attrs);
@@ -107,7 +106,7 @@ public final class NotificationSoundGuard {
         try {
             if (isEnabled()) {
                 NotificationChannel existing = manager.getNotificationChannel(channel.getId());
-                if (existing != null && existing.getSound() != null) {
+                if (existing != null && isCustomChannelSound(existing.getSound())) {
                     Uri incoming = channel.getSound();
                     if (shouldBlockSoundOverwrite(true, channel.getId(),
                             true, incoming == null, isDefaultNotificationUri(incoming))) {

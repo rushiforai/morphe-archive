@@ -93,6 +93,21 @@ object Constants {
         group = "Issues and pull requests",
     )
 
+    val RETURN_TO_REPOSITORY = Feature(
+        "fakh_return_to_repository", "Return to repository from links", "Links and notifications", restart = false,
+        description = "Pressing Back from a linked release, issue, or tab opens the repository.",
+    )
+
+    val OPEN_PULL_REQUEST_FROM_REVIEW = Feature(
+        "fakh_open_pull_request_from_review", "Open pull request from review links", "Links and notifications",
+        restart = false,
+        description = "A review notification opens its pull request, not only the review.",
+    )
+
+    val DIM_READ_NOTIFICATIONS = Feature(
+        "fakh_dim_read_notifications", "Dim read notifications", "Links and notifications",
+    )
+
     val SHOW_REPOSITORY_AGE = Feature(
         "fakh_repository_age", "Show repository age", "Repositories", restart = false,
         group = "Overview",
@@ -127,27 +142,35 @@ object Constants {
         description = "Next to matching commits.",
         group = "Commits",
     )
-    val RETURN_TO_REPOSITORY = Feature(
-        "fakh_return_to_repository", "Return to repository from links", "Repositories", restart = false,
-        description = "Pressing Back from a linked release, issue, or tab opens the repository.",
-        group = "Navigation",
-    )
-    val OPEN_PULL_REQUEST_FROM_REVIEW = Feature(
-        "fakh_open_pull_request_from_review", "Open pull request from review links", "Repositories", restart = false,
-        description = "A review notification opens its pull request, not only the review.",
-        group = "Navigation",
-    )
     val RELEASE_SWIPE = Feature(
         "fakh_release_swipe", "Swipe between releases", "Repositories", restart = false,
         description = "Swipe a release left or right to open the next or previous one in its list.",
-        group = "Navigation",
+        group = "Releases",
     )
 
     val SHOW_FOLLOWS_YOU = Feature(
-        "fakh_follows_you", "Show if a profile follows you", "Profiles", restart = false,
+        "fakh_follows_you", "Show if a profile follows you", "Profiles", restart = false, group = "Details",
+    )
+    val SHOW_JOIN_DATE = Feature(
+        "fakh_join_date", "Show join date", "Profiles", restart = false, group = "Details",
     )
     val LINKIFY_LOCATION = Feature(
-        "fakh_linkify_location", "Linkify user location", "Profiles", restart = false,
+        "fakh_linkify_location", "Linkify user location", "Profiles", restart = false, group = "Details",
+    )
+    val SHOW_CONTRIBUTIONS = Feature(
+        "fakh_contributions", "Show contribution graph", "Profiles", restart = false, group = "Contributions",
+    )
+    val ACCENT_CONTRIBUTIONS = Feature(
+        "fakh_contributions_accent", "Graph accent color", "Profiles",
+        dependsOn = SHOW_CONTRIBUTIONS, restart = false, default = false, group = "Contributions",
+    )
+    val SHOW_FORK_COUNT = Feature(
+        "fakh_fork_count", "Show fork count", "Profiles", restart = false,
+        group = "Pinned repositories",
+    )
+    val HIDE_ZERO_COUNTS = Feature(
+        "fakh_hide_zero_counts", "Hide zero stars and forks", "Profiles", restart = false,
+        group = "Pinned repositories",
     )
 
     val COLLAPSE_BOTS_AND_AGENTS = Feature(

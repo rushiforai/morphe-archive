@@ -326,6 +326,66 @@ public final class LocketLiveMusicReader {
     }
 
     /**
+     * Native 2.4.1 bridge hooked at entry of {@code getSpotifyCurrentlyPlayingTrack}.
+     * Returns a 6-element array {@code [artist, songName, openUrl, imageUrl, isrc, previewUrl]}
+     * from live playback (Apple Music, YouTube Music, Zing MP3, SoundCloud, Spotify) or custom
+     * spoof settings when {@link LocketPatchFeature#MUSIC_CAPTION_SPOOFER} is active, or {@code null}
+     * to fall through to stock Locket Spotify backend.
+     */
+    public static String[] resolveNative241TrackPayload() {
+        if (LocketPatchesSettings.isPaused() || !LocketMusicSpoofer.isFeatureActive()) {
+            return null;
+        }
+        try {
+            Context ctx = LocketPatchesSettings.getAppContext();
+            LiveTrack live = null;
+            if (ctx != null) {
+                boolean onMain = android.os.Looper.getMainLooper() != null
+                        && android.os.Looper.getMainLooper().getThread() == Thread.currentThread();
+                live = onMain ? peekLocalLiveTrack(ctx) : detectAndEnrichLiveTrack(ctx);
+            }
+            if (live != null && live.title != null && !live.title.trim().isEmpty()) {
+                String artist = (live.artist != null && !live.artist.trim().isEmpty())
+                        ? live.artist.trim()
+                        : inferPlatformDisplayName(live.platform);
+                String openUrl = (live.openUrl != null && !live.openUrl.trim().isEmpty())
+                        ? live.openUrl.trim()
+                        : (live.isAppleMusic ? "https://music.apple.com/" : "https://open.spotify.com/");
+                LocketPatchesLogger.info("LiveMusic", "Native 2.4.1 injected live track [" + live.platform + "]: "
+                        + live.title + " - " + artist);
+                return new String[]{
+                        artist,
+                        live.title.trim(),
+                        openUrl,
+                        live.coverUrl,
+                        null,
+                        live.previewUrl
+                };
+            }
+            String spoofTitle = LocketPatchesSettings.getExtraString("lp_spoof_music_title", "").trim();
+            String spoofArtist = LocketPatchesSettings.getExtraString("lp_spoof_music_artist", "").trim();
+            if (!spoofTitle.isEmpty()) {
+                String provider = LocketPatchesSettings.getOptionString(LocketPatchOption.MUSIC_SPOOF_PROVIDER);
+                String url = PLATFORM_APPLE_MUSIC.equals(provider)
+                        ? "https://music.apple.com/"
+                        : (PLATFORM_YOUTUBE_MUSIC.equals(provider) ? "https://music.youtube.com/" : "https://open.spotify.com/");
+                String cover = LocketPatchesSettings.getExtraString("lp_spoof_music_cover", "");
+                return new String[]{
+                        spoofArtist.isEmpty() ? inferPlatformDisplayName(provider) : spoofArtist,
+                        spoofTitle,
+                        url,
+                        cover.isEmpty() ? null : cover,
+                        null,
+                        null
+                };
+            }
+        } catch (Throwable t) {
+            LocketPatchesLogger.warn("LiveMusic", "Native 2.4.1 music bridge fallback: " + t.getMessage());
+        }
+        return null;
+    }
+
+    /**
      * Reads ONLY verified system {@link MediaSessionManager} playback (no passive broadcasts).
      * Safe for automatic photo badge stamping so unauthenticated third-party broadcasts cannot
      * spoof photo overlays.

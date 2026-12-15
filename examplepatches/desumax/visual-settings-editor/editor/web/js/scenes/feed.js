@@ -36,6 +36,17 @@ function viewsFeed() {
     <div style="display:flex;align-items:center;padding:8px 6px 10px 12px;gap:4px">${logo}<div style="flex:1"></div>${I("bell", "ico", 'style="margin:0 8px"')}${I("search", "ico", 'style="margin:0 8px"')}</div>
     ${C("hide_videos_by_views_minimum", rows, { also: "hide_videos_by_views_maximum" })}</div>`;
 }
+// Glass thumbnail badges: switching it, the badges grow, frost over (or clear) while they are big, and shrink back; at
+// their own size the change could hardly be seen (Dec 12). A redraw while they move carries the motion on (as VIEW_WAS).
+const GLASS_KEY = "morphe_feed_glass_badges", GLASS_MOVE_MS = 1900; // (preview.css fgbin7 / fgbout7)
+let glassAt = -1e9;
+// (select.js afterChange: the switch itself starts it, not a redraw that finds another value. Switched where the feed is
+// not on screen yet, such as the New tab, it waits for the preview to open)
+function glassFlip() { glassAt = performance.now() + (document.querySelector("#stage .dur") ? 0 : 450); }
+function glassMotion(on) {
+  const age = performance.now() - glassAt;
+  return age < GLASS_MOVE_MS ? { cls: on ? " fgbm7 fgbin7" : " fgbm7 fgbout7", css: `animation-delay:${-Math.round(age)}ms` } : { cls: "", css: "" };
+}
 SCENES.feed = () => {
   if (VIEW_KEYS.has(selected)) return viewsFeed();
   const layout = V("morphe_feed_card_layout");
@@ -43,14 +54,14 @@ SCENES.feed = () => {
   const cards = layout === "CARDS" || layout === "CARDS_WITH_ACTION_BUTTONS" || layout === "DEFAULT";
   const actions = layout === "CARDS_WITH_ACTION_BUTTONS";
   const abNote = layout === "DEFAULT" && selected === "morphe_feed_card_layout" ? `<div class="demo-label" style="position:sticky;top:6px;left:8px;z-index:30;display:inline-block;margin:6px 8px 0">Default: YouTube picks per account (A/B test), often cards</div>` : "";
-  const glass = !!V("morphe_feed_glass_badges");
+  const glass = !!V(GLASS_KEY), gm = glassMotion(glass);
   const vcard = (i, opts = {}) => {
     const progress = C("hide_seekbar_thumbnail", `<div style="height:3px;background:rgba(255,255,255,.3)"><div style="height:3px;width:${opts.prog || 0}%;background:#ff0033"></div></div>`, { style: "position:absolute;left:0;right:0;bottom:0" });
     // Glass thumbnail badges (GlassThumbnailBadgesPatch): the duration and Morphe's thumbnail buttons drawn as frosted
     // glass (the thumbnail behind blurred 8 dp, a light dark tint, a thin white rim), corners at 0.3 of the height
     // instead of a pill
-    const gb = glass ? " gb7" : "";
-    const tn = C("hide_video_thumbnail", `<div style="position:relative">${thumb(i, cards ? "border-radius:12px 12px 0 0" : "border-radius:0", `${C("feed_glass_badges", VIDEOS[i].d, { tag: "span", cls: "dur" + gb })}${opts.prog ? progress : ""}${C("feed_watch_later_button", `<span class="tbb7${gb}" style="width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.65);display:grid;place-items:center">${I("clock", "ico", 'style="width:16px;height:16px"')}</span>`, { style: "position:absolute;right:8px;top:8px" })}${C("native_queue_thumbnail_button", `<span class="tbb7${gb}" style="width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.65);display:grid;place-items:center">${I("queue", "ico", 'style="width:16px;height:16px"')}</span>`, { style: "position:absolute;right:42px;top:8px" })}${i === 1 ? C("hide_video_labels", `<span style="display:flex;gap:4px"><span style="padding:1px 5px;border-radius:3px;background:#f1f1f1;color:#0f0f0f;font-size:10px;font-weight:600">NEW</span><span style="padding:1px 5px;border-radius:3px;background:rgba(0,0,0,.7);font-size:10px;font-weight:600">4K</span></span>`, { style: "position:absolute;left:8px;top:8px" }) : ""}`)}</div>`, { blk: 1 });
+    const gb = (glass ? " fgb7" : "") + gm.cls;
+    const tn = C("hide_video_thumbnail", `<div style="position:relative">${thumb(i, cards ? "border-radius:12px 12px 0 0" : "border-radius:0", `${C("feed_glass_badges", VIDEOS[i].d, { tag: "span", cls: "dur" + gb, style: gm.css })}${opts.prog ? progress : ""}${C("feed_watch_later_button", `<span class="tbb7${gb}" style="${gm.css}">${I("clock", "ico", 'style="width:16px;height:16px"')}</span>`, { style: "position:absolute;right:8px;top:8px" })}${C("native_queue_thumbnail_button", `<span class="tbb7${gb}" style="--go:62px 0;${gm.css}">${I("queue", "ico", 'style="width:16px;height:16px"')}</span>`, { style: "position:absolute;right:42px;top:8px" })}${i === 1 ? C("hide_video_labels", `<span style="display:flex;gap:4px"><span style="padding:1px 5px;border-radius:3px;background:#f1f1f1;color:#0f0f0f;font-size:10px;font-weight:600">NEW</span><span style="padding:1px 5px;border-radius:3px;background:rgba(0,0,0,.7);font-size:10px;font-weight:600">4K</span></span>`, { style: "position:absolute;left:8px;top:8px" }) : ""}`)}</div>`, { blk: 1 });
     const meta = `<div style="display:flex;gap:10px;padding:10px 12px ${actions ? 4 : 12}px">${av(i, 34)}<div style="flex:1;min-width:0"><div class="t1"${cards ? ' style="font-weight:400"' : ""}>${esc(VIDEOS[i].t)}</div>
       <div class="t2" style="display:flex;flex-wrap:wrap;gap:0 4px;margin-top:2px"><span>${VIDEOS[i].c}</span>${C("hide_view_count", `<span>· ${VIDEOS[i].v}</span>`, { tag: "span" })}${C("hide_upload_time", `<span>· ${VIDEOS[i].a}</span>`, { tag: "span" })}</div></div>${I("more", "ico", 'style="width:18px;height:18px;flex:none"')}</div>`;
     // FeedCardLayoutPatch: compact mono text buttons under the card: like, comment (opens the video with its
@@ -82,6 +93,10 @@ SCENES.feed = () => {
 };
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
+export { GLASS_KEY, glassFlip };
 expose({ feedSel: () => feedSel, VIEW_KEYS: () => VIEW_KEYS, VIEW_FEED: () => VIEW_FEED, VIEW_WAS: () => VIEW_WAS,
-  VIEW_MOVE_MS: () => VIEW_MOVE_MS, viewRejected: () => viewRejected, viewsFeed: () => viewsFeed },
-  { viewsFeed: v => (viewsFeed = v) });
+  VIEW_MOVE_MS: () => VIEW_MOVE_MS, viewRejected: () => viewRejected, viewsFeed: () => viewsFeed,
+  GLASS_KEY: () => GLASS_KEY, GLASS_MOVE_MS: () => GLASS_MOVE_MS, glassAt: () => glassAt, glassFlip: () => glassFlip,
+  glassMotion: () => glassMotion },
+  { viewsFeed: v => (viewsFeed = v), glassAt: v => (glassAt = v), glassFlip: v => (glassFlip = v),
+  glassMotion: v => (glassMotion = v) });

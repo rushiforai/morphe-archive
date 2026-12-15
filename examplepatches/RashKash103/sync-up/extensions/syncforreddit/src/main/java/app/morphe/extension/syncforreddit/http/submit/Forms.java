@@ -20,12 +20,12 @@ import okhttp3.RequestBody;
  * are read off the body object instead, found by their type rather than by a field name, since
  * the names do not survive the minifier.
  */
-final class Forms {
+public final class Forms {
     private Forms() {}
 
     /** @return The bytes the body was built from, or null where they cannot be reached. */
     @Nullable
-    static byte[] bytesOf(@Nullable RequestBody body) {
+    public static byte[] bytesOf(@Nullable RequestBody body) {
         if (body == null) {
             return null;
         }
@@ -49,7 +49,7 @@ final class Forms {
     }
 
     @Nullable
-    static String valueOf(String form, String name) {
+    public static String valueOf(String form, String name) {
         for (String pair : form.split("&")) {
             int equals = pair.indexOf('=');
             if (equals < 0 || !name.equals(pair.substring(0, equals))) {

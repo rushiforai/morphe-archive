@@ -42,9 +42,15 @@ public final class NotificationCooldown {
         return 0;
     }
 
+    public static int resolveEffectiveSeconds(int rawSeconds, boolean masterPaused) {
+        return masterPaused ? 0 : clampSeconds(rawSeconds);
+    }
+
     public static int cooldownSeconds(Context context) {
         if (context == null) return 0;
-        return clampSeconds(ZaxorPrefs.integer(context, ZaxorPrefs.NOTIFICATION_COOLDOWN_SEC, 0));
+        return resolveEffectiveSeconds(
+            ZaxorPrefs.integer(context, ZaxorPrefs.NOTIFICATION_COOLDOWN_SEC, 0),
+            ZaxorPrefs.isMasterPaused(context));
     }
 
     /** Hooked at entry of Zalo's central notification poster before {@code NotificationManager.notify}. */

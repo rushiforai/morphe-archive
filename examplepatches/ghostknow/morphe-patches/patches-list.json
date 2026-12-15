@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.3.0",
+  "version": "1.5.0",
   "patches": [
     {
       "name": "Always plus member",
@@ -31,6 +31,42 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass signature check",
+      "description": "Skips the DexProtector certificate self-check so the app runs after Morphe re-signs it.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.applisto.appcloner.premium",
+          "name": "App Cloner Premium & Add-ons",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2196F3",
+          "signatures": [
+            "f76b40a563b1d9d3f6afbb7944c9fa09e5a20ca84573349c54f33c8c32f5827d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 23,
+              "description": null
+            },
+            {
+              "version": "4.1.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]
@@ -172,6 +208,42 @@
             },
             {
               "version": "4.4.6",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Paid version",
+      "description": "Unlocks the paid version by forcing the premium check to return true. Removes ads and unlocks premium features.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tsoiyatshing.hikingtrailhk",
+          "name": "香港遠足路線",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#4CAF50",
+          "signatures": [
+            "0000000000000000000000000000000000000000000000000000000000000000"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 24,
+              "description": null
+            },
+            {
+              "version": "10.33",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,

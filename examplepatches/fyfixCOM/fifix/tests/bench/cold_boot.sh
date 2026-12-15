@@ -10,7 +10,7 @@ OLD="$1"; NEW="${2:-patches/build/bootstrap.js}"; RUNS="${3:-25}"
 [ -f "$OLD" ] || { echo "usage: sh tests/bench/cold_boot.sh old-bootstrap.js [new-bootstrap.js] [runs]" >&2; exit 2; }
 BUNDLE=work/new/assets/index.android.bundle
 [ -f "$BUNDLE" ] || { echo "Missing $BUNDLE: run sh scripts/hbc/setup.sh Discord.apkm" >&2; exit 2; }
-[ -x work/hermes/vm/hermes ] || sh scripts/hbc/hermes_vm.sh >/dev/null
+[ -x work/hermes/vm/hermes ] && [ -x work/hermes/hermes-vm ] || sh scripts/hbc/hermes_vm.sh >/dev/null
 K=work/tools/kotlinc/bin/kotlinc
 export JAVA_OPTS=-Xmx384m
 [ -f patches/build/classes.jar ] || $K -no-stdlib -no-reflect -jvm-target 11 -Xlambdas=class \

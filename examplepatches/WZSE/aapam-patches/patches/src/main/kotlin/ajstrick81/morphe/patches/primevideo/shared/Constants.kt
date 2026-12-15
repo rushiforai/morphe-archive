@@ -2,6 +2,7 @@ package ajstrick81.morphe.patches.primevideo.shared
 
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.FormFactor
 
 object Constants {
     private const val PACKAGE_NAME = "com.amazon.amazonvideo.livingroom"
@@ -25,6 +26,7 @@ object Constants {
     val COMPATIBILITY_6_23 = Compatibility(
         name = "Prime Video Android TV",
         packageName = PACKAGE_NAME,
+        formFactor = FormFactor.TV,
         appIconColor = 0x177BCE,
         targets = listOf(TARGET_6_23),
     )
@@ -32,6 +34,7 @@ object Constants {
     val COMPATIBILITY_6_24 = Compatibility(
         name = "Prime Video Android TV",
         packageName = PACKAGE_NAME,
+        formFactor = FormFactor.TV,
         appIconColor = 0x177BCE,
         targets = listOf(TARGET_6_24, TARGET_6_24_8),
     )
@@ -39,6 +42,7 @@ object Constants {
     val COMPATIBILITY = Compatibility(
         name = "Prime Video Android TV",
         packageName = PACKAGE_NAME,
+        formFactor = FormFactor.TV,
         appIconColor = 0x177BCE,
         targets = listOf(TARGET_6_23, TARGET_6_24, TARGET_6_24_8),
     )

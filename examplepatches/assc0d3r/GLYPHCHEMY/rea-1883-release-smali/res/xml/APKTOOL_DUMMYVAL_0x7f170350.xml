@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <ime announce_auto_selected_candidate="true" auto_capital="false" class="com.google.android.apps.inputmethod.libs.latin5.LatinIme" display_app_completions="true" language="ps" string_id="ime_pashto">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c4" main_def="@xml/APKTOOL_DUMMYVAL_0x7f17089b" support_a11y_keyboard="false" variant="pashto" variant_label="@string/APKTOOL_DUMMYVAL_0x7f1415ef" />
+    </ime>
+</framework>

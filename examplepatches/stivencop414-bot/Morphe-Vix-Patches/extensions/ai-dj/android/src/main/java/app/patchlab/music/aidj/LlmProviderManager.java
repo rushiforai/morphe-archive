@@ -92,16 +92,16 @@ public final class LlmProviderManager {
                 LlmResult fbRes = complete(fallback, fbKey, systemPrompt, userPrompt, expectJson, isCancelled);
                 if (fbRes.ok) {
                     ResourceCostManager.recordBrainUsage(fbRes.promptTokens, fbRes.completionTokens);
-                    DjDiagnostics.logEvent("Cerebro primario falló (" + result.errorMessage
-                            + ") · respaldo " + fallback.name + " usado");
+                    DjDiagnostics.logEvent(DjI18n.t("Cerebro primario falló (", "Primary brain failed (") + result.errorMessage
+                            + DjI18n.t(") · respaldo ", ") · fallback ") + fallback.name + DjI18n.t(" usado", " used"));
                     return new LlmResult(true, fbRes.text, fbRes.httpCode, fbRes.latencyMs,
-                            fbRes.promptTokens, fbRes.completionTokens, fallback.name + " (respaldo)", "");
+                            fbRes.promptTokens, fbRes.completionTokens, fallback.name + DjI18n.t(" (respaldo)", " (fallback)"), "");
                 }
                 return LlmResult.fail(
                         fbRes.httpCode != 0 ? fbRes.httpCode : result.httpCode,
                         result.latencyMs + fbRes.latencyMs,
                         config.name + " -> " + fallback.name,
-                        result.errorMessage + " · Respaldo: " + fbRes.errorMessage
+                        result.errorMessage + DjI18n.t(" · Respaldo: ", " · Fallback: ") + fbRes.errorMessage
                 );
             }
         }
@@ -116,18 +116,18 @@ public final class LlmProviderManager {
             boolean expectJson,
             BooleanSupplier isCancelled
     ) {
-        if (cfg == null) return LlmResult.fail(0, 0, "none", "Configuración de proveedor nula");
+        if (cfg == null) return LlmResult.fail(0, 0, "none", DjI18n.t("Configuración de proveedor nula", "Null provider configuration"));
         String urlErr = DjSecurity.validateEndpointUrl(cfg.resolvedEndpointUrl(), cfg.allowLocalHttp || DjSettings.isAllowLocalHttp());
         if (urlErr != null) return LlmResult.fail(0, 0, cfg.name, urlErr);
         if (cfg.requiresApiKey && (apiKey == null || apiKey.trim().isEmpty())) {
-            return LlmResult.fail(401, 0, cfg.name, "Falta API Key para " + cfg.name);
+            return LlmResult.fail(401, 0, cfg.name, DjI18n.t("Falta API Key para ", "Missing API key for ") + cfg.name);
         }
 
         int maxAttempts = 1 + Math.max(0, Math.min(2, cfg.maxRetries));
         LlmResult last = null;
         for (int attempt = 0; attempt < maxAttempts; attempt++) {
             if (isCancelled != null && isCancelled.getAsBoolean()) {
-                return LlmResult.fail(0, 0, cfg.name, "Cancelado");
+                return LlmResult.fail(0, 0, cfg.name, DjI18n.t("Cancelado", "Cancelled"));
             }
             last = executeSingleAttempt(cfg, apiKey, systemPrompt, userPrompt, expectJson, isCancelled);
             if (last.ok) return last;
@@ -145,13 +145,13 @@ public final class LlmProviderManager {
                 catch (InterruptedException e) { Thread.currentThread().interrupt(); return last; }
             }
         }
-        return last != null ? last : LlmResult.fail(0, 0, cfg.name, "Error desconocido");
+        return last != null ? last : LlmResult.fail(0, 0, cfg.name, DjI18n.t("Error desconocido", "Unknown error"));
     }
 
     public ModelsResult listModels(LlmProviderConfig cfg, String apiKey) {
         long start = System.currentTimeMillis();
         List<String> out = new ArrayList<>();
-        if (cfg == null) return new ModelsResult(false, out, 0, "Configuración nula");
+        if (cfg == null) return new ModelsResult(false, out, 0, DjI18n.t("Configuración nula", "Null configuration"));
         String urlStr = cfg.resolvedModelsListUrl();
         String urlErr = DjSecurity.validateEndpointUrl(urlStr, cfg.allowLocalHttp || DjSettings.isAllowLocalHttp());
         if (urlErr != null) return new ModelsResult(false, out, 0, urlErr);
@@ -189,10 +189,10 @@ public final class LlmProviderManager {
                     }
                 }
             }
-            return new ModelsResult(true, out, ms, "OK: " + out.size() + " modelos encontrados (" + ms + " ms)");
+            return new ModelsResult(true, out, ms, "OK: " + out.size() + DjI18n.t(" modelos encontrados (", " models found (") + ms + " ms)");
         } catch (Throwable t) {
             return new ModelsResult(false, out, System.currentTimeMillis() - start,
-                    "Error listando modelos: " + t.getClass().getSimpleName());
+                    DjI18n.t("Error listando modelos: ", "Error listing models: ") + t.getClass().getSimpleName());
         } finally {
             if (conn != null) conn.disconnect();
         }
@@ -210,8 +210,11 @@ public final class LlmProviderManager {
     }
 
     public LlmResult testReasoning(LlmProviderConfig cfg, String apiKey) {
+        String langInstruction = DjI18n.isSpanish()
+                ? "You are a concise music curator. Reply in 1 short sentence in Spanish."
+                : "You are a concise music curator. Reply in 1 short sentence in English.";
         return complete(cfg, apiKey,
-                "You are a concise music curator. Reply in 1 short sentence in Spanish.",
+                langInstruction,
                 "A user listened to upbeat electronic tracks and just tapped 'Less energy'. What vibe should come next?",
                 false, () -> false);
     }
@@ -222,10 +225,12 @@ public final class LlmProviderManager {
         if (!res.ok) return res;
         DjBrainContract.BrainDecision parsed = DjBrainContract.parseAndValidate(res.text, java.util.Collections.emptyList(), false);
         if (parsed != null && parsed.valid) {
-            return new LlmResult(true, "JSON válido (" + parsed.decision + ") en " + res.latencyMs + " ms · tokens: "
+            return new LlmResult(true, DjI18n.t("JSON válido (", "Valid JSON (") + parsed.decision + DjI18n.t(") en ", ") in ") + res.latencyMs + " ms · tokens: "
                     + res.promptTokens + "/" + res.completionTokens, 200, res.latencyMs, res.promptTokens, res.completionTokens, cfg.name, "");
         }
-        return LlmResult.fail(200, res.latencyMs, cfg.name, "El modelo respondió texto no válido para el contrato JSON");
+        return LlmResult.fail(200, res.latencyMs, cfg.name, DjI18n.t(
+                "El modelo respondió texto no válido para el contrato JSON",
+                "Model returned text that does not match the JSON contract"));
     }
 
     public static JSONObject buildRequestPayload(LlmProviderConfig cfg, String systemPrompt, String userPrompt, boolean expectJson) throws Exception {
@@ -345,7 +350,7 @@ public final class LlmProviderManager {
                 os.write(out);
             }
             if (isCancelled != null && isCancelled.getAsBoolean()) {
-                return LlmResult.fail(0, System.currentTimeMillis() - start, cfg.name, "Cancelado");
+                return LlmResult.fail(0, System.currentTimeMillis() - start, cfg.name, DjI18n.t("Cancelado", "Cancelled"));
             }
             int code = conn.getResponseCode();
             long elapsed = System.currentTimeMillis() - start;
@@ -357,7 +362,7 @@ public final class LlmProviderManager {
             return parseProviderResponse(cfg, body, elapsed);
         } catch (Throwable t) {
             return LlmResult.fail(0, System.currentTimeMillis() - start, cfg.name,
-                    "Error red (" + cfg.name + "): " + t.getClass().getSimpleName());
+                    DjI18n.t("Error red (", "Network error (") + cfg.name + "): " + t.getClass().getSimpleName());
         } finally {
             if (conn != null) conn.disconnect();
         }
@@ -456,11 +461,11 @@ public final class LlmProviderManager {
             }
 
             if (text == null || text.trim().isEmpty()) {
-                return LlmResult.fail(200, elapsedMs, cfg.name, "Respuesta vacía de " + cfg.name);
+                return LlmResult.fail(200, elapsedMs, cfg.name, DjI18n.t("Respuesta vacía de ", "Empty response from ") + cfg.name);
             }
             return new LlmResult(true, text.trim(), 200, elapsedMs, inTok, outTok, cfg.name, "");
         } catch (Throwable t) {
-            return LlmResult.fail(200, elapsedMs, cfg.name, "Error parseando respuesta: " + t.getClass().getSimpleName());
+            return LlmResult.fail(200, elapsedMs, cfg.name, DjI18n.t("Error parseando respuesta: ", "Response parse error: ") + t.getClass().getSimpleName());
         }
     }
 
@@ -494,10 +499,10 @@ public final class LlmProviderManager {
     }
 
     private static String classifyError(int code, String name, String body) {
-        if (code == 401 || code == 403) return name + ": credenciales inválidas o sin permiso (HTTP " + code + ")";
-        if (code == 404) return name + ": modelo o ruta no encontrada (HTTP 404)";
-        if (code == 429) return name + ": cuota o límite de frecuencia excedido (HTTP 429)";
-        if (code >= 500) return name + ": error temporal del servidor (HTTP " + code + ")";
+        if (code == 401 || code == 403) return name + DjI18n.t(": credenciales inválidas o sin permiso (HTTP ", ": invalid credentials or unauthorized (HTTP ") + code + ")";
+        if (code == 404) return name + DjI18n.t(": modelo o ruta no encontrada (HTTP 404)", ": model or endpoint not found (HTTP 404)");
+        if (code == 429) return name + DjI18n.t(": cuota o límite de frecuencia excedido (HTTP 429)", ": quota or rate limit exceeded (HTTP 429)");
+        if (code >= 500) return name + DjI18n.t(": error temporal del servidor (HTTP ", ": temporary server error (HTTP ") + code + ")";
         return name + ": HTTP " + code + (body != null && !body.isEmpty() ? " " + body.substring(0, Math.min(80, body.length())) : "");
     }
 

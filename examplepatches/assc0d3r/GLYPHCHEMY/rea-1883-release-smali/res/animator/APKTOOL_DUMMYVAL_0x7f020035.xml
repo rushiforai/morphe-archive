@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item android:state_enabled="true" app:APKTOOL_DUMMYVAL_0x7f04097d="true" app:APKTOOL_DUMMYVAL_0x7f04097e="false">
+        <objectAnimator android:duration="@integer/APKTOOL_DUMMYVAL_0x7f0c000a" android:valueTo="@dimen/APKTOOL_DUMMYVAL_0x7f070473" android:valueType="floatType" android:propertyName="elevation" />
+    </item>
+    <item android:state_enabled="true">
+        <objectAnimator android:duration="@integer/APKTOOL_DUMMYVAL_0x7f0c000a" android:valueTo="@dimen/APKTOOL_DUMMYVAL_0x7f070478" android:valueType="floatType" android:propertyName="elevation" />
+    </item>
+    <item>
+        <objectAnimator android:duration="0" android:valueTo="@dimen/APKTOOL_DUMMYVAL_0x7f070473" android:valueType="floatType" android:propertyName="elevation" />
+    </item>
+</selector>

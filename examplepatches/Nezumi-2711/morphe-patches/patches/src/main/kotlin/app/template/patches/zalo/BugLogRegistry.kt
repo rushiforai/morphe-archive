@@ -81,6 +81,7 @@ internal object PatchId {
     const val CUSTOM_GALLERY_PICKER = "custom-gallery-picker"
     const val IMPROVE_CAMERA_CAPTURE_QUALITY = "improve-camera-capture-quality"
     const val DELETE_ALL_MEDIA = "delete-all-media"
+    const val OPEN_DOCUMENTS_IN_APP = "open-documents-in-app"
 }
 
 private class BugLogRegistry {

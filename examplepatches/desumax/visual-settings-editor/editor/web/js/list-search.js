@@ -67,7 +67,10 @@ const SEARCH_SAME = [["swipe", "pull", "slide", "drag", "flick"], ["zoom", "pinc
   ["transparency", "opacity", "transparent", "see"], ["size", "scale"], ["restart", "reboot"], ["autoplay", "auto"], ["short", "shorts", "reel"],
   ["playlist", "queue"], ["like", "dislike", "vote"], ["haptic", "vibration", "vibrate"], ["clock", "time", "timestamp"]];
 const searchStem = w => { w = w.replace(/(?<=.)(?:ing|ed|es|s)$/, ""); if (w.length > 3) w = w.replace(/e$/, ""); return w.replace(/([b-df-hj-np-tv-z])\1$/, "$1"); };
-const searchStems0 = t => String(t).toLowerCase().replace(/[-_/·›.,:;()"“”']+/g, " ").split(/\s+/).filter(Boolean).map(searchStem);
+// Typed plainly, a title in the app's own language is still found ("mas" finds "Más", "indirme" "İndirme"): accents are
+// left off, one letter for one letter (toLowerCase alone makes two of "İ", which moved every mark after it by one)
+const searchFold = t => String(t).replace(/[^\x00-\x7f]/g, c => c.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()[0] || c).toLowerCase();
+const searchStems0 = t => searchFold(t).replace(/[-_/·›.,:;()"“”']+/g, " ").split(/\s+/).filter(Boolean).map(searchStem);
 // (the same text gives the same stems, and a search reads about 880 settings' text at every keystroke: remembered by
 // the text itself, so a change in what a setting says, in its title or place, is simply another text)
 const stemMemo = new Map();
@@ -75,7 +78,7 @@ const searchStems = t => { t = String(t); let r = stemMemo.get(t); if (!r) { if 
 // the typed words, each as the stems that may stand for it: [stem, how far from what was typed (0 typed, 2 a word
 // of its group)]
 function searchTerms(q) {
-  const raw = String(q).toLowerCase().replace(/[-_/·›.,:;()"“”']+/g, " ").split(/\s+/).filter(Boolean);
+  const raw = searchFold(q).replace(/[-_/·›.,:;()"“”']+/g, " ").split(/\s+/).filter(Boolean);
   const kept = raw.filter(w => !SEARCH_LITTLE.has(w));
   return (kept.length ? kept : raw).map(w => { const st = searchStem(w), grp = SEARCH_SAME.filter(g => g.some(x => searchStem(x) === st)).flat();
     return [[st, 0], ...[...new Set(grp.map(searchStem))].filter(x => x !== st).map(x => [x, 2])]; });
@@ -116,7 +119,7 @@ const searchBest = (alts, hay) => { let best = null; for (const [w, d] of alts) 
 let searchAll = false; // a long list of results, shown whole ("Show all")
 function renderSearch() {
   $("list").dataset.view = "search";
-  const q = query.trim().toLowerCase();
+  const q = searchFold(query.trim());
   // settings this device leaves out of the lists (offDevice) are still found, locked, with the reason
   const all = CAT.preferences.filter(p => inYtVersion(p.key) && p.locationConfidence !== "root" && !(p.type === "screen" && offDevice(p.key)));
   if (!q) { paint($("list"), `<div class="shint">Type to search all ${all.length} settings.</div>`); return; }
@@ -144,7 +147,7 @@ function renderSearch() {
       if (m == null) { ok = false; break; } near += m;
     }
     if (!ok) continue;
-    const t = shownTitle(p.key).toLowerCase(); // the title the result shows (Clean's own; Morphe's in the other designs)
+    const t = searchFold(shownTitle(p.key)); // the title the result shows (Clean's own; Morphe's in the other designs)
     hits.push({ p, sec, score: (t.startsWith(q) ? 0 : t.includes(q) ? 1 : 2), near });
   }
   // a sub-screen and its own main switch with the same name (Voice over translation) are one result: the setting
@@ -153,8 +156,8 @@ function renderSearch() {
   // the typed words are found in the plain title and only then escaped: marking the escaped text found a short
   // word inside "&amp;" or inside an earlier <mark> ("Help &amp;amp; feedback" in a result)
   const mark = t => {
-    t = String(t); const low = t.toLowerCase(), on = new Array(t.length).fill(false);
-    for (const w of words) { const lw = String(w).toLowerCase(); if (!lw) continue; for (let i = low.indexOf(lw); i >= 0; i = low.indexOf(lw, i + 1)) on.fill(true, i, i + lw.length); }
+    t = String(t); const low = searchFold(t), on = new Array(t.length).fill(false);
+    for (const w of words) { const lw = searchFold(w); if (!lw) continue; for (let i = low.indexOf(lw); i >= 0; i = low.indexOf(lw, i + 1)) on.fill(true, i, i + lw.length); }
     let h = "", i = 0; while (i < t.length) { let j = i; while (j < t.length && on[j] === on[i]) j++; h += on[i] ? `<mark>${esc(t.slice(i, j))}</mark>` : esc(t.slice(i, j)); i = j; }
     return h;
   };
@@ -263,13 +266,14 @@ export { searching, setQuery, resultsBack, forgetResults, backToResults, setSear
 expose({ searching: () => searching, query: () => query, setQuery: () => setQuery, searchFromMenu: () => searchFromMenu,
   fromResults: () => fromResults, resultsBack: () => resultsBack, forgetResults: () => forgetResults,
   backToResults: () => backToResults, setSearch: () => setSearch, SEARCH_LITTLE: () => SEARCH_LITTLE,
-  SEARCH_SAME: () => SEARCH_SAME, searchStem: () => searchStem, searchStems0: () => searchStems0,
-  stemMemo: () => stemMemo, searchStems: () => searchStems, searchTerms: () => searchTerms,
-  searchEdits: () => searchEdits, meetMemo: () => meetMemo, searchMeet: () => searchMeet,
-  searchMeet0: () => searchMeet0, searchBest: () => searchBest, searchAll: () => searchAll,
-  renderSearch: () => renderSearch, openResult: () => openResult, resSection: () => resSection,
-  renderInspector: () => renderInspector, selectPre: () => selectPre, renderAll: () => renderAll, commit: () => commit,
-  stageDiffers: () => stageDiffers, commitAnswer: () => commitAnswer },
+  SEARCH_SAME: () => SEARCH_SAME, searchStem: () => searchStem, searchFold: () => searchFold,
+  searchStems0: () => searchStems0, stemMemo: () => stemMemo, searchStems: () => searchStems,
+  searchTerms: () => searchTerms, searchEdits: () => searchEdits, meetMemo: () => meetMemo,
+  searchMeet: () => searchMeet, searchMeet0: () => searchMeet0, searchBest: () => searchBest,
+  searchAll: () => searchAll, renderSearch: () => renderSearch, openResult: () => openResult,
+  resSection: () => resSection, renderInspector: () => renderInspector, selectPre: () => selectPre,
+  renderAll: () => renderAll, commit: () => commit, stageDiffers: () => stageDiffers,
+  commitAnswer: () => commitAnswer },
   { searching: v => (searching = v), query: v => (query = v), setQuery: v => (setQuery = v),
   searchFromMenu: v => (searchFromMenu = v), fromResults: v => (fromResults = v),
   forgetResults: v => (forgetResults = v), backToResults: v => (backToResults = v), setSearch: v => (setSearch = v),

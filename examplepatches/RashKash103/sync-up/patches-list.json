@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.18.1",
+  "version": "1.19.0",
   "patches": [
     {
       "name": "Add archive links to menus",
@@ -58,7 +58,7 @@
     },
     {
       "name": "Automatically undelete Reddit content",
-      "description": "Restores the text of removed posts and comments, and the names of deleted authors, from Project Arctic Shift.",
+      "description": "Restores the text of removed posts and comments, and the names of deleted authors, from Project Arctic Shift, automatically as a thread opens. This takes the place of Sync Ultra's Restore comment button.",
       "default": true,
       "category": "3. Archives",
       "compatiblePackages": [
@@ -84,8 +84,8 @@
       "options": []
     },
     {
-      "name": "Back a see-through picture with grey",
-      "description": "Draws a grey backdrop behind a picture whose ink is dark and whose background is transparent, which would otherwise be invisible against the viewer.",
+      "name": "Back a see-through picture with gray",
+      "description": "Draws a gray backdrop behind a picture whose ink is dark and whose background is transparent, which would otherwise be invisible against the viewer.",
       "default": true,
       "category": "2. Media",
       "compatiblePackages": [
@@ -283,6 +283,33 @@
       ]
     },
     {
+      "name": "Choose pictures with the photo picker",
+      "description": "Opens Android's photo picker instead of the file browser when choosing a picture to upload.",
+      "default": true,
+      "category": "2. Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Choose what the bottom bar shows",
       "description": "Lets each item on the bottom navigation bar — Posts, Actions, Explore and Inbox — be left alone, taken off, or replaced with one of the actions from Sync's own actions sheet, and adds one further button beside them. Covers the navigation rail used in tablet mode as well.",
       "default": true,
@@ -376,6 +403,60 @@
       ]
     },
     {
+      "name": "Continue on another device",
+      "description": "On Android 17 and later, offers the post, subreddit, or picture open in Sync to the reader's other devices with Handoff, opening it there in Sync, or in a browser where Sync is not installed.",
+      "default": true,
+      "category": "5. Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Copy the text of any post",
+      "description": "Adds Copy selftext to the Copy menu of a picture or link post that has text, as Sync offers on a text post.",
+      "default": true,
+      "category": "6. Text",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable Sync for Lemmy bottom sheet",
       "description": "Disables the bottom sheet at the startup that asks you to signup to \"Sync for Lemmy\".",
       "default": true,
@@ -430,11 +511,65 @@
       "options": []
     },
     {
+      "name": "Drag pictures into other apps",
+      "description": "Long-press a picture in the viewer and move your finger to drag it into another app, such as one open beside Sync in split screen.",
+      "default": true,
+      "category": "2. Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Enable Android debugging",
       "description": "Enables Android developer debugging capabilities. Including this patch can slow down the app.",
       "default": false,
       "category": "8. Advanced",
       "compatiblePackages": null,
+      "options": []
+    },
+    {
+      "name": "Filter comments",
+      "description": "Filters comments by words, by who wrote them, or by score, on Sync's own Filters screen, and lets post keyword filters take a regular expression or apply to one subreddit.",
+      "default": true,
+      "category": "4. Feed",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
       "options": []
     },
     {
@@ -546,6 +681,33 @@
       "options": []
     },
     {
+      "name": "Fix deleting a download",
+      "description": "Makes the Delete button on a finished download delete the saved file, and say so only when it did.",
+      "default": true,
+      "category": "2. Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Fix links broken by Reddit's escaping",
       "description": "Opens a link whose address contains an underscore or other punctuation. Reddit escapes those in the text it hands out, and Sync builds the link with the backslashes still in it, so the link leads nowhere.",
       "default": true,
@@ -627,10 +789,64 @@
       "options": []
     },
     {
+      "name": "Fix other discussions",
+      "description": "Lists the other posts of a link under Other discussions again, by searching Reddit for them, since Reddit no longer answers the request Sync makes.",
+      "default": true,
+      "category": "1. Essentials",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Fix post thumbnails",
       "description": "Fixes loading post thumbnails by correcting their URLs.",
       "default": true,
       "category": "2. Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix random subreddit",
+      "description": "Opens a random subreddit again, picked by RedditRand or by Reddit search, since Reddit no longer picks one itself.",
+      "default": true,
+      "category": "1. Essentials",
       "compatiblePackages": [
         {
           "packageName": "com.laurencedawson.reddit_sync",
@@ -816,6 +1032,33 @@
       "options": []
     },
     {
+      "name": "Haptic feedback (Experimental)",
+      "description": "Adds shaped haptics, as Android's own apps have, when you vote, save, refresh, swipe, scroll, send, or open things, each of which can be turned off. They are off until turned on in Settings > General.",
+      "default": true,
+      "category": "5. Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Keep the links in the text of a post",
       "description": "Keeps the formatting and links in the body shown under a post, which Sync otherwise discards.",
       "default": true,
@@ -874,6 +1117,60 @@
       "description": "Returns a feed to the post you were on rather than to the top, where posts have been cleared out of the cache while you were reading.",
       "default": true,
       "category": "4. Feed",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Let Android say what was copied",
+      "description": "Drops Sync's own message after copying something on Android 13 and later, which show their own.",
+      "default": true,
+      "category": "5. Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Lists of painted and tagged users",
+      "description": "Adds pages to the Comments settings listing the users you have painted and tagged, where each can be searched for, changed, or removed.",
+      "default": true,
+      "category": "5. Interface",
       "compatiblePackages": [
         {
           "packageName": "com.laurencedawson.reddit_sync",
@@ -1059,8 +1356,62 @@
       "options": []
     },
     {
+      "name": "More theme colors",
+      "description": "Adds link, background, card, chip, icon, bar, selected tab, rail, pane divider, and navigation pill colors to Theme management, set separately for dark and light mode, and lets its preview show two panes and the navigation pill.",
+      "default": true,
+      "category": "5. Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Name the comment sort a thread is in",
       "description": "Names the sort a thread's comments are actually in, and marks the sort the post suggests, where Sync showed Top for a thread in Best and put (suggested) on whichever sort was picked.",
+      "default": true,
+      "category": "5. Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Navigation pill",
+      "description": "Adds a setting under Settings > General for a floating pill that moves through posts, comments, and pictures, opens posts, and goes back, so Sync can be used from the pill alone. Off until turned on.",
       "default": true,
       "category": "5. Interface",
       "compatiblePackages": [
@@ -1140,6 +1491,87 @@
       "options": []
     },
     {
+      "name": "Pick colors from the screen or a picture",
+      "description": "Adds a button to Sync's color picker for taking a theme color from a picture, such as a screenshot, and on Android 17 and later an eyedropper for anything on the screen.",
+      "default": true,
+      "category": "5. Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Picture-in-picture for videos",
+      "description": "Adds a setting under Settings > Media that keeps a video playing in a small window when you leave the viewer. Off until turned on.",
+      "default": true,
+      "category": "2. Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Play Reddit video links in Sync",
+      "description": "Opens a reddit.com/link/…/video/ link, a video uploaded into a post or a comment, in Sync's own video player instead of a browser.",
+      "default": true,
+      "category": "2. Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Play Reddit videos that have no HLS playlist",
       "description": "Plays a Reddit video from its DASH manifest rather than its HLS playlist. Some videos have no playlist at all and answer COULD NOT LOAD VIDEO while downloading perfectly; those play with this on.",
       "default": true,
@@ -1171,6 +1603,33 @@
       "description": "Plays the video in a web view when Sync's YouTube player fails to start, which it now always does: the player asks the official YouTube app for a service Google has removed. Covers the player in a link's sheet and the full screen one.",
       "default": true,
       "category": "2. Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Predictive back gesture",
+      "description": "Shows the feed while you swipe back from a post, by sliding the post away or shrinking it, on Android 14 and later.",
+      "default": true,
+      "category": "5. Interface",
       "compatiblePackages": [
         {
           "packageName": "com.laurencedawson.reddit_sync",
@@ -1356,33 +1815,6 @@
       "options": []
     },
     {
-      "name": "Say why a random subreddit never opens",
-      "description": "Says that Reddit no longer offers a random subreddit, instead of closing and putting you back where you were. Reddit answers the request Sync makes for one with an error, which Sync never shows.",
-      "default": true,
-      "category": "1. Essentials",
-      "compatiblePackages": [
-        {
-          "packageName": "com.laurencedawson.reddit_sync",
-          "name": "Sync for Reddit",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "v23.06.30-13:39",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Send a message without a subject",
       "description": "Sends a message to a person without asking for a subject, which Reddit never shows: a new message arrives as a Reddit Chat message. A message to a subreddit's moderators still asks, since that one is what they see in their queue.",
       "default": true,
@@ -1441,6 +1873,60 @@
       "description": "Draws the banner a subreddit sets at the top of its posts, rather than only on its About page.",
       "default": true,
       "category": "4. Feed",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show crossposted galleries",
+      "description": "Draws a crosspost of a gallery with its pictures, as the original is drawn, rather than as a link with none.",
+      "default": true,
+      "category": "2. Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show downloads as a Live Update",
+      "description": "Shows a download's progress at the top of the notifications, on the lock screen, and in the status bar, on Android 16 and later.",
+      "default": true,
+      "category": "2. Media",
       "compatiblePackages": [
         {
           "packageName": "com.laurencedawson.reddit_sync",
@@ -1771,6 +2257,33 @@
       "options": []
     },
     {
+      "name": "Sync's actions in the share sheet",
+      "description": "Adds Open in browser, Copy title, and Copy as Markdown to the top of Android's share sheet when sharing from Sync, on Android 14 and later.",
+      "default": true,
+      "category": "5. Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Tidy interactive posts",
       "description": "Replaces the notice Reddit leaves on a post Sync cannot draw — a game or another interactive post — with one line saying what it is and a link to open it.",
       "default": true,
@@ -1852,8 +2365,35 @@
       "options": []
     },
     {
+      "name": "Unlock 90 or 120 Hz where Sync is held at 60",
+      "description": "For phones that keep apps at 60 Hz unless they ask for more: Sync asks for the screen's highest refresh rate. Phones that already run it faster see no change.",
+      "default": true,
+      "category": "5. Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock Sync Ultra",
-      "description": "Turns on the Sync Ultra features that work on the device alone, and removes the offers to buy it.",
+      "description": "Turns on the Sync Ultra features that work on the phone alone, including painting users and reading text out of images, and removes the offers to buy it. Tagging users works without it, and removed comments are restored by Automatically undelete Reddit content.",
       "default": true,
       "category": "1. Essentials",
       "compatiblePackages": [

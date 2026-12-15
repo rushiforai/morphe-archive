@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout android:theme="@style/APKTOOL_DUMMYVAL_0x7f1509fe" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b038b" android:foreground="@drawable/APKTOOL_DUMMYVAL_0x7f080315" style="@style/APKTOOL_DUMMYVAL_0x7f150799"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0157" />
+</androidx.constraintlayout.widget.ConstraintLayout>

@@ -19,7 +19,7 @@ val highFpsPatch = bytecodePatch(
         onCreate.addInstructions(
             insertIdx,
             """
-                const/16 v0, 0x19
+                const/16 v0, 0x29
                 const/4 v1, 0x1
                 invoke-static {v0, v1}, Lcom/modmenu/OverlayMenu;->nativeSetFlag(IZ)V
             """.trimIndent()

@@ -30,7 +30,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.w3c.dom.Element
 
 // Passcode relock grace (issue 75): longer passcode lock timeouts plus a "When app closes or screen
-// turns off" option. Evidence: analysis/zalo/notes/passcode-timeout-targets.md (Zalo 26.11.01; the relock state machine is y1i.T0 in 26.12.01).
+// turns off" option. Evidence: Zalo 26.11.01 research (the relock state machine is y1i.T0 in 26.12.01).
 // Every obfuscated member is resolved here from the fingerprint below, never named directly.
 
 private const val GRACE_PREFERENCE = "SaveActiveTimePasscodeSetting"
@@ -175,9 +175,7 @@ private val passcodeGraceOptionsPatch = patch {
 @Suppress("unused")
 val passcodeRelockGracePatch = patch(
     name = "Passcode relock grace",
-    description = "Adds 5, 10 and 30 minute options to Zalo's passcode lock timeout, plus a " +
-        "\"When app closes or screen turns off\" option that keeps Zalo unlocked while you switch apps " +
-        "and locks it when the screen turns off or Zalo is closed.",
+    description = "Adds 5, 10 and 30 minute passcode lock timeouts, plus an option to lock only when Zalo closes or the screen turns off.",
     default = false,
 ) {
     compatibleWith(passcodeRelockGraceCompatibility)

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <softkeys>
+        <softkey_template id="@id/APKTOOL_DUMMYVAL_0x7f0b2674" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0763">
+            <action data="$text$" intention="COMMIT" keycode="PLAIN_TEXT" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="$text$" />
+        </softkey_template>
+        <softkey_list template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2674">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b239e" text="'" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b22ec" text="@string/APKTOOL_DUMMYVAL_0x7f140ad9" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1020" text="@string/APKTOOL_DUMMYVAL_0x7f140ad8" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0cdb" text="@string/APKTOOL_DUMMYVAL_0x7f140ad7" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b238a" text="@string/APKTOOL_DUMMYVAL_0x7f140adb" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0cb3" text="@string/APKTOOL_DUMMYVAL_0x7f140ad6" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2386" text="@string/APKTOOL_DUMMYVAL_0x7f140ada" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0974" text="@string/APKTOOL_DUMMYVAL_0x7f140ad5" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1296" text="？" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b128c" text="！" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b14e9" text="。" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1288" text="，" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1287" text="：" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b129a" text="；" />
+        </softkey_list>
+    </softkeys>
+</framework>

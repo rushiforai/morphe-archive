@@ -173,7 +173,7 @@ public final class TransparentPictures {
             final boolean back = wanted;
             it.post(() -> it.setBackground(back ? new Matte(it) : null));
             if (wanted) {
-                Logger.printInfo(() -> "pictures: backing a see-through picture with grey");
+                Logger.printInfo(() -> "pictures: backing a see-through picture with gray");
             }
         } catch (Throwable ex) {
             Logger.printInfo(() -> "pictures: could not back one: " + ex);

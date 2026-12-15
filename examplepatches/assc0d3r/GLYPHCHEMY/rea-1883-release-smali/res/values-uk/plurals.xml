@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120000">
+        <item quantity="other">%1$d години</item>
+        <item quantity="one">%1$d годину</item>
+        <item quantity="few">%1$d години</item>
+        <item quantity="many">%1$d годин</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120001">
+        <item quantity="other">%1$d хвилини</item>
+        <item quantity="one">%1$d хвилину</item>
+        <item quantity="few">%1$d хвилини</item>
+        <item quantity="many">%1$d хвилин</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120002">
+        <item quantity="other">Ви наближаєтеся до ліміту в %1$d хвилини</item>
+        <item quantity="one">Ви наближаєтеся до ліміту в %1$d хвилину</item>
+        <item quantity="few">Ви наближаєтеся до ліміту в %1$d хвилини</item>
+        <item quantity="many">Ви наближаєтеся до ліміту в %1$d хвилин</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120003">
+        <item quantity="other">Закриється через %1$d секунди…</item>
+        <item quantity="one">Закриється через %1$d секунду…</item>
+        <item quantity="few">Закриється через %1$d секунди…</item>
+        <item quantity="many">Закриється через %1$d секунд…</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120004">
+        <item quantity="other">Призначено %d ключа</item>
+        <item quantity="one">Призначено %d ключ</item>
+        <item quantity="few">Призначено %d ключі</item>
+        <item quantity="many">Призначено %d ключів</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120006">
+        <item quantity="other">Установлено такі мови: %s.</item>
+        <item quantity="one">Установлено такі мови: %s.</item>
+        <item quantity="few">Установлено такі мови: %s.</item>
+        <item quantity="many">Установлено такі мови: %s.</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120007">
+        <item quantity="other">%d години</item>
+        <item quantity="one">%d години</item>
+        <item quantity="few">%d годин</item>
+        <item quantity="many">%d годин</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120008">
+        <item quantity="other">Імпортовано %d слова</item>
+        <item quantity="one">Імпортовано %d слово</item>
+        <item quantity="few">Імпортовано %d слова</item>
+        <item quantity="many">Імпортовано %d слів</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120009">
+        <item quantity="other">Можна додати щонайбільше %d слова</item>
+        <item quantity="one">Можна додати щонайбільше %d слово</item>
+        <item quantity="few">Можна додати щонайбільше %d слова</item>
+        <item quantity="many">Можна додати щонайбільше %d слів</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f12000a">
+        <item quantity="other">%1$d зірочки з %2$d</item>
+        <item quantity="one">%1$d зірочка з %2$d</item>
+        <item quantity="few">%1$d зірочки з %2$d</item>
+        <item quantity="many">%1$d зірочок з %2$d</item>
+    </plurals>
+</resources>

@@ -70,6 +70,19 @@ public class SpoilerFreeFactsTest {
     }
 
     @Test
+    public void composeBracketIsShownWhenNothingIsHidden() {
+        assertEquals(false, SpoilerFree.hidesBracketScore(null));
+        assertEquals(false, SpoilerFree.hidesBracketScore(new Tie()));
+        assertEquals(false, SpoilerFree.hidesBracketScore(new NoLegs()));
+    }
+
+    @Test
+    public void resultWordIsKeptWithoutAMatch() {
+        assertEquals("won", SpoilerFree.resultTextInLists("won", null));
+        assertNull(SpoilerFree.resultTextInLists(null, new Object()));
+    }
+
+    @Test
     public void teamWidgetScoreIsKeptWithoutAMatch() {
         assertEquals("3", SpoilerFree.maskScoreInTeamWidget("3", null));
     }

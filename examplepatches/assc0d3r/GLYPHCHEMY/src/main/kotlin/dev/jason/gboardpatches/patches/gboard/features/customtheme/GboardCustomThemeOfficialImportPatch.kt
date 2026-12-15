@@ -72,8 +72,8 @@ private fun validateCustomThemeTargetContract(
             "Unexpected Custom Theme validator shape for ${method.definingClass}->${method.name}"
         }
     }
-    check(targets.fragmentPeerField.resolve(this).accessFlags == AccessFlags.PUBLIC.value) {
-        "Unexpected Custom Theme fragment peer field shape"
+    check(targets.fragmentPeerField.resolve(this).type == "Lllm;") {
+        "Unexpected Custom Theme fragment peer field type"
     }
     listOf(
         targets.peerContextField,

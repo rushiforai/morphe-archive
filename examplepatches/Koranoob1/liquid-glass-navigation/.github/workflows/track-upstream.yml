@@ -1,0 +1,51 @@
+name: Track official Morphe releases
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: track-upstream
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        channel: [main, dev]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CHANNEL: ${{ matrix.channel }}
+    steps:
+      - name: Check upstream manifest and trigger changed channel
+        run: |
+          set -euo pipefail
+          read_manifest() {
+            gh api "repos/$1/contents/patches-bundle.json?ref=$CHANNEL" --jq .content | base64 -d
+          }
+          upstream=$(read_manifest MorpheApp/morphe-patches)
+          published=$(read_manifest "$GITHUB_REPOSITORY")
+          version=$(jq -er .version <<< "$upstream")
+          if [ "$CHANNEL" = main ]; then
+            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          else
+            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-dev\.[0-9]+)?$ ]]
+          fi
+          tag="v$version"
+          current=$(jq -r '.upstream_tag // (.description | try capture("upstream (?<tag>v[0-9]+[.][0-9]+[.][0-9]+(?:-dev[.][0-9]+)?)").tag catch "")' <<< "$published")
+          gh api "repos/MorpheApp/morphe-patches/releases/tags/$tag" | jq -e --arg tag "$tag" --arg asset "patches-$version.mpp" '.tag_name == $tag and .draft == false and any(.assets[]; .name == $asset and .state == "uploaded")' >/dev/null
+          echo "$CHANNEL: published=$current official=$tag"
+          if [ "$current" = "$tag" ]; then
+            echo 'Already published; no build needed.'
+            exit 0
+          fi
+          active=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs?branch=$CHANNEL&per_page=30" --jq '[.workflow_runs[] | select(.status != "completed")] | length')
+          if [ "$active" != 0 ]; then
+            echo 'A build is already active; skip duplicate dispatch.'
+            exit 0
+          fi
+          gh workflow run build.yml --repo "$GITHUB_REPOSITORY" --ref "$CHANNEL"
+          echo "Dispatched $CHANNEL for $tag. Existing manifest remains until verified publication."

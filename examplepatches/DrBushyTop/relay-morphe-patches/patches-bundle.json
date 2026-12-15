@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-13T08:53:38",
-  "description": "## [1.9.0](https://github.com/DrBushyTop/relay-morphe-patches/compare/v1.8.1...v1.9.0) (2026-12-13)\n\n### ✨ New Features\n\n* Show NSFW subreddits in the subreddit search box's suggestions again ([7f4d841](https://github.com/DrBushyTop/relay-morphe-patches/commit/7f4d84113f23fc509edf55f7446f663a761f0574))",
-  "download_url": "https://github.com/DrBushyTop/relay-morphe-patches/releases/download/v1.9.0/patches-1.9.0.mpp",
+  "created_at": "2026-12-15T16:28:37",
+  "description": "## [1.10.0](https://github.com/DrBushyTop/relay-morphe-patches/compare/v1.9.0...v1.10.0) (2026-12-15)\n\n### ✨ New Features\n\n* Open Imgur album links that have the post's title in them ([63880e9](https://github.com/DrBushyTop/relay-morphe-patches/commit/63880e927f11c66620d8c406af18d5eabf338654))",
+  "download_url": "https://github.com/DrBushyTop/relay-morphe-patches/releases/download/v1.10.0/patches-1.10.0.mpp",
   "signature_download_url": "",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "public_key": "L6q99dkI2NH59BTq6YYWEr53+KkD/TJcco2eg7AmZ80="
 }

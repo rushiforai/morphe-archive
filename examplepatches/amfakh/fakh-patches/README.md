@@ -19,8 +19,8 @@ Each app has its own README with the full patch list.
 | detikcom | `org.detikcom.rss` | `7.15.0`, `7.15.1` | APK from APKMirror | [apps/detik](apps/detik/README.md) |
 | DoDo Music | `com.dundunstudio.autoplay` | `2.0.14`, `2.0.17`, `2.0.18`, `2.0.20`, `2.0.24`, `2.0.27` | XAPK from APKPure | [apps/dodo](apps/dodo/README.md) |
 | DopamineTV | `com.dopaminetv` | `1.0.9` | APK | [apps/dopaminetv](apps/dopaminetv/README.md) |
-| Facer | `com.jeremysteckling.facerrel` | `7.0.83_11172773_mobile_receiver.phone` | APKM from APKMirror | [apps/facer](apps/facer/README.md) |
-| Facer (Wear OS) | `com.jeremysteckling.facerrel` | `7.0.83_11172774_wear_receiver.watch` | APKM from APKMirror | [apps/facer](apps/facer/README.md) |
+| Facer | `com.jeremysteckling.facerrel` | `7.0.85_11173083_mobile_receiver.phone` | APKM from APKMirror | [apps/facer](apps/facer/README.md) |
+| Facer (Wear OS) | `com.jeremysteckling.facerrel` | `7.0.85_11173084_wear_receiver.watch` | APKM from APKMirror | [apps/facer](apps/facer/README.md) |
 | FlipSide | `com.dinoster.flipside` | `1.6`, `1.7.1`, `2.0`, `2.1.1` | APKS from APKCube | [apps/flipside](apps/flipside/README.md) |
 | FOMO Indonesia | `id.anon.android` | `9.0.64` | XAPK from APKPure | [apps/fomo](apps/fomo/README.md) |
 | Genius | `com.genius.android` | `8.2.3.5414` | APK from APKMirror | [apps/genius](apps/genius/README.md) |
@@ -30,7 +30,7 @@ Each app has its own README with the full patch list.
 | Ion TV | `com.ion.tv` | `1.1.11` | APK | [apps/iontv](apps/iontv/README.md) |
 | Jira | `com.atlassian.android.jira.core` | `2026.23.5`, `2026.23.6`, `2026.23.7` | APKM from APKMirror | [apps/jira](apps/jira/README.md) |
 | KOMPAS.com | `com.ertanto.kompas.official` | `9.8.7`, `9.8.9` | XAPK from APKPure | [apps/kompas](apps/kompas/README.md) |
-| LinkedIn | `com.linkedin.android` | `4.1.1264`, `4.1.1267`, `4.1.1269`, `4.1.1270`, `4.1.1272`, `4.1.1275`, `4.1.1276`, `4.1.1278`, `4.1.1280`, `4.1.1281`, `4.1.1282.1`, `4.1.1283` | APKM from APKMirror | [apps/linkedin](apps/linkedin/README.md) |
+| LinkedIn | `com.linkedin.android` | `4.1.1264`, `4.1.1267`, `4.1.1269`, `4.1.1270`, `4.1.1272`, `4.1.1275`, `4.1.1276`, `4.1.1278`, `4.1.1280`, `4.1.1281`, `4.1.1282.1`, `4.1.1283`, `4.1.1284` | APKM from APKMirror | [apps/linkedin](apps/linkedin/README.md) |
 | Mazii: Japanese Dictionary | `com.mazii.dictionary` | `6.8.64` | XAPK from APKPure | [apps/mazii](apps/mazii/README.md) |
 | Muslim Pro | `com.bitsmedia.android.muslimpro` | `17.12.3` | XAPK from APKPure | [apps/muslimpro](apps/muslimpro/README.md) |
 | Radio Indonesia | `com.appmind.radios.id` | `4.4.0` | APKS from APKCube | [apps/radio](apps/radio/README.md) |

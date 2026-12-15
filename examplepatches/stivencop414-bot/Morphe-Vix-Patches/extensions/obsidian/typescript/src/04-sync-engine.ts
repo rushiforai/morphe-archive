@@ -161,7 +161,10 @@ namespace PatchLab.Sync {
     async listRemote(): Promise<RemoteFileMeta[]> {
       await this.ensureAuth();
       const fid = this.folderId();
-      if (!fid) throw new Error("Select or create a Google Drive vault folder first in PatchLab Settings -> Sincronización");
+      if (!fid) throw new Error(PatchLab.tr(
+        "Select or create a Google Drive vault folder first in PatchLab Settings -> Sync",
+        "Selecciona o crea primero una carpeta de bóveda en Google Drive en Ajustes de PatchLab -> Sincronización"
+      ));
       this.folderCache.clear();
       const out: RemoteFileMeta[] = [];
       await this.listFolderChildrenRecursive(fid, "", out, 0);
@@ -195,7 +198,7 @@ namespace PatchLab.Sync {
         const fileName = lastSlash >= 0 ? clean.slice(lastSlash + 1) : clean;
         const parentId = await this.ensureRemoteSubfolder(relDir);
 
-        const boundary = "patchlab_drv_boundary";
+        const boundary = "patchlab_drv_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
         const metaPart = JSON.stringify({ name: fileName, parents: [parentId] });
         const multipart = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metaPart}\r\n--${boundary}\r\nContent-Type: text/markdown; charset=UTF-8\r\n\r\n${content}\r\n--${boundary}--`;
         const r = await PatchLab.nativeHttp({
@@ -234,7 +237,7 @@ namespace PatchLab.Sync {
       await this.ensureAuth();
       const clean = relPath.replace(/^\/+|\/+$/g, "");
       const url = clean
-        ? `https://graph.microsoft.com/v1.0/me/drive/root:/${encodeURI(clean)}:/children`
+        ? `https://graph.microsoft.com/v1.0/me/drive/root:/${PatchLab.encodePathSegments(clean)}:/children`
         : "https://graph.microsoft.com/v1.0/me/drive/root/children";
       const r = await PatchLab.nativeHttp({
         url,
@@ -253,7 +256,7 @@ namespace PatchLab.Sync {
       const cleanName = name.trim();
       if (!cleanName) throw new Error("Folder name cannot be empty");
       const url = cleanParent
-        ? `https://graph.microsoft.com/v1.0/me/drive/root:/${encodeURI(cleanParent)}:/children`
+        ? `https://graph.microsoft.com/v1.0/me/drive/root:/${PatchLab.encodePathSegments(cleanParent)}:/children`
         : "https://graph.microsoft.com/v1.0/me/drive/root/children";
       const r = await PatchLab.nativeHttp({
         url,
@@ -269,7 +272,7 @@ namespace PatchLab.Sync {
     private async walkOneDrive(remoteDir: string, prefix: string, out: RemoteFileMeta[], depth: number = 0): Promise<void> {
       if (depth > 8) return;
       const url = remoteDir
-        ? `https://graph.microsoft.com/v1.0/me/drive/root:/${encodeURI(remoteDir)}:/children`
+        ? `https://graph.microsoft.com/v1.0/me/drive/root:/${PatchLab.encodePathSegments(remoteDir)}:/children`
         : "https://graph.microsoft.com/v1.0/me/drive/root/children";
       const r = await PatchLab.nativeHttp({
         url,
@@ -308,7 +311,7 @@ namespace PatchLab.Sync {
       await this.ensureAuth();
       const fullRemote = `${this.rootPath()}/${PatchLab.sanitizePath(path)}`;
       const r = await PatchLab.nativeHttp({
-        url: `https://graph.microsoft.com/v1.0/me/drive/root:/${encodeURI(fullRemote)}:/content`,
+        url: `https://graph.microsoft.com/v1.0/me/drive/root:/${PatchLab.encodePathSegments(fullRemote)}:/content`,
         method: "PUT",
         headers: { Authorization: "Bearer {{SECRET:sync_onedrive_token}}", "Content-Type": "text/plain; charset=utf-8" },
         body: content
@@ -357,15 +360,31 @@ namespace PatchLab.Sync {
       return out;
     }
 
+    private async ensureRemoteDir(path: string): Promise<void> {
+      const clean = PatchLab.sanitizePath(path);
+      const parts = clean.split("/");
+      if (parts.length <= 1) return;
+      let acc = "";
+      for (let i = 0; i < parts.length - 1; i++) {
+        acc = acc ? `${acc}/${parts[i]}` : parts[i];
+        await PatchLab.nativeHttp({
+          url: `${this.baseUrl()}/${PatchLab.encodePathSegments(acc)}/`,
+          method: "MKCOL",
+          headers: this.headers()
+        });
+      }
+    }
+
     async download(meta: RemoteFileMeta): Promise<string> {
-      const r = await PatchLab.nativeHttp({ url: `${this.baseUrl()}/${encodeURIComponent(meta.path)}`, headers: this.headers() });
+      const r = await PatchLab.nativeHttp({ url: `${this.baseUrl()}/${PatchLab.encodePathSegments(meta.path)}`, headers: this.headers() });
       if (!r.ok) throw new Error(`WebDAV GET failed (${r.status})`);
       return r.body || "";
     }
 
     async upload(path: string, content: string): Promise<void> {
+      await this.ensureRemoteDir(path);
       const r = await PatchLab.nativeHttp({
-        url: `${this.baseUrl()}/${encodeURIComponent(path)}`,
+        url: `${this.baseUrl()}/${PatchLab.encodePathSegments(path)}`,
         method: "PUT",
         headers: { ...this.headers(), "Content-Type": "text/markdown; charset=utf-8" },
         body: content
@@ -374,7 +393,7 @@ namespace PatchLab.Sync {
     }
 
     async remove(meta: RemoteFileMeta): Promise<void> {
-      await PatchLab.nativeHttp({ url: `${this.baseUrl()}/${encodeURIComponent(meta.path)}`, method: "DELETE", headers: this.headers() });
+      await PatchLab.nativeHttp({ url: `${this.baseUrl()}/${PatchLab.encodePathSegments(meta.path)}`, method: "DELETE", headers: this.headers() });
     }
   }
 
@@ -436,16 +455,16 @@ namespace PatchLab.Sync {
 
     async download(meta: RemoteFileMeta): Promise<string> {
       const r = await PatchLab.nativeHttp({
-        url: `https://api.github.com/repos/${this.repo()}/contents/${encodeURIComponent(meta.path)}?ref=${encodeURIComponent(this.branch())}`,
+        url: `https://api.github.com/repos/${this.repo()}/contents/${PatchLab.encodePathSegments(meta.path)}?ref=${encodeURIComponent(this.branch())}`,
         headers: this.headers()
       });
       if (!r.ok) throw new Error(`GitHub download failed (${r.status})`);
       const json = JSON.parse(r.body || "{}");
-      return decodeURIComponent(escape(atob((json.content || "").replace(/\n/g, ""))));
+      return PatchLab.base64ToUtf8(json.content || "");
     }
 
     async upload(path: string, content: string, prev?: RemoteFileMeta): Promise<void> {
-      const b64 = btoa(unescape(encodeURIComponent(content)));
+      const b64 = PatchLab.utf8ToBase64(content);
       const payload: any = {
         message: `PatchLab sync: update ${path}`,
         content: b64,
@@ -453,7 +472,7 @@ namespace PatchLab.Sync {
       };
       if (prev && prev.id) payload.sha = prev.id;
       const r = await PatchLab.nativeHttp({
-        url: `https://api.github.com/repos/${this.repo()}/contents/${encodeURIComponent(path)}`,
+        url: `https://api.github.com/repos/${this.repo()}/contents/${PatchLab.encodePathSegments(path)}`,
         method: "PUT",
         headers: { ...this.headers(), "Content-Type": "application/json" },
         body: JSON.stringify(payload)
@@ -464,7 +483,7 @@ namespace PatchLab.Sync {
     async remove(meta: RemoteFileMeta): Promise<void> {
       if (!meta.id) return;
       await PatchLab.nativeHttp({
-        url: `https://api.github.com/repos/${this.repo()}/contents/${encodeURIComponent(meta.path)}`,
+        url: `https://api.github.com/repos/${this.repo()}/contents/${PatchLab.encodePathSegments(meta.path)}`,
         method: "DELETE",
         headers: { ...this.headers(), "Content-Type": "application/json" },
         body: JSON.stringify({ message: `PatchLab sync: remove ${meta.path}`, sha: meta.id, branch: this.branch() })
@@ -522,16 +541,31 @@ namespace PatchLab.Sync {
     }
   }
 
+  let syncInProgress = false;
+
   export async function testSyncConnection(): Promise<{ ok: boolean; detail: string }> {
+    const tr = PatchLab.tr;
     try {
       const p = getActiveProvider();
       if (p instanceof GoogleDriveProvider) {
         const acct = await p.getAccountInfo();
         const folders = await p.listFolders("root");
-        return { ok: true, detail: `Connected as ${acct.email || acct.displayName || "Google user"} (${folders.length} root folders visible)` };
+        return {
+          ok: true,
+          detail: tr(
+            `Connected as ${acct.email || acct.displayName || "Google user"} (${folders.length} root folders visible)`,
+            `Conectado como ${acct.email || acct.displayName || "usuario Google"} (${folders.length} carpetas visibles)`
+          )
+        };
       }
       const files = await p.listRemote();
-      return { ok: true, detail: `${p.name} connected (${files.length} remote .md files found)` };
+      return {
+        ok: true,
+        detail: tr(
+          `${p.name} connected (${files.length} remote .md files found)`,
+          `${p.name} conectado (${files.length} archivos .md remotos encontrados)`
+        )
+      };
     } catch (e: any) {
       return { ok: false, detail: PatchLab.redact(String(e)) };
     }
@@ -548,31 +582,32 @@ namespace PatchLab.Sync {
       { id: isGdrive ? "root" : "", name: isGdrive ? "My Drive" : "OneDrive Root" }
     ];
 
+    const tr = PatchLab.tr;
     const backdrop = document.createElement("div");
     backdrop.className = "pl-modal-backdrop pl-folder-picker-backdrop";
     backdrop.style.zIndex = "10010";
     backdrop.innerHTML = `<div class="pl-modal" style="max-width:600px">
       <div class="pl-modal-header">
-        <h2>${isGdrive ? "Google Drive" : "OneDrive"} — Seleccionar o Crear Carpeta</h2>
-        <button class="pl-btn-sec" id="pl-fp-close">Cerrar</button>
+        <h2>${isGdrive ? "Google Drive" : "OneDrive"} — ${tr("Select or Create Folder", "Seleccionar o Crear Carpeta")}</h2>
+        <button class="pl-btn-sec" id="pl-fp-close">${tr("Close", "Cerrar")}</button>
       </div>
       <div class="pl-content">
         <div class="pl-card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
             <div style="font-size:12px;color:#c4b5fd" id="pl-fp-crumb"></div>
             <div style="display:flex;gap:6px">
-              <button class="pl-btn-sec" id="pl-fp-up">⬆ Subir</button>
-              <button class="pl-btn-sec" id="pl-fp-refresh">↻ Recargar</button>
+              <button class="pl-btn-sec" id="pl-fp-up">⬆ ${tr("Up", "Subir")}</button>
+              <button class="pl-btn-sec" id="pl-fp-refresh">↻ ${tr("Refresh", "Recargar")}</button>
             </div>
           </div>
           <div style="display:flex;gap:6px;margin-bottom:10px">
-            <input class="pl-input" id="pl-fp-new-name" placeholder="Nombre de nueva carpeta (ej. ObsidianVault)"/>
-            <button class="pl-btn" id="pl-fp-create" style="white-space:nowrap">+ Crear</button>
+            <input class="pl-input" id="pl-fp-new-name" placeholder="${tr("New folder name (e.g. ObsidianVault)", "Nombre de nueva carpeta (ej. ObsidianVault)")}"/>
+            <button class="pl-btn" id="pl-fp-create" style="white-space:nowrap">${tr("+ Create", "+ Crear")}</button>
           </div>
           <div id="pl-fp-list" style="max-height:42vh;overflow-y:auto;border:1px solid #1e1e2e;border-radius:8px;padding:6px;background:#07070c"></div>
           <div id="pl-fp-status" class="pl-desc" style="margin-top:8px"></div>
           <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px">
-            <button class="pl-btn" id="pl-fp-use-cur">Usar esta carpeta actual</button>
+            <button class="pl-btn" id="pl-fp-use-cur">${tr("Use this current folder", "Usar esta carpeta actual")}</button>
           </div>
         </div>
       </div>
@@ -594,7 +629,7 @@ namespace PatchLab.Sync {
       } else {
         PatchLab.setPref("sync_onedrive_path", id || "ObsidianVault");
       }
-      PatchLab.notify(`Carpeta seleccionada: ${displayPath}`);
+      PatchLab.notify(tr(`Selected folder: ${displayPath}`, `Carpeta seleccionada: ${displayPath}`));
       backdrop.remove();
       if (onSelected) onSelected();
     };
@@ -602,20 +637,20 @@ namespace PatchLab.Sync {
     const loadCurrent = async () => {
       const cur = currentNode();
       crumbEl.textContent = currentPathLabel();
-      listEl.innerHTML = `<div class="pl-desc" style="padding:12px">Cargando carpetas...</div>`;
+      listEl.innerHTML = `<div class="pl-desc" style="padding:12px">${tr("Loading folders...", "Cargando carpetas...")}</div>`;
       statusEl.textContent = "";
       try {
         const folders = isGdrive
           ? await gdrive.listFolders(cur.id)
           : await onedrive.listFolders(cur.id);
         if (folders.length === 0) {
-          listEl.innerHTML = `<div class="pl-desc" style="padding:12px">No hay subcarpetas aquí. Puedes crear una arriba o usar esta carpeta.</div>`;
+          listEl.innerHTML = `<div class="pl-desc" style="padding:12px">${tr("No subfolders here. Create one above or use this folder.", "No hay subcarpetas aquí. Puedes crear una arriba o usar esta carpeta.")}</div>`;
         } else {
           listEl.innerHTML = folders.map((f) => {
             const targetId = isGdrive ? f.id : (f.path || f.name);
             return `<div class="pl-row" style="padding:6px 8px">
               <button class="pl-cat-btn pl-fp-open" data-id="${escapeHtml(targetId)}" data-name="${escapeHtml(f.name)}" style="margin:0;flex:1">📁 ${escapeHtml(f.name)}</button>
-              <button class="pl-btn-sec pl-fp-pick" data-id="${escapeHtml(targetId)}" data-name="${escapeHtml(f.name)}">Seleccionar</button>
+              <button class="pl-btn-sec pl-fp-pick" data-id="${escapeHtml(targetId)}" data-name="${escapeHtml(f.name)}">${tr("Select", "Seleccionar")}</button>
             </div>`;
           }).join("");
           listEl.querySelectorAll(".pl-fp-open").forEach((btn) => {
@@ -645,7 +680,10 @@ namespace PatchLab.Sync {
     backdrop.querySelector("#pl-fp-use-cur")!.addEventListener("click", () => {
       const cur = currentNode();
       if (isGdrive && cur.id === "root") {
-        statusEl.textContent = "Crea o entra en una carpeta dedicada (recomendado no sincronizar la raíz completa de My Drive).";
+        statusEl.textContent = tr(
+          "Create or enter a dedicated folder (syncing the entire My Drive root is not recommended).",
+          "Crea o entra en una carpeta dedicada (recomendado no sincronizar la raíz completa de My Drive)."
+        );
         return;
       }
       selectTarget(cur.id, currentPathLabel());
@@ -653,7 +691,7 @@ namespace PatchLab.Sync {
     backdrop.querySelector("#pl-fp-create")!.addEventListener("click", async () => {
       const name = newNameEl.value.trim();
       if (!name) return;
-      statusEl.textContent = `Creando carpeta '${name}'...`;
+      statusEl.textContent = tr(`Creating folder '${name}'...`, `Creando carpeta '${name}'...`);
       try {
         const cur = currentNode();
         const created = isGdrive
@@ -662,7 +700,7 @@ namespace PatchLab.Sync {
         newNameEl.value = "";
         const nextId = isGdrive ? created.id : (created.path || created.name);
         stack.push({ id: nextId, name: created.name });
-        statusEl.textContent = `Carpeta '${created.name}' creada.`;
+        statusEl.textContent = tr(`Folder '${created.name}' created.`, `Carpeta '${created.name}' creada.`);
         await loadCurrent();
       } catch (e: any) {
         statusEl.textContent = "Error: " + PatchLab.redact(String(e));
@@ -675,20 +713,21 @@ namespace PatchLab.Sync {
   // Interactive GitHub Repository Browser & Creator Modal
   export function openGitHubRepoPickerModal(onSelected?: () => void): void {
     document.querySelector(".pl-folder-picker-backdrop")?.remove();
+    const tr = PatchLab.tr;
     const gh = new GitHubSyncProvider();
     const backdrop = document.createElement("div");
     backdrop.className = "pl-modal-backdrop pl-folder-picker-backdrop";
     backdrop.style.zIndex = "10010";
     backdrop.innerHTML = `<div class="pl-modal" style="max-width:600px">
       <div class="pl-modal-header">
-        <h2>GitHub — Seleccionar o Crear Repositorio</h2>
-        <button class="pl-btn-sec" id="pl-gh-close">Cerrar</button>
+        <h2>GitHub — ${tr("Select or Create Repository", "Seleccionar o Crear Repositorio")}</h2>
+        <button class="pl-btn-sec" id="pl-gh-close">${tr("Close", "Cerrar")}</button>
       </div>
       <div class="pl-content">
         <div class="pl-card">
           <div style="display:flex;gap:6px;margin-bottom:10px">
-            <input class="pl-input" id="pl-gh-new-repo" placeholder="Nuevo repositorio privado (ej. obsidian-vault)"/>
-            <button class="pl-btn" id="pl-gh-create" style="white-space:nowrap">+ Crear privado</button>
+            <input class="pl-input" id="pl-gh-new-repo" placeholder="${tr("New private repository (e.g. obsidian-vault)", "Nuevo repositorio privado (ej. obsidian-vault)")}"/>
+            <button class="pl-btn" id="pl-gh-create" style="white-space:nowrap">${tr("+ Create private", "+ Crear privado")}</button>
           </div>
           <div id="pl-gh-list" style="max-height:44vh;overflow-y:auto;border:1px solid #1e1e2e;border-radius:8px;padding:6px;background:#07070c"></div>
           <div id="pl-gh-status" class="pl-desc" style="margin-top:8px"></div>
@@ -704,22 +743,22 @@ namespace PatchLab.Sync {
     const pickRepo = (fullName: string, branch: string) => {
       PatchLab.setPref("sync_github_repo", fullName);
       PatchLab.setPref("sync_github_branch", branch || "main");
-      PatchLab.notify(`Repositorio seleccionado: ${fullName} (${branch})`);
+      PatchLab.notify(tr(`Selected repository: ${fullName} (${branch})`, `Repositorio seleccionado: ${fullName} (${branch})`));
       backdrop.remove();
       if (onSelected) onSelected();
     };
 
     const load = async () => {
-      listEl.innerHTML = `<div class="pl-desc" style="padding:12px">Cargando repositorios de GitHub...</div>`;
+      listEl.innerHTML = `<div class="pl-desc" style="padding:12px">${tr("Loading GitHub repositories...", "Cargando repositorios de GitHub...")}</div>`;
       try {
         const repos = await gh.listRepos();
         if (repos.length === 0) {
-          listEl.innerHTML = `<div class="pl-desc" style="padding:12px">No se encontraron repositorios. Puedes crear uno privado arriba.</div>`;
+          listEl.innerHTML = `<div class="pl-desc" style="padding:12px">${tr("No repositories found. Create a private one above.", "No se encontraron repositorios. Puedes crear uno privado arriba.")}</div>`;
           return;
         }
         listEl.innerHTML = repos.map((r) => `<div class="pl-row" style="padding:6px 8px">
-          <div><label>${r.isPrivate ? "🔒" : "🌐"} ${escapeHtml(r.fullName)}</label><div class="pl-desc">Rama: ${escapeHtml(r.defaultBranch)}</div></div>
-          <button class="pl-btn-sec pl-gh-pick" data-repo="${escapeHtml(r.fullName)}" data-branch="${escapeHtml(r.defaultBranch)}">Seleccionar</button>
+          <div><label>${r.isPrivate ? "🔒" : "🌐"} ${escapeHtml(r.fullName)}</label><div class="pl-desc">${tr("Branch:", "Rama:")} ${escapeHtml(r.defaultBranch)}</div></div>
+          <button class="pl-btn-sec pl-gh-pick" data-repo="${escapeHtml(r.fullName)}" data-branch="${escapeHtml(r.defaultBranch)}">${tr("Select", "Seleccionar")}</button>
         </div>`).join("");
         listEl.querySelectorAll(".pl-gh-pick").forEach((btn) => {
           btn.addEventListener("click", () => {
@@ -736,7 +775,7 @@ namespace PatchLab.Sync {
     backdrop.querySelector("#pl-gh-create")!.addEventListener("click", async () => {
       const name = newRepoEl.value.trim();
       if (!name) return;
-      statusEl.textContent = `Creando repositorio privado '${name}'...`;
+      statusEl.textContent = tr(`Creating private repository '${name}'...`, `Creando repositorio privado '${name}'...`);
       try {
         const created = await gh.createRepo(name, true);
         pickRepo(created.fullName, created.defaultBranch);
@@ -748,23 +787,37 @@ namespace PatchLab.Sync {
   }
 
   export async function runSync(): Promise<{ uploaded: number; downloaded: number; conflicts: SyncConflict[]; error?: string }> {
+    const tr = PatchLab.tr;
+    if (syncInProgress) {
+      PatchLab.notify(tr("Sync is already running...", "Ya hay una sincronización en curso..."));
+      return { uploaded: 0, downloaded: 0, conflicts: [], error: "sync_in_progress" };
+    }
     const app = PatchLab.getApp();
     if (!app || !app.vault) return { uploaded: 0, downloaded: 0, conflicts: [], error: "No active vault" };
+    syncInProgress = true;
+    try {
+      return await runSyncInternal(app, tr);
+    } finally {
+      syncInProgress = false;
+    }
+  }
+
+  async function runSyncInternal(app: any, tr: (en: string, es: string) => string): Promise<{ uploaded: number; downloaded: number; conflicts: SyncConflict[]; error?: string }> {
 
     // Background Sync network/battery policy check
     const env = PatchLab.callNative("getEnvironmentInfo");
     const policy = env.data?.policy;
     if (policy && PatchLab.getPref("sync_wifi_only", false) && policy.metered) {
-      PatchLab.notify("Sync paused: metered network (Wi-Fi only policy)");
+      PatchLab.notify(tr("Sync paused: metered network (Wi-Fi only policy)", "Sincronización pausada: red medida (política solo Wi-Fi)"));
       return { uploaded: 0, downloaded: 0, conflicts: [], error: "metered_network" };
     }
     if (policy && policy.batteryPercent > 0 && policy.batteryPercent < 15 && PatchLab.getPref("sync_battery_guard", true)) {
-      PatchLab.notify("Sync paused: battery below 15%");
+      PatchLab.notify(tr("Sync paused: battery below 15%", "Sincronización pausada: batería menor al 15%"));
       return { uploaded: 0, downloaded: 0, conflicts: [], error: "low_battery" };
     }
 
     const provider = getActiveProvider();
-    PatchLab.callNative("updateLiveActivity", 2, "PatchLab Sync", `Syncing via ${provider.name}...`, 15, 100, true);
+    PatchLab.callNative("updateLiveActivity", 2, "PatchLab Sync", tr(`Syncing via ${provider.name}...`, `Sincronizando con ${provider.name}...`), 15, 100, true);
     let uploaded = 0, downloaded = 0;
     const conflicts: SyncConflict[] = [];
     const state = loadSyncState();
@@ -816,19 +869,23 @@ namespace PatchLab.Sync {
 
       saveSyncState(state);
       PatchLab.callNative("clearLiveActivity", 2);
-      PatchLab.notify(`Sync complete (${provider.name}): ↑${uploaded} ↓${downloaded} ⚠${conflicts.length}`);
+      PatchLab.notify(tr(
+        `Sync complete (${provider.name}): ↑${uploaded} ↓${downloaded} ⚠${conflicts.length}`,
+        `Sincronización completada (${provider.name}): ↑${uploaded} ↓${downloaded} ⚠${conflicts.length}`
+      ));
       if (conflicts.length > 0) openConflictResolverModal(conflicts);
       return { uploaded, downloaded, conflicts };
     } catch (e: any) {
       PatchLab.callNative("clearLiveActivity", 2);
       const msg = PatchLab.redact(String(e));
       PatchLab.log("Sync", msg, "ERROR");
-      PatchLab.notify("Sync error: " + msg);
+      PatchLab.notify(tr("Sync error: ", "Error de sincronización: ") + msg);
       return { uploaded, downloaded, conflicts, error: msg };
     }
   }
 
   export function openConflictResolverModal(conflicts: SyncConflict[]): void {
+    const tr = PatchLab.tr;
     const c = conflicts[0];
     if (!c) return;
     const backdrop = document.createElement("div");
@@ -838,13 +895,13 @@ namespace PatchLab.Sync {
       .map((d) => `<div class="${d.type === "add" ? "pl-diff-add" : d.type === "del" ? "pl-diff-del" : ""}">${d.type === "add" ? "+ " : d.type === "del" ? "- " : "  "}${escapeHtml(d.line)}</div>`)
       .join("");
     backdrop.innerHTML = `<div class="pl-modal">
-      <div class="pl-modal-header"><h2>Smart Conflict Resolution: ${escapeHtml(c.path)}</h2><button class="pl-btn-sec" id="pl-cf-close">Close</button></div>
+      <div class="pl-modal-header"><h2>${tr("Smart Conflict Resolution", "Resolución inteligente de conflictos")}: ${escapeHtml(c.path)}</h2><button class="pl-btn-sec" id="pl-cf-close">${tr("Close", "Cerrar")}</button></div>
       <div class="pl-content">
-        <div class="pl-card"><h3>3-Way Diff (Local vs Remote)</h3><div style="max-height:42vh;overflow:auto">${diff}</div></div>
+        <div class="pl-card"><h3>${tr("3-Way Diff (Local vs Remote)", "Diferencias 3 vías (Local vs Remoto)")}</h3><div style="max-height:42vh;overflow:auto">${diff}</div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="pl-btn" id="pl-cf-local">Keep Local (Save Remote Backup)</button>
-          <button class="pl-btn-sec" id="pl-cf-remote">Keep Remote (Save Local Backup)</button>
-          <button class="pl-btn-sec" id="pl-cf-both">Merge Both</button>
+          <button class="pl-btn" id="pl-cf-local">${tr("Keep Local (Save Remote Backup)", "Conservar local (Guardar copia remota)")}</button>
+          <button class="pl-btn-sec" id="pl-cf-remote">${tr("Keep Remote (Save Local Backup)", "Conservar remoto (Guardar copia local)")}</button>
+          <button class="pl-btn-sec" id="pl-cf-both">${tr("Merge Both", "Combinar ambos")}</button>
         </div>
       </div>
     </div>`;
@@ -853,21 +910,21 @@ namespace PatchLab.Sync {
     backdrop.querySelector("#pl-cf-close")!.addEventListener("click", () => backdrop.remove());
     backdrop.querySelector("#pl-cf-local")!.addEventListener("click", async () => {
       await app.vault.create(c.path + `.remote-${Date.now()}.md`, c.remoteContent);
-      PatchLab.notify("Kept local; remote saved as backup copy.");
+      PatchLab.notify(tr("Kept local; remote saved as backup copy.", "Local conservado; copia remota respaldada."));
       backdrop.remove();
     });
     backdrop.querySelector("#pl-cf-remote")!.addEventListener("click", async () => {
       await app.vault.create(c.path + `.local-${Date.now()}.md`, c.localContent);
       const f = app.vault.getAbstractFileByPath(c.path);
       if (f) await app.vault.modify(f, c.remoteContent);
-      PatchLab.notify("Applied remote; local saved as backup copy.");
+      PatchLab.notify(tr("Applied remote; local saved as backup copy.", "Remoto aplicado; copia local respaldada."));
       backdrop.remove();
     });
     backdrop.querySelector("#pl-cf-both")!.addEventListener("click", async () => {
       const merged = `${c.localContent}\n\n---\n<!-- PatchLab Conflict Merge -->\n\n${c.remoteContent}`;
       const f = app.vault.getAbstractFileByPath(c.path);
       if (f) await app.vault.modify(f, merged);
-      PatchLab.notify("Merged both versions safely.");
+      PatchLab.notify(tr("Merged both versions safely.", "Ambas versiones combinadas con seguridad."));
       backdrop.remove();
     });
   }

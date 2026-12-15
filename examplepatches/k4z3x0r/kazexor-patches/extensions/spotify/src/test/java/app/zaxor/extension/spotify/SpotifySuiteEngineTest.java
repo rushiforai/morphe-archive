@@ -235,4 +235,39 @@ public class SpotifySuiteEngineTest {
                 SpotifyAudiophileApexSuite.formatAnkiCsvLine("hello", "xin chao", "Track"));
         assertTrue(SpotifyAudiophileApexSuite.buildLrclibApiUrl("The Weeknd", "Blinding Lights").contains("lrclib.net/api/get"));
     }
+
+    @Test
+    public void signatureTrustSurvivesSafeModeAndHasSigningCertificate() {
+        SpotifySettings.markApplied(SpotifyPatchFeature.SPOOF_APK_SIGNATURE.id);
+        SpotifySettings.setMasterPaused(true);
+        try {
+            assertTrue(SpotifySignatureTrust.isSpoofEnabled());
+            byte[] cert = SpotifySignatureTrust.getSpotifyCertBytes();
+            assertTrue(SpotifySignatureTrust.spoofHasSigningCertificate(false, "com.spotify.music", cert, 0));
+            assertFalse(SpotifySignatureTrust.spoofHasSigningCertificate(false, "com.other.app", cert, 0));
+            assertFalse(SpotifySignatureTrust.spoofHasSigningCertificate(false, "com.spotify.music", new byte[]{1, 2, 3}, 0));
+        } finally {
+            SpotifySettings.setMasterPaused(false);
+        }
+        assertEquals(0xFF1DB954, SpotifyProAudioSuite.resolveMaterialYouAccentColor(null));
+    }
+
+    @Test
+    public void accentColorRemapperRecolorsSpotifyGreenAndPreservesAlpha() {
+        SpotifySettings.markApplied(SpotifyPatchFeature.CUSTOM_ACCENT_THEME_STUDIO.id);
+        SpotifySettings.putString(SpotifySettings.KEY_ACCENT_PRESET, "SAKURA_ROSE");
+        SpotifySettings.putString(SpotifySettings.KEY_ACCENT_CUSTOM_HEX, "");
+        SpotifySettings.setFeatureToggledOn(SpotifyPatchFeature.CUSTOM_ACCENT_THEME_STUDIO, true);
+        try {
+            assertEquals(0xFFFF4D8D, SpotifyProAudioSuite.remapSpotifyAccentColor(0xFF1DB954));
+            assertEquals(0xFFFF4D8D, SpotifyProAudioSuite.remapSpotifyAccentColor(0xFF1ED760));
+            assertEquals(0x80FF4D8D, SpotifyProAudioSuite.remapSpotifyAccentColor(0x801DB954));
+            assertEquals(0xFFFFFFFF, SpotifyProAudioSuite.remapSpotifyAccentColor(0xFFFFFFFF));
+            assertEquals(0xFF000000, SpotifyProAudioSuite.remapSpotifyAccentColor(0xFF000000));
+            assertEquals(0xFFFF3B5C, SpotifyProAudioSuite.remapSpotifyAccentColor(0xFFFF3B5C));
+        } finally {
+            SpotifySettings.setFeatureToggledOn(SpotifyPatchFeature.CUSTOM_ACCENT_THEME_STUDIO, false);
+        }
+        assertEquals(0xFF1DB954, SpotifyProAudioSuite.remapSpotifyAccentColor(0xFF1DB954));
+    }
 }

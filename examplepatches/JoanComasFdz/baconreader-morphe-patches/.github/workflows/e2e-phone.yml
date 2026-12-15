@@ -51,12 +51,12 @@ jobs:
       - name: Build the patches
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew buildAndroid --no-daemon
+        run: .github/scripts/retry-download.sh ./gradlew buildAndroid --no-daemon
 
       - name: Download Morphe Desktop
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release download --repo MorpheApp/morphe-desktop --pattern '*.jar' --dir morphe-desktop
+        run: .github/scripts/retry-download.sh gh release download --repo MorpheApp/morphe-desktop --pattern '*.jar' --dir morphe-desktop --clobber
 
       - uses: actions/upload-artifact@v7
         with:

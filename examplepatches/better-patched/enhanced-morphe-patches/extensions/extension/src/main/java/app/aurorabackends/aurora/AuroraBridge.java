@@ -1,5 +1,8 @@
 package app.aurorabackends.aurora;
 
+import android.accounts.Account;
+import android.accounts.AccountManager;
+import android.accounts.AuthenticatorDescription;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Application;
@@ -9,9 +12,11 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -22,6 +27,7 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -42,6 +48,16 @@ public final class AuroraBridge {
     private static final String NATIVE_MODE_CHOOSE = "choose";
     private static final String NATIVE_MODE_COMPONENT = "component";
     private static final String APK_MIME = "application/vnd.android.package-archive";
+    private static final String PREF_MICROG_CHOSEN_TYPE_PREFIX = "aurora_enhanced_microg_acct_type_";
+    private static final String GMS_PKG_VANILLA = "com.google.android.gms";
+    private static final String GMS_PKG_REVANCED = "app.revanced.android.gms";
+    private static final String GMS_PKG_MORPHE = "app.morphe.android.gms";
+    private static final String GMS_PKG_MGOOGLE = "com.mgoogle.android.gms";
+    private static final String GMS_PKG_ORG_MICROG = "org.microg.gms";
+    private static final String ACCOUNT_TYPE_GOOGLE = "com.google";
+    private static final String PERMISSION_FAKE_PACKAGE_SIGNATURE = "android.permission.FAKE_PACKAGE_SIGNATURE";
+    private static final long VERSION_CODE_MICROG_MIN = 240913402L;
+    private static final long VERSION_CODE_MICROG_HUAWEI_MIN = 240913007L;
 
     private static volatile Context appContext;
     private static volatile Runnable tickBumper;
@@ -494,5 +510,292 @@ public final class AuroraBridge {
             ? null
             : packageName;
         return DhizukuHelper.installApksSync(ctx, targetPkg, apkFiles);
+    }
+
+    // -------------------------------------------------------------------------
+    // MicroG-RE & GmsCore Support
+    // -------------------------------------------------------------------------
+
+    private static Context resolveContext(Context context) {
+        if (context != null) {
+            Context app = context.getApplicationContext();
+            return app != null ? app : context;
+        }
+        return appContext;
+    }
+
+    private static boolean isInstalledPackage(PackageManager pm, String packageName) {
+        if (pm == null || packageName == null || packageName.isEmpty()) return false;
+        try {
+            pm.getPackageInfo(packageName, 0);
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static boolean hasMicroGActivity(PackageManager pm, String packageName, String className) {
+        if (pm == null || packageName == null || className == null) return false;
+        try {
+            Intent intent = new Intent().setClassName(packageName, className);
+            return pm.resolveActivity(intent, 0) != null;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private static long getLongVersionCodeCompat(PackageInfo info) {
+        if (info == null) return -1L;
+        if (Build.VERSION.SDK_INT >= 28) {
+            return info.getLongVersionCode();
+        }
+        return info.versionCode;
+    }
+
+    private static boolean isVanillaMicroGInstalled(Context context) {
+        Context ctx = resolveContext(context);
+        if (ctx == null) return false;
+        try {
+            PackageInfo info = ctx.getPackageManager().getPackageInfo(
+                GMS_PKG_VANILLA,
+                PackageManager.GET_PERMISSIONS
+            );
+            if (info == null || info.requestedPermissions == null) return false;
+            boolean hasFakeSig = false;
+            for (String perm : info.requestedPermissions) {
+                if (PERMISSION_FAKE_PACKAGE_SIGNATURE.equals(perm)) {
+                    hasFakeSig = true;
+                    break;
+                }
+            }
+            if (!hasFakeSig) return false;
+            boolean isHuawei = "huawei".equalsIgnoreCase(Build.BRAND)
+                || "huawei".equalsIgnoreCase(Build.MANUFACTURER);
+            long minVersion = isHuawei ? VERSION_CODE_MICROG_HUAWEI_MIN : VERSION_CODE_MICROG_MIN;
+            return getLongVersionCodeCompat(info) >= minVersion;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static boolean isKnownOrDetectedGmsCorePackage(PackageManager pm, String pkg) {
+        if (pkg == null || pkg.isEmpty() || GMS_PKG_VANILLA.equals(pkg)) {
+            return false;
+        }
+        if (GMS_PKG_REVANCED.equals(pkg)
+            || GMS_PKG_MORPHE.equals(pkg)
+            || GMS_PKG_MGOOGLE.equals(pkg)
+            || GMS_PKG_ORG_MICROG.equals(pkg)) {
+            return true;
+        }
+        return hasMicroGActivity(pm, pkg, "org.microg.gms.auth.AskPackageOverrideActivity")
+            || hasMicroGActivity(pm, pkg, "org.microg.gms.ui.MainSettingsActivity")
+            || hasMicroGActivity(pm, pkg, "org.microg.gms.ui.SettingsActivity");
+    }
+
+    /**
+     * Checks whether a package name corresponds to vanilla microG or any supported MicroG-RE / GmsCore variant.
+     */
+    public static boolean isMicroGPackage(String packageName) {
+        if (packageName == null || packageName.isEmpty()) return false;
+        if (GMS_PKG_VANILLA.equals(packageName)
+            || GMS_PKG_REVANCED.equals(packageName)
+            || GMS_PKG_MORPHE.equals(packageName)
+            || GMS_PKG_MGOOGLE.equals(packageName)
+            || GMS_PKG_ORG_MICROG.equals(packageName)) {
+            return true;
+        }
+        Context ctx = resolveContext(null);
+        return ctx != null && isKnownOrDetectedGmsCorePackage(ctx.getPackageManager(), packageName);
+    }
+
+    private static List<String> getSupportedMicroGAccountTypes(Context context) {
+        Context ctx = resolveContext(context);
+        if (ctx == null) return Collections.emptyList();
+
+        LinkedHashSet<String> types = new LinkedHashSet<>();
+        boolean vanillaMicroG = isVanillaMicroGInstalled(ctx);
+        PackageManager pm = ctx.getPackageManager();
+
+        try {
+            AccountManager am = AccountManager.get(ctx);
+            AuthenticatorDescription[] authenticators = am.getAuthenticatorTypes();
+            if (authenticators != null) {
+                for (AuthenticatorDescription desc : authenticators) {
+                    if (desc == null || desc.type == null || desc.type.isEmpty()) continue;
+                    if (GMS_PKG_VANILLA.equals(desc.packageName)) {
+                        if (vanillaMicroG) {
+                            types.add(desc.type);
+                        }
+                    } else if (isKnownOrDetectedGmsCorePackage(pm, desc.packageName)) {
+                        types.add(desc.type);
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+            // Fall back to known authenticator types below.
+        }
+
+        if (vanillaMicroG) {
+            types.add(ACCOUNT_TYPE_GOOGLE);
+        }
+        if (types.isEmpty()) {
+            if (isInstalledPackage(pm, GMS_PKG_MORPHE)) {
+                types.add("app.morphe");
+            }
+            if (isInstalledPackage(pm, GMS_PKG_REVANCED)) {
+                types.add("app.revanced");
+            }
+        }
+        return new ArrayList<>(types);
+    }
+
+    /**
+     * Returns true if either vanilla microG or any ReVanced/Morphe MicroG-RE GmsCore is installed.
+     */
+    public static boolean hasSupportedMicroGVariant(Context context) {
+        Context ctx = resolveContext(context);
+        if (ctx == null) return false;
+        if (isVanillaMicroGInstalled(ctx)) return true;
+        PackageManager pm = ctx.getPackageManager();
+        if (isInstalledPackage(pm, GMS_PKG_MORPHE)
+            || isInstalledPackage(pm, GMS_PKG_REVANCED)
+            || isInstalledPackage(pm, GMS_PKG_MGOOGLE)
+            || isInstalledPackage(pm, GMS_PKG_ORG_MICROG)) {
+            return true;
+        }
+        return !getSupportedMicroGAccountTypes(ctx).isEmpty();
+    }
+
+    /**
+     * Replaces Aurora's ["com.google"] chooser filter with all active microG / MicroG-RE account types.
+     */
+    public static String[] getAllowableMicroGAccountTypes(String[] originalTypes) {
+        List<String> types = getSupportedMicroGAccountTypes(appContext);
+        if (!types.isEmpty()) {
+            return types.toArray(new String[0]);
+        }
+        return originalTypes;
+    }
+
+    /**
+     * Enumerates visible accounts across vanilla microG and all MicroG-RE / GmsCore authenticators.
+     */
+    public static Account[] getMicroGAccounts(AccountManager am, String originalType) {
+        Context ctx = resolveContext(null);
+        List<String> types = getSupportedMicroGAccountTypes(ctx);
+        if (types.isEmpty()) {
+            if (isVanillaMicroGInstalled(ctx)) {
+                try {
+                    return am.getAccountsByType(originalType);
+                } catch (Throwable ignored) {
+                    return new Account[0];
+                }
+            }
+            return new Account[0];
+        }
+
+        LinkedHashMap<String, Account> uniqueByEmail = new LinkedHashMap<>();
+        for (String type : types) {
+            try {
+                Account[] found = am.getAccountsByType(type);
+                if (found == null) continue;
+                for (Account account : found) {
+                    if (account != null && account.name != null && !account.name.isEmpty()) {
+                        String key = account.name.toLowerCase(Locale.ROOT);
+                        if (!uniqueByEmail.containsKey(key)) {
+                            uniqueByEmail.put(key, account);
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {
+                // Continue probing remaining authenticators.
+            }
+        }
+        return uniqueByEmail.values().toArray(new Account[0]);
+    }
+
+    /**
+     * Remembers the selected AccountManager accountType for an email returned from the account chooser.
+     */
+    public static void recordChosenAccount(Intent data) {
+        if (data == null) return;
+        String email = data.getStringExtra(AccountManager.KEY_ACCOUNT_NAME);
+        String accountType = data.getStringExtra(AccountManager.KEY_ACCOUNT_TYPE);
+        if (email == null || email.isEmpty() || accountType == null || accountType.isEmpty()) return;
+
+        SharedPreferences prefs = getPrefs(appContext);
+        if (prefs != null) {
+            prefs.edit()
+                .putString(PREF_MICROG_CHOSEN_TYPE_PREFIX + email.toLowerCase(Locale.ROOT), accountType)
+                .apply();
+        }
+    }
+
+    /**
+     * Resolves the AccountManager accountType that owns the given Google account email.
+     */
+    public static String resolveAccountType(AccountManager am, String email) {
+        Context ctx = resolveContext(null);
+        List<String> supportedTypes = getSupportedMicroGAccountTypes(ctx);
+        if (supportedTypes.isEmpty()) {
+            return ACCOUNT_TYPE_GOOGLE;
+        }
+
+        String rememberedType = null;
+        if (email != null && !email.isEmpty()) {
+            SharedPreferences prefs = getPrefs(ctx);
+            if (prefs != null) {
+                String saved = prefs.getString(
+                    PREF_MICROG_CHOSEN_TYPE_PREFIX + email.toLowerCase(Locale.ROOT),
+                    null
+                );
+                if (saved != null && supportedTypes.contains(saved)) {
+                    rememberedType = saved;
+                }
+            }
+        }
+
+        boolean sawAnyVisibleAccount = false;
+        if (am != null && email != null && !email.isEmpty()) {
+            // Check remembered accountType first so duplicate emails across providers honor the user's pick.
+            if (rememberedType != null) {
+                try {
+                    Account[] found = am.getAccountsByType(rememberedType);
+                    if (found != null && found.length > 0) {
+                        sawAnyVisibleAccount = true;
+                        for (Account account : found) {
+                            if (account != null && email.equalsIgnoreCase(account.name)) {
+                                return rememberedType;
+                            }
+                        }
+                    }
+                } catch (Throwable ignored) {
+                    // Fall through to full scan.
+                }
+            }
+
+            for (String type : supportedTypes) {
+                try {
+                    Account[] found = am.getAccountsByType(type);
+                    if (found != null && found.length > 0) {
+                        sawAnyVisibleAccount = true;
+                        for (Account account : found) {
+                            if (account != null && email.equalsIgnoreCase(account.name)) {
+                                return type;
+                            }
+                        }
+                    }
+                } catch (Throwable ignored) {
+                    // Continue scanning.
+                }
+            }
+        }
+
+        if (!sawAnyVisibleAccount && rememberedType != null) {
+            return rememberedType;
+        }
+        return supportedTypes.get(0);
     }
 }

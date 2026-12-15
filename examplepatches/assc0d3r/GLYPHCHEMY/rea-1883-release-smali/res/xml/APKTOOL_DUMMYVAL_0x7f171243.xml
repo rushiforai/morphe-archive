@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170f0e" />
+    <softkeys>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141208" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b2821" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0800">
+            <action data="source" keycode="SETUP_EXTENSION_OPTIONS" type="PRESS" />
+            <icon location="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" value="@drawable/APKTOOL_DUMMYVAL_0x7f0806ab" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f14120b" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b2824" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0800">
+            <action data="target" keycode="SETUP_EXTENSION_OPTIONS" type="PRESS" />
+            <icon location="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" value="@drawable/APKTOOL_DUMMYVAL_0x7f0806ab" />
+        </softkey>
+        <softkey disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b2822" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0801">
+            <action data="source" keycode="SETUP_EXTENSION_OPTIONS" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="@string/APKTOOL_DUMMYVAL_0x7f141201" />
+        </softkey>
+        <softkey disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b2825" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0801">
+            <action data="target" keycode="SETUP_EXTENSION_OPTIONS" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="English" />
+        </softkey>
+        <softkey_list template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2603">
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f14048c" id="@id/APKTOOL_DUMMYVAL_0x7f0b2820" keycode="CLOSE_EXTENSION" param_icon="@drawable/APKTOOL_DUMMYVAL_0x7f08054e" tooltip_text="@string/APKTOOL_DUMMYVAL_0x7f14048c" />
+        </softkey_list>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f14120a" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b2823" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0802" tooltip_text="@string/APKTOOL_DUMMYVAL_0x7f14120a">
+            <action data="swap" keycode="SETUP_EXTENSION_OPTIONS" type="PRESS" />
+            <icon location="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" value="@drawable/APKTOOL_DUMMYVAL_0x7f0805fe" />
+        </softkey>
+    </softkeys>
+</framework>

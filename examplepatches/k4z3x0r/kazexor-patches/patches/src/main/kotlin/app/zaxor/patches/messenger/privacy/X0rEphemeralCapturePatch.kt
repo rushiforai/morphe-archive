@@ -35,6 +35,10 @@ private const val THREAD_SCREENSHOT_DETECTOR =
     "Lcom/facebook/messaging/screenshotdetection/ThreadScreenshotDetector;"
 private const val QUICKSILVER_SCREENSHOT_DETECTOR =
     "Lcom/facebook/quicksilver/screenshot/QuicksilverScreenshotDetector;"
+private const val SCREENSHOT_CONTENT_OBSERVER =
+    "Lcom/facebook/screenshot/ScreenshotContentObserver;"
+private const val SCREEN_RECORD_CONTENT_OBSERVER =
+    "Lcom/facebook/screenshot/ScreenRecordContentObserver;"
 private const val EPHEMERAL_VIEWER_FRAGMENT =
     "Lcom/facebook/messaging/media/ephemeralmedia/viewer/EphemeralMediaViewerFragment;"
 private const val MEDIA_VIEW_FRAGMENT =
@@ -99,13 +103,18 @@ val x0rEphemeralCapturePatch = bytecodePatch(
             }
         }
 
-        // 2. Suppress ThreadScreenshotDetector & QuicksilverScreenshotDetector lifecycle hooks
-        listOf(THREAD_SCREENSHOT_DETECTOR, QUICKSILVER_SCREENSHOT_DETECTOR).forEach { desc ->
+        // 2. Suppress ThreadScreenshotDetector, QuicksilverScreenshotDetector & ContentObserver screenshot alerts
+        listOf(
+            THREAD_SCREENSHOT_DETECTOR,
+            QUICKSILVER_SCREENSHOT_DETECTOR,
+            SCREENSHOT_CONTENT_OBSERVER,
+            SCREEN_RECORD_CONTENT_OBSERVER,
+        ).forEach { desc ->
             mutableClassDefByOrNull(desc)?.methods?.filter { m ->
                 !AccessFlags.CONSTRUCTOR.isSet(m.accessFlags) &&
-                    m.parameterTypes.isEmpty() &&
                     m.returnType == "V" &&
-                    m.implementation != null
+                    m.implementation != null &&
+                    (m.parameterTypes.isEmpty() || m.name == "onChange")
             }?.forEach { m ->
                 m.addInstructionsWithLabels(
                     0,
@@ -122,22 +131,24 @@ val x0rEphemeralCapturePatch = bytecodePatch(
             }
         }
 
-        // 3. Structurally intercept EVERY non-payment Window.setFlags/addFlags(FLAG_SECURE=8192) call site
-        //    and immediately clear FLAG_SECURE when X0R Ephemeral Capture is active (and SECURE_CHAT is OFF).
+        // 3. Structurally intercept EVERY non-payment Window.setFlags / addFlags / setAttributes call site
+        //    (even when FLAG_SECURE is passed via helper params, combined bitmasks, or LayoutParams.flags)
+        //    and Android 13+ Activity.setRecentsScreenshotEnabled, immediately clearing FLAG_SECURE when
+        //    X0R Ephemeral Capture is active (while respecting SECURE_CHAT and MessengerAppLock).
         classDefForEach { cls ->
             if (cls.type.startsWith(app.zaxor.patches.messenger.shared.MessengerConstants.EXTENSION_PREFIX)) return@classDefForEach
             if (cls.type.contains("payments", ignoreCase = true) || cls.type.contains("CardForm")) return@classDefForEach
             val matchingIds = cls.methods.filter { m ->
                 val insns = m.implementation?.instructions ?: return@filter false
-                val has8192 = insns.any {
-                    it is com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction &&
-                        it.narrowLiteral == 8192
-                }
-                if (!has8192) return@filter false
                 insns.any { ins ->
                     val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
-                    ref?.definingClass == "Landroid/view/Window;" &&
-                        (ref.name == "setFlags" || ref.name == "addFlags")
+                    (
+                        ref?.definingClass == "Landroid/view/Window;" &&
+                            (ref.name == "setFlags" || ref.name == "addFlags" || ref.name == "setAttributes")
+                        ) || (
+                        ref?.definingClass == "Landroid/app/Activity;" &&
+                            ref.name == "setRecentsScreenshotEnabled"
+                        )
                 }
             }.map { it.name + it.parameterTypes.joinToString("") + it.returnType }
             if (matchingIds.isEmpty()) return@classDefForEach
@@ -149,21 +160,34 @@ val x0rEphemeralCapturePatch = bytecodePatch(
                 val insns = m.implementation!!.instructions.toList()
                 val callIndices = insns.indices.filter { idx ->
                     val ref = (insns[idx] as? ReferenceInstruction)?.reference as? MethodReference
-                    ref?.definingClass == "Landroid/view/Window;" &&
-                        (ref.name == "setFlags" || ref.name == "addFlags")
+                    (
+                        ref?.definingClass == "Landroid/view/Window;" &&
+                            (ref.name == "setFlags" || ref.name == "addFlags" || ref.name == "setAttributes")
+                        ) || (
+                        ref?.definingClass == "Landroid/app/Activity;" &&
+                            ref.name == "setRecentsScreenshotEnabled"
+                        )
                 }.sortedDescending()
                 for (idx in callIndices) {
                     val callIns = insns[idx]
-                    val winReg = when (callIns) {
+                    val ref = (callIns as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                    val targetReg = when (callIns) {
                         is com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction -> callIns.registerC
                         is com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction -> callIns.startRegister
                         else -> -1
                     }
-                    if (winReg >= 0) {
-                        m.addInstructions(
-                            idx + 1,
-                            "invoke-static/range {v$winReg .. v$winReg}, $WAVE7_CLASS->clearEphemeralSecureFlag(Landroid/view/Window;)V",
-                        )
+                    if (targetReg >= 0) {
+                        if (ref.definingClass == "Landroid/view/Window;") {
+                            m.addInstructions(
+                                idx + 1,
+                                "invoke-static/range {v$targetReg .. v$targetReg}, $WAVE7_CLASS->clearEphemeralSecureFlag(Landroid/view/Window;)V",
+                            )
+                        } else {
+                            m.addInstructions(
+                                idx + 1,
+                                "invoke-static/range {v$targetReg .. v$targetReg}, $WAVE7_CLASS->restoreRecentsScreenshotIfAllowed(Landroid/app/Activity;)V",
+                            )
+                        }
                         hooks++
                     }
                 }

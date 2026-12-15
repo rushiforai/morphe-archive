@@ -8,6 +8,8 @@
 package app.nyandex.extension.yandexmusic.fcensor;
 
 import android.content.Context;
+import android.content.SharedPreferences;
+import android.net.ConnectivityManager;
 import android.util.Log;
 
 import org.json.JSONArray;
@@ -26,6 +28,7 @@ import java.nio.charset.StandardCharsets;
 import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -33,6 +36,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Future;
+import java.util.concurrent.FutureTask;
 
 /**
  * One album with every track that has replacement audio, for the F_ckCensor tab.
@@ -40,6 +45,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>The list itself only has ids for most tracks, so titles, artists and covers come from the
  * catalog once and are kept in a cache file. The album has two volumes: tracks the catalog no
  * longer plays, and tracks it plays in a changed version.
+ *
+ * <p>The search needs the same details, also with the tab switched off, so they are filled in the
+ * background some time after the app's start; see {@link #fillQuietly()}.
  */
 final class FcensorCatalog {
     /** Just below the one-track albums, so {@link FcensorApi} cuts it from requests like them. */
@@ -49,6 +57,12 @@ final class FcensorCatalog {
     private static final String CACHE_FILE = "nyandex-fcensor-tracks.json";
     private static final int CHUNK = 250;
     private static final long STALE_MS = 7L * 24 * 60 * 60 * 1000;
+    /** Between the requests of a fill that nobody waits for. */
+    private static final long PAUSE_MS = 2000;
+    /** How long a background fill waits for an unmetered network before any network will do. */
+    private static final long UNMETERED_WAIT_MS = 24L * 60 * 60 * 1000;
+    private static final String PREFERENCES = "nyandex-fcensor";
+    private static final String WAITING_SINCE_KEY = "details_waiting_since";
     private static final String[] TRACK_FIELDS = {
             "title", "version", "coverUri", "durationMs", "contentWarning",
     };
@@ -56,8 +70,22 @@ final class FcensorCatalog {
 
     /** Track id to the catalog's details, cut down to the fields the album needs. */
     private static final Map<String, JSONObject> DETAILS = new ConcurrentHashMap<>();
+    /** Guards only the cache file's first read: a search must not wait for a fill. */
+    private static final Object CACHE_LOCK = new Object();
     private static boolean cacheRead;
-    private static long fetchedAt;
+    private static volatile int revision;
+    /** The last built album's track ids to their normalized title, version, artists and album title. */
+    private static volatile Map<String, String> searchTexts = Collections.emptyMap();
+    /** When all details were last loaded, or 0 if that never came to an end. */
+    private static volatile long fetchedAt;
+
+    /** Guards the three fields below. */
+    private static final Object FILL_LOCK = new Object();
+    private static FutureTask<Boolean> fill;
+    /** Whether somebody waits for the current fill, so it makes no pauses. */
+    private static boolean hurry;
+    /** A background fill failed: the next one is for the app's next start. */
+    private static boolean gaveUp;
 
     /** Track DTOs of the built album: their data is complete, so the track hook skips them. */
     private static final Set<Object> PREPARED = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -65,28 +93,124 @@ final class FcensorCatalog {
     private FcensorCatalog() {
     }
 
-    /** Whether the album can be shown without asking the catalog first. */
-    static synchronized boolean ready() {
+    /** Whether there are any details. Reads the cache file on the first call, never the network. */
+    static boolean ready() {
         readCache();
         return !DETAILS.isEmpty();
     }
 
-    /**
-     * Gets the details the cache does not have, or all of them when the cache is old.
-     * Blocks on the network. Returns whether the album can be shown.
-     */
-    static synchronized boolean load() {
+    /** Whether the album can be shown as it is: all details were loaded once. */
+    static boolean complete() {
         readCache();
-        boolean stale = System.currentTimeMillis() - fetchedAt > STALE_MS;
+        return fetchedAt != 0;
+    }
+
+    /** Changes whenever the details do. */
+    static int revision() {
+        return revision;
+    }
+
+    /** The saved details of a track, or null; {@code removed} is whether the catalog plays it. */
+    static JSONObject details(String id) {
+        return DETAILS.get(id);
+    }
+
+    /** The API's track object made from the saved details and the list, or null without a title. */
+    static JSONObject track(String id) throws Exception {
+        Entry entry = entry(id);
+        return entry != null ? entry.track : null;
+    }
+
+    static Map<String, String> searchTexts() {
+        return searchTexts;
+    }
+
+    /**
+     * Fills the details in the background when they are missing, old, or lack new tracks of the
+     * list. Blocks until that is done, so it is only for the list's own thread. After an error it
+     * does nothing until the app's next start.
+     *
+     * @return Whether to call this again soon: it waits for a (better) network.
+     */
+    static boolean fillQuietly() {
+        synchronized (FILL_LOCK) {
+            if (gaveUp) return false;
+        }
+        if (!Fcensor.enabled()) return false;
+        readCache();
+        if (wanted().isEmpty()) return false;
+        if (!networkReady()) return true;
+        boolean filled = false;
+        try {
+            filled = fill(false).get();
+        } catch (Throwable t) {
+            Log.w(Fcensor.TAG, "Cannot fill the track details", t);
+        }
+        synchronized (FILL_LOCK) {
+            gaveUp = !filled;
+        }
+        return false;
+    }
+
+    /**
+     * Starts a fill, or joins the one that runs: there is never a second one beside it.
+     *
+     * @param now Whether somebody waits for it. It then makes no more pauses.
+     * @return Whether all wanted details were loaded.
+     */
+    static Future<Boolean> fill(boolean now) {
+        synchronized (FILL_LOCK) {
+            if (fill == null || fill.isDone()) {
+                hurry = now;
+                fill = new FutureTask<>(FcensorCatalog::load);
+                Thread thread = new Thread(fill, "nyandex-fcensor-details");
+                thread.setDaemon(true);
+                if (!now) thread.setPriority(Thread.MIN_PRIORITY);
+                thread.start();
+            } else if (now) {
+                hurry = true;
+                FILL_LOCK.notifyAll();
+            }
+            return fill;
+        }
+    }
+
+    /** A pause between two requests. Returns false if the fill is not wanted any more. */
+    private static boolean pause() throws InterruptedException {
+        synchronized (FILL_LOCK) {
+            if (!hurry) FILL_LOCK.wait(PAUSE_MS);
+            return hurry || Fcensor.enabled();
+        }
+    }
+
+    /** A clock that was set back must not keep old details for ever. */
+    private static boolean stale() {
+        long age = System.currentTimeMillis() - fetchedAt;
+        return fetchedAt != 0 && (age > STALE_MS || age < 0);
+    }
+
+    /** The tracks to ask for: all when the details are old, else the ones without details. */
+    private static List<String> wanted() {
+        boolean stale = stale();
         List<String> ids = new ArrayList<>();
         for (String id : Fcensor.replacedTracks()) {
             if (inCatalog(id) && (stale || !DETAILS.containsKey(id))) ids.add(id);
         }
-        if (ids.isEmpty()) return !DETAILS.isEmpty();
+        return ids;
+    }
 
+    /** Only {@link #fill} runs this. What was loaded before an error is kept. */
+    private static boolean load() throws InterruptedException {
+        readCache();
+        boolean all = fetchedAt == 0 || stale();
+        List<String> ids = wanted();
         boolean complete = true;
         boolean changed = false;
         for (int start = 0; start < ids.size(); start += CHUNK) {
+            if (start > 0 && !pause()) {
+                complete = false;
+                break;
+            }
             List<String> chunk = ids.subList(start, Math.min(ids.size(), start + CHUNK));
             try {
                 JSONArray tracks = request(chunk);
@@ -94,21 +218,61 @@ final class FcensorCatalog {
                     JSONObject track = tracks.optJSONObject(i);
                     if (track == null || !track.has("id")) continue;
                     DETAILS.put(track.getString("id"), details(track));
-                    changed = true;
                 }
                 // The catalog knows nothing about the others: remember that, do not ask again.
                 for (String id : chunk) {
                     if (!DETAILS.containsKey(id)) DETAILS.put(id, new JSONObject());
                 }
+                changed = true;
             } catch (Throwable t) {
                 Log.w(Fcensor.TAG, "Cannot get track details", t);
                 complete = false;
                 break;
             }
         }
-        if (complete && stale) fetchedAt = System.currentTimeMillis();
-        if (changed) writeCache();
-        return !DETAILS.isEmpty();
+        if (complete && all && !DETAILS.isEmpty()) {
+            fetchedAt = System.currentTimeMillis();
+            changed = true;
+        }
+        if (changed) {
+            revision++;
+            writeCache();
+        }
+        if (complete) forgetWaiting();
+        return complete;
+    }
+
+    /**
+     * Whether a background fill may use the current network. It waits for an unmetered one, but
+     * only for a day: with mobile data alone the details would never come.
+     */
+    private static boolean networkReady() {
+        Context app = Fcensor.context();
+        if (app == null) return false;
+        try {
+            ConnectivityManager manager =
+                    (ConnectivityManager) app.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (manager == null) return true;
+            if (manager.getActiveNetwork() == null) return false;
+            if (!manager.isActiveNetworkMetered()) return true;
+            SharedPreferences preferences = app.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
+            long now = System.currentTimeMillis();
+            long since = preferences.getLong(WAITING_SINCE_KEY, 0);
+            if (since == 0 || since > now) {
+                preferences.edit().putLong(WAITING_SINCE_KEY, now).apply();
+                return false;
+            }
+            return now - since >= UNMETERED_WAIT_MS;
+        } catch (Throwable t) {
+            Log.w(Fcensor.TAG, "Cannot check the network", t);
+            return true;
+        }
+    }
+
+    private static void forgetWaiting() {
+        Context app = Fcensor.context();
+        if (app == null) return;
+        app.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().remove(WAITING_SINCE_KEY).apply();
     }
 
     /** Ids the list made up for tracks that never were in the catalog are longer. */
@@ -184,9 +348,7 @@ final class FcensorCatalog {
 
     /** The album in the API's album shape, or null when no track has a title yet. */
     static JSONObject album() throws Exception {
-        synchronized (FcensorCatalog.class) {
-            readCache();
-        }
+        readCache();
         List<Entry> entries = new ArrayList<>();
         for (String id : Fcensor.replacedTracks()) {
             Entry entry = entry(id);
@@ -205,6 +367,7 @@ final class FcensorCatalog {
         JSONArray volume = null;
         boolean volumeRemoved = false;
         int removedCount = 0;
+        Map<String, String> texts = new HashMap<>();
         for (Entry entry : entries) {
             if (volume == null || volumeRemoved != entry.removed) {
                 volume = new JSONArray();
@@ -217,7 +380,9 @@ final class FcensorCatalog {
             JSONArray albums = entry.track.getJSONArray("albums");
             albums.getJSONObject(0).put("trackPosition", position);
             volume.put(entry.track);
+            texts.put(entry.track.getString("id"), searchText(entry.track));
         }
+        searchTexts = texts;
 
         JSONObject album = new JSONObject();
         album.put("id", String.valueOf(ALBUM_ID));
@@ -238,6 +403,20 @@ final class FcensorCatalog {
         }
         album.put("volumes", volumes);
         return album;
+    }
+
+    private static String searchText(JSONObject track) {
+        StringBuilder text = new StringBuilder(track.optString("title"))
+                .append(' ').append(track.optString("version"));
+        JSONArray artists = track.optJSONArray("artists");
+        for (int i = 0; artists != null && i < artists.length(); i++) {
+            JSONObject artist = artists.optJSONObject(i);
+            if (artist != null) text.append(' ').append(artist.optString("name"));
+        }
+        JSONArray albums = track.optJSONArray("albums");
+        JSONObject album = albums != null ? albums.optJSONObject(0) : null;
+        if (album != null) text.append(' ').append(album.optString("title"));
+        return FcensorSearch.normalize(text.toString());
     }
 
     /** A complete API track: the catalog's details with the list's own data on top. */
@@ -292,20 +471,24 @@ final class FcensorCatalog {
 
     private static void readCache() {
         Context app = Fcensor.context();
-        if (cacheRead || app == null) return;
-        cacheRead = true;
-        File file = new File(app.getFilesDir(), CACHE_FILE);
-        if (!file.isFile()) return;
-        try (InputStream input = new BufferedInputStream(new FileInputStream(file))) {
-            JSONObject root = new JSONObject(Fcensor.readAll(input));
-            JSONObject tracks = root.getJSONObject("tracks");
-            for (Iterator<String> it = tracks.keys(); it.hasNext(); ) {
-                String id = it.next();
-                DETAILS.put(id, tracks.getJSONObject(id));
+        if (app == null) return;
+        synchronized (CACHE_LOCK) {
+            if (cacheRead) return;
+            cacheRead = true;
+            File file = new File(app.getFilesDir(), CACHE_FILE);
+            if (!file.isFile()) return;
+            try (InputStream input = new BufferedInputStream(new FileInputStream(file))) {
+                JSONObject root = new JSONObject(Fcensor.readAll(input));
+                JSONObject tracks = root.getJSONObject("tracks");
+                for (Iterator<String> it = tracks.keys(); it.hasNext(); ) {
+                    String id = it.next();
+                    DETAILS.put(id, tracks.getJSONObject(id));
+                }
+                fetchedAt = root.optLong("fetchedAt");
+                revision++;
+            } catch (Throwable t) {
+                Log.w(Fcensor.TAG, "Cannot read the track details cache", t);
             }
-            fetchedAt = root.optLong("fetchedAt");
-        } catch (Throwable t) {
-            Log.w(Fcensor.TAG, "Cannot read the track details cache", t);
         }
     }
 

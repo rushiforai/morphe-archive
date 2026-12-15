@@ -97,6 +97,7 @@ public final class AdMarkers {
      */
     public static long adLeftMs(MediaPlaylist playlist, String text) {
         long end = MediaPlaylist.UNKNOWN_TIME;
+        long podEnd = MediaPlaylist.UNKNOWN_TIME; // (the first ad's start and the whole pod's length: the break's end)
         for (String line : Lines.of(text)) {
             if (!line.startsWith("#EXT-X-DATERANGE") || !line.contains("stitched-ad")) continue;
             Matcher start = START_DATE.matcher(line);
@@ -106,7 +107,7 @@ public final class AdMarkers {
             if (length.find()) end = Math.max(end, at + seconds(length.group(1)));
             Matcher pod = POD_FILLED.matcher(line);
             if (pod.find() && line.contains("X-TV-TWITCH-AD-POD-POSITION=\"0\"")) {
-                end = Math.max(end, at + seconds(pod.group(1)));
+                podEnd = Math.max(podEnd, at + seconds(pod.group(1)));
             }
         }
         long newest = MediaPlaylist.UNKNOWN_TIME;
@@ -116,6 +117,7 @@ public final class AdMarkers {
             newest = Math.max(newest, segmentEnd);
             if (segment.isAd()) end = Math.max(end, segmentEnd);
         }
+        if (podEnd != MediaPlaylist.UNKNOWN_TIME) end = podEnd; // (the pod says it all: no later ad's marker moves it)
         if (end == MediaPlaylist.UNKNOWN_TIME || newest == MediaPlaylist.UNKNOWN_TIME) return Long.MIN_VALUE;
         return end - newest;
     }

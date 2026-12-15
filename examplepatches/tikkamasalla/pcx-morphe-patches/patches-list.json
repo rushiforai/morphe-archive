@@ -1,0 +1,429 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
+  "version": "1.2.0",
+  "patches": [
+    {
+      "name": "Catalogue cache",
+      "description": "Product pages, searches, category pages and the home page seen in the last 5 minutes open from memory (refreshed in the background after 30 seconds). Only these read-only catalogue requests are kept; cart, checkout, account and order requests never are.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "pc.express.grocery.pickup",
+          "name": "PC Express",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "26.9.11 (580)",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Compile after install",
+      "description": "Rooted phones only: once after each install or update, the app asks Android in the background to compile it ahead of time (a sideloaded APK otherwise runs interpreted and slower). Does nothing without su.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "pc.express.grocery.pickup",
+          "name": "PC Express",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "26.9.11 (580)",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Dark mode",
+      "description": "Dark theme that follows the system dark setting: Android's automatic dark mode for the older view screens, and colour changes for the Compose screens (search results, cart, Home sections, product pages).",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "pc.express.grocery.pickup",
+          "name": "PC Express",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "26.9.11 (580)",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Dark product photos",
+      "description": "In dark mode, product photos lose their white background (edge-connected flood fill, off the main thread) and show on the dark tile; photos that are not packshots on white are dimmed on a rounded card. Also a deeper brand red for white-on-red buttons.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "pc.express.grocery.pickup",
+          "name": "PC Express",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "26.9.11 (580)",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable trackers",
+      "description": "Stops AppsFlyer, Medallia, the Facebook SDK, Firebase Analytics, Firebase Performance and Google Mobile Ads from starting. MoEngage (push), Firebase Messaging, Remote Config, Crashlytics, LaunchDarkly, Akamai, Forter and SQLCipher are left as they are.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "pc.express.grocery.pickup",
+          "name": "PC Express",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "26.9.11 (580)",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide home promos",
+      "description": "Home keeps only the Pickup/Delivery header, the My Shop section and account-data blocks (order status, points, time slot, alerts, lists); ad slots (media*) are removed on every page.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "pc.express.grocery.pickup",
+          "name": "PC Express",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "26.9.11 (580)",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide sponsored listings",
+      "description": "Removes sponsored products, sponsored brand banners and sponsored carousels at the JSON/model layer, so the grids close up without empty slots.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "pc.express.grocery.pickup",
+          "name": "PC Express",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "26.9.11 (580)",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Keep scroll position",
+      "description": "After Back, scrolls the page and product grids to where they were: re-applies the page scroll while the product grid is still growing (never against the user's finger) and keeps the grid's half-row offset.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "pc.express.grocery.pickup",
+          "name": "PC Express",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "26.9.11 (580)",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Log SDUI components",
+      "description": "Debug: logs every SDUI component parsed (type, data class, title, dropped) with Log.i tag PCXSDUI.",
+      "default": false,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "pc.express.grocery.pickup",
+          "name": "PC Express",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "26.9.11 (580)",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Mod settings",
+      "description": "Adds a Mod settings screen to the side menu with a switch for each mod feature (read at run time by the other patches), and the new hides: Related Items, Bestsellers and Recently Viewed on product pages, disclaimers, and the Browse and Deals tabs.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "pc.express.grocery.pickup",
+          "name": "PC Express",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "26.9.11 (580)",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Outside reviews",
+      "description": "Adds outside ratings that look like the app's own: tiles PC shows no rating for get stars and a count, product pages get a rating row (stars, average, review count, merged with PC's own rating when it has one) under the title; tap it for a sheet with the rating histogram, star filter and review texts. Star numbers of most products come from an index bundled in the app (no request); the review texts are read from a public mirror on GitHub when the sheet opens, other stores' ratings are looked up by product text. Cached on the phone for 14 days.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "pc.express.grocery.pickup",
+          "name": "PC Express",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "26.9.11 (580)",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove barcode scanning from search",
+      "description": "Removes the barcode icon in the search bar and the \"Scan Product Barcode\" row under the empty search field.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "pc.express.grocery.pickup",
+          "name": "PC Express",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "26.9.11 (580)",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Safe delivery tip",
+      "description": "The tip screen no longer resets your chosen amount when the cart refreshes, remembers the last tip you saved as the next preselection (nothing is sent until you tap Save), and warns if the server saved a different amount.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "pc.express.grocery.pickup",
+          "name": "PC Express",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "26.9.11 (580)",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Substitutions follow order switch",
+      "description": "Items added to the cart follow your last \"Allow substitutions for this order\" choice instead of the choice the store saved for that product (one extra update right after the add), so the switch no longer turns itself back on. Items already in the cart keep their own setting.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "pc.express.grocery.pickup",
+          "name": "PC Express",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "26.9.11 (580)",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Zero sugar tag",
+      "description": "Adds \" · Zero Sugar\" (or \" · Diet\") to the title of products whose description, ingredients or nutrition table show it and whose title does not say so, on the product page and, once a product has been opened, on its search and category tiles.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "pc.express.grocery.pickup",
+          "name": "PC Express",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "26.9.11 (580)",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

@@ -296,6 +296,7 @@ final class WebEditorDialog extends Dialog {
 
     @Override
     public void show() {
+        activity.getApplication().registerActivityLifecycleCallbacks(life); // (here, not in the constructor: only a finished editor is closed by it)
         super.show();
         // the settings screen hidden before its first frame (VisualEditorEntry.preHide) is now the
         // editor's to show again when it closes (taken only once the editor is up, so a failed start
@@ -483,7 +484,8 @@ final class WebEditorDialog extends Dialog {
         public String state() {
             try {
                 JSONObject values = new JSONObject();
-                for (Setting<?> s : Setting.allLoadedSettings()) {
+                // (a copy: this runs on the bridge's thread, and Morphe sorts and adds to its list on the main one)
+                for (Setting<?> s : new java.util.ArrayList<>(Setting.allLoadedSettings())) {
                     if (!editable.contains(s.key)) continue;
                     try {
                         Object v = s.get();
@@ -791,7 +793,10 @@ final class WebEditorDialog extends Dialog {
             Utils.runOnMainThread(() -> {
                 for (String key : PendingChanges.reset()) {
                     Setting<?> s = Setting.getSettingFromPath(key);
-                    if (s != null) sendBack(s);
+                    if (s == null) continue;
+                    // (as saved(): afterAction would count the value put back as a new pending change)
+                    if (beforeAction != null) beforeAction.put(s.key, String.valueOf(s.get()));
+                    sendBack(s);
                 }
                 pushAvailability();
             });
@@ -1159,8 +1164,24 @@ final class WebEditorDialog extends Dialog {
         }
     }
 
+    /**
+     * The activity recreated under the editor (dark mode, font size, language or display size changed, split
+     * screen resized): the editor closes with it. It was left behind, its window leaked, and its page and
+     * bridge kept running unseen while a second editor opened.
+     */
+    private final android.app.Application.ActivityLifecycleCallbacks life = new android.app.Application.ActivityLifecycleCallbacks() {
+        @Override public void onActivityCreated(Activity a, android.os.Bundle b) { }
+        @Override public void onActivityStarted(Activity a) { }
+        @Override public void onActivityResumed(Activity a) { }
+        @Override public void onActivityPaused(Activity a) { }
+        @Override public void onActivityStopped(Activity a) { }
+        @Override public void onActivitySaveInstanceState(Activity a, android.os.Bundle b) { }
+        @Override public void onActivityDestroyed(Activity a) { if (a == activity) dismiss(); }
+    };
+
     @Override
     public void dismiss() {
+        activity.getApplication().unregisterActivityLifecycleCallbacks(life);
         unregisterPredictiveBack();
         mirror.revealAll(); // a Morphe dialog the page was showing is Morphe's again, never left unseen
         super.dismiss();

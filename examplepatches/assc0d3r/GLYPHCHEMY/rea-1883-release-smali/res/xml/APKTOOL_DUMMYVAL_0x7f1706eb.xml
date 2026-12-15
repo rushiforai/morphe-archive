@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <keyboard class=".latin.keyboard.LatinJapanesePrimeKeyboard" popup="@attr/APKTOOL_DUMMYVAL_0x7f040277">
+        <view direction="locale" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0260" scalable="false" type="header">
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f23" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c66" />
+        </view>
+        <if keyboard_mode="split">
+            <if split_keyboard_handedness_ja="right">
+                <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0244" type="body" />
+            </if>
+            <else_if split_keyboard_handedness_ja="left">
+                <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0243" type="body" />
+            </else_if>
+            <else>
+                <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0242" type="body" />
+            </else>
+            <view type="body">
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f17104c" />
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f10" />
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171056" />
+            </view>
+        </if>
+        <else_if device="tablet" device_size="large" keyboard_mode="normal">
+            <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0245" type="body" />
+        </else_if>
+        <else>
+            <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0246" type="body" />
+        </else>
+        <view type="body">
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ec7" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f0d" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171050" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170efe" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171211" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f17104a" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170aaf" />
+            <if keyboard_mode="split">
+                <if split_keyboard_handedness_ja="right|left">
+                    <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171055" />
+                </if>
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a61" />
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a5c" />
+            </if>
+            <else>
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a5b" />
+            </else>
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a52" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c39" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c06" />
+        </view>
+    </keyboard>
+</framework>

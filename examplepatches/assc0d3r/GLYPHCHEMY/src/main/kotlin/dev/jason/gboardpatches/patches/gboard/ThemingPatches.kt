@@ -21,7 +21,6 @@ import dev.jason.gboardpatches.patches.gboard.features.toolbarroundchips.gboardT
 import dev.jason.gboardpatches.patches.gboard.features.toolbarroundchips.gboardToolbarRoundChipsSoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesExtensionCarrierPatch
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesSettingsPatch
-import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8_1
 
 /*
  * Theming patches, ported from Gboard-patches 4.3.0 (jasonwu1994) to our 18.6.3 target.
@@ -69,7 +68,7 @@ val gboardFrostedGlassPatch = resourcePatch(
         "Blur needs Android 12 or newer.",
     default = true,
 ) {
-    compatibleWith(gboardCompatibility18_8_1())
+    compatibleWith(gboardCompatibility18_8Release())
 
     dependsOn(
         gboardPatchesSettingsPatch,
@@ -93,7 +92,7 @@ val gboardCustomThemePatch = resourcePatch(
         "theme packs, downloaded on demand and verified by checksum. Adds the INTERNET permission.",
     default = true,
 ) {
-    compatibleWith(gboardCompatibility18_8_1())
+    compatibleWith(gboardCompatibility18_8Release())
 
     dependsOn(
         gboardPatchesSettingsPatch,
@@ -126,7 +125,7 @@ val gboardAmoledDynamicDarkPatch = bytecodePatch(
         "the light theme stay unchanged.",
     default = true,
 ) {
-    compatibleWith(gboardCompatibility18_8_1())
+    compatibleWith(gboardCompatibility18_8Release())
 
     dependsOn(
         gboardAmoledDarkFeatureMarkerPatch,

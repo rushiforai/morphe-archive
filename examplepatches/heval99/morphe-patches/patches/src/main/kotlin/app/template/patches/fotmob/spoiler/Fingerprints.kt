@@ -65,6 +65,29 @@ internal object MatchShareTextFingerprint : Fingerprint(
     strings = listOf(" #FotMob"),
 )
 
+/**
+ * The match event share text (245: abd.d(Match, MatchFactEvent)String, the Facts tab event menu's
+ * "Share"): "Home 1 - 0 Away. 23' Player scores for Home! #FotMob". The event parameter and the goal
+ * wording keep out the match share text above.
+ */
+internal object EventShareTextFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "Ljava/lang/String;",
+    parameters = listOf("Lcom/fotmob/models/Match;", "Lcom/fotmob/models/MatchFactEvent;"),
+    strings = listOf(" scores for ", " #FotMob"),
+)
+
+/**
+ * The team-vs-team row's name styling (245: a75.A(Match)V): it bolds the winner's name from Match's
+ * aggregate status, the penalty scores (only after the "after penalties" status test) and a result
+ * word compared with "won" and "lost". Those two words and the one Match parameter are the anchor.
+ */
+internal object WinnerNamesRowFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("Lcom/fotmob/models/Match;"),
+    strings = listOf("won", "lost"),
+)
+
 /** The log line of the Facts tab's card builder, which is the only place that prints it. */
 internal const val FACTS_LOG = "Should show new insight card"
 

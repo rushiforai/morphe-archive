@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <keyboard>
+        <view type="body">
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f0f" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f19" />
+            <if keyboard_mode="split">
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f17120b" />
+            </if>
+            <else>
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f17120a" />
+            </else>
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170fb4" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f17123a" />
+        </view>
+    </keyboard>
+</framework>

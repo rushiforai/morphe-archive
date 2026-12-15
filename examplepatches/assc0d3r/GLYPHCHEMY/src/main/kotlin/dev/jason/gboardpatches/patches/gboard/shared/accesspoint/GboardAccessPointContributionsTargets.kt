@@ -3,45 +3,42 @@ package dev.jason.gboardpatches.patches.gboard.shared.accesspoint
 import dev.jason.gboardpatches.patches.gboard.shared.GboardMethodTarget
 
 /**
- * 18.8.1 Access Point targets.
+ * 18.8.3 Release Access Point targets.
  *
- * The 18.6.3 classes are gone and ProposeRetarget only offers same-name candidates, so each member
- * was matched by shape against the 18.6.3 build as the control (exactly one class in each build):
+ * Matched by shape against 18.8.3.1022711984-release-arm64-v8a:
  *
- * - catalog      `Lwim;`  -> `Lauco;`  a static `(Collection)` copy returning its own class, with a
- *                                      `serialVersionUID` and one field of the order type
- * - order type   `Lwhe;`  -> `Lauaz;`  the same class without that field
- * - order factory `Lmob;->m(Context, nbt, nru, wim, wim)Lmob;`
- *                `Laagb;->m(Context, aaiz, lackz, auco, auco)Laagb;`
+ * - catalog type   `Lxaf;` (com.google.android.libraries.inputmethod.accesspoint.AccessPointCatalog)
+ * - order type     `Lmwr;` (com.google.android.libraries.inputmethod.accesspoint.impl.AbstractAccessPointOrder)
+ * - order factory  `Lmwr;->m(Landroid/content/Context;Lnki;Loam;Lxaf;Lxaf;)Lmwr;`
  *                                      the only `(Context, *, *, catalog, catalog)` method returning
  *                                      its own class
- * - controller   `Lmpq;(Context, Lmqw;)V` -> `Laajh;(Context, Laalq;)V`
- *                                      same field layout (context, `Laalq;`, order, keyboard view)
- *                                      and the same `g(descriptor, Z)V` registration method
+ * - controller     `Lmyf;` (AccessPointsListHolderController)
+ *                  constructor `(Landroid/content/Context;Lmzl;)V`
+ *                  registration `g(Lmvd;Z)V`
  */
 internal object GboardAccessPointContributionsTargets {
-    /** Access point catalog: 18.6.3 `Lwim;`. */
-    const val CATALOG_TYPE = "Lauco;"
+    /** Access point catalog: 18.8.3 `Lxaf;`. */
+    const val CATALOG_TYPE = "Lxaf;"
 
-    /** 18.6.3: `Lmob;->m(Landroid/content/Context;Lnbt;Lnru;Lwim;Lwim;)Lmob;` */
+    /** 18.8.3: `Lmwr;->m(Landroid/content/Context;Lnki;Loam;Lxaf;Lxaf;)Lmwr;` */
     val orderFactory = GboardMethodTarget(
-        classType = "Laagb;",
+        classType = "Lmwr;",
         name = "m",
         parameterTypes = listOf(
             "Landroid/content/Context;",
-            "Laaiz;",
-            "Lackz;",
-            "Lauco;",
-            "Lauco;",
+            "Lnki;",
+            "Loam;",
+            "Lxaf;",
+            "Lxaf;",
         ),
-        returnType = "Laagb;",
+        returnType = "Lmwr;",
     )
 
-    /** 18.6.3: `Lmpq;-><init>(Landroid/content/Context;Lmqw;)V` */
+    /** 18.8.3: `Lmyf;-><init>(Landroid/content/Context;Lmzl;)V` */
     val controllerConstructor = GboardMethodTarget(
-        classType = "Laajh;",
+        classType = "Lmyf;",
         name = "<init>",
-        parameterTypes = listOf("Landroid/content/Context;", "Laalq;"),
+        parameterTypes = listOf("Landroid/content/Context;", "Lmzl;"),
         returnType = "V",
     )
 }

@@ -6,6 +6,8 @@ import android.view.View;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
+
 final class GboardClipboardGridRuntime {
     private static final Map<Object,Integer> STOCK_COUNTS=new WeakHashMap<>();
     private static final GboardClipboardGridAccess ACCESS=new GboardClipboardGridAccess();
@@ -19,6 +21,7 @@ final class GboardClipboardGridRuntime {
             if(context==null)return stock;
             support.registerApplicationContext(context);
             SharedPreferences prefs=observe(context);
+            if(prefs==null)return stock;
             return GboardClipboardSettings.readClipboardEnabled(prefs)
                     ?GboardClipboardSettings.readClipboardColumnCount(prefs):stock;
         } catch(Throwable unavailable){return stock;}
@@ -28,6 +31,7 @@ final class GboardClipboardGridRuntime {
             Context context=support.runtimeContext(keyboard);
             if(context==null)return;
             SharedPreferences prefs=observe(context);
+            if(prefs==null)return;
             View recycler=ACCESS.recycler(keyboard);
             if(recycler==null)return;
             Object manager=ACCESS.manager(recycler);
@@ -38,7 +42,9 @@ final class GboardClipboardGridRuntime {
         } catch(Throwable unavailable) { /* The stock grid remains owned by Gboard. */ }
     }
     private static synchronized SharedPreferences observe(Context context) {
-        SharedPreferences prefs=context.getSharedPreferences(GboardClipboardSettings.PREF_FILE,Context.MODE_PRIVATE);
+        SharedPreferences prefs=GboardPatchesSettings.credentialOnlyPreferencesOrNull(
+                context,GboardClipboardSettings.PREF_FILE);
+        if(prefs==null)return null;
         if(observed!=prefs){
             if(observed!=null)observed.unregisterOnSharedPreferenceChangeListener(LISTENER);
             observed=prefs;prefs.registerOnSharedPreferenceChangeListener(LISTENER);

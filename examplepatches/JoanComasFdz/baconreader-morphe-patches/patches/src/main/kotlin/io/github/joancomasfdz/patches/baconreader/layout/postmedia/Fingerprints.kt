@@ -18,6 +18,20 @@ internal object PostMediaHandlerStartFingerprint : Fingerprint(
     parameters = listOf(),
 )
 
+internal object DisplayVideoFingerprint : Fingerprint(
+    definingClass = POST_MEDIA_HANDLER_CLASS_DESCRIPTOR,
+    name = "displayVideo",
+    returnType = "V",
+    parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;"),
+)
+
+/** loadGifContent's Glide listener: when Glide could not load the image, it downloads it with OkHttp. */
+internal object GlideListenerLoadFailedFingerprint : Fingerprint(
+    definingClass = "Lcom/onelouder/baconreader/PostMediaHandler\$4;",
+    name = "onLoadFailed",
+    returnType = "Z",
+)
+
 /** Glide's failure callback of a target, which the app's target for long images (PostMediaHandler$3) leaves empty. */
 internal object GlideCustomTargetLoadFailedFingerprint : Fingerprint(
     definingClass = "Lcom/bumptech/glide/request/target/CustomTarget;",

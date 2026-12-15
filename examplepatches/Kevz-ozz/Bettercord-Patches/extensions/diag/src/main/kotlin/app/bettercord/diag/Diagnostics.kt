@@ -9,7 +9,12 @@ import android.app.AlarmManager
 import android.app.Application
 import android.app.ApplicationExitInfo
 import android.app.Dialog
+import android.app.Fragment
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.pm.ApplicationInfo
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ContentValues
@@ -18,6 +23,7 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
@@ -30,6 +36,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.Process
 import android.os.StatFs
+import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.text.TextUtils
 import android.view.Gravity
@@ -42,6 +49,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import com.facebook.react.bridge.Promise
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
@@ -56,8 +64,6 @@ import java.io.PrintWriter
 import java.io.StringWriter
 import java.lang.ref.WeakReference
 import java.net.HttpURLConnection
-import java.net.InetAddress
-import java.net.ServerSocket
 import java.net.Socket
 import java.net.URL
 import java.net.URLDecoder
@@ -68,7 +74,9 @@ import java.util.Locale
 import java.util.TimeZone
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
+import java.util.regex.Pattern
 
 /**
  * Crash screen and troubleshooting logs.
@@ -93,6 +101,12 @@ object Diagnostics {
     private const val BOOT_GUARD = "boot-guard.txt"
     private const val SAFE_MODE = "safe-mode.flag"
     private const val BOOT_STABLE_MS = 20_000L
+    private const val SAF_PREF = "bettercord_saf_prefs"
+    private const val SAF_KEY_URI = "tree_uri"
+    private const val SAF_REQ_TREE = 0xBC42
+    private const val NOTIF_CH_MSG = "bettercord_force_msg"
+    private const val NOTIF_CH_CALL = "bettercord_force_call"
+    @Volatile private var pendingSafPromise: Promise? = null
     private const val CRASH_WINDOW_MS = 120_000L
     private const val PREFIX = "bettercord-diag-v1:"
     private const val MAX_REPORT = 768 * 1024
@@ -114,31 +128,23 @@ object Diagnostics {
     @Volatile private var startedAt = 0L
     @Volatile private var screenOn = true
     @Volatile private var safeMode = false
-    @Volatile private var recording = false
+    private val recording = AtomicBoolean(false)
     @Volatile private var restarting = false
     @Volatile private var showing = false
     @Volatile private var current: WeakReference<Activity>? = null
     private val main = Handler(Looper.getMainLooper())
-    private const val TEST_PORT = 19876
-    @Volatile private var testBridgeStarted = false
-    @Volatile private var jsBridgeLastPoll = 0L
-    private val testSeq = AtomicLong(1L)
-    private val testLock = Any()
-    private val testQueue = java.util.LinkedList<TestCmd>()
-    private val testPending = java.util.HashMap<Long, TestCmd>()
-
-    private class TestCmd(
-        val id: Long,
-        val json: String,
-        val latch: CountDownLatch,
-        @Volatile var reply: String? = null
-    )
+    private val safeSeq = AtomicLong(1L)
+    private val TOKEN_PATTERN = Pattern.compile("[A-Za-z0-9_\\-]{20,}\\.[A-Za-z0-9_\\-]{6}\\.[A-Za-z0-9_\\-]{20,}")
+    private val QUERY_KEY_PATTERN = Pattern.compile("([?&](?:key|api_?key|token|auth)=)[^&\\s]+", Pattern.CASE_INSENSITIVE)
+    private val BEARER_PATTERN = Pattern.compile("(Bearer\\s+)[A-Za-z0-9._\\-]{12,}", Pattern.CASE_INSENSITIVE)
+    private val EMAIL_PATTERN = Pattern.compile("[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}")
 
     /** Right after Application.onCreate's super call. Any problem here leaves Discord exactly as it was. */
     @JvmStatic
     fun init(context: Context?) {
         try {
             val c = context?.applicationContext ?: context ?: return
+            if (isRestartProcess(c)) return
             if (app != null) return
             app = c
             ScrollPerf.init(c)
@@ -154,7 +160,6 @@ object Diagnostics {
             } }, BOOT_STABLE_MS)
             // Android 11+ remembers why the last process ended: native crashes and ANRs never reach a Java handler.
             if (Build.VERSION.SDK_INT >= 30) Thread(object : Runnable { override fun run() { checkExitReasons(c) } }, "bettercord-exit-reasons").start()
-            if (isEmulator()) startTestBridge(c)
         } catch (_: Throwable) { }
     }
 
@@ -164,8 +169,7 @@ object Diagnostics {
                 Process.killProcess(Process.myPid())
                 return
             }
-            if (!recording) {
-                recording = true
+            if (recording.compareAndSet(false, true)) {
                 try { recordBootCrash() } catch (_: Throwable) { }
                 try { save(javaReport(thread, error)) } catch (_: Throwable) { }
             }
@@ -399,13 +403,22 @@ object Diagnostics {
         } catch (_: Throwable) { out.append("(unavailable)\n") }
     }
 
+    private fun scrubSecrets(raw: String): String {
+        if (raw.length == 0) return raw
+        var s = TOKEN_PATTERN.matcher(raw).replaceAll("[redacted-token]")
+        s = QUERY_KEY_PATTERN.matcher(s).replaceAll("$1[redacted]")
+        s = BEARER_PATTERN.matcher(s).replaceAll("$1[redacted]")
+        s = EMAIL_PATTERN.matcher(s).replaceAll("[redacted-email]")
+        return s
+    }
+
     /** Discord's own lines from Android's log. An app can only ever read the lines from its own user id. */
     private fun logcat(lines: Int, onlyThisProcess: Boolean): String {
         val args = java.util.ArrayList<String>()
         args.add("logcat"); args.add("-d"); args.add("-v"); args.add("threadtime"); args.add("-b"); args.add("main,system,crash")
         args.add("-t"); args.add(lines.toString())
         if (onlyThisProcess) { args.add("--pid"); args.add(Process.myPid().toString()) }
-        return run(args.toArray(arrayOfNulls<String>(0)), 2 * 1024 * 1024)
+        return scrubSecrets(run(args.toArray(arrayOfNulls<String>(0)), 2 * 1024 * 1024))
     }
 
     /**
@@ -498,9 +511,14 @@ object Diagnostics {
 
     private fun run(command: Array<out String?>, limit: Int): String = try {
         val p = Runtime.getRuntime().exec(command)
-        val text = readAll(p.inputStream, limit)
-        try { p.destroy() } catch (_: Throwable) { }
-        text
+        try {
+            readAll(p.inputStream, limit)
+        } finally {
+            try { p.inputStream.close() } catch (_: Throwable) { }
+            try { p.errorStream.close() } catch (_: Throwable) { }
+            try { p.outputStream.close() } catch (_: Throwable) { }
+            try { p.destroy() } catch (_: Throwable) { }
+        }
     } catch (_: Throwable) { "" }
 
     private val PROPS = arrayOf("ro.product.marketname", "ro.miui.ui.version.name", "ro.mi.os.version.name", "ro.mi.os.version.incremental",
@@ -542,7 +560,9 @@ object Diagnostics {
                 save(exitReport(info))
                 reported = true
             }
-            write(seenFile, java.lang.Long.toString(newest))
+            if (!list.isEmpty() || newest > seen) {
+                write(seenFile, java.lang.Long.toString(newest))
+            }
             if (reported) main.postDelayed(object : Runnable { override fun run() { showPending() } }, 400)
         } catch (_: Throwable) { }
     }
@@ -625,15 +645,19 @@ object Diagnostics {
 
     private fun prefs(c: Context): String? = try {
         val file = File(c.filesDir, PREFS)
-        if (file.isFile && file.length() < 4 * 1024 * 1024) read(file) else null
+        if (file.isFile && file.length() < 4 * 1024 * 1024) readAll(java.io.FileInputStream(file), 4 * 1024 * 1024) else null
     } catch (_: Throwable) { null }
 
     private fun crashScreenSetting(c: Context): Boolean {
         val text = prefs(c) ?: return true
-        return (text as java.lang.String).indexOf("\"crashScreen\":false") < 0
+        return try {
+            JSONObject(text).optBoolean("crashScreen", true)
+        } catch (_: Throwable) {
+            (text as java.lang.String).indexOf("\"crashScreen\":false") < 0
+        }
     }
 
-    /** Which Bettercord features are on and how they're set. Never sign-ins, tokens, accounts or anything else private. */
+    /** Which Bettercord features are on and how they're set. Never sign-ins, tokens, accounts, keys or anything private. */
     private fun bettercordSettings(c: Context): String {
         val text = prefs(c) ?: return "(no settings file yet)\n"
         return try {
@@ -649,11 +673,15 @@ object Diagnostics {
                 // so the report never said whether Account switcher was on. Saved accounts are never in this file.
                 val switcherSwitch = value is Boolean && lower.startsWith("accountswitcher")
                 if (!switcherSwitch && (lower.indexOf("auth") >= 0 || lower.indexOf("token") >= 0 || lower.indexOf("account") >= 0 ||
-                    lower.indexOf("ids") >= 0 || lower.indexOf("grant") >= 0 || lower.indexOf("seen") >= 0 || lower.indexOf("users") >= 0)) continue
+                    lower.indexOf("ids") >= 0 || lower.indexOf("grant") >= 0 || lower.indexOf("seen") >= 0 || lower.indexOf("users") >= 0 ||
+                    lower.indexOf("key") >= 0 || lower.indexOf("secret") >= 0 || lower.indexOf("password") >= 0 ||
+                    lower.indexOf("endpoint") >= 0 || lower.indexOf("url") >= 0 || lower.indexOf("prompt") >= 0 ||
+                    lower.indexOf("device") >= 0 || lower.indexOf("map") >= 0 || lower.indexOf("words") >= 0 ||
+                    lower.indexOf("uri") >= 0 || lower.indexOf("preset") >= 0)) continue
                 if (value is Boolean) { if (value) { if (on.length > 0) on.append(", "); on.append(key) } }
                 else if (value is Number || (value is String && value.length <= 60)) {
                     if (options.length > 0) options.append(", ")
-                    options.append(key).append('=').append(value.toString())
+                    options.append(key).append('=').append(scrubSecrets(value.toString()))
                 }
             }
             "On: " + (if (on.length > 0) on.toString() else "nothing") + "\nOptions: " + options + "\n"
@@ -731,7 +759,6 @@ object Diagnostics {
             val file = File(folder(c), PENDING)
             if (!file.isFile) return
             val text = try { read(file) } catch (_: Throwable) { null }
-            try { file.delete() } catch (_: Throwable) { }
             if (text == null || text.length == 0 || !screenOn) return
             main.post(object : Runnable { override fun run() {
                 val active = current?.get() ?: return
@@ -952,6 +979,9 @@ object Diagnostics {
                 }
             }
             dialog.show()
+            if (!preview) {
+                try { File(folder(activity), PENDING).delete() } catch (_: Throwable) { }
+            }
             if (window != null && Build.VERSION.SDK_INT >= 30) {
                 try {
                     window.insetsController?.setSystemBarsAppearance(
@@ -975,17 +1005,25 @@ object Diagnostics {
     /** Saves the whole report as a text file in Downloads (Android 10+), and returns its name, or null when it can't. */
     private fun export(c: Context, report: String): String? {
         if (Build.VERSION.SDK_INT < 29) return null
+        var uri: Uri? = null
         return try {
             val name = "bettercord-crash-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) + ".txt"
             val values = ContentValues()
             values.put(MediaStore.MediaColumns.DISPLAY_NAME, name)
             values.put(MediaStore.MediaColumns.MIME_TYPE, "text/plain")
             values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
-            val uri = c.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return null
-            val out = c.contentResolver.openOutputStream(uri) ?: return null
+            uri = c.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return null
+            val out = c.contentResolver.openOutputStream(uri)
+            if (out == null) {
+                try { c.contentResolver.delete(uri, null, null) } catch (_: Throwable) { }
+                return null
+            }
             try { out.write((report as java.lang.String).getBytes(StandardCharsets.UTF_8)) } finally { out.close() }
             name
-        } catch (_: Throwable) { null }
+        } catch (_: Throwable) {
+            if (uri != null) try { c.contentResolver.delete(uri, null, null) } catch (_: Throwable) { }
+            null
+        }
     }
 
     // ---------------------------------------------------------------- bridge for Bettercord settings
@@ -1028,8 +1066,16 @@ object Diagnostics {
                 } })
             }
             "restart" -> {
+                if (argument != null && argument.length > 1) {
+                    val saved = flushPrefsSync(c, argument)
+                    if (!saved) {
+                        promise.reject("BETTERCORD_SAVE", "Could not persist settings before restart")
+                        return true
+                    }
+                }
+                try { File(folder(c), BOOT_GUARD).delete() } catch (_: Throwable) { }
                 promise.resolve("ok")
-                main.postDelayed(object : Runnable { override fun run() { restartApp(c) } }, 180L)
+                main.postDelayed(object : Runnable { override fun run() { restartApp(c) } }, 80L)
             }
             "trim" -> Thread(object : Runnable { override fun run() {
                 try { promise.resolve(trimMemory(c)) } catch (error: Throwable) { promise.reject("BETTERCORD_DIAG", error.toString()) }
@@ -1073,70 +1119,202 @@ object Diagnostics {
                 safeMode = false
                 promise.resolve("ok")
             }
-            "test:enabled" -> {
-                promise.resolve(if (isEmulator()) "1" else "0")
+            "notify:status" -> {
+                try { promise.resolve(notifyStatus(c)) } catch (error: Throwable) { promise.reject("BETTERCORD_NOTIFY", error.toString()) }
             }
-            "test:poll" -> {
-                if (!isEmulator()) { promise.reject("BETTERCORD_DIAG", "Emulator only"); return true }
-                jsBridgeLastPoll = System.currentTimeMillis()
-                val next = synchronized(testLock) { if (testQueue.isEmpty()) null else testQueue.removeFirst() }
-                promise.resolve(if (next != null) next.json else "")
+            "notify:post" -> Thread(object : Runnable { override fun run() {
+                try { promise.resolve(postForcedNotification(c, argument ?: "{}")) } catch (error: Throwable) { promise.reject("BETTERCORD_NOTIFY", error.toString()) }
+            } }, "bettercord-notify").start()
+            "notify:cancel" -> {
+                try { promise.resolve(cancelForcedNotification(c, argument ?: "{}")) } catch (error: Throwable) { promise.reject("BETTERCORD_NOTIFY", error.toString()) }
             }
-            "test:reply" -> {
-                if (!isEmulator()) { promise.reject("BETTERCORD_DIAG", "Emulator only"); return true }
-                try {
-                    val obj = JSONObject(argument ?: "{}")
-                    val id = obj.optLong("id", -1L)
-                    val cmd = synchronized(testLock) { testPending.remove(id) }
-                    if (cmd != null) {
-                        cmd.reply = argument ?: "{}"
-                        cmd.latch.countDown()
+            "saf:status" -> {
+                try { promise.resolve(safStatus(c)) } catch (error: Throwable) { promise.reject("BETTERCORD_SAF", error.toString()) }
+            }
+            "saf:clear" -> {
+                try { promise.resolve(safClear(c)) } catch (error: Throwable) { promise.reject("BETTERCORD_SAF", error.toString()) }
+            }
+            "saf:pickTree" -> {
+                main.post(object : Runnable { override fun run() {
+                    val act = current?.get()
+                    if (act == null || act.isFinishing || act.isDestroyed) {
+                        promise.reject("BETTERCORD_SAF", "No active screen")
+                    } else {
+                        launchSafTreePicker(act, promise)
                     }
-                    promise.resolve("ok")
-                } catch (error: Throwable) {
-                    promise.reject("BETTERCORD_DIAG", error.toString())
-                }
+                } })
             }
+            "saf:list" -> Thread(object : Runnable { override fun run() {
+                try { promise.resolve(safList(c, argument ?: "")) } catch (error: Throwable) { promise.reject("BETTERCORD_SAF", error.toString()) }
+            } }, "bettercord-saf-list").start()
+            "saf:readText" -> Thread(object : Runnable { override fun run() {
+                try { promise.resolve(safReadText(c, argument ?: "{}")) } catch (error: Throwable) { promise.reject("BETTERCORD_SAF", error.toString()) }
+            } }, "bettercord-saf-read").start()
+            "saf:writeText" -> Thread(object : Runnable { override fun run() {
+                try { promise.resolve(safWriteText(c, argument ?: "{}")) } catch (error: Throwable) { promise.reject("BETTERCORD_SAF", error.toString()) }
+            } }, "bettercord-saf-write").start()
+            "saf:copyFont" -> Thread(object : Runnable { override fun run() {
+                try { promise.resolve(safCopyFont(c, argument ?: "{}")) } catch (error: Throwable) { promise.reject("BETTERCORD_SAF", error.toString()) }
+            } }, "bettercord-saf-font").start()
+            "ai:status" -> Thread(object : Runnable { override fun run() {
+                try { promise.resolve(aiDeviceStatus(c)) } catch (error: Throwable) { promise.reject("BETTERCORD_AI", error.toString()) }
+            } }, "bettercord-ai-status").start()
+            "ai:nanoDownload" -> Thread(object : Runnable { override fun run() {
+                try { promise.resolve(aiNanoInvoke(c, "startDownloadJson", null, 0f)) } catch (error: Throwable) { promise.reject("BETTERCORD_AI", error.toString()) }
+            } }, "bettercord-ai-dl").start()
+            "ai:nanoGenerate" -> Thread(object : Runnable { override fun run() {
+                try {
+                    val obj = try { JSONObject(argument ?: "{}") } catch (_: Throwable) { JSONObject() }
+                    val prompt = obj.optString("prompt", "")
+                    val sysPrompt = obj.optString("systemPrompt", "")
+                    val temp = obj.optDouble("temperature", 0.25).toFloat()
+                    val maxTok = obj.optInt("maxTokens", 0)
+                    promise.resolve(aiNanoInvokeGen(c, prompt, sysPrompt, temp, maxTok))
+                } catch (error: Throwable) { promise.reject("BETTERCORD_AI", error.toString()) }
+            } }, "bettercord-ai-gen").start()
+            "ai:localChat" -> Thread(object : Runnable { override fun run() {
+                try { promise.resolve(aiLocalChatRequest(argument ?: "{}")) } catch (error: Throwable) { promise.reject("BETTERCORD_AI", error.toString()) }
+            } }, "bettercord-ai-local").start()
+            "ai:fetchModels" -> Thread(object : Runnable { override fun run() {
+                try { promise.resolve(aiFetchLocalModels(argument ?: "{}")) } catch (error: Throwable) { promise.reject("BETTERCORD_AI", error.toString()) }
+            } }, "bettercord-ai-models").start()
             else -> promise.reject("BETTERCORD_DIAG", "Unknown request")
         }
         return true
     }
 
+    private fun isRestartProcess(c: Context): Boolean {
+        return try {
+            val proc = if (Build.VERSION.SDK_INT >= 28) Application.getProcessName() else {
+                val raw = read(File("/proc/self/cmdline"))
+                var end = 0
+                while (end < raw.length && raw[end] != '\u0000') end++
+                raw.substring(0, end)
+            }
+            (proc as java.lang.String).endsWith(":bettercord_restart")
+        } catch (_: Throwable) { false }
+    }
+
+    private fun writeAtomicSync(target: File, text: String): Boolean {
+        val bytes = (text as java.lang.String).getBytes(StandardCharsets.UTF_8)
+        val tmp = File(target.parentFile, target.name + ".tmp")
+        return try {
+            val fos = java.io.FileOutputStream(tmp)
+            try {
+                fos.write(bytes)
+                fos.flush()
+                fos.fd.sync()
+            } finally {
+                fos.close()
+            }
+            if (target.exists() && !tmp.renameTo(target)) {
+                val direct = java.io.FileOutputStream(target)
+                try {
+                    direct.write(bytes)
+                    direct.flush()
+                    direct.fd.sync()
+                } finally {
+                    direct.close()
+                }
+                try { tmp.delete() } catch (_: Throwable) { }
+            } else if (!target.exists() && !tmp.renameTo(target)) {
+                return false
+            }
+            true
+        } catch (_: Throwable) {
+            try { tmp.delete() } catch (_: Throwable) { }
+            false
+        }
+    }
+
+    private fun flushPrefsSync(c: Context, rawJson: String): Boolean {
+        return try {
+            if (rawJson.length > 8 * 1024 * 1024) return false
+            val validated = JSONObject(rawJson).toString()
+            val dir = c.filesDir ?: return false
+            if (!dir.isDirectory) dir.mkdirs()
+            val primaryOk = writeAtomicSync(File(dir, PREFS), validated)
+            writeAtomicSync(File(dir, PREFS + ".bak"), validated)
+            writeAtomicSync(File(dir, "bettercord-settings.bak.json"), validated)
+            primaryOk
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    @JvmStatic
+    fun requestRestartFromExtension(context: Context?) {
+        val c = app ?: context?.applicationContext ?: context ?: return
+        try { File(folder(c), BOOT_GUARD).delete() } catch (_: Throwable) { }
+        main.post(object : Runnable { override fun run() { restartApp(c) } })
+    }
+
     private fun restartApp(c: Context) {
         restarting = true
         try { File(folder(c), BOOT_GUARD).delete() } catch (_: Throwable) { }
-        var scheduled = false
         try {
             val launch = c.packageManager.getLaunchIntentForPackage(c.packageName)
             val component = launch?.component
-            val intent = if (component != null) Intent.makeRestartActivityTask(component) else launch
-            if (intent != null) {
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                val flags = PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                val opts = if (Build.VERSION.SDK_INT >= 34) {
-                    try {
-                        val ao = ActivityOptions.makeBasic()
-                        ao.javaClass.getMethod("setPendingIntentBackgroundActivityStartMode", Int::class.javaPrimitiveType).invoke(ao, 1)
-                        ao.toBundle()
-                    } catch (_: Throwable) { null }
-                } else null
-                val pi = if (opts != null && Build.VERSION.SDK_INT >= 16) {
-                    PendingIntent.getActivity(c, 0xBC01, intent, flags, opts)
+            val trampoline = Intent()
+            trampoline.setClassName(c.packageName, "app.bettercord.diag.RestartActivity")
+            trampoline.putExtra(RestartActivity.EXTRA_TARGET_PID, Process.myPid())
+            trampoline.putExtra(RestartActivity.EXTRA_PACKAGE, c.packageName)
+            if (component != null) trampoline.putExtra(RestartActivity.EXTRA_COMPONENT, component.className)
+            trampoline.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+            if (c.packageManager.resolveActivity(trampoline, 0) != null) {
+                val act = current?.get()
+                if (act != null && !act.isFinishing && !act.isDestroyed) {
+                    act.startActivity(trampoline)
+                    try { act.overridePendingTransition(0, 0) } catch (_: Throwable) { }
                 } else {
-                    PendingIntent.getActivity(c, 0xBC01, intent, flags)
+                    c.startActivity(trampoline)
                 }
-                val am = c.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
-                if (am != null && pi != null) {
-                    am.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, android.os.SystemClock.elapsedRealtime() + 260L, pi)
-                    scheduled = true
+                // Safety net only if :bettercord_restart was unable to terminate us within 1.5s.
+                main.postDelayed(object : Runnable { override fun run() {
+                    try { Process.killProcess(Process.myPid()) } catch (_: Throwable) { }
+                } }, 1500L)
+                return
+            }
+
+            // Fallback when RestartActivity is not in the manifest: launch directly from live foreground Activity.
+            val restartIntent = if (component != null) Intent.makeRestartActivityTask(component) else launch
+            if (restartIntent != null) {
+                restartIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                val act = current?.get()
+                var foregroundStarted = false
+                if (act != null && !act.isFinishing && !act.isDestroyed) {
+                    try {
+                        act.startActivity(restartIntent)
+                        foregroundStarted = true
+                    } catch (_: Throwable) { }
                 }
-                if (!scheduled) c.startActivity(intent)
+                if (!foregroundStarted) {
+                    val flags = PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    val opts = if (Build.VERSION.SDK_INT >= 34) {
+                        try {
+                            val ao = ActivityOptions.makeBasic()
+                            ao.javaClass.getMethod("setPendingIntentBackgroundActivityStartMode", Int::class.javaPrimitiveType).invoke(ao, 1)
+                            ao.toBundle()
+                        } catch (_: Throwable) { null }
+                    } else null
+                    val pi = if (opts != null && Build.VERSION.SDK_INT >= 16) {
+                        PendingIntent.getActivity(c, 0xBC01, restartIntent, flags, opts)
+                    } else {
+                        PendingIntent.getActivity(c, 0xBC01, restartIntent, flags)
+                    }
+                    val am = c.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+                    if (am != null && pi != null) {
+                        am.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, android.os.SystemClock.elapsedRealtime() + 260L, pi)
+                    } else {
+                        c.startActivity(restartIntent)
+                    }
+                }
             }
         } catch (_: Throwable) { }
         try { current?.get()?.finishAffinity() } catch (_: Throwable) { }
         main.postDelayed(object : Runnable { override fun run() {
             try { Runtime.getRuntime().exit(0) } catch (_: Throwable) { }
-        } }, 120L)
+        } }, 220L)
     }
 
     private fun trimMemory(c: Context): String {
@@ -1165,7 +1343,8 @@ object Diagnostics {
                     val f = files[i]
                     val name = f.name
                     val stale = (now - f.lastModified()) > 1800000L
-                    if (f.isFile && stale && !(name as java.lang.String).startsWith("bettercord-")) {
+                    val isOldEdit = (name as java.lang.String).startsWith("bettercord-edit-")
+                    if (f.isFile && stale && (!(name as java.lang.String).startsWith("bettercord-") || isOldEdit)) {
                         val len = f.length()
                         if (f.delete()) cacheFreed += len
                     }
@@ -1203,7 +1382,7 @@ object Diagnostics {
         var fgsRunning = false
         var fgsType = "none"
         try {
-            val fgsManager = Class.forName("vb.c")
+            val fgsManager = Class.forName("pe.c")
             val refField = fgsManager.getDeclaredField("b")
             refField.isAccessible = true
             val ref = refField.get(null) as? WeakReference<*>
@@ -1324,7 +1503,8 @@ object Diagnostics {
             var total = 0
             while (true) {
                 val n = stream.read(buf)
-                if (n <= 0) break
+                if (n < 0) break
+                if (n == 0) continue
                 total += n
                 if (total > cap) throw IllegalStateException("Image too large (max 15 MB)")
                 out.write(buf, 0, n)
@@ -1356,16 +1536,20 @@ object Diagnostics {
         conn.setRequestProperty("User-Agent", "Bettercord-Android/1.0")
         conn.setRequestProperty("Accept", "*/*")
         try {
+            val safeKey = if (extraKey != null) (extraKey as java.lang.String).replaceAll("[\\r\\n\"\\\\]+", "_") else null
+            val safeField = (fileField as java.lang.String).replaceAll("[\\r\\n\"\\\\]+", "_")
+            val safeFile = (fileName as java.lang.String).replaceAll("[\\r\\n\"\\\\]+", "_")
+            val safeMime = (mime as java.lang.String).replaceAll("[\\r\\n]+", "")
             val sb = java.lang.StringBuilder()
-            if (extraKey != null && extraVal != null) {
+            if (safeKey != null && extraVal != null) {
                 sb.append("--").append(boundary).append("\r\n")
-                sb.append("Content-Disposition: form-data; name=\"").append(extraKey).append("\"\r\n\r\n")
+                sb.append("Content-Disposition: form-data; name=\"").append(safeKey).append("\"\r\n\r\n")
                 sb.append(extraVal).append("\r\n")
             }
             sb.append("--").append(boundary).append("\r\n")
-            sb.append("Content-Disposition: form-data; name=\"").append(fileField)
-                .append("\"; filename=\"").append(fileName).append("\"\r\n")
-            sb.append("Content-Type: ").append(mime).append("\r\n\r\n")
+            sb.append("Content-Disposition: form-data; name=\"").append(safeField)
+                .append("\"; filename=\"").append(safeFile).append("\"\r\n")
+            sb.append("Content-Type: ").append(safeMime).append("\r\n\r\n")
             val headBytes = (sb.toString() as java.lang.String).getBytes(StandardCharsets.UTF_8)
             val tailStr = "\r\n--" + boundary + "--\r\n"
             val tailBytes = (tailStr as java.lang.String).getBytes(StandardCharsets.UTF_8)
@@ -1429,174 +1613,819 @@ object Diagnostics {
         throw IllegalStateException(errs.toString())
     }
 
-    private fun isEmulator(): Boolean {
-        val hw = (Build.HARDWARE ?: "") as java.lang.String
-        val fp = (Build.FINGERPRINT ?: "") as java.lang.String
-        val model = (Build.MODEL ?: "") as java.lang.String
-        val prod = (Build.PRODUCT ?: "") as java.lang.String
-        return hw.contains("ranchu") || hw.contains("goldfish") ||
-            fp.startsWith("generic") || fp.contains("emulator") ||
-            model.contains("Emulator") || model.contains("Android SDK built for") ||
-            prod.contains("sdk_gphone") || prod.contains("emulator")
-    }
+    // ---------------------------------------------------------------- forced mobile notifications (#35)
 
-    private fun startTestBridge(c: Context) {
-        if (testBridgeStarted) return
-        testBridgeStarted = true
-        val t = Thread(object : Runnable {
-            override fun run() {
-                var server: ServerSocket? = null
-                try {
-                    server = ServerSocket(TEST_PORT, 8, InetAddress.getByName("127.0.0.1"))
-                    server.reuseAddress = true
-                    while (true) {
-                        val sock = server.accept()
-                        Thread(object : Runnable {
-                            override fun run() { handleTestHttp(c, sock) }
-                        }, "bettercord-test-req").start()
-                    }
-                } catch (_: Throwable) {
-                    if (server != null) try { server.close() } catch (_: Throwable) { }
-                }
+    private fun ensureNotifChannels(c: Context): NotificationManager? {
+        val mgr = c.getSystemService(NotificationManager::class.java) ?: return null
+        if (Build.VERSION.SDK_INT >= 26) {
+            if (mgr.getNotificationChannel(NOTIF_CH_MSG) == null) {
+                val ch = NotificationChannel(NOTIF_CH_MSG, "Forced Message Alerts", NotificationManager.IMPORTANCE_HIGH)
+                ch.description = "Mobile alerts triggered locally when desktop sessions are active"
+                ch.enableVibration(true)
+                mgr.createNotificationChannel(ch)
             }
-        }, "bettercord-test-bridge")
-        t.isDaemon = true
-        t.start()
+            if (mgr.getNotificationChannel(NOTIF_CH_CALL) == null) {
+                val ch = NotificationChannel(NOTIF_CH_CALL, "Forced Call Alerts", NotificationManager.IMPORTANCE_HIGH)
+                ch.description = "Incoming call alerts triggered locally when desktop sessions are active"
+                ch.enableVibration(true)
+                mgr.createNotificationChannel(ch)
+            }
+        }
+        return mgr
     }
 
-    private fun handleTestHttp(c: Context, sock: Socket) {
+    private fun notifyStatus(c: Context): String {
+        val perm = if (Build.VERSION.SDK_INT >= 33) hasPerm(c, "android.permission.POST_NOTIFICATIONS") else true
+        val mgr = ensureNotifChannels(c)
+        return JSONObject()
+            .put("ok", true)
+            .put("postNotifications", perm)
+            .put("sdkInt", Build.VERSION.SDK_INT)
+            .put("channelsReady", mgr != null)
+            .toString()
+    }
+
+    private fun postForcedNotification(c: Context, rawArg: String): String {
+        val obj = try { JSONObject(rawArg) } catch (_: Throwable) { JSONObject() }
+        val mgr = ensureNotifChannels(c) ?: return JSONObject().put("ok", false).put("error", "No NotificationManager").toString()
+        if (Build.VERSION.SDK_INT >= 33 && !hasPerm(c, "android.permission.POST_NOTIFICATIONS")) {
+            return JSONObject().put("ok", false).put("error", "POST_NOTIFICATIONS missing").toString()
+        }
+        val kind = obj.optString("kind", "message")
+        val isCall = (kind as java.lang.String).equals("call")
+        val chId = if (isCall) NOTIF_CH_CALL else NOTIF_CH_MSG
+        val title = obj.optString("title", if (isCall) "Incoming call" else "New message")
+        val body = obj.optString("body", "")
+        val sub = obj.optString("subText", "")
+        val tagKey = obj.optString("tag", "msg")
+        val nid = obj.optInt("id", (tagKey.hashCode() and 0x7fffffff) % 90000 + 7000)
+
+        var intent: Intent? = null
+        val link = obj.optString("deepLink", "")
+        if (link.length > 0) {
+            try {
+                val v = Intent(Intent.ACTION_VIEW, Uri.parse(link)).setPackage(c.packageName)
+                if (v.resolveActivity(c.packageManager) != null) intent = v
+            } catch (_: Throwable) { }
+        }
+        if (intent == null) intent = c.packageManager.getLaunchIntentForPackage(c.packageName) ?: Intent()
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val pi = PendingIntent.getActivity(c, nid, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
+        val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(c, chId) else Notification.Builder(c)
+        val notifRes = try { c.resources.getIdentifier("ic_notification_24dp", "drawable", c.packageName) } catch (_: Throwable) { 0 }
+        var smallIcon = if (notifRes != 0) notifRes else android.R.drawable.stat_notify_chat
+        if (notifRes == 0) {
+            val appIcon = c.applicationInfo?.icon ?: 0
+            if (appIcon != 0) {
+                val okIcon = try {
+                    val d = c.getDrawable(appIcon)
+                    !(Build.VERSION.SDK_INT >= 26 && d is AdaptiveIconDrawable)
+                } catch (_: Throwable) { false }
+                if (okIcon) smallIcon = appIcon
+            }
+        }
+        b.setSmallIcon(smallIcon)
+        b.setContentTitle(title)
+        if (body.length > 0) {
+            b.setContentText(body)
+            b.setStyle(Notification.BigTextStyle().bigText(body))
+        }
+        if (sub.length > 0) b.setSubText(sub)
+        b.setAutoCancel(true)
+        b.setWhen(System.currentTimeMillis())
+        b.setShowWhen(true)
+        b.setContentIntent(pi)
+        b.setCategory(if (isCall) Notification.CATEGORY_CALL else Notification.CATEGORY_MESSAGE)
+        b.setVisibility(Notification.VISIBILITY_PUBLIC)
+        @Suppress("DEPRECATION")
+        if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_HIGH)
+        if (isCall) b.setOngoing(false)
+        mgr.notify(tagKey, nid, b.build())
+        return JSONObject().put("ok", true).put("id", nid).toString()
+    }
+
+    private fun cancelForcedNotification(c: Context, rawArg: String): String {
+        val obj = try { JSONObject(rawArg) } catch (_: Throwable) { JSONObject() }
+        val mgr = c.getSystemService(NotificationManager::class.java) ?: return JSONObject().put("ok", false).toString()
+        val tagKey = obj.optString("tag", "msg")
+        val nid = obj.optInt("id", (tagKey.hashCode() and 0x7fffffff) % 90000 + 7000)
+        mgr.cancel(tagKey, nid)
+        return JSONObject().put("ok", true).toString()
+    }
+
+    // ---------------------------------------------------------------- Storage Access Framework (#38, #43)
+
+    private fun safTreeUri(c: Context): Uri? {
+        val raw = try { c.getSharedPreferences(SAF_PREF, Context.MODE_PRIVATE).getString(SAF_KEY_URI, null) } catch (_: Throwable) { null }
+        if (raw == null || raw.length == 0) return null
+        return try { Uri.parse(raw) } catch (_: Throwable) { null }
+    }
+
+    private fun safNameForUri(c: Context, treeUri: Uri): String {
         try {
-            sock.soTimeout = 10000
-            val inp = BufferedInputStream(sock.getInputStream())
-            val out = sock.getOutputStream()
-            val headerBytes = ByteArrayOutputStream()
-            var prev3 = 0; var prev2 = 0; var prev1 = 0
-            while (headerBytes.size() < 16384) {
-                val b = inp.read()
-                if (b < 0) break
-                headerBytes.write(b)
-                if (prev3 == 13 && prev2 == 10 && prev1 == 13 && b == 10) break
-                prev3 = prev2; prev2 = prev1; prev1 = b
-            }
-            val headerText = String(headerBytes.toByteArray(), StandardCharsets.UTF_8)
-            val lines = (headerText as java.lang.String).split("\\r?\\n")
-            if (lines.isEmpty()) return
-            val firstParts = (lines[0] as java.lang.String).split(" ")
-            val method = if (firstParts.size > 0) firstParts[0] else "GET"
-            val path = if (firstParts.size > 1) firstParts[1] else "/"
-            var contentLen = 0
-            var i = 1
-            while (i < lines.size) {
-                val ln = lines[i] as java.lang.String
-                val lower = ln.toLowerCase(Locale.US) as java.lang.String
-                if (lower.startsWith("content-length:")) {
-                    contentLen = try { java.lang.Integer.parseInt((ln.substring(15) as java.lang.String).trim()) } catch (_: Throwable) { 0 }
+            val docId = DocumentsContract.getTreeDocumentId(treeUri)
+            val docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
+            val cur = c.contentResolver.query(docUri, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)
+            try {
+                if (cur != null && cur.moveToFirst()) {
+                    val v = cur.getString(0)
+                    if (v != null && v.length > 0) return v
                 }
-                i++
-            }
-            val bodyBuf = if (contentLen > 0 && contentLen <= 256 * 1024) {
-                val buf = ByteArray(contentLen)
-                var off = 0
-                while (off < contentLen) {
-                    val n = inp.read(buf, off, contentLen - off)
-                    if (n <= 0) break
-                    off += n
-                }
-                String(buf, 0, off, StandardCharsets.UTF_8)
-            } else ""
+            } finally { cur?.close() }
+        } catch (_: Throwable) { }
+        return treeUri.lastPathSegment ?: "Local Folder"
+    }
 
-            var status = 200
-            var respBody: String
-            if (method == "GET" && path == "/health") {
-                val now = System.currentTimeMillis()
-                val jsAge = if (jsBridgeLastPoll > 0L) now - jsBridgeLastPoll else -1L
-                val act = current?.get()
-                respBody = JSONObject()
-                    .put("ok", true)
-                    .put("pid", Process.myPid())
-                    .put("emulator", true)
-                    .put("uptimeMs", if (startedAt > 0L) now - startedAt else 0L)
-                    .put("jsConnected", jsAge >= 0L && jsAge <= 5000L)
-                    .put("jsLastPollMsAgo", jsAge)
-                    .put("activity", if (act != null) act.javaClass.simpleName else "")
-                    .toString()
-            } else if (method == "GET" && (path as java.lang.String).startsWith("/logs")) {
-                var tail = 80
-                val idx = (path as java.lang.String).indexOf("tail=")
-                if (idx >= 0) {
-                    tail = try { java.lang.Integer.parseInt((path.substring(idx + 5) as java.lang.String).split("&")[0]) } catch (_: Throwable) { 80 }
-                }
-                respBody = readBridgeLogs(c, tail)
-            } else if (method == "POST" && path == "/js") {
-                val res = enqueueJsCmd(bodyBuf)
-                if (res == null) {
-                    status = 504
-                    respBody = JSONObject().put("ok", false).put("error", "JS bridge timeout (is Discord foregrounded?)").toString()
-                } else {
-                    respBody = res
-                }
-            } else {
-                status = 404
-                respBody = JSONObject().put("ok", false).put("error", "Not found").toString()
+    private fun safStatus(c: Context): String {
+        val uri = safTreeUri(c) ?: return JSONObject().put("linked", false).put("name", "").toString()
+        var valid = false
+        try {
+            val perms = c.contentResolver.persistedUriPermissions
+            for (p in perms) {
+                if (p.uri == uri && p.isReadPermission) { valid = true; break }
             }
+        } catch (_: Throwable) { }
+        if (!valid) return JSONObject().put("linked", false).put("name", "").toString()
+        return JSONObject()
+            .put("linked", true)
+            .put("uri", uri.toString())
+            .put("name", safNameForUri(c, uri))
+            .toString()
+    }
 
-            val payload = (respBody as java.lang.String).getBytes(StandardCharsets.UTF_8)
-            val statusText = if (status == 200) "OK" else if (status == 404) "Not Found" else "Gateway Timeout"
-            val hdr = "HTTP/1.1 $status $statusText\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: ${payload.size}\r\nConnection: close\r\n\r\n"
-            out.write((hdr as java.lang.String).getBytes(StandardCharsets.UTF_8))
-            out.write(payload)
-            out.flush()
+    private fun safClear(c: Context): String {
+        val uri = safTreeUri(c)
+        if (uri != null) {
+            try { c.contentResolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) } catch (_: Throwable) { }
+        }
+        try { c.getSharedPreferences(SAF_PREF, Context.MODE_PRIVATE).edit().remove(SAF_KEY_URI).apply() } catch (_: Throwable) { }
+        return JSONObject().put("ok", true).put("linked", false).toString()
+    }
+
+    @Suppress("DEPRECATION")
+    class SafBridgeFragment : Fragment() {
+        @Deprecated("Deprecated in Java")
+        override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+            super.onActivityResult(requestCode, resultCode, data)
+            if (requestCode != SAF_REQ_TREE) return
+            val p = pendingSafPromise
+            pendingSafPromise = null
+            try { activity?.fragmentManager?.beginTransaction()?.remove(this)?.commitAllowingStateLoss() } catch (_: Throwable) { }
+            if (p == null) return
+            if (resultCode != Activity.RESULT_OK || data == null || data.data == null) {
+                p.resolve(JSONObject().put("ok", false).put("cancelled", true).toString())
+                return
+            }
+            val uri = data.data
+            val ctx = activity?.applicationContext ?: context
+            if (uri == null || ctx == null) {
+                p.resolve(JSONObject().put("ok", false).put("cancelled", true).toString())
+                return
+            }
+            try {
+                val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                try { ctx.contentResolver.takePersistableUriPermission(uri, flags) }
+                catch (_: Throwable) { ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+                ctx.getSharedPreferences(SAF_PREF, Context.MODE_PRIVATE).edit().putString(SAF_KEY_URI, uri.toString()).apply()
+                p.resolve(JSONObject().put("ok", true).put("linked", true).put("uri", uri.toString()).put("name", safNameForUri(ctx, uri)).toString())
+            } catch (err: Throwable) {
+                p.reject("BETTERCORD_SAF", err.message ?: err.toString())
+            }
+        }
+    }
+
+    private fun launchSafTreePicker(activity: Activity, promise: Promise) {
+        val prev = pendingSafPromise
+        if (prev != null) try { prev.resolve(JSONObject().put("ok", false).put("cancelled", true).toString()) } catch (_: Throwable) { }
+        pendingSafPromise = promise
+        try {
+            val fm = activity.fragmentManager
+            val existing = fm.findFragmentByTag("bettercord_saf")
+            val frag = if (existing is SafBridgeFragment) existing else SafBridgeFragment().also {
+                fm.beginTransaction().add(it, "bettercord_saf").commitAllowingStateLoss()
+                fm.executePendingTransactions()
+            }
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+            intent.addFlags(
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                    Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION or
+                    Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
+            )
+            frag.startActivityForResult(intent, SAF_REQ_TREE)
+        } catch (err: Throwable) {
+            pendingSafPromise = null
+            promise.reject("BETTERCORD_SAF", err.message ?: err.toString())
+        }
+    }
+
+    private fun safListChildren(c: Context, treeUri: Uri, parentDocId: String, prefix: String, out: JSONArray, depth: Int) {
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocId)
+        val cols = arrayOf(
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_MIME_TYPE,
+            DocumentsContract.Document.COLUMN_SIZE,
+            DocumentsContract.Document.COLUMN_LAST_MODIFIED
+        )
+        val cur = c.contentResolver.query(childrenUri, cols, null, null, null) ?: return
+        val dirs = java.util.ArrayList<String>()
+        val dirNames = java.util.ArrayList<String>()
+        try {
+            while (cur.moveToNext() && out.length() < 250) {
+                val docId = cur.getString(0) ?: continue
+                val name = cur.getString(1) ?: continue
+                val mime = cur.getString(2) ?: ""
+                val size = cur.getLong(3)
+                val mtime = cur.getLong(4)
+                if ((mime as java.lang.String).equals(DocumentsContract.Document.MIME_TYPE_DIR)) {
+                    if (depth == 0) {
+                        val lower = (name as java.lang.String).toLowerCase(Locale.US)
+                        if (lower == "themes" || lower == "fonts" || lower == "mods" || lower == "addons") {
+                            dirs.add(docId)
+                            dirNames.add(lower)
+                        }
+                    }
+                    continue
+                }
+                val item = JSONObject()
+                item.put("docId", docId)
+                item.put("name", name)
+                item.put("folder", prefix)
+                item.put("mime", mime)
+                item.put("size", size)
+                item.put("lastModified", mtime)
+                out.put(item)
+            }
+        } finally {
+            cur.close()
+        }
+        var di = 0
+        while (di < dirs.size && out.length() < 250) {
+            safListChildren(c, treeUri, dirs[di], dirNames[di], out, depth + 1)
+            di++
+        }
+    }
+
+    private fun safList(c: Context, arg: String): String {
+        val uri = safTreeUri(c) ?: return JSONObject().put("ok", false).put("linked", false).put("files", JSONArray()).toString()
+        val arr = JSONArray()
+        val rootDocId = DocumentsContract.getTreeDocumentId(uri)
+        safListChildren(c, uri, rootDocId, "", arr, 0)
+        return JSONObject()
+            .put("ok", true)
+            .put("linked", true)
+            .put("name", safNameForUri(c, uri))
+            .put("files", arr)
+            .toString()
+    }
+
+    private fun safReadText(c: Context, rawArg: String): String {
+        val uri = safTreeUri(c) ?: return JSONObject().put("ok", false).put("error", "No folder linked").toString()
+        val obj = try { JSONObject(rawArg) } catch (_: Throwable) { JSONObject() }
+        val docId = obj.optString("docId", "")
+        if (docId.length == 0) return JSONObject().put("ok", false).put("error", "Missing docId").toString()
+        val docUri = DocumentsContract.buildDocumentUriUsingTree(uri, docId)
+        val inp = c.contentResolver.openInputStream(docUri) ?: return JSONObject().put("ok", false).put("error", "Cannot open file").toString()
+        val out = ByteArrayOutputStream()
+        var tooLarge = false
+        try {
+            val buf = ByteArray(8192)
+            var total = 0
+            while (true) {
+                val n = inp.read(buf)
+                if (n < 0) break
+                if (n == 0) continue
+                total += n
+                if (total > 2 * 1024 * 1024) {
+                    tooLarge = true
+                    break
+                }
+                out.write(buf, 0, n)
+            }
+        } finally {
+            inp.close()
+        }
+        if (tooLarge) return JSONObject().put("ok", false).put("error", "File too large (max 2 MB)").toString()
+        return JSONObject().put("ok", true).put("text", String(out.toByteArray(), StandardCharsets.UTF_8)).toString()
+    }
+
+    private fun safFindOrCreateDir(c: Context, treeUri: Uri, parentDocId: String, name: String): String {
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocId)
+        val cur = c.contentResolver.query(childrenUri, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE), null, null, null)
+        if (cur != null) {
+            try {
+                while (cur.moveToNext()) {
+                    val id = cur.getString(0) ?: continue
+                    val dn = cur.getString(1) ?: continue
+                    val mm = cur.getString(2) ?: ""
+                    if ((mm as java.lang.String).equals(DocumentsContract.Document.MIME_TYPE_DIR) && (dn as java.lang.String).equalsIgnoreCase(name)) {
+                        return id
+                    }
+                }
+            } finally { cur.close() }
+        }
+        val parentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, parentDocId)
+        val created = DocumentsContract.createDocument(c.contentResolver, parentUri, DocumentsContract.Document.MIME_TYPE_DIR, name)
+            ?: return parentDocId
+        return DocumentsContract.getDocumentId(created)
+    }
+
+    private fun safWriteText(c: Context, rawArg: String): String {
+        val treeUri = safTreeUri(c) ?: return JSONObject().put("ok", false).put("error", "No folder linked").toString()
+        val obj = try { JSONObject(rawArg) } catch (_: Throwable) { JSONObject() }
+        val fileName = (obj.optString("name", "") as java.lang.String).trim()
+        val subDir = (obj.optString("subDir", "") as java.lang.String).trim()
+        val mime = obj.optString("mime", "application/json")
+        val content = obj.optString("content", "")
+        if (fileName.length == 0 || content.length > 2 * 1024 * 1024) {
+            return JSONObject().put("ok", false).put("error", "Invalid write payload").toString()
+        }
+        var targetParentId = DocumentsContract.getTreeDocumentId(treeUri)
+        if (subDir.length > 0) targetParentId = safFindOrCreateDir(c, treeUri, targetParentId, subDir)
+        var targetDocUri: Uri? = null
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, targetParentId)
+        val cur = c.contentResolver.query(childrenUri, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)
+        if (cur != null) {
+            try {
+                while (cur.moveToNext()) {
+                    val id = cur.getString(0) ?: continue
+                    val dn = cur.getString(1) ?: continue
+                    if ((dn as java.lang.String).equalsIgnoreCase(fileName)) {
+                        targetDocUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, id)
+                        break
+                    }
+                }
+            } finally { cur.close() }
+        }
+        if (targetDocUri == null) {
+            val parentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, targetParentId)
+            targetDocUri = DocumentsContract.createDocument(c.contentResolver, parentUri, mime, fileName)
+        }
+        if (targetDocUri == null) return JSONObject().put("ok", false).put("error", "Could not create document").toString()
+        val os = try {
+            c.contentResolver.openOutputStream(targetDocUri, "wt")
         } catch (_: Throwable) {
+            null
+        } ?: try {
+            c.contentResolver.openOutputStream(targetDocUri, "w")
+        } catch (_: Throwable) {
+            null
+        } ?: try {
+            c.contentResolver.openOutputStream(targetDocUri)
+        } catch (_: Throwable) {
+            null
+        } ?: return JSONObject().put("ok", false).put("error", "Could not open stream").toString()
+        try {
+            os.write((content as java.lang.String).getBytes(StandardCharsets.UTF_8))
+            os.flush()
+        } finally {
+            try { os.close() } catch (_: Throwable) { }
+        }
+        return JSONObject().put("ok", true).put("name", fileName).put("docId", DocumentsContract.getDocumentId(targetDocUri)).toString()
+    }
+
+    private fun safCopyFont(c: Context, rawArg: String): String {
+        val treeUri = safTreeUri(c) ?: return JSONObject().put("ok", false).put("error", "No folder linked").toString()
+        val obj = try { JSONObject(rawArg) } catch (_: Throwable) { JSONObject() }
+        val docId = obj.optString("docId", "")
+        val rawName = obj.optString("name", "custom.ttf")
+        val safeName = (rawName as java.lang.String).replaceAll("[^A-Za-z0-9._-]", "_")
+        if (docId.length == 0 || safeName.length == 0) return JSONObject().put("ok", false).put("error", "Missing font doc").toString()
+        val extIdx = (safeName as java.lang.String).lastIndexOf(46)
+        val ext = if (extIdx >= 0) (safeName.substring(extIdx) as java.lang.String).toLowerCase(Locale.US) else ".ttf"
+        val validExt = if (ext == ".ttf" || ext == ".otf" || ext == ".ttc") ext else ".ttf"
+        val oldFiles = c.cacheDir.listFiles()
+        if (oldFiles != null) {
+            var fi = 0
+            while (fi < oldFiles.size) {
+                val f = oldFiles[fi]
+                if ((f.name as java.lang.String).startsWith("bettercord-saf-font")) try { f.delete() } catch (_: Throwable) { }
+                fi++
+            }
+        }
+        val dst = File(c.cacheDir, "bettercord-saf-font-" + System.currentTimeMillis() + "-" + safeSeq.incrementAndGet() + validExt)
+        val docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
+        val inp = c.contentResolver.openInputStream(docUri) ?: return JSONObject().put("ok", false).put("error", "Cannot read font").toString()
+        val os = FileOutputStream(dst)
+        var total = 0L
+        var tooLarge = false
+        try {
+            val buf = ByteArray(16384)
+            while (true) {
+                val n = inp.read(buf)
+                if (n < 0) break
+                if (n == 0) continue
+                total += n
+                if (total > 32L * 1024L * 1024L) {
+                    tooLarge = true
+                    break
+                }
+                os.write(buf, 0, n)
+            }
+            os.flush()
+        } finally {
+            try { inp.close() } catch (_: Throwable) { }
+            try { os.close() } catch (_: Throwable) { }
+        }
+        if (tooLarge) {
+            try { dst.delete() } catch (_: Throwable) { }
+            return JSONObject().put("ok", false).put("error", "Font file too large (max 32 MB)").toString()
+        }
+        return JSONObject().put("ok", true).put("path", dst.absolutePath).put("name", safeName).put("size", total).toString()
+    }
+
+    // ---------------------------------------------------------------- on-device AI bridge & loopback detection
+
+    private fun aiPkgInfo(c: Context, pkg: String): JSONObject {
+        val out = JSONObject()
+        try {
+            val pi = c.packageManager.getPackageInfo(pkg, 0)
+            val vn = pi.versionName ?: ""
+            val ai = pi.applicationInfo
+            val enabled = ai?.enabled ?: true
+            val isSystem = ai != null && (ai.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+            val code = if (Build.VERSION.SDK_INT >= 28) pi.longVersionCode else pi.versionCode.toLong()
+            val lower = (vn as java.lang.String).toLowerCase(Locale.US) as java.lang.String
+            val isStub = !enabled || lower.contains("stub") || vn.length == 0 || vn == "0" || (isSystem && code <= 1L && (vn == "1.0" || vn == "1"))
+            out.put("installed", true).put("enabled", enabled).put("version", vn).put("stub", isStub)
+        } catch (_: Throwable) {
+            out.put("installed", false).put("enabled", false).put("version", "").put("stub", false)
+        }
+        return out
+    }
+
+    private fun aiNanoInvokeGen(c: Context, prompt: String, systemPrompt: String, temperature: Float, maxTokens: Int): String {
+        return try {
+            val cls = Class.forName("app.bettercord.ai.GeminiNanoBridge")
+            try {
+                cls.getMethod(
+                    "generateJson",
+                    Context::class.java,
+                    String::class.java,
+                    String::class.java,
+                    java.lang.Float.TYPE,
+                    java.lang.Integer.TYPE
+                ).invoke(null, c, prompt, systemPrompt, java.lang.Float.valueOf(temperature), java.lang.Integer.valueOf(maxTokens)) as? String ?: "{}"
+            } catch (_: NoSuchMethodException) {
+                val combined = if (systemPrompt.length > 0) systemPrompt + "\n\n" + prompt else prompt
+                cls.getMethod("generateJson", Context::class.java, String::class.java, java.lang.Float.TYPE)
+                    .invoke(null, c, combined, java.lang.Float.valueOf(temperature)) as? String ?: "{}"
+            }
+        } catch (t: Throwable) {
+            val msg = t.cause?.message ?: t.message ?: "GeminiNanoBridge unavailable"
+            JSONObject().put("ok", false).put("available", false).put("status", "unavailable").put("error", msg).toString()
+        }
+    }
+
+    private fun aiNanoInvoke(c: Context, methodName: String, prompt: String?, temperature: Float): String {
+        return try {
+            val cls = Class.forName("app.bettercord.ai.GeminiNanoBridge")
+            if (prompt == null) {
+                cls.getMethod(methodName, Context::class.java).invoke(null, c) as? String ?: "{}"
+            } else {
+                cls.getMethod(methodName, Context::class.java, String::class.java, java.lang.Float.TYPE)
+                    .invoke(null, c, prompt, java.lang.Float.valueOf(temperature)) as? String ?: "{}"
+            }
+        } catch (t: Throwable) {
+            val msg = t.cause?.message ?: t.message ?: "GeminiNanoBridge unavailable"
+            JSONObject().put("ok", false).put("available", false).put("status", "unavailable").put("error", msg).toString()
+        }
+    }
+
+    private fun findHeaderSeparator(raw: ByteArray, len: Int): IntArray {
+        var i = 0
+        while (i + 3 < len) {
+            if (raw[i] == 13.toByte() && raw[i + 1] == 10.toByte() && raw[i + 2] == 13.toByte() && raw[i + 3] == 10.toByte()) {
+                return intArrayOf(i, 4)
+            }
+            if (i + 1 < len && raw[i] == 10.toByte() && raw[i + 1] == 10.toByte()) {
+                return intArrayOf(i, 2)
+            }
+            i++
+        }
+        return intArrayOf(-1, 0)
+    }
+
+    private fun aiLoopbackHttp(host: String, port: Int, method: String, path: String, headers: JSONObject?, body: String?, connectMs: Int, readMs: Int): JSONObject {
+        val cleanHost = aiUnwrapHost(host)
+        val sock = Socket()
+        try {
+            sock.connect(java.net.InetSocketAddress(cleanHost, port), connectMs)
+            sock.soTimeout = readMs
+            val bodyBytes = if (body != null) (body as java.lang.String).getBytes(StandardCharsets.UTF_8) else ByteArray(0)
+            val safeMethod = (method as java.lang.String).replaceAll("[\\r\\n]+", "")
+            val safePath = (path as java.lang.String).replaceAll("[\\r\\n]+", "")
+            val hostHdr = if ((cleanHost as java.lang.String).indexOf(':'.code) >= 0) "[$cleanHost]" else cleanHost
+            val req = StringBuilder()
+            req.append(safeMethod).append(' ').append(safePath).append(" HTTP/1.1\r\n")
+            req.append("Host: ").append(hostHdr).append(':').append(port).append("\r\n")
+            req.append("Connection: close\r\n")
+            if (headers != null) {
+                val keys = headers.keys()
+                while (keys.hasNext()) {
+                    val k = (keys.next() as java.lang.String).replaceAll("[\\r\\n:]+", "")
+                    val v = (headers.optString(k, "") as java.lang.String).replaceAll("[\\r\\n]+", " ")
+                    if (k.length > 0 && v.length > 0 && !(k as java.lang.String).equalsIgnoreCase("Host") && !(k as java.lang.String).equalsIgnoreCase("Content-Length")) {
+                        req.append(k).append(": ").append(v).append("\r\n")
+                    }
+                }
+            }
+            if (body != null) {
+                req.append("Content-Type: application/json; charset=utf-8\r\n")
+                req.append("Content-Length: ").append(bodyBytes.size).append("\r\n")
+            }
+            req.append("\r\n")
+            val out = sock.getOutputStream()
+            out.write((req.toString() as java.lang.String).getBytes(StandardCharsets.UTF_8))
+            if (bodyBytes.size > 0) out.write(bodyBytes)
+            out.flush()
+
+            val inp = BufferedInputStream(sock.getInputStream())
+            val rawOut = ByteArrayOutputStream()
+            val buf = ByteArray(4096)
+            var total = 0
+            while (total < 1024 * 1024) {
+                val n = inp.read(buf)
+                if (n < 0) break
+                if (n == 0) continue
+                rawOut.write(buf, 0, n)
+                total += n
+            }
+            val rawBytes = rawOut.toByteArray()
+            if (rawBytes.size == 0) {
+                return JSONObject().put("ok", false).put("status", 0).put("error", "Empty HTTP response")
+            }
+            val sep = findHeaderSeparator(rawBytes, rawBytes.size)
+            val hdrBytes = if (sep[0] >= 0) java.util.Arrays.copyOfRange(rawBytes, 0, sep[0]) else rawBytes
+            val hdrPart = String(hdrBytes, StandardCharsets.US_ASCII)
+            val bodyStart = if (sep[0] >= 0) sep[0] + sep[1] else rawBytes.size
+            val lowerHdr = (hdrPart as java.lang.String).toLowerCase(Locale.US) as java.lang.String
+            val decodedBytes = if (bodyStart < rawBytes.size && lowerHdr.contains("transfer-encoding: chunked")) {
+                aiDecodeChunkedBytes(rawBytes, bodyStart)
+            } else if (bodyStart < rawBytes.size) {
+                java.util.Arrays.copyOfRange(rawBytes, bodyStart, rawBytes.size)
+            } else ByteArray(0)
+            val payload = String(decodedBytes, StandardCharsets.UTF_8)
+            val statusLine = (hdrPart as java.lang.String).split("\\r?\\n")[0] as java.lang.String
+            val statusParts = statusLine.split(" ")
+            val code = if (statusParts.size > 1) try { java.lang.Integer.parseInt(statusParts[1]) } catch (_: Throwable) { -1 } else -1
+            return JSONObject().put("ok", code >= 200 && code < 300).put("status", code).put("body", payload)
+        } catch (t: Throwable) {
+            return JSONObject().put("ok", false).put("status", 0).put("error", t.message ?: t.toString())
         } finally {
             try { sock.close() } catch (_: Throwable) { }
         }
     }
 
-    private fun enqueueJsCmd(rawJson: String): String? {
-        val req = try { JSONObject(if (rawJson.length > 0) rawJson else "{}") } catch (_: Throwable) { JSONObject() }
-        val id = testSeq.getAndIncrement()
-        req.put("id", id)
-        val cmd = TestCmd(id, req.toString(), CountDownLatch(1))
-        synchronized(testLock) {
-            testPending.put(id, cmd)
-            testQueue.addLast(cmd)
-            0
+    private fun aiDecodeChunkedBytes(raw: ByteArray, startPos: Int): ByteArray {
+        val out = ByteArrayOutputStream()
+        var pos = startPos
+        val len = raw.size
+        while (pos < len) {
+            var eol = pos
+            while (eol < len && raw[eol] != 10.toByte()) eol++
+            if (eol >= len) break
+            var lineEnd = eol
+            if (lineEnd > pos && raw[lineEnd - 1] == 13.toByte()) lineEnd--
+            val line = String(raw, pos, lineEnd - pos, StandardCharsets.US_ASCII) as java.lang.String
+            val semi = line.indexOf(';'.code)
+            val sizeHex = ((if (semi >= 0) line.substring(0, semi) else line) as java.lang.String).trim()
+            val chunkLen = try { java.lang.Integer.parseInt(sizeHex, 16) } catch (_: Throwable) { -1 }
+            if (chunkLen <= 0) break
+            val dataStart = eol + 1
+            val take = Math.min(len - dataStart, chunkLen)
+            if (take <= 0) break
+            out.write(raw, dataStart, take)
+            pos = dataStart + take
+            if (pos < len && raw[pos] == 13.toByte()) pos++
+            if (pos < len && raw[pos] == 10.toByte()) pos++
         }
-        val ok = try { cmd.latch.await(8000L, TimeUnit.MILLISECONDS) } catch (_: Throwable) { false }
-        if (!ok) {
-            synchronized(testLock) {
-                testPending.remove(id)
-                testQueue.remove(cmd)
-                0
-            }
-            return null
-        }
-        return cmd.reply
+        return if (out.size() > 0) out.toByteArray() else java.util.Arrays.copyOfRange(raw, startPos, len)
     }
 
-    private fun readBridgeLogs(c: Context, tail: Int): String {
-        val obj = JSONObject()
-        try {
-            val f = File(c.filesDir, JS_LOG)
-            if (f.isFile) {
-                val raw = read(f)
-                val arr = (raw as java.lang.String).split("\\n")
-                val start = if (arr.size > tail) arr.size - tail else 0
-                val sb = java.lang.StringBuilder()
-                var i = start
-                while (i < arr.size) {
-                    sb.append(arr[i]).append('\n')
-                    i++
-                }
-                obj.put("jsLog", sb.toString())
-            } else {
-                obj.put("jsLog", "")
+    private fun aiUnwrapHost(host: String): String {
+        val h = (host as java.lang.String).trim() as java.lang.String
+        return if (h.startsWith("[") && h.endsWith("]") && h.length > 2) h.substring(1, h.length - 1) else h.toString()
+    }
+
+    private fun aiIsPrivateHost(host: String): Boolean {
+        val h = (aiUnwrapHost(host) as java.lang.String).toLowerCase(Locale.US) as java.lang.String
+        if (h == "127.0.0.1" || h == "localhost" || h == "::1" || h == "0:0:0:0:0:0:0:1") return true
+        if (h.startsWith("192.168.") || h.startsWith("10.")) return true
+        if (h.startsWith("172.")) {
+            val dot2 = h.indexOf('.'.code, 4)
+            if (dot2 > 4) {
+                val second = try { java.lang.Integer.parseInt(h.substring(4, dot2)) } catch (_: Throwable) { -1 }
+                if (second >= 16 && second <= 31) return true
             }
-        } catch (_: Throwable) { obj.put("jsLog", "") }
+        }
+        return false
+    }
+
+    private fun aiDeviceStatus(c: Context): String {
+        val root = JSONObject().put("ok", true)
+        root.put("sdkInt", Build.VERSION.SDK_INT)
+        root.put("device", (Build.MANUFACTURER ?: "") + " " + (Build.MODEL ?: ""))
+        val soc = if (Build.VERSION.SDK_INT >= 31) {
+            try { (Build::class.java.getField("SOC_MODEL").get(null) as? String) ?: "" } catch (_: Throwable) { "" }
+        } else ""
+        root.put("soc", soc)
         try {
-            val last = File(folder(c), LAST)
-            obj.put("lastCrash", if (last.isFile) read(last) else "")
-        } catch (_: Throwable) { obj.put("lastCrash", "") }
-        return obj.put("ok", true).toString()
+            val am = c.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+            if (am != null) {
+                val mi = android.app.ActivityManager.MemoryInfo()
+                am.getMemoryInfo(mi)
+                root.put("totalRamMb", mi.totalMem / (1024L * 1024L))
+                root.put("availRamMb", mi.availMem / (1024L * 1024L))
+            }
+        } catch (_: Throwable) { }
+
+        root.put("aicore", aiPkgInfo(c, "com.google.android.aicore"))
+        root.put("asi", aiPkgInfo(c, "com.google.android.as"))
+        root.put("termux", aiPkgInfo(c, "com.termux"))
+
+        var nanoBridge = false
+        try {
+            Class.forName("app.bettercord.ai.GeminiNanoBridge")
+            nanoBridge = true
+        } catch (_: Throwable) { }
+        root.put("nanoBridge", nanoBridge)
+        if (nanoBridge) {
+            val nanoJson = try { JSONObject(aiNanoInvoke(c, "checkStatusJson", null, 0f)) } catch (_: Throwable) { JSONObject() }
+            root.put("nano", nanoJson)
+        } else {
+            root.put("nano", JSONObject().put("available", false).put("status", "unpatched"))
+        }
+
+        // Probe local on-device LLM servers on 127.0.0.1 and ::1 in parallel, validating genuine model payloads.
+        val probes = arrayOf(
+            arrayOf("ollama", "11434", "/api/tags"),
+            arrayOf("llamacpp", "8080", "/v1/models"),
+            arrayOf("pocketpal", "8081", "/v1/models"),
+            arrayOf("lmstudio", "1234", "/v1/models"),
+            arrayOf("localai", "5000", "/v1/models")
+        )
+        val found = arrayOfNulls<JSONObject>(probes.size)
+        val latch = CountDownLatch(probes.size)
+        var pi = 0
+        while (pi < probes.size) {
+            val idx = pi
+            Thread(object : Runnable {
+                override fun run() {
+                    try {
+                        val kind = probes[idx][0]
+                        val port = try { java.lang.Integer.parseInt(probes[idx][1]) } catch (_: Throwable) { 0 }
+                        val path = probes[idx][2]
+                        var hostUsed = "127.0.0.1"
+                        var r = aiLoopbackHttp("127.0.0.1", port, "GET", path, null, null, 250, 900)
+                        if (!r.optBoolean("ok", false)) {
+                            val r6 = aiLoopbackHttp("::1", port, "GET", path, null, null, 200, 700)
+                            if (r6.optBoolean("ok", false)) {
+                                r = r6
+                                hostUsed = "[::1]"
+                            }
+                        }
+                        if (r.optBoolean("ok", false)) {
+                            val bj = try { JSONObject(r.optString("body", "")) } catch (_: Throwable) { null }
+                            val models = aiExtractModelIds(bj)
+                            if (models != null) {
+                                found[idx] = JSONObject().put("kind", kind).put("baseUrl", "http://$hostUsed:$port").put("models", models)
+                            }
+                        }
+                    } catch (_: Throwable) { }
+                    latch.countDown()
+                }
+            }, "bettercord-ai-probe-$idx").start()
+            pi++
+        }
+        try { latch.await(2000L, TimeUnit.MILLISECONDS) } catch (_: Throwable) { }
+        val servers = JSONArray()
+        var fi = 0
+        while (fi < found.size) {
+            val item = found[fi]
+            if (item != null) servers.put(item)
+            fi++
+        }
+        root.put("localServers", servers)
+        return root.toString()
+    }
+
+    private fun aiExtractModelIds(bj: JSONObject?): JSONArray? {
+        val mArr = bj?.optJSONArray("models") ?: bj?.optJSONArray("data")
+        val objType = bj?.optString("object", "") ?: ""
+        if (bj == null || (mArr == null && objType != "list")) return null
+        val models = JSONArray()
+        if (mArr != null) {
+            var mi = 0
+            while (mi < mArr.length() && mi < 48) {
+                val item = mArr.optJSONObject(mi)
+                val n1 = if (item != null) item.optString("name", "") else ""
+                val id = if (n1.length > 0) n1 else if (item != null) item.optString("id", "") else ""
+                if (id.length > 0) models.put(id)
+                mi++
+            }
+        }
+        return models
+    }
+
+    private fun aiFetchLocalModels(rawArg: String): String {
+        val obj = try { JSONObject(rawArg) } catch (_: Throwable) { JSONObject() }
+        val baseUrl = (obj.optString("baseUrl", "http://127.0.0.1:11434") as java.lang.String).trim() as String
+        val uri = try { Uri.parse(baseUrl) } catch (_: Throwable) { null }
+        val rawHost = uri?.host ?: ""
+        val host = aiUnwrapHost(rawHost)
+        val scheme = uri?.scheme ?: "http"
+        if (uri == null || host.length == 0 || !aiIsPrivateHost(host)) {
+            return JSONObject().put("ok", false).put("error", "Local model scan allows localhost/LAN hosts only").toString()
+        }
+        val port = if (uri.port > 0) uri.port else if (scheme == "https") 443 else 11434
+        var lastErr = "No response from local server"
+        for (path in arrayOf("/api/tags", "/v1/models")) {
+            val res = aiLoopbackHttp(host, port, "GET", path, null, null, 1500, 3500)
+            if (res.optBoolean("ok", false)) {
+                val bj = try { JSONObject(res.optString("body", "")) } catch (_: Throwable) { null }
+                val models = aiExtractModelIds(bj)
+                if (models != null) {
+                    return JSONObject().put("ok", true).put("models", models).put("path", path).toString()
+                }
+            } else {
+                val err = res.optString("error", "")
+                if (err.length > 0) lastErr = err
+            }
+        }
+        return JSONObject().put("ok", false).put("models", JSONArray()).put("error", lastErr).toString()
+    }
+
+    private fun aiLocalChatRequest(rawArg: String): String {
+        val obj = try { JSONObject(rawArg) } catch (_: Throwable) { JSONObject() }
+        val urlStr = obj.optString("url", "")
+        val body = obj.optString("body", "{}")
+        val headers = obj.optJSONObject("headers")
+        val timeoutMs = Math.max(3000, Math.min(60000, obj.optInt("timeoutMs", 25000)))
+        val uri = try { Uri.parse(urlStr) } catch (_: Throwable) { null }
+        val rawHost = uri?.host ?: ""
+        val host = aiUnwrapHost(rawHost)
+        val scheme = uri?.scheme ?: ""
+        if (uri == null || host.length == 0 || !aiIsPrivateHost(host)) {
+            return JSONObject().put("ok", false).put("status", 0).put("error", "Local AI requests allow 127.0.0.1/localhost/LAN hosts only").toString()
+        }
+        val port = if (uri.port > 0) uri.port else if (scheme == "https") 443 else 80
+        val path = (uri.encodedPath ?: "/") + (if (uri.encodedQuery != null) "?" + uri.encodedQuery else "")
+        var conn: HttpURLConnection? = null
+        try {
+            conn = URL(urlStr).openConnection() as HttpURLConnection
+            conn.instanceFollowRedirects = false
+            conn.requestMethod = "POST"
+            conn.connectTimeout = 5000
+            conn.readTimeout = timeoutMs
+            conn.doOutput = true
+            conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            if (headers != null) {
+                val keys = headers.keys()
+                while (keys.hasNext()) {
+                    val k = (keys.next() as java.lang.String).replaceAll("[\\r\\n:]+", "")
+                    val v = (headers.optString(k, "") as java.lang.String).replaceAll("[\\r\\n]+", " ")
+                    if (k.length > 0 && v.length > 0) conn.setRequestProperty(k, v)
+                }
+            }
+            val os = conn.outputStream
+            try {
+                os.write((body as java.lang.String).getBytes(StandardCharsets.UTF_8))
+                os.flush()
+            } finally {
+                try { os.close() } catch (_: Throwable) { }
+            }
+            val code = conn.responseCode
+            val stream = if (code >= 400) conn.errorStream else conn.inputStream
+            val txt = if (stream != null) readTextLimited(stream, 1024 * 1024) else ""
+            return JSONObject().put("ok", code >= 200 && code < 300).put("status", code).put("body", txt).toString()
+        } catch (err: Throwable) {
+            if (scheme == "http" && (host == "127.0.0.1" || host == "localhost" || host == "::1")) {
+                return aiLoopbackHttp(host, port, "POST", path, headers, body, 4000, timeoutMs).toString()
+            }
+            return JSONObject().put("ok", false).put("status", 0).put("error", err.message ?: err.toString()).toString()
+        } finally {
+            if (conn != null) try { conn.disconnect() } catch (_: Throwable) { }
+        }
+    }
+
+    private fun readTextLimited(inp: java.io.InputStream, maxBytes: Int): String {
+        val out = ByteArrayOutputStream()
+        val buf = ByteArray(4096)
+        var total = 0
+        try {
+            while (total < maxBytes) {
+                val n = inp.read(buf)
+                if (n < 0) break
+                if (n == 0) continue
+                out.write(buf, 0, n)
+                total += n
+            }
+        } finally {
+            try { inp.close() } catch (_: Throwable) { }
+        }
+        return String(out.toByteArray(), StandardCharsets.UTF_8)
     }
 }

@@ -19,10 +19,11 @@ internal val gboardEditingAccessPointsLifecyclePatch = bytecodePatch(
     dependsOn(gboardPatchesExtensionCarrierPatch)
     execute {
         GboardEditingAccessPointsTargets.validate(this)
-        GboardEditingAccessPointsTargets.resetMethods.forEach { target ->
+        val ot = GboardEditingAccessPointsTargets.getOwnerTargets(this)
+        ot.resetMethods.forEach { target ->
             findMutableMethodOrThrow(target).applyEditingSessionReset()
         }
-        findMutableMethodOrThrow(GboardEditingAccessPointsTargets.startView)
+        findMutableMethodOrThrow(ot.startView)
             .applyVoidExitLifecycleDelegate(
                 RuntimeCallId.EDITING_ACCESS_POINTS_START, "p0 .. p0",
             )

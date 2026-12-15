@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120000">
+        <item quantity="other">%1$d ຊົ່ວໂມງ</item>
+        <item quantity="one">%1$d ຊົ່ວໂມງ</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120001">
+        <item quantity="other">%1$d ນາທີ</item>
+        <item quantity="one">%1$d ນາທີ</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120002">
+        <item quantity="other">ທ່ານໃກ້ຮອດຂີດຈຳກັດ %1$d ນທ ແລ້ວ</item>
+        <item quantity="one">ທ່ານໃກ້ຮອດຂີດຈຳກັດ %1$d ນທ ແລ້ວ</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120003">
+        <item quantity="other">ກຳລັງຈະປິດໃນອີກ %1$d ວິນາທີ…</item>
+        <item quantity="one">ກຳລັງຈະປິດໃນອີກ %1$d ວິນາທີ…</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120004">
+        <item quantity="other">ມອບໝາຍປຸ່ມ %d ແລ້ວ</item>
+        <item quantity="one">ມອບໝາຍປຸ່ມ %d ແລ້ວ</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120006">
+        <item quantity="other">ຕອນນີ້ຕິດຕັ້ງ %s ແລ້ວ.</item>
+        <item quantity="one">ຕອນນີ້ຕິດຕັ້ງ %s ແລ້ວ.</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120007">
+        <item quantity="other">%d ຊົ່ວໂມງ</item>
+        <item quantity="one">%d ຊົ່ວໂມງ</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120008">
+        <item quantity="other">ນຳເຂົ້າຄຳສັບ %d ຄຳແລ້ວ</item>
+        <item quantity="one">ນຳເຂົ້າຄຳສັບ %d ຄຳແລ້ວ</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120009">
+        <item quantity="other">ທ່ານສາມາດເພີ່ມຄຳສັບໄດ້ສູງສຸດ %d ຄຳ</item>
+        <item quantity="one">ທ່ານສາມາດເພີ່ມຄຳສັບໄດ້ສູງສຸດ %d ຄຳ</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f12000a">
+        <item quantity="other">%1$d ດາວຈາກເຕັມ %2$d</item>
+        <item quantity="one">%1$d ດາວຈາກເຕັມ %2$d.</item>
+    </plurals>
+</resources>

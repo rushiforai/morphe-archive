@@ -228,16 +228,39 @@ public final class PatchLabHttpClient {
         try {
             conn.setRequestMethod(method);
         } catch (java.net.ProtocolException e) {
-            // Support WebDAV methods (PROPFIND, MKCOL, PATCH) via X-HTTP-Method-Override or reflection fallback
+            // Support WebDAV/REST methods (PROPFIND, MKCOL, PATCH) on both HttpURLConnection and DelegatingHttpsURLConnection
             conn.setRequestProperty("X-HTTP-Method-Override", method);
-            try {
-                java.lang.reflect.Field f = HttpURLConnection.class.getDeclaredField("method");
-                f.setAccessible(true);
-                f.set(conn, method);
-            } catch (Throwable ignored) {
+            boolean patched = setMethodFieldRecursive(conn, method);
+            if (!patched) {
                 conn.setRequestMethod("POST");
             }
         }
+    }
+
+    private static boolean setMethodFieldRecursive(Object target, String method) {
+        if (target == null) return false;
+        boolean updated = false;
+        Class<?> cls = target.getClass();
+        while (cls != null && cls != Object.class) {
+            try {
+                java.lang.reflect.Field f = cls.getDeclaredField("method");
+                f.setAccessible(true);
+                f.set(target, method);
+                updated = true;
+            } catch (Throwable ignored) {}
+            try {
+                java.lang.reflect.Field df = cls.getDeclaredField("delegate");
+                df.setAccessible(true);
+                Object inner = df.get(target);
+                if (inner != null && inner != target) {
+                    if (setMethodFieldRecursive(inner, method)) {
+                        updated = true;
+                    }
+                }
+            } catch (Throwable ignored) {}
+            cls = cls.getSuperclass();
+        }
+        return updated;
     }
 
     private static byte[] readAllBounded(InputStream is, int maxBytes, AtomicBoolean cancelled) throws Exception {

@@ -88,6 +88,7 @@ internal data class Export(
     val file: CopyFile,
     val progress: Progress,
     val note: String?,
+    val origin: LocalOrigin = LocalOrigin.CloudOnly,
 )
 
 /** An export whose copy re-uploads under its own dedup [key]. */
@@ -177,7 +178,12 @@ internal object ItemStateMachine {
 
         data class SizeKnown(val bytes: Long) : Event
 
-        data class Downloaded(val copy: PublishedCopy, val file: CopyFile, val bytes: Long) : Event
+        data class Downloaded(
+            val copy: PublishedCopy,
+            val file: CopyFile,
+            val bytes: Long,
+            val origin: LocalOrigin = LocalOrigin.CloudOnly,
+        ) : Event
 
         data class Fail(val reason: String) : Event
 
@@ -207,6 +213,9 @@ internal object ItemStateMachine {
 
         /** The settle time passed without Photos showing the original trashed. */
         data object TrashUnconfirmed : Event
+
+        /** The exported copy was moved back into the original item's local folder. */
+        data class CopyMoved(val file: CopyFile.At) : Event
 
         data class Remark(val text: String) : Event
     }
@@ -249,6 +258,7 @@ internal object ItemStateMachine {
             is Event.TrashAccepted -> trashAccepted(state, event)
             Event.TrashRejected -> trashRejected(state, event)
             Event.TrashUnconfirmed -> trashUnconfirmed(state, event)
+            is Event.CopyMoved -> copyMoved(state, event)
             is Event.Remark -> remark(state, event)
         }
 
@@ -432,7 +442,9 @@ internal object ItemStateMachine {
 
     private fun saved(progress: Progress, event: Event.Downloaded): State {
         val expected = progress.expected ?: event.bytes.takeIf { it > 0L }
-        return State.Saved(Export(event.copy, event.file, Progress(event.bytes, expected), null))
+        return State.Saved(
+            Export(event.copy, event.file, Progress(event.bytes, expected), null, event.origin),
+        )
     }
 
     private fun fail(state: State, event: Event.Fail): State =
@@ -706,6 +718,28 @@ internal object ItemStateMachine {
             is State.BothGone,
             is State.NotCarried -> illegal(state, event)
         }
+
+    private fun copyMoved(state: State, event: Event.CopyMoved): State {
+        val moved = { reupload: Reupload ->
+            reupload.copy(export = reupload.export.copy(file = event.file))
+        }
+        return when (state) {
+            is State.Confirmed -> State.Confirmed(moved(state.reupload))
+            is State.Cleared -> state.copy(reupload = moved(state.reupload))
+            is State.Trashing -> state.copy(reupload = moved(state.reupload))
+            is State.Pending,
+            is State.Downloading,
+            is State.Failed,
+            is State.Saved,
+            is State.AwaitingUpload,
+            is State.CarryingOver,
+            is State.OriginalTrashed,
+            is State.OriginalGone,
+            is State.CopyDeleted,
+            is State.BothGone,
+            is State.NotCarried -> illegal(state, event)
+        }
+    }
 
     private fun remark(state: State, event: Event.Remark): State {
         val note = { export: Export -> export.copy(note = event.text) }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b02b4" android:layout_width="@dimen/APKTOOL_DUMMYVAL_0x7f0700f6" android:layout_height="@dimen/APKTOOL_DUMMYVAL_0x7f0700f2" android:foreground="@drawable/APKTOOL_DUMMYVAL_0x7f08039c" android:layout_marginEnd="6.0dip"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <ImageView android:tag=".scrollable-expression-tab" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f080262" android:layout_width="fill_parent" android:layout_height="fill_parent" android:importantForAccessibility="no" />
+    <com.google.android.apps.inputmethod.libs.expression.widget.AnimateOnVisibleAndSelectedImageView android:layout_gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b02b5" android:layout_width="wrap_content" android:layout_height="wrap_content" android:scaleType="centerInside" style="@style/APKTOOL_DUMMYVAL_0x7f15071d" />
+</FrameLayout>

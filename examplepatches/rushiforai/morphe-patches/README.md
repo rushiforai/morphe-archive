@@ -93,7 +93,7 @@ Bug reports must include:
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.23.1](https://github.com/rushiranpise/morphe-patches/releases/tag/v1.23.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**316 patches** across **226 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.24.0-dev.1](https://github.com/rushiforai/morphe-patches/releases/tag/v1.24.0-dev.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`dev`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**316 patches** across **226 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
@@ -140,7 +140,7 @@ Bug reports must include:
 | 41 | [**Box Box**](PATCHES.md#box-box-clubboxboxandroid) | 1 | `5.4.17` | [`club.boxbox.android`](https://play.google.com/store/apps/details?id=club.boxbox.android) |
 | 42 | [**BubbleUPnP**](PATCHES.md#bubbleupnp-combubblesoftandroidbubbleupnp) | 1 | `4.6.7.1` | [`com.bubblesoft.android.bubbleupnp`](https://play.google.com/store/apps/details?id=com.bubblesoft.android.bubbleupnp) |
 | 43 | [**BuzzCast**](PATCHES.md#buzzcast-comguochaofaceshow) | 1 | `3.2.97` | [`com.guochao.faceshow`](https://play.google.com/store/apps/details?id=com.guochao.faceshow) |
-| 44 | [**calimoto**](PATCHES.md#calimoto-comcalimotocalimoto) | 1 | `2026.10.2` | [`com.calimoto.calimoto`](https://play.google.com/store/apps/details?id=com.calimoto.calimoto) |
+| 44 | [**calimoto**](PATCHES.md#calimoto-comcalimotocalimoto) | 1 | `2026.10.4` | [`com.calimoto.calimoto`](https://play.google.com/store/apps/details?id=com.calimoto.calimoto) |
 | 45 | [**Calm**](PATCHES.md#calm-comcalmandroid) | 1 | `6.102` | [`com.calm.android`](https://play.google.com/store/apps/details?id=com.calm.android) |
 | 46 | [**Calory**](PATCHES.md#calory-comfunnmediacalory) | 1 | `3.9` | [`com.funnmedia.calory`](https://play.google.com/store/apps/details?id=com.funnmedia.calory) |
 | 47 | [**CamScanner**](PATCHES.md#camscanner-comintsigcamscanner) | 2 | `7.24.5.2608200000` | [`com.intsig.camscanner`](https://play.google.com/store/apps/details?id=com.intsig.camscanner) |
@@ -155,14 +155,14 @@ Bug reports must include:
 | 56 | [**Citymapper**](PATCHES.md#citymapper-comcitymapperapprelease) | 1 | `11.60` | [`com.citymapper.app.release`](https://play.google.com/store/apps/details?id=com.citymapper.app.release) |
 | 57 | [**Clickmate**](PATCHES.md#clickmate-cominscodeautoclicker) | 1 | `7.1.6` | [`com.inscode.autoclicker`](https://play.google.com/store/apps/details?id=com.inscode.autoclicker) |
 | 58 | [**Clue Period &amp; Cycle Tracker**](PATCHES.md#clue-period-cycle-tracker-comclueandroid) | 1 | `275.0` | [`com.clue.android`](https://play.google.com/store/apps/details?id=com.clue.android) |
-| 59 | [**ColorNote**](PATCHES.md#colornote-comsocialnmobiledictappsnotepadcolornote) | 1 | `4.8.8` | [`com.socialnmobile.dictapps.notepad.color.note`](https://play.google.com/store/apps/details?id=com.socialnmobile.dictapps.notepad.color.note) |
+| 59 | [**ColorNote**](PATCHES.md#colornote-comsocialnmobiledictappsnotepadcolornote) | 1 | `4.9.4` | [`com.socialnmobile.dictapps.notepad.color.note`](https://play.google.com/store/apps/details?id=com.socialnmobile.dictapps.notepad.color.note) |
 | 60 | [**Countdown Widget**](PATCHES.md#countdown-widget-megirawidgetcountdown) | 1 | `3.2.0` | [`me.gira.widget.countdown`](https://play.google.com/store/apps/details?id=me.gira.widget.countdown) |
 | 61 | [**CPU-Z**](PATCHES.md#cpu-z-comcpuidcpu_z) | 1 | `1.60` | [`com.cpuid.cpu_z`](https://play.google.com/store/apps/details?id=com.cpuid.cpu_z) |
-| 62 | [**Crime Radar**](PATCHES.md#crime-radar-comnewsbreakcrimeradar) | 1 | `26.42.1` | [`com.newsbreak.crimeradar`](https://play.google.com/store/apps/details?id=com.newsbreak.crimeradar) |
+| 62 | [**Crime Radar**](PATCHES.md#crime-radar-comnewsbreakcrimeradar) | 1 | `26.43.0` | [`com.newsbreak.crimeradar`](https://play.google.com/store/apps/details?id=com.newsbreak.crimeradar) |
 | 63 | [**Cube ACR**](PATCHES.md#cube-acr-comcatalinagroupcallrecorder) | 1 | `2.4.281` | [`com.catalinagroup.callrecorder`](https://play.google.com/store/apps/details?id=com.catalinagroup.callrecorder) |
 | 64 | [**Cube Solver**](PATCHES.md#cube-solver-comjeffprodcubesolver) | 2 | `5.1.0` | [`com.jeffprod.cubesolver`](https://play.google.com/store/apps/details?id=com.jeffprod.cubesolver) |
 | 65 | [**Dailyhunt**](PATCHES.md#dailyhunt-cometerno) | 1 | `34.0.4` | [`com.eterno`](https://play.google.com/store/apps/details?id=com.eterno) |
-| 66 | [**Depth Live Wallpaper**](PATCHES.md#depth-live-wallpaper-comjndappdepthlivewallpaper) | 1 | `2.1.07` | [`com.jndapp.depth.live.wallpaper`](https://play.google.com/store/apps/details?id=com.jndapp.depth.live.wallpaper) |
+| 66 | [**Depth Live Wallpaper**](PATCHES.md#depth-live-wallpaper-comjndappdepthlivewallpaper) | 1 | `2.1.08` | [`com.jndapp.depth.live.wallpaper`](https://play.google.com/store/apps/details?id=com.jndapp.depth.live.wallpaper) |
 | 67 | [**DooFlix**](PATCHES.md#dooflix-comkingmoja) | 3 | `9.8` | [`com.king.moja`](https://play.google.com/store/apps/details?id=com.king.moja) |
 | 68 | [**DramaBox**](PATCHES.md#dramabox-comstorymatrixdrama) | 1 | `5.8.1` | [`com.storymatrix.drama`](https://play.google.com/store/apps/details?id=com.storymatrix.drama) |
 | 69 | [**Electron**](PATCHES.md#electron-commahersafadielectron) | 1 | `3.0.3` | [`com.mahersafadi.electron`](https://play.google.com/store/apps/details?id=com.mahersafadi.electron) |
@@ -173,11 +173,11 @@ Bug reports must include:
 | 74 | [**Fitbod**](PATCHES.md#fitbod-comfitbodfitbod) | 1 | `8.33.0-0` | [`com.fitbod.fitbod`](https://play.google.com/store/apps/details?id=com.fitbod.fitbod) |
 | 75 | [**Fitia**](PATCHES.md#fitia-comnutritiontechnologiesfitia) | 1 | `26.0.1` | [`com.nutrition.technologies.Fitia`](https://play.google.com/store/apps/details?id=com.nutrition.technologies.Fitia) |
 | 76 | [**FlightAware**](PATCHES.md#flightaware-comflightawareandroidliveflighttracker) | 1 | `5.16.3` | [`com.flightaware.android.liveFlightTracker`](https://play.google.com/store/apps/details?id=com.flightaware.android.liveFlightTracker) |
-| 77 | [**Flightradar24**](PATCHES.md#flightradar24-comflightradar24free) | 1 | `11.13.0` | [`com.flightradar24free`](https://play.google.com/store/apps/details?id=com.flightradar24free) |
+| 77 | [**Flightradar24**](PATCHES.md#flightradar24-comflightradar24free) | 1 | `11.16.1` | [`com.flightradar24free`](https://play.google.com/store/apps/details?id=com.flightradar24free) |
 | 78 | [**Flud**](PATCHES.md#flud-comdelphicoderflud) | 1 | `2.2.2` | [`com.delphicoder.flud`](https://play.google.com/store/apps/details?id=com.delphicoder.flud) |
 | 79 | [**Fuelio**](PATCHES.md#fuelio-comkajdafuelio) | 1 | `10.3.4` | [`com.kajda.fuelio`](https://play.google.com/store/apps/details?id=com.kajda.fuelio) |
 | 80 | [**Genius Scan**](PATCHES.md#genius-scan-comthegrizzlylabsgeniusscanfree) | 1 | `7.41.0` | [`com.thegrizzlylabs.geniusscan.free`](https://play.google.com/store/apps/details?id=com.thegrizzlylabs.geniusscan.free) |
-| 81 | [**Google Photos**](PATCHES.md#google-photos-comgoogleandroidappsphotos) | 7 | `7.98.0.1001971222` | [`com.google.android.apps.photos`](https://play.google.com/store/apps/details?id=com.google.android.apps.photos) |
+| 81 | [**Google Photos**](PATCHES.md#google-photos-comgoogleandroidappsphotos) | 7 | `7.98.0.1007591100` | [`com.google.android.apps.photos`](https://play.google.com/store/apps/details?id=com.google.android.apps.photos) |
 | 82 | [**Greenify**](PATCHES.md#greenify-comoasisfenggreenify) | 1 | `5.1.1` | [`com.oasisfeng.greenify`](https://play.google.com/store/apps/details?id=com.oasisfeng.greenify) |
 | 83 | [**HD UHD Live Wallpapers**](PATCHES.md#hd-uhd-live-wallpapers-hduhdlivewallpaperstopwallpapers) | 1 | `7.0.1` | [`hd.uhd.live.wallpapers.topwallpapers`](https://play.google.com/store/apps/details?id=hd.uhd.live.wallpapers.topwallpapers) |
 | 84 | [**Height Increase**](PATCHES.md#height-increase-increaseheightworkoutheightincreaseexercisetallerexercise) | 1 | `1.1.17` | [`increaseheightworkout.heightincreaseexercise.tallerexercise`](https://play.google.com/store/apps/details?id=increaseheightworkout.heightincreaseexercise.tallerexercise) |
@@ -188,7 +188,7 @@ Bug reports must include:
 | 89 | [**HTTP Sniffer**](PATCHES.md#http-sniffer-comanetcapturemock) | 1 | `2.5.2-ad_mob` | [`com.anetcapture.mock`](https://play.google.com/store/apps/details?id=com.anetcapture.mock) |
 | 90 | [**Hydro Coach**](PATCHES.md#hydro-coach-comcodiumhydrocoach) | 1 | `6.0.3` | [`com.codium.hydrocoach`](https://play.google.com/store/apps/details?id=com.codium.hydrocoach) |
 | 91 | [**Image &amp; Video Date Fixer**](PATCHES.md#image-video-date-fixer-euduongimagedatefixer) | 1 | `3.7.1` | [`eu.duong.imagedatefixer`](https://play.google.com/store/apps/details?id=eu.duong.imagedatefixer) |
-| 92 | [**Inmigreat**](PATCHES.md#inmigreat-comchangayafinmigreat) | 1 | `2.3.87` | [`com.changayaf.inmigreat`](https://play.google.com/store/apps/details?id=com.changayaf.inmigreat) |
+| 92 | [**Inmigreat**](PATCHES.md#inmigreat-comchangayafinmigreat) | 1 | `2.3.97` | [`com.changayaf.inmigreat`](https://play.google.com/store/apps/details?id=com.changayaf.inmigreat) |
 | 93 | [**Inure App Manager**](PATCHES.md#inure-app-manager-appsimpleinureplay) | 1 | `build107.2.1` | [`app.simple.inure.play`](https://play.google.com/store/apps/details?id=app.simple.inure.play) |
 | 94 | [**Inure App Manager (GitHub)**](PATCHES.md#inure-app-manager-github-appsimpleinure) | 1 | `build107.3.0` | [`app.simple.inure`](https://play.google.com/store/apps/details?id=app.simple.inure) |
 | 95 | [**JEFIT**](PATCHES.md#jefit-jefit) | 1 | `17.6.0` | [`je.fit`](https://play.google.com/store/apps/details?id=je.fit) |
@@ -199,7 +199,7 @@ Bug reports must include:
 | 100 | [**komoot**](PATCHES.md#komoot-dekomootandroid) | 1 | `2026.37.5` | [`de.komoot.android`](https://play.google.com/store/apps/details?id=de.komoot.android) |
 | 101 | [**Lark Player**](PATCHES.md#lark-player-comdywxlarkplayer) | 1 | `2026.12.5` | [`com.dywx.larkplayer`](https://play.google.com/store/apps/details?id=com.dywx.larkplayer) |
 | 102 | [**Lawfully**](PATCHES.md#lawfully-comlawfullylawfully_ai_tracker) | 1 | `6.8.2` | [`com.lawfully.lawfully_ai_tracker`](https://play.google.com/store/apps/details?id=com.lawfully.lawfully_ai_tracker) |
-| 103 | [**Life360**](PATCHES.md#life360-comlife360androidsafetymapd) | 2 | `26.31.6` | [`com.life360.android.safetymapd`](https://play.google.com/store/apps/details?id=com.life360.android.safetymapd) |
+| 103 | [**Life360**](PATCHES.md#life360-comlife360androidsafetymapd) | 2 | `26.45.0` | [`com.life360.android.safetymapd`](https://play.google.com/store/apps/details?id=com.life360.android.safetymapd) |
 | 104 | [**LiveScore**](PATCHES.md#livescore-comlivescore) | 1 | `10.3.2` | [`com.livescore`](https://play.google.com/store/apps/details?id=com.livescore) |
 | 105 | [**Lose Weight App for Women**](PATCHES.md#lose-weight-app-for-women-loseweightapploseweightappforwomenwomenworkoutathome) | 1 | `2.4.0` | [`loseweightapp.loseweightappforwomen.womenworkoutathome`](https://play.google.com/store/apps/details?id=loseweightapp.loseweightappforwomen.womenworkoutathome) |
 | 106 | [**m-Indicator**](PATCHES.md#m-indicator-commobondmindicator) | 1 | `18.0.365` | [`com.mobond.mindicator`](https://play.google.com/store/apps/details?id=com.mobond.mindicator) |
@@ -225,12 +225,12 @@ Bug reports must include:
 | 126 | [**NetGuard**](PATCHES.md#netguard-eufaircodenetguard) | 1 | `2.337` | [`eu.faircode.netguard`](https://play.google.com/store/apps/details?id=eu.faircode.netguard) |
 | 127 | [**NetMonster**](PATCHES.md#netmonster-czmroczisnetmonster) | 1 | `5.0.2` | [`cz.mroczis.netmonster`](https://play.google.com/store/apps/details?id=cz.mroczis.netmonster) |
 | 128 | [**Network Guru**](PATCHES.md#network-guru-compaget96netspeedindicator) | 1 | `2.0` | [`com.paget96.netspeedindicator`](https://play.google.com/store/apps/details?id=com.paget96.netspeedindicator) |
-| 129 | [**NewsBreak**](PATCHES.md#newsbreak-comparticlenewsnewsbreak) | 1 | `26.43.0` | [`com.particlenews.newsbreak`](https://play.google.com/store/apps/details?id=com.particlenews.newsbreak) |
+| 129 | [**NewsBreak**](PATCHES.md#newsbreak-comparticlenewsnewsbreak) | 1 | `26.43.1` | [`com.particlenews.newsbreak`](https://play.google.com/store/apps/details?id=com.particlenews.newsbreak) |
 | 130 | [**NewsBreak Lite**](PATCHES.md#newsbreak-lite-comparticlenewsnewsbreaklite) | 1 | `26.39.0` | [`com.particlenews.newsbreaklite`](https://play.google.com/store/apps/details?id=com.particlenews.newsbreaklite) |
 | 131 | [**Ninja VPN**](PATCHES.md#ninja-vpn-appninjavpnandroid) | 1 | `1.4.7` | [`app.ninjavpn.android`](https://play.google.com/store/apps/details?id=app.ninjavpn.android) |
 | 132 | [**Nova Launcher**](PATCHES.md#nova-launcher-comteslacoilswlauncher) | 1 | `8.8.8` | [`com.teslacoilsw.launcher`](https://play.google.com/store/apps/details?id=com.teslacoilsw.launcher) |
 | 133 | [**NYT Games**](PATCHES.md#nyt-games-comnytimescrossword) | 1 | `6.41.0` | [`com.nytimes.crossword`](https://play.google.com/store/apps/details?id=com.nytimes.crossword) |
-| 134 | [**nzb360**](PATCHES.md#nzb360-comkevinforemannzb360) | 1 | `25.2.1` | [`com.kevinforeman.nzb360`](https://play.google.com/store/apps/details?id=com.kevinforeman.nzb360) |
+| 134 | [**nzb360**](PATCHES.md#nzb360-comkevinforemannzb360) | 1 | `25.2.2` | [`com.kevinforeman.nzb360`](https://play.google.com/store/apps/details?id=com.kevinforeman.nzb360) |
 | 135 | [**OBD Android**](PATCHES.md#obd-android-aimetaverselabsobdandroid) | 1 | `4.9` | [`ai.metaverselabs.obdandroid`](https://play.google.com/store/apps/details?id=ai.metaverselabs.obdandroid) |
 | 136 | [**Octi**](PATCHES.md#octi-eudarkenocti) | 1 | `1.3.0-rc0` | [`eu.darken.octi`](https://play.google.com/store/apps/details?id=eu.darken.octi) |
 | 137 | [**Octopi Launcher**](PATCHES.md#octopi-launcher-comotpoctopilauncher) | 1 | `1.88` | [`com.otp.octopilauncher`](https://play.google.com/store/apps/details?id=com.otp.octopilauncher) |
@@ -268,7 +268,7 @@ Bug reports must include:
 | 169 | [**RS File Manager**](PATCHES.md#rs-file-manager-comrsexplorerfilemanager) | 1 | `2.3.0.4` | [`com.rs.explorer.filemanager`](https://play.google.com/store/apps/details?id=com.rs.explorer.filemanager) |
 | 170 | [**SAI Split APKs Installer**](PATCHES.md#sai-split-apks-installer-commtvsai) | 1 | `2.4.0` | [`com.mtv.sai`](https://play.google.com/store/apps/details?id=com.mtv.sai) |
 | 171 | [**Scoopz**](PATCHES.md#scoopz-comlocalaiappscoops) | 1 | `3.36.0` | [`com.localaiapp.scoops`](https://play.google.com/store/apps/details?id=com.localaiapp.scoops) |
-| 172 | [**SCRL**](PATCHES.md#scrl-comappostrophescrl) | 1 | `1.32.1` | [`com.appostrophe.scrl`](https://play.google.com/store/apps/details?id=com.appostrophe.scrl) |
+| 172 | [**SCRL**](PATCHES.md#scrl-comappostrophescrl) | 1 | `1.33` | [`com.appostrophe.scrl`](https://play.google.com/store/apps/details?id=com.appostrophe.scrl) |
 | 173 | [**SD Maid SE**](PATCHES.md#sd-maid-se-eudarkensdmse) | 1 | `2.0.3-rc0` | [`eu.darken.sdmse`](https://play.google.com/store/apps/details?id=eu.darken.sdmse) |
 | 174 | [**Send Files To TV**](PATCHES.md#send-files-to-tv-comyabliosendfilestotv) | 1 | `1.4.22` | [`com.yablio.sendfilestotv`](https://play.google.com/store/apps/details?id=com.yablio.sendfilestotv) |
 | 175 | [**Server Auditor**](PATCHES.md#server-auditor-comserverauditorsshclient) | 1 | `7.11.2` | [`com.server.auditor.ssh.client`](https://play.google.com/store/apps/details?id=com.server.auditor.ssh.client) |
@@ -281,13 +281,13 @@ Bug reports must include:
 | 182 | [**SPIN**](PATCHES.md#spin-comnationaledtechspinbrowser) | 1 | `70.3.0` | [`com.nationaledtech.spinbrowser`](https://play.google.com/store/apps/details?id=com.nationaledtech.spinbrowser) |
 | 183 | [**Splitwise**](PATCHES.md#splitwise-comsplitwisesplitwisemobile) | 1 | `26.7.3` | [`com.Splitwise.SplitwiseMobile`](https://play.google.com/store/apps/details?id=com.Splitwise.SplitwiseMobile) |
 | 184 | [**SpotAngels**](PATCHES.md#spotangels-comspotangelsandroid) | 1 | `15.2.2` | [`com.spotangels.android`](https://play.google.com/store/apps/details?id=com.spotangels.android) |
-| 185 | [**Stargazing Hub**](PATCHES.md#stargazing-hub-comtwtapp) | 1 | `3.5.4` | [`com.twtapp`](https://play.google.com/store/apps/details?id=com.twtapp) |
+| 185 | [**Stargazing Hub**](PATCHES.md#stargazing-hub-comtwtapp) | 1 | `3.6.0` | [`com.twtapp`](https://play.google.com/store/apps/details?id=com.twtapp) |
 | 186 | [**Sticker Maker**](PATCHES.md#sticker-maker-commarsvardstickermakerforwhatsapp) | 1 | `1.0.12-7` | [`com.marsvard.stickermakerforwhatsapp`](https://play.google.com/store/apps/details?id=com.marsvard.stickermakerforwhatsapp) |
 | 187 | [**Sticker.ly**](PATCHES.md#stickerly-comsnowcorpstickerlyandroid) | 1 | `3.40.1` | [`com.snowcorp.stickerly.android`](https://play.google.com/store/apps/details?id=com.snowcorp.stickerly.android) |
 | 188 | [**Strava**](PATCHES.md#strava-comstrava) | 1 | `480.15` | [`com.strava`](https://play.google.com/store/apps/details?id=com.strava) |
 | 189 | [**Subway Now**](PATCHES.md#subway-now-iogoodservicetheweekendest) | 1 | `1.2.10` | [`io.goodservice.theweekendest`](https://play.google.com/store/apps/details?id=io.goodservice.theweekendest) |
 | 190 | [**Super File**](PATCHES.md#super-file-comesuperfileexplorer) | 1 | `1.5.6.3` | [`com.esuper.file.explorer`](https://play.google.com/store/apps/details?id=com.esuper.file.explorer) |
-| 191 | [**Tag Tracker**](PATCHES.md#tag-tracker-commakeevappstagtracker) | 1 | `1.3.2` | [`com.makeevapps.tagtracker`](https://play.google.com/store/apps/details?id=com.makeevapps.tagtracker) |
+| 191 | [**Tag Tracker**](PATCHES.md#tag-tracker-commakeevappstagtracker) | 1 | `1.3.5` | [`com.makeevapps.tagtracker`](https://play.google.com/store/apps/details?id=com.makeevapps.tagtracker) |
 | 192 | [**Teams**](PATCHES.md#teams-commicrosoftteams) | 2 | `1416/1.0.0.2026152302` | [`com.microsoft.teams`](https://play.google.com/store/apps/details?id=com.microsoft.teams) |
 | 193 | [**Telegram**](PATCHES.md#telegram-orgtelegrammessenger) | 14 | `12.10.1` | [`org.telegram.messenger`](https://play.google.com/store/apps/details?id=org.telegram.messenger) |
 | 194 | [**Telegram Plus**](PATCHES.md#telegram-plus-orgtelegramplus) | 15 | `12.10.1.1` | [`org.telegram.plus`](https://play.google.com/store/apps/details?id=org.telegram.plus) |

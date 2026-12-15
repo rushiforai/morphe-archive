@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.widgets.SoftKeyboardView android:theme="@style/APKTOOL_DUMMYVAL_0x7f1509fe" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0424" app:APKTOOL_DUMMYVAL_0x7f0406b8="true" style="@style/APKTOOL_DUMMYVAL_0x7f1501dc"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.libraries.inputmethod.widgets.scaledkeyboard.ScaledKeyboardViewInner app:APKTOOL_DUMMYVAL_0x7f04038c="true" app:APKTOOL_DUMMYVAL_0x7f04038d="true" style="@style/APKTOOL_DUMMYVAL_0x7f150554">
+        <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e026d" />
+        <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e056d" />
+    </com.google.android.libraries.inputmethod.widgets.scaledkeyboard.ScaledKeyboardViewInner>
+</com.google.android.libraries.inputmethod.widgets.SoftKeyboardView>

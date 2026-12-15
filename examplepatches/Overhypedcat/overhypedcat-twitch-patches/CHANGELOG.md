@@ -1,3 +1,34 @@
+## [4.10.0](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.9.1...v4.10.0) (2026-12-14)
+
+### Bug Fixes
+
+* Hide chat mode messages also removes the snackbar box the message sits in ([3429091](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/34290917aa39e88eae54a869ce3bac3f9e9126f5))
+
+### New Features
+
+* ads with no ad-free feed are served empty: the stream holds its last picture, nothing covers the player ([3655315](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/365531554f9010439cff4d54edea2a7a53a48552))
+* Interface hides the chat mode message, each switch says what it does, and the quality unlock reloads the stream ([633cea4](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/633cea43817db0ed360b3c0a5513dd6aefbbe1e4))
+* the quality unlock moves to another VPN server when one is too slow, and the backup's ad label goes once the ad is past ([c56337f](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/c56337fd032a0c4f947f465859a09d9d208ec68e))
+
+## [4.10.0-dev.3](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.10.0-dev.2...v4.10.0-dev.3) (2026-12-14)
+
+### New Features
+
+* the quality unlock moves to another VPN server when one is too slow, and the backup's ad label goes once the ad is past ([c56337f](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/c56337fd032a0c4f947f465859a09d9d208ec68e))
+
+## [4.10.0-dev.2](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.10.0-dev.1...v4.10.0-dev.2) (2026-12-14)
+
+### Bug Fixes
+
+* Hide chat mode messages also removes the snackbar box the message sits in ([3429091](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/34290917aa39e88eae54a869ce3bac3f9e9126f5))
+
+## [4.10.0-dev.1](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.9.1...v4.10.0-dev.1) (2026-12-14)
+
+### New Features
+
+* ads with no ad-free feed are served empty: the stream holds its last picture, nothing covers the player ([3655315](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/365531554f9010439cff4d54edea2a7a53a48552))
+* Interface hides the chat mode message, each switch says what it does, and the quality unlock reloads the stream ([633cea4](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/633cea43817db0ed360b3c0a5513dd6aefbbe1e4))
+
 ## [4.9.1](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.9.0...v4.9.1) (2026-12-12)
 
 ### Bug Fixes

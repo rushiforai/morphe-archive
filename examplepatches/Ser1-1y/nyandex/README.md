@@ -53,7 +53,7 @@ Only those versions are tested on.
 ## Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.14.0](https://github.com/Ser1-1y/nyandex/releases/tag/v1.14.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**32 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.15.0](https://github.com/Ser1-1y/nyandex/releases/tag/v1.15.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**32 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
@@ -64,7 +64,7 @@ Only those versions are tested on.
 ## Notes
 
 - **Custom Lyrics** come from [LRCLIB](https://lrclib.net), a free community database.
-- **F_ckCensor** replaces the audio and titles of censored tracks and restores removed ones from the [F_ckCensor](https://github.com/S4YN3X/F_ckCensor) list; replaced tracks are marked with an octagon.
+- **F_ckCensor** replaces the audio and titles of censored tracks and restores removed ones from the [F_ckCensor](https://github.com/S4YN3X/F_ckCensor) list; replaced tracks are marked with an octagon, or with the Nyandex logo if the branding patch is applied.
 - **Censorship tab**: a bottom bar button with every song from that list. Switch it on in Settings -> Nyandex settings -> Bottom bar; it also needs the hide tabs patch.
 - **Clean share links** removes `utm_*` and `ref_id` from shared and copied links.
 - **Monet** theme for Android 12+.

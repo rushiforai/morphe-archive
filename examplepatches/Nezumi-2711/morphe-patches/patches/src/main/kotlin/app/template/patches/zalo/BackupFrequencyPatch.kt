@@ -75,8 +75,7 @@ private object MediaBackupIntervalFingerprint : Fingerprint(
 @Suppress("unused")
 val backupFrequencyPatch = patch(
     name = "Backup frequency",
-    description = "Adds an auto-backup frequency option to Nezumi Settings (every 1, 2, 6 or 12 hours) " +
-        "for chat and media backups. Zalo's own interval is used when it is shorter.",
+    description = "Adds auto-backup intervals of 1, 2, 6 or 12 hours for chat and media backups.",
     default = false,
 ) {
     compatibleWith(Compatibility(

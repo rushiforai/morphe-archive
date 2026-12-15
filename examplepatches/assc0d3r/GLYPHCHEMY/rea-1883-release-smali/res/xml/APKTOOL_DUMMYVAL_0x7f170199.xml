@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <ime announce_auto_selected_candidate="true" auto_capital="false" class="com.google.android.apps.inputmethod.libs.latin5.LatinIme" display_app_completions="true" language="gjk-PK" string_id="ime_kachi_koli">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706bd" main_def="@xml/APKTOOL_DUMMYVAL_0x7f1706b7" variant="kachi_koli" variant_label="@string/APKTOOL_DUMMYVAL_0x7f14153b" />
+    </ime>
+</framework>

@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <softkeys>
+        <softkey_list splitter=",">
+            <if pref_enable_flick_symbols="true">
+                <softkey_template content_description="$desc$" id="@id/APKTOOL_DUMMYVAL_0x7f0b2647" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0768" multi_touch="false" popup_timing="@string/APKTOOL_DUMMYVAL_0x7f140ae0" slide_sensitivity="LESS">
+                    <action data="$long_press_data$" intention="$long_press_intention=COMMIT$" keycode="PLAIN_TEXT" popup_label="$long_press_label$" popup_layout="@attr/APKTOOL_DUMMYVAL_0x7f04027e" type="LONG_PRESS" />
+                    <action data="$long_press_data$" intention="$slide_down_intention=COMMIT$" keycode="PLAIN_TEXT" popup_label="$long_press_label$" type="SLIDE_DOWN" />
+                    <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05f0" value="$hint_label$" />
+                </softkey_template>
+            </if>
+            <else>
+                <softkey_template content_description="$desc$" id="@id/APKTOOL_DUMMYVAL_0x7f0b2647" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0764" multi_touch="false" popup_timing="@string/APKTOOL_DUMMYVAL_0x7f140ae0" slide_sensitivity="NORMAL">
+                    <action data="$long_press_data$" intention="$long_press_intention=COMMIT$" keycode="PLAIN_TEXT" popup_label="$long_press_label$" popup_layout="@attr/APKTOOL_DUMMYVAL_0x7f04027e" type="LONG_PRESS" />
+                    <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05f0" value="$hint_label$" />
+                </softkey_template>
+            </else>
+            <if pref_enable_flick_symbols="true">
+                <softkey_template content_description="$desc$" id="@id/APKTOOL_DUMMYVAL_0x7f0b265a" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0768" multi_touch="false" popup_timing="@string/APKTOOL_DUMMYVAL_0x7f140ae0" slide_sensitivity="LESS">
+                    <action data="$long_press_data$" intention="$long_press_intention=COMMIT$" keycode="PLAIN_TEXT" popup_label="$long_press_data$" popup_layout="@attr/APKTOOL_DUMMYVAL_0x7f04027e" type="LONG_PRESS" />
+                    <action data="$long_press_data$" intention="$slide_down_intention=COMMIT$" keycode="PLAIN_TEXT" popup_label="$long_press_data$" type="SLIDE_DOWN" />
+                    <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05f0" value="$hint_label$" />
+                </softkey_template>
+            </if>
+            <else>
+                <softkey_template content_description="$desc$" id="@id/APKTOOL_DUMMYVAL_0x7f0b265a" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0764" multi_touch="false" popup_timing="@string/APKTOOL_DUMMYVAL_0x7f140ae0" slide_sensitivity="NORMAL">
+                    <action data="$long_press_data$" intention="$long_press_intention=COMMIT$" keycode="PLAIN_TEXT" popup_label="$long_press_data$" popup_layout="@attr/APKTOOL_DUMMYVAL_0x7f04027e" type="LONG_PRESS" />
+                    <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05f0" value="$hint_label$" />
+                </softkey_template>
+            </else>
+            <if pref_enable_flick_symbols="true">
+                <softkey_template content_description="$desc$" id="@id/APKTOOL_DUMMYVAL_0x7f0b2653" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0768" multi_touch="false" popup_timing="@string/APKTOOL_DUMMYVAL_0x7f140ae0" slide_sensitivity="LESS">
+                    <action data="$long_press_data$" intention="$long_press_intention=COMMIT$" keycode="PLAIN_TEXT" popup_label="$long_press_data$" popup_layout="@attr/APKTOOL_DUMMYVAL_0x7f04027e" type="LONG_PRESS" />
+                    <action data="$long_press_data$" intention="$slide_down_intention=COMMIT$" keycode="PLAIN_TEXT" popup_label="$long_press_data$" type="SLIDE_DOWN" />
+                    <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05f0" value="$long_press_data$" />
+                </softkey_template>
+            </if>
+            <else>
+                <softkey_template content_description="$desc$" id="@id/APKTOOL_DUMMYVAL_0x7f0b2653" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0764" multi_touch="false" popup_timing="@string/APKTOOL_DUMMYVAL_0x7f140ae0" slide_sensitivity="NORMAL">
+                    <action data="$long_press_data$" intention="$long_press_intention=COMMIT$" keycode="PLAIN_TEXT" popup_label="$long_press_data$" popup_layout="@attr/APKTOOL_DUMMYVAL_0x7f04027e" type="LONG_PRESS" />
+                    <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05f0" value="$long_press_data$" />
+                </softkey_template>
+            </else>
+            <if pref_enable_flick_symbols="true">
+                <softkey_template content_description="$desc$" id="@id/APKTOOL_DUMMYVAL_0x7f0b264f" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e076c" multi_touch="false" popup_timing="@string/APKTOOL_DUMMYVAL_0x7f140ae0" slide_sensitivity="LESS">
+                    <action data="$long_press_data$" intention="$long_press_intention=COMMIT$" keycode="PLAIN_TEXT" popup_label="$long_press_label$" popup_layout="@attr/APKTOOL_DUMMYVAL_0x7f04027e" type="LONG_PRESS" />
+                    <action data="$long_press_data$" intention="$slide_down_intention=COMMIT$" keycode="PLAIN_TEXT" popup_label="$long_press_label$" type="SLIDE_DOWN" />
+                    <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05f0" value="$hint_label$" />
+                </softkey_template>
+            </if>
+            <else>
+                <softkey_template content_description="$desc$" id="@id/APKTOOL_DUMMYVAL_0x7f0b264f" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e076b" multi_touch="false" popup_timing="@string/APKTOOL_DUMMYVAL_0x7f140ae0" slide_sensitivity="NORMAL">
+                    <action data="$long_press_data$" intention="$long_press_intention=COMMIT$" keycode="PLAIN_TEXT" popup_label="$long_press_label$" popup_layout="@attr/APKTOOL_DUMMYVAL_0x7f04027e" type="LONG_PRESS" />
+                    <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05f0" value="$hint_label$" />
+                </softkey_template>
+            </else>
+            <if pref_enable_flick_symbols="true">
+                <softkey_template content_description="$desc$" id="@id/APKTOOL_DUMMYVAL_0x7f0b2651" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e076c" multi_touch="false" popup_timing="@string/APKTOOL_DUMMYVAL_0x7f140ae0" slide_sensitivity="LESS">
+                    <action data="$long_press_data$" intention="$long_press_intention=COMMIT$" keycode="PLAIN_TEXT" popup_label="$long_press_data$" popup_layout="@attr/APKTOOL_DUMMYVAL_0x7f04027e" type="LONG_PRESS" />
+                    <action data="$long_press_data$" intention="$slide_down_intention=COMMIT$" keycode="PLAIN_TEXT" popup_label="$long_press_data$" type="SLIDE_DOWN" />
+                    <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05f0" value="$hint_label$" />
+                </softkey_template>
+            </if>
+            <else>
+                <softkey_template content_description="$desc$" id="@id/APKTOOL_DUMMYVAL_0x7f0b2651" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e076b" multi_touch="false" popup_timing="@string/APKTOOL_DUMMYVAL_0x7f140ae0" slide_sensitivity="NORMAL">
+                    <action data="$long_press_data$" intention="$long_press_intention=COMMIT$" keycode="PLAIN_TEXT" popup_label="$long_press_data$" popup_layout="@attr/APKTOOL_DUMMYVAL_0x7f04027e" type="LONG_PRESS" />
+                    <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05f0" value="$hint_label$" />
+                </softkey_template>
+            </else>
+            <if pref_enable_flick_symbols="true">
+                <softkey_template content_description="$desc$" id="@id/APKTOOL_DUMMYVAL_0x7f0b2650" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e076c" multi_touch="false" popup_timing="@string/APKTOOL_DUMMYVAL_0x7f140ae0" slide_sensitivity="LESS">
+                    <action data="$long_press_data$" intention="$long_press_intention=COMMIT$" keycode="PLAIN_TEXT" popup_label="$long_press_data$" popup_layout="@attr/APKTOOL_DUMMYVAL_0x7f04027e" type="LONG_PRESS" />
+                    <action data="$long_press_data$" intention="$slide_down_intention=COMMIT$" keycode="PLAIN_TEXT" popup_label="$long_press_data$" type="SLIDE_DOWN" />
+                    <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05f0" value="$long_press_data$" />
+                </softkey_template>
+            </if>
+            <else>
+                <softkey_template content_description="$desc$" id="@id/APKTOOL_DUMMYVAL_0x7f0b2650" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e076b" multi_touch="false" popup_timing="@string/APKTOOL_DUMMYVAL_0x7f140ae0" slide_sensitivity="NORMAL">
+                    <action data="$long_press_data$" intention="$long_press_intention=COMMIT$" keycode="PLAIN_TEXT" popup_label="$long_press_data$" popup_layout="@attr/APKTOOL_DUMMYVAL_0x7f04027e" type="LONG_PRESS" />
+                    <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05f0" value="$long_press_data$" />
+                </softkey_template>
+            </else>
+            <softkey_template content_description="$desc$" id="@id/APKTOOL_DUMMYVAL_0x7f0b264b" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0764" multi_touch="false" popup_timing="@string/APKTOOL_DUMMYVAL_0x7f140ae0" slide_sensitivity="NORMAL">
+                <action data="$long_press_data$" intention="$long_press_intention=DECODE$" keycode="DEAD_KEY" popup_label="$long_press_data$" popup_layout="@attr/APKTOOL_DUMMYVAL_0x7f04027e" type="LONG_PRESS" />
+                <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05f0" value="$long_press_data$" />
+            </softkey_template>
+            <if pref_enable_flick_symbols="true">
+                <softkey_template content_description="$desc$" id="@id/APKTOOL_DUMMYVAL_0x7f0b2655" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0768" multi_touch="false" popup_timing="@string/APKTOOL_DUMMYVAL_0x7f140ae0" slide_sensitivity="LESS">
+                    <action data="$long_press_data$" intention="$long_press_intention=COMMIT$" keycode="PLAIN_TEXT" popup_label="$long_press_data$" popup_layout="@attr/APKTOOL_DUMMYVAL_0x7f040273" type="LONG_PRESS" />
+                    <action data="$long_press_data$" intention="$slide_down_intention=COMMIT$" keycode="PLAIN_TEXT" popup_label="$long_press_data$" type="SLIDE_DOWN" />
+                    <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05f0" value="$long_press_data$" />
+                </softkey_template>
+            </if>
+            <else>
+                <softkey_template content_description="$desc$" id="@id/APKTOOL_DUMMYVAL_0x7f0b2655" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0764" multi_touch="false" popup_timing="@string/APKTOOL_DUMMYVAL_0x7f140ae0" slide_sensitivity="NORMAL">
+                    <action data="$long_press_data$" intention="$long_press_intention=COMMIT$" keycode="PLAIN_TEXT" popup_label="$long_press_data$" popup_layout="@attr/APKTOOL_DUMMYVAL_0x7f040273" type="LONG_PRESS" />
+                    <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05f0" value="$long_press_data$" />
+                </softkey_template>
+            </else>
+        </softkey_list>
+    </softkeys>
+</framework>

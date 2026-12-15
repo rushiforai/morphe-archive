@@ -14,20 +14,24 @@ public final class CustomFilterDialog {
     public static void show(Context ctx) {
         if (ctx == null) return;
         final EditText input = new EditText(ctx);
-        input.setHint("Ruta o texto del componente (uno por línea)");
+        input.setHint(PatchLabPrefs.tr(
+                "Ruta o texto del componente (uno por línea)",
+                "Component path or text (one per line)"));
         input.setMinLines(4);
         input.setText(PatchLabPrefs.getString("custom_filters", ""));
         new AlertDialog.Builder(ctx)
-                .setTitle("Filtros personalizados")
-                .setMessage("Escribe un filtro por línea. Los componentes Litho cuya ruta contenga ese texto se ocultarán.")
+                .setTitle(PatchLabPrefs.tr("Filtros personalizados", "Custom filters"))
+                .setMessage(PatchLabPrefs.tr(
+                        "Escribe un filtro por línea. Los componentes Litho cuya ruta contenga ese texto se ocultarán.",
+                        "Enter one filter per line. Litho components whose path contains that text will be hidden."))
                 .setView(input)
-                .setPositiveButton(PatchLabPrefs.tr("Guardar"), new DialogInterface.OnClickListener() {
+                .setPositiveButton(PatchLabPrefs.tr("Guardar", "Save"), new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
                         PatchLabPrefs.setCustomFilters(input.getText().toString());
                     }
                 })
-                .setNegativeButton(PatchLabPrefs.tr("Cancelar"), null)
+                .setNegativeButton(PatchLabPrefs.tr("Cancelar", "Cancel"), null)
                 .show();
     }
 }

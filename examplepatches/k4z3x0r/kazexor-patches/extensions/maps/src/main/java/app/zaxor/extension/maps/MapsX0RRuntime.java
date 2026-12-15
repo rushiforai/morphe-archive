@@ -151,7 +151,11 @@ public final class MapsX0RRuntime {
                 String msg = cur.getMessage();
                 if (msg != null && (msg.contains("PackageVerificationRslt")
                         || msg.contains("Unknown calling package name")
-                        || msg.contains("not allowed: pkg="))) {
+                        || msg.contains("not allowed: pkg=")
+                        || msg.contains("Calling uid")
+                        || msg.contains("does not belong to")
+                        || msg.contains("locationsharing")
+                        || msg.contains("people.service"))) {
                     return true;
                 }
             }
@@ -405,14 +409,18 @@ public final class MapsX0RRuntime {
     /** Bridges Intent.putExtra(String, CharSequence/String) to sanitize shared Maps URLs. */
     public static String interceptSharedText(String extraKey, String value) {
         if (value == null || !Intent.EXTRA_TEXT.equals(extraKey)) return value;
-        if (!ZaxorMapsPrefs.cleanSharePatched() || ZaxorMapsPrefs.isMasterPaused() || !ZaxorMapsPrefs.CLEAN_SHARE) {
+        try {
+            if (!ZaxorMapsPrefs.cleanSharePatched() || ZaxorMapsPrefs.isMasterPaused() || !ZaxorMapsPrefs.CLEAN_SHARE) {
+                return value;
+            }
+            String cleaned = MapsCleanShare.cleanText(value);
+            if (!value.equals(cleaned)) {
+                ZaxorMapsPrefs.recordHit("clean_share.sanitized");
+            }
+            return cleaned;
+        } catch (Throwable ignored) {
             return value;
         }
-        String cleaned = MapsCleanShare.cleanText(value);
-        if (!value.equals(cleaned)) {
-            ZaxorMapsPrefs.recordHit("clean_share.sanitized");
-        }
-        return cleaned;
     }
 
     /** Bridges View.performHapticFeedback(int) calls with exact DEX signature match. */
@@ -462,9 +470,13 @@ public final class MapsX0RRuntime {
         if (value == null || !Intent.EXTRA_TEXT.equals(key)) {
             return intent.putExtra(key, value);
         }
-        String raw = value.toString();
-        String cleaned = interceptSharedText(key, raw);
-        return raw.equals(cleaned) ? intent.putExtra(key, value) : intent.putExtra(key, (CharSequence) cleaned);
+        try {
+            String raw = value.toString();
+            String cleaned = interceptSharedText(key, raw);
+            return raw.equals(cleaned) ? intent.putExtra(key, value) : intent.putExtra(key, (CharSequence) cleaned);
+        } catch (Throwable ignored) {
+            return intent.putExtra(key, value);
+        }
     }
 
     /** Bridges PackageManager.getInstallerPackageName(String) for Play Store installer spoof. */

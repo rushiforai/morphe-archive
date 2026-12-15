@@ -32,6 +32,8 @@ object AnimationSpeed {
     private const val MAX_PREFS = 4L * 1024L * 1024L
     private const val POLL_MS = 400L
 
+    private class SpeedState(val active: Boolean, val instant: Boolean, val scale: Float)
+
     @Volatile
     private var appContext: Context? = null
 
@@ -42,13 +44,9 @@ object AnimationSpeed {
     private var lastModified = -1L
 
     @Volatile
-    private var active = false
+    private var state = SpeedState(false, false, 1.0f)
 
-    @Volatile
-    private var instant = false
-
-    @Volatile
-    private var scale = 1.0f
+    private val refreshLock = Any()
 
     @JvmStatic
     fun init(context: Context?) {
@@ -59,27 +57,29 @@ object AnimationSpeed {
     @JvmStatic
     fun isActive(): Boolean {
         refresh(force = false)
-        return active
+        return state.active
     }
 
     @JvmStatic
     fun isInstant(): Boolean {
         refresh(force = false)
-        return active && instant
+        val s = state
+        return s.active && s.instant
     }
 
     @JvmStatic
     fun getScale(): Float {
         refresh(force = false)
-        return scale
+        return state.scale
     }
 
     @JvmStatic
     fun loadAnimation(context: Context, id: Int): Animation? {
         val anim = AnimationUtils.loadAnimation(context, id) ?: return null
         refresh(force = false)
-        if (active) {
-            val ok = try { scaleAnimation(anim, if (instant) 0f else scale); true } catch (_: Throwable) { false }
+        val s = state
+        if (s.active) {
+            val ok = try { scaleAnimation(anim, if (s.instant) 0f else s.scale); true } catch (_: Throwable) { false }
             if (!ok) return anim
         }
         return anim
@@ -95,8 +95,9 @@ object AnimationSpeed {
     fun wrapAnimator(anim: Animator?): Animator? {
         if (anim == null) return null
         refresh(force = false)
-        if (active) {
-            val ok = try { scaleAnimator(anim, if (instant) 0f else scale); true } catch (_: Throwable) { false }
+        val s = state
+        if (s.active) {
+            val ok = try { scaleAnimator(anim, if (s.instant) 0f else s.scale); true } catch (_: Throwable) { false }
             if (!ok) return anim
         }
         return anim
@@ -123,11 +124,27 @@ object AnimationSpeed {
         }
     }
 
+    private fun scaleAnimatorDelays(anim: Animator, factor: Float) {
+        val delay = anim.startDelay
+        if (delay > 0L) {
+            val scaled = (delay.toFloat() * factor).toLong()
+            anim.startDelay = if (scaled > 0L) scaled else 0L
+        }
+        if (anim is AnimatorSet) {
+            val list = anim.childAnimations ?: return
+            for (i in 0 until list.size) {
+                val child = list[i]
+                if (child != null) scaleAnimatorDelays(child, factor)
+            }
+        }
+    }
+
     private fun scaleAnimator(anim: Animator, factor: Float) {
         val d = anim.duration
         if (d > 0L) {
             val scaled = (d.toFloat() * factor).toLong()
             // Keep >= 1L so onAnimationEnd teardown always fires on exit transitions.
+            // AnimatorSet.setDuration() already propagates duration to children.
             anim.duration = if (scaled > 1L) scaled else 1L
         }
         val delay = anim.startDelay
@@ -138,43 +155,56 @@ object AnimationSpeed {
         if (anim is AnimatorSet) {
             val list = anim.childAnimations ?: return
             for (i in 0 until list.size) {
-                val child = list[i]
-                if (child != null) scaleAnimator(child, factor)
+                val child = list[i] ?: continue
+                if (d > 0L) scaleAnimatorDelays(child, factor)
+                else scaleAnimator(child, factor)
             }
         }
     }
 
     private fun setState(newActive: Boolean, newInstant: Boolean, newScale: Float) {
-        active = newActive
-        instant = newInstant
-        scale = newScale
+        state = SpeedState(newActive, newInstant, newScale)
     }
 
     private fun refresh(force: Boolean) {
         val now = SystemClock.uptimeMillis()
         if (!force && now - lastCheckMs < POLL_MS) return
-        lastCheckMs = now
+        val ok = synchronized(refreshLock) {
+            refreshLocked(force)
+        }
+        if (!ok) {
+            setState(false, false, 1.0f)
+        }
+    }
+
+    private fun refreshLocked(force: Boolean): Boolean {
+        val now2 = SystemClock.uptimeMillis()
+        if (!force && now2 - lastCheckMs < POLL_MS) return true
         try {
-            val ctx = appContext ?: return
+            val ctx = appContext ?: return true
             val file = File(ctx.filesDir, PREFS)
             if (!file.isFile || file.length() > MAX_PREFS) {
                 setState(false, false, 1.0f)
-                return
+                lastModified = -1L
+                lastCheckMs = now2
+                return true
             }
             val mod = file.lastModified()
-            if (!force && mod == lastModified) return
-            lastModified = mod
+            if (!force && mod == lastModified) {
+                lastCheckMs = now2
+                return true
+            }
             val text = String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8)
+            lastModified = mod
+            lastCheckMs = now2
             @Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN", "CAST_NEVER_SUCCEEDS")
             val raw = text as java.lang.String
-            if (raw.indexOf("\"smoothAnimations\":true") < 0) {
-                setState(false, false, 1.0f)
-                return
+            if (raw.indexOf("\"smoothAnimations\"") < 0) {
+                return false
             }
             val obj = JSONObject(text)
             if (!obj.optBoolean("smoothAnimations", false)) {
-                setState(false, false, 1.0f)
-                return
+                return false
             }
             when (obj.optString("smoothAnimationsScale", "0.5")) {
                 "0" -> setState(true, true, 0.01f)
@@ -183,10 +213,12 @@ object AnimationSpeed {
                 "0.75" -> setState(true, false, 0.75f)
                 "1.25" -> setState(true, false, 1.25f)
                 "1.5" -> setState(true, false, 1.5f)
-                else -> setState(false, false, 1.0f)
+                else -> return false
             }
+            return true
         } catch (_: Throwable) {
-            setState(false, false, 1.0f)
+            lastCheckMs = SystemClock.uptimeMillis()
+            return false
         }
     }
 }

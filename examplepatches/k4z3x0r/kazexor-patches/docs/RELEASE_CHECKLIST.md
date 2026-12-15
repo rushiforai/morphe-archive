@@ -1,4 +1,20 @@
-# Pre-Release Engineering & Verification Checklist (`RELEASE_CHECKLIST.md`)
+# Pre-release checklist
+
+- Select the Node.js version in [`.nvmrc`](../.nvmrc), run `npm ci --ignore-scripts --include=dev`, then `npm test` and `python3 scripts/npm_security_gate.py --out build/npm-audit-report.json`. Resolve all findings, including indirect development dependencies. An unavailable audit service also blocks publication.
+- Run the [catalog and documentation checks](PATCHES.md#maintainers) and the [CI suite](../.github/workflows/ci.yml) on the exact candidate revision.
+- Check the selected package versions, test affected behavior on supported hardware, and record skipped tests and unresolved reports separately.
+- Confirm the release job still targets the tested branch tip. Queue releases together because the main workflow also updates dev.
+- Compare the generated app list, release notes, bundle manifest and tag. Remove notes for features dropped before publication.
+- Verify the published asset digest and GitHub attestation. Keep the prior verified release for [rollback](CANARY_AND_ROLLBACK.md).
+- Promote through a reviewed dev-to-main pull request. Recheck the promotion head before merging.
+
+## Release tooling
+
+The [release workflow](../.github/workflows/release.yml) runs the locked [semantic-release core runner](../scripts/release.mjs). The [plugin list](../.releaserc) targets GitHub Releases and Gradle. The [bundle plugin](../scripts/release-bundle.mjs) prepares the catalog, checks the versioned artifact, runs Gradle publication and updates the download manifest after the GitHub upload. A stable release also syncs main to dev without force-pushing. If a branch has advanced, resolve any conflicts before retrying.
+
+## Historical verification record
+
+The following results describe the December 11 cycle only. Use the [live catalog](../PATCHES.md) for current support.
 
 > **Verification Cycle:** **Clean-Room 4-App Sovereign Release (`v1.99.x / dev`)** (`71` Curated Flagship Suites across **4 Apps / 4 Package Channels / 4 Extension Modules + `shared-ui` + `native/kxguard/`**, consolidated from `363` micro-patches with `0` feature loss)  
 > **Verification Date:** `2026-12-11 (UTC+7)`  

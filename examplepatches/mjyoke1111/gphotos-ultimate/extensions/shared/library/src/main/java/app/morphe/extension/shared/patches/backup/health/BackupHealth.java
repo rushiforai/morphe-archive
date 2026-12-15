@@ -15,6 +15,9 @@ import app.morphe.extension.shared.settings.preference.LogBufferManager;
  */
 public final class BackupHealth {
 
+    /** Rewritten to `true` at patch time when the matching patch is applied. */
+    public static boolean isPatchIncluded() { return false; }
+
     private static final String PREFS_NAME = "morphe_settings";
     public static final String PREF_KEY_HEALTH_ENABLED = "morphe_backup_health_enabled";
 

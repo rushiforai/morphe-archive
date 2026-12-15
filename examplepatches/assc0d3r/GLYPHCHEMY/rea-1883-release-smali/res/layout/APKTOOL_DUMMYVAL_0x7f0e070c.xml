@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.widgets.ScaledXViewHolder android:layout_gravity="center_vertical" android:duplicateParentState="true" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="@dimen/APKTOOL_DUMMYVAL_0x7f070939" android:layout_marginEnd="?APKTOOL_DUMMYVAL_0x7f0402da"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <FrameLayout android:layout_gravity="center_vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2a95" android:tag=".item-ripple.on-surface" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f08028f" style="@style/APKTOOL_DUMMYVAL_0x7f15023b">
+        <com.google.android.libraries.inputmethod.widgets.NonLinearScaleImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" android:tag=".icon.for-access-point-icon.non-linear-scale" style="@style/APKTOOL_DUMMYVAL_0x7f15023a" />
+    </FrameLayout>
+</com.google.android.libraries.inputmethod.widgets.ScaledXViewHolder>

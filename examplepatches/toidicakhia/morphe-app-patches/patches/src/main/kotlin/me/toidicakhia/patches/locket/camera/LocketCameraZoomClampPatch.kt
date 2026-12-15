@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Clamp camera zoom to hardware range.
+
 package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
@@ -12,13 +32,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 private const val CAMERA_ZOOM =
     "Lme/toidicakhia/extension/locket/camera/LocketCameraZoom;"
 
-/**
- * Clamps every camera zoom request to the active lens's reported minimum and
- * maximum in CameraX's zoom setter. Locket's zoom UI can offer levels above
- * the active lens's maximum; CameraX rejects such ratios, which can leave
- * the preview stuck or wedge the camera. Clamping at the setter protects
- * every path (zoom button, volume keys, gestures).
- */
 @Suppress("unused")
 val locketCameraZoomClampPatch = bytecodePatch(
     name = "Clamp camera zoom to hardware range",
@@ -31,11 +44,9 @@ val locketCameraZoomClampPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
-        // p0 is the controller, p1 the requested ratio. The range lives on
-        // the zoom-state holder in fields d (min) and e (max). The capture
-        // call remembers the live controller and range for the zoom button;
-        // every real setter call (pinch, stock UI, button) updates it.
+
         LocketCameraSetZoomRatioFingerprint.matchSingle().method.apply {
+        // 🐉 camera-zoom-clamp-0455f9
             addInstructions(
                 0,
                 """
@@ -50,10 +61,6 @@ val locketCameraZoomClampPatch = bytecodePatch(
             )
         }
 
-        // Also capture the controller at construction (p8 is the zoom-state
-        // holder) so the zoom button works before the first pinch or toggle.
-        // The constructor has no local registers; v11/v12 are parameters
-        // whose fields were already stored by the final instruction.
         LocketZoomControllerInitFingerprint.matchSingle().method.apply {
             addInstructions(
                 implementation!!.instructions.size - 1,

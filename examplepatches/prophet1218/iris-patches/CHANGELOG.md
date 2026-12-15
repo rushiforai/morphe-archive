@@ -1,3 +1,21 @@
+## [1.6.0](https://github.com/Prophet1218/Iris-patches/compare/v1.5.1...v1.6.0) (2026-12-15)
+
+### ✨ New Features
+
+* support Instagram 459.0.0.47.68, HushGram's recommended version ([27bf2f3](https://github.com/Prophet1218/Iris-patches/commit/27bf2f32bd331aa69c1d0c212531b676172255c0))
+
+## [1.5.1](https://github.com/Prophet1218/Iris-patches/compare/v1.5.0...v1.5.1) (2026-12-15)
+
+### 🔧 Improvements
+
+* Home header overlay redraws only when it changes, not on every frame ([78125da](https://github.com/Prophet1218/Iris-patches/commit/78125da858d5cef3f73dc20fe9b024413e29011b))
+
+### 🐛 Bug Fixes
+
+* glass no longer switches itself off after Instagram's own crashes or quick closes ([3ae7ed5](https://github.com/Prophet1218/Iris-patches/commit/3ae7ed514794d864d5a0ffef1d20afe5aee000c7))
+* Glass over videos is skipped instead of failing when Instagram changed ([c34438c](https://github.com/Prophet1218/Iris-patches/commit/c34438c6ffe80ab77f4ffc92f7807b094e050669))
+* red dots stay red and appear and fade with Instagram; icons follow Instagram live ([4be8774](https://github.com/Prophet1218/Iris-patches/commit/4be87743b605e49f724db98b7f92a16f2db74728))
+
 ## [1.5.0](https://github.com/Prophet1218/Iris-patches/compare/v1.4.1...v1.5.0) (2026-12-04)
 
 ### ✨ New Features

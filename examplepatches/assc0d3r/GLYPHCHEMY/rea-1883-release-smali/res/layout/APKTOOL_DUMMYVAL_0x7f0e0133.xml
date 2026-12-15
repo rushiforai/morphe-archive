@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:theme="@style/APKTOOL_DUMMYVAL_0x7f1509fe" style="@style/APKTOOL_DUMMYVAL_0x7f1502e8"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <LinearLayout android:layout_width="fill_parent" android:layout_height="wrap_content" android:paddingVertical="6.0dip">
+        <androidx.cardview.widget.CardView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b01b2" android:layout_width="@dimen/APKTOOL_DUMMYVAL_0x7f0701a1" android:layout_height="@dimen/APKTOOL_DUMMYVAL_0x7f0701a1" android:layout_marginStart="6.0dip" app:APKTOOL_DUMMYVAL_0x7f04042a="@dimen/APKTOOL_DUMMYVAL_0x7f0701a0" app:APKTOOL_DUMMYVAL_0x7f04042b="0.0dip">
+            <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b01b1" android:layout_width="@dimen/APKTOOL_DUMMYVAL_0x7f0701a1" android:layout_height="@dimen/APKTOOL_DUMMYVAL_0x7f0701a1" android:scaleType="centerCrop" android:contentDescription="@string/APKTOOL_DUMMYVAL_0x7f1404e8" />
+        </androidx.cardview.widget.CardView>
+        <TextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b01b3" android:text="@string/APKTOOL_DUMMYVAL_0x7f14018c" style="@style/APKTOOL_DUMMYVAL_0x7f150798" />
+    </LinearLayout>
+</FrameLayout>

@@ -314,3 +314,24 @@ v0.3.20 の次版から Google 17.54.18.ve.arm64 と 17.70.11.ve.arm64 を対象
 ## 2026-12-12 v0.3.21
 
 PR #14 を含む Google 10 版・Gemini 4 版の構成。Morphe の表示リストも検査。Galaxy のセキュアフォルダは Google 17.82.19.ve.arm64 を上書き済み。[実機で確認した範囲](docs/testing/assistant-overlay.md) を参照。システムの既定アシスタントは変更していない。
+
+## v0.3.25 以降の新版確認
+
+- Google または Gemini の版・バリアントを追加するたびに [Issue #13 の動作確認表](docs/templates/issue-13-regression.md) を使う。`prepare-apk-update.sh` は REPORT.md の隣に表を生成し、再実行しても手書きの結果を保持する。合成 ID と実アカウントの切り替え、Task の画面表示と実行・履歴からの進捗確認を区別する。
+- v0.3.25 公開直後の調査で APKPure は Google 17.82.19.ve と Gemini 1.0.1029085851 まで。APKMirror では下記が追加候補。配布ページの記載であり、署名・DEX・動作は未確認。元 APK と照合するまで Morphe の対応リストには入れない。
+
+| 候補 | versionCode |
+| --- | --- |
+| [Google 17.82.20](https://www.apkmirror.com/apk/google-inc/google-search/google-app-17-82-20-release/) | ve.arm64 301848016、sa.arm64 301848021 |
+| [Google 17.83.20](https://www.apkmirror.com/apk/google-inc/google-search/google-app-17-83-20-release/) | ve.arm64 301849852、sa.arm64 301849857 |
+| [Gemini 1.0.1032414195](https://www.apkmirror.com/apk/google-inc/google-gemini/google-gemini-1-0-1032414195-release/) | 369 |
+| [Gemini 1.0.1034530248](https://www.apkmirror.com/apk/google-inc/google-gemini/google-gemini-1-0-1034530248-release/) | 373 |
+
+## 2026-12-15 v0.3.26-dev.1
+
+- [Issue #15・#16 の調査と残件](docs/testing/issues-15-16.md)。両アプリを同じ MPP で更新する。新しい版では [追加の動作確認表](docs/templates/issue-15-16-regression.md) を #13 と併用する。特に通常チャットの新規作成、再起動後の一覧、検索からの追送を確認する。
+- 動画のカテゴリと縦横比、Android 17 の文字アバター、未導入 ROM と Samsung の表示は残件。カスタムアイコンは機能要望として保留。Issue の返信・クローズは未実施。
+
+## 2026-12-15 v0.3.26-dev.2
+
+Android 17 の文字アイコンはキャッシュなしで再現し、写真取得の修正後に再表示を確認した。dev.1 の全変更を含む。動画カテゴリ・縦横比、標準サービス未導入 ROM、One UI 見出し、報告者固有の会話は引き続き要確認。安定版は v0.3.25。

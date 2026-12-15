@@ -39,6 +39,7 @@ private val gboardZhuyinSlidePointerAnchorSpec = GboardPointerOwnerFeatureSpec(
 )
 
 internal val gboardZhuyinSlidePointerAnchorPatch = gboardPointerOwnerFeaturePatch(
+    name = "Zhuyin Slide Input Pointer Anchor",
     description = "在 18.0.3 pvi reset 前固定普通注音滑動的起始 key。",
     spec = gboardZhuyinSlidePointerAnchorSpec,
 )

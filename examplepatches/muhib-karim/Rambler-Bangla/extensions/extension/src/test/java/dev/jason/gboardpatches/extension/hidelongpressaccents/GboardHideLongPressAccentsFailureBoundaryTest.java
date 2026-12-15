@@ -105,6 +105,23 @@ public final class GboardHideLongPressAccentsFailureBoundaryTest {
     }
 
     @Test
+    public void transientRuntimeExceptionDoesNotPermanentlyLatchFailure() {
+        GboardHideLongPressAccentsRuntime.setEnabledOverrideForTest(Boolean.TRUE);
+        Object transientThrowingMetadata = new Object() {
+            @Override
+            public int hashCode() {
+                throw new IllegalStateException("transient metadata error");
+            }
+        };
+
+        Object result = GboardHideLongPressAccentsRuntime.maybePatchMetadata(
+                new View(appContext), transientThrowingMetadata);
+
+        Assert.assertSame(transientThrowingMetadata, result);
+        Assert.assertNull(GboardHideLongPressAccentsRuntime.failure());
+    }
+
+    @Test
     public void settingsFeatureContainsAvailabilityReadAndToggleWriteFailures() {
         GboardHideLongPressAccentsSettingsFeature feature =
                 new GboardHideLongPressAccentsSettingsFeature(appContext);

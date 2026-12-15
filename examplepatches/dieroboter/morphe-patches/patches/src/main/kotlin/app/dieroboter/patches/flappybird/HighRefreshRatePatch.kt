@@ -243,6 +243,24 @@ private val TAG_CLEAR = """
     return-void
 """
 
+// The fbx* state is static, so it survives GameActivity being finished and
+// relaunched in the same process. Clear it on every onCreate, or the first
+// frames of the new session predict and interpolate from the previous
+// session's records.
+private val RESET = """
+    const/4 v0, 0x0
+    sput v0, $C->fbxCurN:I
+    sput v0, $C->fbxPrevN:I
+    sput v0, $C->fbxSteps:I
+    sput v0, $C->fbxAcc:F
+    sput v0, $C->fbxTx:F
+    sput v0, $C->fbxTy:F
+    sput v0, $C->fbxTr:F
+    sput v0, $C->fbxTagged:F
+    sput-boolean v0, $C->fbxTap:Z
+    return-void
+"""
+
 // Scroll tags. Pipes only move while playing (not while the bird hovers); the ground always moves.
 private fun scrollTag(pipes: Boolean) = buildString {
     appendLine("const/4 v0, 0x0")
@@ -405,6 +423,7 @@ val highRefreshRatePatch = bytecodePatch(
         scene.addSmaliMethod("fbxEnd", emptyList(), "V", 1, END)
         scene.addSmaliMethod("fbxPost", emptyList(), "V", 2, POST)
         scene.addSmaliMethod("fbxTagClear", emptyList(), "V", 1, TAG_CLEAR)
+        scene.addSmaliMethod("fbxReset", emptyList(), "V", 1, RESET)
 
         // Record every sprite the game emits.
         scene.requireMethod("a", *f9.toTypedArray())
@@ -526,6 +545,7 @@ val highRefreshRatePatch = bytecodePatch(
             addInstructions(
                 superCall + 1,
                 """
+                    invoke-static {}, $C->fbxReset()V
                     invoke-virtual {p0}, $GAME_ACTIVITY->getWindow()Landroid/view/Window;
                     move-result-object v0
                     invoke-virtual {v0}, Landroid/view/Window;->getAttributes()Landroid/view/WindowManager${'$'}LayoutParams;

@@ -6,6 +6,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  *
  * Modified by lavinhoque33, 2026-11-20, 2026-12-01, 2026-12-04 and 2026-12-11.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.patches.youtube.player.seekbar
@@ -56,6 +57,7 @@ import app.morphe.patches.youtube.utils.resourceid.inlineTimeBarPlayedNotHighlig
 import app.morphe.patches.youtube.utils.resourceid.reelTimeBarPlayedColor
 import app.morphe.patches.youtube.utils.resourceid.sharedResourceIdPatch
 import app.morphe.patches.youtube.utils.resourceid.ytStaticBrandRed
+import app.morphe.patches.youtube.utils.seekbar.shortsSeekbarPatch
 import app.morphe.patches.youtube.utils.seekbarFingerprint
 import app.morphe.patches.youtube.utils.seekbarOnDrawFingerprint
 import app.morphe.patches.youtube.utils.settings.ResourceUtils.addPreference
@@ -110,6 +112,7 @@ val seekbarComponentsPatch = bytecodePatch(
         resourceMappingPatch,
         chaptersHookPatch,
         playerControlsPatch,
+        shortsSeekbarPatch,
     )
 
     execute {

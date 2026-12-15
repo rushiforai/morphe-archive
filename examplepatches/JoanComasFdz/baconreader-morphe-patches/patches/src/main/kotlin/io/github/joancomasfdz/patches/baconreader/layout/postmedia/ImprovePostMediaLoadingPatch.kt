@@ -25,8 +25,12 @@ private const val GALLERY_EXTENSION_CLASS_DESCRIPTOR = "$EXTENSION_PACKAGE/postm
 /** The OkHttp callback of PostMediaHandler.loadGifContent, used when Glide could not load the image. */
 private const val GIF_FALLBACK_CALLBACK_CLASS_DESCRIPTOR = "Lcom/onelouder/baconreader/PostMediaHandler\$4\$1;"
 
-/** Its lambdas run when the response is not successful (4), no bitmap could be made (2), or rendering threw (3). */
-private val GIF_FALLBACK_FAILURES = listOf(2, 3, 4)
+/**
+ * onResponse runs the lambda 4 when the response is not successful; the lambda 2 runs when no bitmap could be made
+ * of it, and 3 when showing it threw.
+ */
+private const val GIF_FALLBACK_UNREADABLE = 2
+private const val GIF_FALLBACK_SHOW_FAILED = 3
 
 @Suppress("unused")
 val improvePostMediaLoadingPatch = bytecodePatch(
@@ -34,6 +38,7 @@ val improvePostMediaLoadingPatch = bytecodePatch(
     description = "Shows a progress bar, the downloaded size and, by a setting, a still preview " +
         "while post media and gallery images load, uses small previews for the thumbnails of galleries, " +
         "shows a message instead of a broken page when a RedGIFs video was deleted, " +
+        "shows the details of why media failed to load, " +
         "and adds options for which link post pages run JavaScript.",
 ) {
     dependsOn(sharedExtensionPatch, settingsPatch)
@@ -44,19 +49,41 @@ val improvePostMediaLoadingPatch = bytecodePatch(
         markPatchIncluded("improvePostMediaLoading")
 
         // Images and GIFs: when Glide fails, the app downloads the file with OkHttp. If that fails too, it only
-        // logs it and keeps the loading page: show the loading bar as failed.
-        mutableClassDefBy(GIF_FALLBACK_CALLBACK_CLASS_DESCRIPTOR).methods.filter { method ->
-            method.name == "onFailure" || GIF_FALLBACK_FAILURES.any { method.name.startsWith("lambda\$onResponse\$$it\$") }
-        }.also {
-            if (it.size != GIF_FALLBACK_FAILURES.size + 1) {
-                throw PatchException("Expected ${GIF_FALLBACK_FAILURES.size + 1} failure methods, found ${it.size}")
-            }
-        }.forEach { method ->
-            method.addInstruction(
-                0,
-                "invoke-static { p0 }, $EXTENSION_CLASS_DESCRIPTOR->onImageLoadFailed(Ljava/lang/Object;)V",
-            )
+        // logs it and keeps the loading page: show the loading bar as failed. Each error is kept for the details
+        // button.
+        GlideListenerLoadFailedFingerprint.method.addInstruction(
+            0,
+            "invoke-static { p0, p1 }, $EXTENSION_CLASS_DESCRIPTOR->onGlideFailed(Ljava/lang/Object;Ljava/lang/Throwable;)V",
+        )
+        val gifFallback = mutableClassDefBy(GIF_FALLBACK_CALLBACK_CLASS_DESCRIPTOR).methods
+        fun gifFallbackMethod(predicate: (String) -> Boolean) = gifFallback.filter { predicate(it.name) }.let {
+            if (it.size != 1) throw PatchException("Expected one OkHttp fallback method, found ${it.size}")
+            it.first()
         }
+        fun lambda(index: Int) = gifFallbackMethod { it.startsWith("lambda\$onResponse\$$index\$") }
+        gifFallbackMethod { it == "onFailure" }.addInstruction(
+            0,
+            "invoke-static { p0, p2 }, $EXTENSION_CLASS_DESCRIPTOR->onImageLoadFailed(Ljava/lang/Object;Ljava/lang/Throwable;)V",
+        )
+        gifFallbackMethod { it == "onResponse" }.addInstruction(
+            0,
+            "invoke-static { p0, p2 }, $EXTENSION_CLASS_DESCRIPTOR->onImageResponse(Ljava/lang/Object;Lokhttp3/Response;)V",
+        )
+        lambda(GIF_FALLBACK_UNREADABLE).addInstruction(
+            0,
+            "invoke-static { p0, p1 }, $EXTENSION_CLASS_DESCRIPTOR->onImageUnreadable(Ljava/lang/Object;Ljava/lang/String;)V",
+        )
+        lambda(GIF_FALLBACK_SHOW_FAILED).addInstruction(
+            0,
+            "invoke-static { p0, p1, p2 }, $EXTENSION_CLASS_DESCRIPTOR->onImageLoadFailed(" +
+                "Ljava/lang/Object;Ljava/lang/String;Ljava/lang/Throwable;)V",
+        )
+
+        // The URL the video player plays, for the details button.
+        DisplayVideoFingerprint.method.addInstruction(
+            0,
+            "invoke-static { p0, p2 }, $EXTENSION_CLASS_DESCRIPTOR->onPlayVideo(Ljava/lang/Object;Ljava/lang/String;)V",
+        )
 
         // With "elongated image support", images load into the app's view for long images, whose Glide target has no
         // failure handler.

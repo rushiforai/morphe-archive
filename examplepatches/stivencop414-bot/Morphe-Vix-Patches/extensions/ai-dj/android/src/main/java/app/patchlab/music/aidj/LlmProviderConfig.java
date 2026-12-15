@@ -31,13 +31,19 @@ public final class LlmProviderConfig {
     }
 
     public enum SamplingMode {
-        STANDARD("Habitual del DJ"),
-        FIXED("Temperatura fija"),
-        SERVER_DEFAULT("Valor del servidor");
+        STANDARD("Habitual del DJ", "DJ default"),
+        FIXED("Temperatura fija", "Fixed temperature"),
+        SERVER_DEFAULT("Valor del servidor", "Server default");
 
         public final String labelEs;
+        public final String labelEn;
 
-        SamplingMode(String labelEs) { this.labelEs = labelEs; }
+        SamplingMode(String labelEs, String labelEn) {
+            this.labelEs = labelEs;
+            this.labelEn = labelEn;
+        }
+
+        public String label() { return DjI18n.t(labelEs, labelEn); }
 
         static SamplingMode fromName(String name) {
             for (SamplingMode mode : values()) {
@@ -48,21 +54,22 @@ public final class LlmProviderConfig {
     }
 
     public enum Preset {
-        GEMINI("Google Gemini (Default)", Protocol.GOOGLE_GEMINI, "https://generativelanguage.googleapis.com", "", "gemini-2.5-flash", true, true, false),
-        OPENAI("OpenAI (GPT)", Protocol.OPENAI_CHAT, "https://api.openai.com", "/v1/chat/completions", "gpt-4.1-mini", true, true, false),
-        OPENAI_RESPONSES("OpenAI (Responses API)", Protocol.OPENAI_RESPONSES, "https://api.openai.com", "/v1/responses", "gpt-4.1-mini", true, true, false),
-        ANTHROPIC("Anthropic Claude", Protocol.ANTHROPIC_MESSAGES, "https://api.anthropic.com", "/v1/messages", "claude-3-7-sonnet-latest", true, false, false),
-        DEEPSEEK("DeepSeek", Protocol.OPENAI_COMPATIBLE, "https://api.deepseek.com", "/v1/chat/completions", "deepseek-chat", true, true, false),
-        OPENROUTER("OpenRouter", Protocol.OPENAI_COMPATIBLE, "https://openrouter.ai/api", "/v1/chat/completions", "openrouter/free", true, false, false),
-        GROQ("Groq", Protocol.OPENAI_COMPATIBLE, "https://api.groq.com/openai", "/v1/chat/completions", "llama-3.3-70b-versatile", true, true, false),
-        MISTRAL("Mistral AI", Protocol.OPENAI_COMPATIBLE, "https://api.mistral.ai", "/v1/chat/completions", "mistral-small-latest", true, true, false),
-        TOGETHER("Together AI", Protocol.OPENAI_COMPATIBLE, "https://api.together.xyz", "/v1/chat/completions", "meta-llama/Meta-Llama-3.1-8B-Instruct-Turbo", true, true, false),
-        OLLAMA("Ollama (Local sin API Key)", Protocol.OPENAI_COMPATIBLE, "http://127.0.0.1:11434", "/v1/chat/completions", "llama3.2", false, false, true),
-        LM_STUDIO("LM Studio (Local sin API Key)", Protocol.OPENAI_COMPATIBLE, "http://127.0.0.1:1234", "/v1/chat/completions", "local-model", false, false, true),
-        VLLM("vLLM / llama.cpp (Local/LAN)", Protocol.OPENAI_COMPATIBLE, "http://127.0.0.1:8000", "/v1/chat/completions", "default", false, false, true),
-        CUSTOM("Endpoint personalizado", Protocol.OPENAI_COMPATIBLE, "https://your-endpoint.example.com", "/v1/chat/completions", "custom-model", true, false, false);
+        GEMINI("Google Gemini (Default)", "Google Gemini (Default)", Protocol.GOOGLE_GEMINI, "https://generativelanguage.googleapis.com", "", "gemini-2.5-flash", true, true, false),
+        OPENAI("OpenAI (GPT)", "OpenAI (GPT)", Protocol.OPENAI_CHAT, "https://api.openai.com", "/v1/chat/completions", "gpt-4.1-mini", true, true, false),
+        OPENAI_RESPONSES("OpenAI (Responses API)", "OpenAI (Responses API)", Protocol.OPENAI_RESPONSES, "https://api.openai.com", "/v1/responses", "gpt-4.1-mini", true, true, false),
+        ANTHROPIC("Anthropic Claude", "Anthropic Claude", Protocol.ANTHROPIC_MESSAGES, "https://api.anthropic.com", "/v1/messages", "claude-3-7-sonnet-latest", true, false, false),
+        DEEPSEEK("DeepSeek", "DeepSeek", Protocol.OPENAI_COMPATIBLE, "https://api.deepseek.com", "/v1/chat/completions", "deepseek-chat", true, true, false),
+        OPENROUTER("OpenRouter", "OpenRouter", Protocol.OPENAI_COMPATIBLE, "https://openrouter.ai/api", "/v1/chat/completions", "openrouter/free", true, false, false),
+        GROQ("Groq", "Groq", Protocol.OPENAI_COMPATIBLE, "https://api.groq.com/openai", "/v1/chat/completions", "llama-3.3-70b-versatile", true, true, false),
+        MISTRAL("Mistral AI", "Mistral AI", Protocol.OPENAI_COMPATIBLE, "https://api.mistral.ai", "/v1/chat/completions", "mistral-small-latest", true, true, false),
+        TOGETHER("Together AI", "Together AI", Protocol.OPENAI_COMPATIBLE, "https://api.together.xyz", "/v1/chat/completions", "meta-llama/Meta-Llama-3.1-8B-Instruct-Turbo", true, true, false),
+        OLLAMA("Ollama (Local sin API Key)", "Ollama (Local, no API key)", Protocol.OPENAI_COMPATIBLE, "http://127.0.0.1:11434", "/v1/chat/completions", "llama3.2", false, false, true),
+        LM_STUDIO("LM Studio (Local sin API Key)", "LM Studio (Local, no API key)", Protocol.OPENAI_COMPATIBLE, "http://127.0.0.1:1234", "/v1/chat/completions", "local-model", false, false, true),
+        VLLM("vLLM / llama.cpp (Local/LAN)", "vLLM / llama.cpp (Local/LAN)", Protocol.OPENAI_COMPATIBLE, "http://127.0.0.1:8000", "/v1/chat/completions", "default", false, false, true),
+        CUSTOM("Endpoint personalizado", "Custom endpoint", Protocol.OPENAI_COMPATIBLE, "https://your-endpoint.example.com", "/v1/chat/completions", "custom-model", true, false, false);
 
         public final String label;
+        public final String labelEn;
         public final Protocol protocol;
         public final String baseUrl;
         public final String endpointPath;
@@ -71,9 +78,10 @@ public final class LlmProviderConfig {
         public final boolean supportsStructuredJson;
         public final boolean allowLocalHttp;
 
-        Preset(String label, Protocol protocol, String baseUrl, String endpointPath, String defaultModel,
+        Preset(String label, String labelEn, Protocol protocol, String baseUrl, String endpointPath, String defaultModel,
                boolean requiresApiKey, boolean supportsStructuredJson, boolean allowLocalHttp) {
             this.label = label;
+            this.labelEn = labelEn;
             this.protocol = protocol;
             this.baseUrl = baseUrl;
             this.endpointPath = endpointPath;
@@ -82,6 +90,8 @@ public final class LlmProviderConfig {
             this.supportsStructuredJson = supportsStructuredJson;
             this.allowLocalHttp = allowLocalHttp;
         }
+
+        public String displayLabel() { return DjI18n.t(label, labelEn); }
     }
 
     public String name = "Google Gemini";

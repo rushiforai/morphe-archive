@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120000">
+        <item quantity="other">%1$d godziny</item>
+        <item quantity="one">%1$d godzina</item>
+        <item quantity="few">%1$d godziny</item>
+        <item quantity="many">%1$d godzin</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120001">
+        <item quantity="other">%1$d minuty</item>
+        <item quantity="one">%1$d minuta</item>
+        <item quantity="few">%1$d minuty</item>
+        <item quantity="many">%1$d minut</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120002">
+        <item quantity="other">Zbliżasz się do limitu %1$d minuty</item>
+        <item quantity="one">Zbliżasz się do limitu %1$d minuty</item>
+        <item quantity="few">Zbliżasz się do limitu %1$d minut</item>
+        <item quantity="many">Zbliżasz się do limitu %1$d minut</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120003">
+        <item quantity="other">Zamykam za %1$d sekundy…</item>
+        <item quantity="one">Zamykam za %1$d sekundę…</item>
+        <item quantity="few">Zamykam za %1$d sekundy…</item>
+        <item quantity="many">Zamykam za %1$d sekund…</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120004">
+        <item quantity="other">Przypisano %d klawisza</item>
+        <item quantity="one">Przypisano %d klawisz</item>
+        <item quantity="few">Przypisano %d klawisze</item>
+        <item quantity="many">Przypisano %d klawiszy</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120006">
+        <item quantity="other">Zainstalowano języki %s.</item>
+        <item quantity="one">Zainstalowano język %s.</item>
+        <item quantity="few">Zainstalowano języki %s.</item>
+        <item quantity="many">Zainstalowano języki %s.</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120007">
+        <item quantity="other">%d godziny</item>
+        <item quantity="one">%d godzinę</item>
+        <item quantity="few">%d godziny</item>
+        <item quantity="many">%d godzin</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120008">
+        <item quantity="other">Zaimportowano %d słowa</item>
+        <item quantity="one">Zaimportowano %d słowo</item>
+        <item quantity="few">Zaimportowano %d słowa</item>
+        <item quantity="many">Zaimportowano %d słów</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120009">
+        <item quantity="other">Możesz dodać maksymalnie %d słowa</item>
+        <item quantity="one">Możesz dodać maksymalnie %d słowo</item>
+        <item quantity="few">Możesz dodać maksymalnie %d słowa</item>
+        <item quantity="many">Możesz dodać maksymalnie %d słów</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f12000a">
+        <item quantity="other">%1$d gwiazdki na %2$d</item>
+        <item quantity="one">%1$d gwiazdka na %2$d</item>
+        <item quantity="few">%1$d gwiazdki na %2$d</item>
+        <item quantity="many">%1$d gwiazdek na %2$d</item>
+    </plurals>
+</resources>

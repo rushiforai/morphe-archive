@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout android:duplicateParentState="true" android:layout_width="fill_parent" android:layout_height="@dimen/APKTOOL_DUMMYVAL_0x7f0700a6"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <FrameLayout android:layout_width="@dimen/APKTOOL_DUMMYVAL_0x7f07087f" android:layout_height="wrap_content" android:layout_centerVertical="true" android:layout_marginStart="@dimen/APKTOOL_DUMMYVAL_0x7f07087d" android:layout_marginEnd="@dimen/APKTOOL_DUMMYVAL_0x7f07087c" android:layout_alignParentStart="true">
+        <ImageView android:layout_gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b079d" android:tag=".expression-query-candidate-icon" android:layout_width="@dimen/APKTOOL_DUMMYVAL_0x7f07087f" android:layout_height="wrap_content" android:importantForAccessibility="no" />
+    </FrameLayout>
+    <TextView android:textSize="@dimen/APKTOOL_DUMMYVAL_0x7f070877" android:textColor="@color/APKTOOL_DUMMYVAL_0x7f060acc" android:ellipsize="end" android:gravity="center_vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05f4" android:tag=".expression-query-candidate-text.expression-search-box-ripple.non-linear-scale" android:focusable="true" android:layout_width="fill_parent" android:layout_height="fill_parent" android:foreground="@drawable/APKTOOL_DUMMYVAL_0x7f080709" android:maxLines="1" android:paddingStart="@dimen/APKTOOL_DUMMYVAL_0x7f07087e" android:paddingEnd="@dimen/APKTOOL_DUMMYVAL_0x7f070341" android:fontFeatureSettings="calt off" style="@style/APKTOOL_DUMMYVAL_0x7f150cff" />
+    <FrameLayout style="@style/APKTOOL_DUMMYVAL_0x7f150cfc">
+        <ImageView android:layout_gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b079a" android:tag=".expression-query-autofill-icon.expression-search-box-ripple" android:padding="@dimen/APKTOOL_DUMMYVAL_0x7f07033f" android:layout_width="@dimen/APKTOOL_DUMMYVAL_0x7f070340" android:layout_height="@dimen/APKTOOL_DUMMYVAL_0x7f070340" android:foreground="@drawable/APKTOOL_DUMMYVAL_0x7f080297" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f080721" android:importantForAccessibility="no" style="@style/APKTOOL_DUMMYVAL_0x7f150cff" />
+    </FrameLayout>
+</RelativeLayout>

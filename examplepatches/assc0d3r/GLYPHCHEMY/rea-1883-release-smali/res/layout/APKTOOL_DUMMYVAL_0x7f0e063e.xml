@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.companionwidget.widget.WidgetSoftKeyboardView android:theme="@style/APKTOOL_DUMMYVAL_0x7f151164" app:APKTOOL_DUMMYVAL_0x7f04046f="@dimen/APKTOOL_DUMMYVAL_0x7f070a1b" style="@style/APKTOOL_DUMMYVAL_0x7f15022e"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.libraries.inputmethod.widgets.CopyImageSourceView android:layout_gravity="center_vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b01f6" android:layout_width="@dimen/APKTOOL_DUMMYVAL_0x7f070a17" android:layout_height="2.0dip" />
+    <LinearLayout android:orientation="vertical" style="@style/APKTOOL_DUMMYVAL_0x7f150231">
+        <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2a81" style="@style/APKTOOL_DUMMYVAL_0x7f15115f" />
+        <com.google.android.libraries.inputmethod.companionwidget.WidgetAccessPointsPanel android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2a6a" style="@style/APKTOOL_DUMMYVAL_0x7f151161" />
+        <com.google.android.libraries.inputmethod.companionwidget.WidgetAccessPointsPanel android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2a6c" style="@style/APKTOOL_DUMMYVAL_0x7f151161" />
+        <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2a71" style="@style/APKTOOL_DUMMYVAL_0x7f15115f" />
+        <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2a6d" android:visibility="gone" android:clipChildren="false" android:clipToPadding="false" android:layout_width="wrap_content" android:layout_height="wrap_content">
+            <LinearLayout android:orientation="vertical" android:duplicateParentState="true" android:layout_width="wrap_content" android:layout_height="wrap_content">
+                <ImageView android:layout_gravity="center_horizontal" android:tag=".widget.proactive-suggestions-holder-border" android:layout_width="40.0dip" android:layout_height="1.0dip" android:src="@color/APKTOOL_DUMMYVAL_0x7f0605d0" android:importantForAccessibility="no" android:layout_marginVertical="@dimen/APKTOOL_DUMMYVAL_0x7f070a16" />
+                <FrameLayout android:id="@id/host" android:duplicateParentState="true" style="@style/APKTOOL_DUMMYVAL_0x7f15115f" />
+            </LinearLayout>
+        </com.google.android.libraries.inputmethod.widgets.SoftKeyView>
+    </LinearLayout>
+</com.google.android.libraries.inputmethod.companionwidget.widget.WidgetSoftKeyboardView>

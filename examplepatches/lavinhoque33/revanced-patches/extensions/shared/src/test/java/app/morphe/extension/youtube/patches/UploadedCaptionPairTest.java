@@ -8,6 +8,7 @@
 package app.morphe.extension.youtube.patches;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -91,6 +92,15 @@ public class UploadedCaptionPairTest {
         assertEquals(4, de.size());
         return new UploadedCaptionPair(timeline(tr), timeline(de));
     }
+    @Test
+    public void keepsTheUploadedLineBreakAndLiteralSpacingInBilingualMode() throws Exception {
+        var source = read(FIRST.replace("First original", "First  original\nsecond line."));
+        var outcome = new UploadedCaptionPair(timeline(source), null).at(100, "fake", "translation", 42);
+        assertEquals("First  original\nsecond line.", outcome.primary());
+        assertTrue(outcome.firstAuthored());
+        assertFalse(outcome.secondAuthored());
+    }
+
     @Test
     public void usesUploadedTextInsteadOfTranslatedFallback() throws Exception {
         var f = pair().at(100, "machine Turkish", "machine German", 0);

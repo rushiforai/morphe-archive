@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<inset android:insetLeft="12.0dip" android:insetRight="12.0dip"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <ripple android:color="?android:colorControlHighlight">
+        <item android:id="@android:id/mask">
+            <shape android:shape="rectangle">
+                <corners android:radius="20.0dip" />
+                <solid android:color="@android:color/white" />
+            </shape>
+        </item>
+        <item>
+            <shape android:shape="rectangle">
+                <corners android:radius="20.0dip" />
+                <solid android:color="@color/APKTOOL_DUMMYVAL_0x7f0605dd" />
+            </shape>
+        </item>
+    </ripple>
+</inset>

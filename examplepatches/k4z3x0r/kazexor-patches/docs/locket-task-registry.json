@@ -578,7 +578,7 @@
       "id": "LCK-WAVE-13",
       "priority": "P0",
       "category": "feature-expansion-and-hardening",
-      "title": "Wave 13 Flagship Expansion (+10 Non-Root Innovations -> 136 Patches, 135 Features, 165 Options, 29 Studios) + Upstream Hardening (RyuuseiAkira & toidicakhia) Unified atop Wave H + Wave G",
+      "title": "Wave 13 Flagship Expansion (+10 Non-Root Innovations -> 136 Patches, 135 Features, 165 Options, 29 Studios) + Clean-Room Hardening Unified atop Wave H + Wave G",
       "dependencies": [
         "LCK-WAVE-H-12"
       ],

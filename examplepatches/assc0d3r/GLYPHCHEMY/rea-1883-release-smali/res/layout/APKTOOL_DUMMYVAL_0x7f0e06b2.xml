@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:gravity="center_vertical" android:clipChildren="false" android:layout_width="fill_parent" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03d2" android:focusable="true" android:visibility="gone" android:clipChildren="false" android:layout_width="@dimen/APKTOOL_DUMMYVAL_0x7f0708ae" android:layout_height="@dimen/APKTOOL_DUMMYVAL_0x7f0708ae" android:defaultFocusHighlightEnabled="false">
+        <ImageView android:layout_gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03d1" android:background="?android:selectableItemBackgroundBorderless" android:focusable="false" android:duplicateParentState="true" android:layout_width="wrap_content" android:layout_height="wrap_content" android:adjustViewBounds="true" android:tint="?android:colorControlNormal" android:tintMode="src_in" />
+    </FrameLayout>
+    <com.google.android.material.slider.Slider android:theme="@style/APKTOOL_DUMMYVAL_0x7f150ac5" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b07f8" android:layout_width="0.0dip" android:layout_height="wrap_content" android:layout_weight="1.0" style="@style/APKTOOL_DUMMYVAL_0x7f1505ac" />
+    <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03ca" android:focusable="true" android:visibility="gone" android:clipChildren="false" android:layout_width="@dimen/APKTOOL_DUMMYVAL_0x7f0708ae" android:layout_height="@dimen/APKTOOL_DUMMYVAL_0x7f0708ae" android:defaultFocusHighlightEnabled="false">
+        <ImageView android:layout_gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03c9" android:background="?android:selectableItemBackgroundBorderless" android:focusable="false" android:duplicateParentState="true" android:layout_width="wrap_content" android:layout_height="wrap_content" android:adjustViewBounds="true" android:tint="?android:colorControlNormal" android:tintMode="src_in" />
+    </FrameLayout>
+</LinearLayout>

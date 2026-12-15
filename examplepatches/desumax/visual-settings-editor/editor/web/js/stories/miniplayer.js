@@ -6,7 +6,7 @@ import { I, esc, ART, VIDEOS, thumb, av, def, slid, V, C } from "../core.js";
 import { SCENES, SCENE_ABSENT } from "../scenes/shared.js";
 import { glassNavOn, glassPaint, glassAlpha } from "../scenes/nav.js";
 import { navBarStatic, navBarGlassStatic } from "../scenes/miniplayer.js";
-import { VE } from "./version.js";
+import { inVersion, VE } from "./version.js";
 
 // ------------------------------------------------------------------ miniplayer, one design per type
 // the miniplayer itself stands for its type and for every look setting: selecting one rings it
@@ -25,7 +25,7 @@ SCENES.miniplayer = () => {
   const docked = !!VE("morphe_miniplayer_docked");
   // Overlay opacity: only the Modern 1 overlay (it once faded the whole miniplayer, so at 0 nothing was drawn)
   const op = slid("morphe_miniplayer_opacity", VE("morphe_miniplayer_opacity")) / 100;
-  const w = Math.max(130, Math.min(260, Number(VE("morphe_miniplayer_width_dip")) || 192));
+  const w = Math.max(130, Math.min(260, Number(inVersion("morphe_miniplayer_width_dip") && VE("morphe_miniplayer_width_dip")) || 192));
   const ttl = (extra = "") => C("miniplayer_hide_title", `<div style="min-width:0;${extra}"><div style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(VIDEOS[0].t)}</div><div class="t2" style="font-size:11px">${VIDEOS[0].c}</div></div>`, { style: "flex:1;min-width:0" });
   const ic = (n, s = 20) => I(n, "ico", `style="width:${s}px;height:${s}px"`);
   // the glass of the glass navigation bar (its Glass opacity too), with 16 dp corners (none docked)

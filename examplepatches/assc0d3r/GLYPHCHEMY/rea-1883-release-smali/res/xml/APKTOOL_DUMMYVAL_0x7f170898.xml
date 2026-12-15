@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170498" />
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f17066d" />
+    <keyboard>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170833" />
+        <view type="body">
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171224" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170fd8" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f17122e" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171228" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f1710d5" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170ff6" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f08" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f17122d" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ab0" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ac6" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170cde" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dfc" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f1709ce" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c09" />
+        </view>
+    </keyboard>
+</framework>

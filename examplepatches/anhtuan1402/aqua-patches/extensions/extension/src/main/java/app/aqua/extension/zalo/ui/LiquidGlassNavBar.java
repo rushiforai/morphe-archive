@@ -9,9 +9,11 @@ import android.graphics.LinearGradient;
 import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.RadialGradient;
+import android.graphics.RecordingCanvas;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.RenderEffect;
+import android.graphics.RenderNode;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
@@ -31,6 +33,7 @@ import java.util.Collections;
 import java.util.Set;
 import java.util.WeakHashMap;
 
+import app.aqua.extension.glass.LensEffect;
 import app.aqua.extension.zalo.settings.AquaPrefs;
 
 /**
@@ -58,6 +61,23 @@ public final class LiquidGlassNavBar {
             AquaPrefs.LIQUID_GLASS_NAV_BAR,
             AquaPrefs.DEFAULT_LIQUID_GLASS_NAV_BAR
         );
+    }
+
+    public static boolean isLiquidStyle(Context context) {
+        return AquaPrefs.getInt(
+            context,
+            AquaPrefs.LIQUID_GLASS_STYLE,
+            AquaPrefs.DEFAULT_LIQUID_GLASS_STYLE
+        ) == AquaPrefs.GLASS_STYLE_LIQUID;
+    }
+
+    public static float glassTint(Context context) {
+        int pct = Math.max(0, Math.min(100, AquaPrefs.getInt(
+            context,
+            AquaPrefs.LIQUID_GLASS_TRANSPARENCY,
+            AquaPrefs.DEFAULT_LIQUID_GLASS_TRANSPARENCY
+        )));
+        return (100 - pct) / 100f;
     }
 
     /**
@@ -121,6 +141,9 @@ public final class LiquidGlassNavBar {
                 if (index >= 0) {
                     holder.surfaceView.setTabProgress(index, strip.getChildCount(), progress);
                 }
+            }
+            if (holder.backdropView != null && holder.applied) {
+                holder.backdropView.requestCapture(true);
             }
         } catch (RuntimeException ignored) {
             // Keep tab animations crash-free.
@@ -189,11 +212,15 @@ public final class LiquidGlassNavBar {
         }
 
         boolean darkMode = ZaloUi.isDarkMode(context, tabBar);
+        boolean liquidStyle = isLiquidStyle(context);
+        float tint = glassTint(context);
         holder.applied = true;
 
         ensureGlassLayers(holder);
         holder.surfaceView.setDarkMode(darkMode);
+        holder.surfaceView.setAlpha(liquidStyle && Build.VERSION.SDK_INT >= 33 ? 0.42f : 1f);
         holder.backdropView.setDarkMode(darkMode);
+        holder.backdropView.setOpticalConfig(liquidStyle, tint);
         holder.backdropView.setVisibility(View.VISIBLE);
         holder.surfaceView.setVisibility(View.VISIBLE);
 
@@ -458,9 +485,14 @@ public final class LiquidGlassNavBar {
         private Canvas bufferCanvas;
         private int[] blurPixels;
         private int[] blurTemp;
+        private RenderNode hwNode;
+        private LensEffect hwOpticalLens;
         private boolean capturing;
         private boolean darkMode;
         private boolean vibrancyApplied;
+        private boolean liquidStyle = true;
+        private float opticalTint = 0.15f;
+        private boolean opticalFailed;
         private long lastCaptureMs;
 
         GlassBackdropView(Context context, Holder holder) {
@@ -470,8 +502,7 @@ public final class LiquidGlassNavBar {
             setFocusable(false);
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                float radius = dpf(context, 12.5f);
-                setRenderEffect(RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP));
+                hwNode = new RenderNode("aqua-zalo-glass");
             }
             updateVibrancy(false);
         }
@@ -482,6 +513,18 @@ public final class LiquidGlassNavBar {
                 updateVibrancy(darkMode);
                 invalidate();
             }
+        }
+
+        void setOpticalConfig(boolean liquidStyle, float tint) {
+            this.liquidStyle = liquidStyle;
+            this.opticalTint = tint;
+            invalidate();
+        }
+
+        @Override
+        protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+            super.onSizeChanged(w, h, oldw, oldh);
+            invalidate();
         }
 
         private void updateVibrancy(boolean dark) {
@@ -511,6 +554,13 @@ public final class LiquidGlassNavBar {
             int h = getHeight();
             if (w <= 0 || h <= 0) return;
 
+            // On Android 12+ (API 31+), onDraw records the live ViewPager directly into a
+            // hardware RenderNode (handling hardware bitmaps & exact ViewPager scrollX cleanly).
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && hwNode != null) {
+                invalidate();
+                return;
+            }
+
             long now = SystemClock.uptimeMillis();
             if (!force && now - lastCaptureMs < MIN_CAPTURE_INTERVAL_MS) return;
 
@@ -530,8 +580,8 @@ public final class LiquidGlassNavBar {
             try {
                 getLocationInWindow(tabLoc);
                 pager.getLocationInWindow(pagerLoc);
-                float dx = tabLoc[0] - pagerLoc[0];
-                float dy = tabLoc[1] - pagerLoc[1];
+                float dx = tabLoc[0] - pagerLoc[0] + pager.getScrollX();
+                float dy = tabLoc[1] - pagerLoc[1] + pager.getScrollY();
 
                 buffer.eraseColor(darkMode ? 0xFF10131A : 0xFFF2F6FC);
                 int save = bufferCanvas.save();
@@ -540,9 +590,7 @@ public final class LiquidGlassNavBar {
                 pager.draw(bufferCanvas);
                 bufferCanvas.restoreToCount(save);
 
-                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-                    fastBlur(buffer, 3);
-                }
+                fastBlur(buffer, 3);
                 invalidate();
             } catch (Throwable ignored) {
                 // Hardware-only video surfaces or mid-layout frames gracefully fall back to frosted tint.
@@ -553,10 +601,66 @@ public final class LiquidGlassNavBar {
 
         @Override
         protected void onDraw(Canvas canvas) {
+            int w = getWidth();
+            int h = getHeight();
+            if (w <= 0 || h <= 0) return;
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                && hwNode != null
+                && canvas instanceof RecordingCanvas
+                && !capturing) {
+                View pager = holder.pager != null ? holder.pager.get() : null;
+                if (pager != null && pager.getWidth() > 0 && pager.getHeight() > 0
+                    && pager.getVisibility() == VISIBLE) {
+                    capturing = true;
+                    try {
+                        getLocationInWindow(tabLoc);
+                        pager.getLocationInWindow(pagerLoc);
+                        float dx = tabLoc[0] - pagerLoc[0] + pager.getScrollX();
+                        float dy = tabLoc[1] - pagerLoc[1] + pager.getScrollY();
+
+                        hwNode.setPosition(0, 0, w, h);
+                        RecordingCanvas into = hwNode.beginRecording();
+                        try {
+                            into.drawColor(darkMode ? 0xFF10131A : 0xFFF2F6FC);
+                            into.translate(-dx, -dy);
+                            pager.draw(into);
+                        } finally {
+                            hwNode.endRecording();
+                        }
+
+                        if (Build.VERSION.SDK_INT >= 33 && liquidStyle && !opticalFailed) {
+                            try {
+                                if (hwOpticalLens == null) {
+                                    hwOpticalLens = new LensEffect(hwNode, true);
+                                }
+                                float density = getResources().getDisplayMetrics().density;
+                                hwOpticalLens.setOpticalAppearance(darkMode, density, opticalTint);
+                                hwOpticalLens.setSlot(2, 0f, 0f, w, h, h * 0.5f, 0f, 1f, 0f);
+                                hwOpticalLens.apply();
+                            } catch (Throwable ignored) {
+                                opticalFailed = true;
+                                hwOpticalLens = null;
+                                float radius = dpf(getContext(), 12.5f);
+                                hwNode.setRenderEffect(RenderEffect.createBlurEffect(
+                                    radius, radius, Shader.TileMode.CLAMP));
+                            }
+                        } else {
+                            float radius = dpf(getContext(), 12.5f);
+                            hwNode.setRenderEffect(RenderEffect.createBlurEffect(
+                                radius, radius, Shader.TileMode.CLAMP));
+                        }
+
+                        ((RecordingCanvas) canvas).drawRenderNode(hwNode);
+                        return;
+                    } catch (Throwable ignored) {
+                    } finally {
+                        capturing = false;
+                    }
+                }
+            }
+
             if (buffer != null) {
-                int w = getWidth();
-                int h = getHeight();
-                // Subtle optical magnification simulates light bending through curved liquid glass.
                 int save = canvas.save();
                 canvas.scale(1.035f, 1.07f, w * 0.5f, h * 0.5f);
                 destRect.set(0, 0, w, h);

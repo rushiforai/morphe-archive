@@ -67,4 +67,52 @@ public class LocketHiddenFlags7Test {
                 "journal_holidays", stockHolidays, allOn);
         assertTrue(upgradedHolidays.contains("\"enabled\":true"));
     }
+
+    @Test
+    public void native241Flags_applyWhenActiveAndRespectOffState() {
+        LocketNative223ConfigBridge.FeatureGate allOn = f -> true;
+        LocketNative223ConfigBridge.FeatureGate allOff = f -> false;
+
+        assertEquals("[\"*\"]", LocketNative223ConfigBridge.resolveOverrideWithGate(
+                "android_recaptcha_disabled_actions", "[]", allOn));
+        assertEquals("true", LocketNative223ConfigBridge.resolveOverrideWithGate(
+                "android_upload_failure_notification_enabled", "false", allOn));
+        assertEquals("120000", LocketNative223ConfigBridge.resolveOverrideWithGate(
+                "websocket_groups_heartbeat_interval", "15000", allOn));
+        assertEquals("{\"enabled\":true}", LocketNative223ConfigBridge.resolveOverrideWithGate(
+                "birthday_feature_config", "{\"enabled\":false}", allOn));
+        assertEquals("true", LocketNative223ConfigBridge.resolveOverrideWithGate(
+                "fof_suggestions_enabled", "false", allOn));
+        assertEquals("true", LocketNative223ConfigBridge.resolveOverrideWithGate(
+                "android_camera_quality_setting_enabled", "false", allOn));
+        assertEquals("true", LocketNative223ConfigBridge.resolveOverrideWithGate(
+                "android_high_quality_captures", "false", allOn));
+        assertEquals("false", LocketNative223ConfigBridge.resolveOverrideWithGate(
+                "android_open_to_selfie_camera", "true", allOn));
+        assertEquals("false", LocketNative223ConfigBridge.resolveOverrideWithGate(
+                "android_send_debug_info", "true", allOn));
+
+        String fof = LocketNative223ConfigBridge.resolveOverrideWithGate(
+                "android_fof_config", "{\"enabled\":false,\"max_friends_count\":20}", allOn);
+        assertTrue(fof.contains("\"enabled\":true"));
+        assertTrue(fof.contains("\"max_friends_count\":999"));
+
+        assertEquals("[]", LocketNative223ConfigBridge.resolveOverrideWithGate(
+                "android_recaptcha_disabled_actions", "[]", allOff));
+        assertEquals("false", LocketNative223ConfigBridge.resolveOverrideWithGate(
+                "android_upload_failure_notification_enabled", "false", allOff));
+
+        // Regression guard: android_overlay_items_enabled MUST be a JSON array containing review, music, weather, location, poll
+        String overlays = LocketNative223ConfigBridge.resolveOverrideWithGate(
+                "android_overlay_items_enabled", "[\"standard\"]", allOn);
+        assertTrue(overlays.startsWith("[") && overlays.endsWith("]"));
+        assertTrue(overlays.contains("\"review\""));
+        assertTrue(overlays.contains("\"music\""));
+        assertTrue(overlays.contains("\"weather\""));
+        assertTrue(overlays.contains("\"location\""));
+        assertTrue(overlays.contains("\"poll\""));
+        assertTrue(overlays.contains("\"color_palette\""));
+        assertEquals("true", LocketNative223ConfigBridge.resolveOverrideWithGate(
+                "music_caption_enabled", "false", allOn));
+    }
 }

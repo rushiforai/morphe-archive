@@ -30,4 +30,9 @@ public class d {
     public androidx.preference.Preference y(CharSequence key) {
         throw new UnsupportedOperationException("Stub");
     }
+
+    /** onViewCreated, as androidx's Fragment is renamed in the app. */
+    public void o2(android.view.View view, Bundle state) {
+        throw new UnsupportedOperationException("Stub");
+    }
 }

@@ -146,6 +146,7 @@ val customBranding = resourcePatch(
 ) {
     compatibleWith(discord)
     section(CORE)
+    dependsOn(passkeyErrorHint)
     // A root mount (#121) lays the patched APK over the installed Discord, and Android keeps reading that Discord's own
     // manifest: a new package name can't be mounted over com.discord, and a new name or icon would never show. Morphe's
     // own Custom branding patches are left out of mounts for the same reason.
@@ -177,7 +178,7 @@ val customBranding = resourcePatch(
         values = ICON_COLORS,
         title = "Icon color",
         description = "The color behind the logo, to tell the two apps apart at a glance. Leave empty for Discord's blurple.",
-    ) { it.isNullOrBlank() || it.matches(HEX_COLOR) }
+    ) { it.isNullOrBlank() || it.trim().matches(HEX_COLOR) }
 
     val appIcon = imageOption(
         key = "appIcon",
@@ -200,7 +201,7 @@ val customBranding = resourcePatch(
         values = ICON_COLORS,
         title = "Notification accent color",
         description = "Accent color for Android push notifications (FCM default_notification_color). Leave empty to keep Discord's default.",
-    ) { it.isNullOrBlank() || it.matches(HEX_COLOR) }
+    ) { it.isNullOrBlank() || it.trim().matches(HEX_COLOR) }
 
     finalize {
         val newPackage = packageName.value?.trim().orEmpty()
@@ -288,6 +289,54 @@ val customBranding = resourcePatch(
                     meta.setAttribute("android:resource", "@color/$BRAND_NOTIF_COLOR")
                     application.appendChild(meta)
                 }
+            }
+        }
+    }
+}
+
+private val PLAY_UPDATE_VERSION_CODES = mapOf(
+    "Maximum (2147483647) — Block Play Store updates (Recommended)" to "2147483647",
+    "High (999999999)" to "999999999",
+)
+
+@Suppress("unused")
+val disablePlayStoreUpdates = resourcePatch(
+    name = "Disable Play Store updates",
+    description = "Raises AndroidManifest versionCode to 2147483647 so Google Play Store treats stock-package (com.discord) " +
+        "installs as up to date and stops prompting or queuing updates. Keep enabled across future Morphe updates.",
+    default = true,
+) {
+    compatibleWith(discord)
+    section(CORE)
+    availability { installer, _ ->
+        if (installer == InstallerType.MOUNT) PatchAvailability.UNAVAILABLE else PatchAvailability.ENABLED
+    }
+
+    val versionCode = stringOption(
+        key = "versionCode",
+        default = "2147483647",
+        values = PLAY_UPDATE_VERSION_CODES,
+        title = "Version code override",
+        description = "Android manifest versionCode written into the patched APK (1 to 2147483647). " +
+            "Leaves versionName and Discord's internal build number unchanged.",
+        required = true,
+    ) { raw ->
+        val num = raw?.trim()?.toLongOrNull()
+        num != null && num in 1L..Int.MAX_VALUE.toLong()
+    }
+
+    finalize {
+        val rawCode = versionCode.value?.trim().orEmpty()
+        val numericCode = rawCode.toLongOrNull()
+        if (numericCode == null || numericCode !in 1L..Int.MAX_VALUE.toLong()) {
+            throw PatchException("\"$rawCode\" isn't a valid Android versionCode (expected 1..2147483647).")
+        }
+        document("AndroidManifest.xml").use { manifest ->
+            val root = manifest.documentElement
+            root.setAttribute("android:versionCode", numericCode.toString())
+            // Android's 64-bit longVersionCode shifts versionCodeMajor into the high 32 bits if present.
+            if (root.hasAttribute("android:versionCodeMajor")) {
+                root.removeAttribute("android:versionCodeMajor")
             }
         }
     }

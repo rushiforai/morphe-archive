@@ -39,7 +39,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 // ZVault: chat media (photo, video, voice, file) is backed up, encrypted, to the user's own S3
 // server and shown again from there after Zalo deletes it from its servers ("rolled" media).
-// Evidence and target list: analysis/zalo/notes/zvault-targets.md (Zalo 26.11.01, T1..T11).
+// Targets T1..T11 come from Zalo 26.11.01 research.
 // Every obfuscated member is resolved here from the fingerprints below, never named directly.
 
 private const val MESSAGE_ID = "Lcom/zing/zalo/data/entity/chat/message/MessageId;"
@@ -328,9 +328,7 @@ private val vaultJobServicePatch = patch {
 @Suppress("unused")
 val mediaVaultPatch = patch(
     name = "Chat File Keeper",
-    description = "Experimental: this patch is still being tested and may not work correctly yet. " +
-        "Backs up chat photos, videos, voice messages and files, encrypted, to your own S3 server and " +
-        "shows them again in the chat after Zalo deletes them from its servers. Set up in Nezumi Settings.",
+    description = "Experimental. Backs up chat media and files, encrypted, to your own S3 server and shows them again after Zalo deletes them. Requires S3 setup.",
     default = false,
 ) {
     compatibleWith(Compatibility(

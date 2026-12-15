@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Handles extra menu patch for Locket.
+
 package me.toidicakhia.patches.locket.extra
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -13,30 +33,10 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val EXTRA_MENU_ENTRY = "Lme/toidicakhia/extension/locket/extra/LocketExtraEntry;"
 
-/** Locket's own profile-sheet row composable (`wzf.c` in 2.4.1). */
 private const val SETTINGS_ROW_METHOD =
     "Lwzf;->c(Lzyf;IFFLkotlin/jvm/functions/Function1;Ljava/lang/String;" +
         "Ljava/lang/String;JZZLtl6;II)V"
 
-/**
- * Adds the Locket Extra entry to the Support section of Locket's profile menu
- * and enables the native Extra dialog.
- *
- * <p>Locket 2.4.1 renders the profile/settings sheet with Jetpack Compose.
- * The Support section lambda (`zg6.invoke`) already emits its five stock rows
- * through `wzf.c`; a copy of the last row call is appended after it, with the
- * gear icon and a "Locket Extra" title, using the `LocketExtraEntry` click
- * handler. The Extra row therefore sits after "Report a problem", matching
- * the main-branch placement in the Support section.
- *
- * <p>The row call is emitted directly instead of through a helper so the
- * Compose group start/end bookkeeping stays identical to the stock rows.
- * `i3` is stock `0x3e0` with bit 6 cleared (`0x3a0`), so the explicit title is
- * used instead of the enum's stock string.
- *
- * <p>The `com.locket.locket://x/extras` deep link is still intercepted in
- * `onNewIntent` as a fallback entry point.
- */
 @Suppress("unused")
 internal val locketExtraMenuPatch = bytecodePatch(
     description = "Adds a Locket Extra row to the Support section of the profile menu with " +
@@ -47,17 +47,12 @@ internal val locketExtraMenuPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
-        // MainActivity.onResume starts with super.onResume(), so install after
-        // it. The entry point keeps the activity reference for the menu row
-        // and warms up the username lookup.
+
         LocketMainActivityOnResumeFingerprint.matchSingle().method.addInstruction(
             1,
             "invoke-static {p0}, $EXTRA_MENU_ENTRY->install(Landroid/app/Activity;)V"
         )
 
-        // Insert before super so the handler can clear the deep-link data and
-        // stop Locket's own deep-link handling from also consuming the
-        // synthetic com.locket.locket:// URL.
         LocketMainActivityOnNewIntentFingerprint.matchSingle().method.addInstruction(
             0,
             "invoke-static {p0, p1}, $EXTRA_MENU_ENTRY->handleIntent(Landroid/app/Activity;Landroid/content/Intent;)V"
@@ -70,14 +65,11 @@ internal val locketExtraMenuPatch = bytecodePatch(
                     ?.reference
                     ?.toString() == SETTINGS_ROW_METHOD
         }
+        // 🐉 extra-menu-patch-da8bfb
         if (rowCall < 0) {
             throw PatchException("Could not find the Support row composable in zg6.invoke.")
         }
 
-        // The stock call is `wzf.c(SUPPORT, menu_error, 20.41f, 20.41f, click,
-        // null, null, 0, false, false, composer, 0xd86, 0x3e0)`. Keep the
-        // composer in v0, switch the icon to the gear, pass the Extra title in
-        // str2 (v14), and clear the `str2` default bit in i3.
         supportMethod.addInstructions(
             rowCall + 1,
             """

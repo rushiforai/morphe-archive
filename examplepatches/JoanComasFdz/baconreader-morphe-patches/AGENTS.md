@@ -13,7 +13,7 @@ The same BaconReader patches exist for two patchers: [baconreader-reseam-patches
 - **Shared but for the patcher's name:** the VS Code e2e recordings extension (`tools/vscode-extension`), its e2e project (`tests/BaconReader.VsCodeExtension.E2E`), the e2e projects' shared code (`tests/BaconReader.E2E.Shared`) and the dev container (`.devcontainer`). The "Shared VS Code extension" workflow fails when the other repo's copy, with "Morphe" and "Reseam" swapped, differs from this one. Change them in both repos, in one PR each.
 - **Patcher-specific:** what really differs between the patchers, one set per repo:
   - [patcher-specific-build.md](patcher-specific-build.md): tools, build, list, patch, sign.
-  - [patcher-specific-code.md](patcher-specific-code.md): layout, patch API, extensions, settings, formatting.
+  - [patcher-specific-code.md](patcher-specific-code.md): layout, patch API, recipes for common edits (and the same edit in the other patcher), extensions, settings, formatting.
   - [patcher-specific-release.md](patcher-specific-release.md): branches, PRs, releases.
   - [docs/patcher-specific-patches.md](docs/patcher-specific-patches.md): settings and keys, differences from ReVanced.
 - A new patch or a behavior change goes to both repos. A difference between them is either a patcher limit, written down in `docs/patcher-specific-patches.md`, or a bug.

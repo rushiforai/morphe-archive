@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f12000a">
+        <item quantity="other">%1$d estrellas de %2$d</item>
+        <item quantity="one">%1$d estrella de %2$d</item>
+    </plurals>
+</resources>

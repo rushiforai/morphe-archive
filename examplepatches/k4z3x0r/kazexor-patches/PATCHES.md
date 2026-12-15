@@ -1,6 +1,90 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.146.0** (`main`) · **809 patches** across **9 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.152.0** (`main`) · **892 patches** across **19 apps** · back to [README](README.md)
+
+---
+
+## 1.1.1.1 WARP (com.cloudflare.onedotonedotonedotone)
+
+<img src="https://publicmetadata.co.uk/com.cloudflare.onedotonedotonedotone" width="48" height="48" alt="">
+
+**Supported versions:** `6.38.12`
+
+| Patch | Details |
+|---|---|
+| **WARP Command Hub &amp; Instant Launch** | Adds an in-app Command Hub (IP/DNS Trace, WireGuard/MASQUE, WarpSettings &amp; Local Domain shortcuts, floating pill default OFF), trims SplashActivity launch animations, and hides WARP+/Zero Trust upsell banners. |
+| **WARP Custom App Label &amp; Update Lock** | Customizes the home screen display name and locks android:versionCode to 2147483647 so Google Play Store does not overwrite your patched build. |
+| **WARP Side-by-Side Clone Package** | Renames the package and authorities so you can install a second independent 1.1.1.1 WARP instance beside the stock app. |
+| **WARP Unlimited UI &amp; Pure OLED Studio** | Enables an opt-in local WARP+ Unlimited interface mode (UI preview only; server quota unchanged), paired with Pure Black OLED Canvas, Bedtime Warm Dimmer, 120Hz Refresh Rate, and Keep Screen Awake. |
+| **WARP Zero-Telemetry &amp; TLS Security Shield** | Blocks FirebaseAnalytics background telemetry and adds an opt-in OkHttp CertificatePinner bypass for local proxy inspection, plus live switches for Link Sanitizer, Anti-Phishing, Biometric Lock, Recents Privacy Veil, and Flip-to-Hide Panic. |
+
+---
+
+## Booking (com.booking)
+
+<img src="https://publicmetadata.co.uk/com.booking" width="48" height="48" alt="">
+
+**Supported versions:** `71.8`
+
+| Patch | Details |
+|---|---|
+| **Booking Command Hub &amp; Declutter Suite** | Adds the flush native 'k4z3x0r Setting' entry inside Booking Settings (floating pill default OFF), launcher shortcut, and live declutter controls to hide promoted cards, upsells, and algorithmic clutter. |
+| **Booking Custom App Label &amp; Update Lock** | Customizes the home screen display name and locks android:versionCode to 2147483647 so Google Play Store does not overwrite your patched build. |
+| **Booking Media, Browser &amp; Power Tools** | Hooks in-app browser/media helpers and unlocks live power-user workflows inside k4z3x0r Setting. |
+| **Booking OLED Display &amp; Hardware Studio** | Enables live OLED Pure Black Canvas, Bedtime Warm Dimmer, 120Hz High Refresh Rate, Keep Screen Awake, and ergonomics controls inside k4z3x0r Setting. |
+| **Booking Privacy, Telemetry &amp; Ad Shield** | Hooks native telemetry/ad SDKs and privacy guards, plus live switches in k4z3x0r Setting for link sanitization, anti-phishing, biometric app lock, Recents FLAG_SECURE veil, and flip-to-hide panic shield. |
+| **Booking Side-by-Side Clone Package** | Renames the package and authorities so you can install a second independent Booking instance beside the stock app. |
+
+---
+
+## CapCut (com.lemon.lvoverseas)
+
+<img src="https://publicmetadata.co.uk/com.lemon.lvoverseas" width="48" height="48" alt="">
+
+**Supported versions:** `20.6.0` `20.5.0`
+
+| Patch | Details |
+|---|---|
+| **CapCut Command Hub &amp; Declutter Suite** | Adds the flush native 'k4z3x0r Setting' entry inside CapCut Settings (floating pill default OFF), launcher shortcut, and live declutter controls to hide promoted cards, upsells, and algorithmic clutter. |
+| **CapCut Custom App Label &amp; Update Lock** | Customizes the home screen display name and locks android:versionCode to 2147483647 so Google Play Store does not overwrite your patched build. |
+| **CapCut Media, Browser &amp; Power Tools** | Hooks in-app browser/media helpers and unlocks live power-user workflows inside k4z3x0r Setting. |
+| **CapCut OLED Display &amp; Hardware Studio** | Enables live OLED Pure Black Canvas, Bedtime Warm Dimmer, 120Hz High Refresh Rate, Keep Screen Awake, and ergonomics controls inside k4z3x0r Setting. |
+| **CapCut Privacy, Telemetry &amp; Ad Shield** | Hooks native telemetry/ad SDKs and privacy guards, plus live switches in k4z3x0r Setting for link sanitization, anti-phishing, biometric app lock, Recents FLAG_SECURE veil, and flip-to-hide panic shield. |
+| **CapCut Side-by-Side Clone Package** | Renames the package and authorities so you can install a second independent CapCut instance beside the stock app. |
+
+---
+
+## Duolingo (com.duolingo)
+
+<img src="https://publicmetadata.co.uk/com.duolingo" width="48" height="48" alt="">
+
+**Supported versions:** `6.108.3`
+
+| Patch | Details |
+|---|---|
+| **Duolingo Command Hub &amp; Declutter Suite** | Adds the flush native 'k4z3x0r Setting' entry inside Duolingo Settings (floating pill default OFF), launcher shortcut, and live declutter controls to hide promoted cards, upsells, and algorithmic clutter. |
+| **Duolingo Custom App Label &amp; Update Lock** | Customizes the home screen display name and locks android:versionCode to 2147483647 so Google Play Store does not overwrite your patched build. |
+| **Duolingo Media, Browser &amp; Power Tools** | Hooks in-app browser/media helpers and unlocks live power-user workflows inside k4z3x0r Setting. |
+| **Duolingo OLED Display &amp; Hardware Studio** | Enables live OLED Pure Black Canvas, Bedtime Warm Dimmer, 120Hz High Refresh Rate, Keep Screen Awake, and ergonomics controls inside k4z3x0r Setting. |
+| **Duolingo Privacy, Telemetry &amp; Ad Shield** | Hooks native telemetry/ad SDKs and privacy guards, plus live switches in k4z3x0r Setting for link sanitization, anti-phishing, biometric app lock, Recents FLAG_SECURE veil, and flip-to-hide panic shield. |
+| **Duolingo Side-by-Side Clone Package** | Renames the package and authorities so you can install a second independent Duolingo instance beside the stock app. |
+
+---
+
+## Facebook (com.facebook.katana)
+
+<img src="https://publicmetadata.co.uk/com.facebook.katana" width="48" height="48" alt="">
+
+**Supported versions:** `590.1.0.55.111` `589.0.0.100.55`
+
+| Patch | Details |
+|---|---|
+| **Facebook Command Hub &amp; Declutter Suite** | Adds the flush native 'k4z3x0r Setting' entry inside Facebook Settings (floating pill default OFF), launcher shortcut, and live declutter controls to hide promoted cards, upsells, and algorithmic clutter. |
+| **Facebook Custom App Label &amp; Update Lock** | Customizes the home screen display name and locks android:versionCode to 2147483647 so Google Play Store does not overwrite your patched build. |
+| **Facebook Media, Browser &amp; Power Tools** | Hooks in-app browser/media helpers and unlocks live power-user workflows inside k4z3x0r Setting. |
+| **Facebook OLED Display &amp; Hardware Studio** | Enables live OLED Pure Black Canvas, Bedtime Warm Dimmer, 120Hz High Refresh Rate, Keep Screen Awake, and ergonomics controls inside k4z3x0r Setting. |
+| **Facebook Privacy, Telemetry &amp; Ad Shield** | Hooks native telemetry/ad SDKs and privacy guards, plus live switches in k4z3x0r Setting for link sanitization, anti-phishing, biometric app lock, Recents FLAG_SECURE veil, and flip-to-hide panic shield. |
+| **Facebook Side-by-Side Clone Package** | Renames the package and authorities so you can install a second independent Facebook instance beside the stock app. |
 
 ---
 
@@ -77,7 +161,7 @@
 | **AMOLED Black, Light Map &amp; Mono Power-Saving Filter** | True-black #000000 AMOLED with live Material 3 dynamic surface remapping (geo_sys/gm3/m3 tokens + OLED system bars), forced light map day mode, or monochrome 2D power-saving OLED dim filter. |
 | **Ad, Ask Maps &amp; Sign-In Prompt Declutter + Debug Export** | Cleanly hides sponsored ad cards, Ask Maps promo chips, sign-in nags, and redundant account items, plus 1-tap runtime diagnostic snapshot export. |
 | **Android Auto Two-Wheeler, C5 Display &amp; BYD DiLink EV Suite** | Declares Car App Library metadata, unlocks Two-Wheeler &amp; all travel modes on Android Auto, broadcasts live Turn-by-Turn to C5 displays, tracks Auto-Catcher stats, and embeds BYD EV range, GPS anti-flicker &amp; nav voice volume. |
-| **Any Android Auto / Open Car Host &amp; EV Telemetry** | Unlocks Android Auto &amp; open-source Car Host manifest metadata for Clone &amp; non-GMS builds and reads BYD/AAOS EV battery telemetry. |
+| **Any Android Auto / Open Car Host &amp; EV Telemetry** | Adds open car-host manifest metadata and BYD/AAOS EV telemetry. Note: official Android Auto navigation projection requires Google's original Maps signing key on non-root devices; re-signed/cloned builds are limited to phone navigation &amp; C5/BYD telemetry. |
 | **Average Speed Section Control, Weather &amp; Sun-Glare Compass** | Highway average-speed zone tracker with remaining safe-speed guidance, target-arrival countdown, zero-key Open-Meteo live weather pill, and offline solar azimuth sun-glare compass. |
 | **Battery Thermal Shield, Nav Governor &amp; GPS Saver Pill** | Monitors battery temperature during navigation, warns and gently dims above threshold, paces thermal frames, and notifies on Battery-Saver GPS throttling. |
 | **Biometric App Lock &amp; Recents Privacy Shield** | Protects Google Maps with fail-closed Biometric/PIN lock (AuroraBackGuard API 33–38) and blanks previews in Android Recents. |
@@ -437,31 +521,45 @@
 
 <img src="https://publicmetadata.co.uk/com.locket.Locket" width="48" height="48" alt="">
 
-**Supported versions:** `2.2.3`
+**Supported versions:** `2.5.0` `2.4.1` `2.2.3`
 
 | Patch | Details |
 |---|---|
 | **120Hz Refresh Lock, Start Tab &amp; Mute Haptics** | Locks smooth 120Hz display refresh rate, sets your preferred initial startup tab, and optionally silences haptic vibrations.<br><sub>Options: Display refresh rate mode, Default start tab</sub> |
-| **24/7 Camera Overlays &amp; Unlimited Captions** | Unlocks all camera overlays 24/7 with granular category filters, unlimited multi-line caption lengths, and quick caption templates.<br><sub>Options: Max caption lines, Max multiline caption length, Max single-line caption length</sub> |
+| **24/7 Camera Overlays &amp; Endless Caption Studio** | Unlocks all camera overlays 24/7 with granular category filters, unlimited multi-line caption lengths, and quick caption templates.<br><sub>Options: Max caption lines, Max multiline caption length, Max single-line caption length</sub> |
 | **35mm Half-Frame Diptych &amp; 4-Shot Photobooth** | Composes Olympus Pen F 35mm half-frame side-by-side diptychs and live 4-shot burst photobooth film strips. |
 | **3D QR Friend Code, Groups Chat &amp; @Handles** | Unlocks 3D QR friend scanner, Groups chat &amp; Rollcall, displays @handles in friend lists, and adds cached @username lookup fallback. |
 | **9:16 Story Card &amp; Aesthetic Text Status Studio** | Generates share-ready 9:16 Instagram/TikTok Story Cards and minimalist gradient/clock Text-Only status moments. |
+| **AMOLED Night Dimmer for Home Widgets** | Gently dims bright white Home Screen Locket photos at night to prevent eye strain on OLED displays. |
+| **Accidental Pocket-Shutter Touch Lock** | Requires a deliberate touch confirmation when proximity or orientation indicates the phone is in a pocket. |
 | **Ad-Free History &amp; Zero-Telemetry Blocker** | Removes Nimbus history/feed ads and blocks AppsFlyer, Amplitude, Sentry, and Firebase analytics telemetry. |
 | **Adaptive Wi-Fi Video Autoplay Control** | Configures Wi-Fi-only or tap-to-play video autoplay and start-muted playback to save mobile data and battery. |
+| **Ambient Mood Aura Ring Overlays** | Frames your captured moment with a customizable pastel or neon mood aura ring before sending. |
+| **Analog 35mm Organic Film Grain Engine** | Synthesizes natural fine 35mm luminance grain onto captured moments for authentic analog film texture. |
 | **App icon studio (35 icons)** | [35 Icons] • Visual 35-Icon Launcher Picker (Gold, 3D Pastel, Neon, Waves, Flowers, Gems &amp; Year of the Horse) live inside Settings + prevents auto icon reset |
+| **Auto-Apply Apex Studio FX on Capture** | Automatically applies your active Apex Studio skin tone, Black Mist glow, and Polaroid frame right after capture. |
 | **Auto-Save Sent, VIP Friends &amp; Batch Exporter** | Auto-saves your sent moments and incoming VIP friends' moments, plus batch gallery exporter, HD avatar viewer/saver, offline chat transcripts, and account link export. |
 | **BeReal-Style Dual-Camera PiP Studio** | Captures simultaneous front-and-rear picture-in-picture moments with customizable corner placement, border style, scale, and lens swap. |
+| **Bilingual Caption Instant Translator** | Adds a quick translate action on foreign-language moment captions right from the History detail bar. |
 | **Biometric App Lock &amp; Panic Privacy Blur** | Protects Locket &amp; chats with fail-closed biometric/PIN lock plus instant shake-to-lock panic screen blur. |
-| **Bypass Play Integrity &amp; SSL Pinning** | Provides App Check placeholder fallback on modified builds and optional OkHttp CertificatePinner bypass. |
 | **Catch Up Recap Deck &amp; 24/7 Monthly Rewind** | Unlocks the Catch Up friend recap deck and keeps Monthly Rewind accessible 24/7 all month long. |
 | **CineStill 800T Halation &amp; Light Leak FX** | Applies analog CineStill 800T red halation bloom, vintage light leaks, grain, and chromatic RGB film effects. |
+| **Cinema Aspect-Ratio Viewfinder Masks** | Adds toggleable 2.39:1 Anamorphic, 16:9 Cinema, and 4:5 Portrait framing guides over the square camera preview. |
+| **Close-Friends Inner Circle Feed Filter** | Adds a one-tap Inner Circle filter chip to browse moments exclusively from your starred VIP friends. |
 | **Composition Grid, Horizon &amp; Outdoor HUD** | Overlays Rule-of-Thirds / Golden Ratio grids, haptic virtual horizon level, sensor telemetry, and high-contrast outdoor HUD. |
 | **Custom .cube 3D LUT Cinema Grading** | Imports and renders standard .cube 3D LUT cinema color grading files with adjustable intensity in real time. |
+| **Custom EXIF Camera Model Signature** | Writes a custom camera model tag (e.g. Leica M11, Fujifilm X100VI) into locally exported Locket photos. |
+| **Custom Friend Nickname Alias Display** | Lets you assign private local nicknames to friends across History, chat headers, and Home Widgets. |
+| **Custom Home Widget Corner Radius** | Adjusts the Home Screen Locket widget rounding cleanly between sharp 8dp cards and pill-soft 40dp frames. |
+| **Custom Image Widget Frame Uploader** | Lets you pick any custom PNG or JPG image from your gallery to wrap Locket moments and widget frames. |
+| **Daily Creative Photo Prompt Spark** | Shows an optional daily bilingual creative photography prompt inside the Hub to inspire fresh moments. |
 | **EXIF &amp; GPS Photo Privacy Scrubber** | Automatically strips GPS coordinates and camera model EXIF metadata from outgoing moments before upload. |
 | **Exact Timestamps, Caption Copy &amp; Keep Awake** | Replaces vague relative times with exact clock/date timestamps, enables long-press caption copy, and keeps the screen awake while browsing. |
 | **Forced-Update Skip &amp; Email Sign-In** | Skips forced version-wall prompts on patched builds and always shows the direct Email sign-in button on login. |
 | **Freehand Doodle &amp; Privacy Mosaic Editor** | Draws freehand ink annotations and pixelates sensitive faces, plates, or text with adjustable privacy mosaic blocks before sending. |
+| **Friend Birthday Countdown Ribbon** | Displays a subtle countdown ribbon ahead of close friends' birthdays so you never miss sending a birthday Locket. |
 | **Friend Mute, Retract Sent &amp; Secret Moment Vault** | Locally hides selected friends from feed, mutes per-friend alerts, unlocks retract/unsend on sent items, and adds offline moment search &amp; biometric vault. |
+| **Front-Camera Warm Ring-Light Fill** | Projects a soft peach-warm perimeter ring light around the front viewfinder for flattering low-light selfies. |
 | **GPU Video Filters &amp; Retro Stamp Sync** | Syncs your active GPU film filter, retro quartz date stamp, and no-crop aspect fit seamlessly onto recorded videos. |
 | **Gallery Still-Photo Upload &amp; Flash Swap** | Uploads existing still photos straight from your gallery with optional Flash-to-Gallery button swap and auto-shutter handoff. |
 | **Ghost Friends Radar &amp; Locket Wrapped Studio** | Tracks inactive friend activity offline, builds Locket Wrapped stats &amp; charts, and exports Polaroid 3x3 / 9:16 / 35mm Bestie Collage posters. |
@@ -470,39 +568,60 @@
 | **Hardware H.264 Boomerang &amp; Photo Reels** | Encodes smooth hardware H.264 boomerang loops and multi-photo kinetic slideshow reels ready to send directly to Locket. |
 | **Hide Upsells, Rollcall &amp; Streak Nudge Banners** | Declutters your feed by hiding Gold referral banners, Rollcall prompts, friend recommendation cards, and daily streak nudges. |
 | **High-Clarity Media &amp; 92% JPEG Upload** | Upgrades photo resolution, 92% JPEG clarity, 1080p video capture bitrate/duration, and forces clean JPEG encoding.<br><sub>Options: Photo upload size (px), Photo JPEG quality (%), Video recording resolution, +1 more</sub> |
+| **History Calendar Instant Date Jumper** | Jumps straight to any month or year in your Memories Calendar without endlessly scrolling backwards. |
 | **History Emoji Reactions &amp; Custom Quick-React** | Restores history emoji reactions, preserves smooth reaction particle animations on Native 2.2.3+ &amp; RN, and lets you customize your pinned quick-react emoji bar.<br><sub>Options: Custom quick-react emojis</sub> |
 | **Hold-to-Torch LED &amp; Viewfinder Mic Mute** | Enables continuous hold-to-torch LED lighting on the camera icon plus a 1-tap microphone mute toggle during video capture. |
+| **Home Widget Clock &amp; Weather Mini-HUD** | Renders a compact time and temperature pill in the corner of your Home Screen Locket widget. |
 | **Home Widget Scheduler, Minimal &amp; VIP Slideshow** | Configures 1–720m widget sync interval with battery throttle, clean frameless minimal widget mode, and VIP home slideshow frames.<br><sub>Options: Widget sync interval (min), VIP Widget frame style</sub> |
 | **Instant Shutter &amp; Snapshot Fallback** | Cuts camera shutter latency, adds fast preview snapshot fallback on slow HAL devices, and prevents accidental double-shutter captures. |
+| **Integrity Attestation &amp; TLS Pinning Guard** | Provides App Check placeholder fallback on modified builds and optional OkHttp CertificatePinner bypass. |
 | **Interactive 0.5x–5x Zoom Bar &amp; Tap Stops** | Keeps the optical zoom pill always visible with hardware-clamped 0.5x–5x tap stops and a smooth interactive zoom picker.<br><sub>Options: Zoom tap stops</sub> |
 | **Interactive Sticker &amp; PNG Cutout Editor** | Places, drags, pinches, and rotates custom stickers and transparent PNG cutouts right on top of your Locket canvas. |
-| **Keep Deleted Lockets, Unsent Chat &amp; Screenshot** | Preserves cached deleted Moments and unsent chat messages locally, and clears FLAG_SECURE for screenshots. |
 | **Landscape Viewfinder &amp; Home Gallery Preview** | Unlocks smooth landscape camera orientation rotation and shows your latest camera-roll thumbnail directly on the home viewfinder. |
+| **Live Focus Peaking &amp; Sharpness Assist** | Highlights crisp in-focus edges in the camera viewfinder so close-up and night shots stay razor sharp. |
 | **Live Remote Config Flag Explorer** | Inspects and experiments with live Firebase Remote Config feature flags directly inside Locket Aurora Settings. |
 | **Live Viewfinder Pro Color Tone Lab** | Adjusts color temperature, contrast, saturation, film fade, and live LUT preview directly on the Locket camera pipeline. |
 | **Local Offline Camera Drafts Vault** | Saves unfinished photo/caption drafts locally with optional auto-archiving so you can polish and send them later. |
 | **Locket Core &amp; Aurora Hub** | Firebase Release Signature Compatibility + Aurora v5.1 Spatial Glass Hub (222+ languages, Dual When ON/OFF cards, 1-Tap Scenarios &amp; Undo, Safe Mode, Live Hook Health, Crash Flight Recorder &amp; Portable .kxprof Backup). |
+| **Locket Gold Suite &amp; Anytime Message Retract** | Unlocks Locket Gold entitlement locally and enables Undo Send for chat messages past the 24-hour window. |
 | **Locket Play Store update shield** | [Opt-In] • Sets manifest versionCode to Int.MAX_VALUE so Google Play never overwrites patched Locket while returning real versionCode in-app |
 | **Locket custom app name** | [Opt-In] • Changes Locket's home-screen launcher label (e.g. Locket Aurora / Locket Gold) without changing package ID<br><sub>Options: Launcher app name</sub> |
+| **Manual Kelvin White-Balance Tuner** | Fine-tunes camera warmth and coolness continuously from 2500K tungsten to 8500K crisp daylight. |
 | **Memories Calendar, Streak Guard &amp; Send Queue** | Browse saved moments on a visual Memories calendar with favorites, daily streak guard reminders, and a scheduled Locket send queue. |
+| **Moment Recall Vault, Unsent Chat &amp; Screenshot** | Preserves cached deleted Moments and unsent chat messages locally, and clears FLAG_SECURE for screenshots. |
+| **Monthly Moment Archive Bundle Exporter** | Packages an entire month of Locket memories into a single neatly named offline archive bundle. |
 | **Native UI Polish &amp; Upload Size HUD** | Adds live JPEG/MP4 upload payload size HUD diagnostics and native UX polish toggles (QR tooltips, username suggestions, festive icon). |
 | **No-Crop Gallery Blur Fit &amp; Polaroid Frame** | Fits vertical and wide gallery photos cleanly inside square Locket frames with blurred backdrop padding or classic Polaroid borders. |
+| **One-Handed Reachability Shutter Shift** | Shifts the shutter and zoom bar comfortably toward the left or right thumb for effortless one-handed capture. |
+| **One-Tap Social Story Cross-Share** | Exports clean border-matched 9:16 cards directly to Instagram Stories, TikTok, or Messenger without watermarks. |
 | **Optical 0.5x Fisheye, Bokeh &amp; Auto-HDR FX** | Simulates 0.5x fisheye wide-angle distortion, creamy optical lens bokeh, and balanced local Auto-HDR tone mapping. |
+| **Optical Lens Vignette &amp; Soft Edge Glow** | Applies subtle radial optical lens falloff and soft peripheral glow to draw focus toward the subject. |
+| **Per-Friend Custom Widget Border Palette** | Color-codes your Home Screen Locket widget border automatically based on which friend sent the latest moment. |
+| **Per-Friend Gallery Folder &amp; EXIF Organizer** | Saves downloaded Locket photos into clean Pictures/Locket/&lt;FriendName&gt; subfolders with caption EXIF notes. |
+| **Pin Favorite Moments to Top of History** | Keeps up to 12 starred favorite moments pinned at the top of your Aurora Memories Vault for instant access. |
 | **Poll, Streak, Live Badges &amp; Music/Weather Spoofer** | Adds interactive Poll/Streak/Zodiac caption cards, live battery/love-days/music photo badges, custom Now-Playing Music &amp; 12-Zodiac spoofers, reliable Weather/Location spoofing, and offline caption/music history. |
+| **Private Only-Me Journal Posting Mode** | Adds a one-tap Only-Me privacy mode in Apex Studio to keep personal daily photo logs strictly private. |
 | **Pro Exposure EV, Focus Ring &amp; Night Boost** | Adds live viewfinder EV exposure slider, tap focus ring HUD, low-light night boost, smooth autofocus, and optical distortion correction. |
+| **Quiet-Hours Notification DND Scheduler** | Silences non-VIP Locket push chimes automatically during your configured night or study quiet hours. |
 | **Real-Time GPU Film Filters &amp; Recipe Book** | 15 real-time GPU iOS/film viewfinder filters, Fujifilm-style Film Recipe Book (8 curated looks + .kxfilm share codes), Pro-Mist glow, Leica frames, and Laplacian Best-Shot sharpness ranker.<br><sub>Options: Default live camera filter, Filter blend intensity (%)</sub> |
 | **Rear Camera Default &amp; Unmirrored Selfie** | Optionally launches directly onto the rear lens and unmirrors front-camera selfies so text reads naturally. |
 | **Recents Thumbnail &amp; Lockscreen Push Shield** | Blanks Locket previews in Android Recents and redacts sender/caption content on lockscreen push notifications. |
 | **Retro Film Date Stamp &amp; EXIF Signature** | Stamps authentic quartz film dates and real EXIF lens/focal-length/ISO camera signatures onto captured moments.<br><sub>Options: Date stamp style, Date stamp corner, Date stamp LED color</sub> |
 | **Selfie Screen Flash &amp; Viewfinder Brightness** | Adds a warm/cool soft-box front screen flash for low-light selfies and automatic viewfinder brightness boost. |
 | **Silent Shutter &amp; Mechanical Shutter Sounds** | Silences forced OEM shutter sounds or plays crisp mechanical film-camera shutter audio profiles (Leica / Nikon / Polaroid). |
+| **Smart Gallery Video Trimmer &amp; Compressor** | Trims long gallery videos up to 60 seconds and compresses them under Locket's 6 MiB upload budget automatically. |
+| **Smart Locket Storage Quota &amp; Auto-Cleaner** | Prunes stale temporary thumbnails older than 7 days automatically while strictly preserving login and Vaults. |
+| **Smart Widget Night &amp; Low-Battery Guard** | Pauses background widget refreshes during sleeping hours (00:00–06:00) or when battery drops below 15%. |
 | **Smooth Camera UI &amp; Photo Resolution Cap** | Boosts viewfinder UI frame smoothness and lets you cap high-megapixel camera captures for fast, crisp uploads. |
 | **Stealth Moment &amp; Chat Ghost Mode** | Views friends' Locket moments and direct chats discreetly with manual mark-as-seen control. |
-| **Unlock Locket Gold &amp; Anytime Unsend** | Unlocks Locket Gold entitlement locally and enables Undo Send for chat messages past the 24-hour window. |
+| **Synced Music Lyrics Photo Card** | Overlays live synced song lyrics onto captured Locket moments when Apple Music, Spotify, or YouTube Music is playing. |
+| **Thermal-Aware Long-Video Bitrate Shield** | Adapts 30s–60s video encoder bitrate automatically when device temperature rises to prevent frame drops. |
+| **VIP Close-Friends Quick-React Macros** | Assigns custom favorite emoji reaction combos per VIP friend for instant one-tap responses in History. |
 | **Video Slow-Mo, 2x Speed, BGM &amp; Voice FX** | Controls video export speed (slow-motion / 2x), mute audio export, fun Voice FX presets, and custom MP3/M4A background music mixing. |
 | **Vietnamese Viral &amp; Seasonal Caption Packs** | Adds curated caption presets, keeps holiday/seasonal overlays unlocked year-round, and includes the Vietnamese viral caption pack. |
 | **Volume-Key Zoom, Self-Timer &amp; Remote Shutter** | Binds hardware volume buttons to optical zoom or capture, adds a 1–60s self-timer, Bluetooth headset remote shutter, and shake gestures.<br><sub>Options: Volume rocker action, Default self-timer (s)</sub> |
 | **Watermark-Free Moment &amp; Clean Share Downloads** | Downloads any photo or MP4 video moment directly in full quality without Locket share watermarks. |
+| **Wi-Fi-Only Deferred HD Upload Guard** | Automatically steps down cellular upload bitrate on 4G/5G while preserving full HD quality over Wi-Fi. |
 | **Widget Privacy Blur, Quick Tiles &amp; Encrypted Backup** | Adds tap-to-shuffle &amp; privacy blur on home widgets, Quick Settings tiles, launcher shortcuts, and encrypted .zaxor backup. |
 | **Zero-Recrop Square Video Passthrough** | Preserves crisp square video quality without destructive double-recropping or aggressive re-compression. |
 | **iOS-Smooth History &amp; 120Hz FlashList Gallery** | Unlocks fluid iOS-style history scrolling, 120Hz FlashList grid rendering, and expanded 60-month history cache &amp; friend limits. |
@@ -715,7 +834,7 @@
 | **Wrong-chat send warning guard** | Highlights sensitive work or family group chats with a warning accent and prompts before sending photos or files. [Toggle in Settings: Live] |
 | **iOS 27 Dynamic Island Live Activity suite** | Adds a live ticking MM:SS ongoing-call island pill while multitasking plus an incoming Message Dynamic Island with inline RemoteInput ghost quick reply. [Toggle in Settings: Live] |
 | **iOS 27 Liquid Glass PIN &amp; recall guard** | Provides a translucent circular iPhone-style Liquid Glass passcode keypad plus a local countdown reminder to unsend sensitive messages. [Toggle in Settings: Live] |
-| **iOS 27 Liquid Glass bubbles &amp; reactions** | Upgrades chat message bubbles, long-press emoji reaction trays, and inbox Story rings with translucent optical Liquid Glass borders and Aurora halos. [Toggle in Settings: Live] |
+| **iOS 27 Liquid Glass bubbles &amp; reactions** | Upgrades chat message bubbles, long-press emoji reaction trays, inbox Story rings, and iOS 27 Taptic micro-haptics with translucent optical Liquid Glass polish. [Toggle in Settings: Live] |
 | **iOS Liquid Glass incoming call island** | Renders a sleek frosted Dynamic Island pill below the display cutout for incoming Messenger calls with real caller avatar, spring entrance, and iOS Accept / Decline buttons. [Toggle in Settings: Live] |
 
 ---
@@ -781,6 +900,40 @@
 
 ---
 
+## Reddit (com.reddit.frontpage)
+
+<img src="https://publicmetadata.co.uk/com.reddit.frontpage" width="48" height="48" alt="">
+
+**Supported versions:** `2026.49.0`
+
+| Patch | Details |
+|---|---|
+| **Reddit Command Hub &amp; Declutter Suite** | Adds the flush native 'k4z3x0r Setting' entry inside Reddit Settings (floating pill default OFF), launcher shortcut, and live declutter controls to hide promoted cards, upsells, and algorithmic clutter. |
+| **Reddit Custom App Label &amp; Update Lock** | Customizes the home screen display name and locks android:versionCode to 2147483647 so Google Play Store does not overwrite your patched build. |
+| **Reddit Media, Browser &amp; Power Tools** | Hooks in-app browser/media helpers and unlocks live power-user workflows inside k4z3x0r Setting. |
+| **Reddit OLED Display &amp; Hardware Studio** | Enables live OLED Pure Black Canvas, Bedtime Warm Dimmer, 120Hz High Refresh Rate, Keep Screen Awake, and ergonomics controls inside k4z3x0r Setting. |
+| **Reddit Privacy, Telemetry &amp; Ad Shield** | Hooks native telemetry/ad SDKs and privacy guards, plus live switches in k4z3x0r Setting for link sanitization, anti-phishing, biometric app lock, Recents FLAG_SECURE veil, and flip-to-hide panic shield. |
+| **Reddit Side-by-Side Clone Package** | Renames the package and authorities so you can install a second independent Reddit instance beside the stock app. |
+
+---
+
+## SoundCloud (com.soundcloud.android)
+
+<img src="https://publicmetadata.co.uk/com.soundcloud.android" width="48" height="48" alt="">
+
+**Supported versions:** `2026.12.04-release`
+
+| Patch | Details |
+|---|---|
+| **SoundCloud Command Hub &amp; Declutter Suite** | Adds the flush native 'k4z3x0r Setting' entry inside SoundCloud Settings (floating pill default OFF), launcher shortcut, and live declutter controls to hide promoted cards, upsells, and algorithmic clutter. |
+| **SoundCloud Custom App Label &amp; Update Lock** | Customizes the home screen display name and locks android:versionCode to 2147483647 so Google Play Store does not overwrite your patched build. |
+| **SoundCloud Media, Browser &amp; Power Tools** | Hooks in-app browser/media helpers and unlocks live power-user workflows inside k4z3x0r Setting. |
+| **SoundCloud OLED Display &amp; Hardware Studio** | Enables live OLED Pure Black Canvas, Bedtime Warm Dimmer, 120Hz High Refresh Rate, Keep Screen Awake, and ergonomics controls inside k4z3x0r Setting. |
+| **SoundCloud Privacy, Telemetry &amp; Ad Shield** | Hooks native telemetry/ad SDKs and privacy guards, plus live switches in k4z3x0r Setting for link sanitization, anti-phishing, biometric app lock, Recents FLAG_SECURE veil, and flip-to-hide panic shield. |
+| **SoundCloud Side-by-Side Clone Package** | Renames the package and authorities so you can install a second independent SoundCloud instance beside the stock app. |
+
+---
+
 ## Spotify (com.spotify.music)
 
 <img src="https://publicmetadata.co.uk/com.spotify.music" width="48" height="48" alt="">
@@ -840,6 +993,57 @@
 
 ---
 
+## Threads (com.instagram.barcelona)
+
+<img src="https://publicmetadata.co.uk/com.instagram.barcelona" width="48" height="48" alt="">
+
+**Supported versions:** `459.0.0.50.69` `458.0.0.54.164`
+
+| Patch | Details |
+|---|---|
+| **Threads Command Hub &amp; Declutter Suite** | Adds the flush native 'k4z3x0r Setting' entry inside Threads Settings (floating pill default OFF), launcher shortcut, and live declutter controls to hide promoted cards, upsells, and algorithmic clutter. |
+| **Threads Custom App Label &amp; Update Lock** | Customizes the home screen display name and locks android:versionCode to 2147483647 so Google Play Store does not overwrite your patched build. |
+| **Threads Media, Browser &amp; Power Tools** | Hooks in-app browser/media helpers and unlocks live power-user workflows inside k4z3x0r Setting. |
+| **Threads OLED Display &amp; Hardware Studio** | Enables live OLED Pure Black Canvas, Bedtime Warm Dimmer, 120Hz High Refresh Rate, Keep Screen Awake, and ergonomics controls inside k4z3x0r Setting. |
+| **Threads Privacy, Telemetry &amp; Ad Shield** | Hooks native telemetry/ad SDKs and privacy guards, plus live switches in k4z3x0r Setting for link sanitization, anti-phishing, biometric app lock, Recents FLAG_SECURE veil, and flip-to-hide panic shield. |
+| **Threads Side-by-Side Clone Package** | Renames the package and authorities so you can install a second independent Threads instance beside the stock app. |
+
+---
+
+## Tinder (com.tinder)
+
+<img src="https://publicmetadata.co.uk/com.tinder" width="48" height="48" alt="">
+
+**Supported versions:** `17.47.0` `17.46.1`
+
+| Patch | Details |
+|---|---|
+| **Tinder Command Hub &amp; Declutter Suite** | Adds the flush native 'k4z3x0r Setting' entry inside Tinder Settings (floating pill default OFF), launcher shortcut, and live declutter controls to hide promoted cards, upsells, and algorithmic clutter. |
+| **Tinder Custom App Label &amp; Update Lock** | Customizes the home screen display name and locks android:versionCode to 2147483647 so Google Play Store does not overwrite your patched build. |
+| **Tinder Media, Browser &amp; Power Tools** | Hooks in-app browser/media helpers and unlocks live power-user workflows inside k4z3x0r Setting. |
+| **Tinder OLED Display &amp; Hardware Studio** | Enables live OLED Pure Black Canvas, Bedtime Warm Dimmer, 120Hz High Refresh Rate, Keep Screen Awake, and ergonomics controls inside k4z3x0r Setting. |
+| **Tinder Privacy, Telemetry &amp; Ad Shield** | Hooks native telemetry/ad SDKs and privacy guards, plus live switches in k4z3x0r Setting for link sanitization, anti-phishing, biometric app lock, Recents FLAG_SECURE veil, and flip-to-hide panic shield. |
+| **Tinder Side-by-Side Clone Package** | Renames the package and authorities so you can install a second independent Tinder instance beside the stock app. |
+
+---
+
+## Waze (com.waze)
+
+<img src="https://publicmetadata.co.uk/com.waze" width="48" height="48" alt="">
+
+**Supported versions:** `5.29.5.0`
+
+| Patch | Details |
+|---|---|
+| **Waze Command Hub &amp; Declutter Suite** | Adds the flush native 'k4z3x0r Setting' entry inside Waze Settings (floating pill default OFF), launcher shortcut, and live declutter controls to hide promoted cards, upsells, and algorithmic clutter. |
+| **Waze Custom App Label &amp; Update Lock** | Customizes the home screen display name and locks android:versionCode to 2147483647 so Google Play Store does not overwrite your patched build. |
+| **Waze Media, Browser &amp; Power Tools** | Hooks in-app browser/media helpers and unlocks live power-user workflows inside k4z3x0r Setting. |
+| **Waze OLED Display &amp; Hardware Studio** | Enables live OLED Pure Black Canvas, Bedtime Warm Dimmer, 120Hz High Refresh Rate, Keep Screen Awake, and ergonomics controls inside k4z3x0r Setting. |
+| **Waze Privacy, Telemetry &amp; Ad Shield** | Hooks native telemetry/ad SDKs and privacy guards, plus live switches in k4z3x0r Setting for link sanitization, anti-phishing, biometric app lock, Recents FLAG_SECURE veil, and flip-to-hide panic shield. |
+| **Waze Side-by-Side Clone Package** | Renames the package and authorities so you can install a second independent Waze instance beside the stock app. |
+
+---
+
 ## Zalo (com.zing.zalo)
 
 <img src="https://publicmetadata.co.uk/com.zing.zalo" width="48" height="48" alt="">
@@ -848,63 +1052,52 @@
 
 | Patch | Details |
 |---|---|
-| **1-Tap Master Ghost Mode &amp; Private Presence** | Activates 1-Tap Master Ghost Mode (6 stealth shields), views stories anonymously, and browses contacts' online status privately. |
-| **1-Tap Media, Story, ZVideo Saver &amp; Expired Access** | Adds 1-tap avatar, cover, Story, ZVideo, and HLS media downloads and keeps locally cached expired media accessible. |
-| **4-Surface Wall &amp; Comment Google Photos Picker** | Enables picking images directly from Google Photos across QuickCommentView, FeedDetailsView, ImageCommentView, and UpdateStatusView. |
-| **44.1kHz Studio Voice Notes, Speed &amp; .m4a Saver** | Upgrades voice messages to crisp 44.1kHz studio audio with persistent playback speed control and 1-tap .m4a audio export. |
+| **1-Tap Master Ghost Mode, Stealth Receipts &amp; Peek** | Activates 1-Tap Master Ghost Mode (6 stealth shields), suppresses Read/Delivery/Typing receipts with per-chat stealth overrides, views stories &amp; online status privately, and adds Read-Only Peek &amp; Pop chat preview. |
+| **1-Tap Media, Story Saver, File Keeper &amp; Media Purge** | Adds 1-tap avatar, cover, Story, ZVideo, and HLS media downloads, keeps expired media accessible, auto-archives chat documents in Chat File Keeper, and adds 1-tap per-chat Delete All Media. |
+| **44.1kHz Studio Voice Notes, Speed &amp; .m4a Saver** | Upgrades voice messages to crisp 44.1kHz studio audio with persistent playback speed control, on-device voice-to-text transcript, and 1-tap .m4a audio export. |
 | **5x2 Contacts Grid, Focus Reader &amp; Profile MP3 Music** | Expands search recent contacts to a dense 5x2 grid, adds distraction-free Chat Focus Reader mode, and restores Profile MP3 Music. |
 | **Ad-Free Inbox, Timeline, Stories &amp; ZVideo Blocker** | Removes inbox ZInstant ads, timeline sponsored cards, Story/Community/Adtima offline ads, ZVideo ads, rolled-media/reaction promos, mutual-feed surveys, and fixed notification-restriction nag banners. |
 | **Adaptive Launcher Icon Studio** | [15+ Presets] • 11 Adaptive Icons (incl. Black Classic &amp; Black Inverted) + Live Disguise Aliases (Notes, Calculator, Calendar &amp; optional Alternate App Name) + Custom Icon Import • Live switching in Aurora v5.0 Hub without re-patching<br><sub>Options: Custom icon: foreground, Custom icon: monochrome, Custom icon: notification, +3 more</sub> |
 | **Anti-Recall Keeper &amp; Recalled Message Vault** | Keeps incoming recalled messages visible in-place with clean inline badges and archives them in a local searchable Recalled Message Vault with TXT/JSON export. |
 | **Biometric App Lock &amp; Relock Grace Timer** | Secures Zalo &amp; private chats with fail-closed biometric/PIN authentication and configurable background relock grace intervals. |
 | **Bottom Navigation Customizer &amp; Minimal Top Bar** | Hides and reorders Zalo bottom navigation tabs and streamlines the top bar for a cleaner workspace. |
-| **Chat Ergonomics (Auto-Hide KB, Awake, 200-Select, Pin Jump)** | Auto-hides keyboard on scroll, keeps screen awake in chat, expands multi-select to 200 messages / 100 photos, and adds 1-tap pinned-message jump. |
+| **CRM Contact Notes, Bookmarks, Reminders &amp; Drafts** | Stores searchable offline CRM notes per contact, Group Focus Digest &amp; VN Money Tally, unlimited local message bookmarks, per-chat local follow-up reminders, and auto-saved composer drafts. |
+| **Chat Ergonomics, External Links, Copy &amp; Exact Time** | Opens links in external browser, unlocks partial substring &amp; zero-width-free copy, shows exact HH:mm:ss timestamps, auto-hides keyboard on scroll, keeps screen awake, expands multi-select to 200/100, and adds 1-tap pin jump. |
 | **Clean Search, Private DNS &amp; Block Update/Rating Nags** | Removes OA promos from global search, bypasses built-in DoH so Android Private DNS / AdGuard work, and blocks rating &amp; update popups. |
-| **Configurable Backup Intervals &amp; Unlimited Media Age** | Unlocks 1h/3h/6h/12h native Drive backup intervals and removes cloud media backup age cutoffs. |
-| **Confirm Before Call &amp; Hide Chat-List Call Button** | Adds a confirmation prompt before starting voice/video/group calls and hides accidental call-back buttons in the chat list. |
-| **Confirm Send, Sticker Send &amp; Unfriend/Leave Guards** | Adds per-chat Confirm Send guard (with 60s grace unlock), double-tap Sticker send protection, and two-tap Unfriend / Leave-Group safety. |
-| **Custom &amp; Per-Contact Notification Ringtones** | Sets custom global alert sounds and distinct per-contact notification tones so you recognize VIP messages instantly. |
-| **Custom Chat Wallpaper &amp; High-Contrast Timestamps** | Applies custom per-chat wallpapers with legible WCAG AAA high-contrast message timestamps. |
-| **Custom Disappearing Message TTL &amp; E2EE Everywhere** | Unlocks flexible disappearing message timers (10s–7d) and enables End-to-End Encryption controls across supported chats. |
+| **Confirm Call, Send, Sticker &amp; Unfriend/Leave Guards** | Prevents accidental taps with confirmation prompts before calling, sending messages/media/stickers (with 60s grace unlock), hiding chat-list call buttons, and two-tap Unfriend / Leave-Group safety. |
+| **Custom &amp; Per-Contact Notification Ringtones** | Sets custom global alert sounds and distinct per-contact notification tones with Android 8+ channel sound-reset protection. |
 | **Custom Reactions, Thanos Delete &amp; Disable Chat FX** | Unlocks custom &amp; native expanded chat reaction emojis, hides quick media heart/forward icons (opt-in), adds Thanos snap instant-delete animations, and disables distracting chat effects. |
-| **Custom Typeface &amp; App Font Scale (89%–160%)** | Loads custom .ttf/.otf typefaces across Zalo and fine-tunes global interface typography scaling from 89% to 160%. |
+| **Custom Wallpaper, Typeface, Font Scale &amp; Timestamps** | Applies custom per-chat wallpapers with WCAG AAA high-contrast timestamps, loads custom .ttf/.otf typefaces, and fine-tunes global font scaling from 89% to 160%. |
 | **Dynamic Accent Colors, Bubble Text &amp; Avatar Comet** | Personalizes header gradients, dynamic accent themes, 5-target chat text &amp; bubble colors, and animated avatar comet rings. |
 | **EXIF Scrubber, CCCD Mosaic &amp; Local .kxv Vault** | Losslessly strips GPS/camera EXIF from shared photos, adds Privacy Mosaic &amp; CCCD Anti-Fraud Watermark Studio, and unlocks the Local Offline AES-256-GCM (.kxv) Vault with Decoy PIN. |
-| **External Browser Links, Substring Copy &amp; Exact Time** | Opens chat links in your default external browser, unlocks partial substring &amp; zero-width-free text copy, and displays exact HH:mm:ss timestamps. |
 | **Floating Mini Chat Heads &amp; Foldable Bounds Guard** | Enables touch-safe floating Mini Chat Heads, smart screen-edge clamping across rotations, and opt-in adaptive Dual-Pane split Messages layout on foldables &amp; tablets. |
 | **Glass Inbox Filter Chips, Tags &amp; Work Labels** | Adds Liquid Glass inbox filter chips, custom color chat tags, and unlocks Comm4Work chat classification labels. |
 | **Google Photos Picker Redirect** | [Opt-In] • Redirects Zalo's built-in Google Photos media picker &amp; queries manifest to a patched/cloned Google Photos package<br><sub>Options: Photos package name</sub> |
 | **Hidden Zalo Client Features Lab (Undo, HTTP/3, CameraX, PDF)** | Adds 7 opt-in live toggles unlocking 40 verified hidden Zalo client flags: 10s Undo Delete, Floating Date, Realtime Inbox Preview, In-Chat Audio Player, MiniApp PDF, Native View Origin, HTTP/3 (QUIC), Modern CameraX, MediaPipe Face FX, Story Beauty, Friend Cleanup, E2EE Incognito, Clone Group, Account Data Export, Native TTS/STT (incl. E2EE), AI Vision OCR, CallStyle, and JPEG XL/HEIC. |
-| **Hide zCloud, Birthday, Friend Cards, Tooltips &amp; Dots** | Strips friend recommendation cards, chat onboarding tooltips, zCloud upsell prompts, Birthday Hub banners, and Discovery red dots. |
 | **Inbox Declutter (Hide Media, Business &amp; OA Boxes)** | Adds per-chat inbox privacy declutter, local chat highlight flags, compact inbox row layout, per-OA VN Bank/EVN allowlist, and hides Media, Business, OA &amp; zStyle boxes. |
 | **Inline 8-Language Chat Translator &amp; Smart Auto-Reply** | Translates chat messages inline across 8 languages and runs schedule-linked auto-reply profiles (Driving/After-Work/Meeting/Weekend + VIP skip). |
-| **Live Call Network Quality HUD &amp; Call Volume Boost** | Displays real-time Wi-Fi/4G/5G call signal/latency HUD during calls and boosts voice call earpiece/speaker volume cleanly. |
-| **Live Media Info Inspector (EXIF, GPS &amp; HD Verdict)** | Inspects resolution, file size, compression quality, EXIF camera metadata, and GPS risk directly on chat photos and videos. |
-| **Local Message Reminders &amp; Auto-Save Chat Drafts** | Schedules per-chat local follow-up reminders with zero cloud sync and automatically preserves unsent composer drafts. |
-| **Lossless Full-Res Photos &amp; 1080p/60fps Video Upload** | Sends photos in uncompressed original resolution and forces maximum 1080p/60fps video upload bitrate. |
 | **MicroG Dynamite Google Maps Location Bridge** | Routes Zalo's in-app location sharing map cleanly through 16KB-page-size crash-safe MicroG Dynamite Google Maps or an optional custom Google Maps API key (no MicroG required).<br><sub>Options: Custom Google Maps API key</sub> |
-| **MicroG-RE Google Drive Backup &amp; OAuth Recovery** | Restores the hidden Google Drive backup UI, bridges Drive tokens &amp; OAuth consent cleanly through MicroG-RE, and bypasses Drive Contacts permission nags. |
+| **MicroG-RE Drive Backup, OAuth, Intervals &amp; Media Age** | Restores Google Drive backup UI, bridges Drive tokens &amp; OAuth consent cleanly through MicroG-RE, bypasses Drive Contacts permission nags, unlocks 1h/3h/6h/12h intervals, and removes cloud media age cutoffs. |
 | **My Cloud PIN Hide, 10-Chat Pinning &amp; Group Nicknames** | Unlocks My Cloud PIN protection, raises pinned-chat limit to 10, pins favorite chats at top of Share/Forward sheet, enables group nicknames, and adds quick chat header rename. |
 | **Non-Root Fast Push Accelerator &amp; Keep-Alive** | Eliminates delayed Zalo messages on aggressive OEM ROMs with rate-budgeted FCM WakeLock, 15s reconnect cap, and clean Keep-Alive. |
 | **Notification Quick Mark-Read, Promo &amp; Stranger Filter** | Adds 1-tap Mark as Read directly on notifications, silences OA promo blasts, and controls stranger message alerts. |
 | **OLED Night Comfort Dimmer &amp; 120Hz Refresh Lock** | Adds a zero-overlay OLED night comfort &amp; warm amber dimmer plus 90/120/144Hz high refresh rate lock for silky scrolling. |
 | **Offline HTML/TXT Chat History Exporter** | Exports complete Zalo conversation transcripts cleanly to offline HTML and plain-text archives via Android SAF. |
 | **Offline VietQR Invoice, Bill Splitter &amp; Entity Studio** | Generates scannable VietQR Invoice PNG cards (45+ VN NAPAS banks, CRC-16), Group Bill Splitter, Multi-Photo A4 PDF Binder, Zero-Perm Calendar Meeting Extractor, and Chat Entity Extractor (VN STK/Phones/Couriers). |
-| **On-Device Image OCR &amp; Offline QR Scanner** | Extracts Vietnamese/English text and scans QR / VietQR codes directly from chat images with zero cloud upload. |
-| **Per-Chat Read-Only Composer Lock** | Locks the message input box on chosen announcement or work chats so you can read safely without accidental replies. |
-| **Per-Contact Notes Vault &amp; Message Bookmarks** | Stores searchable offline CRM notes per contact, Group Focus Digest &amp; VN Money Tally, and unlimited local message bookmarks. |
-| **PrismGlass AGSL Nav Dock, Chat &amp; Context Menu** | Renders clean-room Cauchy-dispersion PrismGlass refractive glass across the navigation dock, chat chrome, and conversation context menus, plus an opt-in Full-Bleed iOS 26 Floating Glass mode with live scrolling behind Search, Filter &amp; Dock. |
+| **On-Device Image OCR, QR Scanner &amp; Media Inspector** | Extracts Vietnamese/English text and scans QR/VietQR codes offline from chat images, and inspects resolution, file size, EXIF camera metadata, and GPS risk live on photos &amp; videos. |
+| **PrismGlass AGSL Nav Dock, Chat &amp; Context Menu** | Renders clean-room Cauchy-dispersion PrismGlass refractive glass across the navigation dock, chat chrome, and conversation context menus, plus an opt-in Full-Bleed iOS 26 Floating Glass mode. |
+| **Pro Camera, Lossless Photos, 1080p Video &amp; Picker** | Upgrades Camera2/CameraX capture JPEG quality (95%/100% Pro Lossless), sends uncompressed full-res photos &amp; 1080p/60fps videos, and enables 4-surface Wall/Comment Google Photos picking. |
 | **Punycode Anti-Phishing &amp; Link Redirect Sandbox** | Detects Punycode/IDN/VNeID/VN-Bank lookalike scam links with SSRF-safe HEAD preview, interactive redirect chain sandbox, and URL tracker stripping. |
-| **Pure-Java 1:1 &amp; Group Voice/Video Call Recorder** | Records 1:1 and group voice/video calls cleanly in AAC/Opus/H.264/HEVC using 100% pure-Java MediaMuxer, plus per-contact Call Recordings history in the Messages long-press menu &amp; Chat Info filtered by incoming/outgoing direction and time-of-day slots. |
+| **Pure-Java 1:1 &amp; Group Voice/Video Call Recorder** | Records 1:1 and group voice/video calls cleanly in AAC/Opus/H.264/HEVC using 100% pure-Java MediaMuxer, plus per-contact Call Recordings history in the Messages long-press menu &amp; Chat Info filtered by direction and time. |
+| **Read-Only Composer Lock, Custom TTL &amp; E2EE** | Locks the message input box on chosen announcement/work chats, unlocks flexible disappearing message timers (10s–7d), and enables End-to-End Encryption controls across supported chats. |
 | **Recents Shield, Message Blur &amp; Lockscreen Redactor** | Blanks Zalo previews in Android Recents, adds 1-tap shoulder-surfing Message Privacy Blur, redacts lockscreen previews, and adds opt-in Protected Chat capture &amp; copy freedom. |
 | **Rich Text Toolbar, Inline VN Calculator &amp; Quick Replies** | Adds Markdown/Rich Text toolbar (Aa), inline Vietnamese money/math calculator (=150k*3+30k + 1-tap VietQR), uncapped quick replies, and expandable input lines. |
 | **Side-by-side app clone** | [Opt-In] • Isolated ARM64 Zalo clone package (com.zing.zalo.clone) with custom label so you can run a second account beside stock Zalo<br><sub>Options: Clone package name, Clone app name</sub> |
-| **Stealth Read, Delivery &amp; Typing Receipt Shields** | Suppresses outbound Read/Delivery/Typing receipts with quick Hide-Seen &amp; Mark-Read buttons plus Read-Only Peek &amp; Pop chat preview. |
 | **Sticker/GIF Saver, Hidden Packs &amp; Compact Tray** | Saves stickers &amp; GIFs, shares hidden sticker packs, disables sticker autoplay &amp; suggestion clutter, and compacts the sticker tray. |
-| **Timeline Declutter (Stories, ZVideo, Autoplay &amp; Precache)** | Hides Stories bar, Feed Video section &amp; ZVideo tab, disables video autoplay and background precache reload, holds stories at end, and stops auto-sharing profile updates. |
+| **Timeline, Stories, zCloud &amp; UI Clutter Blocker** | Hides Stories bar, Feed Video &amp; ZVideo tab, disables video autoplay &amp; precache reload, holds stories at end, stops auto-sharing profile updates, and strips friend cards, tooltips, zCloud prompts, Birthday Hub &amp; Discovery dots. |
 | **True-Black OLED Static Theme** | [Opt-In] • Static resource-level True-Black #000000 dark mode backgrounds with subtly lifted sheets/bubbles and optional pure-black call screen |
 | **VN Notification Rules, Quiet Schedule, History &amp; Cooldown** | Adds Work-Hours Quiet Schedule with VIP/call bypass, Vietnamese diacritic-insensitive alert rules, Group @All mute, 500-entry notification log, and burst cooldown. |
-| **Video Call Rotation, Beauty &amp; Hide Ended Toast** | Unlocks smooth landscape video-call rotation, adds a clean-room GPU Bilateral Video Call Beauty Studio (6 presets, 5 live sliders, replaces Zalo's blotchy native blur for preview &amp; outgoing video), and silences intrusive Call-Ended toast banners. |
+| **Video Call Beauty, Rotation, Volume Boost &amp; HUD** | Adds clean-room GPU Bilateral Video Call Beauty Studio (6 presets, 5 sliders), smooth landscape rotation, live Wi-Fi/4G/5G call network quality HUD, earpiece/speaker volume boost, and silences Call-Ended toasts. |
 | **Video Call Speaker Volume Fix** | [Opt-In] • Hardware workaround re-applying speaker audio routing after video call connect for devices with low speaker volume |
 | **Zalo Core &amp; Aurora Hub** | [11 Features] • ARM64 ELF64 Native Signature Fix • Aurora v5.1 Spatial Glass Hub (222+ langs, Dual When ON/OFF cards) • 1-Tap Smart Scenarios &amp; Undo • 1-Tap Safe Mode • Live Hook Health &amp; Crash Flight Recorder • Opt-In Aurora Update Radar • Portable .kxprof Backup • Safe Category-Scoped Cache Sweeper • Chat Media Cache Breakdown • Optional Dev Tools Menu<br><sub>Options: Feedback gateway URL</sub> |
 | **Zalo custom app name** | [Opt-In] • Customizes Zalo's home-screen launcher display name (e.g. Zalo Aurora) without cloning the package<br><sub>Options: Launcher app name</sub> |

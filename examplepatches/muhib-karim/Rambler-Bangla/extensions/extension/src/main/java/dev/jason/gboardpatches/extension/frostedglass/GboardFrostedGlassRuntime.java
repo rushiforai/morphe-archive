@@ -334,12 +334,15 @@ public final class GboardFrostedGlassRuntime {
         cleanupStep(() -> cancelFallback(state));
         cleanupStep(() -> detachObservers(state));
         cancelHideRestore(state);
+        WeakReference<Window> windowRef = new WeakReference<>(window);
         Runnable restore = () -> cleanupStep(() -> {
             state.hideRestore = null;
-            if (state.hiding && isCurrent(window, state)) disable(window);
+            state.hideRestoreHost = null;
+            Window current = windowRef.get();
+            if (current != null && state.hiding && isCurrent(current, state)) disable(current);
         });
         state.hideRestore = restore;
-        state.hideRestoreHost = decor;
+        state.hideRestoreHost = new WeakReference<>(decor);
         decor.postDelayed(restore, delay);
     }
 
@@ -357,10 +360,12 @@ public final class GboardFrostedGlassRuntime {
     }
 
     private static void cancelHideRestore(State state) {
-        if (state.hideRestore != null && state.hideRestoreHost != null) {
-            state.hideRestoreHost.removeCallbacks(state.hideRestore);
+        View host = state.hideRestoreHost == null ? null : state.hideRestoreHost.get();
+        if (state.hideRestore != null && host != null) {
+            host.removeCallbacks(state.hideRestore);
         }
         state.hideRestore = null;
+        state.hideRestoreHost = null;
     }
 
     /** A show during the hide animation keeps the existing glass; no restore/reapply flash. */
@@ -374,12 +379,14 @@ public final class GboardFrostedGlassRuntime {
     private static void detachObservers(State state) {
         if (state.preDrawTree != null && state.preDrawTree.isAlive())
             state.preDrawTree.removeOnPreDrawListener(state.preDrawObserver);
-        if (state.observedDecor != null && state.preDrawObserver != null) {
-            ViewTreeObserver currentTree = state.observedDecor.getViewTreeObserver();
+        View decor = state.observedDecor == null ? null : state.observedDecor.get();
+        if (decor != null && state.preDrawObserver != null) {
+            ViewTreeObserver currentTree = decor.getViewTreeObserver();
             if (currentTree.isAlive()) currentTree.removeOnPreDrawListener(state.preDrawObserver);
         }
-        if (state.decorLayoutObserverInstalled && state.observedDecor != null)
-            state.observedDecor.removeOnLayoutChangeListener(state.decorLayoutObserver);
+        if (state.decorLayoutObserverInstalled && decor != null)
+            decor.removeOnLayoutChangeListener(state.decorLayoutObserver);
+        state.observedDecor = null;
         state.preDrawTree = null;
         state.preDrawObserver = null;
         state.decorLayoutObserverInstalled = false;
@@ -407,29 +414,45 @@ public final class GboardFrostedGlassRuntime {
     private static void scheduleFallback(View host, Window window, Context context,
             State state, long generation) {
         cancelFallback(state);
+        WeakReference<View> hostRef = new WeakReference<>(host);
+        WeakReference<Window> windowRef = new WeakReference<>(window);
+        WeakReference<Context> contextRef = new WeakReference<>(context);
         Runnable second = () -> cleanupStep(() -> {
             state.fallback = null;
-            if (!state.ready) reapplyAfterLayout(window, context, state, generation);
+            state.fallbackHost = null;
+            Window currentWindow = windowRef.get();
+            if (currentWindow != null && !state.ready) {
+                reapplyAfterLayout(currentWindow, contextRef.get(), state, generation);
+            }
         });
         Runnable first = () -> cleanupStep(() -> {
             state.fallback = null;
+            state.fallbackHost = null;
             if (state.ready) return;
-            reapplyAfterLayout(window, context, state, generation);
-            if (!state.ready && isCurrent(window, state) && state.layoutGeneration == generation) {
+            Window currentWindow = windowRef.get();
+            if (currentWindow == null) return;
+            Context currentContext = contextRef.get();
+            reapplyAfterLayout(currentWindow, currentContext, state, generation);
+            View currentHost = hostRef.get();
+            if (!state.ready && currentHost != null && isCurrent(currentWindow, state)
+                    && state.layoutGeneration == generation) {
                 state.fallback = second;
-                host.postDelayed(second, SECOND_FALLBACK_MS - FIRST_FALLBACK_MS);
+                state.fallbackHost = new WeakReference<>(currentHost);
+                currentHost.postDelayed(second, SECOND_FALLBACK_MS - FIRST_FALLBACK_MS);
             }
         });
         state.fallback = first;
-        state.fallbackHost = host;
+        state.fallbackHost = new WeakReference<>(host);
         host.postDelayed(first, FIRST_FALLBACK_MS);
     }
 
     private static void cancelFallback(State state) {
-        if (state.fallback != null && state.fallbackHost != null) {
-            state.fallbackHost.removeCallbacks(state.fallback);
+        View host = state.fallbackHost == null ? null : state.fallbackHost.get();
+        if (state.fallback != null && host != null) {
+            host.removeCallbacks(state.fallback);
         }
         state.fallback = null;
+        state.fallbackHost = null;
     }
 
     /**
@@ -441,12 +464,15 @@ public final class GboardFrostedGlassRuntime {
     private static void scheduleBlurCommitRedraw(Window window, View decor, State state) {
         cancelBlurCommitRedraw(state);
         if (decor == null || !isCurrent(window, state) || state.hiding) return;
+        WeakReference<Window> windowRef = new WeakReference<>(window);
+        WeakReference<View> decorRef = new WeakReference<>(decor);
         Runnable[] slot = new Runnable[1];
         Runnable redraw = () -> cleanupStep(() -> {
             if (state.blurCommitRedraw != slot[0]) return;
             state.blurCommitRedraw = null;
             state.blurCommitRedrawHost = null;
-            if (!isCurrent(window, state) || state.hiding) return;
+            Window currentWindow = windowRef.get();
+            if (currentWindow == null || !isCurrent(currentWindow, state) || state.hiding) return;
             View blurView = state.localBlurView;
             if (blurView != null && blurView.isAttachedToWindow()) {
                 blurView.invalidate();
@@ -455,13 +481,14 @@ public final class GboardFrostedGlassRuntime {
             if (navInput != null && navInput.isAttachedToWindow()) {
                 navInput.invalidate();
             }
-            if (decor.isAttachedToWindow()) {
-                decor.invalidate();
+            View currentDecor = decorRef.get();
+            if (currentDecor != null && currentDecor.isAttachedToWindow()) {
+                currentDecor.invalidate();
             }
         });
         slot[0] = redraw;
         state.blurCommitRedraw = redraw;
-        state.blurCommitRedrawHost = decor;
+        state.blurCommitRedrawHost = new WeakReference<>(decor);
         try {
             decor.postOnAnimation(redraw);
         } catch (Throwable ignored) {
@@ -472,7 +499,7 @@ public final class GboardFrostedGlassRuntime {
 
     private static void cancelBlurCommitRedraw(State state) {
         Runnable pending = state.blurCommitRedraw;
-        View host = state.blurCommitRedrawHost;
+        View host = state.blurCommitRedrawHost == null ? null : state.blurCommitRedrawHost.get();
         state.blurCommitRedraw = null;
         state.blurCommitRedrawHost = null;
         if (pending != null && host != null) {
@@ -486,10 +513,15 @@ public final class GboardFrostedGlassRuntime {
         if (state.decorLayoutObserverInstalled) {
             return;
         }
+        WeakReference<Window> windowRef = new WeakReference<>(window);
+        WeakReference<Context> contextRef = new WeakReference<>(context);
         View.OnLayoutChangeListener listener = (view, left, top, right, bottom,
                 oldLeft, oldTop, oldRight, oldBottom) -> {
+            Window currentWindow = windowRef.get();
             try {
-                if (!isCurrent(window, state) || state.hiding || !isUserUnlocked(context)) {
+                Context currentContext = contextRef.get();
+                if (currentWindow == null || !isCurrent(currentWindow, state) || state.hiding
+                        || !isUserUnlocked(currentContext)) {
                     return;
                 }
                 long generation = ++state.layoutGeneration;
@@ -501,16 +533,20 @@ public final class GboardFrostedGlassRuntime {
                 }
                 // An observer obtained before attach dies when merged; keep pre-draw alive.
                 if (state.preDrawTree != view.getViewTreeObserver()) {
-                    installPreDrawObserver(window, context, view, state);
+                    installPreDrawObserver(currentWindow, currentContext, view, state);
                 }
-                if (!state.ready) scheduleFallback(view, window, context, state, generation);
+                if (!state.ready) {
+                    scheduleFallback(view, currentWindow, currentContext, state, generation);
+                }
             } catch (Throwable ignored) {
                 // OEM/old-platform observer failures must not escape a layout traversal.
-                cleanupStep(() -> disable(window));
+                if (currentWindow != null) {
+                    cleanupStep(() -> disable(currentWindow));
+                }
             }
         };
         decor.addOnLayoutChangeListener(listener);
-        state.observedDecor = decor;
+        state.observedDecor = new WeakReference<>(decor);
         state.decorLayoutObserverInstalled = true;
         state.decorLayoutObserver = listener;
     }
@@ -531,18 +567,27 @@ public final class GboardFrostedGlassRuntime {
         // An observer obtained before attach is merged into the attached tree and dies.
         // Remove its transferred listener before registering on that new tree.
         if (state.preDrawObserver != null) tree.removeOnPreDrawListener(state.preDrawObserver);
+        WeakReference<Window> windowRef = new WeakReference<>(window);
+        WeakReference<Context> contextRef = new WeakReference<>(context);
+        WeakReference<View> decorRef = new WeakReference<>(decor);
         ViewTreeObserver.OnPreDrawListener listener = () -> {
+            Window currentWindow = windowRef.get();
             try {
+                Context currentContext = contextRef.get();
                 // The single per-frame unlock query; a locked frame skips without disposing.
-                if (isCurrent(window, state) && !state.hiding && isUserUnlocked(context)) {
-                    applyUnlocked(window, context, state);
-                    if (state.blurCommitPending && isCurrent(window, state) && !state.hiding) {
+                if (currentWindow != null && isCurrent(currentWindow, state) && !state.hiding
+                        && isUserUnlocked(currentContext)) {
+                    applyUnlocked(currentWindow, currentContext, state);
+                    if (state.blurCommitPending && isCurrent(currentWindow, state)
+                            && !state.hiding) {
                         state.blurCommitPending = false;
-                        scheduleBlurCommitRedraw(window, decor, state);
+                        scheduleBlurCommitRedraw(currentWindow, decorRef.get(), state);
                     }
                 }
             } catch (Throwable ignored) {
-                cleanupStep(() -> disable(window));
+                if (currentWindow != null) {
+                    cleanupStep(() -> disable(currentWindow));
+                }
             }
             // Never delay showing a keyboard while waiting for an OEM compositor.
             return true;
@@ -1913,7 +1958,7 @@ public final class GboardFrostedGlassRuntime {
         boolean windowBackgroundChanged;
         boolean windowBlurApplied;
         Drawable originalWindowBackground;
-        View observedDecor;
+        WeakReference<View> observedDecor;
         final Map<Drawable, SurfaceAlpha> originalSurfaceAlphas = new IdentityHashMap<>();
         final Map<Drawable, SurfaceAlpha> originalKeyAlphas = new IdentityHashMap<>();
         long layoutGeneration;
@@ -1923,10 +1968,10 @@ public final class GboardFrostedGlassRuntime {
         // Set by the last apply pass; a layout schedules fallbacks only while not ready.
         boolean ready;
         Runnable fallback;
-        View fallbackHost;
+        WeakReference<View> fallbackHost;
         boolean blurCommitPending;
         Runnable blurCommitRedraw;
-        View blurCommitRedrawHost;
+        WeakReference<View> blurCommitRedrawHost;
         // Apply-pass bookkeeping: each pre-draw/show/layout fallback is one pass.
         long pass;
         boolean structureDirty = true;
@@ -1951,7 +1996,7 @@ public final class GboardFrostedGlassRuntime {
         String navReason = "";
         boolean hiding;
         Runnable hideRestore;
-        View hideRestoreHost;
+        WeakReference<View> hideRestoreHost;
         final int[] location = new int[2];
         final int[] inputLocation = new int[2];
     }

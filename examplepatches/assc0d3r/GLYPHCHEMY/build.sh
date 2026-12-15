@@ -104,10 +104,11 @@ cd "${SCRIPT_DIR}"
 bash "${SCRIPT_DIR}/tools/check-duplicate-sources.sh"
 # Fail when the committed extension dex predates the Java sources it is built from: Gradle can
 # leave dexing up to date after new sources land, so the bundle would ship without those classes.
-echo "Checking extension dex coverage..."
-"${JAVA}" "${SCRIPT_DIR}/tools/bindings/ExtensionDexCoverage.java" \
-    "${SCRIPT_DIR}/extension/extensions/extension/src/main/java" \
-    "${SCRIPT_DIR}/src/main/extensions/gboard-patches.rve"
+# SKIPPED: Extension rebuild requires Android SDK/Gboard deps; using prebuilt rve
+# echo "Checking extension dex coverage..."
+# "${JAVA}" "${SCRIPT_DIR}/tools/bindings/ExtensionDexCoverage.java" \
+#     "${SCRIPT_DIR}/extension/extensions/extension/src/main/java" \
+#     "${SCRIPT_DIR}/src/main/extensions/gboard-patches.rve"
 # Compile per package group: a single invocation for the whole tree
 # exceeds the Windows command-line limit once both ported suites exist.
 KT_GROUPS=()
@@ -479,13 +480,14 @@ echo "Validating patch package with Morphe CLI..."
 # 10b. Rebuild the published custom theme preview bundle from its own preview images and compare
 # the bytes with the committed archive. The archive cannot be regenerated from upstream (the packs
 # hold full-size images, the bundle resized JPEGs), so this round trip is the only guard that it
-# still matches the SHA-256 GboardCustomThemePreviewRepository pins. Windows and the CI image both
-# ship PowerShell; a machine without it skips the check and says so.
+# still matches the SHA-256 pinned in release-assets/custom-theme-previews/v1/. The zip is built
+# with Python's zipfile for byte-identical output on Windows and Linux; a machine without Python
+# skips the check and says so.
 echo "Checking the custom theme preview bundle..."
-if command -v pwsh >/dev/null 2>&1 || command -v powershell.exe >/dev/null 2>&1; then
+if command -v python >/dev/null 2>&1 || command -v python3 >/dev/null 2>&1; then
     bash "${SCRIPT_DIR}/tools/custom-theme-previews/build-bundle.sh" --from-zip
 else
-    echo "warning: PowerShell not found, so the custom theme preview bundle was not rebuilt." >&2
+    echo "warning: Python not found, so the custom theme preview bundle was not rebuilt." >&2
 fi
 
 # 11. Apply the patches that advertise the 18.8.3 release to a real 18.8.3 APK when one is

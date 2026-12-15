@@ -69,8 +69,8 @@ internal const val LISTEN = "$EXTENSION_PACKAGE/reels/ReelSeekTouch;->listen(Lan
  */
 // 451: 0x82091900291476. 452 moved it to 0x82090f00291471, 453 to 0x8208fe00291415 (config index -10, slot -5),
 // 454 to 0x8208d0002913a8, 455 to 0x8208c200291371 and 456 to 0x8208b900291365; same three readers.
-// 458 moved it from 457's 0x8208b100291340.
-internal const val ORGANIC_MIN_SECONDS = 0x82089b002912c8L
+// 459 moved it from 458's 0x82089b002912c8.
+internal const val ORGANIC_MIN_SECONDS = 0x82088b00291290L
 internal const val ORGANIC_MIN_SECONDS_READS = 3
 
 /**
@@ -79,8 +79,8 @@ internal const val ORGANIC_MIN_SECONDS_READS = 3
  */
 // 451: 0x8109190010330c. 452 moved it to 0x81090f00103271, 453 to 0x8108fe00103259, 454 to 0x8108d00010323f
 // 455 to 0x8108c2001031f3 and 456 to 0x8108b9001031f3, read by the same seek bar row state.
-// 458 moved it from 457's 0x8108b1001031dc.
-internal const val ORGANIC_LAZY = 0x81089b0010313bL
+// 459 moved it from 458's 0x81089b0010313b.
+internal const val ORGANIC_LAZY = 0x81088b001030edL
 internal const val ORGANIC_LAZY_READS = 1
 
 internal const val PASS_THROUGH = "$REEL_SEEK_BAR->passThrough(I)Z"
@@ -91,10 +91,10 @@ internal const val PASS_THROUGH = "$REEL_SEEK_BAR->passThrough(I)Z"
  * enableUniversalScrubberPassThroughGesture and enableScrubberPassThroughGesture. 456 reads each once, in the
  * builder of that config (on 456's 386214574 LX/0JBj->A01), which also reads [ORGANIC_MIN_SECONDS].
  */
-// 458 moved it from 457's 0x8108b1001431df.
-internal const val UNIVERSAL_PASS_THROUGH = 0x81089b0014313eL
-// 458 moved it from 457's 0x8108b1001131dd.
-internal const val ATTACHED_PASS_THROUGH = 0x81089b0011313cL
+// 459 moved it from 458's 0x81089b0014313e.
+internal const val UNIVERSAL_PASS_THROUGH = 0x81088b001430f0L
+// 459 moved it from 458's 0x81089b0011313c.
+internal const val ATTACHED_PASS_THROUGH = 0x81088b001130eeL
 
 /**
  * What the check of whether a reel gets the attached bar takes: the session, the reel's length and two
@@ -329,7 +329,8 @@ internal class BindSite(
  * and calls a method that reads the minimum, and one static check taking a [VIEWER_CONFIG] and the
  * row's reel item calls the attached check. The progress controller is the one class reporting
  * [PROGRESS_CONTROLLER_ERROR], and the player's callback the one instance method taking the reel item,
- * the position and the length that loads [PREVIEW_END]. Then finds [SEEK_BAR]'s one [PROGRESS_CHANGED].
+ * the position and the length that loads [PREVIEW_END], itself or through a static of its class taking
+ * the item and the class first. Then finds [SEEK_BAR]'s one [PROGRESS_CHANGED].
  * Fails before anything changes when any of it isn't so.
  */
 internal fun BytecodePatchContext.findReelSeekBarSites(): ReelSeekBarSites {
@@ -397,9 +398,17 @@ internal fun BytecodePatchContext.findReelSeekBarSites(): ReelSeekBarSites {
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" &&
             method.parameterTypes.map(CharSequence::toString) == listOf(itemType)
     }
-    val players = classesLoadingString(PREVIEW_END).filter { !it.type.startsWith(EXTENSION_ROOT) }.flatMap { it.methods }.filter { method ->
-        !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.map(CharSequence::toString).take(3) == listOf(itemType, "I", "I") &&
-            loadsString(method, PREVIEW_END)
+    // 459's armeabi-v7a 386513438 and x86 386513440 move the preview's end out of the callback into a static
+    // of its class taking the item first and the class second (LX/0Als;->A22 calling A0b on 386513438).
+    val players = classesLoadingString(PREVIEW_END).filter { !it.type.startsWith(EXTENSION_ROOT) }.flatMap { classDef ->
+        val previewEnds = classDef.methods.filter { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) && loadsString(method, PREVIEW_END) &&
+                method.parameterTypes.map(CharSequence::toString).take(2) == listOf(itemType, classDef.type)
+        }.map { it.signature() }.toSet()
+        classDef.methods.filter { method ->
+            !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.map(CharSequence::toString).take(3) == listOf(itemType, "I", "I") &&
+                (loadsString(method, PREVIEW_END) || method.calledSignatures().any { it in previewEnds })
+        }
     }
     val player = players.singleOrNull()
         ?: refuse("expected one instance method taking a $itemType, the position and the length to load \"$PREVIEW_END\", found ${players.size}")

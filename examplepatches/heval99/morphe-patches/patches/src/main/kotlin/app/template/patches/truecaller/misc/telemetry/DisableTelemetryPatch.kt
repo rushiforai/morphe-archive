@@ -9,6 +9,7 @@ import app.template.patches.shared.Constants.COMPATIBILITY_TRUECALLER
 import app.template.patches.shared.addInstructionChecked
 import app.template.patches.shared.addInstructionsChecked
 import app.template.patches.truecaller.shared.overrideReadFeatureToggles
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -211,14 +212,72 @@ val disableTelemetryPatch = bytecodePatch(
         //   OkHttp/gRPC interceptors (the event returns early, the interceptors are not added).
         // - "featureCleverTapNotificationsTracking": the push-received event and its CleverTap
         //   listener; showing the push is not affected.
+        // 2026-12-14, all off by default or read once by a reporting path only:
+        // - "featureTrackWearables_50625" (Firebase): the wearables report returns before it
+        //   collects anything.
+        // - "trackOtherVerificationApps_62593" (Firebase): the installation details no longer list
+        //   the other caller-ID / verification apps installed.
+        // - "featureViewImpressionPixels" / "featureFireClickCoordinateEventPixel": the ad view and
+        //   click-coordinate tracking pixels are not fired.
+        // - "featureDiagnosticContactDataCollection": the details view collects no diagnostic
+        //   contact data for its analytics.
+        // - "featureBackgroundWorkMetrics" and "featureLogSharedPrefsStats": background work and
+        //   SharedPreferences size metrics.
         overrideReadFeatureToggles(
             listOf(
                 "featureAppsInstalledHeartbeat",
                 "featureUploadTelecomOperatorNames",
                 "featureAppProcessHeartbeatReporter",
                 "featureCleverTapNotificationsTracking",
+                "featureTrackWearables_50625",
+                "trackOtherVerificationApps_62593",
+                "featureViewImpressionPixels",
+                "featureFireClickCoordinateEventPixel",
+                "featureDiagnosticContactDataCollection",
+                "featureBackgroundWorkMetrics",
+                "featureLogSharedPrefsStats",
             ),
             false,
         )
+
+        // 9. First-party analytics: the tracker every app event goes through drops it. Its
+        // fire-and-forget track(event) and the dispatch(result) that feeds it return at once, and
+        // the suspending track(event) returns Unit without recording. Nothing in the app reads its
+        // own events back: the persisted_event table is only read by the uploader, which then
+        // finds nothing new to send.
+        val trackerClass = AnalyticsTrackerConstructorFingerprint.classDef
+        val trackerMethods = trackerClass.methods.filter { it.implementation != null && !AccessFlags.STATIC.isSet(it.accessFlags) }
+        val suspendTrack = trackerMethods.singleOrNull { method ->
+            val params = method.parameterTypes.map(CharSequence::toString)
+            method.returnType == "Ljava/lang/Object;" && params.size == 2 && params[0].startsWith("L") && !params[0].startsWith("Ljava/")
+        } ?: throw PatchException("${trackerClass.type} has no single suspending track(event)")
+        val eventType = suspendTrack.parameterTypes[0].toString()
+        val track = trackerMethods.singleOrNull { method ->
+            method.returnType == "V" && method.parameterTypes.map(CharSequence::toString) == listOf(eventType)
+        } ?: throw PatchException("${trackerClass.type} has no single track($eventType)V")
+        val dispatch = trackerMethods.singleOrNull { method ->
+            method.returnType == "V" && method.parameterTypes.size == 1 && method.parameterTypes[0].toString() != eventType &&
+                method.implementation!!.instructions.any { instruction ->
+                    instruction.call()?.let {
+                        it.definingClass == trackerClass.type && it.name == track.name &&
+                            it.parameterTypes.map(CharSequence::toString) == listOf(eventType)
+                    } == true
+                }
+        } ?: throw PatchException("${trackerClass.type} has no single dispatch method that calls ${track.name}")
+        val unitField = classDefBy(KOTLIN_UNIT).fields.singleOrNull { field ->
+            field.type == KOTLIN_UNIT && AccessFlags.STATIC.isSet(field.accessFlags)
+        } ?: throw PatchException("$KOTLIN_UNIT has no single static instance field")
+        track.returnEarly()
+        dispatch.returnEarly()
+        // p1 is the event, no longer needed.
+        suspendTrack.addInstructionsChecked(
+            0,
+            """
+                sget-object p1, $KOTLIN_UNIT->${unitField.name}:$KOTLIN_UNIT
+                return-object p1
+            """,
+        )
     }
 }
+
+private const val KOTLIN_UNIT = "Lkotlin/Unit;"

@@ -1,3 +1,21 @@
+## [1.5.0](https://github.com/ghostknow/morphe-patches/compare/v1.4.0...v1.5.0) (2026-12-14)
+
+### ✨ New Features
+
+* **appcloner:** add bypass-signature-check patch for App Cloner Premium & Add-ons ([3d7a625](https://github.com/ghostknow/morphe-patches/commit/3d7a6251758c3910f76d86270cedd856a453687d))
+
+## [1.5.0](https://github.com/ghostknow/morphe-patches/compare/v1.4.0...v1.5.0) (2026-12-14)
+
+### ✨ New Features
+
+* **appcloner:** add bypass-signature-check patch for App Cloner Premium & Add-ons (com.applisto.appcloner.premium) — skips the DexProtector certificate self-check so the app runs after Morphe re-signs it
+
+## [1.4.0](https://github.com/ghostknow/morphe-patches/compare/v1.3.0...v1.4.0) (2026-12-14)
+
+### ✨ New Features
+
+* add paid-version patch for HikingTrailHK (tsoiyatshing.hikingtrailhk) ([c1faebd](https://github.com/ghostknow/morphe-patches/commit/c1faebd912b51c3dde27805728f0e82ec43543bf))
+
 ## [1.3.0](https://github.com/ghostknow/morphe-patches/compare/v1.2.1...v1.3.0) (2026-12-11)
 
 ### ✨ New Features

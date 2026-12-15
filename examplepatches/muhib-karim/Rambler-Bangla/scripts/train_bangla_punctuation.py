@@ -1,484 +1,199 @@
 #!/usr/bin/env python3
-"""
-Trains Rambler Bangla's Pure-Java 4-State Bangla Auto-Punctuation Linear-Chain Viterbi CRF
-(RBPN v2: {0=NONE, 1=COMMA, 2=DARI, 3=QMARK}) on Google Colab GPU and exports compact int8
-weights to GboardRamblerPunctuationData.java.
-
-RBPN v2 binary format (1:1 exact match with GboardRamblerPunctuation.java):
-  - Header (168 bytes BE):
-      >4sHHHHIffffff : magic="RBPN", ver=2, V, S, D=32, vLen, scCurr, scPrev, scNext, scPrev2, scNext2, scSuf
-      4f             : bias[4]
-      4f             : thresholds[4]
-      4f             : startTrans[4]
-      4f             : endTrans[4]
-      16f            : trans[16] (row-major prev*4 + curr)
-  - Dense weights    : (4*D)f row-major denseW[c * D + featIdx]
-  - Vocab            : vLen bytes UTF-8 '\n'-joined sorted in UTF-8 unsigned byte order
-  - int8 tables      : currQ[4*V], prevQ[4*V], nextQ[4*V], prev2Q[4*V], next2Q[4*V], sufQ[4*S]
+"""Trains Rambler Bangla's Pure-Java 4-State Bangla Auto-Punctuation Linear-Chain Viterbi CRF
+(RBPN v2: {0=NONE, 1=COMMA, 2=DARI, 3=QMARK}) and exports int8 weights to GboardRamblerPunctuationData.java.
 """
 from __future__ import annotations
 
 import argparse
-import base64
 from collections import Counter
-import gzip
 import pathlib
 import random
 import re
 import struct
-import unicodedata
+import sys
+
 import numpy as np
 from scipy.sparse import csr_matrix
 from sklearn.linear_model import LogisticRegression
 
-REPO = pathlib.Path(__file__).resolve().parent.parent
-JAVA_DIR = (
-    REPO
-    / "extensions/rambler-enhancements/src/main/java/com/akshaykadam/pixelboard/extension/rambler"
+_HERE = str(pathlib.Path(__file__).resolve().parent)
+if _HERE not in sys.path:
+    sys.path.insert(0, _HERE)
+
+from ml_java_emit import (  # noqa: E402
+    BN_WORD_RE, JAVA_DIR, REPO, b64_chunks, emit_java_data_class,
+    fnv1a_32_bytes, gzip_bytes, load_tsv_java_chunks, nfc, open_text_maybe_gz,
 )
-OUT_JAVA = JAVA_DIR / "GboardRamblerPunctuationData.java"
-LOAN_TABLE_JAVA = JAVA_DIR / "GboardRamblerLoanTableData.java"
 
-MAGIC = b"RBPN"
-VERSION = 2
-NUM_CLASSES = 4  # 0=NONE, 1=COMMA, 2=DARI, 3=QMARK
-NUM_SUFFIX_BUCKETS = 1024
-MAX_VOCAB = 3584
-NUM_DENSE = 32
-DEFAULT_YOUTUBE_SPOKEN_CAP = 90000
+OUT_JAVA, LOAN_TABLE_JAVA = JAVA_DIR / "GboardRamblerPunctuationData.java", JAVA_DIR / "GboardRamblerLoanTableData.java"
+MAGIC, VERSION, NUM_CLASSES = b"RBPN", 2, 4
+NUM_SUFFIX_BUCKETS, MAX_VOCAB, NUM_DENSE, DEFAULT_YOUTUBE_SPOKEN_CAP = 1024, 3584, 32, 90000
 
-BN_WORD_RE = re.compile(r"^[\u0980-\u09FF\u200C\u200D]+$")
 LATIN_ALNUM_RE = re.compile(r"^[A-Za-z][A-Za-z0-9'.-]*$")
 NUM_CLOCK_RE = re.compile(r"^[0-9\u09E6-\u09EF]+([.:][0-9\u09E6-\u09EF]+)*%?$")
-TOKEN_SPLIT_RE = re.compile(
-    r"([\u0980-\u09FF\u200C\u200D]+|[A-Za-z][A-Za-z0-9'.-]*|[0-9\u09E6-\u09EF]+(?:[.:][0-9\u09E6-\u09EF]+)*%?|[,\u0964?!])"
-)
+TOKEN_SPLIT_RE = re.compile(r"([\u0980-\u09FF\u200C\u200D]+|[A-Za-z][A-Za-z0-9'.-]*|[0-9\u09E6-\u09EF]+(?:[.:][0-9\u09E6-\u09EF]+)*%?|[,\u0964?!])")
 
-INTERROGATIVES = frozenset((
-    "কি", "কী", "কেন", "কোথায়", "কোথা", "কবে", "কখন", "কেমন", "কত", "কতগুলো", "কতটা",
-    "কোন", "কোনটা", "কোনটি", "কোনগুলো", "কে", "কারা", "কাকে", "কার", "কাদের", "কিসে",
-    "কিভাবে", "কীভাবে", "কিরকম", "কীরকম", "নাকি", "কিনা",
-))
-CLAUSE_STARTERS = frozenset((
-    "কিন্তু", "তবে", "তাহলে", "তাই", "কারণ", "যদি", "অথবা", "যাইহোক", "আসলে", "তারপর",
-    "তারপরে", "এরপর", "অবশ্য", "নতুবা", "নাহলে", "এছাড়া", "তাছাড়া", "যেহেতু", "যদিও",
-    "বরং", "সুতরাং",
-))
-END_COPULAS = frozenset((
-    "না", "নি", "নেই", "নাই", "নয়", "আছে", "আছি", "আছো", "আছেন", "হয়", "হবে", "ছিল", "ছিলো",
-))
-NEXT_CLAUSE_PRONOUNS = frozenset((
-    "আমি", "তুমি", "আপনি", "সে", "আমরা", "তোমরা", "তারা", "এটা", "ওটা", "আমার", "তোমার",
-))
-END_QUESTION_WORDS = frozenset((
-    "না", "নাকি", "কেন", "কোথায়", "কবে", "কখন", "কেমন", "কত", "কি", "কী",
-))
-FINITE_VERB_SUFFIXES = (
-    "লাম", "লেন", "লো", "লি", "ছি", "ছো", "ছে", "ছেন", "ছিলাম", "ছিল", "ছিলো", "ছিলেন",
-    "বো", "বে", "বেন", "বা", "বি", "তাম", "তো", "তেন", "তেছি", "তেছে", "তেছো", "তেছেন",
-    "েছি", "েছে", "েছো", "েছেন", "েছিলাম", "েছিল", "েছিলো", "েছিলেন",
-)
+INTERROGATIVES = frozenset("কি কী কেন কোথায় কোথা কবে কখন কেমন কত কতগুলো কতটা কোন কোনটা কোনটি কোনগুলো কে কারা কাকে কার কাদের কিসে কিভাবে কীভাবে কিরকম কীরকম নাকি কিনা".split())
+CLAUSE_STARTERS = frozenset("কিন্তু তবে তাহলে তাই কারণ যদি অথবা যাইহোক আসলে তারপর তারপরে এরপর অবশ্য নতুবা নাহলে এছাড়া তাছাড়া যেহেতু যদিও বরং সুতরাং".split())
+END_COPULAS = frozenset("না নি নেই নাই নয় আছে আছি আছো আছেন হয় হবে ছিল ছিলো".split())
+NEXT_CLAUSE_PRONOUNS = frozenset("আমি তুমি আপনি সে আমরা তোমরা তারা এটা ওটা আমার তোমার".split())
+END_QUESTION_WORDS = frozenset("না নাকি কেন কোথায় কবে কখন কেমন কত কি কী".split())
+FINITE_VERB_SUFFIXES = tuple("লাম লেন লো লি ছি ছো ছে ছেন ছিলাম ছিল ছিলো ছিলেন বো বে বেন বা বি তাম তো তেন তেছি তেছে তেছো তেছেন েছি েছে েছো েছেন েছিলাম েছিল েছিলো েছিলেন".split())
 
 
 def fnv1a_32_utf8(s: str) -> int:
-    h = 0x811C9DC5
-    for b in s.encode("utf-8"):
-        h ^= b
-        h = (h * 0x01000193) & 0xFFFFFFFF
-    return h
+    return fnv1a_32_bytes(s.encode("utf-8"))
 
 
 def suffix_buckets(word: str) -> list[int]:
-    out = []
-    L = len(word)
-    for n in (2, 3, 4):
-        if L >= n:
-            out.append(fnv1a_32_utf8(word[L - n :]) % NUM_SUFFIX_BUCKETS)
-    return out
+    return [fnv1a_32_utf8(word[-n:]) % NUM_SUFFIX_BUCKETS for n in (2, 3, 4) if len(word) >= n]
 
 
 def load_known_loan_outputs() -> set[str]:
-    if not LOAN_TABLE_JAVA.is_file():
-        return set()
     try:
-        src = LOAN_TABLE_JAVA.read_text(encoding="utf-8")
-        m = re.search(r"static String\[\] gzipBase64Chunks\(\)\s*\{(.*?)\}", src, re.S)
-        if not m:
-            return set()
-        b64 = "".join(re.findall(r'"([A-Za-z0-9+/=]+)"', m.group(1)))
-        raw = gzip.decompress(base64.b64decode(b64)).decode("utf-8")
-        out = set()
-        for line in raw.splitlines():
-            if "\t" in line:
-                bn = unicodedata.normalize("NFC", line.split("\t", 1)[1].strip())
-                if bn:
-                    out.add(bn)
-        return out
+        return {bn for _, v in load_tsv_java_chunks(LOAN_TABLE_JAVA) if (bn := nfc(v.strip()))}
     except Exception:
         return set()
 
 
 def parse_punctuated_line(line: str) -> tuple[list[str], list[int]] | None:
-    line = unicodedata.normalize("NFC", line.strip())
-    if len(line) < 10 or len(line) > 240:
+    if not (10 <= len(line := nfc(line.strip())) <= 240):
         return None
-    parts = TOKEN_SPLIT_RE.findall(line)
-    words: list[str] = []
-    labels: list[int] = []
-    bn_count = 0
-    for p in parts:
+    words, labels, bn_count = [], [], 0
+    for p in TOKEN_SPLIT_RE.findall(line):
         if p in (",", "।", "?", "!"):
             if words:
-                if p == ",":
-                    labels[-1] = 1
-                elif p == "?":
-                    labels[-1] = 3
-                else:
-                    labels[-1] = 2
+                labels[-1] = 1 if p == "," else (3 if p == "?" else 2)
         else:
-            words.append(p)
-            labels.append(0)
-            if BN_WORD_RE.match(p):
-                bn_count += 1
-    if len(words) < 3 or len(words) > 30 or bn_count < 3:
-        return None
-    if labels[-1] not in (2, 3):
-        return None
-    return words, labels
+            words.append(p); labels.append(0); bn_count += bool(BN_WORD_RE.match(p))
+    return (words, labels) if (3 <= len(words) <= 30 and bn_count >= 3 and labels[-1] in (2, 3)) else None
 
 
-def extract_features(
-    words: list[str],
-    idx: int,
-    word_to_id: dict[str, int],
-    V: int,
-    loan_outputs: set[str],
-) -> dict[int, float]:
-    """
-    Feature index layout (1:1 exact match with GboardRamblerPunctuation.scorePosition() v2!):
-      [0 .. V-1]             : curr word id  (w[t])
-      [V .. 2V-1]            : prev word id  (w[t-1])
-      [2V .. 3V-1]           : next word id  (w[t+1])
-      [3V .. 4V-1]           : prev2 word id (w[t-2])
-      [4V .. 5V-1]           : next2 word id (w[t+2])
-      [5V .. 5V+S-1]         : curr suffix buckets (2,3,4-char UTF-8 FNV-1a)
-      [5V+S .. 5V+S+32-1]    : 32 dense structural features
-    """
-    feats: dict[int, float] = {}
-    n = len(words)
-    w = words[idx]
-    wid = word_to_id.get(w)
-    if wid is not None:
-        feats[wid] = 1.0
-    if idx > 0:
-        pid = word_to_id.get(words[idx - 1])
-        if pid is not None:
-            feats[V + pid] = 1.0
-    nxt = words[idx + 1] if idx + 1 < n else None
-    if nxt is not None:
-        nid = word_to_id.get(nxt)
-        if nid is not None:
-            feats[2 * V + nid] = 1.0
-    if idx >= 2:
-        p2id = word_to_id.get(words[idx - 2])
-        if p2id is not None:
-            feats[3 * V + p2id] = 1.0
-    if idx + 2 < n:
-        n2id = word_to_id.get(words[idx + 2])
-        if n2id is not None:
-            feats[4 * V + n2id] = 1.0
-
+def extract_features(words: list[str], idx: int, word_to_id: dict[str, int], V: int, loan_outputs: set[str]) -> dict[int, float]:
+    """Feature index layout (1:1 exact match with GboardRamblerPunctuation.scorePosition() v2)."""
+    feats, n, w = {}, len(words), words[idx]
+    for slot, offset in ((0, 0), (1, -1), (2, 1), (3, -2), (4, 2)):
+        if 0 <= (j := idx + offset) < n and (wid := word_to_id.get(words[j])) is not None:
+            feats[slot * V + wid] = 1.0
     sb_base = 5 * V
     for b in suffix_buckets(w):
         feats[sb_base + b] = feats.get(sb_base + b, 0.0) + 1.0
 
-    d = sb_base + NUM_SUFFIX_BUCKETS
-    is_end = idx == n - 1
-    win_start = max(0, idx - 7)
-    has_wh_in_win = any(words[k] in INTERROGATIVES for k in range(win_start, idx + 1))
-    finite_verb = any(w.endswith(s) for s in FINITE_VERB_SUFFIXES)
-    end_copula = w in END_COPULAS
-
-    if is_end:
-        feats[d + 0] = 1.0
-    if idx == 0:
-        feats[d + 1] = 1.0
-    if idx >= 3:
-        feats[d + 2] = 1.0
-    if idx >= 6:
-        feats[d + 3] = 1.0
-    if n - 1 - idx >= 2:
-        feats[d + 4] = 1.0
-    if n - 1 - idx >= 4:
-        feats[d + 5] = 1.0
-    if w in INTERROGATIVES:
-        feats[d + 6] = 1.0
-    if nxt in INTERROGATIVES:
-        feats[d + 7] = 1.0
-    if nxt in CLAUSE_STARTERS:
-        feats[d + 8] = 1.5
-    if w in CLAUSE_STARTERS:
-        feats[d + 9] = 1.0
-    if has_wh_in_win:
-        feats[d + 10] = 1.0
-    if has_wh_in_win and is_end:
-        feats[d + 11] = 2.0
-    if not has_wh_in_win and is_end:
-        feats[d + 12] = 2.0
-    if end_copula:
-        feats[d + 13] = 1.2
-    if finite_verb:
-        feats[d + 14] = 1.2
-    if (end_copula or finite_verb) and nxt in NEXT_CLAUSE_PRONOUNS:
-        feats[d + 15] = 1.5
-    if w in ("নাকি", "কিনা", "কি", "কী"):
-        feats[d + 16] = 1.5
-    if w.endswith("লে") or w.endswith("য়ে") or w.endswith("তে"):
-        feats[d + 17] = 1.0
-    if nxt in ("তাহলে", "তবে", "কিন্তু", "তাই", "কারণ"):
-        feats[d + 18] = 1.5
-    if is_end and n <= 4:
-        feats[d + 19] = 1.0
-    if idx > 0 and words[idx - 1] in INTERROGATIVES:
-        feats[d + 20] = 1.0
-    if idx >= 2 and words[idx - 2] in INTERROGATIVES:
-        feats[d + 21] = 1.0
-    if w.endswith("ে") and not finite_verb:
-        feats[d + 22] = 0.8
-    if is_end and w in END_QUESTION_WORDS:
-        feats[d + 23] = 1.5
-
-    # v2 extended features 24..31
-    is_latin = bool(LATIN_ALNUM_RE.match(w))
-    is_numeric = bool(NUM_CLOCK_RE.match(w))
-    is_loan = (not is_latin) and (not is_numeric) and bool(BN_WORD_RE.match(w)) and (w in loan_outputs)
-    if is_latin:
-        feats[d + 24] = 1.0
-    if is_numeric:
-        feats[d + 25] = 1.0
-    if is_loan:
-        feats[d + 26] = 1.0
-    if nxt is not None and bool(LATIN_ALNUM_RE.match(nxt)):
-        feats[d + 27] = 1.0
-    if idx > 0 and words[idx - 1] in CLAUSE_STARTERS:
-        feats[d + 28] = 1.0
-    if is_end and idx > 0 and words[idx - 1] in INTERROGATIVES:
-        feats[d + 29] = 1.5
-    if is_end and (is_latin or is_numeric or is_loan):
-        feats[d + 30] = 1.5
-    if idx >= 10:
-        feats[d + 31] = 1.0
+    d, is_end = sb_base + NUM_SUFFIX_BUCKETS, idx == n - 1
+    nxt = words[idx + 1] if idx + 1 < n else None
+    has_wh = any(words[k] in INTERROGATIVES for k in range(max(0, idx - 7), idx + 1))
+    finite_v, end_cop = any(w.endswith(s) for s in FINITE_VERB_SUFFIXES), w in END_COPULAS
+    is_latin, is_num = bool(LATIN_ALNUM_RE.match(w)), bool(NUM_CLOCK_RE.match(w))
+    is_loan = not is_latin and not is_num and bool(BN_WORD_RE.match(w)) and w in loan_outputs
+    for off, cond, val in (
+        (0, is_end, 1.0), (1, idx == 0, 1.0), (2, idx >= 3, 1.0), (3, idx >= 6, 1.0),
+        (4, n - 1 - idx >= 2, 1.0), (5, n - 1 - idx >= 4, 1.0), (6, w in INTERROGATIVES, 1.0),
+        (7, nxt in INTERROGATIVES, 1.0), (8, nxt in CLAUSE_STARTERS, 1.5), (9, w in CLAUSE_STARTERS, 1.0),
+        (10, has_wh, 1.0), (11, has_wh and is_end, 2.0), (12, not has_wh and is_end, 2.0),
+        (13, end_cop, 1.2), (14, finite_v, 1.2), (15, (end_cop or finite_v) and nxt in NEXT_CLAUSE_PRONOUNS, 1.5),
+        (16, w in ("নাকি", "কিনা", "কি", "কী"), 1.5), (17, w.endswith(("লে", "য়ে", "তে")), 1.0),
+        (18, nxt in ("তাহলে", "তবে", "কিন্তু", "তাই", "কারণ"), 1.5), (19, is_end and n <= 4, 1.0),
+        (20, idx > 0 and words[idx - 1] in INTERROGATIVES, 1.0), (21, idx >= 2 and words[idx - 2] in INTERROGATIVES, 1.0),
+        (22, w.endswith("ে") and not finite_v, 0.8), (23, is_end and w in END_QUESTION_WORDS, 1.5),
+        (24, is_latin, 1.0), (25, is_num, 1.0), (26, is_loan, 1.0),
+        (27, nxt is not None and bool(LATIN_ALNUM_RE.match(nxt)), 1.0),
+        (28, idx > 0 and words[idx - 1] in CLAUSE_STARTERS, 1.0),
+        (29, is_end and idx > 0 and words[idx - 1] in INTERROGATIVES, 1.5),
+        (30, is_end and (is_latin or is_num or is_loan), 1.5), (31, idx >= 10, 1.0),
+    ):
+        if cond:
+            feats[d + off] = val
     return feats
 
 
-def viterbi_decode(
-    emit: np.ndarray,
-    trans: np.ndarray,
-    start_trans: np.ndarray,
-    end_trans: np.ndarray,
-    thresholds: list[float] | None = None,
-) -> list[int]:
+def viterbi_decode(emit: np.ndarray, trans: np.ndarray, start_trans: np.ndarray, end_trans: np.ndarray, thresholds: list[float] | None = None) -> list[int]:
     """Exact 1:1 mirror of GboardRamblerPunctuation.decodeViterbi()."""
-    T = emit.shape[0]
-    em = emit.copy()
-    em[T - 1, 1] = -1e9  # comma forbidden at utterance end
-    dp = np.full((T, NUM_CLASSES), -1e9, dtype=np.float32)
-    bp = np.zeros((T, NUM_CLASSES), dtype=np.int32)
-    dp[0] = start_trans + em[0]
-    dp[0, em[0] <= -1e8] = -1e9
+    T, em = emit.shape[0], emit.copy()
+    em[T - 1, 1] = -1e9
+    dp, bp = np.full((T, NUM_CLASSES), -1e9, dtype=np.float32), np.zeros((T, NUM_CLASSES), dtype=np.int32)
+    dp[0] = np.where(em[0] <= -1e8, -1e9, start_trans + em[0])
     for t in range(1, T):
         for curr in range(NUM_CLASSES):
-            if em[t, curr] <= -1e8:
-                continue
-            cand = dp[t - 1] + trans[:, curr] + em[t, curr]
-            best_prev = int(np.argmax(cand))
-            dp[t, curr] = cand[best_prev]
-            bp[t, curr] = best_prev
-    final_scores = dp[T - 1] + end_trans
+            if em[t, curr] > -1e8:
+                cand = dp[t - 1] + trans[:, curr] + em[t, curr]
+                dp[t, curr], bp[t, curr] = cand[b := int(np.argmax(cand))], b
     states = [0] * T
-    states[T - 1] = int(np.argmax(final_scores))
+    states[T - 1] = int(np.argmax(dp[T - 1] + end_trans))
     for t in range(T - 2, -1, -1):
         states[t] = int(bp[t + 1, states[t + 1]])
-
-    # Apply min-spacing (<2) and optional post-Viterbi probability floor matching Java 1:1
-    out = [0] * T
-    last_p = -1
-    for t in range(T):
-        st = states[t]
-        if st == 0:
-            continue
-        is_end = t == T - 1
-        if not is_end and last_p >= 0 and (t - last_p) < 2:
+    out, last_p = [0] * T, -1
+    for t, st in enumerate(states):
+        if st == 0 or (t != T - 1 and last_p >= 0 and t - last_p < 2):
             continue
         if thresholds and thresholds[st] > 0.0:
             ex = np.exp(emit[t] - np.max(emit[t]))
-            pr = ex / ex.sum()
-            if pr[st] < thresholds[st]:
+            if ex[st] / ex.sum() < thresholds[st]:
                 continue
-        out[t] = st
-        last_p = t
+        out[t], last_p = st, t
     return out
 
 
 def pack_blob_v2(
-    vocab: list[str],
-    curr_w: np.ndarray,   # (4, V)
-    prev_w: np.ndarray,   # (4, V)
-    next_w: np.ndarray,   # (4, V)
-    prev2_w: np.ndarray,  # (4, V)
-    next2_w: np.ndarray,  # (4, V)
-    suf_w: np.ndarray,    # (4, S)
-    dense_w: np.ndarray,  # (4, 32)
-    bias: np.ndarray,     # (4,)
-    thresholds: list[float],
-    start_trans: np.ndarray,  # (4,)
-    end_trans: np.ndarray,    # (4,)
-    trans: np.ndarray,        # (4, 4)
+    vocab: list[str], curr_w: np.ndarray, prev_w: np.ndarray, next_w: np.ndarray,
+    prev2_w: np.ndarray, next2_w: np.ndarray, suf_w: np.ndarray, dense_w: np.ndarray,
+    bias: np.ndarray, thresholds: list[float], start_trans: np.ndarray, end_trans: np.ndarray, trans: np.ndarray,
 ) -> bytes:
     def q8(arr: np.ndarray) -> tuple[float, bytes]:
         sc = float(max(1e-6, np.max(np.abs(arr)) / 127.0))
-        q = np.clip(np.round(arr / sc), -127, 127).astype(np.int8)
-        return sc, q.tobytes()
+        return sc, np.clip(np.round(arr / sc), -127, 127).astype(np.int8).tobytes()
 
-    sc_c, qb_c = q8(curr_w)
-    sc_p, qb_p = q8(prev_w)
-    sc_n, qb_n = q8(next_w)
-    sc_p2, qb_p2 = q8(prev2_w)
-    sc_n2, qb_n2 = q8(next2_w)
-    sc_s, qb_s = q8(suf_w)
-
+    scales, qblobs = zip(*(q8(a) for a in (curr_w, prev_w, next_w, prev2_w, next2_w, suf_w)))
     vocab_utf8 = "\n".join(vocab).encode("utf-8")
-    out = bytearray()
-    # 40-byte prefix
-    out += struct.pack(
-        ">4sHHHHIffffff",
-        MAGIC,
-        VERSION,
-        len(vocab),
-        NUM_SUFFIX_BUCKETS,
-        NUM_DENSE,
-        len(vocab_utf8),
-        sc_c,
-        sc_p,
-        sc_n,
-        sc_p2,
-        sc_n2,
-        sc_s,
-    )
-    # 16 + 16 + 16 + 16 + 64 = 128 bytes -> total header 168 bytes
-    for b in bias:
-        out += struct.pack(">f", float(b))
-    for th in thresholds:
-        out += struct.pack(">f", float(th))
-    for st in start_trans:
-        out += struct.pack(">f", float(st))
-    for en in end_trans:
-        out += struct.pack(">f", float(en))
-    for r in range(NUM_CLASSES):
-        for c in range(NUM_CLASSES):
-            out += struct.pack(">f", float(trans[r, c]))
-    # 4 * 32 * 4 = 512 bytes denseW
-    for c in range(NUM_CLASSES):
-        for j in range(NUM_DENSE):
-            out += struct.pack(">f", float(dense_w[c, j]))
-    out += vocab_utf8
-    out += qb_c
-    out += qb_p
-    out += qb_n
-    out += qb_p2
-    out += qb_n2
-    out += qb_s
-    return bytes(out)
+    out = bytearray(struct.pack(">4sHHHHIffffff", MAGIC, VERSION, len(vocab), NUM_SUFFIX_BUCKETS, NUM_DENSE, len(vocab_utf8), *scales))
+    for vec in (bias, thresholds, start_trans, end_trans, trans.ravel(), dense_w.ravel()):
+        out += np.asarray(vec, dtype=">f4").tobytes()
+    return bytes(out + vocab_utf8 + b"".join(qblobs))
 
 
 def emit_java(out_path: pathlib.Path, gz_bytes: bytes, vocab_count: int, metrics: str) -> None:
-    b64 = base64.b64encode(gz_bytes).decode("ascii")
-    chunk_size = 48000
-    chunks = [b64[i : i + chunk_size] for i in range(0, len(b64), chunk_size)]
-    lines = [
-        "package com.akshaykadam.pixelboard.extension.rambler;\n\n",
-        "/**\n",
-        " * Generated Colab GPU-trained 4-State Linear-Chain Viterbi CRF Bangla Auto-Punctuation weights (RBPN v2).\n",
-        " *\n",
-        f" * <p>Vocab: {vocab_count} (5-word window); Suffix buckets: {NUM_SUFFIX_BUCKETS}; "
-        f"Dense features: {NUM_DENSE}; Payload: {len(gz_bytes)} B gzip; {metrics}</p>\n",
-        " * <p>Generated by {@code scripts/train_bangla_punctuation.py}.</p>\n",
-        " */\n",
-        "final class GboardRamblerPunctuationData {\n",
-        "    private GboardRamblerPunctuationData() {}\n\n",
-        f"    static final int VOCAB_COUNT = {vocab_count};\n",
-        f"    static final int SUFFIX_BUCKETS = {NUM_SUFFIX_BUCKETS};\n\n",
-        "    static String[] modelGzipBase64Chunks() {\n",
-        "        return new String[] {\n",
-    ]
-    for i, ch in enumerate(chunks):
-        comma = "," if i + 1 < len(chunks) else ""
-        lines.append(f'            "{ch}"{comma}\n')
-    lines.extend(["        };\n", "    }\n", "}\n"])
-    out_path.write_text("".join(lines), encoding="utf-8")
+    emit_java_data_class(
+        out_path, class_name="GboardRamblerPunctuationData",
+        doc_lines=[
+            "Generated Colab GPU-trained 4-State Linear-Chain Viterbi CRF Bangla Auto-Punctuation weights (RBPN v2).", "",
+            f"<p>Vocab: {vocab_count} (5-word window); Suffix buckets: {NUM_SUFFIX_BUCKETS}; Dense: {NUM_DENSE}; Payload: {len(gz_bytes)} B gzip; {metrics}</p>",
+            "<p>Generated by {@code scripts/train_bangla_punctuation.py}.</p>",
+        ],
+        constants=[f"static final int VOCAB_COUNT = {vocab_count};", f"static final int SUFFIX_BUCKETS = {NUM_SUFFIX_BUCKETS};"],
+        chunk_blocks=[("static String[] modelGzipBase64Chunks() {", b64_chunks(gz_bytes), False)],
+    )
 
 
-def load_punctuated_file(
-    path: pathlib.Path,
-    is_tsv: bool = False,
-    cap: int = 70000,
-) -> list[tuple[list[str], list[int]]]:
+def load_punctuated_file(path: pathlib.Path, is_tsv: bool = False, cap: int = 70000) -> list[tuple[list[str], list[int]]]:
     loaded: list[tuple[list[str], list[int]]] = []
-    opener = gzip.open if path.suffix == ".gz" else open
-    with opener(path, "rt", encoding="utf-8", errors="ignore") as fh:
+    with open_text_maybe_gz(path) as fh:
         for line in fh:
-            if is_tsv and "\t" in line:
-                line = line.split("\t", 1)[1]
-            parsed = parse_punctuated_line(line)
-            if parsed is not None:
+            if (parsed := parse_punctuated_line(line.split("\t", 1)[1] if (is_tsv and "\t" in line) else line)) is not None:
                 loaded.append(parsed)
                 if cap > 0 and len(loaded) >= cap:
                     break
     return loaded
 
 
-def evaluate_viterbi_split(
-    dev_s: list[tuple[list[str], list[int]]],
-    W: np.ndarray,
-    B: np.ndarray,
-    trans: np.ndarray,
-    start_trans: np.ndarray,
-    end_trans: np.ndarray,
-    word_to_id: dict[str, int],
-    V: int,
-    loan_outputs: set[str],
-    thresholds: list[float],
-) -> tuple[dict[int, tuple[float, float, float]], str]:
-    tp = [0] * NUM_CLASSES
-    fp = [0] * NUM_CLASSES
-    fn = [0] * NUM_CLASSES
+def _score_words(words, W, B, word_to_id, V, loan_outputs) -> np.ndarray:
+    emit = np.repeat(B[None, :], len(words), axis=0)
+    for i in range(len(words)):
+        for c_idx, val in extract_features(words, i, word_to_id, V, loan_outputs).items():
+            emit[i] += W[:, c_idx] * val
+    return emit
+
+
+def evaluate_viterbi_split(dev_s, W, B, trans, start_trans, end_trans, word_to_id, V, loan_outputs, thresholds):
+    tp, fp, fn = [0] * NUM_CLASSES, [0] * NUM_CLASSES, [0] * NUM_CLASSES
     for words, labels in dev_s:
-        T = len(words)
-        emit = np.zeros((T, NUM_CLASSES), dtype=np.float32)
-        for i in range(T):
-            f = extract_features(words, i, word_to_id, V, loan_outputs)
-            sc = B.copy()
-            for c_idx, val in f.items():
-                sc += W[:, c_idx] * val
-            emit[i] = sc
-        pred = viterbi_decode(emit, trans, start_trans, end_trans, thresholds)
-        for p, y in zip(pred, labels):
-            for cls_id in (1, 2, 3):
-                if p == cls_id and y == cls_id:
-                    tp[cls_id] += 1
-                elif p == cls_id and y != cls_id:
-                    fp[cls_id] += 1
-                elif p != cls_id and y == cls_id:
-                    fn[cls_id] += 1
-    names = ["NONE", "COMMA", "DARI", "QMARK"]
-    res = {}
-    parts = []
-    for cls_id in (1, 2, 3):
-        prec = tp[cls_id] / max(1, tp[cls_id] + fp[cls_id])
-        rec = tp[cls_id] / max(1, tp[cls_id] + fn[cls_id])
+        for p, y in zip(viterbi_decode(_score_words(words, W, B, word_to_id, V, loan_outputs), trans, start_trans, end_trans, thresholds), labels):
+            for c in (1, 2, 3):
+                tp[c] += p == c and y == c; fp[c] += p == c and y != c; fn[c] += p != c and y == c
+    names, res, parts = ("NONE", "COMMA", "DARI", "QMARK"), {}, []
+    for c in (1, 2, 3):
+        prec, rec = tp[c] / max(1, tp[c] + fp[c]), tp[c] / max(1, tp[c] + fn[c])
         f1 = 2 * prec * rec / max(1e-9, prec + rec)
-        res[cls_id] = (prec, rec, f1)
-        parts.append(f"{names[cls_id]}(th={thresholds[cls_id]:.2f} P={prec:.1%} R={rec:.1%} F1={f1:.1%})")
+        res[c] = (prec, rec, f1)
+        parts.append(f"{names[c]}(th={thresholds[c]:.2f} P={prec:.1%} R={rec:.1%} F1={f1:.1%})")
     return res, "; ".join(parts)
 
 
@@ -492,252 +207,117 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
 
-    rng = random.Random(args.seed)
-    cdir = pathlib.Path(args.corpus_dir)
-    loan_outputs = load_known_loan_outputs()
-    print(f"Loaded {len(loan_outputs)} known Bangla loanword outputs for v2 dense features", flush=True)
+    rng, cdir, loan_outputs = random.Random(args.seed), pathlib.Path(args.corpus_dir), load_known_loan_outputs()
+    base_samples = []
+    for fname, is_tsv, cap in (
+        ("ben_news_2020_300K-sentences.txt", True, 55000), ("ben_wikipedia_2021_300K-sentences.txt", True, 40000),
+        ("opensub_v2018_bn.txt.gz", False, 65000), ("opensub_v2024_bn.txt.gz", False, 65000),
+    ):
+        if (p := cdir / fname).is_file():
+            base_samples.extend(load_punctuated_file(p, is_tsv=is_tsv, cap=cap))
 
-    base_samples: list[tuple[list[str], list[int]]] = []
-    sources = [
-        ("ben_news_2020_300K-sentences.txt", True, 55000),
-        ("ben_wikipedia_2021_300K-sentences.txt", True, 40000),
-        ("opensub_v2018_bn.txt.gz", False, 65000),
-        ("opensub_v2024_bn.txt.gz", False, 65000),
-    ]
-    for fname, is_tsv, cap in sources:
-        p = cdir / fname
-        if not p.is_file():
-            continue
-        loaded = load_punctuated_file(p, is_tsv=is_tsv, cap=cap)
-        base_samples.extend(loaded)
-        print(f"Loaded {len(loaded)} punctuated sentences from {fname}", flush=True)
-
-    yt_samples: list[tuple[list[str], list[int]]] = []
+    yt_samples = []
     if args.youtube_spoken:
-        yt_path = pathlib.Path(args.youtube_spoken)
-        if not yt_path.is_file():
+        if not (yt_path := pathlib.Path(args.youtube_spoken)).is_file():
             raise FileNotFoundError(f"Missing --youtube-spoken file: {yt_path}")
         yt_samples = load_punctuated_file(yt_path, is_tsv=False, cap=args.youtube_spoken_cap)
-        print(f"Loaded {len(yt_samples)} punctuated spoken BD sentences from {yt_path}", flush=True)
 
     rng.shuffle(base_samples)
     selected = base_samples[: args.max_samples] + yt_samples
     rng.shuffle(selected)
-
-    # Split BEFORE synthesizing run-ons so train & dev are 100% disjoint!
     split = int(len(selected) * 0.92)
     train_base, dev_base = selected[:split], selected[split:]
-
-    def make_runons(seq_list, max_pairs):
-        out = []
-        for i in range(0, min(len(seq_list) - 1, max_pairs * 2), 2):
-            w1, l1 = seq_list[i]
-            w2, l2 = seq_list[i + 1]
-            if len(w1) + len(w2) <= 26:
-                out.append((w1 + w2, l1 + l2))
-        return out
-
-    train_s = train_base + make_runons(train_base, 35000)
-    dev_s = dev_base + make_runons(dev_base, 3000)
+    make_runons = lambda sl, mp: [(sl[i][0] + sl[i + 1][0], sl[i][1] + sl[i + 1][1]) for i in range(0, min(len(sl) - 1, mp * 2), 2) if len(sl[i][0]) + len(sl[i + 1][0]) <= 26]
+    train_s, dev_s = train_base + make_runons(train_base, 35000), dev_base + make_runons(dev_base, 3000)
     rng.shuffle(train_s)
-    print(f"Disjoint RBPN v2 split: train={len(train_s)}, dev={len(dev_s)}", flush=True)
 
-    # Select top-MAX_VOCAB words from train_s ONLY, sorted strictly in UTF-8 unsigned byte order!
     wfreq: Counter[str] = Counter()
     for words, labels in train_s:
         for i, w in enumerate(words):
             wfreq[w] += 3 if labels[i] > 0 else 1
-            if i + 1 < len(words) and labels[i] > 0:
-                wfreq[words[i + 1]] += 2
-            if i > 0 and labels[i] > 0:
-                wfreq[words[i - 1]] += 2
+            if labels[i] > 0:
+                if i + 1 < len(words): wfreq[words[i + 1]] += 2
+                if i > 0: wfreq[words[i - 1]] += 2
     vocab = sorted([w for w, _ in wfreq.most_common(MAX_VOCAB)], key=lambda s: s.encode("utf-8"))
-    word_to_id = {w: i for i, w in enumerate(vocab)}
-    V = len(vocab)
+    word_to_id, V = {w: i for i, w in enumerate(vocab)}, len(vocab)
     n_feats = 5 * V + NUM_SUFFIX_BUCKETS + NUM_DENSE
 
-    rows, cols, vals, y_list = [], [], [], []
-    seq_meta: list[tuple[int, int]] = []
+    rows, cols, vals, y_list, by_len = [], [], [], [], {}
     row_id = 0
-    trans_counts = np.ones((NUM_CLASSES, NUM_CLASSES), dtype=np.float64)
-    start_counts = np.ones(NUM_CLASSES, dtype=np.float64)
-    end_counts = np.ones(NUM_CLASSES, dtype=np.float64)
+    trans_c, start_c, end_c = np.ones((NUM_CLASSES, NUM_CLASSES)), np.ones(NUM_CLASSES), np.ones(NUM_CLASSES)
     for words, labels in train_s:
-        T = len(words)
-        seq_meta.append((row_id, T))
-        start_counts[labels[0]] += 1.0
-        end_counts[labels[-1]] += 1.0
-        for i in range(T):
-            f = extract_features(words, i, word_to_id, V, loan_outputs)
-            for c, v in f.items():
-                rows.append(row_id)
-                cols.append(c)
-                vals.append(v)
+        by_len.setdefault(len(words), []).append(row_id)
+        start_c[labels[0]] += 1.0; end_c[labels[-1]] += 1.0
+        for i in range(len(words)):
+            for c, v in extract_features(words, i, word_to_id, V, loan_outputs).items():
+                rows.append(row_id); cols.append(c); vals.append(v)
             y_list.append(labels[i])
-            if i > 0:
-                trans_counts[labels[i - 1], labels[i]] += 1.0
+            if i > 0: trans_c[labels[i - 1], labels[i]] += 1.0
             row_id += 1
 
-    X_train = csr_matrix((vals, (rows, cols)), shape=(row_id, n_feats), dtype=np.float32)
-    y_train = np.array(y_list, dtype=np.int32)
-    print(f"Warm-starting RBPN v2 emissions on {row_id} tokens x {n_feats} features...", flush=True)
-    clf = LogisticRegression(C=0.5, max_iter=350, solver="lbfgs")
-    clf.fit(X_train, y_train)
-    W = clf.coef_.astype(np.float32)       # (4, n_feats)
-    B = clf.intercept_.astype(np.float32)  # (4,)
+    X_train, y_train = csr_matrix((vals, (rows, cols)), shape=(row_id, n_feats), dtype=np.float32), np.array(y_list, dtype=np.int32)
+    clf = LogisticRegression(C=0.5, max_iter=350, solver="lbfgs").fit(X_train, y_train)
+    W, B = clf.coef_.astype(np.float32), clf.intercept_.astype(np.float32)
+    trans = np.log(trans_c / trans_c.sum(axis=1, keepdims=True)).astype(np.float32)
+    start_trans, end_trans = np.log(start_c / start_c.sum()).astype(np.float32), np.log(end_c / end_c.sum()).astype(np.float32)
+    end_trans[1] = -8.0
 
-    trans = np.log(trans_counts / trans_counts.sum(axis=1, keepdims=True)).astype(np.float32)
-    start_trans = np.log(start_counts / start_counts.sum()).astype(np.float32)
-    end_trans = np.log(end_counts / end_counts.sum()).astype(np.float32)
-    end_trans[1] = -8.0  # Comma never ends an utterance
-
-    # True 4-State Linear-Chain CRF optimization on T4 GPU via PyTorch!
     import torch
     import torch.nn as nn
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"Training true 4-State Linear-Chain Viterbi CRF on {device} ({args.crf_epochs} epochs)...", flush=True)
-
-    w_param = nn.Parameter(torch.tensor(W.T, dtype=torch.float32, device=device))  # (n_feats, 4)
-    b_param = nn.Parameter(torch.tensor(B, dtype=torch.float32, device=device))
-    t_param = nn.Parameter(torch.tensor(trans, dtype=torch.float32, device=device))
-    st_param = nn.Parameter(torch.tensor(start_trans, dtype=torch.float32, device=device))
-    en_param = nn.Parameter(torch.tensor(end_trans, dtype=torch.float32, device=device))
-
-    opt = torch.optim.AdamW([
-        {"params": [w_param, b_param], "lr": 1.2e-2, "weight_decay": 2e-4},
-        {"params": [t_param, st_param, en_param], "lr": 2.5e-2, "weight_decay": 1e-3},
-    ])
+    w_p, b_p, t_p, st_p, en_p = (nn.Parameter(torch.tensor(a, dtype=torch.float32, device=device)) for a in (W.T, B, trans, start_trans, end_trans))
+    opt = torch.optim.AdamW([{"params": [w_p, b_p], "lr": 1.2e-2, "weight_decay": 2e-4}, {"params": [t_p, st_p, en_p], "lr": 2.5e-2, "weight_decay": 1e-3}])
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=max(1, args.crf_epochs))
-
-    by_len: dict[int, list[int]] = {}
-    for off, T in seq_meta:
-        by_len.setdefault(T, []).append(off)
+    end_mask = torch.zeros((1, 1, NUM_CLASSES), dtype=torch.float32, device=device); end_mask[0, 0, 1] = -20.0
 
     for ep in range(args.crf_epochs):
-        tot_loss = 0.0
-        tot_seqs = 0
-        lkeys = list(by_len.keys())
+        tot_loss, tot_seqs, lkeys = 0.0, 0, list(by_len)
         rng.shuffle(lkeys)
         for T in lkeys:
-            offs = by_len[T]
-            rng.shuffle(offs)
+            offs = by_len[T]; rng.shuffle(offs)
             for b0 in range(0, len(offs), 384):
-                chunk = offs[b0 : b0 + 384]
-                Bsz = len(chunk)
-                row_ids = np.empty(Bsz * T, dtype=np.int64)
-                y_batch = np.empty((Bsz, T), dtype=np.int64)
-                for bi_idx, off in enumerate(chunk):
-                    row_ids[bi_idx * T : (bi_idx + 1) * T] = np.arange(off, off + T)
-                    y_batch[bi_idx] = y_train[off : off + T]
-
-                sub_X = X_train[row_ids].tocoo()
-                sp_idx = torch.tensor(np.vstack((sub_X.row, sub_X.col)), dtype=torch.long, device=device)
-                sp_val = torch.tensor(sub_X.data, dtype=torch.float32, device=device)
-                sp_mat = torch.sparse_coo_tensor(sp_idx, sp_val, size=(Bsz * T, n_feats), device=device)
-                y_t = torch.tensor(y_batch, dtype=torch.long, device=device)
-
+                chunk = offs[b0 : b0 + 384]; Bsz = len(chunk)
+                sub_X = X_train[np.concatenate([np.arange(o, o + T, dtype=np.int64) for o in chunk])].tocoo()
+                sp_mat = torch.sparse_coo_tensor(torch.tensor(np.vstack((sub_X.row, sub_X.col)), dtype=torch.long, device=device), torch.tensor(sub_X.data, dtype=torch.float32, device=device), size=(Bsz * T, n_feats), device=device)
+                y_t = torch.tensor(np.stack([y_train[o : o + T] for o in chunk]).astype(np.int64), dtype=torch.long, device=device)
                 opt.zero_grad(set_to_none=True)
-                emit = (torch.sparse.mm(sp_mat, w_param) + b_param).view(Bsz, T, NUM_CLASSES)
-                # Mask comma at utterance end cleanly
-                end_mask = torch.zeros((1, 1, NUM_CLASSES), dtype=torch.float32, device=device)
-                end_mask[0, 0, 1] = -20.0
-                emit = emit.clone()
+                emit = (torch.sparse.mm(sp_mat, w_p) + b_p).view(Bsz, T, NUM_CLASSES).clone()
                 emit[:, -1:, :] = emit[:, -1:, :] + end_mask
-
-                gold_emit = emit.gather(2, y_t.unsqueeze(2)).squeeze(2).sum(dim=1)
-                gold_trans = (
-                    st_param[y_t[:, 0]]
-                    + t_param[y_t[:, :-1], y_t[:, 1:]].sum(dim=1)
-                    + en_param[y_t[:, -1]]
-                )
-                gold_score = gold_emit + gold_trans
-
-                alpha = emit[:, 0, :] + st_param.unsqueeze(0)
+                gold = emit.gather(2, y_t.unsqueeze(2)).squeeze(2).sum(dim=1) + st_p[y_t[:, 0]] + t_p[y_t[:, :-1], y_t[:, 1:]].sum(dim=1) + en_p[y_t[:, -1]]
+                alpha = emit[:, 0, :] + st_p.unsqueeze(0)
                 for step in range(1, T):
-                    scores = alpha.unsqueeze(2) + t_param.unsqueeze(0) + emit[:, step, :].unsqueeze(1)
-                    alpha = torch.logsumexp(scores, dim=1)
-                log_z = torch.logsumexp(alpha + en_param.unsqueeze(0), dim=1)
-                loss = (log_z - gold_score).mean()
+                    alpha = torch.logsumexp(alpha.unsqueeze(2) + t_p.unsqueeze(0) + emit[:, step, :].unsqueeze(1), dim=1)
+                loss = (torch.logsumexp(alpha + en_p.unsqueeze(0), dim=1) - gold).mean()
                 loss.backward()
-                torch.nn.utils.clip_grad_norm_([w_param, b_param, t_param, st_param, en_param], 5.0)
+                torch.nn.utils.clip_grad_norm_([w_p, b_p, t_p, st_p, en_p], 5.0)
                 opt.step()
-                tot_loss += float(loss.item()) * Bsz
-                tot_seqs += Bsz
+                tot_loss += float(loss.item()) * Bsz; tot_seqs += Bsz
         sched.step()
         print(f"  RBPN v2 CRF epoch {ep + 1}/{args.crf_epochs}: avg_nll={tot_loss / max(1, tot_seqs):.4f}", flush=True)
 
-    W = w_param.detach().cpu().numpy().T.astype(np.float32)  # (4, n_feats)
-    B = b_param.detach().cpu().numpy().astype(np.float32)
-    trans = t_param.detach().cpu().numpy().astype(np.float32)
-    start_trans = st_param.detach().cpu().numpy().astype(np.float32)
-    end_trans = en_param.detach().cpu().numpy().astype(np.float32)
-
-    # Calibrate precision-safe post-Viterbi floors on dev subset (6,000 seqs for fast exact tuning)
+    W, B = w_p.detach().cpu().numpy().T.astype(np.float32), b_p.detach().cpu().numpy().astype(np.float32)
+    trans, start_trans, end_trans = (p.detach().cpu().numpy().astype(np.float32) for p in (t_p, st_p, en_p))
     tune_dev = dev_s[:6000]
-    res0, msg0 = evaluate_viterbi_split(
-        tune_dev, W, B, trans, start_trans, end_trans, word_to_id, V, loan_outputs, [0.0, 0.0, 0.0, 0.0]
-    )
-    print(f"Pure Viterbi MAP (th=0): {msg0}", flush=True)
-
-    # Gently raise per-class floor ONLY if precision is below target (0.86 COMMA, 0.88 DARI, 0.86 QMARK)
-    thresholds = [0.0, 0.0, 0.0, 0.0]
-    for cls_id, target_p in [(1, 0.86), (2, 0.88), (3, 0.86)]:
+    res0, _ = evaluate_viterbi_split(tune_dev, W, B, trans, start_trans, end_trans, word_to_id, V, loan_outputs, [0.0] * 4)
+    thresholds = [0.0] * 4
+    for cls_id, target_p in ((1, 0.86), (2, 0.88), (3, 0.86)):
         if res0[cls_id][0] >= target_p:
             continue
         for th in (0.40, 0.48, 0.54, 0.60, 0.65, 0.70):
-            cand = list(thresholds)
-            cand[cls_id] = th
-            r_c, _ = evaluate_viterbi_split(
-                tune_dev[:2500], W, B, trans, start_trans, end_trans, word_to_id, V, loan_outputs, cand
-            )
             thresholds[cls_id] = th
-            if r_c[cls_id][0] >= target_p:
+            if evaluate_viterbi_split(tune_dev[:2500], W, B, trans, start_trans, end_trans, word_to_id, V, loan_outputs, thresholds)[0][cls_id][0] >= target_p:
                 break
-
-    final_res, final_metrics = evaluate_viterbi_split(
-        tune_dev, W, B, trans, start_trans, end_trans, word_to_id, V, loan_outputs, thresholds
-    )
+    _, final_metrics = evaluate_viterbi_split(tune_dev, W, B, trans, start_trans, end_trans, word_to_id, V, loan_outputs, thresholds)
     print(f"FINAL RBPN v2 Viterbi CRF DEV: {final_metrics}", flush=True)
 
-    # Sanity probes on natural unpunctuated Bangla utterances!
-    print("=== RBPN v2 AUTO-PUNCTUATION PROBES ===")
-    probes = [
-        "তুমি কখন আসবে আমি অপেক্ষা করছি",
-        "আমি কালকে অফিসে যাবো কিন্তু বৃষ্টি হলে যাবো না",
-        "তোমার নাম কি",
-        "আজকে অনেক গরম পড়েছে তাই বাইরে যাবো না",
-        "এটা কি ঠিকভাবে কাজ করছে",
-        "আমি এখন ঢাকা থেকে কথা বলছি",
-    ]
-    pchar = ["", ",", "।", "?"]
-    for s in probes:
-        ws = s.split()
-        em = np.zeros((len(ws), NUM_CLASSES), dtype=np.float32)
-        for i in range(len(ws)):
-            sc = B.copy()
-            for c_idx, val in extract_features(ws, i, word_to_id, V, loan_outputs).items():
-                sc += W[:, c_idx] * val
-            em[i] = sc
-        st = viterbi_decode(em, trans, start_trans, end_trans, thresholds)
-        out = " ".join(w + pchar[p] for w, p in zip(ws, st))
-        print(f"  {s}  ->  {out}")
-
-    curr_w = W[:, :V]
-    prev_w = W[:, V : 2 * V]
-    next_w = W[:, 2 * V : 3 * V]
-    prev2_w = W[:, 3 * V : 4 * V]
-    next2_w = W[:, 4 * V : 5 * V]
-    suf_w = W[:, 5 * V : 5 * V + NUM_SUFFIX_BUCKETS]
-    dense_w = W[:, 5 * V + NUM_SUFFIX_BUCKETS :]
-
     raw_blob = pack_blob_v2(
-        vocab, curr_w, prev_w, next_w, prev2_w, next2_w, suf_w, dense_w,
+        vocab, W[:, :V], W[:, V : 2 * V], W[:, 2 * V : 3 * V], W[:, 3 * V : 4 * V],
+        W[:, 4 * V : 5 * V], W[:, 5 * V : 5 * V + NUM_SUFFIX_BUCKETS], W[:, 5 * V + NUM_SUFFIX_BUCKETS :],
         B, thresholds, start_trans, end_trans, trans,
     )
-    gz_blob = gzip.compress(raw_blob, compresslevel=9)
-    emit_java(OUT_JAVA, gz_blob, V, final_metrics)
-    print(f"WRITTEN {OUT_JAVA.name} (RBPN v2): raw={len(raw_blob)} B, gzip={len(gz_blob)} B", flush=True)
+    emit_java(OUT_JAVA, gz := gzip_bytes(raw_blob), V, final_metrics)
+    print(f"WRITTEN {OUT_JAVA.name} (RBPN v2): raw={len(raw_blob)} B, gzip={len(gz)} B", flush=True)
 
 
 if __name__ == "__main__":

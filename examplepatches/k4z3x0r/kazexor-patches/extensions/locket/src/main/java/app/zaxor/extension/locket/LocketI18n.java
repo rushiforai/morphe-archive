@@ -548,6 +548,76 @@ public final class LocketI18n {
                 return "Vượt kiểm tra Play Integrity & App Check";
             case BYPASS_SSL_PINNING:
                 return "Bỏ qua SSL Pinning (kiểm tra TLS)";
+            case SYNCED_LYRICS_PHOTO_CARD:
+                return "Thẻ Lời Bài Hát Đồng Bộ Trên Ảnh";
+            case GALLERY_VIDEO_COMPRESSOR:
+                return "Cắt & Nén Video Thư Viện Thông Minh (<6 MiB)";
+            case AUTO_APPLY_APEX_FX:
+                return "Tự Áp Bộ Màu & Khung Apex Ngay Khi Chụp";
+            case LIVE_FOCUS_PEAKING:
+                return "Lấy Nét Đỉnh — 4 Góc Viền Xanh Lá (Focus Peaking)";
+            case CINEMA_ASPECT_MASKS:
+                return "Khung Tỷ Lệ Điện Ảnh 2.39:1 & 16:9";
+            case KELVIN_WHITE_BALANCE:
+                return "Chỉnh Cân Bằng Trắng Kelvin (2500K–8500K)";
+            case ORGANIC_FILM_GRAIN:
+                return "Tạo Hạt Nhiễu Phim 35mm Tự Nhiên";
+            case OPTICAL_VIGNETTE_GLOW:
+                return "Hiệu Ứng Tối Góc Ống Kính & Tỏa Sáng Viền";
+            case WARM_RING_LIGHT_FILL:
+                return "Đèn Vòng Tông Ấm Chụp Selfie Ban Đêm";
+            case ONE_HANDED_SHUTTER_SHIFT:
+                return "Dịch Nút Chụp Một Tay Trái/Phải";
+            case VIP_QUICK_REACT_MACROS:
+                return "Combo Thả Cảm Xúc Nhanh Cho Bạn VIP";
+            case CLOSE_FRIENDS_FEED_FILTER:
+                return "Lọc Lịch Sử Riêng Nhóm Bạn Thân (VIP)";
+            case BIRTHDAY_COUNTDOWN_RIBBON:
+                return "Đếm Ngược Sinh Nhật Bạn Thân";
+            case FRIEND_NICKNAME_ALIASES:
+                return "Đặt Biệt Danh Riêng Cho Bạn Bè";
+            case CAPTION_BILINGUAL_TRANSLATOR:
+                return "Dịch Nhanh Chú Thích Song Ngữ";
+            case MOOD_AURA_RING_OVERLAYS:
+                return "Viền Hào Quang Tâm Trạng (Mood Aura)";
+            case DAILY_PHOTO_PROMPT_SPARK:
+                return "Gợi Ý Chủ Đề Chụp Ảnh Mỗi Ngày";
+            case SOCIAL_STORY_CROSS_SHARE:
+                return "Chia Sẻ Nhanh 1 Chạm Lên Story MXH";
+            case WIDGET_CLOCK_WEATHER_HUD:
+                return "Đồng Hồ & Thời Tiết Gọn Trên Widget";
+            case WIDGET_CUSTOM_CORNER_RADIUS:
+                return "Tùy Chỉnh Độ Bo Góc Widget (8dp–40dp)";
+            case WIDGET_AMOLED_NIGHT_DIMMER:
+                return "Tự Giảm Sáng Widget Ban Đêm (AMOLED)";
+            case WIDGET_CUSTOM_FRAME_UPLOADER:
+                return "Tải Ảnh Riêng Làm Khung Viền Widget";
+            case WIDGET_NIGHT_BATTERY_GUARD:
+                return "Tiết Kiệm Pin Widget Ban Đêm & Pin Yếu";
+            case WIDGET_FRIEND_BORDER_PALETTE:
+                return "Đổi Màu Viền Widget Theo Từng Người Gửi";
+            case PRIVATE_ONLY_ME_POSTING:
+                return "Chế Độ Đăng Riêng Tư (Chỉ Mình Tôi)";
+            case QUIET_HOURS_DND_SCHEDULER:
+                return "Lịch Không Làm Phiền Thông Báo Ban Đêm";
+            case CUSTOM_EXIF_MODEL_SIGNATURE:
+                return "Tùy Chỉnh Chữ Ký Máy Ảnh EXIF Khi Lưu";
+            case WIFI_ONLY_HD_UPLOAD_GUARD:
+                return "Bảo Vệ Data 4G/5G — Chỉ Tải Siêu Nét Qua Wi-Fi";
+            case THERMAL_VIDEO_BITRATE_SHIELD:
+                return "Ổn Định Bitrate Chống Nóng Máy Khi Quay 60s";
+            case POCKET_SHUTTER_TOUCH_LOCK:
+                return "Khóa Chống Chạm Nhầm Nút Chụp Trong Túi";
+            case PIN_FAVORITE_MOMENTS_TOP:
+                return "Ghim Khoảnh Khắc Yêu Thích Lên Đầu Lịch Sử";
+            case HISTORY_INSTANT_DATE_JUMPER:
+                return "Nhảy Nhanh Tới Ngày/Tháng Trong Lịch Sử";
+            case PER_FRIEND_FOLDER_ORGANIZER:
+                return "Tự Chia Thư Mục Ảnh Theo Tên Từng Bạn Bè";
+            case MONTHLY_ARCHIVE_EXPORTER:
+                return "Xuất Gói Lưu Trữ Ký Ức Trọn Tháng (Archive)";
+            case SMART_STORAGE_AUTO_CLEANER:
+                return "Tự Dọn Rác Cache Locket Thông Minh (Giữ Nick)";
             default:
                 return feature.title;
         }
@@ -840,6 +910,76 @@ public final class LocketI18n {
                 return "Cung cấp fallback App Check sạch và tra cứu bạn bè fetchUserV2 trên bản APK đã vá";
             case BYPASS_SSL_PINNING:
                 return "Tắt kiểm tra OkHttp CertificatePinner để chứng chỉ kiểm tra TLS do người dùng cài đặt hoạt động bình thường";
+            case SYNCED_LYRICS_PHOTO_CARD:
+                return "Tự động in 2–3 câu lời bài hát đang phát từ Apple Music, Spotify hoặc YouTube Music lên góc ảnh Locket";
+            case GALLERY_VIDEO_COMPRESSOR:
+                return "Tự cắt tối đa 60 giây và nén H.264 gọn dưới 5.2 MiB để đăng video thư viện không bao giờ dính lỗi quá dung lượng";
+            case AUTO_APPLY_APEX_FX:
+                return "Tự động áp sẵn Tông Da, Black Mist và Khung Polaroid VIP đang chọn ngay sau khi bấm chụp mà không cần mở Studio";
+            case LIVE_FOCUS_PEAKING:
+                return "Hiển thị 4 góc viền xanh lá (hình chữ L) trên khung ngắm camera để hỗ trợ căn nét (chỉ hiện xem trước, không lưu vào ảnh chụp). Tắt mục này để ẩn 4 góc xanh lá";
+            case CINEMA_ASPECT_MASKS:
+                return "Hiển thị viền căn khung điện ảnh 2.39:1, 16:9 hoặc 4:5 ngay trên khung ngắm camera Locket";
+            case KELVIN_WHITE_BALANCE:
+                return "Kéo nhiệt độ màu ấm hoặc lạnh thủ công theo độ Kelvin chuẩn máy ảnh chuyên nghiệp";
+            case ORGANIC_FILM_GRAIN:
+                return "Phủ lớp hạt phim analog 35mm mịn tự nhiên lên ảnh Locket để tạo chất ảnh hoài cổ";
+            case OPTICAL_VIGNETTE_GLOW:
+                return "Tạo hiệu ứng tối nhẹ bốn góc kiểu ống kính máy ảnh cổ điển làm nổi bật chủ thể ở trung tâm";
+            case WARM_RING_LIGHT_FILL:
+                return "Chiếu viền sáng tông đào dịu quanh màn hình camera trước giúp selfie thiếu sáng mịn da và tự nhiên";
+            case ONE_HANDED_SHUTTER_SHIFT:
+                return "Dịch cụm nút chụp và thanh zoom về sát ngón cái trái hoặc phải giúp chụp Locket bằng một tay cực gọn";
+            case VIP_QUICK_REACT_MACROS:
+                return "Gán sẵn bộ emoji yêu thích riêng cho từng bạn thân để thả cảm xúc 1 chạm ngay trên Lịch sử";
+            case CLOSE_FRIENDS_FEED_FILTER:
+                return "Thêm nút lọc 1 chạm chỉ xem ảnh và video từ danh sách bạn thân VIP đã gắn sao";
+            case BIRTHDAY_COUNTDOWN_RIBBON:
+                return "Hiển thị dải nhắc đếm ngược số ngày tới sinh nhật bạn bè để không bao giờ quên gửi Locket chúc mừng";
+            case FRIEND_NICKNAME_ALIASES:
+                return "Cho phép đặt biệt danh hiển thị cục bộ cho từng người bạn trên Lịch sử, khung chat và Widget";
+            case CAPTION_BILINGUAL_TRANSLATOR:
+                return "Thêm nút dịch nhanh chú thích tiếng nước ngoài ngay trên màn hình xem ảnh Lịch sử";
+            case MOOD_AURA_RING_OVERLAYS:
+                return "Bo viền hào quang màu pastel hoặc neon theo tâm trạng quanh ảnh Locket trước khi gửi";
+            case DAILY_PHOTO_PROMPT_SPARK:
+                return "Hiển thị gợi ý chủ đề chụp ảnh sáng tạo mỗi ngày (song ngữ Việt/Anh) ngay trong Aurora Hub";
+            case SOCIAL_STORY_CROSS_SHARE:
+                return "Xuất thẻ dọc 9:16 sạch không logo để đăng thẳng lên Instagram Story, TikTok hoặc Messenger";
+            case WIDGET_CLOCK_WEATHER_HUD:
+                return "Hiển thị nhãn giờ và nhiệt độ tinh tế ngay góc Widget Locket ngoài màn hình chính";
+            case WIDGET_CUSTOM_CORNER_RADIUS:
+                return "Cho phép chỉnh độ bo tròn các góc Widget Locket màn hình chính khớp hoàn toàn với launcher của bạn";
+            case WIDGET_AMOLED_NIGHT_DIMMER:
+                return "Tự động dịu ánh sáng ảnh trên Widget màn hình chính vào ban đêm giúp bảo vệ mắt và màn hình OLED";
+            case WIDGET_CUSTOM_FRAME_UPLOADER:
+                return "Chọn bất kỳ ảnh PNG/JPG riêng nào từ thư viện để làm khung viền độc quyền cho ảnh và Widget Locket";
+            case WIDGET_NIGHT_BATTERY_GUARD:
+                return "Tạm dừng làm mới Widget ngầm từ 0h–6h sáng hoặc khi pin dưới 15% để tiết kiệm pin tối đa";
+            case WIDGET_FRIEND_BORDER_PALETTE:
+                return "Tự động đổi màu viền Widget màn hình chính tương ứng với người bạn vừa gửi ảnh mới nhất";
+            case PRIVATE_ONLY_ME_POSTING:
+                return "Bật công tắc 1 chạm Chỉ Mình Tôi trong Apex Studio để lưu nhật ký ảnh cá nhân riêng tư";
+            case QUIET_HOURS_DND_SCHEDULER:
+                return "Tự động tắt chuông thông báo Locket từ bạn thường trong khung giờ ngủ hoặc học tập đã hẹn";
+            case CUSTOM_EXIF_MODEL_SIGNATURE:
+                return "Gắn tên máy ảnh tùy chỉnh (Leica, Fujifilm, Hasselblad...) vào siêu dữ liệu EXIF của ảnh xuất ra";
+            case WIFI_ONLY_HD_UPLOAD_GUARD:
+                return "Tự tiết kiệm dung lượng tải lên khi dùng 4G/5G và bung toàn bộ chất lượng HD khi có Wi-Fi";
+            case THERMAL_VIDEO_BITRATE_SHIELD:
+                return "Tự động điều tiết bitrate quay video dài 30s–60s khi máy nóng giúp chống tụt FPS và đứng hình";
+            case POCKET_SHUTTER_TOUCH_LOCK:
+                return "Ngăn chạm nhầm nút chụp hoặc quay video khi bỏ điện thoại trong túi quần hoặc cầm ngược tay";
+            case PIN_FAVORITE_MOMENTS_TOP:
+                return "Ghim tối đa 12 khoảnh khắc yêu thích nhất lên đầu Kho Ký Ức Aurora để mở lại chỉ với 1 chạm";
+            case HISTORY_INSTANT_DATE_JUMPER:
+                return "Chọn thẳng tháng và năm bất kỳ trên Lịch Ký Ức mà không cần vuốt ngược hàng trăm trang";
+            case PER_FRIEND_FOLDER_ORGANIZER:
+                return "Tự động lưu ảnh Locket vào thư mục Pictures/Locket/<Tên Bạn> kèm chú thích lưu sẵn trong EXIF";
+            case MONTHLY_ARCHIVE_EXPORTER:
+                return "Đóng gói toàn bộ ảnh và video Locket trong một tháng thành 1 file lưu trữ gọn gàng ngoại tuyến";
+            case SMART_STORAGE_AUTO_CLEANER:
+                return "Tự động dọn ảnh đệm rác cũ quá 7 ngày giúp nhẹ bộ nhớ máy mà giữ an toàn 100% tài khoản và Kho Lưu Trữ";
             default:
                 return feature.subtitle;
         }

@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Keep deleted Lockets.
+
 package me.toidicakhia.patches.locket.privacy
 
 import app.morphe.patcher.patch.PatchException
@@ -9,14 +29,6 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
-/**
- * In 2.4.1 the History loader fetches the `deleted_moments` Firestore
- * subcollection for each batch of moments and filters the returned ids out
- * (`yf4` case 3 builds the id set). Removing the loop body that copies each
- * document id into that set makes the loader keep every already-cached
- * Moment, matching the 1.247.3 behaviour of no-oping the local delete
- * mutators. Media already removed server-side may still fail to load.
- */
 @Suppress("unused")
 val locketKeepDeletedLocketsPatch = bytecodePatch(
     name = "Keep deleted Lockets",
@@ -37,6 +49,7 @@ val locketKeepDeletedLocketsPatch = bytecodePatch(
             ((body[index] as? ReferenceInstruction)?.reference as? StringReference)
                 ?.string == "deleted_moments"
         }
+        // 🐉 keep-deleted-lockets-51cdab
         if (stringSites.size != 1) {
             throw PatchException(
                 "Expected 1 deleted_moments query in nr4.invokeSuspend, " +
@@ -44,10 +57,6 @@ val locketKeepDeletedLocketsPatch = bytecodePatch(
             )
         }
 
-        // In the loop over the query snapshot the only instructions between
-        // `iterator.next()` and `set.add(id)` are the document-id getter and
-        // its move-result. Removing those three keeps the iterator advancing
-        // while the returned set stays empty.
         val addIndex = (stringSites.single() + 1..body.lastIndex).firstOrNull { index ->
             (body[index] as? ReferenceInstruction)
                 ?.reference
@@ -57,7 +66,7 @@ val locketKeepDeletedLocketsPatch = bytecodePatch(
 
         val getter = body.getOrNull(addIndex - 2) as? ReferenceInstruction
             ?: throw PatchException("Unexpected deleted-moment id loop shape.")
-        if (getter.reference?.toString()?.contains("Lcl4;->f()Ljava/lang/String;") != true ||
+        if (getter.reference.toString().contains("Lcl4;->f()Ljava/lang/String;") != true ||
             body[addIndex - 1].opcode != Opcode.MOVE_RESULT_OBJECT
         ) {
             throw PatchException("Unexpected deleted-moment id loop shape.")

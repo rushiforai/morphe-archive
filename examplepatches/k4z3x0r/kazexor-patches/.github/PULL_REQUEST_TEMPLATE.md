@@ -1,42 +1,42 @@
-## Summary / Tóm Tắt Thay Đổi
+## ✨ Tóm Tắt Thay Đổi / Summary
 
-| Field | Details |
+| Trường / Field | Chi Tiết / Details |
 | :--- | :--- |
-| **Target App(s) / Ứng dụng** | <!-- e.g. Instagram, Zalo, Messenger, Discord, CapCut, shared-ui --> |
-| **Target Stock APK Version(s)** | <!-- e.g. 457.0.0.55.73, 26.12.01 (N/A for docs/CI) --> |
-| **Change Type / Loại thay đổi** | <!-- `feat` / `fix` / `perf` / `docs` / `ci` / `chore` --> |
-| **Related Issue(s) / Issue** | <!-- e.g. Fixes #29, Refs #20 --> |
+| **Ứng dụng / Target App(s)** | <!-- Ví dụ / e.g. Zalo, Messenger, Instagram, Locket, Spotify, shared-ui --> |
+| **Phiên bản APK gốc / Stock APK Version(s)** | <!-- Ví dụ / e.g. 590.0.0.61.199, 26.12.01 (N/A nếu là docs/CI) --> |
+| **Loại thay đổi / Change Type** | <!-- `feat` / `fix` / `perf` / `refactor` / `docs` / `ci` / `chore` --> |
+| **Issue liên quan / Related Issue(s)** | <!-- Ví dụ / e.g. Fixes #204, Refs #198 --> |
 
-## Root Cause & Implementation Details / Nguyên Nhân Gốc & Thiết Kế
+## 🧠 Nguyên Nhân Gốc & Thiết Kế / Root Cause & Implementation
 
-<!-- Explain WHY this change is needed, the root cause (for fixes), and the architectural approach. -->
+<!-- Giải thích LÝ DO cần thay đổi, nguyên nhân gốc (nếu sửa lỗi) và hướng thiết kế Clean-Room. -->
 
 -
 
 ---
 
-## Non-Negotiable Engineering & Security Invariants
+## 🛡️ Bất Biến Kỹ Thuật & Bảo Mật / Engineering & Security Invariants
 
-- [ ] **100% Non-Root Production:** Zero `su`, Magisk/KernelSU/LSPosed/Xposed, `Runtime.exec`, `SYSTEM_ALERT_WINDOW`, `WRITE_SETTINGS`, `QUERY_ALL_PACKAGES`, or `MANAGE_EXTERNAL_STORAGE`
-- [ ] **Policy & Fair-Play Compliant:** Preserves paid tiers (VIP/Pro/Nitro/Premium/Super/WARP+), Widevine DRM, Play Billing/Integrity, licensed watermarks, View-Once privacy, and fail-closed Chess.com live-match fair play
-- [ ] **Zero Hardcoded Obfuscation:** Zero `LX/...`, `Lp/...`, or `0x7f......` hex resource IDs; structural fingerprints & dynamic resource lookup only
-- [ ] **Bytecode, API 26+ & HBC98 Safety:** `RETURN_VOID` parameter hooks guarded (`ReturnVoidSafety` / `ReturnHookSafety` / entry capture), `invoke-static/range` where applicable, API 28–35+ calls outlined into `Api28`..`Api33`, Discord JS strictly 7-bit ASCII ES5
-- [ ] **Reversible & Non-Blocking:** Every optional switch is wired end-to-end and cleanly restores stock behavior when toggled OFF; no synchronous disk I/O on Main Thread
-- [ ] **Branch Target (`dev`-First):** This development PR targets **`dev`** (never direct development commits to `main`), and upstream PR contribution was considered where applicable
-- [ ] **GPL-3.0 §7(b)/(c)/(e) Provenance:** All compatible upstream references credited with exact URL/commit in `NOTICE`, `docs/UPSTREAM.md`, and `THIRD_PARTY_NOTICES.md` (zero `NOASSERTION`/`NONE` code copied; no disguised rewrites)
-- [ ] **Zero Sensitive Artifacts:** No APK/APKM/XAPK binaries, signing keystores, private keys, `.env` files, or secrets committed
+- [ ] **100% Non-Root Production:** Không dùng `su`, Magisk/KernelSU/LSPosed/Xposed, `Runtime.exec`, `SYSTEM_ALERT_WINDOW`, `WRITE_SETTINGS`, `QUERY_ALL_PACKAGES`, `MANAGE_EXTERNAL_STORAGE`
+- [ ] **Tuân Thủ Chính Sách / Policy Compliant:** Không crack gói trả phí (VIP/Pro/Nitro/Premium/Super/WARP+), không phá Widevine DRM / Play Billing / Play Integrity, không phá View-Once hay cheat game
+- [ ] **Zero Hardcoded Obfuscation:** Không hardcode `LX/...`, `Lp/...` hay hex ID `0x7f......`; chỉ dùng Fingerprint cấu trúc & tra cứu tài nguyên động
+- [ ] **An Toàn Bytecode & API 26+:** Đã bảo vệ hook `RETURN_VOID` (`ReturnVoidSafety` / `ReturnHookSafety`), tách API 28–35+ vào lớp `Api28`..`Api33`
+- [ ] **Smart Defaults & Zero Dead Controls:** Nút nổi `X0R` mặc định TẮT, mọi nút trong Aurora Hub đều khóa theo `isApplied(...)`/bitmask, công tắc hoàn nguyên sạch khi TẮT
+- [ ] **Nhắm Đúng Nhánh `dev` (`dev`-First):** PR phát triển nhắm thẳng vào nhánh **`dev`** (không commit trực tiếp lên `main`)
+- [ ] **100% Clean-Room & GPL-3.0 §7(b)/(c):** Không sao chép mã bên thứ ba trái phép; ghi công nguồn hợp lệ đầy đủ trong `NOTICE` & `docs/UPSTREAM.md`
+- [ ] **Không Chứa Tệp Nhạy Cảm:** Không commit APK/APKM/XAPK, keystore, khóa riêng tư, `.env` hay token
 
 ---
 
-## 3-Tier Verification Evidence / Bằng Chứng Kiểm Chứng
+## 🧪 Bằng Chứng Kiểm Chứng 3 Tầng / 3-Tier Verification Evidence
 
-| Verification Tier | Result | Notes / Evidence |
+| Tầng Kiểm Chứng / Verification Tier | Kết Quả / Result | Ghi Chú / Evidence |
 | :--- | :---: | :--- |
 | **Tier 1 — Gradle Build, Tests & AnimalSniffer API 26** | `[ ] PASS` | `./gradlew test :patches:buildAndroid :patches:checkAndroidApi :patches:generatePatchesList --no-daemon` |
-| **Tier 2 — All 18 Automated CI Quality Gates** | `[ ] PASS` | `0` blockers, `0` strict warnings across all 18 scripts |
-| **Tier 3 — Real Stock APK (`--validate`, `0 --force`) & `apksigner`** | `[ ] PASS / N/A` | *(Required when touching patches/extensions/UI)* |
-| **Tier 3 — Dual-Device ART (`0 VerifyError`) & Live ON/OFF** | `[ ] PASS / N/A` | *(Physical ARM64 & genuine Non-Root `su = NO_SU`)* |
+| **Tier 2 — Provenance & Automated CI Quality Gates** | `[ ] PASS` | `provenance_attribution_gate.py --strict` & CI gates = `0` blockers |
+| **Tier 3 — Real Stock APK (`--validate`) & `apksigner`** | `[ ] PASS / N/A` | *(Bắt buộc khi sửa patches/extensions/UI)* |
+| **Tier 3 — Non-Root Device Smoke & Live ON/OFF** | `[ ] PASS / N/A` | *(Thiết bị Android ARM64 Non-Root, `0 VerifyError`)* |
 
-## Screenshots / Redacted Runtime Logs *(Optional)*
+## 🖼️ Ảnh Chụp / Log Đã Che Bí Mật *(Tùy chọn / Optional)*
 
-<!-- Attach UI screenshots or sanitized Logcat snippets here (verify zero PII/tokens). -->
+<!-- Đính kèm ảnh UI hoặc đoạn Logcat đã tẩy sạch PII/token tại đây. -->

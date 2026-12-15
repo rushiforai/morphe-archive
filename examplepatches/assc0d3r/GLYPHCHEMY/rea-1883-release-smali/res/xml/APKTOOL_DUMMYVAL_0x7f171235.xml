@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <softkeys>
+        <softkey_template id="@id/APKTOOL_DUMMYVAL_0x7f0b260f" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e070a" popup_timing="ON_TOUCH">
+            <if language="ja">
+                <action data="$param_data$" intention="DECODE" keycode="PLAIN_TEXT" type="PRESS" />
+            </if>
+            <else>
+                <action data="$param_data$" intention="COMMIT" keycode="PLAIN_TEXT" type="PRESS" />
+            </else>
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="$param_data$" />
+        </softkey_template>
+        <softkey_list template_id="@id/APKTOOL_DUMMYVAL_0x7f0b260f">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b22e2" param_data="+" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2019" param_data="-" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b240d" param_data="*" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b23f5" param_data="/" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1a17" param_data="(" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2333" param_data=")" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1a0c" param_data="{" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2329" param_data="}" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b240b" param_data="√" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b23f7" param_data="π" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0fae" param_data="÷" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2047" param_data="×" />
+        </softkey_list>
+    </softkeys>
+</framework>

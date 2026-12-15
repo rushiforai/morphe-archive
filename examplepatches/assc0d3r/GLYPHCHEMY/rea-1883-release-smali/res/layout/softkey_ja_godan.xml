@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03c7" style="@style/APKTOOL_DUMMYVAL_0x7f15036d"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <com.google.android.libraries.inputmethod.widgets.NonLinearScaleImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03d0" android:tag=".label.secondary" style="@style/APKTOOL_DUMMYVAL_0x7f150349" />
+    <com.google.android.libraries.inputmethod.widgets.NonLinearScaleImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" android:tag=".label" style="@style/APKTOOL_DUMMYVAL_0x7f150349" />
+</FrameLayout>

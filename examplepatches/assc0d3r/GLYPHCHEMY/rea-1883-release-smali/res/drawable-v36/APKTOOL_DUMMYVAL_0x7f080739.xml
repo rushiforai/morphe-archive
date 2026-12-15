@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ripple android:color="@color/APKTOOL_DUMMYVAL_0x7f060b52"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item android:id="@android:id/background">
+        <com.google.android.material.focus.FocusRingDrawable app:APKTOOL_DUMMYVAL_0x7f04065b="@dimen/APKTOOL_DUMMYVAL_0x7f07088f">
+            <layer-list android:paddingStart="0.0dip" android:paddingEnd="@dimen/APKTOOL_DUMMYVAL_0x7f0708b4" android:paddingMode="stack">
+                <item>
+                    <shape>
+                        <corners android:radius="@dimen/APKTOOL_DUMMYVAL_0x7f07088f" />
+                        <solid android:color="@color/APKTOOL_DUMMYVAL_0x7f060b09" />
+                        <size android:height="@dimen/APKTOOL_DUMMYVAL_0x7f0708ad" />
+                    </shape>
+                </item>
+                <item android:gravity="end|center" android:height="@dimen/APKTOOL_DUMMYVAL_0x7f0708b4" android:width="@dimen/APKTOOL_DUMMYVAL_0x7f0708b4" android:end="@dimen/APKTOOL_DUMMYVAL_0x7f0708b1">
+                    <vector android:tint="@color/APKTOOL_DUMMYVAL_0x7f060b0a" android:height="24.0dip" android:width="24.0dip" android:viewportWidth="24.0" android:viewportHeight="24.0">
+                        <path android:fillColor="@android:color/white" android:pathData="M16.59,8.59L12,13.17 7.41,8.59 6,10l6,6 6,-6 -1.41,-1.41z" />
+                    </vector>
+                </item>
+            </layer-list>
+        </com.google.android.material.focus.FocusRingDrawable>
+    </item>
+</ripple>

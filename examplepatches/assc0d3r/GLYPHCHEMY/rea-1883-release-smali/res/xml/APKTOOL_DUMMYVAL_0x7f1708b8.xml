@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170498" />
+    <keyboard>
+        <if device="tablet" device_size="large" keyboard_mode="normal">
+            <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0316" type="body" />
+        </if>
+        <else_if keyboard_mode="split">
+            <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e027b" type="body" />
+        </else_if>
+        <else>
+            <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e027a" type="body" />
+        </else>
+        <view type="body">
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171168" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170e5e" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c09" />
+        </view>
+    </keyboard>
+</framework>

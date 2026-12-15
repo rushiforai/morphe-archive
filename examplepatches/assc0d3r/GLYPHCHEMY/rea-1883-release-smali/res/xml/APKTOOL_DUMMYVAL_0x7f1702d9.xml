@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <ime announce_auto_selected_candidate="true" ascii_capable="true" auto_capital="true" class="com.google.android.apps.inputmethod.libs.latin5.LatinIme" display_app_completions="true" language="mnp-CN" string_id="ime_northern_min">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c2" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f1705ed" main_def="@xml/APKTOOL_DUMMYVAL_0x7f1707c2" pk_language_tag="mnp-Latn-CN" variant="northern_min" variant_label="@string/APKTOOL_DUMMYVAL_0x7f1415d8" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c9" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f1705ec" pk_language_tag="mnp-Latn-CN" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706cc" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f1705ec" pk_language_tag="mnp-Latn-CN" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706be" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f1705ec" pk_language_tag="mnp-Latn-CN" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c0" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f1705ec" pk_language_tag="mnp-Latn-CN" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706bf" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f1705ec" pk_language_tag="mnp-Latn-CN" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c8" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f1705ec" pk_language_tag="mnp-Latn-CN" />
+    </ime>
+</framework>

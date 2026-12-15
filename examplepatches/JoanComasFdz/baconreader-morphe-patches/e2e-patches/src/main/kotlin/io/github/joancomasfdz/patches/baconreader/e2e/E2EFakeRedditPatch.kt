@@ -66,6 +66,9 @@ private const val REDGIFS_API_HOST = "api.redgifs.com"
 private const val REDGIFS_OAUTH_PATH = "/v2/oauth/client"
 private const val REDGIFS_PATH = "/_redgifs"
 
+// DuckDuckGo's image proxy, which "Imgur proxy" fetches Imgur's images through.
+private const val DUCKDUCKGO_IMAGE_PROXY = "https://external-content.duckduckgo.com/"
+
 // YouTube's oEmbed endpoint, where "Embed comment images" asks for a video's title. Only this
 // address moves: comments and posts link YouTube at its own, which the patches recognize.
 private const val YOUTUBE_OEMBED = "https://www.youtube.com/oembed"
@@ -82,6 +85,7 @@ private fun redditPrefixes(baseUrl: String): List<Pair<String, String>> =
         ("https://cf-baconreader.onelouder.com/" to "$baseUrl/_onelouder/") +
         (IMGUR_API to "$baseUrl/_imgur/") +
         (REDGIFS_API to "$baseUrl$REDGIFS_PATH/") +
+        (DUCKDUCKGO_IMAGE_PROXY to "$baseUrl/_duckduckgo/") +
         (YOUTUBE_OEMBED to "$baseUrl/_youtube/oembed") +
         (X_SYNDICATION to "$baseUrl/_x/") +
         (BLUESKY_API to "$baseUrl/_bluesky/")

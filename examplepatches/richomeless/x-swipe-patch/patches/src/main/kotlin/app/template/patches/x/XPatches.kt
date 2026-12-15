@@ -306,3 +306,90 @@ val swipePatchesSettingsPatch = patch(
         load.addInstructions(0, "invoke-static {}, $SETTINGS_CLASS->register()V")
     }
 }
+
+
+// ---------------------------------------------------------------------------------------------
+// Translate in text selection (X 12.50.0-prod.01)
+// Paste this block at the very END of XPatches.kt. Imports are already in the file.
+// ---------------------------------------------------------------------------------------------
+
+private const val TRANSLATE_CLASS = "Lapp/template/extension/xswipe/TranslateSelection;"
+private const val SELECTION_CALLBACK = "Lcom/x/urt/items/post/textselection/a;"
+private const val SELECTION_TOOLBAR = "Lcom/x/urt/items/post/textselection/b;"
+
+/** X's own text-selection menu (ActionMode.Callback2): builds Copy / Select all / Ask Grok / Mute. */
+private object SelectionMenuCreateFingerprint : Fingerprint(
+    definingClass = SELECTION_CALLBACK,
+    name = "onCreateActionMode",
+    returnType = "Z",
+    parameters = listOf("Landroid/view/ActionMode;", "Landroid/view/Menu;"),
+)
+
+/** Click handler of the same menu. */
+private object SelectionMenuClickFingerprint : Fingerprint(
+    definingClass = SELECTION_CALLBACK,
+    name = "onActionItemClicked",
+    returnType = "Z",
+    parameters = listOf("Landroid/view/ActionMode;", "Landroid/view/MenuItem;"),
+)
+
+@Suppress("unused")
+val translateSelectionPatch = patch(
+    name = "Translate in text selection",
+    description = "Adds a Translate button to the text-selection menu of posts (next to Copy and Ask Grok). It opens the selected text in Google Translate.",
+    default = true
+) {
+    compatibleWith(COMPATIBILITY_X)
+
+    dependsOn(xExtensionPatch)
+
+    execute {
+        // 1) Add the menu item, right before the method returns.
+        //    Registers: v0 = 0 (group), p2 = the Menu; v2, v3, v4 are free at this point.
+        val create = SelectionMenuCreateFingerprint.method
+        val returnIndex = create.implementation!!.instructions.count() - 1
+        create.addInstructions(
+            returnIndex,
+            """
+                const v2, 0x7fff0003
+                const/4 v3, 0x2
+                invoke-static {}, $TRANSLATE_CLASS->label()Ljava/lang/CharSequence;
+                move-result-object v4
+                invoke-interface {p2, v0, v2, v3, v4}, Landroid/view/Menu;->add(IIILjava/lang/CharSequence;)Landroid/view/MenuItem;
+            """
+        )
+
+        // 2) Handle the click. X's own items copy the selection to the clipboard and then pass the
+        //    text to a Function1 stored in the toolbar (b.f); we do the same with our own Function1.
+        //    Inserted right after "move-result v3" (the item id), before X's own switch.
+        val click = SelectionMenuClickFingerprint.method
+        val getItemIdIndex = click.implementation!!.instructions.toList().indexOfFirst { instruction ->
+            val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+            reference != null && reference.definingClass == "Landroid/view/MenuItem;" && reference.name == "getItemId"
+        }
+        check(getItemIdIndex >= 0) { "Translate in text selection: MenuItem.getItemId() call not found" }
+
+        click.addInstructions(
+            getItemIdIndex + 2,
+            """
+                const v0, 0x7fff0003
+                if-ne v3, v0, :xs_not_translate
+                iget-object v0, p0, $SELECTION_CALLBACK->c:$SELECTION_TOOLBAR
+                iget-object v3, v0, $SELECTION_TOOLBAR->a:Landroid/view/View;
+                invoke-static {v3}, $TRANSLATE_CLASS->create(Landroid/view/View;)Ljava/lang/Object;
+                move-result-object v3
+                check-cast v3, Lkotlin/jvm/functions/Function1;
+                iput-object v3, v0, $SELECTION_TOOLBAR->f:Lkotlin/jvm/functions/Function1;
+                iget-object v3, v0, $SELECTION_TOOLBAR->e:Lkotlin/jvm/functions/Function0;
+                if-eqz v3, :xs_copied
+                invoke-interface {v3}, Lkotlin/jvm/functions/Function0;->invoke()Ljava/lang/Object;
+                :xs_copied
+                invoke-virtual {p1}, Landroid/view/ActionMode;->finish()V
+                const/4 v0, 0x1
+                return v0
+                :xs_not_translate
+                nop
+            """
+        )
+    }
+}

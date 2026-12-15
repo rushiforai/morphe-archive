@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/4376
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.youtube.patches;
@@ -22,13 +23,18 @@ record UploadedCaptionPair(@Nullable StableCaptionBlocks.Timeline first,
      * @param firstKey  Start of the shown caption of the primary language. Changes when the caption changes.
      * @param secondKey Start of the shown caption of the secondary language.
      */
-    record Frame(String primary, String secondary, long firstKey, long secondKey) {}
+    record Frame(String primary, String secondary, long firstKey, long secondKey,
+                 boolean firstAuthored, boolean secondAuthored) {
+        Frame(String primary, String secondary, long firstKey, long secondKey) {
+            this(primary, secondary, firstKey, secondKey, false, false);
+        }
+    }
 
     Frame at(long time, String fallbackFirst, String fallbackSecond, long fallbackKey) {
         String a = first == null ? fallbackFirst : text(first, time);
         String b = second == null ? fallbackSecond : text(second, time);
         return new Frame(a, b, first == null ? fallbackKey : key(first, time, a),
-                second == null ? fallbackKey : key(second, time, b));
+                second == null ? fallbackKey : key(second, time, b), first != null, second != null);
     }
 
     private static String text(StableCaptionBlocks.Timeline timeline, long time) {
@@ -36,10 +42,13 @@ record UploadedCaptionPair(@Nullable StableCaptionBlocks.Timeline first,
         for (Object item : timeline.patch_getOriginalCaptions(time)) {
             if (item instanceof StableCaptionBlocks.Cue cue) {
                 CharSequence value = cue.patch_getOriginalCaptionVisible();
-                if (value != null) text.append(value).append(' ');
+                if (value != null && value.length() != 0) {
+                    if (text.length() != 0) text.append('\n');
+                    text.append(value);
+                }
             }
         }
-        return text.toString().replaceAll("\\s+", " ").trim();
+        return text.toString();
     }
 
     private static long key(StableCaptionBlocks.Timeline timeline, long time, String text) {

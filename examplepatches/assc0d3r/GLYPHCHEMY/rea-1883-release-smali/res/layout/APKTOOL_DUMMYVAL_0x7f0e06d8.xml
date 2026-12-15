@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <LinearLayout android:orientation="vertical" android:tag=".keyboard-header-area.signboard-feedback" android:background="?APKTOOL_DUMMYVAL_0x7f040027" android:padding="24.0dip" android:layout_width="fill_parent" android:layout_height="wrap_content">
+        <TextView android:textSize="18.0dip" android:textColor="?APKTOOL_DUMMYVAL_0x7f0404b9" android:gravity="center" android:tag=".label.non-linear-scale" android:layout_width="fill_parent" android:layout_height="wrap_content" android:text="@string/APKTOOL_DUMMYVAL_0x7f140d2f" android:layout_marginVertical="24.0dip" />
+        <LinearLayout android:gravity="center" android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginBottom="24.0dip">
+            <com.google.android.material.button.MaterialButton android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0323" android:layout_width="64.0dip" android:layout_height="64.0dip" android:contentDescription="@string/APKTOOL_DUMMYVAL_0x7f1411de" android:layout_marginEnd="48.0dip" app:APKTOOL_DUMMYVAL_0x7f0406a6="@drawable/APKTOOL_DUMMYVAL_0x7f0804f4" app:APKTOOL_DUMMYVAL_0x7f0406aa="APKTOOL_DUMMYVAL_0x7f0b2986" app:APKTOOL_DUMMYVAL_0x7f0408f1="?android:colorControlHighlight" style="?APKTOOL_DUMMYVAL_0x7f0407df" />
+            <com.google.android.material.button.MaterialButton android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0322" android:layout_width="64.0dip" android:layout_height="64.0dip" android:contentDescription="@string/APKTOOL_DUMMYVAL_0x7f1411dd" app:APKTOOL_DUMMYVAL_0x7f0406a6="@drawable/APKTOOL_DUMMYVAL_0x7f0804f3" app:APKTOOL_DUMMYVAL_0x7f0406aa="APKTOOL_DUMMYVAL_0x7f0b2986" app:APKTOOL_DUMMYVAL_0x7f0408f1="?android:colorControlHighlight" style="?APKTOOL_DUMMYVAL_0x7f0407df" />
+        </LinearLayout>
+    </LinearLayout>
+    <com.google.android.material.button.MaterialButton android:layout_gravity="end|center|top" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b01bb" android:tag=".icon" android:layout_width="48.0dip" android:layout_height="48.0dip" android:contentDescription="@string/APKTOOL_DUMMYVAL_0x7f1404ec" app:APKTOOL_DUMMYVAL_0x7f0406a6="@drawable/APKTOOL_DUMMYVAL_0x7f0806b8" app:APKTOOL_DUMMYVAL_0x7f0406ac="0.0dip" app:APKTOOL_DUMMYVAL_0x7f0408f1="?android:colorControlHighlight" style="?APKTOOL_DUMMYVAL_0x7f0407e0" />
+</FrameLayout>

@@ -116,6 +116,30 @@ public sealed class PatchesSettings(AndroidDriver driver)
     /// <summary>Selects <paramref name="choice"/> among the setting's choices, which closes them.</summary>
     public Task SelectAsync(AvatarSize choice) => OnScreen.PressAsync(driver, Titled(choice.ToShownText()));
 
+    /// <summary>Waits until the choices of a setting show <paramref name="choice"/>.</summary>
+    public Task WaitUntilChoiceShownAsync(ImgurProxyChoice choice) =>
+        Waiting.UntilShownAsync(driver, Titled(choice.ToShownText()), TimeSpan.FromSeconds(10), $"The choice \"{choice.ToShownText()}\"");
+
+    /// <summary>Selects <paramref name="choice"/> among the setting's choices, which closes them.</summary>
+    public Task SelectAsync(ImgurProxyChoice choice) => OnScreen.PressAsync(driver, Titled(choice.ToShownText()));
+
+    /// <summary>
+    /// The choices "Imgur proxy"'s dialog offers, top to bottom, and the one it marks selected: Android's list dialog
+    /// checks the row of the choice in use.
+    /// </summary>
+    public Task<ImgurProxyChoicesSnapshot> ReadImgurProxyChoicesAsync() =>
+        OnScreen.ReadAsync(driver, () =>
+        {
+            var shown = ImgurProxyChoiceShowing.Listed
+                .Select(choice => (choice, row: driver.FindElements(Titled(choice.ToShownText())).FirstOrDefault(found => found.Displayed)))
+                .Where(found => found.row is not null)
+                .OrderBy(found => found.row!.Location.Y)
+                .ToArray();
+            return new ImgurProxyChoicesSnapshot(
+                [.. shown.Select(found => found.choice)],
+                shown.FirstOrDefault(found => found.row!.GetAttribute("checked") == "true").choice);
+        });
+
     /// <summary>Waits until the setting's dialog closed, back on the screen: <paramref name="setting"/>'s title shows alone.</summary>
     public Task WaitUntilDialogClosedAsync(PatchSetting setting) =>
         Waiting.UntilAsync(
@@ -220,10 +244,53 @@ public sealed class PatchesSettings(AndroidDriver driver)
                 .OrderBy(found => found.title!.Location.Y)
                 .Select(found => found.setting),
         ]));
+
+    /// <summary>
+    /// Scrolls the screen down until the row of <paramref name="setting"/>, a row with no switch ("Quote line color"),
+    /// shows its title and the text under it.
+    /// </summary>
+    public async Task ScrollToRowAsync(PatchSetting setting)
+    {
+        await OnScreen.ScrollToAsync(driver, List, Titled(setting.ToShownText()), $"\"{setting.ToShownText()}\"");
+        for (var scrolls = 0; scrolls < 5 && !await Task.Run(() => RowShown(setting)); scrolls++)
+        {
+            await OnScreen.DoAsync(driver, () => OnScreen.ScrollGesture(driver, driver.FindElement(List), "down", 0.2));
+        }
+    }
+
+    // Whether the row's title and the text under it, its summary, are both on the screen, above the list's bottom.
+    private bool RowShown(PatchSetting setting)
+    {
+        var title = driver.FindElements(Titled(setting.ToShownText())).FirstOrDefault(found => found.Displayed);
+        var list = driver.FindElement(List);
+        return title is not null && title.Location.Y + (3 * title.Size.Height) < list.Location.Y + list.Size.Height;
+    }
+
+    /// <summary>
+    /// The color "Quote line color" shows it picked ("Clearer quotes"): the text under its title, on the same row, where
+    /// a setting shows its summary.
+    /// </summary>
+    public Task<QuoteLineColorSettingSnapshot> ReadQuoteLineColorAsync() =>
+        OnScreen.ReadAsync(driver, () =>
+        {
+            var screen = ScreenSnapshot.Take(driver);
+            var title = screen.Root.Descendants().First(found => found.Displayed && found.Text.Trim() == new PatchSetting.QuoteLineColor().ToShownText());
+            var shown = screen.Root.Descendants()
+                .Where(found => found.Displayed && found.Text.Trim().Length > 0 && found.Bounds.Left == title.Bounds.Left && found.Bounds.Top >= title.Bounds.Bottom)
+                .OrderBy(found => found.Bounds.Top)
+                .First();
+            return new QuoteLineColorSettingSnapshot(QuoteLineColorChoiceShowing.ReadQuoteLineColorChoice(shown.Text.Trim()));
+        });
 }
+
+/// <summary>The color "Quote line color" shows it picked.</summary>
+public sealed record QuoteLineColorSettingSnapshot(QuoteLineColorChoice Shown);
 
 /// <summary>What the patches' settings show: the settings listed, top to bottom.</summary>
 public sealed record PatchesSettingsSnapshot(ImmutableArray<PatchSetting> Settings);
+
+/// <summary>The choices "Imgur proxy" offers, top to bottom, and the one selected (null when none shows selected).</summary>
+public sealed record ImgurProxyChoicesSnapshot(ImmutableArray<ImgurProxyChoice> Choices, ImgurProxyChoice? Selected);
 
 /// <summary>Whether the patches' settings screen shows.</summary>
 public sealed record PatchesSettingsScreenSnapshot(bool Shown);

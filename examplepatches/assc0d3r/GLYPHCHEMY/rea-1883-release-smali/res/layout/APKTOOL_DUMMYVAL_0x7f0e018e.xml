@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout style="@style/APKTOOL_DUMMYVAL_0x7f150371"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0191" />
+    <LinearLayout style="@style/APKTOOL_DUMMYVAL_0x7f150375">
+        <LinearLayout style="@style/APKTOOL_DUMMYVAL_0x7f150374">
+            <com.google.android.apps.inputmethod.libs.onboardingflow.KeyboardPreviewItemView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b032b" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_weight="1.0" keyboard_type="alphabet_12keys" language_tag="ja-JP" layout_name="@string/APKTOOL_DUMMYVAL_0x7f141533" variant="japanese_12keys_toggleflick" />
+            <com.google.android.apps.inputmethod.libs.onboardingflow.KeyboardPreviewItemView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b07af" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_weight="1.0" keyboard_type="alphabet_qwerty" language_tag="ja-JP" layout_name="@string/APKTOOL_DUMMYVAL_0x7f141535" variant="japanese_12keys_toggleflick" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

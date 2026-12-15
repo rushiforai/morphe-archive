@@ -8,39 +8,38 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import com.android.tools.smali.dexlib2.AccessFlags
 
 /**
- * Gboard 18.8.1 OCR targets.
+ * Gboard 18.8.3 OCR targets.
  *
- * The open-source Play Services text-recognition plumbing Gboard embeds was re-obfuscated, but its
- * shape is unchanged, so every entry below is anchored on a signature rather than on the old name:
+ * The open-source Play Services text-recognition plumbing Gboard embeds was re-obfuscated between
+ * 18.8.1 and 18.8.3. Every entry below is anchored on signatures verified against the
+ * 18.8.3 release smali tree (com.google.android.inputmethod.latin, release, 18.8.3.1022711984):
  *
- * | 18.6.3                    | 18.8.1                        | role                                  |
+ * | 18.8.1                    | 18.8.3                        | role                                  |
  * | ------------------------- | ----------------------------- | ------------------------------------- |
- * | `Laaby;` / `Laabb;`       | `Lbaks;` / `Lbaje;`           | OCR module descriptor + interface     |
- * | `Laabn;`                  | `Lbajx;`                      | non-Latin thin recogniser             |
- * | `Laabt;`                  | `Lbakk;`                      | TextRecognizer holding the request    |
- * | `Lzer;->a`                | `Lbaki;->a`                   | module request builder                |
- * | `Lkzf;`                   | `Lxli;`                       | one requested optional module         |
- * | `Llgl;`/`Lquw;`/`Llfv;`   | (dropped)                     | Play Core install plumbing            |
- * | `Lzey;`                   | `Lazjo;`                      | ML Kit context singleton              |
- * | `Lliv;`                   | `Lyaz;`                       | Play Core module loader / availability |
- * | `Lliu;`                   | `Lyay;`                       | Play Core version policy              |
- * | `Llii;`                   | `Lyak;`                       | `IObjectWrapper` around a Context     |
- * | `Laabe;` / `Laabd;`       | `Lbajh;` / `Lbajg;`           | recogniser creator / recogniser stub  |
- * | `Lejy;`                   | `Lhrd;`                       | generated AIDL stub base              |
- * | `Leka;`                   | `Lhrf;`                       | generated AIDL parcel helpers         |
- * | `Laabj;`                  | `Lbajq;`                      | optional module payload               |
- * | `Llxk;`                   | `Lzdv;`                       | Play Services `Task`                  |
- *
- * The Play Core install plumbing (`Llgl;` &co. in 18.6.3) is no longer asserted: the runtime reaches
- * it only from the settings sheet's module download and the request shape moved into `Lazjz;`. The
- * anchors kept here are exactly the ones the extension resolves reflectively.
+ * | `Lbaks;`                  | `Laaut;`                      | OCR module descriptor (concrete impl) |
+ * | `Lbaje;`                  | `Laatw;`                      | OCR module descriptor interface       |
+ * | `Lbajx;`                  | `Laaui;`                      | non-Latin thin recogniser             |
+ * | `Lbaki;` / `Lbakk;`       | `Lzwz;` / `Laauo;`            | module request builders               |
+ * | `Lxli;`                   | `Llhz;`                       | one requested optional module         |
+ * | `Lazjo;`                  | `Lzxg;`                       | ML Kit context singleton              |
+ * | `Lyaz;`                   | `Llsb;`                       | Play Core module loader / availability |
+ * | `Lyay;`                   | `Llsa;`                       | Play Core version policy              |
+ * | `Lyak;`                   | `Llro;`                       | IObjectWrapper around a Context       |
+ * | `Lbajh;` / `Lbajg;`       | `Laatz;` / `Laaty;`           | recogniser creator / recogniser stub  |
+ * | `Lhrd;` / `Lhrf;`         | `Lemk;` / `Lemm;`             | generated AIDL stub base / parcel     |
+ * | `Lbajq;`                  | `Laaue;`                      | optional module payload               |
+ * | `Lzdv;`                   | `Lmgt;`                       | Play Services `Task`                  |
+ * | `Lzdk;`                   | `Lmgm;`                       | Task listener                         |
+ * | `Lbajx->b()`              | `Laaui->a()`                  | thin recogniser init (renamed)        |
+ * | `Lbaki.a(Lbaje)->[Lxli;`  | `Lzwz.n(Laatw)->[Llhz;`       | optional module builder               |
+ * | `Lbakk.a()->[Lxli;`       | `Laauo.a()->[Llhz;`           | module manager request                |
  */
 internal object GboardOcrPatchTargets {
-    // com.google.android.gms.tasks.Task: `l(Lzdk;)V` is the listener registration, `i` its executor
-    // overload. Same shape as 18.6.3's `Llxk;->l(Llxd;)V` with the listener interface renamed.
-    val taskCompletionListener = GboardMethodTarget("Lzdv;", "l", listOf("Lzdk;"), "V")
+    // com.google.android.gms.tasks.Task: `l(Lmgm;)V` is the listener registration, `i` its executor
+    // overload. Same shape as 18.8.1's `Lzdv;->l(Lzdk;)V` with class names re-obfuscated.
+    val taskCompletionListener = GboardMethodTarget("Lmgt;", "l", listOf("Lmgm;"), "V")
     val taskCompletionBridge = GboardMethodTarget(
-        "Lzdv;", "i", listOf("Ljava/util/concurrent/Executor;", "Lzdk;"), "V"
+        "Lmgt;", "i", listOf("Ljava/util/concurrent/Executor;", "Lmgm;"), "V"
     )
 
     internal fun requireTaskCompletionRegistration(owner: MutableClass) {
@@ -59,38 +58,47 @@ internal object GboardOcrPatchTargets {
 
         // Reflection anchors of dev.jason.gboardpatches.extension.ocr.GboardOcrRuntime.
         listOf(
-            GboardMethodTarget("Lxli;", "<init>", listOf("Ljava/lang/String;", "I", "J", "Z"), "V"),
-            GboardMethodTarget("Lazjo;", "b", emptyList(), "Lazjo;"),
-            GboardMethodTarget("Lazjo;", "a", emptyList(), "Landroid/content/Context;"),
-            GboardMethodTarget("Lyaz;", "a", listOf("Landroid/content/Context;", "Ljava/lang/String;"), "I"),
-            GboardMethodTarget("Lyaz;", "d", listOf("Landroid/content/Context;", "Lyay;", "Ljava/lang/String;"), "Lyaz;"),
-            GboardMethodTarget("Lyaz;", "c", listOf("Ljava/lang/String;"), "Landroid/os/IBinder;"),
-            GboardMethodTarget("Lyak;", "<init>", listOf("Ljava/lang/Object;"), "V"),
-            GboardMethodTarget("Lbajh;", "<init>", listOf("Landroid/os/IBinder;"), "V"),
-            GboardMethodTarget("Lbajg;", "<init>", listOf("Landroid/os/IBinder;"), "V"),
-            GboardMethodTarget("Lhrd;", "a", emptyList(), "Landroid/os/Parcel;"),
-            GboardMethodTarget("Lhrd;", "J", listOf("I", "Landroid/os/Parcel;"), "Landroid/os/Parcel;"),
-            GboardMethodTarget("Lhrd;", "K", listOf("I", "Landroid/os/Parcel;"), "V"),
-            GboardMethodTarget("Lhrf;", "d", listOf("Landroid/os/Parcel;", "Landroid/os/IInterface;"), "V"),
-            GboardMethodTarget("Lhrf;", "c", listOf("Landroid/os/Parcel;", "Landroid/os/Parcelable;"), "V"),
-            GboardMethodTarget("Lbajq;", "<init>", listOf("Ljava/lang/String;", "Ljava/lang/String;",
-                "Ljava/lang/String;", "Z", "I", "Ljava/lang/String;", "Z"), "V"),
-            GboardMethodTarget("Lbajx;", "c", emptyList(), "V"),
-            GboardMethodTarget("Lzdv;", "g", emptyList(), "Z"),
-            GboardMethodTarget("Lzdv;", "e", emptyList(), "Ljava/lang/Object;"),
-            GboardMethodTarget("Lzdv;", "d", emptyList(), "Ljava/lang/Exception;"),
+            GboardMethodTarget("Llhz;", "<init>", listOf("Ljava/lang/String;", "I", "J", "Z"), "V"),
+            GboardMethodTarget("Lzxg;", "b", emptyList(), "Lzxg;"),
+            GboardMethodTarget("Lzxg;", "a", emptyList(), "Landroid/content/Context;"),
+            GboardMethodTarget("Llsb;", "a", listOf("Landroid/content/Context;", "Ljava/lang/String;"), "I"),
+            GboardMethodTarget("Llsb;", "d", listOf("Landroid/content/Context;", "Llsa;", "Ljava/lang/String;"), "Llsb;"),
+            GboardMethodTarget("Llsb;", "c", listOf("Ljava/lang/String;"), "Landroid/os/IBinder;"),
+            GboardMethodTarget("Llro;", "<init>", listOf("Ljava/lang/Object;"), "V"),
+            GboardMethodTarget("Laatz;", "<init>", listOf("Landroid/os/IBinder;"), "V"),
+            GboardMethodTarget("Laaty;", "<init>", listOf("Landroid/os/IBinder;"), "V"),
+            GboardMethodTarget("Lemk;", "a", emptyList(), "Landroid/os/Parcel;"),
+            GboardMethodTarget("Lemk;", "A", listOf("I", "Landroid/os/Parcel;"), "Landroid/os/Parcel;"),
+            GboardMethodTarget("Lemk;", "D", listOf("I", "Landroid/os/Parcel;"), "V"),
+            GboardMethodTarget("Lemm;", "d", listOf("Landroid/os/Parcel;", "Landroid/os/IInterface;"), "V"),
+            GboardMethodTarget("Lemm;", "c", listOf("Landroid/os/Parcel;", "Landroid/os/Parcelable;"), "V"),
+            GboardMethodTarget("Laaue;", "<init>", listOf("Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;", "Z", "I", "Ljava/lang/String;", "Z"), "V"),
+            GboardMethodTarget("Laaui;", "b", emptyList(), "V"),
+            GboardMethodTarget("Lzxm;", "<init>", listOf("[Llhz;"), "V"),
+            GboardMethodTarget("Llpq;", "<init>", listOf("Landroid/content/Context;"), "V"),
+            GboardMethodTarget("Llpq;", "a", listOf("[Lljr;"), "Lmgt;"),
+            GboardMethodTarget("Llpq;", "b", listOf("Llox;"), "V"),
+            GboardMethodTarget("Llpq;", "c", listOf("Lnyp;"), "Lmgt;"),
+            GboardMethodTarget("Lnyp;", "<init>", listOf("Ljava/util/List;", "Llox;"), "V"),
+            GboardMethodTarget("Llox;", "a", listOf("Llpd;"), "V"),
+            GboardMethodTarget("Lmgm;", "a", listOf("Lmgt;"), "V"),
+            GboardMethodTarget("Lmgt;", "g", emptyList(), "Z"),
+            GboardMethodTarget("Lmgt;", "e", emptyList(), "Ljava/lang/Object;"),
+            GboardMethodTarget("Lmgt;", "d", emptyList(), "Ljava/lang/Exception;"),
         ).forEach { it.resolve(context) }
         listOf(
-            GboardFieldTarget("Lbajx;", "a", "Landroid/content/Context;"),
-            GboardFieldTarget("Lbajx;", "b", "Lbaje;"),
-            GboardFieldTarget("Lbajx;", "f", "Lbajg;"),
-            GboardFieldTarget("Lyaz;", "b", "Lyay;"),
-            GboardFieldTarget("Lxli;", "a", "Ljava/lang/String;"),
+            GboardFieldTarget("Laaui;", "a", "Landroid/content/Context;"),
+            GboardFieldTarget("Laaui;", "b", "Laatw;"),
+            GboardFieldTarget("Laaui;", "f", "Laaty;"),
+            GboardFieldTarget("Llsb;", "b", "Llsa;"),
+            GboardFieldTarget("Llhz;", "a", "Ljava/lang/String;"),
+            GboardFieldTarget("Llpd;", "b", "I"), GboardFieldTarget("Llpd;", "e", "I"),
+            GboardFieldTarget("Llpb;", "a", "I"), GboardFieldTarget("Llpb;", "b", "Z"),
         ).forEach { it.resolve(context) }
-        check(context.mutableClass("Lbajh;").superclass == "Lhrd;")
-        check(context.mutableClass("Lbajg;").superclass == "Lhrd;")
-        check("Lbaje;" in context.mutableClass("Lbaks;").interfaces)
-        requireTaskCompletionRegistration(context.mutableClass("Lzdv;"))
+        check(context.mutableClass("Laatz;").superclass == "Lemk;")
+        check(context.mutableClass("Laaty;").superclass == "Lemk;")
+        check("Laatw;" in context.mutableClass("Laaut;").interfaces)
+        requireTaskCompletionRegistration(context.mutableClass("Lmgt;"))
     }
 
     val configLabel = method("b", "Ljava/lang/String;")
@@ -101,26 +109,26 @@ internal object GboardOcrPatchTargets {
     val moduleAvailability = method("g", "Z")
 
     val optionalModuleBuilder = GboardMethodTarget(
-        classType = "Lbaki;",
-        name = "a",
-        parameterTypes = listOf("Lbaje;"),
-        returnType = "[Lxli;",
+        classType = "Lzwz;",
+        name = "n",
+        parameterTypes = listOf("Laatw;"),
+        returnType = "[Llhz;",
     )
     val moduleManagerRequest = GboardMethodTarget(
-        classType = "Lbakk;",
+        classType = "Laauo;",
         name = "a",
         parameterTypes = emptyList(),
-        returnType = "[Lxli;",
+        returnType = "[Llhz;",
     )
     val thinRecognizerInit = GboardMethodTarget(
-        classType = "Lbajx;",
-        name = "b",
+        classType = "Laaui;",
+        name = "a",
         parameterTypes = emptyList(),
         returnType = "V",
     )
 
     private fun method(name: String, returnType: String) = GboardMethodTarget(
-        classType = "Lbaks;",
+        classType = "Laaut;",
         name = name,
         parameterTypes = emptyList(),
         returnType = returnType,

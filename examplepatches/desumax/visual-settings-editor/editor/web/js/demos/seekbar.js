@@ -71,7 +71,8 @@ Object.assign(DEMOS, {
     const st = $("stage"), W = st.clientWidth, H = st.clientHeight, ov = document.querySelector('#stage [data-k="morphe_hide_shorts_paused_overlay_buttons"]'), host = $("shortsStage");
     if (!ov || !host) return;
     fadeC(ov, false); tapAt(W * .45, H * .29);
-    const sign = document.createElement("div"); sign.className = "psign7"; sign.innerHTML = I("play"); host.appendChild(sign);
+    // (one sign for every round: a new one each round piled up, and only the first eight were taken away, onDemoStop)
+    const sign = host.querySelector(".psign7") || host.appendChild(Object.assign(document.createElement("div"), { className: "psign7", innerHTML: I("play") }));
     dT(() => { sign.classList.add("on"); fadeC(ov, !hidden); }, 160);
     dT(() => tapAt(W * .45, H * .29), 1050);
     dT(() => { sign.classList.remove("on"); fadeC(ov, false); }, 1200);

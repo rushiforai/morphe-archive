@@ -124,6 +124,7 @@ gradle-app.setting
 *.apks
 *.xapk
 targets/
+rea/
 
 # Ignore vscode config
 .vscode/

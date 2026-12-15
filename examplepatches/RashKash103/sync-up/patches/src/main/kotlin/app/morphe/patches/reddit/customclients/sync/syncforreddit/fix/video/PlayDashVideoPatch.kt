@@ -7,6 +7,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.getReference
 import app.morphe.patches.reddit.customclients.sync.SyncForRedditCompatible
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.extension.sharedExtensionPatch
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.http.instagram.mediaAddressFingerprint
 import app.morphe.patches.reddit.customclients.sync.syncforreddit.http.instagram.viewerDispatchFingerprint
 import app.morphe.util.indexOfFirstInstructionOrThrow
@@ -70,6 +71,9 @@ val playDashVideoPatch = bytecodePatch(
     default = true,
 ) {
     category("2. Media")
+
+    // Brings the Sync Up credits with it, as every patch does.
+    dependsOn(sharedExtensionPatch)
 
     compatibleWith(*SyncForRedditCompatible)
 

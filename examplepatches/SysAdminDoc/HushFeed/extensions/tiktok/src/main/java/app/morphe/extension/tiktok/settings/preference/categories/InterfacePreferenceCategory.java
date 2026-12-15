@@ -819,6 +819,14 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                         Settings.HIDE_QUICK_COMMENT_BAR
                 ));
             }
+            if (SettingsStatus.quickShareBarEnabled) {
+                addPreference(new TogglePreference(
+                        context,
+                        "Hide the Share with bar",
+                        "Takes out the Share with bar with your friends' pictures that TikTok puts under some videos. The share button on the right still works.",
+                        Settings.HIDE_QUICK_SHARE_BAR
+                ));
+            }
             addPreference(new TogglePreference(
                     context,
                     "Hide Search this image prompts",
@@ -854,6 +862,12 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                         "Hide the search bar below videos",
                         "Hide the suggested-search strip above the bottom tabs and let video details and side controls use its space. The top search button and comments stay unchanged.",
                         Settings.HIDE_BOTTOM_SEARCH_BAR
+                ));
+                addPreference(new TogglePreference(
+                        context,
+                        "Hide Promote offers on your videos",
+                        "Hide the Promote banner and button on videos you posted, the Promote prompt TikTok shows right after you post, and Increase views in their share sheet.",
+                        Settings.HIDE_PROMOTE_OFFERS
                 ));
                 addPreference(new TogglePreference(
                         context,

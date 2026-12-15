@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView android:scrollbars="vertical" android:layout_width="fill_parent" android:layout_height="fill_parent" android:fadeScrollbars="true"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout android:orientation="vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b01b4" android:layout_marginTop="2.0dip" android:layout_marginBottom="4.0dip" android:layout_marginStart="?APKTOOL_DUMMYVAL_0x7f040071" android:layout_marginEnd="?APKTOOL_DUMMYVAL_0x7f040071" android:elevation="2.0dip" style="@style/APKTOOL_DUMMYVAL_0x7f15021c">
+        <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e006b" />
+        <com.google.android.libraries.inputmethod.widgets.text.LinkableTextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b01b5" android:tag="?APKTOOL_DUMMYVAL_0x7f040067" android:text="@string/APKTOOL_DUMMYVAL_0x7f140199" style="@style/APKTOOL_DUMMYVAL_0x7f150218" />
+        <include layout="@attr/APKTOOL_DUMMYVAL_0x7f040065" />
+    </LinearLayout>
+</ScrollView>

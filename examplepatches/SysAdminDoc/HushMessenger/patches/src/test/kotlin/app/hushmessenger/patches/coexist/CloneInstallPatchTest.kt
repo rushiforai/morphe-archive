@@ -111,6 +111,13 @@ private fun Document.elements(tag: String) = getElementsByTagName(tag).let { nod
 
 private fun Document.named(tag: String, name: String) = elements(tag).single { it.getAttribute("android:name") == name }
 
+// Android's rule for a task affinity (PackageParser.buildCompoundName): ":name" is relative to the package,
+// anything else is dot-separated parts that start with a letter and hold only letters, digits and underscores.
+private val AFFINITY_PART = Regex("[A-Za-z][A-Za-z0-9_]*")
+
+private fun installableAffinity(affinity: String) = affinity.isEmpty() ||
+    affinity.removePrefix(":").split('.').all { AFFINITY_PART.matches(it) }
+
 private fun Document.values() = elements("*").flatMap { element ->
     (0 until element.attributes.length).map { element.attributes.item(it).nodeValue }
 }
@@ -378,6 +385,22 @@ class CloneInstallPatchTest {
         // Android resolves alias names against the new package only when they're relative, and none are.
         assertTrue(manifest.elements("activity-alias").none { it.getAttribute("android:name").startsWith(COPY) })
         assertFalse("com.facebook.orca" in manifest.values())
+    }
+
+    // Messenger 590 gives one screen ":chatheadrageshake". The colon already makes it the copy's own, and the
+    // old "<copy>.:chatheadrageshake" was refused at install with "Invalid taskAffinity name" (#366).
+    @Test fun anAffinityThatStartsWithAColonIsLeftForAndroidToResolve() {
+        val manifest = xml(STOCK).apply { addSettingsEntry() }
+        manifest.elements("application").single().appendChild(manifest.createElement("activity").apply {
+            setAttribute("android:name", "com.facebook.messenger.chatheads.RageShakeActivity")
+            setAttribute("android:taskAffinity", ":chatheadrageshake")
+        })
+        val result = manifest.renameForClone(COPY, "Copy")
+
+        assertEquals(":chatheadrageshake",
+            manifest.named("activity", "com.facebook.messenger.chatheads.RageShakeActivity").getAttribute("android:taskAffinity"))
+        assertEquals(3, result.affinities)
+        assertTrue(manifest.elements("*").all { installableAffinity(it.getAttribute("android:taskAffinity")) })
     }
 
     @Test fun theClonesNameGoesInTheStringsTheLabelsPointAt() {
@@ -811,7 +834,7 @@ class CloneInstallPatchTest {
                 name.startsWith("$CLONE_DEFAULT_PACKAGE.") || name.startsWith("app.hushfacebook.") } }, code)
             assertEquals(5, result.permissions.size, code)
             assertTrue(manifest.elements("*").all { element -> element.getAttribute("android:taskAffinity").let {
-                it.isEmpty() || it.startsWith("$CLONE_DEFAULT_PACKAGE.") } }, code)
+                (it.isEmpty() || it.startsWith(":") || it.startsWith("$CLONE_DEFAULT_PACKAGE.")) && installableAffinity(it) } }, code)
             assertTrue(result.pushCategories > 0, code)
             assertFalse("com.facebook.orca" in manifest.values(), code)
             val aliases = manifest.elements("activity-alias").filter { it.getAttribute("android:name").startsWith("com.facebook.orca.LauncherAlias") }

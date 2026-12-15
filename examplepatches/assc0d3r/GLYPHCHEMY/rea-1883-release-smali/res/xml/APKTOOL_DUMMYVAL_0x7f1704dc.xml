@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <keyboard class=".keyboard.impl.Keyboard">
+        <view direction="locale" id="@id/APKTOOL_DUMMYVAL_0x7f0b0705" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e063f" type="widget">
+            <motion_event_handler class=".companionwidget.WidgetDragToMoveMotionEventHandler" />
+            <motion_event_handler class=".motioneventhandler.BasicMotionEventHandler" />
+        </view>
+        <view direction="locale" id="@id/APKTOOL_DUMMYVAL_0x7f0b0708" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0641" type="widget">
+            <motion_event_handler class=".companionwidget.WidgetDragToMoveMotionEventHandler" />
+            <motion_event_handler class=".motioneventhandler.BasicMotionEventHandler" />
+        </view>
+        <view direction="locale" id="@id/APKTOOL_DUMMYVAL_0x7f0b0700" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e063b" type="widget">
+            <motion_event_handler class=".companionwidget.WidgetDragToMoveMotionEventHandler" />
+            <motion_event_handler class=".motioneventhandler.BasicMotionEventHandler" />
+        </view>
+        <view direction="locale" id="@id/APKTOOL_DUMMYVAL_0x7f0b0701" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e063c" type="widget" />
+        <view direction="locale" id="@id/APKTOOL_DUMMYVAL_0x7f0b06fc" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0637" type="widget">
+            <motion_event_handler class=".companionwidget.WidgetDragToMoveMotionEventHandler" />
+            <motion_event_handler class=".motioneventhandler.BasicMotionEventHandler" />
+        </view>
+        <view direction="locale" id="@id/APKTOOL_DUMMYVAL_0x7f0b06ff" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e063a" type="widget">
+            <motion_event_handler class=".companionwidget.WidgetDragToMoveMotionEventHandler" />
+            <motion_event_handler class=".motioneventhandler.BasicMotionEventHandler" />
+        </view>
+        <view direction="locale" id="@id/APKTOOL_DUMMYVAL_0x7f0b06fd" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0639" type="widget">
+            <motion_event_handler class=".companionwidget.WidgetDragToMoveMotionEventHandler" />
+            <motion_event_handler class=".motioneventhandler.BasicMotionEventHandler" />
+        </view>
+        <view direction="locale" id="@id/APKTOOL_DUMMYVAL_0x7f0b0703" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e063d" type="widget">
+            <motion_event_handler class=".companionwidget.WidgetDragToMoveMotionEventHandler" />
+            <motion_event_handler class=".motioneventhandler.BasicMotionEventHandler" />
+        </view>
+        <view id="@id/APKTOOL_DUMMYVAL_0x7f0b06fe" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e063e" type="widget">
+            <motion_event_handler class=".companionwidget.WidgetDragToMoveMotionEventHandler" />
+            <motion_event_handler class=".motioneventhandler.BasicMotionEventHandler" />
+        </view>
+        <view id="@id/APKTOOL_DUMMYVAL_0x7f0b0704" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e063e" type="widget">
+            <motion_event_handler class=".companionwidget.WidgetDragToMoveMotionEventHandler" />
+            <motion_event_handler class=".motioneventhandler.BasicMotionEventHandler" />
+        </view>
+        <view id="@id/APKTOOL_DUMMYVAL_0x7f0b0707" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e063e" type="widget">
+            <motion_event_handler class=".companionwidget.WidgetDragToMoveMotionEventHandler" />
+            <motion_event_handler class=".motioneventhandler.BasicMotionEventHandler" />
+        </view>
+    </keyboard>
+</framework>

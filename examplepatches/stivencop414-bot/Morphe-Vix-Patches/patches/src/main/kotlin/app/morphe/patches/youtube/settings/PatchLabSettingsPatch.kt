@@ -220,8 +220,8 @@ val patchLabSettingsPatch = patch(
                     pref.setAttributeNS(ANDROID_NS, "android:icon", "@drawable/yt_outline_gear_vd_theme_24")
                     pref.setAttributeNS(ANDROID_NS, "android:persistent", "false")
                     pref.setAttributeNS(ANDROID_NS, "android:layout", "@layout/preference_with_icon")
-                    pref.setAttributeNS(ANDROID_NS, "android:title", "Opciones de PatchLab")
-                    pref.setAttributeNS(ANDROID_NS, "android:summary", "Descargas, Rendimiento, Reproductor, Audio, RYD, Smart Feed y más")
+                    pref.setAttributeNS(ANDROID_NS, "android:title", "PatchLab Settings")
+                    pref.setAttributeNS(ANDROID_NS, "android:summary", "Downloads, Performance, Player, Audio, RYD, Smart Feed & more")
                     pref.setAttributeNS(ANDROID_NS, "android:key", "patchlab_settings")
                     pref.setAttributeNS(APP_NS, "app:iconSpaceReserved", "true")
 

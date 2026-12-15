@@ -3,15 +3,21 @@ package app.template.extension.flashscore;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
+import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.Log;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.widget.AbsListView;
 import android.widget.AdapterView;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -19,11 +25,14 @@ import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 
+import app.template.extension.hevalcontrols.AppContext;
 import app.template.extension.hevalcontrols.HevalSettings;
 
 /**
@@ -51,6 +60,9 @@ public final class SpoilerFree {
     static final String NOTIFICATIONS = "flashscore.spoiler_notifications";
     static final String LISTS = "flashscore.spoiler_lists";
     static final String MATCHES = "flashscore.spoiler_events";
+    static final String MATCH_PAGE = "flashscore.spoiler_match_page";
+    static final String STANDINGS = "flashscore.spoiler_standings";
+    static final String KEEP_FINAL = "flashscore.spoiler_keep_final";
     private static final String TAG = "Morphe-Flashscore";
 
     /** Shown in the two main score cells of a masked row. */
@@ -101,12 +113,72 @@ public final class SpoilerFree {
         return 0;
     }
 
+    /** Patched: the stage type id of event model {@code model} (Scheduled 1, Live 2, Finished 3). */
+    public static int stageType(Object model) {
+        return SpoilerMarks.UNKNOWN;
+    }
+
+    /** Patched: the league model of event model {@code model} (through its league holder). */
+    public static Object eventLeague(Object model) {
+        return null;
+    }
+
+    /** Patched: the league's stage id (feed HEADER_ID; the standings screens' tournamentStageId). */
+    public static String leagueStage(Object league) {
+        return null;
+    }
+
+    /** Patched: the league's season id (feed TOURNAMENT_ID; the standings screens' tournamentId). */
+    public static String leagueTournament(Object league) {
+        return null;
+    }
+
+    /** Patched: the league's template id (feed TEMPLATE_ID). */
+    public static String leagueTemplate(Object league) {
+        return null;
+    }
+
+    /** Patched: {@code fragment}'s arguments (androidx Fragment.getArguments()). */
+    public static Bundle fragmentArguments(Object fragment) {
+        return null;
+    }
+
+    /** Patched: whether {@code holder} is the match page header's view holder (not a list row). */
+    public static boolean isDetailHeader(Object holder) {
+        return false;
+    }
+
+    /** Patched: header view {@code which} of {@code holder} (the order of {@link #HEADER_VIEWS}). */
+    public static View headerView(Object holder, int which) {
+        return null;
+    }
+
     // ---------------------------------------------------------------------------------------
     // Checks
     // ---------------------------------------------------------------------------------------
 
     static boolean isMarked(String eventId) {
         return eventId != null && !eventId.isEmpty() && HevalSettings.isHidden(MATCHES, eventId);
+    }
+
+    /** Whether the user keeps the scores of finished marked matches hidden too ({@value #KEEP_FINAL}). */
+    static boolean keepFinal() {
+        return HevalSettings.isEnabled(KEEP_FINAL);
+    }
+
+    /** The last stage type a list row showed for marked match {@code eventId} (0 = not seen). */
+    static int knownStageType(String eventId) {
+        SpoilerMarks.Meta meta = SpoilerMarks.decode(records().get(eventId));
+        return meta == null ? SpoilerMarks.UNKNOWN : meta.stageType;
+    }
+
+    /**
+     * Whether match {@code eventId}'s result is hidden on its match page: marked, and not seen
+     * finished or final scores stay hidden. The page has no stage of its own here, so it uses the
+     * record's (a match never seen finished stays hidden).
+     */
+    static boolean hidesMatch(String eventId) {
+        return isMarked(eventId) && SpoilerMarks.hides(true, knownStageType(eventId), keepFinal());
     }
 
     /**
@@ -299,8 +371,12 @@ public final class SpoilerFree {
             row.model = rowModel;
             row.holder = new WeakReference<>(holder);
             if (!row.listening) installListeners(root, row);
-            if (HevalSettings.isEnabled(FEATURE_ID) && HevalSettings.isEnabled(LISTS) && isMarked(row.eventId)) {
-                mask(root, row, holder);
+            if (HevalSettings.isEnabled(FEATURE_ID) && isMarked(row.eventId)) {
+                // The bound row is the freshest stage this match has: keep its record current.
+                int stage = remember(row.eventId, rowModel);
+                if (HevalSettings.isEnabled(LISTS) && SpoilerMarks.hides(true, stage, keepFinal())) {
+                    mask(root, row, holder);
+                }
             }
         } catch (Throwable failure) {
             HevalSettings.reportFailure(rowFeature(), failure);
@@ -510,6 +586,307 @@ public final class SpoilerFree {
     }
 
     // ---------------------------------------------------------------------------------------
+    // Side records (SpoilerMarks): event id -> "stage,tournament,template,stageType"
+    // ---------------------------------------------------------------------------------------
+
+    /** In Flashscore's own private storage (nothing leaves the phone). Cached; a write updates the cache first. */
+    private static final String MARKS_PREFS = "heval_flashscore_spoiler_marks";
+    private static volatile Map<String, String> records;
+
+    private static SharedPreferences marksPrefs() {
+        Context context = AppContext.currentApplication();
+        return context == null ? null : context.getSharedPreferences(MARKS_PREFS, Context.MODE_PRIVATE);
+    }
+
+    static Map<String, String> records() {
+        Map<String, String> current = records;
+        if (current != null) return current;
+        Map<String, String> loaded = new HashMap<>();
+        SharedPreferences prefs = marksPrefs();
+        if (prefs == null) return loaded;
+        for (Map.Entry<String, ?> entry : prefs.getAll().entrySet()) {
+            if (entry.getValue() instanceof String) loaded.put(entry.getKey(), (String) entry.getValue());
+        }
+        records = loaded = Collections.unmodifiableMap(loaded);
+        return loaded;
+    }
+
+    /**
+     * Keeps (or completes) the record of marked match {@code eventId} from its row model and answers
+     * the stage type the row shows (0 when unreadable). Runs on binds, so it writes only when the record
+     * changes; records of matches no longer marked are dropped with the next write.
+     */
+    static int remember(String eventId, Object rowModel) {
+        int stage = SpoilerMarks.UNKNOWN;
+        try {
+            Object model = rowModel == null ? null : eventModel(rowModel);
+            if (model == null) return stage;
+            stage = stageType(model);
+            String stageId = "";
+            String tournament = "";
+            String template = "";
+            try {
+                Object league = eventLeague(model);
+                if (league != null) {
+                    stageId = SpoilerMarks.stageId(leagueStage(league));
+                    tournament = leagueTournament(league);
+                    template = leagueTemplate(league);
+                }
+            } catch (Throwable failure) {
+                SpoilerFailures.report("remember league", STANDINGS, failure);
+            }
+            Map<String, String> current = records();
+            String next = SpoilerMarks.encode(SpoilerMarks.merge(SpoilerMarks.decode(current.get(eventId)), stageId, tournament, template, stage));
+            if (next.equals(current.get(eventId))) return stage;
+            SharedPreferences prefs = marksPrefs();
+            if (prefs == null) return stage;
+            synchronized (SpoilerFree.class) {
+                Map<String, String> updated = new HashMap<>(records());
+                updated.put(eventId, next);
+                SharedPreferences.Editor editor = prefs.edit().putString(eventId, next);
+                Set<String> picked = HevalSettings.pickedHidden(MATCHES);
+                if (!picked.isEmpty()) {
+                    for (String stale : new ArrayList<>(updated.keySet())) {
+                        if (!picked.contains(stale)) {
+                            updated.remove(stale);
+                            editor.remove(stale);
+                        }
+                    }
+                }
+                records = Collections.unmodifiableMap(updated);
+                editor.apply();
+            }
+        } catch (Throwable failure) {
+            SpoilerFailures.report("remember", LISTS, failure);
+        }
+        return stage;
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Match page tabs and standings screens (fragment views)
+    // ---------------------------------------------------------------------------------------
+
+    /**
+     * The fragments whose onCreateView is running (main thread). The hooked methods reuse p0's register
+     * before they return, so {@link #enterView} pushes the fragment at entry and the return hooks
+     * ({@link #tabView}, {@link #standingsView}, {@link #detailView}) pop it. A nested onCreateView pairs
+     * with its own entry; an onCreateView that throws leaves its entry below later pairs (bounded).
+     */
+    private static final ArrayList<Object> creating = new ArrayList<>();
+    private static final int MAX_CREATING = 32;
+
+    /** Patched at the start of the hooked onCreateView methods: {@code fragment} is p0 (this). */
+    public static void enterView(Object fragment) {
+        try {
+            if (creating.size() >= MAX_CREATING) creating.remove(0);
+            creating.add(fragment);
+        } catch (Throwable failure) {
+            Log.w(TAG, "enterView failed: " + failure.getClass().getName());
+        }
+    }
+
+    /** The fragment of the onCreateView now returning (the last entered), or null. */
+    private static Object leaveView() {
+        try {
+            int last = creating.size() - 1;
+            return last < 0 ? null : creating.remove(last);
+        } catch (Throwable failure) {
+            return null;
+        }
+    }
+
+    /**
+     * Patched before every return of the match page tabs' onCreateView (Summary, Statistics, Lineups,
+     * Commentary and the other event widgets, H2H, Odds, News): for a match whose result is hidden
+     * ({@link #hidesMatch}, behind {@value #MATCH_PAGE}) the tab shows a placeholder instead. The stock
+     * view stays inside the placeholder (gone), so the fragment keeps working. A failure answers the stock view.
+     */
+    public static View tabView(View view) {
+        Object fragment = leaveView();
+        try {
+            if (view == null || !HevalSettings.isEnabled(FEATURE_ID) || !HevalSettings.isEnabled(MATCH_PAGE)) return view;
+            Bundle args = fragment == null ? null : fragmentArguments(fragment);
+            String eventId = args == null ? null : args.getString(ARG_EVENT_ID);
+            return hidesMatch(eventId) ? placeholder(view, "This tab is hidden because the match is marked.") : view;
+        } catch (Throwable failure) {
+            SpoilerFailures.report("tabView", MATCH_PAGE, failure);
+            return view;
+        }
+    }
+
+    /**
+     * Patched before every return of the standings screens' onCreateView (the match page's Standings
+     * tab, a competition's and a team's standings): placeholder while a marked match of that stage or
+     * season is not over, or after full time with {@value #KEEP_FINAL} (behind {@value #STANDINGS}).
+     * The match page's tab also hides with its own match ({@value #MATCH_PAGE}).
+     */
+    public static View standingsView(View view) {
+        Object fragment = leaveView();
+        try {
+            if (view == null || !HevalSettings.isEnabled(FEATURE_ID)) return view;
+            Bundle args = fragment == null ? null : fragmentArguments(fragment);
+            if (args == null) return view;
+            boolean hide = HevalSettings.isEnabled(MATCH_PAGE) && hidesMatch(args.getString(ARG_EVENT_ID));
+            if (!hide && HevalSettings.isEnabled(STANDINGS)) {
+                Set<String> marked = HevalSettings.getHidden(MATCHES);
+                hide = SpoilerMarks.hidesTable(args.getString(ARG_STAGE_ID), args.getString(ARG_TOURNAMENT_ID), marked, records(), keepFinal());
+            }
+            return hide ? placeholder(view, "These standings are hidden while a marked match of this competition is on.") : view;
+        } catch (Throwable failure) {
+            SpoilerFailures.report("standingsView", STANDINGS, failure);
+            return view;
+        }
+    }
+
+    static final String ARG_EVENT_ID = "eventId";
+    static final String ARG_STAGE_ID = "tournamentStageId";
+    static final String ARG_TOURNAMENT_ID = "tournamentId";
+
+    /**
+     * A frame with {@code stock} (gone) and a centred note. A long press on the note shows the stock
+     * view for this screen only (the mark stays).
+     */
+    private static View placeholder(final View stock, String text) {
+        Context context = stock.getContext();
+        final FrameLayout frame = new FrameLayout(context);
+        frame.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        stock.setVisibility(View.GONE);
+        frame.addView(stock, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        final TextView note = new TextView(context);
+        note.setText(text + "\n\nLong-press here to show it anyway.");
+        note.setGravity(Gravity.CENTER);
+        int pad = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 24, context.getResources().getDisplayMetrics());
+        note.setPadding(pad, pad, pad, pad);
+        try {
+            android.content.res.TypedArray colors = context.obtainStyledAttributes(new int[] {android.R.attr.textColorSecondary});
+            ColorStateList color = colors.getColorStateList(0);
+            colors.recycle();
+            if (color != null) note.setTextColor(color);
+        } catch (Throwable ignored) {
+            // The default text colour.
+        }
+        note.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override
+            public boolean onLongClick(View v) {
+                frame.removeView(note);
+                stock.setVisibility(View.VISIBLE);
+                return true;
+            }
+        });
+        frame.addView(note, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        return frame;
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Match page header (the legacy duel header the page hosts in Compose)
+    // ---------------------------------------------------------------------------------------
+
+    /** The header views {@link #headerView} reads, in its order (kept field names of the holder). */
+    static final String[] HEADER_VIEWS = {
+        "homeResult", "awayResult",
+        "homeResultPenalties", "awayResultPenalties", "totalResultPenalties", "resultBox",
+        "homeDrawWinnerIndicator", "awayDrawWinnerIndicator",
+    };
+    /** {@link #HEADER_VIEWS} indexes: the two score cells show {@link #PLACEHOLDER}, the rest are hidden. */
+    private static final int HEADER_RESULTS = 2;
+
+    /** The match page fragments' views -> their event id (weak keys; main thread only). */
+    private static final Map<View, String> detailViews = new WeakHashMap<>();
+    /** The event id of the match page created last (the fallback while a header is not attached). */
+    private static volatile String lastDetailEvent;
+    /** What the last header mask changed, per header holder (weak keys). */
+    private static final Map<Object, List<Undo>> headerUndo = new WeakHashMap<>();
+
+    /** Patched before every return of the match page fragments' onCreateView: remembers the page's event. */
+    public static View detailView(View view) {
+        Object fragment = leaveView();
+        try {
+            Bundle args = fragment == null ? null : fragmentArguments(fragment);
+            String eventId = args == null ? null : args.getString(ARG_EVENT_ID);
+            if (eventId != null && !eventId.isEmpty()) {
+                lastDetailEvent = eventId;
+                if (view != null) detailViews.put(view, eventId);
+            }
+        } catch (Throwable failure) {
+            SpoilerFailures.report("detailView", MATCH_PAGE, failure);
+        }
+        return view;
+    }
+
+    /** The event of the match page {@code view} is in: the nearest registered ancestor, else the last page. */
+    private static String headerEvent(View view) {
+        ViewParent parent = view == null ? null : view.getParent();
+        while (parent instanceof View) {
+            String eventId = detailViews.get(parent);
+            if (eventId != null) return eventId;
+            parent = parent.getParent();
+        }
+        return lastDetailEvent;
+    }
+
+    /**
+     * Patched before every return of the header fillers (the four methods that write the holder's
+     * homeResult): on the match page header of a hidden match (behind {@value #MATCH_PAGE}) the score
+     * cells show a dash and the penalties, aggregate, result box and winner marks are hidden. List rows
+     * share the fillers and are left to {@link #maskRow}. The last mask is undone first, so a header
+     * that is no longer hidden (un-marked, or full time without {@value #KEEP_FINAL}) is stock again.
+     */
+    public static void onHeader() {
+        Object holder = null;
+        try {
+            int last = filling.size() - 1;
+            if (last >= 0) holder = filling.remove(last);
+        } catch (Throwable ignored) {
+            return;
+        }
+        maskHeader(holder);
+    }
+
+    /**
+     * The holders whose filler is running (main thread): the fillers reuse p2's register, so
+     * {@link #enterHeader} pushes the holder at entry and {@link #onHeader} pops it at each return.
+     * Fillers call each other, so this is a stack; a filler that throws leaves its entry below later pairs.
+     */
+    private static final ArrayList<Object> filling = new ArrayList<>();
+
+    /** Patched at the start of the header fillers: {@code holder} is p2. */
+    public static void enterHeader(Object holder) {
+        try {
+            if (filling.size() >= MAX_CREATING) filling.remove(0);
+            filling.add(holder);
+        } catch (Throwable failure) {
+            Log.w(TAG, "enterHeader failed: " + failure.getClass().getName());
+        }
+    }
+
+    private static void maskHeader(Object holder) {
+        try {
+            if (holder == null || !isDetailHeader(holder)) return;
+            List<Undo> previous = headerUndo.remove(holder);
+            if (previous != null) {
+                Row scratch = new Row();
+                scratch.undo = previous;
+                undo(scratch);
+            }
+            if (!HevalSettings.isEnabled(FEATURE_ID) || !HevalSettings.isEnabled(MATCH_PAGE)) return;
+            View anchor = headerView(holder, 0);
+            if (!hidesMatch(headerEvent(anchor))) return;
+            List<Undo> undo = new ArrayList<>();
+            headerUndo.put(holder, undo);
+            for (int i = 0; i < HEADER_VIEWS.length; i++) {
+                View view = headerView(holder, i);
+                if (i < HEADER_RESULTS) {
+                    if (view instanceof TextView) setText(undo, (TextView) view, PLACEHOLDER);
+                } else {
+                    hide(undo, view, View.INVISIBLE);
+                }
+            }
+        } catch (Throwable failure) {
+            SpoilerFailures.report("onHeader", MATCH_PAGE, failure);
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------
     // Marking (long press on a row)
     // ---------------------------------------------------------------------------------------
 
@@ -538,11 +915,15 @@ public final class SpoilerFree {
                 toast(context, "Could not save the change");
                 return;
             }
-            if (mark) HevalSettings.reportOptionsSeen(MATCHES, eventId, matchLabel(row, eventId));
+            int stage = SpoilerMarks.UNKNOWN;
+            if (mark) {
+                HevalSettings.reportOptionsSeen(MATCHES, eventId, matchLabel(row, eventId));
+                if (eventId.equals(row.eventId)) stage = remember(eventId, row.model);
+            }
             // The row may have been rebound to another match while the dialog was open.
             if (eventId.equals(row.eventId)) {
                 try {
-                    if (mark && HevalSettings.isEnabled(LISTS)) {
+                    if (mark && HevalSettings.isEnabled(LISTS) && SpoilerMarks.hides(true, stage, keepFinal())) {
                         Object holder = row.holder == null ? null : row.holder.get();
                         if (holder != null) mask(root, row, holder);
                     } else if (!mark) {

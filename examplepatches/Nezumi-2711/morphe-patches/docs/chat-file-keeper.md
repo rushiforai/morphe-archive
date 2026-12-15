@@ -262,7 +262,7 @@ aws --endpoint-url https://s3.example.com --region garage s3 rm s3://chat-files/
 
 ## 3. Patch Zalo
 
-You need: the **Zalo 26.11.01** `.apkm` (APKMirror), Java 17+, `morphe-cli.jar` and the `.mpp` patch
+You need: the **Zalo 26.12.01** `.apkm` (APKMirror), Java 17+, `morphe-cli.jar` and the `.mpp` patch
 bundle.
 
 ```bash
@@ -276,7 +276,7 @@ java -jar morphe-cli.jar patch \
 - The **Chat File Keeper patch is off by default**; `--enable "Chat File Keeper"` is required.
 - To install alongside the original Zalo, add `--enable "Clone package"` (the new app's package is
   `com.zing.zalo.clone`).
-- Morphe Manager on the phone works too instead of the CLI: pick Zalo 26.11.01 and enable Chat File Keeper.
+- Morphe Manager on the phone works too instead of the CLI: pick Zalo 26.12.01 and enable Chat File Keeper.
 
 Install the patched APK:
 
@@ -479,7 +479,7 @@ object whose name ends in `/salt`. Lifecycle rules should only match the hex-nam
 
 ## 10. Known limitations
 
-- Zalo 26.11.01 only; other Zalo versions need an updated patch.
+- Zalo 26.12.01 only; other Zalo versions need an updated patch.
 - Media received before Chat File Keeper was turned on is not backed up.
 - One user / one vault per configuration; sharing a vault between accounts is not supported.
 - Videos are downloaded in full before playback (no streaming from the vault yet).

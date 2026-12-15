@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector android:drawable="@drawable/APKTOOL_DUMMYVAL_0x7f080362"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <target android:name="icon_null" android:animation="@anim/APKTOOL_DUMMYVAL_0x7f010011" />
+    <target android:name="check_path_merged" android:animation="@anim/APKTOOL_DUMMYVAL_0x7f010010" />
+    <target android:name="box_inner_merged" android:animation="@anim/APKTOOL_DUMMYVAL_0x7f01000f" />
+</animated-vector>

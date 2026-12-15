@@ -1,0 +1,28 @@
+package app.zdrgon.patches.vehico.shared
+
+object Strings {
+    const val APP_NAME = "Vehico"
+    const val BYPASS_PAIRIP_PATCH_NAME = "Bypass PairIP license check"
+    const val BYPASS_PAIRIP_PATCH_DESCRIPTION = "Stops the app checking its Play Store licence, so the patched app can open. It does not unlock premium by itself."
+    const val BYPASS_PAIRIP_LOG_INITIALIZE = "Vehico: PairIP license check bypassed (LicenseClient.initializeLicenseCheck records FULL_CHECK_OK and returns)."
+    const val BYPASS_PAIRIP_LOG_PROCESS_RESPONSE = "Vehico: PairIP license verdict handler disabled (LicenseClient.processResponse returns immediately)."
+    const val BYPASS_PAIRIP_LOG_START_PAYWALL = "Vehico: PairIP paywall launcher disabled (LicenseClient.startPaywallActivity returns immediately)."
+    const val BYPASS_PAIRIP_LOG_START_ERROR_DIALOG = "Vehico: PairIP error-dialog launcher disabled (LicenseClient.startErrorDialogActivity returns immediately)."
+    const val UNLOCK_PREMIUM_NAME = "Unlock Premium"
+    const val UNLOCK_PREMIUM_DESCRIPTION = "Forces the local premium verdict to true at both leaf checks, so the paywall never shows and premium-gated screens unlock without a subscription. Server-side premium actions (a second vehicle, monthly reports, AI credits, vehicle sharing) are still refused by the server; unproven until phone-tested."
+    const val UNLOCK_PREMIUM_LIB_NOT_FOUND = "Unlock Premium: lib/arm64-v8a/libapp.so not found. This patch targets the arm64 split of Vehico 1.2.38; apply it to the XAPK so the arm64 split is included."
+    const val UNLOCK_PREMIUM_SIGNATURE_MISMATCH = "Unlock Premium: expected 1 match for %s in lib/arm64-v8a/libapp.so, found %s. This patch only supports Vehico 1.2.38. Aborting safely."
+    const val UNLOCK_PREMIUM_FORCED = "Vehico: local premium verdict forced to true at file offset %s."
+    const val IS_ACTIVE_LABEL = "premium leaf (UserSubscription.isActive)"
+    const val SHOULD_HAVE_PREMIUM_ACCESS_LABEL = "premium leaf (UserSubscription.shouldHavePremiumAccess)"
+    const val SHOW_PREMIUM_PLAN_NAME = "Show Premium plan"
+    const val SHOW_PREMIUM_PLAN_DESCRIPTION = "Makes the subscription screens report Premium: every parsed plan is typed Premium and the status and upgrade screens name the current plan Premium Plan. Display only; it does not unlock anything by itself and works alongside Unlock Premium. Server-side premium actions (a second vehicle, monthly reports, AI credits, vehicle sharing) are still refused by the server; unproven until phone-tested."
+    const val SHOW_PREMIUM_PLAN_LIB_NOT_FOUND = "Show Premium plan: lib/arm64-v8a/libapp.so not found. This patch targets the arm64 split of Vehico 1.2.38; apply it to the XAPK so the arm64 split is included."
+    const val SHOW_PREMIUM_PLAN_SIGNATURE_MISMATCH = "Show Premium plan: expected 1 match for %s in lib/arm64-v8a/libapp.so, found %s. This patch only supports Vehico 1.2.38. Aborting safely."
+    const val SHOW_PREMIUM_PLAN_FORCED = "Vehico: premium display state forced at file offset %s."
+    const val PLAN_TYPE_NULL_LABEL = "plan type parse (SubscriptionPlan.fromJson, missing type)"
+    const val PLAN_TYPE_OTHER_LABEL = "plan type parse (SubscriptionPlan.fromJson, non-premium type)"
+    const val PLAN_TYPE_NON_STRING_LABEL = "plan type parse (SubscriptionPlan.fromJson, non-string type)"
+    const val STATUS_PLAN_NAME_LABEL = "status screen plan name (SubscriptionStatusScreen._getLocalizedPlanName)"
+    const val PLANS_PLAN_NAME_LABEL = "upgrade screen plan name (SubscriptionPlansScreen._getLocalizedPlanName)"
+}

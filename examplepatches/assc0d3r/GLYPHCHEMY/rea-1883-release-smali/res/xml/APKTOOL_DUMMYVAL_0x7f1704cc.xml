@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f17049a" />
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f1707f7" />
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170798" />
+    <keyboard>
+        <view override="motion_event_handler" type="body">
+            <motion_event_handler class=".motioneventhandler.SpatialModelMotionEventHandler" />
+            <motion_event_handler class=".inlinesuggestion.InlineSuggestionScrubSpaceMotionEventHandler" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ec4" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c33" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c49" />
+            <if enable_pk_simulator="true" enable_pk_simulator_setting="true">
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170cc1" />
+            </if>
+        </view>
+    </keyboard>
+    <ifnot enable_pk_simulator="true" enable_pk_simulator_setting="true">
+        <if enable_number_row="true">
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170768" />
+        </if>
+    </ifnot>
+</framework>

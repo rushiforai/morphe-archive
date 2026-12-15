@@ -428,6 +428,8 @@ function isWorkingToolOutcome(output: unknown) {
   );
 }
 
+const AGENT_FAILED_TEXT = "Something went wrong. Try using the player instead.";
+
 /**
  * What to tell the user, and whether it worked. When something changed, the
  * agent's own reply says what, even if a step on the way failed and it tried
@@ -444,7 +446,7 @@ export function agentCommandResult(result: AgentGeneration) {
   const error =
     typeof failure.error === "string" && failure.error.trim()
       ? failure.error
-      : "I couldn't complete that request. Try again in a moment.";
+      : AGENT_FAILED_TEXT;
   const changed = toolResults.some(
     (toolResult) =>
       !lookingTools.has(toolResult.toolName ?? "") &&
@@ -568,7 +570,7 @@ Loop modes: ${loopModes.join(", ")}.`,
     );
     reply = {
       ok: false,
-      text: "I couldn't complete that request. Try again in a moment.",
+      text: AGENT_FAILED_TEXT,
     };
   } finally {
     activeAgentUsers.delete(options.userId);

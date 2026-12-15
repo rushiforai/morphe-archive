@@ -8,6 +8,7 @@ import { esc, SECTIONS, lastTab, groupOf, A, PLAYER_BUTTONS, selected, section, 
   title, shownTitle, ROW_TOGGLES, clock, tapFeel } from "./core.js";
 import { SCENES, SCENE_SEL, SCENE_ABSENT } from "./scenes/shared.js";
 import { CUSTOM_KEYS } from "./scenes/player.js";
+import { GLASS_KEY, glassFlip } from "./scenes/feed.js";
 import { trayOpen, fading, returnTo, setReturnTo, setTrayOpen } from "./scenes/sections.js";
 import { SCN } from "./stories/kit.js";
 import { inVersion, OFF_LIST, offListPick, entriesFor } from "./stories/version.js";
@@ -262,7 +263,7 @@ function holdRow(k) {
   // the user scrolling, or the hidden top bar slides back in and pushes the whole list down.
   setProgScrollUntil(Math.max(progScrollUntil, performance.now() + 950));
   const row = document.querySelector(`#list [data-row="${k}"]`), sc = $("scroller"); if (!row || !sc || searching) return () => {};
-  const top = row.getBoundingClientRect().top, h = row.offsetHeight;
+  const top = row.getBoundingClientRect().top, h = row.offsetHeight, bar0 = $("stick").getBoundingClientRect().bottom;
   return () => {
     const r0 = document.querySelector(`#list [data-row="${k}"]`); if (!r0) return;
     // the height it grows to is the one it ends at: a description the change made long unfolds two frames later
@@ -278,7 +279,9 @@ function holdRow(k) {
     const keep = () => {
       if (stop) return;
       const r = document.querySelector(`#list [data-row="${k}"]`);
-      if (r) { const d = r.getBoundingClientRect().top - top; if (Math.abs(d) > .5) sc.scrollTop += d; }
+      // (a preview that opens over the card, as in the New tab, moves it down: covered, its switch was out of reach)
+      const bar = $("stick").getBoundingClientRect().bottom;
+      if (r) { const d = r.getBoundingClientRect().top - (bar > bar0 + 1 ? Math.max(top, bar) : top); if (Math.abs(d) > .5) sc.scrollTop += d; }
     };
     keep();
     const list = $("list"), ro = list && new ResizeObserver(keep);
@@ -353,6 +356,7 @@ function afterChange(k, before, sure) {
   // (not while a hidden part is shown for the last selection, the button tray is open or a fold holds the preview: those
   // steps of select() start from the picture before)
   const next = own || k, once = !sought && !stageHold && !trayOpen && !(selected && selected !== next && ghosts.has(selected)) && !!SCENE_SEL[section] && SCENE_SEL[section](next, selected);
+  if (k === GLASS_KEY) glassFlip();
   commit(once ? next : undefined);
   // (the switch's own row is not held in place: the centring glide follows the sought card while the unlocked cards open)
   if (sought) { tapFeel("toggle"); select(sought, "list", true); return; }

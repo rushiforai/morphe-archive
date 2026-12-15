@@ -118,7 +118,7 @@ internal fun gboardSoftKeyMetadataTargets(context: BytecodePatchContext): Gboard
         context = context,
         projection = ::gboardSoftKeyMetadataProjection,
         probe = { targets -> targets.read.actionLookup },
-        audited = GBOARD_SOFT_KEY_METADATA_18_8,
+        audited = GBOARD_SOFT_KEY_METADATA_18_8_3_RELEASE,
     )
 
 /**
@@ -207,6 +207,49 @@ private val GBOARD_SOFT_KEY_METADATA_18_8 = GboardSoftKeyMetadataTargets(
             softKeyDef = "Lcom/google/android/libraries/inputmethod/metadata/SoftKeyDef;",
             actionDef = "Lcom/google/android/libraries/inputmethod/metadata/ActionDef;",
             event = "Lagkl;",
+            keyData = "Lagmb;",
+            list = "Lauaz;",
+            listCall = "Lauaz;",
+            listCallOpcode = "invoke-virtual",
+        ),
+        lookupName = "a",
+        keyIdField = "e",
+        actionParamsField = "e",
+        actionParamValueField = "f",
+        label = SoftKeyLabelSource.TextField(field = "m"),
+    ),
+    build = GboardSoftKeyMetadataBuildTargets(
+        softKeyBuilder = "Lagpt;",
+        softKeyBuilderCopy = "m",
+        softKeyBuilderAddAction = "p",
+        softKeyBuilderBuild = "b",
+        actionBuilder = "Lagko;",
+        actionBuilderReset = "m",
+        actionBuilderEventField = "a",
+        actionBuilderSetKeywords = null,
+        actionBuilderSetParam = "n",
+        actionBuilderBuild = "b",
+        commitParameter = "Lagma;",
+        commitParameterField = "d",
+        commitParameterId = "-0x272b",
+    ),
+)
+
+/**
+ * 18.8.3 release, verified against the release APK (version code 176125038).
+ *
+ * Read side: `SoftKeyDef.a(Lqdz;)ActionDef` resolves one exact event, `ActionDef.e` is `keyDatas`,
+ * and a key data carries its payload in `Lagmb.f`. The label is read from `SoftKeyDef.m`, the field
+ * the port contract names as the primary label.
+ *
+ * Build side uses the same builder classes as 18.8.0 since the builder infrastructure is unchanged.
+ */
+private val GBOARD_SOFT_KEY_METADATA_18_8_3_RELEASE = GboardSoftKeyMetadataTargets(
+    read = gboardSoftKeyReadTargets(
+        types = GboardSoftKeyTypeSet(
+            softKeyDef = "Lcom/google/android/libraries/inputmethod/metadata/SoftKeyDef;",
+            actionDef = "Lcom/google/android/libraries/inputmethod/metadata/ActionDef;",
+            event = "Lqdz;",
             keyData = "Lagmb;",
             list = "Lauaz;",
             listCall = "Lauaz;",

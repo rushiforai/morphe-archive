@@ -207,6 +207,7 @@
       "REMEMBER_COMMENTS_EXPANDED",
       "KEEP_VIDEO_SIZE_UNDER_COMMENTS",
       "SHARE_ANY_COMMENT",
+      "REPOST_FROM_COMMENT_MENU",
       "LARGER_COMMENT_LIKE_TARGET"
     ],
     "Confirm feed interactions": [
@@ -260,7 +261,8 @@
       "CUSTOM_OFFLINE_VIDEO_LIMIT",
       "DELETE_WATCHED_OFFLINE_VIDEOS",
       "KEEP_OFFLINE_VIDEOS",
-      "OFFLINE_BEST_QUALITY"
+      "OFFLINE_BEST_QUALITY",
+      "OFFLINE_FEED_REPLAY"
     ],
     "Dark mode": [
       "LITE_DARK_MODE"
@@ -363,6 +365,7 @@
       "FILTER_OFFLINE_FALLBACK_VIDEOS",
       "FILTERED_COUNT_PILL",
       "HIDE_BOTTOM_SEARCH_BAR",
+      "HIDE_PROMOTE_OFFERS",
       "LOCAL_HIDE_BUTTON",
       "BLOCK_SOUND_BUTTON",
       "HIDE_BLOCKED_SOUNDS",
@@ -389,7 +392,8 @@
       "LIVE_MIN_MAX_VIEWERS",
       "LIVE_MIN_MAX_FOLLOWERS",
       "LIVE_MIN_MAX_MINUTES",
-      "HIDE_AI_CAST"
+      "HIDE_AI_CAST",
+      "OWN_VIDEO_STATS"
     ],
     "Feed tab navigation": [
       "FEED_NAVIGATION",
@@ -437,6 +441,7 @@
     "Fit the video to the screen": [
       "FIT_VIDEO_TO_SCREEN",
       "FIT_FILLS_TALL_SCREEN",
+      "FIT_BELOW_TOP_TABS",
       "FILL_VIDEO_TO_SCREEN",
       "FILL_WIDE_VIDEOS",
       "STRETCH_VIDEO_TO_SCREEN",
@@ -823,7 +828,8 @@
       "ORIGINAL_AUDIO"
     ],
     "Play SDR instead of HDR": [
-      "PLAY_SDR"
+      "PLAY_SDR",
+      "PLAY_SDR_IN_WINDOW"
     ],
     "Playback quality": [
       "PLAYBACK_QUALITY",
@@ -977,6 +983,7 @@
       "LOCAL_OTHER_PROFILE_BUTTON",
       "LOCAL_PROFILE_VERIFIED_BADGE",
       "HIDE_OWN_PROFILE_RESTRICTION_NOTICE",
+      "FOLLOW_HISTORY",
       "LOCAL_PROFILE_COUNT_VALUES",
       "LOCAL_OTHER_PROFILE_VALUES"
     ],

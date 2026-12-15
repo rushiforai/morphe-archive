@@ -25,10 +25,9 @@
     the HushThreads row in Threads' settings, the HushThreads settings category rows and the
     toggle to and from the list view, each on its own screen (walk-app-core.ps1's
     Test-WalkTapAllowed), so it can't follow, like, post or message anyone. It never swipes a
-    feed: the only swipes are on Threads' settings and the HushThreads settings. Every tap, key,
-    app start and install first waits for device-install.ps1's call check (no call telecom lists,
-    the audio mode normal, Threads in front for a tap or key) and stops the walk when a call stays
-    on, so a phone with a work line, like the S25, can walk. It needs the device lease HushThreads' device scripts check
+    feed: the only swipes are on Threads' settings and the HushThreads settings. Every tap, swipe
+    and key first checks Threads is in front (device-install.ps1) and stops the walk when another
+    app is. It needs the device lease HushThreads' device scripts check
     (HUSHTHREADS_DEVICE_LEASE_DIR, _TOKEN and _IDENTITY, see device-install.ps1), held for the
     whole walk. It never uninstalls or clears Threads, never turns off stay awake and never sends
     sleep or power. An install that can't update Threads in place stops the walk.

@@ -22,6 +22,7 @@ import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.DrawableContainer;
@@ -69,7 +70,7 @@ public final class LivePanelTheme {
     static final String THEMED_FRAGMENT = "com.bytedance.android.live.design.resource.theme.LiveThemeAwareFragment";
     /**
      * The daily ranking. Its sheet is a fixed white rounded shape it sets on its root itself (dtp,
-     * dto, dtn and dtq on 48.2.1, solid #FFFFFF or a theme color), so it was left stock light until
+     * dto, dtn and dtq on 48.2.3, solid #FFFFFF or a theme color), so it was left stock light until
      * #159 came back for it (2026-12-12). It's a dark panel now: the white sheet goes black like
      * the guest panel's, found by its width, and its pages and lists take its dark context.
      */
@@ -156,7 +157,7 @@ public final class LivePanelTheme {
             "com.bytedance.android.live.liveinteract.multiguestv3.main.media.guest.previewv1.PreviewDialogFragment";
     /**
      * The "Block these keywords from your LIVEs?" prompt a LIVE shows after you flag comments
-     * (#362, 48.2.1): a sheet whose fill reads the dark theme, with a page inside it whose title,
+     * (#362, 48.2.3): a sheet whose fill reads the dark theme, with a page inside it whose title,
      * line under it, keyword chips and footer are fixed #161823 inks, so they read dark on black.
      * The chips sit on TikTok's white at 12%.
      */
@@ -517,6 +518,7 @@ public final class LivePanelTheme {
         }
         boolean dark = fillHolder(view) && darkBackground(view, view == sheet ? SHEET_FILL : DARK_FILL);
         dark |= darkCard(view);
+        dark |= darkGradient(view);
         dark |= darkPaints(view);
         if (dark || view == sheet) {
             filled.add(view);
@@ -693,7 +695,89 @@ public final class LivePanelTheme {
             }
             return colors != null && colors.getDefaultColor() == fill;
         }
+        if (shapeFill(background)) {
+            return darkShape(view, background, fill);
+        }
         return false;
+    }
+
+    /** Each Material shape background this gave the dark fill, with that fill. */
+    private static final Map<Drawable, Integer> SHAPE_FILLS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Class<?>, Boolean> SHAPE_TYPES = new ConcurrentHashMap<>();
+
+    /**
+     * True for a Material shape drawable, the background an app bar makes for itself. The daily
+     * ranking's header is one, white behind its Next update line and Ranking history pill on the
+     * black sheet (#159, S22 2026-12-15). TikTok's build renames the class and its fill methods,
+     * so it's known by the shape method its interface keeps.
+     */
+    static boolean shapeFill(Drawable background) {
+        if (background == null) {
+            return false;
+        }
+        Class<?> type = background.getClass();
+        Boolean known = SHAPE_TYPES.get(type);
+        if (known == null) {
+            boolean shape = false;
+            if (!type.getName().startsWith("android.")) {
+                for (Method method : type.getMethods()) {
+                    if ("setShapeAppearanceModel".equals(method.getName()) && method.getParameterTypes().length == 1) {
+                        shape = true;
+                        break;
+                    }
+                }
+            }
+            known = shape;
+            SHAPE_TYPES.put(type, known);
+        }
+        return known;
+    }
+
+    /**
+     * Gives a light Material shape fill the dark one through its tint, which the drawable lays
+     * over its fill paint, since its fill color can't be reached by name; true when its fill is
+     * the dark one.
+     */
+    private static boolean darkShape(View view, Drawable background, int fill) {
+        Integer given = SHAPE_FILLS.get(background);
+        if (given != null && given == fill) {
+            return true;
+        }
+        Integer color = drawnColor(background, view.getWidth(), view.getHeight());
+        if (color == null || !lightFill(color)) {
+            return color != null && color == fill;
+        }
+        background.mutate();
+        background.setTintMode(PorterDuff.Mode.SRC_IN);
+        background.setTint(fill);
+        SHAPE_FILLS.put(background, fill);
+        view.invalidate();
+        return true;
+    }
+
+    /**
+     * The color a background draws at its middle, read by drawing it into one pixel, or null
+     * while neither it nor its view has a size yet.
+     */
+    private static Integer drawnColor(Drawable drawable, int width, int height) {
+        Rect bounds = drawable.getBounds();
+        if (bounds.isEmpty()) {
+            if (width <= 0 || height <= 0) {
+                return null;
+            }
+            // The size its view gives it on the next draw anyway.
+            drawable.setBounds(0, 0, width, height);
+            bounds = drawable.getBounds();
+        }
+        Bitmap pixel = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+        try {
+            Canvas canvas = new Canvas(pixel);
+            canvas.translate(-bounds.exactCenterX(), -bounds.exactCenterY());
+            drawable.draw(canvas);
+            return pixel.getPixel(0, 0);
+        } finally {
+            pixel.recycle();
+        }
     }
 
     /**
@@ -719,6 +803,68 @@ public final class LivePanelTheme {
             }
         }
         return color == DARK_FILL;
+    }
+
+    /**
+     * A rounded layout that paints its own fill from a list of gradient colors, with no
+     * background, gets the dark fill when every color is a light one; true when its fill is the
+     * dark one. The daily ranking's rows are built this way (#159, 48.2.3: each row draws a white
+     * rectangle through its delegate, so its names, lit for the dark sheet, read white on white).
+     * A gradient with any darker color in it is an accent, not a white tile, and keeps its colors.
+     */
+    private static boolean darkGradient(View view) {
+        Method[] pair = gradientMethods(view.getClass());
+        if (pair.length == 0) {
+            return false;
+        }
+        try {
+            Object colors = pair[0].invoke(view);
+            if (!(colors instanceof int[]) || ((int[]) colors).length == 0) {
+                return false;
+            }
+            boolean light = true;
+            boolean dark = true;
+            for (int color : (int[]) colors) {
+                light &= lightFill(color);
+                dark &= color == DARK_FILL;
+            }
+            if (dark || !light) {
+                return dark;
+            }
+            int[] fill = new int[((int[]) colors).length];
+            Arrays.fill(fill, DARK_FILL);
+            pair[1].invoke(view, (Object) fill);
+            view.invalidate();
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            Logger.printException(() -> "Could not darken a LIVE row's gradient fill", failure);
+            return false;
+        }
+    }
+
+    /** Each view class's public getGradientColors()[I and setGradientColors([I)V, or none. */
+    private static final Map<Class<?>, Method[]> GRADIENT_METHODS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Method[] NO_GRADIENT = new Method[0];
+
+    private static Method[] gradientMethods(Class<?> type) {
+        Method[] pair = GRADIENT_METHODS.get(type);
+        if (pair != null) {
+            return pair;
+        }
+        pair = NO_GRADIENT;
+        if (!type.getName().startsWith("android.")) {
+            try {
+                Method get = type.getMethod("getGradientColors");
+                Method set = type.getMethod("setGradientColors", int[].class);
+                if (get.getReturnType() == int[].class) {
+                    pair = new Method[] {get, set};
+                }
+            } catch (NoSuchMethodException | RuntimeException missing) {
+                // Not a view that paints its own gradient fill.
+            }
+        }
+        GRADIENT_METHODS.put(type, pair);
+        return pair;
     }
 
     private static boolean hasSuperName(Class<?> type, String simpleName) {
@@ -809,7 +955,30 @@ public final class LivePanelTheme {
         if (view.getVisibility() != View.VISIBLE || KEEP_LIGHT.containsKey(view) || depth > MAX_TREE_DEPTH) {
             return;
         }
-        if ((area != null && !Rect.intersects(area, treeRect(view))) || ownBackdrop(view.getBackground(), seeThroughDark)) {
+        if (area != null && !Rect.intersects(area, treeRect(view))) {
+            return;
+        }
+        Drawable background = view.getBackground();
+        if (background instanceof BitmapDrawable && view instanceof ViewGroup
+                && !darkPicture((BitmapDrawable) background, seeThroughDark)) {
+            // A picture can be light in one part and clear in another, and the part under the ink
+            // is what it reads against. The daily ranking's second and third places each hold a
+            // big light numeral beside the see-through strip their name and score sit on (#159).
+            List<View> over = new ArrayList<>();
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                gatherInk(group.getChildAt(i), area, over, depth + 1, seeThroughDark);
+            }
+            Rect pictureArea = treeRect(view);
+            for (View found : over) {
+                if (!ink.contains(found)
+                        && darkUnder((BitmapDrawable) background, pictureArea, treeRect(found), seeThroughDark)) {
+                    ink.add(found);
+                }
+            }
+            return;
+        }
+        if (ownBackdrop(background, seeThroughDark)) {
             return;
         }
         if (view instanceof TextView || view instanceof ImageView) {
@@ -903,7 +1072,105 @@ public final class LivePanelTheme {
             }
             return false;
         }
+        if (shapeFill(background)) {
+            Integer color = SHAPE_FILLS.get(background);
+            if (color == null) {
+                color = drawnColor(background, 0, 0);
+            }
+            return color == null || !darkBackdrop(color, seeThroughDark);
+        }
+        if (background instanceof BitmapDrawable) {
+            return !darkPicture((BitmapDrawable) background, seeThroughDark);
+        }
         return true;
+    }
+
+    /** Points read across a background picture, on each side. */
+    private static final int PICTURE_SAMPLES = 8;
+    /** Each background picture's pixels at those points, read once. */
+    private static final Map<Bitmap, int[]> PICTURE_PIXELS = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /**
+     * True for a background picture that's dark or all but clear nearly everywhere, so the ink
+     * over it reads against what's under it. The daily ranking's first place sits on a picture
+     * like that, a white at 3% over the black sheet, with its name and score in TikTok's dark
+     * gray (#159, S22 2026-12-15). With {@code seeThroughDark} a pixel less than half opaque
+     * counts as dark, the way a see-through fill does.
+     */
+    private static boolean darkPicture(BitmapDrawable picture, boolean seeThroughDark) {
+        try {
+            Bitmap bitmap = picture.getBitmap();
+            if (bitmap == null || bitmap.isRecycled() || bitmap.getWidth() <= 0 || bitmap.getHeight() <= 0
+                    || (Build.VERSION.SDK_INT >= 26 && bitmap.getConfig() == Bitmap.Config.HARDWARE)) {
+                return false;
+            }
+            int[] pixels = PICTURE_PIXELS.get(bitmap);
+            if (pixels == null) {
+                pixels = new int[PICTURE_SAMPLES * PICTURE_SAMPLES];
+                for (int row = 0; row < PICTURE_SAMPLES; row++) {
+                    for (int column = 0; column < PICTURE_SAMPLES; column++) {
+                        int x = (2 * column + 1) * bitmap.getWidth() / (2 * PICTURE_SAMPLES);
+                        int y = (2 * row + 1) * bitmap.getHeight() / (2 * PICTURE_SAMPLES);
+                        pixels[row * PICTURE_SAMPLES + column] = bitmap.getPixel(x, y);
+                    }
+                }
+                PICTURE_PIXELS.put(bitmap, pixels);
+            }
+            int shown = picture.getAlpha();
+            int light = 0;
+            for (int pixel : pixels) {
+                int alpha = Color.alpha(pixel) * shown / 255;
+                if (!darkBackdrop((alpha << 24) | (pixel & 0x00FFFFFF), seeThroughDark)) {
+                    light++;
+                }
+            }
+            // A few bright specks (a sparkle, an outline) don't make it a light backdrop.
+            return light * 8 <= pixels.length;
+        } catch (RuntimeException failure) {
+            return false;
+        }
+    }
+
+    /** Points read across the part of a picture under one piece of ink, on each side. */
+    private static final int UNDER_SAMPLES = 4;
+
+    /**
+     * Whether the part of a view's background picture under {@code inkArea} is dark or all but
+     * clear, the way {@link #darkPicture} judges a whole picture. Both areas are in the same tree's
+     * coordinates, and the picture fills its view. Ink off the picture sits on the dark sheet.
+     */
+    private static boolean darkUnder(BitmapDrawable picture, Rect pictureArea, Rect inkArea, boolean seeThroughDark) {
+        Rect under = new Rect(inkArea);
+        if (pictureArea.width() <= 0 || pictureArea.height() <= 0 || !under.intersect(pictureArea)) {
+            return true;
+        }
+        try {
+            Bitmap bitmap = picture.getBitmap();
+            if (bitmap == null || bitmap.isRecycled() || bitmap.getWidth() <= 0 || bitmap.getHeight() <= 0
+                    || (Build.VERSION.SDK_INT >= 26 && bitmap.getConfig() == Bitmap.Config.HARDWARE)) {
+                return false;
+            }
+            int shown = picture.getAlpha();
+            int light = 0;
+            for (int row = 0; row < UNDER_SAMPLES; row++) {
+                for (int column = 0; column < UNDER_SAMPLES; column++) {
+                    int viewX = under.left + (2 * column + 1) * under.width() / (2 * UNDER_SAMPLES);
+                    int viewY = under.top + (2 * row + 1) * under.height() / (2 * UNDER_SAMPLES);
+                    int x = Math.min(bitmap.getWidth() - 1,
+                            Math.max(0, (viewX - pictureArea.left) * bitmap.getWidth() / pictureArea.width()));
+                    int y = Math.min(bitmap.getHeight() - 1,
+                            Math.max(0, (viewY - pictureArea.top) * bitmap.getHeight() / pictureArea.height()));
+                    int pixel = bitmap.getPixel(x, y);
+                    int alpha = Color.alpha(pixel) * shown / 255;
+                    if (!darkBackdrop((alpha << 24) | (pixel & 0x00FFFFFF), seeThroughDark)) {
+                        light++;
+                    }
+                }
+            }
+            return light * 8 <= UNDER_SAMPLES * UNDER_SAMPLES;
+        } catch (RuntimeException failure) {
+            return false;
+        }
     }
 
     private static boolean darkBackdrop(int color, boolean seeThroughDark) {
@@ -916,9 +1183,9 @@ public final class LivePanelTheme {
 
     /**
      * Turns a view's dark gray ink light on a dark fill: a text color keeps its see-through
-     * amount, and an icon of one dark ink on a clear ground is drawn white. Colored text, photos
-     * and colored art keep their look. It runs before every frame, so it only writes what TikTok
-     * changed back.
+     * amount, and an icon of one dark ink on a clear ground is drawn white. Dark colored text
+     * takes a light shade of its own color. Bright colored text, photos and colored art keep
+     * their look. It runs before every frame, so it only writes what TikTok changed back.
      */
     static void lightInk(View view) {
         if (view instanceof TextView) {
@@ -926,6 +1193,8 @@ public final class LivePanelTheme {
             int color = text.getCurrentTextColor();
             if (darkInk(color)) {
                 text.setTextColor(lightened(color));
+            } else if (dimColor(color)) {
+                text.setTextColor(lifted(color));
             }
         } else if (view instanceof ImageView) {
             lightIcon((ImageView) view);
@@ -946,6 +1215,35 @@ public final class LivePanelTheme {
     /** White with the ink's own see-through amount. */
     static int lightened(int color) {
         return (color & 0xFF000000) | 0x00FFFFFF;
+    }
+
+    /** Below this brightness (HSV value) a colored ink can't be read on a dark fill. */
+    private static final float DIM_VALUE = 0.5f;
+    /** How bright and how strongly colored a dim colored ink becomes. */
+    private static final float LIFTED_VALUE = 0.95f;
+    private static final float LIFTED_SATURATION = 0.6f;
+
+    /**
+     * True for a colored ink too dark to read on a dark fill: the daily ranking's ranking name
+     * chip is a dark red #512219 that stayed on the chip's dark fill (#159, S22 2026-12-15).
+     * TikTok's bright accents, its red and its orange, read fine there and keep their color.
+     */
+    static boolean dimColor(int color) {
+        if (Color.alpha(color) == 0 || darkInk(color)) {
+            return false;
+        }
+        float[] hsv = new float[3];
+        Color.colorToHSV(color, hsv);
+        return hsv[2] < DIM_VALUE;
+    }
+
+    /** A light shade of the ink's own color, with its own see-through amount. */
+    static int lifted(int color) {
+        float[] hsv = new float[3];
+        Color.colorToHSV(color, hsv);
+        hsv[1] = Math.min(hsv[1], LIFTED_SATURATION);
+        hsv[2] = LIFTED_VALUE;
+        return Color.HSVToColor(Color.alpha(color), hsv);
     }
 
     private static void lightIcon(ImageView image) {

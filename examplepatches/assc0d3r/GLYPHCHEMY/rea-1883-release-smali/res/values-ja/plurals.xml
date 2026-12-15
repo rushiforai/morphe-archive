@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120000">
+        <item quantity="other">%1$d 時間</item>
+        <item quantity="one">%1$d 時間</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120001">
+        <item quantity="other">%1$d 分</item>
+        <item quantity="one">%1$d 分</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120002">
+        <item quantity="other">上限（%1$d 分）に近づいています</item>
+        <item quantity="one">上限（%1$d 分）に近づいています</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120003">
+        <item quantity="other">%1$d 秒後に終了します…</item>
+        <item quantity="one">%1$d 秒後に終了します…</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120004">
+        <item quantity="other">%d 個のキーが割り当てられています</item>
+        <item quantity="one">%d 個のキーが割り当てられています</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120006">
+        <item quantity="other">%sがインストールされました。</item>
+        <item quantity="one">%sがインストールされました。</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120007">
+        <item quantity="other">%d 時間</item>
+        <item quantity="one">%d 時間</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120008">
+        <item quantity="other">%d 語をインポートしました</item>
+        <item quantity="one">%d 語をインポートしました</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120009">
+        <item quantity="other">追加できる単語は %d 個までです</item>
+        <item quantity="one">追加できる単語は %d 個までです</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f12000a">
+        <item quantity="other">星 %2$d 個中 %1$d 個</item>
+        <item quantity="one">星 %2$d 個中 %1$d 個</item>
+    </plurals>
+</resources>

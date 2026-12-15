@@ -164,6 +164,24 @@ public final class PhotoFlagsRegistry {
         edit.commit();
     }
 
+    /**
+     * Applies defaults only for curated flags not already present in [prefs],
+     * preserving user-modified curated flag values during asset upgrades.
+     */
+    public static int applyMissingCuratedDefaults(SharedPreferences prefs) {
+        int applied = 0;
+        SharedPreferences.Editor edit = prefs.edit();
+        for (CuratedFlag f : CURATED_FLAGS) {
+            if (!prefs.contains(f.key)) {
+                putFlagDefault(edit, f);
+                applied++;
+            }
+        }
+        edit.putBoolean("_presets_loaded", true);
+        edit.commit();
+        return applied;
+    }
+
     public static int applyCuratedDefaultsSince(SharedPreferences prefs, int lastSeededVersion) {
         int applied = 0;
         SharedPreferences.Editor edit = prefs.edit();

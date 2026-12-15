@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:tag=".non-linear-scale" android:layout_width="@dimen/APKTOOL_DUMMYVAL_0x7f07017d" android:layout_height="fill_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.libraries.inputmethod.emoji.view.EmojiView android:textSize="@dimen/APKTOOL_DUMMYVAL_0x7f070988" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" android:tag=".non-linear-scale" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f080298" android:layout_width="fill_parent" android:layout_height="fill_parent" android:layout_marginHorizontal="@dimen/APKTOOL_DUMMYVAL_0x7f07017a" android:paddingHorizontal="@dimen/APKTOOL_DUMMYVAL_0x7f07017c" android:paddingVertical="@dimen/APKTOOL_DUMMYVAL_0x7f07017b" app:APKTOOL_DUMMYVAL_0x7f04081c="@dimen/APKTOOL_DUMMYVAL_0x7f070989" />
+    <ImageView android:layout_gravity="end|bottom|center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2a1c" android:tag=".label.emoji-inline-category" android:visibility="gone" android:layout_width="@dimen/APKTOOL_DUMMYVAL_0x7f070180" android:layout_height="@dimen/APKTOOL_DUMMYVAL_0x7f070180" android:layout_margin="@dimen/APKTOOL_DUMMYVAL_0x7f07017f" android:contentDescription="@null" />
+</FrameLayout>

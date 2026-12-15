@@ -5010,6 +5010,431 @@ class RamblerEnhancementsPatchTest {
         )
     }
 
+    @Test
+    fun translateKeyboardFilterHookFailsClosedWhenScratchRegisterIsLiveOrPartOfWidePair() {
+        val setInputTypeRef = com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference(
+            "Lcom/google/android/libraries/inputmethod/widgets/EditTextOnKeyboard;",
+            "setInputType",
+            listOf("I"),
+            "V",
+        )
+        val intFieldRef = com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference(
+            "Lcom/google/android/apps/inputmethod/libs/translate/TranslateKeyboard;",
+            "cachedInputType",
+            "I",
+        )
+
+        fun buildMethod(
+            regCount: Int,
+            editTextReg: Int,
+            scratchReg: Int,
+            trailing: List<com.android.tools.smali.dexlib2.iface.instruction.Instruction>,
+        ) = app.morphe.patcher.util.proxy.mutableTypes.MutableMethod(
+            com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+                "Lcom/google/android/apps/inputmethod/libs/translate/TranslateKeyboard;",
+                "H",
+                emptyList(),
+                "V",
+                com.android.tools.smali.dexlib2.AccessFlags.PRIVATE.value or
+                    com.android.tools.smali.dexlib2.AccessFlags.FINAL.value,
+                emptySet(),
+                emptySet(),
+                com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation(
+                    regCount,
+                    listOf(
+                        com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction35c(
+                            com.android.tools.smali.dexlib2.Opcode.INVOKE_VIRTUAL,
+                            2,
+                            editTextReg,
+                            scratchReg,
+                            0,
+                            0,
+                            0,
+                            setInputTypeRef,
+                        ),
+                    ) + trailing,
+                    emptyList(),
+                    emptyList(),
+                ),
+            ),
+        )
+
+        // Live narrow read of scratchReg (v0) after setInputType -> fail closed
+        val liveRead = buildMethod(
+            regCount = 3,
+            editTextReg = 2,
+            scratchReg = 0,
+            trailing = listOf(
+                com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction22c(
+                    com.android.tools.smali.dexlib2.Opcode.IPUT,
+                    0,
+                    2,
+                    intFieldRef,
+                ),
+                com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x(
+                    com.android.tools.smali.dexlib2.Opcode.RETURN_VOID,
+                ),
+            ),
+        )
+        assertFalse(
+            "Live scratchReg read after setInputType must fail closed",
+            installTranslateKeyboardFilterHook(liveRead),
+        )
+
+        // Live wide pair (v0, v1) read via move-wide v2, v0 when scratchReg == v1 -> fail closed
+        val liveWidePair = buildMethod(
+            regCount = 5,
+            editTextReg = 4,
+            scratchReg = 1,
+            trailing = listOf(
+                com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction12x(
+                    com.android.tools.smali.dexlib2.Opcode.MOVE_WIDE,
+                    2,
+                    0,
+                ),
+                com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x(
+                    com.android.tools.smali.dexlib2.Opcode.RETURN_VOID,
+                ),
+            ),
+        )
+        assertFalse(
+            "scratchReg used as high half of live wide pair must fail closed",
+            installTranslateKeyboardFilterHook(liveWidePair),
+        )
+
+        // Overwritten before read -> proven dead -> succeeds
+        val overwrittenFirst = buildMethod(
+            regCount = 3,
+            editTextReg = 2,
+            scratchReg = 0,
+            trailing = listOf(
+                com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n(
+                    com.android.tools.smali.dexlib2.Opcode.CONST_4,
+                    0,
+                    1,
+                ),
+                com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction22c(
+                    com.android.tools.smali.dexlib2.Opcode.IPUT,
+                    0,
+                    2,
+                    intFieldRef,
+                ),
+                com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x(
+                    com.android.tools.smali.dexlib2.Opcode.RETURN_VOID,
+                ),
+            ),
+        )
+        assertTrue(
+            "Overwritten scratchReg is dead and should patch cleanly",
+            installTranslateKeyboardFilterHook(overwrittenFirst),
+        )
+    }
+
+    @Test
+    fun unlimitedUndoHookUsesGoto16FallbackWhenPostEvictIgetClobbersObjRegAndRecognizesIdempotency() {
+        val addLastRef = com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference(
+            "Ljava/util/ArrayDeque;",
+            "addLast",
+            listOf("Ljava/lang/Object;"),
+            "V",
+        )
+        val removeFirstRef = com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference(
+            "Ljava/util/ArrayDeque;",
+            "removeFirst",
+            emptyList(),
+            "Ljava/lang/Object;",
+        )
+        val valueOfRef = com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference(
+            "Ljava/lang/Integer;",
+            "valueOf",
+            listOf("I"),
+            "Ljava/lang/Integer;",
+        )
+        val sizeFieldRef = com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference(
+            "LUndoStack;",
+            "size",
+            "I",
+        )
+
+        fun buildOfferMethod(postEvictObjReg: Int, postEvictSizeReg: Int) =
+            app.morphe.patcher.util.proxy.mutableTypes.MutableMethod(
+                com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+                    "LUndoStack;",
+                    "offer",
+                    listOf(
+                        com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter(
+                            "Ljava/lang/Object;",
+                            emptySet(),
+                            null,
+                        ),
+                    ),
+                    "V",
+                    com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value,
+                    emptySet(),
+                    emptySet(),
+                    com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation(
+                        6,
+                        listOf(
+                            com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c(
+                                com.android.tools.smali.dexlib2.Opcode.CONST_STRING,
+                                0,
+                                com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference(
+                                    "Chunk ID must be monotonically incremental",
+                                ),
+                            ),
+                            com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction35c(
+                                com.android.tools.smali.dexlib2.Opcode.INVOKE_VIRTUAL,
+                                2,
+                                4,
+                                5,
+                                0,
+                                0,
+                                0,
+                                addLastRef,
+                            ),
+                            // nextInstruction overwrites postEvictSizeReg without reading it
+                            com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n(
+                                com.android.tools.smali.dexlib2.Opcode.CONST_4,
+                                postEvictSizeReg,
+                                0,
+                            ),
+                            com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction31i(
+                                com.android.tools.smali.dexlib2.Opcode.CONST,
+                                2,
+                                0x10000,
+                            ),
+                            com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction35c(
+                                com.android.tools.smali.dexlib2.Opcode.INVOKE_VIRTUAL,
+                                1,
+                                4,
+                                0,
+                                0,
+                                0,
+                                0,
+                                removeFirstRef,
+                            ),
+                            // postEvictIdx: iget vSize, vObj, LUndoStack;->size:I
+                            com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction22c(
+                                com.android.tools.smali.dexlib2.Opcode.IGET,
+                                postEvictSizeReg,
+                                postEvictObjReg,
+                                sizeFieldRef,
+                            ),
+                            com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction22b(
+                                com.android.tools.smali.dexlib2.Opcode.ADD_INT_LIT8,
+                                postEvictSizeReg,
+                                postEvictSizeReg,
+                                -1,
+                            ),
+                            com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction35c(
+                                com.android.tools.smali.dexlib2.Opcode.INVOKE_STATIC,
+                                1,
+                                postEvictSizeReg,
+                                0,
+                                0,
+                                0,
+                                0,
+                                valueOfRef,
+                            ),
+                            com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x(
+                                com.android.tools.smali.dexlib2.Opcode.RETURN_VOID,
+                            ),
+                        ),
+                        emptyList(),
+                        emptyList(),
+                    ),
+                ),
+            )
+
+        // When iget v1, v1, size (registerB == sizeReg), cannot clobber v1 -> fallback goto/16
+        val aliasing = buildOfferMethod(postEvictObjReg = 1, postEvictSizeReg = 1)
+        assertTrue(installUnlimitedUndoHook(aliasing))
+        val aliasingInsns = aliasing.implementation!!.instructions.toList()
+        assertEquals(com.android.tools.smali.dexlib2.Opcode.GOTO_16, aliasingInsns[2].opcode)
+        assertTrue(
+            "Fallback goto/16 targeting postEvictTarget must be recognized as already patched",
+            aliasing.isUnlimitedUndoAlreadyPatched(),
+        )
+        assertFalse("Fallback re-patch must be idempotent", installUnlimitedUndoHook(aliasing))
+
+        // When iget v1, v4, size (registerB != sizeReg) and v1 is dead -> live toggle installed
+        val clean = buildOfferMethod(postEvictObjReg = 4, postEvictSizeReg = 1)
+        assertTrue(installUnlimitedUndoHook(clean))
+        assertTrue(clean.isUnlimitedUndoAlreadyPatched())
+        val cleanInsns = clean.implementation!!.instructions.toList()
+        assertEquals(com.android.tools.smali.dexlib2.Opcode.INVOKE_STATIC, cleanInsns[2].opcode)
+        assertFalse("Live-toggle re-patch must be idempotent", installUnlimitedUndoHook(clean))
+    }
+
+    @Test
+    fun isRegisterDeadAtReturnsFalseWhenRegisterConsumedByCheckCast() {
+        val stringType = com.android.tools.smali.dexlib2.immutable.reference.ImmutableTypeReference(
+            "Ljava/lang/String;",
+        )
+
+        val checkCastOnly = com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation(
+            2,
+            listOf(
+                com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c(
+                    com.android.tools.smali.dexlib2.Opcode.CHECK_CAST,
+                    0,
+                    stringType,
+                ),
+                com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x(
+                    com.android.tools.smali.dexlib2.Opcode.RETURN_VOID,
+                ),
+            ),
+            emptyList(),
+            emptyList(),
+        )
+        assertFalse(
+            "check-cast v0 consumes v0 and must not be treated as a pure register write",
+            isRegisterDeadAt(checkCastOnly, startIndex = 0, targetReg = 0),
+        )
+
+        val checkCastBeforeOverwrite = com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation(
+            2,
+            listOf(
+                com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c(
+                    com.android.tools.smali.dexlib2.Opcode.CHECK_CAST,
+                    0,
+                    stringType,
+                ),
+                com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n(
+                    com.android.tools.smali.dexlib2.Opcode.CONST_4,
+                    0,
+                    0,
+                ),
+                com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x(
+                    com.android.tools.smali.dexlib2.Opcode.RETURN_VOID,
+                ),
+            ),
+            emptyList(),
+            emptyList(),
+        )
+        assertFalse(
+            "check-cast v0 before const/4 v0 still reads v0 first",
+            isRegisterDeadAt(checkCastBeforeOverwrite, startIndex = 0, targetReg = 0),
+        )
+
+        val unrelatedCheckCast = com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation(
+            2,
+            listOf(
+                com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c(
+                    com.android.tools.smali.dexlib2.Opcode.CHECK_CAST,
+                    1,
+                    stringType,
+                ),
+                com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n(
+                    com.android.tools.smali.dexlib2.Opcode.CONST_4,
+                    0,
+                    0,
+                ),
+                com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x(
+                    com.android.tools.smali.dexlib2.Opcode.RETURN_VOID,
+                ),
+            ),
+            emptyList(),
+            emptyList(),
+        )
+        assertTrue(
+            "check-cast on an unrelated register followed by overwrite leaves targetReg dead",
+            isRegisterDeadAt(unrelatedCheckCast, startIndex = 0, targetReg = 0),
+        )
+    }
+
+    @Test
+    fun isRegisterDeadAtReturnsFalseWhenTryBlockEndingAtStartIndexHasCatchReadingRegister() {
+        val setInputTypeRef = com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference(
+            "Lcom/google/android/libraries/inputmethod/widgets/EditTextOnKeyboard;",
+            "setInputType",
+            listOf("I"),
+            "V",
+        )
+        val intFieldRef = com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference(
+            "Lcom/google/android/apps/inputmethod/libs/translate/TranslateKeyboard;",
+            "cachedInputType",
+            "I",
+        )
+
+        fun buildWithTryEndingAtStartIndex(
+            handlerReadsTargetReg: Boolean,
+        ): com.android.tools.smali.dexlib2.builder.MutableMethodImplementation {
+            val handlerInsns = buildList {
+                add(
+                    com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x(
+                        com.android.tools.smali.dexlib2.Opcode.MOVE_EXCEPTION,
+                        1,
+                    ),
+                )
+                if (handlerReadsTargetReg) {
+                    add(
+                        com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction22c(
+                            com.android.tools.smali.dexlib2.Opcode.IPUT,
+                            0,
+                            2,
+                            intFieldRef,
+                        ),
+                    )
+                }
+                add(
+                    com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x(
+                        com.android.tools.smali.dexlib2.Opcode.RETURN_VOID,
+                    ),
+                )
+            }
+            val impl = com.android.tools.smali.dexlib2.builder.MutableMethodImplementation(
+                com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation(
+                    3,
+                    listOf(
+                        // idx 0: inside try block {0 .. 1}
+                        com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction35c(
+                            com.android.tools.smali.dexlib2.Opcode.INVOKE_VIRTUAL,
+                            2,
+                            2,
+                            0,
+                            0,
+                            0,
+                            0,
+                            setInputTypeRef,
+                        ),
+                        // idx 1 (startIndex): try end label sits here; normal path immediately overwrites v0
+                        com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n(
+                            com.android.tools.smali.dexlib2.Opcode.CONST_4,
+                            0,
+                            0,
+                        ),
+                        // idx 2: normal return
+                        com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x(
+                            com.android.tools.smali.dexlib2.Opcode.RETURN_VOID,
+                        ),
+                    ) + handlerInsns,
+                    emptyList(),
+                    emptyList(),
+                ),
+            )
+            impl.addCatch(
+                "Ljava/lang/Throwable;",
+                impl.newLabelForIndex(0),
+                impl.newLabelForIndex(1),
+                impl.newLabelForIndex(3),
+            )
+            return impl
+        }
+
+        val catchReadsTarget = buildWithTryEndingAtStartIndex(handlerReadsTargetReg = true)
+        assertFalse(
+            "Try block ending at startIndex covers inserted throwing instructions; catch handler reading v0 must fail closed",
+            isRegisterDeadAt(catchReadsTarget, startIndex = 1, targetReg = 0),
+        )
+
+        val catchDoesNotReadTarget = buildWithTryEndingAtStartIndex(handlerReadsTargetReg = false)
+        assertTrue(
+            "Try block ending at startIndex whose catch handler does not read v0 leaves v0 dead",
+            isRegisterDeadAt(catchDoesNotReadTarget, startIndex = 1, targetReg = 0),
+        )
+    }
+
     private fun parseXml(xml: String) = DocumentBuilderFactory.newInstance().apply {
         isNamespaceAware = true
     }.newDocumentBuilder().parse(InputSource(StringReader(xml)))

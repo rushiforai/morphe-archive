@@ -211,6 +211,7 @@
       "remember_comments_expanded",
       "keep_video_size_under_comments",
       "share_any_comment",
+      "repost_from_comment_menu",
       "larger_comment_like_target"
     ],
     "Confirm feed interactions": [
@@ -264,7 +265,8 @@
       "custom_offline_video_limit",
       "delete_watched_offline_videos",
       "keep_offline_videos",
-      "offline_best_quality"
+      "offline_best_quality",
+      "offline_feed_replay"
     ],
     "Dark mode": [
       "lite_dark_mode"
@@ -367,6 +369,7 @@
       "filter_cached_offline_videos",
       "feed_filter_count_pill",
       "hide_bottom_search_bar",
+      "hide_promote_offers",
       "local_hide_button",
       "block_sound_button",
       "hide_blocked_sounds",
@@ -393,7 +396,8 @@
       "live_min_max_viewers",
       "live_min_max_followers",
       "live_min_max_minutes",
-      "hide_ai_cast"
+      "hide_ai_cast",
+      "own_video_stats"
     ],
     "Feed tab navigation": [
       "feed_navigation",
@@ -996,6 +1000,7 @@
       "local_other_profile_button",
       "local_profile_verified_badge",
       "hide_own_profile_restriction_notice",
+      "follow_history",
       "local_profile_count_values",
       "local_other_profile_values"
     ],
@@ -2626,6 +2631,12 @@
       "minimum": 0,
       "maximum": 65
     },
+    "follow_history": {
+      "field": "FOLLOW_HISTORY",
+      "key": "follow_history",
+      "type": "boolean",
+      "default": false
+    },
     "follow_list_export_button": {
       "field": "FOLLOW_LIST_EXPORT_BUTTON",
       "key": "follow_list_export_button",
@@ -3565,6 +3576,12 @@
     "hide_profile_views_button": {
       "field": "HIDE_PROFILE_VIEWS_BUTTON",
       "key": "hide_profile_views_button",
+      "type": "boolean",
+      "default": false
+    },
+    "hide_promote_offers": {
+      "field": "HIDE_PROMOTE_OFFERS",
+      "key": "hide_promote_offers",
       "type": "boolean",
       "default": false
     },
@@ -4802,6 +4819,12 @@
       "type": "boolean",
       "default": false
     },
+    "offline_feed_replay": {
+      "field": "OFFLINE_FEED_REPLAY",
+      "key": "offline_feed_replay",
+      "type": "boolean",
+      "default": false
+    },
     "only_full_videos_under_bars": {
       "field": "ONLY_FULL_VIDEOS_UNDER_BARS",
       "key": "only_full_videos_under_bars",
@@ -4823,6 +4846,12 @@
     "original_audio": {
       "field": "ORIGINAL_AUDIO",
       "key": "original_audio",
+      "type": "boolean",
+      "default": false
+    },
+    "own_video_stats": {
+      "field": "OWN_VIDEO_STATS",
+      "key": "own_video_stats",
       "type": "boolean",
       "default": false
     },
@@ -5181,6 +5210,12 @@
     "report_newer_phone_to_game_live": {
       "field": "REPORT_NEWER_PHONE_TO_GAME_LIVE",
       "key": "report_newer_phone_to_game_live",
+      "type": "boolean",
+      "default": false
+    },
+    "repost_from_comment_menu": {
+      "field": "REPOST_FROM_COMMENT_MENU",
+      "key": "repost_from_comment_menu",
       "type": "boolean",
       "default": false
     },

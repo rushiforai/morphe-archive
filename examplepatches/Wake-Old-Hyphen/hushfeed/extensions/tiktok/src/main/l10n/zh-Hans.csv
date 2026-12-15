@@ -689,7 +689,7 @@ Ghost mode diagnostics,幽灵模式诊断
 "Give each commenter's name a color of its own, the same one every time you see that account, so a long thread is easier to follow.",为每个评论者的名字赋予自己的颜色，每次你看到该账号时都使用相同的颜色，这样很长的线索就更容易理解.
 Go to the screen. Recording in %1$d seconds.,请前往该屏幕，%1$d 秒后开始记录.
 Got it,明白了
-"HDR videos light the screen extra bright. This plays the standard (SDR) version instead, so the screen doesn't jump to full brightness. On Android 13 and later it also draws videos inside TikTok instead of on a layer of their own, so one with no standard version (Dolby Vision, HDR10+) stays at normal brightness. It can use a little more battery.",HDR 视频使屏幕显得格外明亮。这会播放标准 (SDR) 版本，因此屏幕不会跳至全亮度。在 Android 13 及更高版本上，此项还会把视频直接绘制在 TikTok 内，而不是单独的图层上，因此没有标准版本的视频 (Dolby Vision、HDR10+) 也保持正常亮度。可能会稍微多耗一点电.
+"HDR videos light the screen extra bright. This plays the standard (SDR) version instead, so the screen doesn't jump to full brightness.",HDR 视频使屏幕显得格外明亮。这会播放标准 (SDR) 版本，因此屏幕不会跳至全亮度.
 HTTP,HTTP协议
 Hand-off,交接
 Handle or id,句柄或 ID
@@ -3067,7 +3067,7 @@ Latency %1$s s,延迟 %1$s 秒
 Room ID copied,已复制直播间 ID
 LIVE room ID,直播间 ID
 Hide playable games,隐藏可玩的游戏
-Hide the mini games you can play right in the For You feed.,隐藏可以直接在“为你推荐”信息流里玩的小游戏.
+"Hide the mini games you can play right in the For You feed, and videos that link to a TikTok Minis game.",隐藏可以直接在“为你推荐”信息流里玩的小游戏，以及链接到 TikTok Minis 游戏的视频.
 Playable games,可玩的游戏
 Hide the pause icon,隐藏暂停图标
 "A tap still pauses and plays the video, but the big play icon doesn't show over it.",轻点仍会暂停和播放视频，但视频上不会显示大的播放图标.
@@ -3634,3 +3634,67 @@ Nothing in that preset can be changed here,这个预设中没有可在此更改�
 Minimum account age,最低账号年龄
 "Days. Zero keeps every account. Hides posts from accounts made more recently, like the brand new ones content farms post from. The age comes from the account's ID, and Creator exceptions still show.",天。零保留所有账号。隐藏创建时间更近的账号发布的帖子，例如内容农场用来发帖的全新账号。年龄取自账号 ID，创作者例外仍会显示.
 Account age,账号年龄
+Region check,地区检查
+SIM country: %1$s,SIM 卡国家/地区：%1$s
+Operator code %1$s: %2$s,操作员代码 %1$s：%2$s
+Locale and time zone: %1$s,区域设置和时区：%1$s
+Time zone %1$s: %2$s,时区 %1$s：%2$s
+TikTok hasn't saved a store region yet,TikTok 尚未保存商店地区
+"TikTok's store region: %1$s, from the account",TikTok 的商店地区：%1$s，来自账号
+"TikTok's store region: %1$s, from the device",TikTok 的商店地区：%1$s，来自设备
+"TikTok's store region: %1$s, worked out on the phone",TikTok 的商店地区：%1$s，在手机上得出
+TikTok's store region: %1$s,TikTok 的商店地区：%1$s
+"Your own settings point to more than one country. Set them all to the same country, or turn the overrides off.",你自己的设置指向不止一个国家/地区。请把它们都设为同一个国家/地区，或关闭覆盖.
+"TikTok's servers are told your phone's real SIM, so the store region follows the country you're in. That difference is normal with these settings.",TikTok 的服务器获知的是你手机的真实 SIM 卡，所以商店地区跟随你所在的国家/地区。在这些设置下，这种差异是正常的.
+TikTok's servers are told the SIM above and still kept their own answer. Your IP address or account history can keep a region in place.,TikTok 的服务器获知的是上面的 SIM 卡，但仍保留了自己的结果。你的 IP 地址或账号历史可能会让地区保持不变.
+These all point to the same country.,这些都指向同一个国家/地区.
+Turn overrides off,关闭覆盖
+Overrides turned off,已关闭覆盖
+Show them,查看这些开关
+Turn them all off,全部关闭
+Switches TikTok can see,TikTok 能看到的开关
+Switches TikTok can see are off,TikTok 能看到的开关已关闭
+None of them are on,它们都没有开启
+None of them are in this build,此版本中没有这些开关
+Hide Promote offers on your videos,隐藏你的视频上的 Promote 推广
+"Hide the Promote banner and button on videos you posted, the Promote prompt TikTok shows right after you post, and Increase views in their share sheet.",隐藏你发布的视频上的 Promote 横幅和按钮、你发布后 TikTok 立即显示的 Promote 提示，以及这些视频分享面板中的 Promote 按钮.
+Keep offline videos coming in For You,让离线视频继续出现在“For You”中
+"For You plays your saved offline videos when it can't load new ones, but only the ones you haven't watched, and it holds some of those back. This hands it every one, and once you've watched them all, it starts over.",当“For You”无法加载新视频时，会播放你保存的离线视频，但只播放你还没看过的，而且会留下一部分不用。开启后会把全部视频都交给它，等你全部看完后再从头开始.
+Repost from a comment's menu,从评论菜单转发
+"Press and hold a comment to find TikTok's Repost in its menu, on accounts TikTok doesn't offer it to. TikTok can still turn a repost down.",长按评论即可在菜单中找到 TikTok 的“转发”，即使 TikTok 没有向该账号提供此功能。TikTok 仍可能拒绝转发.
+Keep a follow history,保留关注历史
+"Each time Hushfeed reads your whole followers or following list, it notes who's new and who's gone, with the date. Export followers and following, Unfollow accounts that don't follow you back and Update now under Follow history all read them. It stays on this phone.",每当 Hushfeed 读取你完整的粉丝或关注列表时，都会记下谁是新来的、谁离开了，并附上日期。会读取列表的有：导出粉丝和关注列表、取消关注没有回关你的账号，以及关注历史中的立即更新。所有内容都只保存在这部手机上.
+Follow history,关注历史
+"Who followed you or stopped since the history started, with dates, and who followed you back. It can be saved as a CSV from here.",自记录开始以来谁关注了你或取消了关注（附日期），以及谁回关了你。可以在这里保存为 CSV.
+Update now,立即更新
+Save as CSV,保存为 CSV
+Nothing is in the history yet. Update now reads both of your lists to start it.,历史中还没有内容。立即更新会读取你的两个列表来开始记录.
+Turn on Keep a follow history to start one.,开启保留关注历史即可开始记录.
+"History started %1$s, last read %2$s",记录始于 %1$s，最近读取于 %2$s
+New followers: %1$s,新粉丝：%1$s
+Unfollowed you: %1$s,取消关注你的：%1$s
+Followed you back: %1$s,回关你的：%1$s
+Not following you back: %1$s,没有回关你的：%1$s
+And %1$s more,还有 %1$s 个
+"Keep a follow history is off, so new reads aren't noted.",保留关注历史已关闭，所以新的读取不会被记下.
+Follow history started,已开始记录关注历史
+Follow history updated,关注历史已更新
+Stopped before the end of the list,在列表结束前停止了
+Follow history cleared,关注历史已清除
+Keep stats of your videos,保留你的视频统计
+"When your profile loads, the views, likes, comments, shares and saves TikTok shows for your videos are noted over time. Your video stats shows how fast each one grew. It stays on this phone.",你的主页加载时，TikTok 为你的视频显示的播放、点赞、评论、分享和收藏数会随时间记下。你的视频统计会显示每个视频增长得有多快。所有内容都只保存在这部手机上.
+Your video stats,你的视频统计
+"How fast each of your videos grew, and which times of day your videos did best in their first days. It can be saved as a CSV from here.",你的每个视频增长得有多快，以及你的视频在最初几天里在一天中哪些时段表现最好。可以在这里保存为 CSV.
+Nothing is noted yet. Open your profile and your videos' counts are noted as they load.,还没有记下任何内容。打开你的主页，视频的数字会在加载时记下.
+Turn on Keep stats of your videos to start.,开启保留你的视频统计即可开始.
+Videos noted: %1$s,已记下的视频：%1$s
+Best times show up once videos are noted in their first %1$s days.,视频在发布后最初 %1$s 天内被记下后，就会显示最佳时段.
+"Best times to post, by views an hour in a video's first %1$s days:",最佳发布时段，按视频最初 %1$s 天的每小时播放量:
+%1$s to %2$s: %3$s views an hour,%1$s 至 %2$s：每小时 %3$s 次播放
+"Views: %1$s, likes: %2$s",播放：%1$s，点赞：%2$s
+Views an hour since posting: %1$s,发布以来每小时播放量：%1$s
+Views in the last day: %1$s,最近一天的播放量：%1$s
+"Keep stats of your videos is off, so new counts aren't noted.",保留你的视频统计已关闭，所以新的数字不会被记下.
+Video stats cleared,视频统计已清除
+Draw videos inside TikTok,在 TikTok 内绘制视频
+"Draws videos inside TikTok instead of on a layer of their own, so a video with no standard version (Dolby Vision, HDR10+) stays at normal brightness too. That takes more work and a little more battery, so turn it off if the feed feels choppy. Needs Play SDR instead of HDR.",把视频直接绘制在 TikTok 内，而不是单独的图层上，因此没有标准版本的视频 (Dolby Vision、HDR10+) 也保持正常亮度。这需要更多处理，也会稍微多耗一点电，所以如果信息流卡顿，请关闭它。需要播放 SDR 而不是 HDR.

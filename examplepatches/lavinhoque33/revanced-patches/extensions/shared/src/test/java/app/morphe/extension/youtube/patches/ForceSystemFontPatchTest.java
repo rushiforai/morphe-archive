@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2026 lavin33
  * Licensed under the GNU General Public License v3.0 or later.
- * Modified by lavin33, 2026-12-04
+ * Modified by lavin33, 2026-12-04.
  * Written by lavin33, 2026-12-04
  */
 
@@ -10,6 +10,7 @@ package app.morphe.extension.youtube.patches;
 import static android.graphics.Typeface.BOLD;
 import static android.graphics.Typeface.BOLD_ITALIC;
 import static android.graphics.Typeface.NORMAL;
+import static app.morphe.extension.youtube.patches.ForceSystemFontPatch.getMarqueeRoleTypeface;
 import static app.morphe.extension.youtube.patches.ForceSystemFontPatch.getRegistryTypeface;
 import static app.morphe.extension.youtube.patches.ForceSystemFontPatch.getSystemTypeface;
 import static app.morphe.extension.youtube.patches.ForceSystemFontPatch.isRegistryTypefaceAvailable;
@@ -69,6 +70,14 @@ public class ForceSystemFontPatchTest {
     }
 
     @Test
+    public void marqueeTypographyUsesLegacyRoleWeight() {
+        assertEquals(700, getMarqueeRoleTypeface(700).getWeight()); // Default headline.
+        assertEquals(900, getMarqueeRoleTypeface(900).getWeight()); // Heavy headline.
+        assertEquals(300, getMarqueeRoleTypeface(300).getWeight()); // Default display.
+        assertEquals(400, getMarqueeRoleTypeface(400).getWeight()); // Regular body.
+    }
+
+    @Test
     public void derivedBoldBitDoesNotTurnSemiboldIntoBold() {
         assertEquals(Typeface.create(Typeface.DEFAULT, 600, true),
                 getRegistryTypeface("youtube-marquee", 600, BOLD_ITALIC, null));
@@ -91,13 +100,14 @@ public class ForceSystemFontPatchTest {
     }
 
     @Test
-    public void disablingThePreferenceReturnsBothBrandPathsToStock() {
+    public void disablingThePreferenceReturnsBrandFontsToStock() {
         assertEquals(Typeface.create(Typeface.DEFAULT, 800, false),
                 getSystemTypeface(BundledFont.YOUTUBE_SANS_EXTRABOLD, NORMAL));
 
         Settings.FORCE_SYSTEM_FONT.save(false);
 
         assertFalse(isRegistryTypefaceAvailable("youtube-marquee"));
+        assertNull(getMarqueeRoleTypeface(700));
         assertNull(getRegistryTypeface("youtube-marquee", 600, BOLD, null));
         assertNull(getSystemTypeface(BundledFont.YOUTUBE_SANS_EXTRABOLD, NORMAL));
     }

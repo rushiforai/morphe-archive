@@ -137,3 +137,6 @@ local.properties
 local-only/
 
 __pycache__/
+
+# Gradle resource output
+patches/bin/

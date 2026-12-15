@@ -82,7 +82,7 @@ Display settings that hide parts of the screen take effect after the app restart
 | Ads | Hide chat list ads | ON | Hides the Smart Channel at the top of the chat list. |
 | Ads | Hide Home ads | ON | Hides ad slots on Home and ad cards in the feed. |
 | Ads | Hide OpenChat ads | ON | Hides ads in OpenChat chats, threads, and notes. |
-| Ads | Hide unsend prompt | OFF | Hides the LINE Premium prompt shown when you unsend a message. |
+| Ads | Hide unsend prompt | OFF | Hides LINE Premium sign-up prompts on the unsend confirmation screen and in the unsend history. |
 | Ads | Hide Premium in settings | OFF | Hides the Premium row on LINE's settings screen. |
 | AI features | Hide Agent i on Home | ON | |
 | AI features | Hide Agent i in Wallet | ON | |

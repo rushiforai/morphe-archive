@@ -5,6 +5,7 @@
 ### Changes
 
 * **Docs:** The README's install steps drop the note about 0.5.0's PineDrama 48.0.4 now that 0.6.0 is out.
+* **Tooling:** Each unit test run empties its temporary folder first. The test JVMs left unpacked class files there on every run (4,674 had piled up here), and Morphe's settings plugin walks that folder before every build, so builds took longer to start the more piled up.
 
 ## 0.6.0 (2026-12-12)
 

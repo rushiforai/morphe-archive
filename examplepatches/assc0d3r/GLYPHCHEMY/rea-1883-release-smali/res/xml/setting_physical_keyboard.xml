@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen android:title="@string/APKTOOL_DUMMYVAL_0x7f140c38" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a70"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <androidx.preference.PreferenceCategory android:title="@string/APKTOOL_DUMMYVAL_0x7f140c3b" android:key="@string/APKTOOL_DUMMYVAL_0x7f140c3a">
+        <Preference android:persistent="false" android:title="@string/APKTOOL_DUMMYVAL_0x7f140c0a" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a6d" android:fragment="com.google.android.apps.inputmethod.libs.languageselection.preference.LanguageSettingFragment" />
+        <Preference android:persistent="false" android:title="@string/APKTOOL_DUMMYVAL_0x7f140c9b" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a89" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140c9a">
+            <intent android:targetPackage="com.android.settings" android:action="android.settings.HARD_KEYBOARD_SETTINGS" android:targetClass="com.android.settings.Settings$PhysicalKeyboardActivity" />
+        </Preference>
+    </androidx.preference.PreferenceCategory>
+    <androidx.preference.PreferenceCategory android:title="@string/APKTOOL_DUMMYVAL_0x7f140c3e" android:key="@string/APKTOOL_DUMMYVAL_0x7f140c3d">
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140b41" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a46" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140cae" android:disableDependentsState="true" />
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140c95" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a85" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140c94" android:dependency="@string/APKTOOL_DUMMYVAL_0x7f140a46" />
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140c8a" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a7e" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140c88" android:dependency="@string/APKTOOL_DUMMYVAL_0x7f140a85">
+            <extra android:name="toolbar_type" android:value="pk" />
+        </SwitchPreferenceCompat>
+    </androidx.preference.PreferenceCategory>
+    <androidx.preference.PreferenceCategory android:title="@string/APKTOOL_DUMMYVAL_0x7f140cac" android:key="@string/APKTOOL_DUMMYVAL_0x7f140c3c">
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f14035b" android:key="@string/APKTOOL_DUMMYVAL_0x7f140922" android:summary="@string/APKTOOL_DUMMYVAL_0x7f14035a" />
+    </androidx.preference.PreferenceCategory>
+    <androidx.preference.PreferenceCategory android:title="@string/APKTOOL_DUMMYVAL_0x7f140b4b" android:key="@string/APKTOOL_DUMMYVAL_0x7f140c39">
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140c11" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a22" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140c10" />
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140c0f" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a21" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140c0e">
+            <extra android:name="hide_if_flag_is_false" android:value="@string/APKTOOL_DUMMYVAL_0x7f14035d" />
+        </SwitchPreferenceCompat>
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140c42" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a49" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140c41" />
+    </androidx.preference.PreferenceCategory>
+</PreferenceScreen>

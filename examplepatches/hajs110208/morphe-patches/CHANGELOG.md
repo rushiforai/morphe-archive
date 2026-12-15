@@ -1,3 +1,126 @@
+## [0.5.0](https://github.com/hajs110208/morphe-patches/compare/v0.4.0...v0.5.0) (2026-12-15)
+
+### ✨ New Features
+
+* **ltlk:** add remove captcha patch ([d9c106a](https://github.com/hajs110208/morphe-patches/commit/d9c106aedba2cbcf2ff789df49946776f1063d19))
+* **ltlk:** skip captcha loading overlay in remove captcha patch ([0ec369b](https://github.com/hajs110208/morphe-patches/commit/0ec369b3bc05c0e659a9094451b515d4a5536ecd))
+
+## [0.5.0-dev.2](https://github.com/hajs110208/morphe-patches/compare/v0.5.0-dev.1...v0.5.0-dev.2) (2026-12-15)
+
+### ✨ New Features
+
+* **ltlk:** skip captcha loading overlay in remove captcha patch ([0ec369b](https://github.com/hajs110208/morphe-patches/commit/0ec369b3bc05c0e659a9094451b515d4a5536ecd))
+
+## [0.5.0-dev.1](https://github.com/hajs110208/morphe-patches/compare/v0.4.0...v0.5.0-dev.1) (2026-12-15)
+
+### ✨ New Features
+
+* **ltlk:** add remove captcha patch ([d9c106a](https://github.com/hajs110208/morphe-patches/commit/d9c106aedba2cbcf2ff789df49946776f1063d19))
+
+## [0.4.0](https://github.com/hajs110208/morphe-patches/compare/v0.3.0...v0.4.0) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **BackgroundPlay:** point extendWith to background.mpe and use correct extension package ([ef0257e](https://github.com/hajs110208/morphe-patches/commit/ef0257e8d247b9a5078c34c97b50226ba723260d))
+* change patxh description ([f989e51](https://github.com/hajs110208/morphe-patches/commit/f989e5122fbf37c90532c3efa7618dedda97729f))
+* fix mbl2 per-abi ([96fa8ab](https://github.com/hajs110208/morphe-patches/commit/96fa8ab10e778eccb4a96a56f2f38a472d4d44ca))
+* foreground service patch accidentally not being set default to false ([8d8a94e](https://github.com/hajs110208/morphe-patches/commit/8d8a94e10ef63c44edfa9c2e52eaa45cdf573c5c))
+* GmsCore Google sign-in and Play Services check ([9746044](https://github.com/hajs110208/morphe-patches/commit/974604432a3134c29e4e2827db2b048a77ea9059))
+* gradlew permission ([967255c](https://github.com/hajs110208/morphe-patches/commit/967255c9b1afeb3a95b33192150b59d94e03fa3b))
+* **ltlk:** move GmsCore support and signature spoofing to the ltlk patches ([1e4cc8d](https://github.com/hajs110208/morphe-patches/commit/1e4cc8d9142c8580e7be2440b29da1ff563c995b))
+* read GmsCore signature from original APK ([0bcd5af](https://github.com/hajs110208/morphe-patches/commit/0bcd5af0b0aee79a57972df5c77ac1df05a91fab))
+
+### ✨ New Features
+
+* add original app spoofing patch ([a555f88](https://github.com/hajs110208/morphe-patches/commit/a555f885bb933c28aacd34097061b9d7ea41b0e8))
+* Add universal GmsCore support patch ([ccaa9a7](https://github.com/hajs110208/morphe-patches/commit/ccaa9a7d26543568a1c1c268a0f3e20ede76032f))
+* Changed patch bundle name ([53bcfde](https://github.com/hajs110208/morphe-patches/commit/53bcfded5c5f0d6423164c5501cead7004a5fcef))
+* Minecraft: Add Change App Icon Patch ([a87c40f](https://github.com/hajs110208/morphe-patches/commit/a87c40f92123759855806c7c73e4a1064dc89266))
+* New app: com.ltlk ([ae6b327](https://github.com/hajs110208/morphe-patches/commit/ae6b327b94b35c5bfba5609f89d075bc654b1091))
+* support 1.26.60 (mbl2) ([0c6ad21](https://github.com/hajs110208/morphe-patches/commit/0c6ad21bcfdf5cc8db3757aad59826bbf5ec3871))
+
+## [0.4.0-dev.13](https://github.com/hajs110208/morphe-patches/compare/v0.4.0-dev.12...v0.4.0-dev.13) (2026-12-14)
+
+### ✨ New Features
+
+* Changed patch bundle name ([53bcfde](https://github.com/hajs110208/morphe-patches/commit/53bcfded5c5f0d6423164c5501cead7004a5fcef))
+
+## [0.4.0-dev.12](https://github.com/hajs110208/morphe-patches/compare/v0.4.0-dev.11...v0.4.0-dev.12) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **ltlk:** move GmsCore support and signature spoofing to the ltlk patches ([1e4cc8d](https://github.com/hajs110208/morphe-patches/commit/1e4cc8d9142c8580e7be2440b29da1ff563c995b))
+
+## [0.4.0-dev.11](https://github.com/hajs110208/morphe-patches/compare/v0.4.0-dev.10...v0.4.0-dev.11) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* GmsCore Google sign-in and Play Services check ([9746044](https://github.com/hajs110208/morphe-patches/commit/974604432a3134c29e4e2827db2b048a77ea9059))
+
+## [0.4.0-dev.10](https://github.com/hajs110208/morphe-patches/compare/v0.4.0-dev.9...v0.4.0-dev.10) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* read GmsCore signature from original APK ([0bcd5af](https://github.com/hajs110208/morphe-patches/commit/0bcd5af0b0aee79a57972df5c77ac1df05a91fab))
+
+## [0.4.0-dev.9](https://github.com/hajs110208/morphe-patches/compare/v0.4.0-dev.8...v0.4.0-dev.9) (2026-12-14)
+
+### ✨ New Features
+
+* add original app spoofing patch ([a555f88](https://github.com/hajs110208/morphe-patches/commit/a555f885bb933c28aacd34097061b9d7ea41b0e8))
+
+## [0.4.0-dev.8](https://github.com/hajs110208/morphe-patches/compare/v0.4.0-dev.7...v0.4.0-dev.8) (2026-12-14)
+
+### ✨ New Features
+
+* Add universal GmsCore support patch ([ccaa9a7](https://github.com/hajs110208/morphe-patches/commit/ccaa9a7d26543568a1c1c268a0f3e20ede76032f))
+
+## [0.4.0-dev.7](https://github.com/hajs110208/morphe-patches/compare/v0.4.0-dev.6...v0.4.0-dev.7) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* gradlew permission ([967255c](https://github.com/hajs110208/morphe-patches/commit/967255c9b1afeb3a95b33192150b59d94e03fa3b))
+
+### ✨ New Features
+
+* New app: com.ltlk ([ae6b327](https://github.com/hajs110208/morphe-patches/commit/ae6b327b94b35c5bfba5609f89d075bc654b1091))
+
+## [0.4.0-dev.6](https://github.com/hajs110208/morphe-patches/compare/v0.4.0-dev.5...v0.4.0-dev.6) (2026-10-31)
+
+### 🐛 Bug Fixes
+
+* **BackgroundPlay:** point extendWith to background.mpe and use correct extension package ([ef0257e](https://github.com/hajs110208/morphe-patches/commit/ef0257e8d247b9a5078c34c97b50226ba723260d))
+
+## [0.4.0-dev.5](https://github.com/hajs110208/morphe-patches/compare/v0.4.0-dev.4...v0.4.0-dev.5) (2026-10-31)
+
+### 🐛 Bug Fixes
+
+* foreground service patch accidentally not being set default to false ([8d8a94e](https://github.com/hajs110208/morphe-patches/commit/8d8a94e10ef63c44edfa9c2e52eaa45cdf573c5c))
+
+## [0.4.0-dev.4](https://github.com/hajs110208/morphe-patches/compare/v0.4.0-dev.3...v0.4.0-dev.4) (2026-10-31)
+
+### ✨ New Features
+
+* support 1.26.60 (mbl2) ([0c6ad21](https://github.com/hajs110208/morphe-patches/commit/0c6ad21bcfdf5cc8db3757aad59826bbf5ec3871))
+
+## [0.4.0-dev.3](https://github.com/hajs110208/morphe-patches/compare/v0.4.0-dev.2...v0.4.0-dev.3) (2026-10-14)
+
+### 🐛 Bug Fixes
+
+* fix mbl2 per-abi ([96fa8ab](https://github.com/hajs110208/morphe-patches/commit/96fa8ab10e778eccb4a96a56f2f38a472d4d44ca))
+
+## [0.4.0-dev.2](https://github.com/hajs110208/morphe-patches/compare/v0.4.0-dev.1...v0.4.0-dev.2) (2026-10-14)
+
+### 🐛 Bug Fixes
+
+* change patch description ([f989e51](https://github.com/hajs110208/morphe-patches/commit/f989e5122fbf37c90532c3efa7618dedda97729f))
+
+## [0.4.0-dev.1](https://github.com/hajs110208/morphe-patches/compare/v0.3.0...v0.4.0-dev.1) (2026-10-14)
+
+### ✨ New Features
+
+* Minecraft: Add Change App Icon Patch ([a87c40f](https://github.com/hajs110208/morphe-patches/commit/a87c40f92123759855806c7c73e4a1064dc89266))
+
 ## [0.3.0](https://github.com/hajs110208/morphe-patches/compare/v0.2.0...v0.3.0) (2026-10-14)
 
 ### 🐛 Bug Fixes

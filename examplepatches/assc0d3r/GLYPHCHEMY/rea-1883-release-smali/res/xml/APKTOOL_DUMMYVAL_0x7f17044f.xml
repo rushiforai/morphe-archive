@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <ime always_show_suggestions="true" announce_auto_selected_candidate="true" class="com.google.android.apps.inputmethod.libs.chinese.ime.AsyncChineseProcessorBasedIme" display_app_completions="true" indicator_label="拼" inline_composing="false" language="zh-CN" language_specific_settings="@xml/APKTOOL_DUMMYVAL_0x7f171246" string_id="ime_zh_cn_clariti" use_ascii_password_keyboard="true">
+        <if physical_keyboard="qwerty">
+            <attrs language_specific_settings="@xml/APKTOOL_DUMMYVAL_0x7f171247" />
+        </if>
+        <if enable_chinese_inline_composing_cn="true">
+            <attrs inline_composing="true" />
+        </if>
+        <keyboard_group pk_language_tag="en" pk_layout_type="qwerty" supports_split_mode="true" variant="clariti" variant_label="@string/APKTOOL_DUMMYVAL_0x7f1414b3" variant_name_mandatory="true">
+            <layout_specific_settings resource_id="@xml/APKTOOL_DUMMYVAL_0x7f171248" />
+            <keyboard def="@xml/APKTOOL_DUMMYVAL_0x7f1706a4" type="prime">
+                <merge def="@xml/APKTOOL_DUMMYVAL_0x7f17049a" />
+                <merge def="@xml/APKTOOL_DUMMYVAL_0x7f170907" />
+                <merge def="@xml/APKTOOL_DUMMYVAL_0x7f1706ab" />
+            </keyboard>
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f17090f" />
+        </keyboard_group>
+        <extra_values>
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02fe" value="。" />
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02e3" value="@string/APKTOOL_DUMMYVAL_0x7f140936" />
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02ed" value="true" />
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02fd" value="hmm" />
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02da" res="@xml/APKTOOL_DUMMYVAL_0x7f1704cd" />
+        </extra_values>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ed0" />
+    </ime>
+</framework>

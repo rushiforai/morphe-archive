@@ -57,7 +57,7 @@ final class HomeBoardFoldLabels {
         prefs.edit().putBoolean(HomeThreadOrder.FOLD_ON_TAP, enabled).apply();
         android.app.Activity activity = Haiagaru.toolbarActivity(fragment);
         if (activity != null) {
-            BrowsingHistory.refreshVisible(activity);
+            BrowsingHistory.refreshCategory(fragment, activity, 102);
             activity.invalidateOptionsMenu();
         }
         refresh(fragment);

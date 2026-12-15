@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b1d">@android:color/system_on_primary_dark</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b1e">@android:color/system_on_primary_container_dark</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b21">@android:color/system_on_secondary_dark</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b22">@android:color/system_on_secondary_container_dark</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b25">@android:color/system_on_surface_dark</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b27">@android:color/system_on_surface_variant_dark</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b2c">@android:color/system_outline_dark</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b2d">@android:color/system_outline_variant_dark</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b2e">@android:color/system_primary_dark</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b2f">@android:color/system_primary_container_dark</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b33">@android:color/system_secondary_dark</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b34">@android:color/system_secondary_container_dark</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b37">@android:color/system_surface_dark</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b38">@android:color/system_surface_bright_dark</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b39">@android:color/system_surface_container_dark</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b3a">@android:color/system_surface_container_high_dark</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b3b">@android:color/system_surface_container_highest_dark</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b3c">@android:color/system_surface_container_low_dark</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b3e">@android:color/system_surface_dim_dark</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b40">@android:color/system_surface_variant_dark</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b5b">@android:color/system_accent1_700</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b5c">@android:color/system_accent1_700</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b68">@android:color/system_on_surface_dark</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b6a">@android:color/system_on_surface_variant_dark</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b6b">@color/APKTOOL_DUMMYVAL_0x7f060b6c</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b6c">@android:color/system_neutral2_400</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b6e">@android:color/system_surface_container_highest_dark</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b6f">@android:color/system_accent1_200</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b6d">@android:color/system_accent1_800</color>
+</resources>

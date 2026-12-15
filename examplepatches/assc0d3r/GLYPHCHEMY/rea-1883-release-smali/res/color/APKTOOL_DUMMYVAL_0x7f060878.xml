@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_enabled="false" android:state_checked="true" android:color="?APKTOOL_DUMMYVAL_0x7f0404b9" android:alpha="@dimen/APKTOOL_DUMMYVAL_0x7f0706e5" />
+    <item android:state_checkable="true" android:state_checked="true" android:color="?APKTOOL_DUMMYVAL_0x7f040494" />
+    <item android:state_checkable="true" android:color="?APKTOOL_DUMMYVAL_0x7f040495" />
+    <item android:color="?APKTOOL_DUMMYVAL_0x7f040493" />
+</selector>

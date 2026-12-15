@@ -50,6 +50,8 @@ function scrollTargets(t) {
 }
 function down(e) {
   if (e.button > 0) return;
+  // a second finger is no hold: it ends the first one's (its press took the first's place, whose hold look then stayed)
+  if (e.isPrimary === false) { cancelPress(); return; }
   if (e.pointerType === "mouse" && e.target.closest("#stage")) drag = { x: e.clientX, y: e.clientY, t: e.target, on: false };
   // tapping a switch flips it straight away (the row itself keeps tap = select, hold = switch)
   if (e.target.closest(".sw,.lt7")) return;
@@ -313,6 +315,7 @@ function typingLift(f) {
   const card = typingCard(f); if (!card) return;
   if (typing && typing.card === card) { typing.f = f; return; }
   typingDrop();
+  card.classList.remove("typeback"); // (taken again while it drops: it rises from where it is)
   const t = typing = { card, f, group: card.closest(".group"), y0: card.getBoundingClientRect().top, waited: false };
   typing.group?.classList.add("typinggroup");
   typingFill(card);
@@ -327,6 +330,7 @@ function typingDrop() {
   const card = t.card; $("scroller").classList.remove("typingon");
   card.classList.add("typeback"); card.style.setProperty("--type-y", "0px");
   const done = () => {
+    if (typing && typing.card === card) return; // (its field was taken again meanwhile, typingLift)
     card.classList.remove("typing7", "typeback", "typestill"); card.style.removeProperty("--type-y"); TYPE_FILL.forEach(q => card.style.removeProperty(q)); t.group?.classList.remove("typinggroup");
     const q = typingAfter; typingAfter = []; q.forEach(fn => fn());
   };
@@ -807,6 +811,9 @@ function wheelGlide(el, to, done, over = 0) {
   };
   el._raf = requestAnimationFrame(step);
 }
+// a wheel caught mid-turn by a press that then is not a turn (a sideways swipe, a cancelled touch) comes to rest on
+// the nearest value and saves it; it stayed between two numbers, its change never saved
+const wheelRest = el => { const p = Number(el.dataset.pos); if (p % 1) wheelGlide(el, wheelClamp(wheelOf(el), Math.round(p))); };
 (() => {
   let g = null, lastTap = { el: null, t: 0 }, editOnClick = null;
   const list = $("list");
@@ -823,7 +830,7 @@ function wheelGlide(el, to, done, over = 0) {
     if (!g || e.pointerId !== g.id) return;
     const dx = e.clientX - g.x, dy = e.clientY - g.y;
     if (!g.on) {
-      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.5) { g = null; return; } // a sideways swipe isn't for the wheel
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.5) { wheelRest(g.el); g = null; return; } // a sideways swipe isn't for the wheel
       if (Math.abs(dy) < 5) return;
       g.on = true; g.y = e.clientY; try { g.el.setPointerCapture(g.id); } catch { /* gone */ }
       g.el.classList.add("turning"); g.el._turning = true;
@@ -847,7 +854,7 @@ function wheelGlide(el, to, done, over = 0) {
       wheelGlide(el, to, null, Math.abs(v) > 3 ? Math.min(.42, .14 + .035 * Math.abs(to - Number(el.dataset.pos))) : 0);
       return;
     }
-    if (e.type !== "pointerup") return;
+    if (e.type !== "pointerup") { wheelRest(el); return; }
     // a tap: a value above or below turns to it; the middle one (or a second tap) opens the field to type a value
     const r = el.getBoundingClientRect(), off = (e.clientY - r.top - r.height / 2) / WHEEL_R, d = Math.abs(off) >= 1 ? Math.sign(off) * 3 : Math.round(Math.asin(off) * 180 / Math.PI / WHEEL_DEG);
     const now = performance.now(), dbl = lastTap.el === el && now - lastTap.t < 320; lastTap = { el, t: now };
@@ -938,8 +945,8 @@ expose({ press: () => press, LONG: () => LONG, PRESS_LEAD: () => PRESS_LEAD, dra
   wheelHTML: () => wheelHTML, wheelItem: () => wheelItem, wheelItems: () => wheelItems, wheelOf: () => wheelOf,
   WHEEL_SPLIT: () => WHEEL_SPLIT, WHEEL_AB: () => WHEEL_AB, WHEEL_SETTLE: () => WHEEL_SETTLE, wheelRim: () => wheelRim,
   wheelLens: () => wheelLens, wheelPaint: () => wheelPaint, wheelSet: () => wheelSet, wheelClamp: () => wheelClamp,
-  backPeak: () => backPeak, backFor: () => backFor, wheelGlide: () => wheelGlide, vEdit: () => vEdit,
-  valueEdit: () => valueEdit, vEditClose: () => vEditClose },
+  backPeak: () => backPeak, backFor: () => backFor, wheelGlide: () => wheelGlide, wheelRest: () => wheelRest,
+  vEdit: () => vEdit, valueEdit: () => valueEdit, vEditClose: () => vEditClose },
   { press: v => (press = v), drag: v => (drag = v), scrollTargets: v => (scrollTargets = v), down: v => (down = v),
   cancelPress: v => (cancelPress = v), move: v => (move = v), up: v => (up = v), setTray: v => (setTray = v),
   typing: v => (typing = v), typedDown: v => (typedDown = v), typedHeld: v => (typedHeld = v),

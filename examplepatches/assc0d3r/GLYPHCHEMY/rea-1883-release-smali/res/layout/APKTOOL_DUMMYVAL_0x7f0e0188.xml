@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0414" android:tag="?APKTOOL_DUMMYVAL_0x7f040080" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f080380" android:paddingTop="@dimen/APKTOOL_DUMMYVAL_0x7f07036b" android:paddingBottom="@dimen/APKTOOL_DUMMYVAL_0x7f07036b" android:layout_width="fill_parent" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <LinearLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b040e" android:visibility="gone" style="@style/APKTOOL_DUMMYVAL_0x7f15050d">
+        <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b040b" android:importantForAccessibility="no" style="@style/APKTOOL_DUMMYVAL_0x7f15050b" />
+        <com.google.android.libraries.inputmethod.widgets.text.AutoCenterScaleTextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b040d" app:APKTOOL_DUMMYVAL_0x7f0408f9="APKTOOL_DUMMYVAL_0x7f0b0781" style="@style/APKTOOL_DUMMYVAL_0x7f15050c" />
+    </LinearLayout>
+    <com.google.android.libraries.inputmethod.widgets.text.TransformationTextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0412" style="@style/APKTOOL_DUMMYVAL_0x7f15050f" />
+</LinearLayout>

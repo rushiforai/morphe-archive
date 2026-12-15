@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.32.0",
+  "version": "1.33.0",
   "patches": [
     {
       "name": "App name",
@@ -17,18 +17,18 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.92.11",
+              "version": "1.93.10",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": "Verified: every fingerprint was re-derived against this build and playback was verified on a headset."
             },
             {
-              "version": "1.91.10",
+              "version": "1.92.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Verified: every fingerprint was re-derived against this build."
+              "description": "Verified: every fingerprint was re-derived against this build and playback was verified on a headset."
             }
           ]
         }
@@ -39,7 +39,7 @@
           "title": "App name",
           "description": "Shown in the headset library and in app info. A distinct name makes the patched app easy to tell apart from the store one.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "YouTube VR (patched)",
           "values": null
         }
@@ -60,18 +60,18 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.92.11",
+              "version": "1.93.10",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": "Verified: every fingerprint was re-derived against this build and playback was verified on a headset."
             },
             {
-              "version": "1.91.10",
+              "version": "1.92.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Verified: every fingerprint was re-derived against this build."
+              "description": "Verified: every fingerprint was re-derived against this build and playback was verified on a headset."
             }
           ]
         }
@@ -82,7 +82,7 @@
           "title": "Default video quality",
           "description": "Seeds the in-headset setting on first launch; the Patch settings row governs from the first change there.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "highest",
           "values": {
             "Highest available (the video's best, 8K included)": "highest",
@@ -113,18 +113,18 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.92.11",
+              "version": "1.93.10",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": "Verified: every fingerprint was re-derived against this build and playback was verified on a headset."
             },
             {
-              "version": "1.91.10",
+              "version": "1.92.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Verified: every fingerprint was re-derived against this build."
+              "description": "Verified: every fingerprint was re-derived against this build and playback was verified on a headset."
             }
           ]
         }
@@ -135,7 +135,7 @@
           "title": "Ad-free streaming spoof (recommended)",
           "description": null,
           "required": false,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": true,
           "values": null
         },
@@ -144,7 +144,7 @@
           "title": "Verbose diagnostics (development only)",
           "description": null,
           "required": false,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": false,
           "values": null
         },
@@ -153,7 +153,7 @@
           "title": "Force verbose logging (development builds)",
           "description": null,
           "required": false,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": false,
           "values": null
         },
@@ -162,7 +162,7 @@
           "title": "Force the native fallback (development only)",
           "description": null,
           "required": false,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": false,
           "values": null
         },
@@ -171,7 +171,7 @@
           "title": "Probe identity matrix (~14 requests; needs Verbose diagnostics)",
           "description": null,
           "required": false,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": false,
           "values": null
         },
@@ -180,7 +180,7 @@
           "title": "Native formats without SABR (retired experiment)",
           "description": null,
           "required": false,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": false,
           "values": null
         },
@@ -189,7 +189,7 @@
           "title": "8K: accept the AV1 8K HDR tier as SDR (experiment)",
           "description": null,
           "required": false,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": true,
           "values": null
         }
@@ -210,18 +210,18 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.92.11",
+              "version": "1.93.10",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": "Verified: every fingerprint was re-derived against this build and playback was verified on a headset."
             },
             {
-              "version": "1.91.10",
+              "version": "1.92.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Verified: every fingerprint was re-derived against this build."
+              "description": "Verified: every fingerprint was re-derived against this build and playback was verified on a headset."
             }
           ]
         }
@@ -243,18 +243,18 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.92.11",
+              "version": "1.93.10",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": "Verified: every fingerprint was re-derived against this build and playback was verified on a headset."
             },
             {
-              "version": "1.91.10",
+              "version": "1.92.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Verified: every fingerprint was re-derived against this build."
+              "description": "Verified: every fingerprint was re-derived against this build and playback was verified on a headset."
             }
           ]
         }
@@ -265,7 +265,7 @@
           "title": "Package name",
           "description": "Clone installs a second app under its own package name and leaves the store app untouched (recommended). Replace keeps com.google.android.apps.youtube.vr.oculus: the store app must be uninstalled first, Meta then warns on every reboot, and the next store update fails on the signature mismatch.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "app.morphe.android.youtube",
           "values": {
             "Clone — separate app next to the store app (recommended)": "app.morphe.android.youtube",
@@ -277,7 +277,7 @@
           "title": "Update permissions",
           "description": "Update custom permissions declared by the app. Fixes installation conflicts, but can break features in certain apps.",
           "required": false,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": true,
           "values": null
         },
@@ -286,7 +286,7 @@
           "title": "Update providers",
           "description": "Update provider names declared by the app. Fixes installation conflicts, but can break features in certain apps.",
           "required": false,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": true,
           "values": null
         }
@@ -309,18 +309,18 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.92.11",
+              "version": "1.93.10",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": "Verified: every fingerprint was re-derived against this build and playback was verified on a headset."
             },
             {
-              "version": "1.91.10",
+              "version": "1.92.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Verified: every fingerprint was re-derived against this build."
+              "description": "Verified: every fingerprint was re-derived against this build and playback was verified on a headset."
             }
           ]
         }
@@ -342,18 +342,18 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.92.11",
+              "version": "1.93.10",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": "Verified: every fingerprint was re-derived against this build and playback was verified on a headset."
             },
             {
-              "version": "1.91.10",
+              "version": "1.92.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Verified: every fingerprint was re-derived against this build."
+              "description": "Verified: every fingerprint was re-derived against this build and playback was verified on a headset."
             }
           ]
         }
@@ -364,7 +364,7 @@
           "title": "QUIC (HTTP/3)",
           "description": "Seeds the in-headset switch on first launch; the Patch settings row governs from the first change there. Off forces TCP/TLS for every request.",
           "required": false,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": true,
           "values": null
         }
@@ -385,18 +385,18 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.92.11",
+              "version": "1.93.10",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": "Verified: every fingerprint was re-derived against this build and playback was verified on a headset."
             },
             {
-              "version": "1.91.10",
+              "version": "1.92.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Verified: every fingerprint was re-derived against this build."
+              "description": "Verified: every fingerprint was re-derived against this build and playback was verified on a headset."
             }
           ]
         }
@@ -418,18 +418,18 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.92.11",
+              "version": "1.93.10",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": "Verified: every fingerprint was re-derived against this build and playback was verified on a headset."
             },
             {
-              "version": "1.91.10",
+              "version": "1.92.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Verified: every fingerprint was re-derived against this build."
+              "description": "Verified: every fingerprint was re-derived against this build and playback was verified on a headset."
             }
           ]
         }
@@ -440,7 +440,7 @@
           "title": "SponsorBlock API base",
           "description": "A self-hosted SponsorBlock instance works too. Must be the bare origin (scheme, host, optional port), no path.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "https://sponsor.ajay.app",
           "values": null
         },
@@ -449,7 +449,7 @@
           "title": "Sponsor",
           "description": null,
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "skip-once",
           "values": {
             "Skip automatically (a backwards seek skips it again)": "skip",
@@ -464,7 +464,7 @@
           "title": "Self-promotion",
           "description": null,
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "manual-skip",
           "values": {
             "Skip automatically (a backwards seek skips it again)": "skip",
@@ -479,7 +479,7 @@
           "title": "Interaction reminder",
           "description": null,
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "manual-skip",
           "values": {
             "Skip automatically (a backwards seek skips it again)": "skip",
@@ -494,7 +494,7 @@
           "title": "Intermission/intro",
           "description": null,
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "manual-skip",
           "values": {
             "Skip automatically (a backwards seek skips it again)": "skip",
@@ -509,7 +509,7 @@
           "title": "Outro/endcards",
           "description": null,
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "manual-skip",
           "values": {
             "Skip automatically (a backwards seek skips it again)": "skip",
@@ -524,7 +524,7 @@
           "title": "Preview/recap",
           "description": null,
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "ignore",
           "values": {
             "Skip automatically (a backwards seek skips it again)": "skip",
@@ -539,7 +539,7 @@
           "title": "Hook (padding after intro)",
           "description": null,
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "ignore",
           "values": {
             "Skip automatically (a backwards seek skips it again)": "skip",
@@ -554,7 +554,7 @@
           "title": "Filler tangent",
           "description": null,
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "ignore",
           "values": {
             "Skip automatically (a backwards seek skips it again)": "skip",
@@ -569,7 +569,7 @@
           "title": "Music: non-music",
           "description": null,
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "manual-skip",
           "values": {
             "Skip automatically (a backwards seek skips it again)": "skip",
@@ -584,7 +584,7 @@
           "title": "Highlight (jump to point)",
           "description": null,
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "manual-skip",
           "values": {
             "Skip automatically (a backwards seek skips it again)": "skip",
@@ -611,18 +611,18 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.92.11",
+              "version": "1.93.10",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": "Verified: every fingerprint was re-derived against this build and playback was verified on a headset."
             },
             {
-              "version": "1.91.10",
+              "version": "1.92.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Verified: every fingerprint was re-derived against this build."
+              "description": "Verified: every fingerprint was re-derived against this build and playback was verified on a headset."
             }
           ]
         }
@@ -633,8 +633,8 @@
           "title": "Spoofed version name",
           "description": null,
           "required": false,
-          "type": "kotlin.String",
-          "default": "1.92.11",
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "1.93.10",
           "values": null
         }
       ]
@@ -654,18 +654,18 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.92.11",
+              "version": "1.93.10",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": "Verified: every fingerprint was re-derived against this build and playback was verified on a headset."
             },
             {
-              "version": "1.91.10",
+              "version": "1.92.11",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Verified: every fingerprint was re-derived against this build."
+              "description": "Verified: every fingerprint was re-derived against this build and playback was verified on a headset."
             }
           ]
         }
@@ -676,7 +676,7 @@
           "title": "Spoofed package name",
           "description": null,
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "com.google.android.apps.youtube.vr.oculus",
           "values": null
         }

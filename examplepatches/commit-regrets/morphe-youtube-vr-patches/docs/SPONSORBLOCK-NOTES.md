@@ -170,18 +170,20 @@ which contradict reasonable guesses:
   both VR ad-UI countdown methods by the Extension patch. Today it only counts, so the port must
   expose a queryable boolean: set it on each tick and clear it on a short timeout (the countdown ticks
   about once a second) or on video load.
-- **The phone implementation is readable offline in this workspace**:
-  `apk/mpp-sh/sources/app/morphe/extension/shared/sponsorblock/` (the controller, the API adapters,
+- **The phone implementation is readable offline** after one step: extract the official Morphe
+  bundle and decompile it with jadx. The SponsorBlock sources sit at
+  `sources/app/morphe/extension/shared/sponsorblock/` (the controller, the API adapters,
   `SegmentCategory`, `CategoryBehaviour`, `SponsorSegment`, `SBRequester`, `SBRoutes`) and
-  `apk/mpp-yt/sources/app/morphe/extension/youtube/sponsorblock/` (the YouTube adapter and the UI).
-  Both are gitignored, so they can vanish — re-extract from the official bundle if needed; the route
-  file there matches the v1.46.0 source exactly.
+  `sources/app/morphe/extension/youtube/sponsorblock/` (the YouTube adapter and the UI) in the
+  decompiled tree; the route file there matches the v1.46.0 source exactly. (The decompiled
+  copies that used to sit in this workspace's gitignored `apk/` have been removed.)
 
 ## 3. What this app gives us (measured on 1.88.10)
 
 Every hook below was found by searching the stock dex for the app's own log literal, and each one
-matches **exactly one method** — verified with `apk/scratch/Inspect.java findstring` (§ reproduction
-commands at the end). They are the same class of anchor this repo already uses elsewhere.
+matches **exactly one method** — verified with a `smali-dexlib2` `findstring` harness (§
+reproduction commands at the end). They are the same class of anchor this repo already uses
+elsewhere.
 
 | what it is for | method | anchor (log literal in the dex) | matches |
 |---|---|---|---|
@@ -281,15 +283,18 @@ methods the patch generates on the player wrapper, and the seek's result from th
 ## Appendix: reproduction commands used for §3
 
 ```bash
-# per-hook uniqueness (stock APK, one line per matching method)
-java -cp apk/scratch/out;$(cat apk/scratch/cp.txt) Inspect findstring \
-  apk/com.google.android.apps.youtube.vr.oculus.apk "MedialibPlayer.seekTo(positionMillis=%d)"
+# per-hook uniqueness (stock APK, one line per matching method). The Inspect.java findstring
+# harness was hand-written scratch (~200 lines of smali-dexlib2; see APP-NAME-CARD.md) and is
+# not kept -- rewrite it against the smali-dexlib2 + guava jars in the Gradle cache, then:
+java -cp <classes>;$(cat cp.txt) Inspect findstring \
+  apk/oculus_19310000_alldpi_minSdk26_arm64-v8a_heuristicReleaseKey_1.93.10.apk \
+  "MedialibPlayer.seekTo(positionMillis=%d)"
 # -> Lpwe;->o[J, Lablw;]V      (and likewise for the other literals in the table)
 
-# the player's whole event surface, as the app logs it
-rg -n -o 'z\("[^"]+"' apk/jadx-out/sources/defpackage/pwd.java
+# the player's whole event surface, as the app logs it (jadx the stock APK first)
+rg -n -o 'z\("[^"]+"' <jadx-out>/sources/defpackage/pwd.java
 # the VR player wrapper's operations
-rg -n -o 'MedialibPlayer\.[a-zA-Z]+\([^"]*' apk/jadx-out/sources/defpackage/pwe.java
+rg -n -o 'MedialibPlayer\.[a-zA-Z]+\([^"]*' <jadx-out>/sources/defpackage/pwe.java
 ```
 
 The `Inspect`/`Measure` harness, and what each of their modes is for, is described in
@@ -310,7 +315,7 @@ CategoryBehaviour,SponsorSegment}.java` · `requests/{SBRoutes,SBRequester}.java
 `patches/.../shared/misc/videoinformation/Fingerprints.kt` (the position hook) ·
 `patches/.../youtube/video/videoid/VideoIdPatch.kt` (the video-id hooks) ·
 `extensions/music/.../sponsorblock/MusicSponsorBlockConfig.java` (the UI-less template).
-In this workspace the same code is decompiled under `apk/mpp-sh/sources/` and `apk/mpp-yt/sources/`.
+To read the same code here, extract the official bundle and decompile it (see §2).
 
 **External**: [SponsorBlock API docs](https://wiki.sponsor.ajay.app/w/API_Docs) ·
 [Database and API license](https://raw.githubusercontent.com/wiki/ajayyy/SponsorBlock/Database-and-API-License.md) ·
@@ -1226,17 +1231,49 @@ playback, and each is something a user is likely to notice or to file as a bug:
   offers its button for 3.8 s when the playhead enters one of its segments; a video whose only segments
   are `preview`/`hook`/`filler` still looks like SponsorBlock is broken until that category is switched
   on in Patch settings (see Addendum 19: those three are `ignore` by upstream's own default map);
-- **a seek can hit a 403 storm that only an app restart cures** (observed once, 2026-11-22, on the
-  1.92.11 build): the viewer tapped Skip, the seek's media request came back `403`
-  (`ExoPlayerImplInternal: Playback error ... Caused by: axz: Response code: 403`), and the player
-  re-prepared the video every ~150 ms -- each prepare re-running the spoof augment, which re-assigned
-  the *cached* spoofed streamingData and cleared/re-offered the Skip card, so the card flickered
-  shown/hidden and the video never left the buffering spinner. `SpoofStreams`' cache never re-fetches
-  mid-process, so no retry inside the process can mint fresh URLs; restarting the app process (a
-  reinstall did it here) wiped the cache, the next `/player` fetch succeeded, and the same skip
-  confirmed immediately. One occurrence, so the cause is not pinned: cached URLs gone stale
-  server-side and a transient googlevideo refusal are both consistent with these logs, and both are
-  cured by the fresh fetch a restart forces. The fetch-failure machinery (immediate retry, cooldown,
-  fail-open) covers the `/player` fetch being refused; it does not cover a URL going bad *after* it
-  was cached. If it recurs, the `-Diagnostics` build's media-request log (`media #N ... c= ... ump=`)
-  is the tool that tells the stale-URL case from the refused-shape case.
+- **a seek can hit a 403 storm -- root cause found, fixed 2026-12-14.** First observed 2026-11-22 on
+  the 1.92.11 build (then thought transient, cured by a restart); reproduced at will on 2026-12-14 on
+  1.93.10 with a fresh process, and diagnosed with the `-Diagnostics` media-request log: the seek's
+  POSTs *are* normalised to GET correctly, but every plain GET after the seek's range jump -- on our
+  own `c=VISIONOS` URLs, fetched minutes earlier -- comes back `403` (`Response code: 403`,
+  `bestVideoFormat=0`), and the player re-prepares in a ~0.5 s loop, each prepare re-assigning the
+  *cached* spoofed streamingData. Root cause: **googlevideo refuses re-requests of a URL it has
+  already served** -- the URLs are effectively single-session (first read accepted, later range
+  request refused). The fix is a per-playback-period fetch policy in `SpoofStreams.augment`: a
+  cached set is only re-assigned within the period that first read it; a new period -- a seek (the
+  wrapper-seek hook empties the cache first, so the seek's own request is itself a first read and
+  measured `0` 403s; SponsorBlock's skip bridge calls the backend seek directly, so
+  `YtvrSponsorBlockHost.seekTo` drops the cache before invoking the bridge), an ad response (`m`
+  non-empty), the content period that follows an ad period,
+  or a set older than 150 s -- fetches fresh. Each such period's first read is then accepted; the
+  seek case measured zero refusals on the device (2026-12-14: seek -> hook line, 0 x 403). One
+  residual edge, stated so the docs do not overpromise: a prepare that is NONE of those -- e.g. an
+  error retry with no seek or ad transition -- still reuses the cached set and can 403-loop until
+  the 150 s cap expires (bounded, but a real wait). There is deliberately no minimum interval on
+  refetches: under the single-use-URL model a demanded refetch is mandatory, and delaying it would
+  mean reusing a possibly-used set. Cost: one unauthenticated `/player` request per playback
+  period (a seek, an ad break, a video change) -- roughly one per 1-3 minutes of normal viewing,
+  and one per seek while scrubbing. `SpoofStreamsUrlCacheTest` holds the policy as a decision
+  table (the demand branches and the age boundary). The pre-fix state is preserved below; its
+  "stale URL vs refused shape" uncertainty is resolved in favour of the refused re-request.
+  Device check 2026-12-14 (P2JjlayovG8): SponsorBlock's auto-skip fired at 40.781 s and the seek
+  was confirmed at 125.341 s; that launch's spoof fetch was refused (`/player` returned no
+  streamingData), so playback fell back to native, the cache was empty and the skip-path
+  invalidation log could not be observed. The skip-path invalidation still needs one launch with
+  the spoof accepted.
+  <!-- pre-fix analysis, kept for the record: a seek can hit a 403 storm that only an app restart
+  cures (observed once, 2026-11-22, on the 1.92.11 build): the viewer tapped Skip, the seek's media
+  request came back `403` (`ExoPlayerImplInternal: Playback error ... Caused by: axz: Response code:
+  403`), and the player re-prepared the video every ~150 ms -- each prepare re-running the spoof
+  augment, which re-assigned the *cached* spoofed streamingData and cleared/re-offered the Skip card,
+  so the card flickered shown/hidden and the video never left the buffering spinner. The fetch-failure
+  machinery (immediate retry, cooldown, fail-open) covers the `/player` fetch being refused; it does
+  not cover a URL going bad *after* it was cached. If it recurs, the `-Diagnostics` build's
+  media-request log (`media #N ... c= ... ump=`) is the tool that tells the stale-URL case from the
+  refused-shape case. -->
+- **a seek can also land inside an ad break, and that used to loop separately.** The playback
+  director answers a seek by preparing the ad response (`m` carries the break markers); under the
+  old cache-forever policy every retry re-assigned the same used URLs into that new period and the
+  403s ran on. The per-period policy gives the ad period its own fresh fetch (and the content
+  period after it another), so the loop is gone; if a fetch ever fails there, `fallBackToNative`
+  puts the ad on the app's own stream shape, where it plays.

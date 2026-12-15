@@ -22,6 +22,7 @@ import app.morphe.extension.tiktok.settings.preference.InputTextPreference;
 import app.morphe.extension.tiktok.settings.preference.NumberInputPreference;
 import app.morphe.extension.tiktok.settings.preference.SwitchListPreference;
 import app.morphe.extension.tiktok.playback.PlaybackQuality;
+import app.morphe.extension.tiktok.playback.SdrPlayback;
 import app.morphe.extension.tiktok.speed.HoldSpeedHud;
 import app.morphe.extension.tiktok.speed.PlaybackSpeedPatch;
 import java.util.ArrayList;
@@ -480,6 +481,12 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                             + "folding phone's front screen. A squarer one, like the big screen "
                             + "opened up, still shows the whole video.",
                     Settings.FIT_FILLS_TALL_SCREEN));
+            // #647: the top of a fitted video sat behind For You and Following.
+            addPreference(new TogglePreference(context, "Keep the video below the top tabs",
+                    "With Fit the video to the screen on, a video in the main feed starts under "
+                            + "TikTok's top tabs instead of behind them, and gets a little smaller "
+                            + "when it has to.",
+                    Settings.FIT_BELOW_TOP_TABS));
             addPreference(fill);
             // #505: Fill leaves wide and square videos whole (#394); this crops them too.
             addPreference(new TogglePreference(context, "Fill wide videos too",
@@ -678,12 +685,16 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
         if (SettingsStatus.sdrPlaybackEnabled) {
             addPreference(new TogglePreference(context, "Play SDR instead of HDR",
                     "HDR videos light the screen extra bright. This plays the standard (SDR) "
-                            + "version instead, so the screen doesn't jump to full brightness. "
-                            + "On Android 13 and later it also draws videos inside TikTok instead "
-                            + "of on a layer of their own, so one with no standard version "
-                            + "(Dolby Vision, HDR10+) stays at normal brightness. "
-                            + "It can use a little more battery.",
+                            + "version instead, so the screen doesn't jump to full brightness.",
                     Settings.PLAY_SDR));
+            if (SdrPlayback.windowToneMaps()) {
+                addPreference(new TogglePreference(context, "Draw videos inside TikTok",
+                        "Draws videos inside TikTok instead of on a layer of their own, so a video "
+                                + "with no standard version (Dolby Vision, HDR10+) stays at normal "
+                                + "brightness too. That takes more work and a little more battery, so "
+                                + "turn it off if the feed feels choppy. Needs Play SDR instead of HDR.",
+                        Settings.PLAY_SDR_IN_WINDOW));
+            }
         }
         if (SettingsStatus.h264PlaybackEnabled) {
             addPreference(new TogglePreference(context, "Prefer H.264 video",

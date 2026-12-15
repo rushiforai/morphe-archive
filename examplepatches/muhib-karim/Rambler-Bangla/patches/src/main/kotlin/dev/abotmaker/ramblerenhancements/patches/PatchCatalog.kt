@@ -28,36 +28,23 @@ object PatchCatalog {
     )
 
     fun publishedInventory(version: String): String {
-        val patchesJson = morpheRegistrations
-            .sortedBy { it.name.orEmpty() }
-            .map { patch ->
-                val compatMap = linkedMapOf<String, List<String>?>()
-                patch.compatibility?.forEach { compat ->
-                    val pkg = compat.packageName ?: return@forEach
-                    val hasWildcard = compat.targets.isEmpty() || compat.targets.any { it.version == null }
-                    compatMap[pkg] = if (hasWildcard) {
-                        null
-                    } else {
-                        compat.targets.mapNotNull { it.version }
-                    }
-                }
-                val deps = patch.dependencies
-                    .mapNotNull { dep -> dep.name }
-                    .distinct()
-                    .sorted()
-                linkedMapOf(
-                    "name" to patch.name,
-                    "description" to patch.description,
-                    "use" to patch.default,
-                    "dependencies" to deps,
-                    "compatiblePackages" to compatMap,
-                    "options" to emptyList<Any>(),
-                )
+        val patchesJson = morpheRegistrations.sortedBy { it.name.orEmpty() }.map { patch ->
+            val compatMap = linkedMapOf<String, List<String>?>()
+            patch.compatibility?.forEach { compat ->
+                val pkg = compat.packageName ?: return@forEach
+                val hasWildcard = compat.targets.isEmpty() || compat.targets.any { it.version == null }
+                compatMap[pkg] = if (hasWildcard) null else compat.targets.mapNotNull { it.version }
             }
-        val payload = linkedMapOf(
-            "version" to version,
-            "patches" to patchesJson,
-        )
-        return GsonBuilder().serializeNulls().setPrettyPrinting().create().toJson(payload) + "\n"
+            linkedMapOf(
+                "name" to patch.name,
+                "description" to patch.description,
+                "use" to patch.default,
+                "dependencies" to patch.dependencies.mapNotNull { it.name }.distinct().sorted(),
+                "compatiblePackages" to compatMap,
+                "options" to emptyList<Any>(),
+            )
+        }
+        return GsonBuilder().serializeNulls().setPrettyPrinting().create()
+            .toJson(linkedMapOf("version" to version, "patches" to patchesJson)) + "\n"
     }
 }

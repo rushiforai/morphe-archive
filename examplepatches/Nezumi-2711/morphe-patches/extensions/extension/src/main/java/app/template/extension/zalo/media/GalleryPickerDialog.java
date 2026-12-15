@@ -37,7 +37,7 @@ import app.template.extension.zalo.ui.ZaloUi;
  * picker's GET_CONTENT intent (Google Photos included, Zalo itself left out) with its icon and name, the
  * current choice marked. Tapping an app hands its package to the caller and closes the dialog.
  */
-final class GalleryPickerDialog {
+public final class GalleryPickerDialog {
     private GalleryPickerDialog() { }
 
     private static final class Choice {
@@ -73,54 +73,16 @@ final class GalleryPickerDialog {
     }
 
     /** Shows the chooser over {@code activity}; {@code onPicked} gets the package of the tapped app. */
+    /** Tag of the list of app rows in {@link #content}. */
+    public static final String ROWS_TAG = "gallery_choices";
+
     static void show(Activity activity, String selected, Consumer<String> onPicked) {
-        boolean dark = ZaloUi.isDarkMode(activity);
-        boolean vietnamese = ZaloEnv.isVietnamese(Patch.CUSTOM_GALLERY_PICKER, activity);
         Dialog dialog = new Dialog(activity);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        int accent = ZaloUi.accentColor(dark);
-        LinearLayout box = new LinearLayout(activity);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(0, dp(activity, 20), 0, dp(activity, 12));
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(ZaloUi.dialogColor(activity, dark));
-        background.setCornerRadius(dp(activity, 12));
-        box.setBackground(background);
-
-        TextView heading = ZaloUi.text(activity, vietnamese ? "Mở ảnh bằng" : "Open media with", dark);
-        heading.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-        heading.setTypeface(Typeface.create(heading.getTypeface(), Typeface.BOLD));
-        heading.setPadding(dp(activity, 20), 0, dp(activity, 20), dp(activity, 8));
-        box.addView(heading, matchWrap());
-
-        TextView note = ZaloUi.text(activity, vietnamese
-            ? "Nhấn giữ nút thư viện ảnh để đổi ứng dụng này sau."
-            : "Long-press the gallery button to change this later.", dark);
-        note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        note.setTextColor(ZaloUi.secondaryText(dark));
-        note.setPadding(dp(activity, 20), 0, dp(activity, 20), dp(activity, 8));
-        box.addView(note, matchWrap());
-
-        LinearLayout rows = new LinearLayout(activity);
-        rows.setOrientation(LinearLayout.VERTICAL);
-        ScrollView scroll = new ScrollView(activity);
-        scroll.addView(rows, matchWrap());
-        box.addView(scroll, matchWrap());
-
-        List<Choice> choices = installedChoices(activity);
-        if (choices.isEmpty()) {
-            TextView empty = ZaloUi.text(activity, vietnamese
-                ? "Không tìm thấy ứng dụng nào để mở ảnh." : "No app found to open media.", dark);
-            empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-            empty.setPadding(dp(activity, 20), dp(activity, 8), dp(activity, 20), dp(activity, 8));
-            rows.addView(empty, matchWrap());
-        }
-        for (Choice choice : choices) {
-            rows.addView(choiceRow(activity, dialog, dark, accent, choice.icon, choice.label.toString(),
-                choice.packageName.equals(selected), choice.packageName, onPicked), matchWrap());
-        }
-
-        dialog.setContentView(box);
+        dialog.setContentView(content(activity, selected, 0, packageName -> {
+            dialog.dismiss();
+            onPicked.accept(packageName);
+        }));
         Window window = dialog.getWindow();
         window.setBackgroundDrawable(new ColorDrawable(0x00000000));
         dialog.show();
@@ -128,14 +90,72 @@ final class GalleryPickerDialog {
         window.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
     }
 
-    private static LinearLayout choiceRow(Context context, Dialog dialog, boolean dark, int accent, Drawable icon,
+    /**
+     * The chooser's card: heading, note, one row per gallery app. {@code onPicked} null draws a still
+     * preview (What's new) of at most {@code maxRows} rows (0 for all), the {@code selected} app first.
+     */
+    public static LinearLayout content(Context context, String selected, int maxRows, Consumer<String> onPicked) {
+        boolean dark = ZaloUi.isDarkMode(context);
+        boolean vietnamese = ZaloEnv.isVietnamese(Patch.CUSTOM_GALLERY_PICKER, context);
+        int accent = ZaloUi.accentColor(dark);
+        LinearLayout box = new LinearLayout(context);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(0, dp(context, 20), 0, dp(context, 12));
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(ZaloUi.dialogColor(context, dark));
+        background.setCornerRadius(dp(context, 12));
+        box.setBackground(background);
+
+        TextView heading = ZaloUi.text(context, vietnamese ? "Mở ảnh bằng" : "Open media with", dark);
+        heading.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        heading.setTypeface(Typeface.create(heading.getTypeface(), Typeface.BOLD));
+        heading.setPadding(dp(context, 20), 0, dp(context, 20), dp(context, 8));
+        box.addView(heading, matchWrap());
+
+        TextView note = ZaloUi.text(context, vietnamese
+            ? "Nhấn giữ nút thư viện ảnh để đổi ứng dụng này sau."
+            : "Long-press the gallery button to change this later.", dark);
+        note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        note.setTextColor(ZaloUi.secondaryText(dark));
+        note.setPadding(dp(context, 20), 0, dp(context, 20), dp(context, 8));
+        box.addView(note, matchWrap());
+
+        LinearLayout rows = new LinearLayout(context);
+        rows.setOrientation(LinearLayout.VERTICAL);
+        rows.setTag(ROWS_TAG);
+        ScrollView scroll = new ScrollView(context);
+        scroll.addView(rows, matchWrap());
+        box.addView(scroll, matchWrap());
+
+        List<Choice> choices = installedChoices(context);
+        if (maxRows > 0) {
+            for (int i = 0; i < choices.size(); i++) {
+                if (choices.get(i).packageName.equals(selected)) choices.add(0, choices.remove(i));
+            }
+            if (choices.size() > maxRows) choices = new ArrayList<>(choices.subList(0, maxRows));
+        }
+        if (choices.isEmpty()) {
+            TextView empty = ZaloUi.text(context, vietnamese
+                ? "Không tìm thấy ứng dụng nào để mở ảnh." : "No app found to open media.", dark);
+            empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            empty.setPadding(dp(context, 20), dp(context, 8), dp(context, 20), dp(context, 8));
+            rows.addView(empty, matchWrap());
+        }
+        for (Choice choice : choices) {
+            rows.addView(choiceRow(context, dark, accent, choice.icon, choice.label.toString(),
+                choice.packageName.equals(selected), choice.packageName, onPicked), matchWrap());
+        }
+        return box;
+    }
+
+    private static LinearLayout choiceRow(Context context, boolean dark, int accent, Drawable icon,
             String title, boolean checked, String packageName, Consumer<String> onPicked) {
         LinearLayout row = new LinearLayout(context);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(dp(context, 48));
         row.setPadding(dp(context, 14), dp(context, 4), dp(context, 20), dp(context, 4));
         TypedValue ripple = new TypedValue();
-        if (context.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)) {
+        if (onPicked != null && context.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)) {
             row.setBackgroundResource(ripple.resourceId);
         }
         RadioButton radio = new RadioButton(context);
@@ -163,10 +183,7 @@ final class GalleryPickerDialog {
         LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
         textParams.leftMargin = dp(context, 10);
         row.addView(text, textParams);
-        row.setOnClickListener(view -> {
-            dialog.dismiss();
-            onPicked.accept(packageName);
-        });
+        if (onPicked != null) row.setOnClickListener(view -> onPicked.accept(packageName));
         return row;
     }
 

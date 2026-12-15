@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120000">
+        <item quantity="other">%1$d jam</item>
+        <item quantity="one">%1$d jam</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120001">
+        <item quantity="other">%1$d minit</item>
+        <item quantity="one">%1$d minit</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120002">
+        <item quantity="other">Anda menghampiri had %1$d minit</item>
+        <item quantity="one">Anda menghampiri had %1$d minit</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120003">
+        <item quantity="other">Akan ditutup dalam masa %1$d saat…</item>
+        <item quantity="one">Akan ditutup dalam masa %1$d saat…</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120004">
+        <item quantity="other">%d kekunci ditetapkan</item>
+        <item quantity="one">%d kekunci ditetapkan</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120006">
+        <item quantity="other">%s kini dipasang.</item>
+        <item quantity="one">%s kini dipasang.</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120007">
+        <item quantity="other">%d jam</item>
+        <item quantity="one">%d jam</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120008">
+        <item quantity="other">%d perkataan diimport</item>
+        <item quantity="one">%d perkataan diimport</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120009">
+        <item quantity="other">Anda boleh menambahkan maksimum %d perkataan</item>
+        <item quantity="one">Anda boleh menambahkan maksimum %d perkataan</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f12000a">
+        <item quantity="other">%1$d bintang daripada %2$d</item>
+        <item quantity="one">%1$d bintang daripada %2$d</item>
+    </plurals>
+</resources>

@@ -2,6 +2,10 @@
 
 Every HushTelegram release, newest first.
 
+## Unreleased
+
+* **Tooling:** Each unit test run empties its temporary folder first. The test JVMs left unpacked class files there on every run (9,135 had piled up here), and Morphe's settings plugin walks that folder before every build, so builds took longer to start the more piled up.
+
 ## 0.0.29 (2026-12-09)
 
 ### Added

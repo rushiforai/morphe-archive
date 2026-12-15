@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:layout_gravity="center" android:duplicateParentState="true" android:layout_width="fill_parent" android:layout_height="?APKTOOL_DUMMYVAL_0x7f04009e"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <FrameLayout android:layout_gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b064f" android:tag=".background-icon.for-mic" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f080294" android:duplicateParentState="true" android:layout_width="fill_parent" android:layout_height="fill_parent" />
+    <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b064b" android:layout_width="fill_parent" android:layout_height="fill_parent" />
+    <View android:layout_gravity="center" android:tag=".item-ripple.on-surface" android:duplicateParentState="true" android:layout_width="fill_parent" android:layout_height="fill_parent" android:foreground="@drawable/APKTOOL_DUMMYVAL_0x7f08029a" />
+    <com.google.android.libraries.inputmethod.widgets.NonLinearScaleImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" android:tag=".icon.for-header-icon.for-mic.non-linear-scale" android:duplicateParentState="true" android:layout_width="?APKTOOL_DUMMYVAL_0x7f04009e" android:layout_height="?APKTOOL_DUMMYVAL_0x7f04009e" style="@style/APKTOOL_DUMMYVAL_0x7f15033e" />
+    <com.google.android.libraries.inputmethod.widgets.NonLinearScaleImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03cb" android:tag=".icon.for-voice-animation-icon.non-linear-scale" android:visibility="gone" android:layout_width="?APKTOOL_DUMMYVAL_0x7f04009e" android:layout_height="?APKTOOL_DUMMYVAL_0x7f04009e" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f0805bf" style="@style/APKTOOL_DUMMYVAL_0x7f15033e" />
+    <com.google.android.libraries.inputmethod.widgets.NonLinearScaleImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03cc" android:tag=".icon.for-voice-ring-animation.non-linear-scale" android:visibility="gone" android:layout_width="?APKTOOL_DUMMYVAL_0x7f04009e" android:layout_height="?APKTOOL_DUMMYVAL_0x7f04009e" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f0805bf" style="@style/APKTOOL_DUMMYVAL_0x7f15033e" />
+</FrameLayout>

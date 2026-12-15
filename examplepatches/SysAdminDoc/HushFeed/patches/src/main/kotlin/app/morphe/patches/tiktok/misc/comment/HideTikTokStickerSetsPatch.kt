@@ -31,13 +31,13 @@ internal const val STICKER_SET_INFO = "Lcom/ss/android/ugc/aweme/im/sticker/api/
 
 private val ITERABLES = setOf("Ljava/lang/Iterable;", "Ljava/util/Collection;", "Ljava/util/List;")
 
-/** The view model's curated sets section: a (List, boolean) method returning the section's cells (Ka3 on 48.2.1). */
+/** The view model's curated sets section: a (List, boolean) method returning the section's cells (Ka3 on 48.2.3). */
 internal fun MethodReference.isCuratedSectionCall(): Boolean =
     definingClass == STICKER_PANEL_VIEW_MODEL &&
         returnType == "Ljava/util/List;" &&
         parameterTypes.map { it.toString() } == listOf("Ljava/util/List;", "Z")
 
-/** TikTok's curated check, a static (StickerSetInfo) -> boolean that compares setKind with CURATED (0Czd.LJIIIIZZ on 48.2.1). */
+/** TikTok's curated check, a static (StickerSetInfo) -> boolean that compares setKind with CURATED (0Czd.LJIIIIZZ on 48.2.3). */
 internal fun MethodReference.isCuratedCheck(): Boolean =
     returnType == "Z" && parameterTypes.map { it.toString() } == listOf(STICKER_SET_INFO)
 
@@ -46,7 +46,7 @@ internal fun MethodReference.isCuratedCheck(): Boolean =
  * sets as one list and splits it with TikTok's curated check. Curated sets go to the curated sets
  * section, the rest become the sticker sets section's cells, and TikTok 48.2.1 puts its own sets
  * (the ones the panel shows after Emoji on an account with none of its own) in that second half.
- * It's a Redex-merged lambda's emit (AgS268S0100000_34_I1.emit$66 on 48.2.1), so it's found by
+ * It's a Redex-merged lambda's emit (AgS268S0100000_34_I1.emit$66 on 48.2.3), so it's found by
  * what it calls, never by its name. TikTok Lite 47.8.2's panel has no curated sets section.
  */
 internal fun Method.isPanelSetsCollector(): Boolean {
@@ -114,9 +114,9 @@ internal fun MutableMethod.filterPanelSets() {
 @Suppress("unused")
 val hideTikTokStickerSetsPatch = bytecodePatch(
     name = "Hide TikTok's sticker sets",
-    description = "Hides the sticker sets TikTok puts in the sticker panel in comments " +
-        "and chats, the ones you can't remove. Sets you made or added stay. Starts off. Turn it on in " +
-        "Hushfeed settings > Comments.",
+    description = "Hides TikTok's own sticker sets in the sticker panel in comments and chats, " +
+        "the ones it adds for you and any from its sticker store. Sets you made stay. Starts off. " +
+        "Turn it on in Hushfeed settings > Comments.",
     default = true,
 ) {
     category("Comments")

@@ -73,6 +73,13 @@ public final class PhotosVideoPlaybackController {
     private static volatile boolean holdBoostActive;
     private static volatile float preHoldSpeed = 1.0f;
     private static volatile boolean mutedThisSession;
+    private static volatile boolean videoActivelyPlaying;
+    private static final android.os.Handler UI_HANDLER = new android.os.Handler(android.os.Looper.getMainLooper());
+    private static final long SEEK_HIDE_DEBOUNCE_MS = 2800L;
+    private static final Runnable PENDING_HIDE_MINI_BAR = () -> {
+        videoActivelyPlaying = false;
+        postSyncTopViewerMiniBar(false);
+    };
     private static final Object AUDIO_FX_LOCK = new Object();
     private static volatile LoudnessEnhancer activeLoudnessEnhancer;
     private static volatile int activeLoudnessSessionId;
@@ -111,6 +118,22 @@ public final class PhotosVideoPlaybackController {
         return activeExoPlayer.get() != null || activeMediaPlayer.get() != null;
     }
 
+    /** True only when a non-grid video is actively playing in the viewer (prevents showing controls on static images, #202). */
+    public static boolean isVideoActiveInViewer() {
+        return videoActivelyPlaying && hasActivePlayer();
+    }
+
+    private static void postSyncTopViewerMiniBar(final boolean isViewer) {
+        try {
+            final Activity top = PhotosRuntime.getTopActivity();
+            if (top == null || top.isFinishing() || top.isDestroyed() || top instanceof PhotosSettingsActivity) {
+                return;
+            }
+            UI_HANDLER.post(() -> syncViewerMiniBar(top, isViewer));
+        } catch (Throwable ignored) {
+        }
+    }
+
     /**
      * Entry hook for Media3/ExoPlayer {@code setPlayWhenReady(Z)V}.
      * Returns the effective {@code playWhenReady} boolean (coercing {@code true -> false} when
@@ -129,10 +152,32 @@ public final class PhotosVideoPlaybackController {
                 activeExoPlayer = new WeakReference<>(player);
                 mutedThisSession = false;
             }
-            if (playWhenReady && PhotosSettings.isFeatureActive(PhotosPatchFeature.VIDEO_PLAYBACK_CONTROLS)) {
-                applyConfiguredPolicyToExo(player);
-                applyLoudnessToExo(player);
-                applyAutoLandscapeIfEnabled();
+            if (playWhenReady) {
+                UI_HANDLER.removeCallbacks(PENDING_HIDE_MINI_BAR);
+                videoActivelyPlaying = true;
+                if (PhotosSettings.isFeatureActive(PhotosPatchFeature.VIDEO_PLAYBACK_CONTROLS)) {
+                    applyConfiguredPolicyToExo(player);
+                    applyLoudnessToExo(player);
+                    applyAutoLandscapeIfEnabled();
+                    // Re-apply configured speed after 250ms & 750ms in case Google Photos' native seek/ready controller resets speed (#202)
+                    final float wantedSpeed = resolveEffectiveSpeed();
+                    if (Math.abs(wantedSpeed - 1.0f) > 0.01f) {
+                        final WeakReference<Object> playerRef = new WeakReference<>(player);
+                        Runnable reapply = () -> {
+                            Object p = playerRef.get();
+                            if (p != null && videoActivelyPlaying && PhotosSettings.isFeatureActive(PhotosPatchFeature.VIDEO_PLAYBACK_CONTROLS)) {
+                                applySpeedToExo(p, resolveEffectiveSpeed());
+                            }
+                        };
+                        UI_HANDLER.postDelayed(reapply, 250L);
+                        UI_HANDLER.postDelayed(reapply, 750L);
+                    }
+                }
+                postSyncTopViewerMiniBar(true);
+            } else {
+                // Debounce hiding on playWhenReady=false so tapping/scrubbing the timeline does not hide the mini-bar (#202)
+                UI_HANDLER.removeCallbacks(PENDING_HIDE_MINI_BAR);
+                UI_HANDLER.postDelayed(PENDING_HIDE_MINI_BAR, SEEK_HIDE_DEBOUNCE_MS);
             }
         }
         return playWhenReady;
@@ -154,6 +199,8 @@ public final class PhotosVideoPlaybackController {
                 activeMediaPlayer = new WeakReference<>(mp);
                 mutedThisSession = false;
             }
+            UI_HANDLER.removeCallbacks(PENDING_HIDE_MINI_BAR);
+            videoActivelyPlaying = true;
             if (PhotosSettings.isFeatureActive(PhotosPatchFeature.VIDEO_PLAYBACK_CONTROLS)) {
                 applyConfiguredPolicyToMediaPlayer(mp);
                 try {
@@ -161,6 +208,7 @@ public final class PhotosVideoPlaybackController {
                 } catch (Throwable ignored) {}
                 applyAutoLandscapeIfEnabled();
             }
+            postSyncTopViewerMiniBar(true);
         }
         mp.start();
     }
@@ -240,18 +288,68 @@ public final class PhotosVideoPlaybackController {
     }
 
     private static void applySpeedToExo(Object player, float speed) {
+        if (player == null) return;
+        float clean = clampSpeed(speed);
+        boolean applied = false;
         try {
-            if (resolvedPlaybackParamsClass.isEmpty() || resolvedSetParamsMethod.isEmpty()) return;
-            Class<?> paramsCls = AuroraReflectCache.findClass(player.getClass().getClassLoader(), resolvedPlaybackParamsClass);
-            if (paramsCls == null) return;
-            Object paramsObj = AuroraReflectCache.newInstance(
-                    paramsCls,
-                    new Class<?>[]{float.class, float.class},
-                    speed,
-                    1.0f
-            );
-            if (paramsObj != null) {
-                AuroraReflectCache.invoke(player, resolvedSetParamsMethod, new Class<?>[]{paramsCls}, paramsObj);
+            ClassLoader cl = player.getClass().getClassLoader();
+            // 1. Direct Media3 Player.setPlaybackSpeed(float) (works even when PlaybackParameters is obfuscated)
+            if (AuroraReflectCache.findMethod(player.getClass(), "setPlaybackSpeed", float.class) != null) {
+                AuroraReflectCache.invoke(player, "setPlaybackSpeed", new Class<?>[]{float.class}, clean);
+                applied = true;
+            }
+            // 2. Patch-discovered PlaybackParameters + setPlaybackParameters(PlaybackParameters)
+            String[] paramCandidates = {
+                    resolvedPlaybackParamsClass,
+                    "androidx.media3.common.PlaybackParameters",
+                    "com.google.android.exoplayer2.PlaybackParameters"
+            };
+            String[] setterCandidates = {
+                    resolvedSetParamsMethod,
+                    "setPlaybackParameters"
+            };
+            for (String pClsName : paramCandidates) {
+                if (pClsName == null || pClsName.isEmpty()) continue;
+                Class<?> paramsCls = AuroraReflectCache.findClass(cl, pClsName);
+                if (paramsCls == null) continue;
+                Object paramsObj = AuroraReflectCache.newInstance(
+                        paramsCls,
+                        new Class<?>[]{float.class, float.class},
+                        clean,
+                        1.0f
+                );
+                if (paramsObj == null) {
+                    paramsObj = AuroraReflectCache.newInstance(
+                            paramsCls,
+                            new Class<?>[]{float.class},
+                            clean
+                    );
+                }
+                if (paramsObj != null) {
+                    for (String setter : setterCandidates) {
+                        if (setter == null || setter.isEmpty()) continue;
+                        if (AuroraReflectCache.findMethod(player.getClass(), setter, paramsCls) != null) {
+                            AuroraReflectCache.invoke(player, setter, new Class<?>[]{paramsCls}, paramsObj);
+                            applied = true;
+                            break;
+                        }
+                    }
+                    // 3. Structural public-method fallback for R8-minified / ForwardingPlayer delegates (#202)
+                    if (!applied) {
+                        for (java.lang.reflect.Method m : player.getClass().getMethods()) {
+                            if (m.getReturnType() == void.class
+                                    && m.getParameterTypes().length == 1
+                                    && m.getParameterTypes()[0] == paramsCls) {
+                                AuroraReflectCache.invoke(player, m.getName(), new Class<?>[]{paramsCls}, paramsObj);
+                                applied = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (applied) break;
+            }
+            if (applied) {
                 PhotosHooks.recordHit("video_speed_applied");
             }
         } catch (Throwable ignored) {
@@ -301,7 +399,13 @@ public final class PhotosVideoPlaybackController {
         ViewGroup vg = (ViewGroup) decor;
         View existing = vg.findViewWithTag(VIDEO_BAR_TAG);
 
-        boolean want = isViewer && PhotosSettings.isFeatureActive(PhotosPatchFeature.VIDEO_PLAYBACK_CONTROLS);
+        if (!isViewer) {
+            UI_HANDLER.removeCallbacks(PENDING_HIDE_MINI_BAR);
+            videoActivelyPlaying = false;
+        }
+        boolean want = isViewer
+                && isVideoActiveInViewer()
+                && PhotosSettings.isFeatureActive(PhotosPatchFeature.VIDEO_PLAYBACK_CONTROLS);
         if (!want) {
             if (existing != null) vg.removeView(existing);
             return;
@@ -329,6 +433,7 @@ public final class PhotosVideoPlaybackController {
         speedBtn.setTypeface(Typeface.DEFAULT_BOLD);
         speedBtn.setPadding(Math.round(8 * d), Math.round(4 * d), Math.round(8 * d), Math.round(4 * d));
         speedBtn.setOnClickListener(v -> {
+            if (hasActivePlayer()) UI_HANDLER.removeCallbacks(PENDING_HIDE_MINI_BAR);
             float next = cycleNextSpeed();
             speedBtn.setText(formatSpeedLabel(next));
             Toast.makeText(activity,
@@ -344,6 +449,7 @@ public final class PhotosVideoPlaybackController {
         loopBtn.setTypeface(Typeface.DEFAULT_BOLD);
         loopBtn.setPadding(Math.round(8 * d), Math.round(4 * d), Math.round(6 * d), Math.round(4 * d));
         loopBtn.setOnClickListener(v -> {
+            if (hasActivePlayer()) UI_HANDLER.removeCallbacks(PENDING_HIDE_MINI_BAR);
             boolean nextLoop = !PhotosSettings.isVideoLoopEnabled();
             PhotosSettings.setVideoLoopEnabled(nextLoop);
             loopBtn.setText(nextLoop ? "🔁 ON" : "🔁");
@@ -586,6 +692,8 @@ public final class PhotosVideoPlaybackController {
         resolvedSetRepeatMethod = "";
         resolvedSetVolumeMethod = "";
         resolvedSetPlayWhenReadyMethod = "setPlayWhenReady";
+        UI_HANDLER.removeCallbacks(PENDING_HIDE_MINI_BAR);
+        videoActivelyPlaying = false;
         holdBoostActive = false;
         preHoldSpeed = 1.0f;
         mutedThisSession = false;

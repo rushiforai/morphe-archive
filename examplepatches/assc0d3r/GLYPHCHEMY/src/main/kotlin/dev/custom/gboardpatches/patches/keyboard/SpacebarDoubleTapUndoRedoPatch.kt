@@ -39,7 +39,7 @@ val spacebarDoubleTapUndoRedoPatch = bytecodePatch(
             ),
         ),
     )
-    extendWith("colorwheel.dex")
+    extendWith("extensions/colorwheel.dex")
 
     execute {
         val keyboardView = mutableClassDefByOrNull(KEYBOARD_VIEW)

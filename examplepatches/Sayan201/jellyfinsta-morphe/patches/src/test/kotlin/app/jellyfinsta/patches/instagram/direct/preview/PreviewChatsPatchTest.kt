@@ -174,4 +174,187 @@ class PreviewChatsPatchTest {
         assertTrue(isChatMenuShowAt(insns, showIndex) { it == "Lfixture/MenuPopup;" })
         assertFalse(isChatMenuShowAt(insns, showIndex) { false })
     }
+
+    @Test
+    fun `installMessagePeekUpsellHook guards entry with hidePlusUpsell check`() {
+        val invoke = compileMethod(
+            definingClass = "Lfixture/UpsellCheck;",
+            name = "invoke",
+            params = emptyList(),
+            returnType = "Ljava/lang/Object;",
+            isStatic = false,
+            registers = 4,
+            body = """
+                sget-object v0, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
+                return-object v0
+            """,
+        )
+        installMessagePeekUpsellHook(invoke)
+        val calls = invoke.implementation!!.instructions
+            .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+        assertTrue(calls.any { it.name == "hidePlusUpsell" })
+    }
+
+    @Test
+    fun `ghost mode preview hooks wire seen suppression launch scroll and fragment lifecycle`() {
+        val action = compileMethod(
+            definingClass = "Lfixture/Action;",
+            name = "onRow",
+            params = listOf("Lfixture/MenuEnum;", "Lcom/instagram/model/direct/DirectThreadKey;"),
+            returnType = "V",
+            isStatic = false,
+            registers = 7,
+            body = "return-void",
+        )
+        installMenuActionHook(
+            action,
+            0,
+            1,
+            ImmutableFieldReference("Lfixture/Action;", "session", "Lcom/instagram/common/session/UserSession;"),
+            ImmutableFieldReference("Lfixture/Action;", "analytics", "Lfixture/AnalyticsModule;"),
+        )
+        assertTrue(
+            action.implementation!!.instructions.any {
+                ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
+                    ref.name == "open" && ref.parameterTypes.size == 4
+                } == true
+            },
+        )
+
+        val dmSeen = compileMethod(
+            definingClass = "Lfixture/DmSeen;",
+            name = "sendSeen",
+            params = listOf(
+                "Lcom/instagram/common/session/UserSession;",
+                "Lfixture/Dummy;",
+                "Ljava/lang/String;",
+                "Ljava/lang/String;",
+                "Ljava/lang/String;",
+            ),
+            returnType = "V",
+            isStatic = true,
+            registers = 7,
+            body = "return-void",
+        )
+        installDMSeenGhostHook(dmSeen, 2)
+        assertTrue(
+            dmSeen.implementation!!.instructions.any {
+                ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "shouldSuppressSeen"
+            },
+        )
+
+        val launch = compileMethod(
+            definingClass = "Lfixture/Launcher;",
+            name = "launch",
+            params = emptyList(),
+            returnType = "V",
+            isStatic = false,
+            registers = 3,
+            body = "return-void",
+        )
+        installNativeThreadLaunchHook(launch)
+        assertTrue(
+            launch.implementation!!.instructions.any {
+                ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "onNativeThreadLaunch"
+            },
+        )
+
+        val onCreate = compileMethod(
+            definingClass = "Lfixture/ThreadFragment;",
+            name = "onCreate",
+            params = listOf("Landroid/os/Bundle;"),
+            returnType = "V",
+            isStatic = false,
+            registers = 3,
+            body = "return-void",
+        )
+        val onDestroy = compileMethod(
+            definingClass = "Lfixture/ThreadFragment;",
+            name = "onDestroy",
+            params = emptyList(),
+            returnType = "V",
+            isStatic = false,
+            registers = 2,
+            body = "return-void",
+        )
+        installThreadFragmentLifecycleHooks(onCreate, onDestroy)
+        assertTrue(
+            onCreate.implementation!!.instructions.any {
+                ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "onThreadFragmentCreated"
+            },
+        )
+        assertTrue(
+            onDestroy.implementation!!.instructions.any {
+                ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "onThreadFragmentDestroyed"
+            },
+        )
+
+        val argsBundle = compileMethod(
+            definingClass = "Lfixture/LauncherImpl;",
+            name = "buildArgs",
+            params = emptyList(),
+            returnType = "Landroid/os/Bundle;",
+            isStatic = true,
+            registers = 3,
+            body = """
+                const/4 v0, 0x0
+                return-object v0
+            """,
+        )
+        installThreadArgsScrollHook(argsBundle)
+        assertTrue(
+            argsBundle.implementation!!.instructions.any {
+                ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "applyPendingScrollTarget"
+            },
+        )
+    }
+
+    @Test
+    fun `installOpenThreadBridge preserves p0 activity register on 4-register stub`() {
+        val openThreadStub = compileMethod(
+            definingClass = "Lfixture/Bridge;",
+            name = "openThread",
+            params = listOf(
+                "Ljava/lang/Object;",
+                "Ljava/lang/Object;",
+                "Ljava/lang/Object;",
+                "Ljava/lang/Object;",
+            ),
+            returnType = "Z",
+            isStatic = true,
+            registers = 4,
+            body = """
+                const/4 v0, 0x0
+                return v0
+            """,
+        )
+
+        installOpenThreadBridge(
+            openThreadStub,
+            "Lfixture/LauncherBase;",
+            "create",
+            "Lfixture/LauncherImpl;",
+            "Lfixture/AnalyticsModule;",
+            "Lfixture/LauncherImpl;",
+            "setThreadKey",
+            "launch",
+        )
+
+        val impl = openThreadStub.implementation!!
+        val insns = impl.instructions.toList()
+        val inboxInstr = insns.first {
+            it.opcode == Opcode.CONST_STRING &&
+                ((it as ReferenceInstruction).reference as? com.android.tools.smali.dexlib2.iface.reference.StringReference)?.string == "inbox"
+        } as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+        val paramStart = impl.registerCount - 4
+        assertTrue(impl.registerCount >= 5)
+        assertTrue(inboxInstr.registerA !in paramStart until (paramStart + 4))
+        val factoryCall = insns.first {
+            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "create"
+        } as com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+        assertEquals(paramStart, factoryCall.registerC)
+        assertEquals(paramStart + 1, factoryCall.registerD)
+        assertEquals(paramStart + 2, factoryCall.registerE)
+        assertEquals(inboxInstr.registerA, factoryCall.registerF)
+    }
 }

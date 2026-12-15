@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 import app.morphe.extension.shared.patches.PhenotypeFlagManager;
-import app.morphe.extension.shared.patches.PhenotypeFlagManager.Theme;
+import app.morphe.extension.shared.settings.MorpheUiPrimitives.Theme;
 
 /**
  * Read-only diagnostics console for Backup Health.

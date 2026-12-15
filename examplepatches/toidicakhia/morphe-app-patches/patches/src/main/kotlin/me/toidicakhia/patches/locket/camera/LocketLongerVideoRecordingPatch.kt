@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// M0.
+
 package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.Fingerprint
@@ -14,12 +34,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
-// Locket 2.4.1 parses android_camera_video_recording durations in mpg.D0 and
-// rejects anything outside 500..10000 ms, falling back to the compiled
-// defaults (standard 2500 ms, gold 10000 ms, also baked into the ep6
-// no-argument constructor). Raising the accepted bound and the gold
-// defaults lets the Remote Config overlay values supplied by the Record
-// video patch (30 s standard / 60 s gold) actually take effect.
 private val videoDurationParserFingerprint = Fingerprint(
     definingClass = "Lmpg;",
     name = "m0",
@@ -57,18 +71,13 @@ private fun replaceWideConstant(
             replaced++
         }
     }
+    // 🐉 longer-video-recording-578991
     if (replaced == 0) {
         throw PatchException("Could not locate expected constant $from in $label.")
     }
     return replaced
 }
 
-/**
- * Raises the 2.4.1 video-duration acceptance bound and gold defaults from
- * 10 seconds to 60 seconds so longer Remote Config durations are honored.
- * The standard default stays at 2.5 seconds. Fails closed if any expected
- * constant is missing or duplicated unexpectedly.
- */
 @Suppress("unused")
 val locketLongerVideoRecordingPatch = bytecodePatch(
     name = "Longer video recording",

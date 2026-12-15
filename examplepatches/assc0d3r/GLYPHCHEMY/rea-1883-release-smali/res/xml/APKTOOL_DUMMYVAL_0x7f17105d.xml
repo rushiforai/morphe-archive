@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ef9" />
+    <softkeys>
+        <softkey_list splitter="," template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2666">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15a8" press_data="ꦄ" press_label="ꦄ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15ac" long_press_data="ꦴ" long_press_label="ꦴ" press_data="ꦄꦴ" press_label="ꦄꦴ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15a9" long_press_data="ꦼ" long_press_label="ꦼ" press_data="ꦄꦼ" press_label="ꦄꦼ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15aa" long_press_data="ꦼꦴ" long_press_label="ꦼꦴ" press_data="ꦄꦼꦴ" press_label="ꦄꦼꦴ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15ab" long_press_data="ꦼꦵ" long_press_label="ꦼꦵ" press_data="ꦄꦼꦵ" press_label="ꦄꦼꦵ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15bc" press_data="ꦅ" press_label="ꦅ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15bb" long_press_data="ꦶ" long_press_label="ꦶ" press_data="ꦆ" press_label="ꦆ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15bd" long_press_data="ꦷ" long_press_label="ꦷ" press_data="ꦇ" press_label="ꦇ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15db" long_press_data="ꦸ" long_press_label="ꦸ" press_data="ꦈ" press_label="ꦈ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15dc" long_press_data="ꦹ" long_press_label="ꦹ" press_data="ꦈꦴ" press_label="ꦈꦴ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15cf" long_press_data="ꦽ" long_press_label="ꦽ" press_data="ꦉ" press_label="ꦉ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15d0" long_press_data="ꦽꦴ" long_press_label="ꦽꦴ" press_data="ꦉꦴ" press_label="ꦉꦴ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15c8" press_data="ꦊ" press_label="ꦊ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15c9" press_data="ꦋ" press_label="ꦋ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15b7" long_press_data="ꦺ" long_press_label="ꦺ" press_data="ꦌ" press_label="ꦌ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15ae" long_press_data="ꦻ" long_press_label="ꦻ" press_data="ꦍ" press_label="ꦍ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15cc" long_press_data="ꦴꦺ" long_press_label="ꦴꦺ" press_data="ꦎ" press_label="ꦎ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15ad" long_press_data="ꦵ" long_press_label="ꦵ" press_data="ꦄꦵ" press_label="ꦄꦵ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15cd" long_press_data="ꦴꦻ" long_press_label="ꦴꦻ" press_data="ꦎꦴ" press_label="ꦎꦴ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15ba" press_data="ꦲ" press_label="ꦲ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15c5" long_press_data="ꦟ" long_press_label="ꦟ" press_data="ꦤ" press_label="ꦤ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15b1" long_press_data="ꦖ" long_press_label="ꦖ" press_data="ꦕ" press_label="ꦕ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15d2" long_press_data="ꦬ" long_press_label="ꦬ" press_data="ꦫ" press_label="ꦫ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15c0" long_press_data="ꦑ,ꦐ" long_press_label="ꦑ,ꦐ" press_data="ꦏ" press_label="ꦏ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15b3" long_press_data="ꦣ" long_press_label="ꦣ" press_data="ꦢ" press_label="ꦢ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15d7" long_press_data="ꦡ" long_press_label="ꦡ" press_data="ꦠ" press_label="ꦠ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15d4" long_press_data="ꦯ,ꦰ" long_press_label="ꦯ,ꦰ" press_data="ꦱ" press_label="ꦱ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15dd" press_data="ꦮ" press_label="ꦮ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15c3" press_data="ꦭ" press_label="ꦭ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15ce" long_press_data="ꦦ" long_press_label="ꦦ" press_data="ꦥ" press_label="ꦥ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15b5" long_press_data="ꦞ" long_press_label="ꦞ" press_data="ꦝ" press_label="ꦝ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15be" long_press_data="ꦙ" long_press_label="ꦙ" press_data="ꦗ" press_label="ꦗ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15de" press_data="ꦪ" press_label="ꦪ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15ca" long_press_data="ꦘ" long_press_label="ꦘ" press_data="ꦚ" press_label="ꦚ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15c4" press_data="ꦩ" press_label="ꦩ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15b8" long_press_data="ꦓ" long_press_label="ꦓ" press_data="ꦒ" press_label="ꦒ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15af" long_press_data="ꦨ" long_press_label="ꦨ" press_data="ꦧ" press_label="ꦧ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15d9" long_press_data="ꦜ" long_press_label="ꦜ" press_data="ꦛ" press_label="ꦛ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15c7" press_data="ꦔ" press_label="ꦔ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15f1" press_data="꦳" press_label="꦳" />
+        </softkey_list>
+        <softkey_list splitter="," template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2665">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15eb" press_data="꧀" press_label="꧀" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b159b" press_data="ꦽ" press_label="ꦽ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b159c" press_data="ꦾ" press_label="ꦾ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b159a" press_data="ꦿ" press_label="ꦿ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15f3" press_data="ꦀ" press_label="ꦀ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15f0" press_data="ꦁ" press_label="ꦁ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15f4" press_data="ꦃ" press_label="ꦃ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15f2" press_data="ꦂ" press_label="ꦂ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15e9" long_press_data="꧟" long_press_label="꧟" press_data="꧞" press_label="꧞" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15df" long_press_data="&quot;" long_press_label="&quot;" press_data="꧊" press_label="꧊" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b15e0" long_press_data="'" long_press_label="'" press_data="꧋" press_label="꧋" />
+        </softkey_list>
+    </softkeys>
+</framework>

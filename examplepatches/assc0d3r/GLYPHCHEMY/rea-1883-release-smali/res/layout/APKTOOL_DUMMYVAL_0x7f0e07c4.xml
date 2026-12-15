@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:gravity="end" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2946" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginLeft="12.0dip" android:layout_marginRight="12.0dip" android:layout_marginBottom="16.0dip" style="@style/APKTOOL_DUMMYVAL_0x7f1507b1"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.libraries.surveys.internal.view.ButtonWithMaxTextSize android:textSize="@dimen/APKTOOL_DUMMYVAL_0x7f07095b" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b294a" android:layout_marginLeft="4.0dip" android:layout_marginRight="4.0dip" android:text="@string/APKTOOL_DUMMYVAL_0x7f1410e9" app:APKTOOL_DUMMYVAL_0x7f040a28="@dimen/APKTOOL_DUMMYVAL_0x7f07095a" style="@style/APKTOOL_DUMMYVAL_0x7f1507c1" />
+    <com.google.android.libraries.surveys.internal.view.ButtonWithMaxTextSize android:textSize="@dimen/APKTOOL_DUMMYVAL_0x7f07095b" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b294b" android:layout_marginLeft="4.0dip" android:layout_marginRight="4.0dip" android:text="@string/APKTOOL_DUMMYVAL_0x7f1410ea" app:APKTOOL_DUMMYVAL_0x7f040a28="@dimen/APKTOOL_DUMMYVAL_0x7f07095a" style="@style/APKTOOL_DUMMYVAL_0x7f1507cb" />
+</LinearLayout>

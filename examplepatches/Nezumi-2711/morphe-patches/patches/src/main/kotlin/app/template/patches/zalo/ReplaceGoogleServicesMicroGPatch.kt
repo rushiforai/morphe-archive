@@ -260,7 +260,7 @@ private fun Method.invokes(predicate: (MethodReference) -> Boolean) =
 @Suppress("unused")
 val replaceGoogleServicesMicroGPatch = patch(
     name = "Replace Google services via microG",
-    description = "Use microG for Google Drive photo backup and Google Maps. Requires microG (app.revanced.android.gms).",
+    description = "Uses microG for Google Drive photo backup and Google Maps. Requires microG (app.revanced.android.gms).",
     default = true,
 ) {
     compatibleWith(driveCompatibility)

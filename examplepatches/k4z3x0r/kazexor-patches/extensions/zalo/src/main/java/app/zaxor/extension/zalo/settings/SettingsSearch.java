@@ -104,6 +104,34 @@ public final class SettingsSearch {
     }
 
     /**
+     * Pre-attaches deterministic feature IDs, Favorite star buttons, and Recent trackers on a
+     * detached staging container BEFORE its children are added to the attached ScrollView list.
+     * Eliminates layout/StaticLayout thrashing when SettingsSearch.attach() runs afterwards.
+     */
+    public static void preEnhanceDetached(LinearLayout staging, Context context, boolean darkMode,
+            boolean vietnamese, Runnable[] onStarToggledRef) {
+        if (staging == null || context == null) return;
+        AuroraTokens.AuroraPalette p = ZaloUi.auroraPalette(context, darkMode);
+        Set<String> initialFavs = AuroraConfig.getFavorites(context);
+        String starLang = app.zaxor.aurora.AuroraI18n.resolveForAurora(context, vietnamese);
+        String addFavDesc = app.zaxor.aurora.AuroraI18n.s(starLang, app.zaxor.aurora.AuroraGlobalStrings.K_ADD_FAVORITE);
+        String removeFavDesc = app.zaxor.aurora.AuroraI18n.s(starLang, app.zaxor.aurora.AuroraGlobalStrings.K_REMOVE_FAVORITE);
+        int activeStarColor = AuroraTokens.ensureReadableInk(p.dark ? 0xFFFBBF24 : 0xFFB45309, p.cardBase, 4.5);
+        int starSizePx = AuroraMotion.dp(context, 44);
+        int starMarginPx = AuroraMotion.dp(context, 2);
+        Runnable cb = () -> {
+            if (onStarToggledRef != null && onStarToggledRef[0] != null) onStarToggledRef[0].run();
+        };
+        List<Section> sections = indexSections(staging, null);
+        for (Section section : sections) {
+            for (View item : section.items) {
+                enhanceItemWithFavoriteAndRecent(context, p, item, initialFavs, addFavDesc, removeFavDesc,
+                    activeStarColor, starSizePx, starMarginPx, cb);
+            }
+        }
+    }
+
+    /**
      * Installs an Aurora frosted search bar + Smart Filter chip strip (All / Active / Inactive /
      * Favorites / Recents) directly above {@code list}'s {@link ScrollView} inside {@link ZaloUi#page}.
      */
@@ -117,6 +145,11 @@ public final class SettingsSearch {
      */
     public static void attach(Dialog page, LinearLayout list, Context context, boolean darkMode, boolean vietnamese,
             Runnable onMetricsChanged) {
+        attach(page, list, context, darkMode, vietnamese, onMetricsChanged, null);
+    }
+
+    public static void attach(Dialog page, LinearLayout list, Context context, boolean darkMode, boolean vietnamese,
+            Runnable onMetricsChanged, Runnable[] externalRefreshHook) {
         if (page == null || list == null || context == null) return;
         if (!(list.getParent() instanceof ScrollView)) return;
         ScrollView scroll = (ScrollView) list.getParent();
@@ -127,8 +160,8 @@ public final class SettingsSearch {
 
         LinearLayout barWrap = new LinearLayout(context);
         barWrap.setOrientation(LinearLayout.VERTICAL);
-        barWrap.setBackgroundColor(AuroraTokens.withAlpha(p.dockBg, p.dark ? 195 : 225));
-        barWrap.setPadding(ZaloUi.px(context, 12), ZaloUi.px(context, 8),
+        barWrap.setBackgroundColor(p.dark ? 0xFF000000 : 0xFFF2F2F7);
+        barWrap.setPadding(ZaloUi.px(context, 12), ZaloUi.px(context, 6),
             ZaloUi.px(context, 12), ZaloUi.px(context, 6));
 
         final String[] selectedFilter = { AuroraHubChrome.FILTER_ALL };
@@ -189,11 +222,20 @@ public final class SettingsSearch {
         List<View> prelude = indexPrelude(list, emptyView);
 
         // Attach deterministic feature IDs, 1-tap Favorite star button & Recent tracking on section rows.
+        // Pre-resolve i18n, WCAG contrast, and favorites Set ONCE (eliminates 160+ repeated prefs/i18n scans).
+        Set<String> initialFavs = AuroraConfig.getFavorites(context);
+        String starLang = app.zaxor.aurora.AuroraI18n.resolveForAurora(context, vietnamese);
+        String addFavDesc = app.zaxor.aurora.AuroraI18n.s(starLang, app.zaxor.aurora.AuroraGlobalStrings.K_ADD_FAVORITE);
+        String removeFavDesc = app.zaxor.aurora.AuroraI18n.s(starLang, app.zaxor.aurora.AuroraGlobalStrings.K_REMOVE_FAVORITE);
+        int activeStarColor = AuroraTokens.ensureReadableInk(p.dark ? 0xFFFBBF24 : 0xFFB45309, p.cardBase, 4.5);
+        int starSizePx = AuroraMotion.dp(context, 44);
+        int starMarginPx = AuroraMotion.dp(context, 2);
         for (Section section : sections) {
             for (View item : section.items) {
-                enhanceItemWithFavoriteAndRecent(context, p, item, () -> {
-                    if (refreshRef[0] != null) refreshRef[0].run();
-                });
+                enhanceItemWithFavoriteAndRecent(context, p, item, initialFavs, addFavDesc, removeFavDesc,
+                    activeStarColor, starSizePx, starMarginPx, () -> {
+                        if (refreshRef[0] != null) refreshRef[0].run();
+                    });
             }
         }
 
@@ -202,6 +244,7 @@ public final class SettingsSearch {
             scroll.scrollTo(0, 0);
         };
 
+        final boolean[] initialized = { false };
         refreshRef[0] = () -> {
             int totalRows = 0;
             int activeRows = 0;
@@ -230,29 +273,40 @@ public final class SettingsSearch {
                     }
                 });
             chipHost.addView(strip);
-            applyFilter(context, list, prelude, sections, emptyView, currentQuery[0], selectedFilter[0]);
-            if (onMetricsChanged != null) onMetricsChanged.run();
+            boolean firstPass = !initialized[0];
+            initialized[0] = true;
+            if (!firstPass || !currentQuery[0].isEmpty() || !AuroraHubChrome.FILTER_ALL.equals(selectedFilter[0])) {
+                applyFilter(context, list, prelude, sections, emptyView, currentQuery[0], selectedFilter[0]);
+            }
+            if (!firstPass && onMetricsChanged != null) onMetricsChanged.run();
         };
 
+        if (externalRefreshHook != null && externalRefreshHook.length > 0) {
+            externalRefreshHook[0] = refreshRef[0];
+        }
         refreshRef[0].run();
     }
 
     private static void enhanceItemWithFavoriteAndRecent(Context ctx, AuroraTokens.AuroraPalette p,
-            View item, Runnable onStarToggled) {
+            View item, Set<String> initialFavs, String addDesc, String removeDesc,
+            int activeStarColor, int starSizePx, int starMarginPx, Runnable onStarToggled) {
         if (item == null) return;
         if (isLinkedContainer(item)) {
             ViewGroup vg = (ViewGroup) item;
             for (int i = 0; i < vg.getChildCount(); i++) {
-                enhanceSingleRow(ctx, p, vg.getChildAt(i), onStarToggled);
+                enhanceSingleRow(ctx, p, vg.getChildAt(i), initialFavs, addDesc, removeDesc,
+                    activeStarColor, starSizePx, starMarginPx, onStarToggled);
             }
         } else {
-            enhanceSingleRow(ctx, p, item, onStarToggled);
+            enhanceSingleRow(ctx, p, item, initialFavs, addDesc, removeDesc,
+                activeStarColor, starSizePx, starMarginPx, onStarToggled);
         }
     }
 
     private static void enhanceSingleRow(Context ctx, AuroraTokens.AuroraPalette p,
-            View row, Runnable onStarToggled) {
-        if (row == null) return;
+            View row, Set<String> initialFavs, String addDesc, String removeDesc,
+            int activeStarColor, int starSizePx, int starMarginPx, Runnable onStarToggled) {
+        if (row == null || row.getTag(FEATURE_ID_KEY) != null) return;
         TextView titleView = ZaloUi.rowTitle(row);
         if (titleView == null) return;
         String fid = deriveFeatureId(titleView);
@@ -261,15 +315,16 @@ public final class SettingsSearch {
 
         if (titleView.getParent() instanceof LinearLayout) {
             LinearLayout content = (LinearLayout) titleView.getParent();
-            View star = AuroraHubChrome.makeFavoriteStarButton(ctx, p, fid, onStarToggled);
+            boolean isFav = initialFavs != null && initialFavs.contains(fid);
+            View star = AuroraHubChrome.makeFavoriteStarButton(ctx, p, fid, isFav, addDesc, removeDesc,
+                activeStarColor, onStarToggled);
             int childCount = content.getChildCount();
             View lastChild = childCount > 0 ? content.getChildAt(childCount - 1) : null;
             boolean hasTrailingControl = lastChild != null && lastChild != titleView
                 && (lastChild instanceof CompoundButton || lastChild instanceof android.widget.ImageView);
             int insertIdx = hasTrailingControl ? (childCount - 1) : childCount;
-            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
-                AuroraMotion.dp(ctx, 44), AuroraMotion.dp(ctx, 44));
-            slp.leftMargin = AuroraMotion.dp(ctx, 2);
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(starSizePx, starSizePx);
+            slp.leftMargin = starMarginPx;
             content.addView(star, insertIdx, slp);
 
             // Track recents + live chip count refresh on content & switch touches (without consuming events).

@@ -1,0 +1,24 @@
+# Keep upstream template ignore rules too when merging.
+.gradle/
+.kotlin/
+.idea/
+**/build/
+local.properties
+*.iml
+*.apk
+*.apks
+*.xapk
+*.apkm
+*.mpp
+*.jks
+*.keystore
+*.key
+.env
+.env.*
+!*.pub
+*.log
+analysis/
+
+node_modules/
+ci-output/
+SHA256SUMS.txt

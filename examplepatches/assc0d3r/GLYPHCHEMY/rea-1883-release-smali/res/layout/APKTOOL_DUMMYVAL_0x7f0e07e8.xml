@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout style="@style/APKTOOL_DUMMYVAL_0x7f150b6b"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <com.google.android.material.card.MaterialCardView style="@style/APKTOOL_DUMMYVAL_0x7f150b6a">
+        <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b29af" style="@style/APKTOOL_DUMMYVAL_0x7f150b69" />
+    </com.google.android.material.card.MaterialCardView>
+</LinearLayout>

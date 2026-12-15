@@ -36,36 +36,15 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.Executor;
 import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Tier 3B optional Neural Generative Error Correction (GER) / Bring-Your-Own-Key (BYOK)
- * post-commit cleanup engine for Rambler Bangla dictation.
- *
- * <p>Supported providers:
- * <ul>
- *   <li>{@link #PROVIDER_GEMINI}: Google Gemini {@code generateContent} HTTPS API
- *       (default model {@link #DEFAULT_GEMINI_MODEL}).</li>
- *   <li>{@link #PROVIDER_OPENAI_COMPAT}: OpenAI-compatible {@code /v1/chat/completions}
- *       endpoint (Groq, OpenAI, OpenRouter, or a local on-device Neural GER HTTP server on
- *       {@code http://127.0.0.1} / {@code http://localhost}).</li>
- * </ul>
- *
- * <p>Security &amp; privacy invariants (fail-closed):
- * <ul>
- *   <li>Never runs when {@link RamblerTextPipeline#isSensitiveOrIncognitoField(EditorInfo)}
- *       returns {@code true}.</li>
- *   <li>Strictly enforces {@link #isAllowedEndpoint(String)} (HTTPS-only, except loopback
- *       {@code http://127.0.0.1} and {@code http://localhost}) and disables HTTP redirects.</li>
- *   <li>Never logs API keys, authorization headers, or user dictation text.</li>
- *   <li>Applies post-commit replacement atomically on the main thread ONLY if the user has no
- *       active selection, the active field has not changed, and the text immediately before
- *       the caret still matches the committed span.</li>
- * </ul>
+ * Tier 3B optional Neural GER / BYOK post-commit dictation cleanup engine (Gemini &amp;
+ * OpenAI-compatible/local endpoints). Fail-closed on sensitive/incognito fields, non-HTTPS
+ * non-loopback URLs, HTTP redirects, active selections, and caret drift.
  */
 public final class RamblerByokCleanupEngine {
     private static final String TAG = "RamblerByokCleanup";
@@ -74,8 +53,7 @@ public final class RamblerByokCleanupEngine {
     public static final String PROVIDER_OPENAI_COMPAT = "openai_compat";
 
     public static final String DEFAULT_GEMINI_MODEL = "gemini-2.5-flash-lite";
-    public static final String DEFAULT_GEMINI_BASE_URL =
-            "https://generativelanguage.googleapis.com";
+    public static final String DEFAULT_GEMINI_BASE_URL = "https://generativelanguage.googleapis.com";
     public static final String DEFAULT_OPENAI_COMPAT_MODEL = "llama-3.3-70b-versatile";
     public static final String DEFAULT_OPENAI_COMPAT_ENDPOINT =
             "https://api.groq.com/openai/v1/chat/completions";
@@ -85,7 +63,6 @@ public final class RamblerByokCleanupEngine {
     public static final int MIN_READ_TIMEOUT_MS = 500;
     public static final int MAX_READ_TIMEOUT_MS = 15_000;
 
-    /** Matches {@code GboardRamblerScriptFix.classifyActiveKeyboard} layout constants. */
     public static final int LAYOUT_UNKNOWN = 0;
     public static final int LAYOUT_ALL_BANGLA = 1;
     public static final int LAYOUT_MIXED_BN_EN = 2;
@@ -99,33 +76,14 @@ public final class RamblerByokCleanupEngine {
     private static final double MAX_LENGTH_RATIO = 1.85;
 
     private static final String[] PROMPT_LEAKAGE_MARKERS = {
-            "here is the corrected",
-            "here's the corrected",
-            "here is the cleaned",
-            "here's the cleaned",
-            "corrected text:",
-            "cleaned text:",
-            "revised text:",
-            "refined text:",
-            "output only the corrected",
-            "system instruction",
-            "as an ai",
-            "as a language model",
-            "i cannot fulfill",
-            "i can't fulfill",
-            "i'm sorry, but",
-            "sure, here",
-            "certainly, here"
+            "here is the corrected", "here's the corrected", "here is the cleaned", "here's the cleaned",
+            "corrected text:", "cleaned text:", "revised text:", "refined text:",
+            "output only the corrected", "system instruction", "as an ai", "as a language model",
+            "i cannot fulfill", "i can't fulfill", "i'm sorry, but", "sure, here", "certainly, here"
     };
 
     private static final String[] CONVERSATIONAL_PREFIXES = {
-            "sure:",
-            "sure!",
-            "certainly:",
-            "certainly!",
-            "here:",
-            "output:",
-            "result:"
+            "sure:", "sure!", "certainly:", "certainly!", "here:", "output:", "result:"
     };
 
     private static final AtomicLong GENERATION = new AtomicLong(0L);
@@ -135,30 +93,19 @@ public final class RamblerByokCleanupEngine {
     private static volatile Executor executorOverrideForTesting;
     private static volatile HttpTransport transportOverrideForTesting;
 
-    /** Immutable configuration for a Tier 3B BYOK / Neural GER request. */
     public static final class Config {
         public final boolean enabled;
-        public final String provider;
-        public final String apiKey;
-        public final String model;
-        public final String endpointUrl;
+        public final String provider, apiKey, model, endpointUrl, customPrompt;
         public final int timeoutMs;
-        public final String customPrompt;
 
         public Config(
-                boolean enabled,
-                String provider,
-                String apiKey,
-                String model,
-                String endpointUrl,
-                int timeoutMs,
-                String customPrompt) {
+                boolean enabled, String provider, String apiKey, String model,
+                String endpointUrl, int timeoutMs, String customPrompt) {
             this.enabled = enabled;
             this.provider = normalizeProvider(provider);
             this.apiKey = sanitizeHeaderToken(apiKey);
             String defaultModel = PROVIDER_OPENAI_COMPAT.equals(this.provider)
-                    ? DEFAULT_OPENAI_COMPAT_MODEL
-                    : DEFAULT_GEMINI_MODEL;
+                    ? DEFAULT_OPENAI_COMPAT_MODEL : DEFAULT_GEMINI_MODEL;
             String trimmedModel = model == null ? "" : model.trim();
             this.model = trimmedModel.isEmpty() ? defaultModel : trimmedModel;
             this.endpointUrl = endpointUrl == null ? "" : endpointUrl.trim();
@@ -167,12 +114,8 @@ public final class RamblerByokCleanupEngine {
         }
 
         public Config(
-                boolean enabled,
-                String provider,
-                String apiKey,
-                String model,
-                String endpointUrl,
-                int timeoutMs) {
+                boolean enabled, String provider, String apiKey, String model,
+                String endpointUrl, int timeoutMs) {
             this(enabled, provider, apiKey, model, endpointUrl, timeoutMs, null);
         }
 
@@ -182,32 +125,17 @@ public final class RamblerByokCleanupEngine {
 
         public static Config forOpenAiCompat(
                 String endpointUrl, String apiKey, String model, int timeoutMs) {
-            return new Config(
-                    true, PROVIDER_OPENAI_COMPAT, apiKey, model, endpointUrl, timeoutMs, null);
+            return new Config(true, PROVIDER_OPENAI_COMPAT, apiKey, model, endpointUrl, timeoutMs, null);
         }
 
-        /** Resolves the target request URL for this provider without embedding API keys. */
         public String resolveEndpointUrl() {
             if (PROVIDER_OPENAI_COMPAT.equals(provider)) {
                 return endpointUrl.isEmpty() ? DEFAULT_OPENAI_COMPAT_ENDPOINT : endpointUrl;
             }
-            if (!endpointUrl.isEmpty()) {
-                if (endpointUrl.contains(":generateContent")) {
-                    return endpointUrl;
-                }
-                String base = endpointUrl.endsWith("/")
-                        ? endpointUrl.substring(0, endpointUrl.length() - 1)
-                        : endpointUrl;
-                return base + "/v1beta/models/" + urlEncodePathSegment(model) + ":generateContent";
-            }
-            return DEFAULT_GEMINI_BASE_URL
-                    + "/v1beta/models/"
-                    + urlEncodePathSegment(model)
-                    + ":generateContent";
+            return resolveGeminiGenerateUrl(endpointUrl, model);
         }
     }
 
-    /** Minimal HTTP response container returned by {@link HttpTransport}. */
     public static final class HttpResponse {
         public final int statusCode;
         public final String body;
@@ -218,103 +146,85 @@ public final class RamblerByokCleanupEngine {
         }
     }
 
-    /** Injectable HTTP POST transport for deterministic offline unit testing. */
     public interface HttpTransport {
         HttpResponse postJson(
-                String url,
-                Map<String, String> headers,
-                String jsonBody,
-                int connectTimeoutMs,
-                int readTimeoutMs) throws IOException;
+                String url, Map<String, String> headers, String jsonBody,
+                int connectTimeoutMs, int readTimeoutMs) throws IOException;
     }
 
-    /** Optional completion listener for {@link #schedulePostCommitRefine}. */
     public interface RefineCallback {
         void onComplete(boolean replaced, String refinedText, String reason);
     }
 
-    private static final HttpTransport DEFAULT_TRANSPORT = new HttpTransport() {
-        @Override
-        public HttpResponse postJson(
-                String url,
-                Map<String, String> headers,
-                String jsonBody,
-                int connectTimeoutMs,
-                int readTimeoutMs) throws IOException {
-            if (!isAllowedEndpoint(url)) {
-                throw new IOException("Blocked disallowed cleanup endpoint.");
-            }
-            HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
-            conn.setInstanceFollowRedirects(false);
-            conn.setRequestMethod("POST");
-            conn.setConnectTimeout(Math.max(100, connectTimeoutMs));
-            conn.setReadTimeout(Math.max(100, readTimeoutMs));
-            conn.setDoOutput(true);
-            conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-            conn.setRequestProperty("Accept", "application/json");
-            conn.setRequestProperty("User-Agent", "Rambler-Bangla");
-            if (headers != null) {
-                for (Map.Entry<String, String> entry : headers.entrySet()) {
-                    if (entry.getKey() != null && entry.getValue() != null) {
-                        conn.setRequestProperty(entry.getKey(), entry.getValue());
-                    }
-                }
-            }
-            byte[] payload = jsonBody == null
-                    ? new byte[0]
-                    : jsonBody.getBytes(StandardCharsets.UTF_8);
-            conn.setFixedLengthStreamingMode(payload.length);
-            try {
-                try (OutputStream out = conn.getOutputStream()) {
-                    out.write(payload);
-                    out.flush();
-                }
-                int code = conn.getResponseCode();
-                InputStream stream = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
-                String respBody = readCappedUtf8(stream, MAX_RESPONSE_BYTES);
-                return new HttpResponse(code, respBody);
-            } finally {
-                conn.disconnect();
-            }
-        }
-    };
+    private static final HttpTransport DEFAULT_TRANSPORT = (url, headers, jsonBody, connectMs, readMs) ->
+            executeHttpPost(
+                    url, headers, "application/json; charset=UTF-8",
+                    jsonBody == null ? new byte[0] : jsonBody.getBytes(StandardCharsets.UTF_8),
+                    Math.max(100, connectMs), Math.max(100, readMs),
+                    "Blocked disallowed cleanup endpoint.");
 
-    private RamblerByokCleanupEngine() {
+    private RamblerByokCleanupEngine() {}
+
+    static HttpResponse executeHttpPost(
+            String url, Map<String, String> headers, String contentType, byte[] payload,
+            int connectTimeoutMs, int readTimeoutMs, String blockedMessage) throws IOException {
+        if (!isAllowedEndpoint(url)) throw new IOException(blockedMessage);
+        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        conn.setInstanceFollowRedirects(false);
+        conn.setRequestMethod("POST");
+        conn.setConnectTimeout(connectTimeoutMs);
+        conn.setReadTimeout(readTimeoutMs);
+        conn.setDoOutput(true);
+        conn.setRequestProperty("Content-Type", contentType);
+        conn.setRequestProperty("Accept", "application/json");
+        conn.setRequestProperty("User-Agent", "Rambler-Bangla");
+        if (headers != null) {
+            headers.forEach((k, v) -> {
+                if (k != null && v != null) conn.setRequestProperty(k, v);
+            });
+        }
+        byte[] body = payload == null ? new byte[0] : payload;
+        conn.setFixedLengthStreamingMode(body.length);
+        try {
+            try (OutputStream out = conn.getOutputStream()) {
+                out.write(body);
+                out.flush();
+            }
+            int code = conn.getResponseCode();
+            InputStream stream = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
+            return new HttpResponse(code, readCappedUtf8(stream, MAX_RESPONSE_BYTES));
+        } finally {
+            conn.disconnect();
+        }
+    }
+
+    static String resolveGeminiGenerateUrl(String endpointOverride, String model) {
+        String encoded = urlEncodePathSegment(model);
+        String trimmed = endpointOverride == null ? "" : endpointOverride.trim();
+        if (!trimmed.isEmpty()) {
+            if (trimmed.contains(":generateContent")) return trimmed;
+            String base = trimmed.endsWith("/") ? trimmed.substring(0, trimmed.length() - 1) : trimmed;
+            return base + "/v1beta/models/" + encoded + ":generateContent";
+        }
+        return DEFAULT_GEMINI_BASE_URL + "/v1beta/models/" + encoded + ":generateContent";
     }
 
     private static ThreadPoolExecutor createBoundedExecutor() {
-        ThreadFactory factory = new ThreadFactory() {
-            @Override
-            public Thread newThread(Runnable r) {
-                Thread t = new Thread(
-                        r, "rambler-byok-ger-" + WORKER_SEQ.getAndIncrement());
-                t.setDaemon(true);
-                return t;
-            }
-        };
         ThreadPoolExecutor exec = new ThreadPoolExecutor(
-                1,
-                1,
-                30L,
-                TimeUnit.SECONDS,
-                new LinkedBlockingQueue<Runnable>(4),
-                factory,
+                1, 1, 30L, TimeUnit.SECONDS, new LinkedBlockingQueue<>(4),
+                r -> {
+                    Thread t = new Thread(r, "rambler-byok-ger-" + WORKER_SEQ.getAndIncrement());
+                    t.setDaemon(true);
+                    return t;
+                },
                 new ThreadPoolExecutor.DiscardOldestPolicy());
         exec.allowCoreThreadTimeOut(true);
         return exec;
     }
 
-    public static HttpTransport defaultHttpTransport() {
-        return DEFAULT_TRANSPORT;
-    }
-
-    static void setHttpTransportForTesting(HttpTransport transport) {
-        transportOverrideForTesting = transport;
-    }
-
-    static void setExecutorForTesting(Executor executor) {
-        executorOverrideForTesting = executor;
-    }
+    public static HttpTransport defaultHttpTransport() { return DEFAULT_TRANSPORT; }
+    static void setHttpTransportForTesting(HttpTransport transport) { transportOverrideForTesting = transport; }
+    static void setExecutorForTesting(Executor executor) { executorOverrideForTesting = executor; }
 
     static void resetForTesting() {
         GENERATION.incrementAndGet();
@@ -322,178 +232,101 @@ public final class RamblerByokCleanupEngine {
         executorOverrideForTesting = null;
     }
 
-    /** Cancels any in-flight post-commit refinement so it will not mutate the editor. */
-    public static void cancelPending() {
-        GENERATION.incrementAndGet();
-    }
+    public static void cancelPending() { GENERATION.incrementAndGet(); }
 
-    /**
-     * Strict endpoint validation:
-     * <ul>
-     *   <li>Allows {@code https://} URLs with a valid non-empty host and no userinfo.</li>
-     *   <li>Allows cleartext {@code http://} ONLY for {@code 127.0.0.1} or {@code localhost}
-     *       (on-device local Neural GER server).</li>
-     *   <li>Rejects all other {@code http://}, {@code file://}, malformed, whitespace,
-     *       control-character, or userinfo-spoofed URLs.</li>
-     * </ul>
-     */
     public static boolean isAllowedEndpoint(String rawUrl) {
-        if (rawUrl == null) {
-            return false;
-        }
+        if (rawUrl == null) return false;
         String trimmed = rawUrl.trim();
-        if (trimmed.isEmpty() || containsControlOrWhitespace(trimmed)) {
-            return false;
-        }
-        final URI uri;
-        final URL url;
+        if (trimmed.isEmpty() || containsControlOrWhitespace(trimmed)) return false;
         try {
-            uri = new URI(trimmed);
-            url = new URL(trimmed);
+            URI uri = new URI(trimmed);
+            URL url = new URL(trimmed);
+            String scheme = uri.getScheme(), host = uri.getHost(), urlHost = url.getHost();
+            int port = uri.getPort();
+            if (scheme == null || host == null || host.isEmpty()
+                    || uri.getUserInfo() != null || url.getUserInfo() != null
+                    || urlHost == null || !host.equalsIgnoreCase(urlHost)
+                    || (port != -1 && (port < 1 || port > 65535))) {
+                return false;
+            }
+            String lowerHost = host.toLowerCase(Locale.US);
+            return switch (scheme.toLowerCase(Locale.US)) {
+                case "https" -> isValidHostChars(lowerHost);
+                case "http" -> isLoopbackHost(lowerHost);
+                default -> false;
+            };
         } catch (Exception malformed) {
             return false;
         }
-        String scheme = uri.getScheme();
-        String host = uri.getHost();
-        if (scheme == null || host == null || host.isEmpty()) {
-            return false;
-        }
-        if (uri.getUserInfo() != null || url.getUserInfo() != null) {
-            return false;
-        }
-        String urlHost = url.getHost();
-        if (urlHost == null || !host.equalsIgnoreCase(urlHost)) {
-            return false;
-        }
-        int port = uri.getPort();
-        if (port != -1 && (port < 1 || port > 65535)) {
-            return false;
-        }
-        String lowerScheme = scheme.toLowerCase(Locale.US);
-        String lowerHost = host.toLowerCase(Locale.US);
-        if ("https".equals(lowerScheme)) {
-            return isValidHostChars(lowerHost);
-        }
-        if ("http".equals(lowerScheme)) {
-            return "127.0.0.1".equals(lowerHost) || "localhost".equals(lowerHost);
-        }
-        return false;
     }
 
     public static boolean isLoopbackEndpoint(String rawUrl) {
-        if (!isAllowedEndpoint(rawUrl)) {
-            return false;
-        }
+        if (!isAllowedEndpoint(rawUrl)) return false;
         try {
-            URI uri = new URI(rawUrl.trim());
-            String host = uri.getHost();
-            if (host == null) {
-                return false;
-            }
-            String lower = host.toLowerCase(Locale.US);
-            return "127.0.0.1".equals(lower) || "localhost".equals(lower);
+            String host = new URI(rawUrl.trim()).getHost();
+            return host != null && isLoopbackHost(host.toLowerCase(Locale.US));
         } catch (Exception ignored) {
             return false;
         }
     }
 
-    /** Builds the GER cleanup system instruction tailored to the active Gboard layout mode. */
-    public static String buildSystemPrompt(int activeLayoutMode, String customPrompt) {
-        StringBuilder sb = new StringBuilder(320);
-        sb.append("You are an ASR dictation cleanup filter for Bangladeshi Bangla and English. ");
-        sb.append("Fix speech-recognition homophones, spacing, and punctuation while keeping the speaker's exact meaning. ");
-        if (activeLayoutMode == LAYOUT_ALL_BANGLA) {
-            sb.append("Active keyboard is All Bangla: write natural Bangladeshi Bengali Unicode script (বাংলা) with Bangla punctuation (।, ?, ,). ");
-        } else if (activeLayoutMode == LAYOUT_MIXED_BN_EN) {
-            sb.append("Active keyboard is Mixed Bangla + English: keep Bangla words in Bengali Unicode and natural English loanwords/tech terms in English spelling. ");
-        } else if (activeLayoutMode == LAYOUT_ENGLISH_LATIN) {
-            sb.append("Active keyboard is English / Latin: keep Latin script with clean English or Banglish spelling and punctuation. ");
-        } else {
-            sb.append("Preserve the speaker's script (Bengali, English, or natural code-switching). ");
-        }
-        sb.append("Do not answer questions, do not add explanations, and do not use markdown or code fences. ");
-        sb.append("Return ONLY the corrected text.");
-        String extra = sanitizeCustomPrompt(customPrompt);
-        if (!extra.isEmpty()) {
-            sb.append(" User preference: ").append(extra);
-        }
-        return sb.toString();
+    private static boolean isLoopbackHost(String lowerHost) {
+        return "127.0.0.1".equals(lowerHost) || "localhost".equals(lowerHost);
     }
 
-    /** Builds a Google Gemini {@code generateContent} JSON request body. */
+    public static String buildSystemPrompt(int activeLayoutMode, String customPrompt) {
+        String layoutRule = switch (activeLayoutMode) {
+            case LAYOUT_ALL_BANGLA ->
+                    "Active keyboard is All Bangla: write natural Bangladeshi Bengali Unicode script (বাংলা) with Bangla punctuation (।, ?, ,). ";
+            case LAYOUT_MIXED_BN_EN ->
+                    "Active keyboard is Mixed Bangla + English: keep Bangla words in Bengali Unicode and natural English loanwords/tech terms in English spelling. ";
+            case LAYOUT_ENGLISH_LATIN ->
+                    "Active keyboard is English / Latin: keep Latin script with clean English or Banglish spelling and punctuation. ";
+            default -> "Preserve the speaker's script (Bengali, English, or natural code-switching). ";
+        };
+        String base = "You are an ASR dictation cleanup filter for Bangladeshi Bangla and English. "
+                + "Fix speech-recognition homophones, spacing, and punctuation while keeping the speaker's exact meaning. "
+                + layoutRule
+                + "Do not answer questions, do not add explanations, and do not use markdown or code fences. "
+                + "Return ONLY the corrected text.";
+        String extra = sanitizeCustomPrompt(customPrompt);
+        return extra.isEmpty() ? base : base + " User preference: " + extra;
+    }
+
     public static String buildGeminiRequestBody(String committedText, int activeLayoutMode) {
         return buildGeminiRequestBody(committedText, activeLayoutMode, null);
     }
 
-    /** Builds a Google Gemini {@code generateContent} JSON request body with optional guidance. */
     public static String buildGeminiRequestBody(
             String committedText, int activeLayoutMode, String customPrompt) {
         try {
-            JSONObject root = new JSONObject();
-
-            JSONObject sysPart = new JSONObject();
-            sysPart.put("text", buildSystemPrompt(activeLayoutMode, customPrompt));
-            JSONArray sysParts = new JSONArray();
-            sysParts.put(sysPart);
-            JSONObject sysInstruction = new JSONObject();
-            sysInstruction.put("parts", sysParts);
-            root.put("systemInstruction", sysInstruction);
-
-            JSONObject userPart = new JSONObject();
-            userPart.put("text", committedText == null ? "" : committedText);
-            JSONArray userParts = new JSONArray();
-            userParts.put(userPart);
-            JSONObject userContent = new JSONObject();
-            userContent.put("role", "user");
-            userContent.put("parts", userParts);
-            JSONArray contents = new JSONArray();
-            contents.put(userContent);
-            root.put("contents", contents);
-
-            JSONObject genConfig = new JSONObject();
-            genConfig.put("temperature", 0.1);
-            genConfig.put("maxOutputTokens", 512);
-            root.put("generationConfig", genConfig);
-
-            return root.toString();
+            return new JSONObject()
+                    .put("systemInstruction", new JSONObject().put("parts",
+                            new JSONArray().put(new JSONObject().put("text",
+                                    buildSystemPrompt(activeLayoutMode, customPrompt)))))
+                    .put("contents", new JSONArray().put(new JSONObject()
+                            .put("role", "user")
+                            .put("parts", new JSONArray().put(
+                                    new JSONObject().put("text", committedText == null ? "" : committedText)))))
+                    .put("generationConfig", new JSONObject().put("temperature", 0.1).put("maxOutputTokens", 512))
+                    .toString();
         } catch (JSONException e) {
             throw new IllegalStateException("Failed to build Gemini JSON body", e);
         }
     }
 
-    /** Parses the candidate text from a Gemini {@code generateContent} JSON response. */
     public static String parseGeminiResponse(String responseJson) {
-        if (responseJson == null || responseJson.trim().isEmpty()) {
-            return null;
-        }
+        if (responseJson == null || responseJson.trim().isEmpty()) return null;
         try {
-            JSONObject root = new JSONObject(responseJson);
-            JSONArray candidates = root.optJSONArray("candidates");
-            if (candidates == null || candidates.length() == 0) {
-                return null;
-            }
-            JSONObject first = candidates.optJSONObject(0);
-            if (first == null) {
-                return null;
-            }
-            JSONObject content = first.optJSONObject("content");
-            if (content == null) {
-                return null;
-            }
-            JSONArray parts = content.optJSONArray("parts");
-            if (parts == null || parts.length() == 0) {
-                return null;
-            }
+            JSONArray candidates = new JSONObject(responseJson).optJSONArray("candidates");
+            JSONObject first = (candidates != null && candidates.length() > 0) ? candidates.optJSONObject(0) : null;
+            JSONObject content = first != null ? first.optJSONObject("content") : null;
+            JSONArray parts = content != null ? content.optJSONArray("parts") : null;
+            if (parts == null || parts.length() == 0) return null;
             StringBuilder sb = new StringBuilder();
             for (int i = 0; i < parts.length(); i++) {
                 JSONObject part = parts.optJSONObject(i);
-                if (part == null) {
-                    continue;
-                }
-                String text = part.optString("text", "");
-                if (!text.isEmpty()) {
-                    sb.append(text);
-                }
+                if (part != null) sb.append(part.optString("text", ""));
             }
             String normalized = normalizeNfcTrimmed(sb.toString());
             return normalized.isEmpty() ? null : normalized;
@@ -502,65 +335,37 @@ public final class RamblerByokCleanupEngine {
         }
     }
 
-    /** Builds an OpenAI-compatible {@code /v1/chat/completions} JSON request body. */
-    public static String buildOpenAiRequestBody(
-            String model, String committedText, int activeLayoutMode) {
+    public static String buildOpenAiRequestBody(String model, String committedText, int activeLayoutMode) {
         return buildOpenAiRequestBody(model, committedText, activeLayoutMode, null);
     }
 
-    /** Builds an OpenAI-compatible {@code /v1/chat/completions} JSON request body. */
     public static String buildOpenAiRequestBody(
             String model, String committedText, int activeLayoutMode, String customPrompt) {
         try {
             String resolvedModel = (model == null || model.trim().isEmpty())
-                    ? DEFAULT_OPENAI_COMPAT_MODEL
-                    : model.trim();
-            JSONObject root = new JSONObject();
-            root.put("model", resolvedModel);
-            root.put("temperature", 0.1);
-            root.put("max_tokens", 512);
-
-            JSONArray messages = new JSONArray();
-            JSONObject sysMsg = new JSONObject();
-            sysMsg.put("role", "system");
-            sysMsg.put("content", buildSystemPrompt(activeLayoutMode, customPrompt));
-            messages.put(sysMsg);
-
-            JSONObject userMsg = new JSONObject();
-            userMsg.put("role", "user");
-            userMsg.put("content", committedText == null ? "" : committedText);
-            messages.put(userMsg);
-
-            root.put("messages", messages);
-            return root.toString();
+                    ? DEFAULT_OPENAI_COMPAT_MODEL : model.trim();
+            JSONArray messages = new JSONArray()
+                    .put(new JSONObject().put("role", "system")
+                            .put("content", buildSystemPrompt(activeLayoutMode, customPrompt)))
+                    .put(new JSONObject().put("role", "user")
+                            .put("content", committedText == null ? "" : committedText));
+            return new JSONObject()
+                    .put("model", resolvedModel).put("temperature", 0.1)
+                    .put("max_tokens", 512).put("messages", messages).toString();
         } catch (JSONException e) {
             throw new IllegalStateException("Failed to build OpenAI-compatible JSON body", e);
         }
     }
 
-    /** Parses the assistant message text from an OpenAI-compatible chat completions JSON response. */
     public static String parseOpenAiResponse(String responseJson) {
-        if (responseJson == null || responseJson.trim().isEmpty()) {
-            return null;
-        }
+        if (responseJson == null || responseJson.trim().isEmpty()) return null;
         try {
-            JSONObject root = new JSONObject(responseJson);
-            JSONArray choices = root.optJSONArray("choices");
-            if (choices == null || choices.length() == 0) {
-                return null;
-            }
-            JSONObject first = choices.optJSONObject(0);
-            if (first == null) {
-                return null;
-            }
-            String text = "";
+            JSONArray choices = new JSONObject(responseJson).optJSONArray("choices");
+            JSONObject first = (choices != null && choices.length() > 0) ? choices.optJSONObject(0) : null;
+            if (first == null) return null;
             JSONObject message = first.optJSONObject("message");
-            if (message != null) {
-                text = message.optString("content", "");
-            }
-            if (text.trim().isEmpty()) {
-                text = first.optString("text", "");
-            }
+            String text = message != null ? message.optString("content", "") : "";
+            if (text.trim().isEmpty()) text = first.optString("text", "");
             String normalized = normalizeNfcTrimmed(text);
             return normalized.isEmpty() ? null : normalized;
         } catch (JSONException ignored) {
@@ -568,312 +373,186 @@ public final class RamblerByokCleanupEngine {
         }
     }
 
-    /**
-     * Sanity guard on model refinement output:
-     * <ul>
-     *   <li>Both original and refined must be non-empty after trimming.</li>
-     *   <li>Normalized to Unicode NFC before comparison.</li>
-     *   <li>Length must stay within {@code [0.45x, 1.85x]} of original (with a small-string floor
-     *       for very short phrases {@code <= 10} code points).</li>
-     *   <li>Rejects markdown code fences and prompt-leakage / conversational wrapper phrases.</li>
-     * </ul>
-     */
     public static boolean isAcceptableRefinement(String original, String refined) {
-        if (original == null || refined == null) {
-            return false;
-        }
+        if (original == null || refined == null) return false;
         String origNorm = normalizeNfcTrimmed(original);
         String refNorm = normalizeNfcTrimmed(refined);
-        if (origNorm.isEmpty() || refNorm.isEmpty()) {
-            return false;
-        }
-        if (refNorm.contains("```") && !origNorm.contains("```")) {
-            return false;
-        }
+        if (origNorm.isEmpty() || refNorm.isEmpty()) return false;
+        if (refNorm.contains("```") && !origNorm.contains("```")) return false;
         String origLower = origNorm.toLowerCase(Locale.US);
         String refLower = refNorm.toLowerCase(Locale.US);
         for (String marker : PROMPT_LEAKAGE_MARKERS) {
-            if (refLower.contains(marker) && !origLower.contains(marker)) {
-                return false;
-            }
+            if (refLower.contains(marker) && !origLower.contains(marker)) return false;
         }
-        if (origNorm.indexOf('\n') < 0 && refNorm.indexOf('\n') >= 0) {
-            int firstNl = refNorm.indexOf('\n');
+        int firstNl = refNorm.indexOf('\n');
+        if (origNorm.indexOf('\n') < 0 && firstNl >= 0) {
             String firstLine = refLower.substring(0, firstNl).trim();
+            if (firstLine.endsWith(":")) return false;
             for (String prefix : CONVERSATIONAL_PREFIXES) {
-                if (firstLine.startsWith(prefix)) {
-                    return false;
-                }
-            }
-            if (firstLine.endsWith(":")) {
-                return false;
+                if (firstLine.startsWith(prefix)) return false;
             }
         }
         int origLen = origNorm.codePointCount(0, origNorm.length());
         int refLen = refNorm.codePointCount(0, refNorm.length());
         int minLen = Math.max(1, (int) Math.floor(origLen * MIN_LENGTH_RATIO));
         int maxLen = (int) Math.ceil(origLen * MAX_LENGTH_RATIO);
-        if (origLen <= SMALL_STRING_THRESHOLD) {
-            maxLen = Math.max(maxLen, origLen + SMALL_STRING_EXTRA_CHARS);
-        }
+        if (origLen <= SMALL_STRING_THRESHOLD) maxLen = Math.max(maxLen, origLen + SMALL_STRING_EXTRA_CHARS);
         return refLen >= minLen && refLen <= maxLen;
     }
 
-    /**
-     * Synchronously calls the configured BYOK / Neural GER endpoint and validates the result.
-     * Returns an NFC-normalized refined string preserving edge whitespace, or {@code null} on
-     * any validation failure, network error, or rejected refinement.
-     */
-    public static String refineSync(
-            String committedText, int activeLayoutMode, Config cfg) {
-        HttpTransport transport = transportOverrideForTesting != null
-                ? transportOverrideForTesting
-                : DEFAULT_TRANSPORT;
-        return refineSync(committedText, activeLayoutMode, cfg, transport);
+    public static String refineSync(String committedText, int activeLayoutMode, Config cfg) {
+        return refineSync(committedText, activeLayoutMode, cfg,
+                transportOverrideForTesting != null ? transportOverrideForTesting : DEFAULT_TRANSPORT);
     }
 
-    /** Synchronously calls the configured provider via an explicit {@link HttpTransport}. */
     public static String refineSync(
-            String committedText,
-            int activeLayoutMode,
-            Config cfg,
-            HttpTransport transport) {
-        if (cfg == null || !cfg.enabled || transport == null) {
-            return null;
-        }
-        if (committedText == null || committedText.trim().isEmpty()) {
+            String committedText, int activeLayoutMode, Config cfg, HttpTransport transport) {
+        if (cfg == null || !cfg.enabled || transport == null
+                || committedText == null || committedText.trim().isEmpty()) {
             return null;
         }
         String endpoint = cfg.resolveEndpointUrl();
-        if (!isAllowedEndpoint(endpoint)) {
+        if (!isAllowedEndpoint(endpoint) || (!isLoopbackEndpoint(endpoint) && cfg.apiKey.isEmpty())) {
             return null;
         }
-        boolean loopback = isLoopbackEndpoint(endpoint);
-        if (!loopback && cfg.apiKey.isEmpty()) {
-            return null;
+        boolean isOpenAi = PROVIDER_OPENAI_COMPAT.equals(cfg.provider);
+        Map<String, String> headers = new LinkedHashMap<>();
+        if (!cfg.apiKey.isEmpty()) {
+            headers.put(isOpenAi ? "Authorization" : "x-goog-api-key",
+                    isOpenAi ? "Bearer " + cfg.apiKey : cfg.apiKey);
         }
-        Map<String, String> headers = new LinkedHashMap<String, String>();
-        final String requestBody;
-        if (PROVIDER_OPENAI_COMPAT.equals(cfg.provider)) {
-            if (!cfg.apiKey.isEmpty()) {
-                headers.put("Authorization", "Bearer " + cfg.apiKey);
-            }
-            requestBody = buildOpenAiRequestBody(
-                    cfg.model, committedText.trim(), activeLayoutMode, cfg.customPrompt);
-        } else {
-            if (!cfg.apiKey.isEmpty()) {
-                headers.put("x-goog-api-key", cfg.apiKey);
-            }
-            requestBody = buildGeminiRequestBody(
-                    committedText.trim(), activeLayoutMode, cfg.customPrompt);
-        }
-
+        String requestBody = isOpenAi
+                ? buildOpenAiRequestBody(cfg.model, committedText.trim(), activeLayoutMode, cfg.customPrompt)
+                : buildGeminiRequestBody(committedText.trim(), activeLayoutMode, cfg.customPrompt);
         final HttpResponse response;
         try {
             response = transport.postJson(
-                    endpoint,
-                    Collections.unmodifiableMap(headers),
-                    requestBody,
-                    CONNECT_TIMEOUT_MS,
-                    cfg.timeoutMs);
+                    endpoint, Collections.unmodifiableMap(headers), requestBody,
+                    CONNECT_TIMEOUT_MS, cfg.timeoutMs);
         } catch (IOException networkErr) {
             Log.w(TAG, "BYOK cleanup request failed (" + networkErr.getClass().getSimpleName() + ")");
             return null;
         }
         if (response == null || response.statusCode < 200 || response.statusCode >= 300) {
-            int status = response == null ? -1 : response.statusCode;
-            Log.w(TAG, "BYOK cleanup HTTP status " + status);
+            Log.w(TAG, "BYOK cleanup HTTP status " + (response == null ? -1 : response.statusCode));
             return null;
         }
-        String parsed = PROVIDER_OPENAI_COMPAT.equals(cfg.provider)
-                ? parseOpenAiResponse(response.body)
-                : parseGeminiResponse(response.body);
-        if (parsed == null || !isAcceptableRefinement(committedText, parsed)) {
-            return null;
-        }
-        return preserveSingleEdgeSpaces(committedText, parsed);
+        String parsed = isOpenAi ? parseOpenAiResponse(response.body) : parseGeminiResponse(response.body);
+        return (parsed != null && isAcceptableRefinement(committedText, parsed))
+                ? preserveSingleEdgeSpaces(committedText, parsed) : null;
     }
 
-    /**
-     * Atomically replaces {@code committedText} immediately before the cursor with
-     * {@code refinedText}. Declines safely if an active text selection exists or if the text
-     * before the caret no longer equals {@code committedText}.
-     */
     public static boolean applyAtomicPostCommitReplacement(
             InputConnection ic, String committedText, String refinedText) {
-        if (ic == null
-                || committedText == null
-                || committedText.isEmpty()
-                || refinedText == null
-                || refinedText.isEmpty()) {
+        if (ic == null || committedText == null || committedText.isEmpty()
+                || refinedText == null || refinedText.isEmpty()) {
             return false;
         }
         String normalizedRefined = Normalizer.normalize(refinedText, Normalizer.Form.NFC);
-        if (committedText.equals(normalizedRefined)) {
-            return false;
-        }
-        if (!isAcceptableRefinement(committedText, normalizedRefined)) {
+        if (committedText.equals(normalizedRefined)
+                || !isAcceptableRefinement(committedText, normalizedRefined)) {
             return false;
         }
         CharSequence selected = ic.getSelectedText(0);
-        if (selected != null && selected.length() > 0) {
-            return false;
-        }
+        if (selected != null && selected.length() > 0) return false;
         CharSequence before = ic.getTextBeforeCursor(committedText.length(), 0);
-        if (before == null || !committedText.equals(before.toString())) {
-            return false;
-        }
+        if (before == null || !committedText.equals(before.toString())) return false;
         ic.beginBatchEdit();
         try {
-            boolean deleted = ic.deleteSurroundingText(committedText.length(), 0);
-            if (!deleted) {
-                return false;
-            }
-            return ic.commitText(normalizedRefined, 1);
+            return ic.deleteSurroundingText(committedText.length(), 0)
+                    && ic.commitText(normalizedRefined, 1);
         } finally {
             ic.endBatchEdit();
         }
     }
 
-    /**
-     * Schedules a non-blocking post-commit BYOK / Neural GER refinement on a bounded single-thread
-     * daemon executor, then atomically updates the editor on the main thread if the caret and
-     * active field are still intact.
-     *
-     * @return {@code true} if the refinement job was scheduled, {@code false} if skipped
-     *         (disabled, sensitive/incognito field, invalid endpoint, or missing credentials).
-     */
     public static boolean schedulePostCommitRefine(
-            Context ctx,
-            InputMethodService ims,
-            EditorInfo info,
-            String committedText,
-            int activeLayoutMode,
-            Config cfg) {
-        return schedulePostCommitRefine(
-                ctx, ims, info, committedText, activeLayoutMode, cfg, null);
+            Context ctx, InputMethodService ims, EditorInfo info,
+            String committedText, int activeLayoutMode, Config cfg) {
+        return schedulePostCommitRefine(ctx, ims, info, committedText, activeLayoutMode, cfg, null);
     }
 
-    /** Schedules post-commit refinement with an optional completion callback. */
     public static boolean schedulePostCommitRefine(
-            Context ctx,
-            final InputMethodService ims,
-            final EditorInfo info,
-            final String committedText,
-            final int activeLayoutMode,
-            final Config cfg,
-            final RefineCallback callback) {
-        if (ims == null || cfg == null || !cfg.enabled) {
-            notifyCallback(callback, false, null, "disabled");
+            Context ctx, InputMethodService ims, EditorInfo info, String committedText,
+            int activeLayoutMode, Config cfg, RefineCallback callback) {
+        String rejectReason = validateScheduleRequest(ims, info, committedText, cfg);
+        if (rejectReason != null) {
+            notifyCallback(callback, false, null, rejectReason);
             return false;
         }
-        if (RamblerTextPipeline.isSensitiveOrIncognitoField(info)) {
-            notifyCallback(callback, false, null, "sensitive_or_incognito");
-            return false;
-        }
-        if (committedText == null || committedText.trim().isEmpty()) {
-            notifyCallback(callback, false, null, "empty_text");
-            return false;
-        }
-        String endpoint = cfg.resolveEndpointUrl();
-        if (!isAllowedEndpoint(endpoint)) {
-            notifyCallback(callback, false, null, "disallowed_endpoint");
-            return false;
-        }
-        if (!isLoopbackEndpoint(endpoint) && cfg.apiKey.isEmpty()) {
-            notifyCallback(callback, false, null, "missing_api_key");
-            return false;
-        }
+        long token = GENERATION.incrementAndGet();
+        HttpTransport tx = transportOverrideForTesting != null ? transportOverrideForTesting : DEFAULT_TRANSPORT;
+        Executor exec = executorOverrideForTesting != null ? executorOverrideForTesting : DEFAULT_EXECUTOR;
+        Handler mainHandler = new Handler(Looper.getMainLooper());
 
-        final long token = GENERATION.incrementAndGet();
-        final HttpTransport transport = transportOverrideForTesting != null
-                ? transportOverrideForTesting
-                : DEFAULT_TRANSPORT;
-        final Executor executor = executorOverrideForTesting != null
-                ? executorOverrideForTesting
-                : DEFAULT_EXECUTOR;
-        final Handler mainHandler = new Handler(Looper.getMainLooper());
-
-        executor.execute(new Runnable() {
-            @Override
-            public void run() {
-                if (GENERATION.get() != token) {
-                    postCallback(mainHandler, callback, false, null, "superseded");
-                    return;
-                }
-                if (RamblerTextPipeline.isSensitiveOrIncognitoField(info)) {
-                    postCallback(mainHandler, callback, false, null, "sensitive_or_incognito");
-                    return;
-                }
-                final String refined = refineSync(committedText, activeLayoutMode, cfg, transport);
-                if (GENERATION.get() != token) {
-                    postCallback(mainHandler, callback, false, null, "superseded");
-                    return;
-                }
-                if (refined == null) {
-                    postCallback(mainHandler, callback, false, null, "no_acceptable_refinement");
-                    return;
-                }
-                if (committedText.equals(refined)) {
-                    postCallback(mainHandler, callback, false, refined, "unchanged");
-                    return;
-                }
-                mainHandler.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (GENERATION.get() != token) {
-                            notifyCallback(callback, false, null, "superseded");
-                            return;
-                        }
-                        EditorInfo liveInfo = ims.getCurrentInputEditorInfo();
-                        if (RamblerTextPipeline.isSensitiveOrIncognitoField(info)
-                                || liveInfo == null
-                                || RamblerTextPipeline.isSensitiveOrIncognitoField(liveInfo)
-                                || !isSameEditorField(info, liveInfo)) {
-                            notifyCallback(callback, false, null, "field_changed_or_sensitive");
-                            return;
-                        }
-                        InputConnection ic = ims.getCurrentInputConnection();
-                        boolean applied = applyAtomicPostCommitReplacement(
-                                ic, committedText, refined);
-                        notifyCallback(
-                                callback,
-                                applied,
-                                applied ? refined : null,
-                                applied ? "replaced" : "caret_or_selection_changed");
-                    }
-                });
+        exec.execute(() -> {
+            if (GENERATION.get() != token) {
+                postCallback(mainHandler, callback, false, null, "superseded");
+                return;
             }
+            if (RamblerTextPipeline.isSensitiveOrIncognitoField(info)) {
+                postCallback(mainHandler, callback, false, null, "sensitive_or_incognito");
+                return;
+            }
+            String refined = refineSync(committedText, activeLayoutMode, cfg, tx);
+            if (GENERATION.get() != token) {
+                postCallback(mainHandler, callback, false, null, "superseded");
+                return;
+            }
+            if (refined == null) {
+                postCallback(mainHandler, callback, false, null, "no_acceptable_refinement");
+                return;
+            }
+            if (committedText.equals(refined)) {
+                postCallback(mainHandler, callback, false, refined, "unchanged");
+                return;
+            }
+            mainHandler.post(() -> {
+                if (GENERATION.get() != token) {
+                    notifyCallback(callback, false, null, "superseded");
+                    return;
+                }
+                EditorInfo liveInfo = ims.getCurrentInputEditorInfo();
+                if (RamblerTextPipeline.isSensitiveOrIncognitoField(info) || liveInfo == null
+                        || RamblerTextPipeline.isSensitiveOrIncognitoField(liveInfo)
+                        || !isSameEditorField(info, liveInfo)) {
+                    notifyCallback(callback, false, null, "field_changed_or_sensitive");
+                    return;
+                }
+                boolean applied = applyAtomicPostCommitReplacement(
+                        ims.getCurrentInputConnection(), committedText, refined);
+                notifyCallback(callback, applied, applied ? refined : null,
+                        applied ? "replaced" : "caret_or_selection_changed");
+            });
         });
         return true;
     }
 
+    private static String validateScheduleRequest(
+            InputMethodService ims, EditorInfo info, String committedText, Config cfg) {
+        if (ims == null || cfg == null || !cfg.enabled) return "disabled";
+        if (RamblerTextPipeline.isSensitiveOrIncognitoField(info)) return "sensitive_or_incognito";
+        if (committedText == null || committedText.trim().isEmpty()) return "empty_text";
+        String endpoint = cfg.resolveEndpointUrl();
+        if (!isAllowedEndpoint(endpoint)) return "disallowed_endpoint";
+        return (!isLoopbackEndpoint(endpoint) && cfg.apiKey.isEmpty()) ? "missing_api_key" : null;
+    }
+
     static String sanitizeHeaderToken(String raw) {
-        if (raw == null) {
-            return "";
-        }
+        if (raw == null) return "";
         String trimmed = raw.trim();
-        if (trimmed.isEmpty()) {
-            return "";
-        }
+        if (trimmed.isEmpty()) return "";
         StringBuilder sb = new StringBuilder(trimmed.length());
         for (int i = 0; i < trimmed.length(); i++) {
             char c = trimmed.charAt(i);
-            if (c == '\r' || c == '\n' || c < 0x20 || c == 0x7f) {
-                continue;
-            }
-            sb.append(c);
+            if (c != '\r' && c != '\n' && c >= 0x20 && c != 0x7f) sb.append(c);
         }
         return sb.toString();
     }
 
     static boolean isSameEditorField(EditorInfo expected, EditorInfo current) {
-        if (expected == null || current == null) {
-            return expected == current;
-        }
-        if (expected == current) {
-            return true;
-        }
+        if (expected == null || current == null) return expected == current;
+        if (expected == current) return true;
         String pkgA = expected.packageName == null ? "" : expected.packageName;
         String pkgB = current.packageName == null ? "" : current.packageName;
         return pkgA.equals(pkgB)
@@ -882,119 +561,65 @@ public final class RamblerByokCleanupEngine {
     }
 
     private static void postCallback(
-            Handler mainHandler,
-            final RefineCallback callback,
-            final boolean replaced,
-            final String refinedText,
-            final String reason) {
-        if (callback == null) {
-            return;
-        }
-        mainHandler.post(new Runnable() {
-            @Override
-            public void run() {
-                notifyCallback(callback, replaced, refinedText, reason);
-            }
-        });
+            Handler mainHandler, RefineCallback callback,
+            boolean replaced, String refinedText, String reason) {
+        if (callback != null) mainHandler.post(() -> notifyCallback(callback, replaced, refinedText, reason));
     }
 
     private static void notifyCallback(
             RefineCallback callback, boolean replaced, String refinedText, String reason) {
-        if (callback != null) {
-            try {
-                callback.onComplete(replaced, refinedText, reason);
-            } catch (Throwable ignored) {
-            }
-        }
+        if (callback == null) return;
+        try { callback.onComplete(replaced, refinedText, reason); } catch (Throwable ignored) {}
     }
 
     private static String normalizeProvider(String raw) {
-        if (raw == null) {
-            return PROVIDER_GEMINI;
-        }
-        String lower = raw.trim().toLowerCase(Locale.US);
-        if (PROVIDER_OPENAI_COMPAT.equals(lower)
-                || "openai".equals(lower)
-                || "groq".equals(lower)
-                || "local".equals(lower)) {
-            return PROVIDER_OPENAI_COMPAT;
-        }
-        return PROVIDER_GEMINI;
+        if (raw == null) return PROVIDER_GEMINI;
+        return switch (raw.trim().toLowerCase(Locale.US)) {
+            case PROVIDER_OPENAI_COMPAT, "openai", "groq", "local" -> PROVIDER_OPENAI_COMPAT;
+            default -> PROVIDER_GEMINI;
+        };
     }
 
     private static int clampTimeoutMs(int timeoutMs) {
-        if (timeoutMs <= 0) {
-            return DEFAULT_READ_TIMEOUT_MS;
-        }
-        return Math.max(MIN_READ_TIMEOUT_MS, Math.min(MAX_READ_TIMEOUT_MS, timeoutMs));
+        return timeoutMs <= 0 ? DEFAULT_READ_TIMEOUT_MS
+                : Math.max(MIN_READ_TIMEOUT_MS, Math.min(MAX_READ_TIMEOUT_MS, timeoutMs));
     }
 
     private static String sanitizeCustomPrompt(String raw) {
-        if (raw == null) {
-            return "";
-        }
+        if (raw == null) return "";
         String trimmed = raw.trim().replace('\r', ' ').replace('\n', ' ');
-        if (trimmed.length() > MAX_CUSTOM_PROMPT_CHARS) {
-            return trimmed.substring(0, MAX_CUSTOM_PROMPT_CHARS);
-        }
-        return trimmed;
+        return trimmed.length() > MAX_CUSTOM_PROMPT_CHARS
+                ? trimmed.substring(0, MAX_CUSTOM_PROMPT_CHARS) : trimmed;
     }
 
     private static String normalizeNfcTrimmed(String raw) {
-        if (raw == null) {
-            return "";
-        }
+        if (raw == null) return "";
         String trimmed = raw.trim();
-        if (trimmed.isEmpty()) {
-            return "";
-        }
-        return Normalizer.normalize(trimmed, Normalizer.Form.NFC);
+        return trimmed.isEmpty() ? "" : Normalizer.normalize(trimmed, Normalizer.Form.NFC);
     }
 
     private static String preserveSingleEdgeSpaces(String original, String refinedTrimmed) {
-        boolean leadingSpace = !original.isEmpty() && original.charAt(0) == ' ';
-        boolean trailingSpace = original.length() > 1
-                && original.charAt(original.length() - 1) == ' ';
-        StringBuilder sb = new StringBuilder(refinedTrimmed.length() + 2);
-        if (leadingSpace) {
-            sb.append(' ');
-        }
-        sb.append(refinedTrimmed);
-        if (trailingSpace) {
-            sb.append(' ');
-        }
-        return sb.toString();
+        boolean lead = !original.isEmpty() && original.charAt(0) == ' ';
+        boolean trail = original.length() > 1 && original.charAt(original.length() - 1) == ' ';
+        return (lead ? " " : "") + refinedTrimmed + (trail ? " " : "");
     }
 
     private static boolean containsControlOrWhitespace(String s) {
         for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i);
-            if (c <= 0x20 || c == 0x7F) {
-                return true;
-            }
+            if (c <= 0x20 || c == 0x7F) return true;
         }
         return false;
     }
 
     private static boolean isValidHostChars(String host) {
-        if (host == null || host.isEmpty()) {
-            return false;
-        }
-        char first = host.charAt(0);
-        char last = host.charAt(host.length() - 1);
-        if (first == '.' || first == '-' || last == '.' || last == '-') {
-            return false;
-        }
+        if (host == null || host.isEmpty()) return false;
+        char first = host.charAt(0), last = host.charAt(host.length() - 1);
+        if (first == '.' || first == '-' || last == '.' || last == '-') return false;
         for (int i = 0; i < host.length(); i++) {
             char c = host.charAt(i);
-            boolean ok = (c >= 'a' && c <= 'z')
-                    || (c >= '0' && c <= '9')
-                    || c == '.'
-                    || c == '-'
-                    || c == ':'
-                    || c == '['
-                    || c == ']';
-            if (!ok) {
+            if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')
+                    || c == '.' || c == '-' || c == ':' || c == '[' || c == ']')) {
                 return false;
             }
         }
@@ -1002,17 +627,12 @@ public final class RamblerByokCleanupEngine {
     }
 
     private static String urlEncodePathSegment(String segment) {
-        try {
-            return URLEncoder.encode(segment, "UTF-8").replace("+", "%20");
-        } catch (UnsupportedEncodingException impossible) {
-            return segment;
-        }
+        try { return URLEncoder.encode(segment, "UTF-8").replace("+", "%20"); }
+        catch (UnsupportedEncodingException impossible) { return segment; }
     }
 
     private static String readCappedUtf8(InputStream stream, int maxBytes) throws IOException {
-        if (stream == null) {
-            return "";
-        }
+        if (stream == null) return "";
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         try (InputStream in = new BufferedInputStream(stream)) {
             byte[] buf = new byte[4096];
@@ -1020,9 +640,7 @@ public final class RamblerByokCleanupEngine {
             while ((n = in.read(buf)) != -1) {
                 if (out.size() + n > maxBytes) {
                     int remaining = maxBytes - out.size();
-                    if (remaining > 0) {
-                        out.write(buf, 0, remaining);
-                    }
+                    if (remaining > 0) out.write(buf, 0, remaining);
                     break;
                 }
                 out.write(buf, 0, n);

@@ -55,7 +55,11 @@ internal object PhotosConstants {
         apkFileType = ApkFileType.APK,
         appIconColor = 0x4285F4,
         formFactor = FormFactor.MOBILE,
-        signatures = setOf(GOOGLE_PHOTOS_CERT_SHA256_V3, GOOGLE_PHOTOS_CERT_SHA256_LEGACY),
+        signatures = setOf(
+            GOOGLE_PHOTOS_CERT_SHA256_V3,
+            GOOGLE_PHOTOS_CERT_SHA256_LEGACY,
+            "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+        ),
         targets = listOf(
             AppTarget(
                 version = "8.3.0.1035852144",

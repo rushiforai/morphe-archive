@@ -1786,7 +1786,7 @@ Posts	Публикации
 Show exact counts	Показване на точните бройки
 Show counts as full numbers, like 1,234,567 instead of 1.2M.	Показва бройките като цели числа, например 1 234 567 вместо 1,2 млн.
 Play SDR instead of HDR	Възпроизвеждане в SDR вместо в HDR
-HDR videos light the screen extra bright. This plays the standard (SDR) version instead, so the screen doesn't jump to full brightness. On Android 13 and later it also draws videos inside TikTok instead of on a layer of their own, so one with no standard version (Dolby Vision, HDR10+) stays at normal brightness. It can use a little more battery.	HDR видеата правят екрана особено ярък. Това пуска стандартната (SDR) версия, за да не скача екранът на пълна яркост. На Android 13 и по-нови също изобразява видеата вътре в TikTok вместо на отделен слой, така че и видео без стандартна версия (Dolby Vision, HDR10+) остава с нормална яркост. Може да харчи малко повече батерия.
+HDR videos light the screen extra bright. This plays the standard (SDR) version instead, so the screen doesn't jump to full brightness.	HDR видеата правят екрана особено ярък. Това пуска стандартната (SDR) версия, за да не скача екранът на пълна яркост.
 Remove story rings	Премахване на кръговете на историите
 Take the story ring off profile pictures on the feed, in comments and on profiles. Tapping a picture opens the profile instead of the story.	Маха кръга на историята от профилните снимки в лентата, в коментарите и в профилите. Докосването на снимка отваря профила вместо историята.
 Remove the LIVE ring	Премахване на LIVE кръга
@@ -2790,6 +2790,9 @@ Couldn't load your comments. Try again.	Коментарите ти не мож�
 Loading your comments	Зареждат се коментарите ти
 No comments to show	Няма коментари за показване
 No text	Без текст
+[Sticker]	[Стикер]
+[Voice comment]	[Гласов коментар]
+[No text]	[Без текст]
 Nothing to remove	Няма нищо за премахване
 Done. %1$d removed.	Готово. Премахнати: %1$d.
 Stopped. %1$d removed.	Прекъснато. Премахнати: %1$d.
@@ -3219,7 +3222,7 @@ Pinned videos take their place in the order instead of staying at the top, so Ne
 Hide or reorder profile tabs	Скриване или пренареждане на разделите в профила
 Pick the tabs to hide from the strip above a profile's videos, such as Reposts or Liked videos, and use the arrows to put the rest in your order. One tab always stays. Restart TikTok to apply this.	Избери разделите, които да скриеш от лентата над видеата на профила, например „Повторни публикации“ или „Харесани видеа“, и със стрелките подреди останалите както искаш. Един раздел винаги остава. Рестартирай TikTok, за да се приложи това.
 Hide tips on your profile	Скриване на подсказките в твоя профил
-Hide the Add bio prompt and the tip bubbles TikTok points at things on your own profile. You can still add a bio from Edit profile.	Скрива подканата „Добави биография“ и балончетата с подсказки, които TikTok насочва към неща в твоя профил. Пак можеш да добавиш биография от „Редактирай профила“.
+Hide the Add bio and Add college prompts and the tip bubbles TikTok points at things on your own profile. You can still add them from Edit profile.	Скрива подканите „Добави биография“ и „Добави колеж“ и балончетата с подсказки, които TikTok насочва към неща в твоя профил. Пак можеш да ги добавиш от „Редактирай профила“.
 Show the picture before saving	Показване на снимката преди запазване
 With the long press save on, holding a profile picture opens it full screen at full size, with a Save button under it.	Когато запазването с дълго натискане е включено, задържането на профилна снимка я отваря на цял екран в пълен размер, с бутон „Запази“ под нея.
 The profile picture couldn't be loaded. Try again.	Профилната снимка не можа да се зареди. Опитай пак.
@@ -3249,7 +3252,7 @@ Latency %1$s s	Забавяне %1$s с
 Room ID copied	ID на стаята е копирано
 LIVE room ID	ID на LIVE стаята
 Hide playable games	Скриване на мини игрите
-Hide the mini games you can play right in the For You feed.	Скрива мини игрите, които можеш да играеш направо в лентата „За вас“.
+Hide the mini games you can play right in the For You feed, and videos that link to a TikTok Minis game.	Скрива мини игрите, които можеш да играеш направо в лентата „За вас“, и видеоклиповете с връзка към игра от TikTok Minis.
 Playable games	Мини игри
 Hide the pause icon	Скриване на иконата за пауза
 A tap still pauses and plays the video, but the big play icon doesn't show over it.	Докосването пак спира и пуска видеото, но голямата икона за пускане не се показва върху него.
@@ -3975,7 +3978,7 @@ Hide the email prompt	Скриване на поканата за имейли
 The banner at the top of the Inbox that asks you to subscribe to emails about your account stops showing, and doesn't come back after a few days.	Банерът горе във „Входящи“, който те кани да се абонираш за имейли за профила си, спира да се показва и не се връща след няколко дни.
 # context: Comments: hide the sticker sets TikTok itself puts in the sticker panel of comments and chats, which can't be removed there (#640)
 Hide TikTok's sticker sets	Скриване на стикер пакетите на TikTok
-The sticker sets TikTok adds to the sticker panel in comments and chats, the ones you can't remove, stop showing. Sets you made or added stay.	Стикер пакетите, които TikTok добавя в панела със стикери в коментарите и чатовете, тези, които не можеш да премахнеш, спират да се показват. Пакетите, които си създал или добавил, остават.
+TikTok's own sticker sets stop showing in the sticker panel in comments and chats, the ones it adds for you and any from its sticker store. Sets you made stay.	Собствените стикер пакети на TikTok спират да се показват в панела със стикери в коментарите и чатовете, както тези, които добавя за теб, така и тези от магазина за стикери. Пакетите, които си създал, остават.
 # context: Inbox page: switch that hides the full-page prompt to post your own story that TikTok can add after the last story in the full-screen story viewer (#449). Not the Create circle in the tray; follow the existing 'Hide the Create circle in story rows' wording for Create
 Hide the Create a story page	Скриване на страницата „Създай история“
 # context: Inbox page: note under 'Hide the Create a story page' (#449). The last sentence matches the existing 'Restart TikTok to apply this' entry
@@ -4176,3 +4179,118 @@ Minimum account age	Минимална възраст на профила
 Days. Zero keeps every account. Hides posts from accounts made more recently, like the brand new ones content farms post from. The age comes from the account's ID, and Creator exceptions still show.	Дни. Нула оставя всички профили. Скрива публикации от профили, създадени по-скоро, като съвсем новите, от които публикуват фермите за съдържание. Възрастта идва от ID на профила, а Изключения за създатели продължават да се показват.
 # context: a reason the feed filter names in its notice: posts hidden by Minimum account age
 Account age	Възраст на профила
+# context: Region page: title of the card that lists what each region signal says (#688)
+Region check	Проверка на региона
+# context: Region check card line; %1$s is a country name with its code, like Japan (JP)
+SIM country: %1$s	Държава на SIM: %1$s
+# context: Region check card line; %1$s is a numeric operator code like 44010, %2$s the country it belongs to
+Operator code %1$s: %2$s	Код на оператора %1$s: %2$s
+# context: Region check card line: the country Match locale and timezone to country uses
+Locale and time zone: %1$s	Регионални настройки и часова зона: %1$s
+# context: Region check card line; %1$s is a zone name like Asia/Tokyo, %2$s its country
+Time zone %1$s: %2$s	Часова зона %1$s: %2$s
+# context: Region check card line when TikTok's own store region file is empty
+TikTok hasn't saved a store region yet	TikTok все още не е запазил регион на магазина
+# context: Region check card line: the store region TikTok's servers gave, decided by the account
+TikTok's store region: %1$s, from the account	Регион на магазина на TikTok: %1$s, от профила
+# context: Region check card line: the store region, decided by the device
+TikTok's store region: %1$s, from the device	Регион на магазина на TikTok: %1$s, от устройството
+# context: Region check card line: the store region, worked out by TikTok on the phone itself
+TikTok's store region: %1$s, worked out on the phone	Регион на магазина на TikTok: %1$s, определен на телефона
+# context: Region check card line: the store region with no known source
+TikTok's store region: %1$s	Регион на магазина на TikTok: %1$s
+# context: Region check card: the user's SIM, operator code and time zone name different countries
+Your own settings point to more than one country. Set them all to the same country, or turn the overrides off.	Собствените ви настройки сочат към повече от една държава. Задайте ги всички на една и съща държава или изключете замените.
+# context: Region check card: the store region differs from the SIM override because TikTok's servers get the real SIM by default
+TikTok's servers are told your phone's real SIM, so the store region follows the country you're in. That difference is normal with these settings.	На сървърите на TikTok се съобщава истинската SIM на телефона ви, затова регионът на магазина следва държавата, в която сте. С тези настройки тази разлика е нормална.
+# context: Region check card: TikTok's servers get the overridden SIM but still gave another store region
+TikTok's servers are told the SIM above and still kept their own answer. Your IP address or account history can keep a region in place.	На сървърите на TikTok се съобщава SIM картата по-горе, но те запазиха своя отговор. IP адресът ви или историята на профила ви могат да задържат региона.
+# context: Region check card: every signal names one country
+These all point to the same country.	Всички сочат към една и съща държава.
+# context: Region check card button: turns Override SIM details off (and with it the region rows)
+Turn overrides off	Изключване на замените
+# context: Banner with Undo after the Region check card's button turned the overrides off
+Overrides turned off	Замените са изключени
+# context: a link on the About your TikTok account card that lists every switch with the red !
+Show them	Покажи ги
+# context: a link on the About your TikTok account card that turns off every switch with the red ! that's on
+Turn them all off	Изключи всички
+# context: title of the list of every switch with the red !, opened from the About your TikTok account card
+Switches TikTok can see	Превключватели, които TikTok вижда
+# context: bar with Undo after Turn them all off turned every switch with the red ! off
+Switches TikTok can see are off	Превключвателите, които TikTok вижда, са изключени
+# context: bar shown when Turn them all off finds no switch with the red ! turned on
+None of them are on	Нито един не е включен
+# context: bar shown when Show them finds no switch with the red ! in the patched app
+None of them are in this build	Нито един от тях не е в тази версия
+# context: Feed screen row (#695). Promote is TikTok's paid boost for your own videos; keep the name Promote as TikTok shows it
+Hide Promote offers on your videos	Скриване на офертите за Promote в твоите видеоклипове
+Hide the Promote banner and button on videos you posted, the Promote prompt TikTok shows right after you post, and Increase views in their share sheet.	Скрива банера и бутона Promote във видеоклиповете, които си публикувал, подканата за Promote, която TikTok показва веднага след публикуване, и бутона Promote в менюто им за споделяне.
+# context: Downloads page row (#627). For You is TikTok's main feed tab; use the name the other offline rows in this table use for it
+Keep offline videos coming in For You	Офлайн видеата да продължат да идват в „За вас“
+For You plays your saved offline videos when it can't load new ones, but only the ones you haven't watched, and it holds some of those back. This hands it every one, and once you've watched them all, it starts over.	„За вас“ пуска запазените ти офлайн видеа, когато не може да зареди нови, но само тези, които не си гледал, и задържа част от тях. Това му дава всички, а щом ги изгледаш всичките, започва отначало.
+# context: Comments page row (#694). Repost is TikTok's own action; use the word this table's Keep Repost row uses for it
+Repost from a comment's menu	„Повторно публикуване“ от менюто на коментар
+Press and hold a comment to find TikTok's Repost in its menu, on accounts TikTok doesn't offer it to. TikTok can still turn a repost down.	Натисни и задръж коментар, за да намериш „Повторно публикуване“ на TikTok в менюто му, дори в акаунти, на които TikTok не го предлага. TikTok пак може да откаже повторното публикуване.
+# context: Profile page rows and the Follow history dialog (#689). Name Export followers and following, Unfollow accounts that don't follow you back and Update now by the titles this table gives them; the last four are short notices
+Keep a follow history	Пази история на следването
+Each time Hushfeed reads your whole followers or following list, it notes who's new and who's gone, with the date. Export followers and following, Unfollow accounts that don't follow you back and Update now under Follow history all read them. It stays on this phone.	Всеки път, когато Hushfeed прочете целия ти списък с последователи или следвани, отбелязва кой е нов и кой си е тръгнал, с датата. Списъците се четат от „Експортиране на последователите и следваните“, „Спри да следваш акаунтите, които не те следват“ и „Обнови сега“ в „История на следването“. Всичко остава на този телефон.
+Follow history	История на следването
+Who followed you or stopped since the history started, with dates, and who followed you back. It can be saved as a CSV from here.	Кой те последва или спря да те следва, откакто започна историята, с датите, и кой те последва обратно. Оттук може да се запази като CSV.
+Update now	Обнови сега
+Save as CSV	Запази като CSV
+Nothing is in the history yet. Update now reads both of your lists to start it.	В историята още няма нищо. „Обнови сега“ чете двата ти списъка, за да я започне.
+Turn on Keep a follow history to start one.	Включи „Пази история на следването“, за да започнеш такава.
+History started %1$s, last read %2$s	Историята започна на %1$s, последно четене на %2$s
+New followers: %1$s	Нови последователи: %1$s
+Unfollowed you: %1$s	Спряха да те следват: %1$s
+Followed you back: %1$s	Последваха те обратно: %1$s
+Not following you back: %1$s	Не те следват обратно: %1$s
+And %1$s more	И още %1$s
+Keep a follow history is off, so new reads aren't noted.	„Пази история на следването“ е изключено, затова новите четения не се отбелязват.
+Follow history started	Историята на следването започна
+Follow history updated	Историята на следването е обновена
+Stopped before the end of the list	Спря преди края на списъка
+Follow history cleared	Историята на следването е изчистена
+# context: Profile page rows and the Your video stats dialog (#690). Name Keep stats of your videos and Your video stats by the titles this table gives them; %1$s to %2$s are clock times; the last one is a short notice
+Keep stats of your videos	Пази статистика за видеата ти
+When your profile loads, the views, likes, comments, shares and saves TikTok shows for your videos are noted over time. Your video stats shows how fast each one grew. It stays on this phone.	Когато профилът ти се зареди, гледанията, харесванията, коментарите, споделянията и запазванията, които TikTok показва за видеата ти, се отбелязват с времето. „Статистика за видеата ти“ показва колко бързо е растяло всяко. Всичко остава на този телефон.
+Your video stats	Статистика за видеата ти
+How fast each of your videos grew, and which times of day your videos did best in their first days. It can be saved as a CSV from here.	Колко бързо е растяло всяко от видеата ти и в кои часове на деня видеата ти са се справяли най-добре през първите си дни. Оттук може да се запази като CSV.
+Nothing is noted yet. Open your profile and your videos' counts are noted as they load.	Още нищо не е отбелязано. Отвори профила си и броячите на видеата ти ще се отбележат, докато се зареждат.
+Turn on Keep stats of your videos to start.	Включи „Пази статистика за видеата ти“, за да започнеш.
+Videos noted: %1$s	Отбелязани видеа: %1$s
+Best times show up once videos are noted in their first %1$s days.	Най-добрите часове се появяват, след като видеа бъдат отбелязани през първите си %1$s дни.
+Best times to post, by views an hour in a video's first %1$s days:	Най-добри часове за публикуване по гледания на час през първите %1$s дни на видеото:
+%1$s to %2$s: %3$s views an hour	От %1$s до %2$s: %3$s гледания на час
+Views: %1$s, likes: %2$s	Гледания: %1$s, харесвания: %2$s
+Views an hour since posting: %1$s	Гледания на час от публикуването: %1$s
+Views in the last day: %1$s	Гледания за последния ден: %1$s
+Keep stats of your videos is off, so new counts aren't noted.	„Пази статистика за видеата ти“ е изключено, затова новите броячи не се отбелязват.
+Video stats cleared	Статистиката на видеата е изчистена
+# context: Playback page: switch under Play SDR instead of HDR, on Android 13 and later (#698)
+Draw videos inside TikTok	Изобразяване на видеата вътре в TikTok
+# context: Playback page: summary of the switch under Play SDR instead of HDR (#698)
+Draws videos inside TikTok instead of on a layer of their own, so a video with no standard version (Dolby Vision, HDR10+) stays at normal brightness too. That takes more work and a little more battery, so turn it off if the feed feels choppy. Needs Play SDR instead of HDR.	Изобразява видеата вътре в TikTok вместо на отделен слой, така че и видео без стандартна версия (Dolby Vision, HDR10+) остава с нормална яркост. Това иска повече работа и малко повече батерия, така че го изключи, ако лентата насича. Изисква „Възпроизвеждане в SDR вместо в HDR“.
+# context: Playback page: switch under Fit the video to the screen (#647)
+Keep the video below the top tabs	Видеото да е под горните раздели
+# context: Playback page: summary of the switch under Fit the video to the screen (#647)
+With Fit the video to the screen on, a video in the main feed starts under TikTok's top tabs instead of behind them, and gets a little smaller when it has to.	Когато Побиране на видеото в екрана е включено, видеото в основната лента започва под горните раздели на TikTok, а не зад тях, и става малко по-малко, когато трябва.
+# context: Privacy page: the row that deletes every Activity notification one at a time, its countdown and its running count (#622)
+Remove all notifications	Премахни всички известия
+Deletes every notification on your Activity page one after another.	Изтрива всички известия от страницата Активност едно след друго.
+Removing all notifications in %1$d	Премахване на всички известия след %1$d
+Removing notifications in %1$d	Премахване на известия след %1$d
+Notifications removed: %1$d	Премахнати известия: %1$d
+# context: Feed row title: hides the Share with bar with friends' pictures TikTok shows under some videos (#713); Share with is the text TikTok shows in that bar
+Hide the Share with bar	Скриване на лентата „Сподели с“
+# context: Summary of the row above
+Takes out the Share with bar with your friends' pictures that TikTok puts under some videos. The share button on the right still works.	Премахва лентата „Сподели с“ със снимките на приятелите ти, която TikTok слага под някои видеа. Бутонът за споделяне вдясно продължава да работи.
+# context: Downloads row title: saved photos and videos get the date the post was published instead of the day they were saved (PR #712)
+Date saves by when they were posted	Дата на запазеното според публикуването
+# context: Summary of the row above
+Photos and videos you save carry the date the post went up, so your gallery sorts them by that day instead of the day you saved them.	Снимките и видеоклиповете, които запазваш, получават датата на публикуване, така че галерията ги подрежда по нея, а не по деня, в който си ги запазил.
+# context: Downloads row title: each creator's saves go in a folder named after that creator (#706); creator is the account that posted
+Folder per creator	Папка за всеки автор
+# context: Summary of the row above; keep {creator}/ exactly as written
+Each creator's videos and photos go in a folder named after them, inside the destinations above. It's the same as starting a filename with {creator}/.	Видеоклиповете и снимките на всеки автор отиват в папка с неговото име в местата по-горе. Същото е като името на файла да започва с {creator}/.

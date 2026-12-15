@@ -3,6 +3,7 @@ package app.morphe.patches.reddit.customclients.sync.syncforreddit.annoyances.st
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.reddit.customclients.sync.SyncForRedditCompatible
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.extension.sharedExtensionPatch
 
 @Suppress("unused")
 val disableSyncForLemmyBottomSheetPatch = bytecodePatch(
@@ -11,6 +12,9 @@ val disableSyncForLemmyBottomSheetPatch = bytecodePatch(
     default = true
 ) {
     category("1. Essentials")
+
+    // Brings the Sync Up credits with it, as every patch does.
+    dependsOn(sharedExtensionPatch)
 
     compatibleWith(*SyncForRedditCompatible)
 

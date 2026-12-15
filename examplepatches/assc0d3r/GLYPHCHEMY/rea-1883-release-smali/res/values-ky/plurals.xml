@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120000">
+        <item quantity="other">%1$d саат</item>
+        <item quantity="one">%1$d саат</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120001">
+        <item quantity="other">%1$d мүнөт</item>
+        <item quantity="one">%1$d мүнөт</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120002">
+        <item quantity="other">%1$d мүнөт деп белгиленген чекке жетип калдыңыз</item>
+        <item quantity="one">%1$d мүнөт деп белгиленген чекке жетип калдыңыз</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120003">
+        <item quantity="other">%1$d секунддан кийин жабылат…</item>
+        <item quantity="one">%1$d секунддан кийин жабылат…</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120004">
+        <item quantity="other">%d баскыч дайындалган</item>
+        <item quantity="one">%d баскыч дайындалган</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120006">
+        <item quantity="other">%s орнотулду.</item>
+        <item quantity="one">%s орнотулду.</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120007">
+        <item quantity="other">%d саат</item>
+        <item quantity="one">%d саат</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120008">
+        <item quantity="other">%d сөз өткөрүлүп алынды</item>
+        <item quantity="one">%d сөз өткөрүлүп алынды</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120009">
+        <item quantity="other">%d сөзгө чейин кошо аласыз</item>
+        <item quantity="one">%d сөзгө чейин кошо аласыз</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f12000a">
+        <item quantity="other">%2$d ичинен %1$d жылдызча</item>
+        <item quantity="one">%2$d ичинен %1$d жылдызча</item>
+    </plurals>
+</resources>

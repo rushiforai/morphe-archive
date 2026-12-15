@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:visibility="invisible" android:layout_width="@dimen/APKTOOL_DUMMYVAL_0x7f070145" android:layout_height="@dimen/APKTOOL_DUMMYVAL_0x7f070145" android:layout_marginBottom="@dimen/APKTOOL_DUMMYVAL_0x7f07016f" android:importantForAccessibility="no" android:layout_marginEnd="@dimen/APKTOOL_DUMMYVAL_0x7f07016f"
+  xmlns:android="http://schemas.android.com/apk/res/android" />

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <keyboard>
+        <view type="body">
+            <if language="my" variant="burmese">
+                <if burmese_zawgyi="true">
+                    <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f0c" />
+                </if>
+                <else>
+                    <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f0b" />
+                </else>
+            </if>
+            <else>
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f0b" />
+            </else>
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c14" />
+        </view>
+    </keyboard>
+</framework>

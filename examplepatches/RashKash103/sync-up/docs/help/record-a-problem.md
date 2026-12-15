@@ -52,7 +52,7 @@ A recording is cleaned before you see it. These are taken out:
 - Your account names, and the tokens Sync signs in with.
 - The client ID, API keys, passwords, passphrases, and certificates you have set.
 - The addresses of servers you run, such as your own Kittygram, Shitter, or Rimgo instance, which become `[your server]`.
-- Anything shaped like a credential: authorisation headers, tokens in addresses, email addresses, and addresses on your own network.
+- Anything shaped like a credential: authorization headers, tokens in addresses, email addresses, and addresses on your own network.
 
 In the settings copy, tags, paints, filters, friends, drafts, and the subreddits you have opened are counted rather than listed. File paths, folders, and your country only say whether they are set.
 

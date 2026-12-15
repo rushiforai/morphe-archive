@@ -17,17 +17,17 @@ import java.io.RandomAccessFile
  * receipt is needed. Patching only the first instruction is enough: the rest of the original body
  * stays in place, complete but unreachable.
  *
- * The offsets are absolute file offsets inside the 1.16.111 arm64 `libil2cpp.so`, not RVAs
+ * The offsets are absolute file offsets inside the 1.17.121 arm64 `libil2cpp.so`, not RVAs
  * (`file offset = VA - 0x4000`). Any new app version shifts them.
  */
 
-/** `PurchasingController.GetOwnedDlcTypes()`, starts with `sub sp, sp, #0xa0`. */
-private val GET_OWNED_DLC_TYPES = "FF8302D1".toBytes()
+/** `PurchasingController.GetOwnedDlcTypes()`, starts with `stp x30, x25, [sp, #-0x40]!`. */
+private val GET_OWNED_DLC_TYPES = "FE67BCA9".toBytes()
 
-/** `b DlcSorting.get_SortedDlcTypes` from `0x9EFA418`: `0x17FECF4B`. */
-private val SORTED_DLC_TYPES_BRANCH = "4BCFFE17".toBytes()
+/** `b DlcSorting.get_SortedDlcTypes` from `0xAEBFE7C`: `0x17FF4622`. */
+private val SORTED_DLC_TYPES_BRANCH = "2246FF17".toBytes()
 
-private const val GET_OWNED_DLC_TYPES_OFFSET = 0x9EF6418L
+private const val GET_OWNED_DLC_TYPES_OFFSET = 0xAEBBE7CL
 
 private const val ARM64_LIBRARY = "lib/arm64-v8a/libil2cpp.so"
 
@@ -62,7 +62,7 @@ private fun ResourcePatchContext.forceOwnedDlc() {
         if (!original.contentEquals(GET_OWNED_DLC_TYPES)) {
             throw PatchException(
                 "Unexpected PurchasingController.GetOwnedDlcTypes prologue ${original.toHex()}; " +
-                    "the patch targets version 1.16.111 only",
+                    "the patch targets version 1.17.121 only",
             )
         }
 

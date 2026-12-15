@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.widgets.SizeLimitedFrameLayout android:layout_width="fill_parent" android:layout_height="fill_parent" android:importantForAccessibility="no"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <tag android:value="true" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0699" />
+    <com.google.android.libraries.inputmethod.widgets.SizeLimitedFrameLayout android:layout_gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b07de" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_margin="24.0dip" app:APKTOOL_DUMMYVAL_0x7f040808="412.0dip">
+        <ScrollView android:background="@drawable/APKTOOL_DUMMYVAL_0x7f080337" android:layout_width="fill_parent" android:layout_height="wrap_content" android:paddingHorizontal="24.0dip" android:clipToOutline="true">
+            <LinearLayout android:orientation="vertical" android:layout_width="fill_parent" android:layout_height="wrap_content" android:paddingVertical="24.0dip">
+                <ImageView android:layout_gravity="center_horizontal" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b07dd" android:layout_width="24.0dip" android:layout_height="24.0dip" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f0804db" android:importantForAccessibility="no" app:APKTOOL_DUMMYVAL_0x7f040a50="?APKTOOL_DUMMYVAL_0x7f0404c8" />
+                <TextView android:textSize="24.0dip" android:textColor="?APKTOOL_DUMMYVAL_0x7f0404b9" android:gravity="center" android:tag=".non-linear-scale" android:layout_width="fill_parent" android:layout_height="wrap_content" android:text="@string/APKTOOL_DUMMYVAL_0x7f140d2b" android:layout_marginVertical="16.0dip" />
+                <TextView android:textSize="14.0dip" android:textColor="?APKTOOL_DUMMYVAL_0x7f0404bd" android:gravity="start" android:tag=".non-linear-scale" android:layout_width="fill_parent" android:layout_height="wrap_content" android:text="@string/APKTOOL_DUMMYVAL_0x7f140d27" android:textAlignment="viewStart" />
+                <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b07f0" android:layout_width="fill_parent" android:layout_height="210.0dip" android:importantForAccessibility="no" android:layout_marginVertical="16.0dip">
+                    <LinearLayout android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="fill_parent">
+                        <com.airbnb.lottie.LottieAnimationView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b07e0" android:layout_width="0.0dip" android:layout_height="210.0dip" android:scaleType="centerInside" android:layout_weight="1.0" android:contentDescription="@string/APKTOOL_DUMMYVAL_0x7f140d30" android:importantForAccessibility="yes" />
+                        <FrameLayout android:layout_width="0.0dip" android:layout_height="210.0dip" android:layout_weight="1.0">
+                            <TextureView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b07f3" android:layout_width="fill_parent" android:layout_height="fill_parent" android:contentDescription="@string/APKTOOL_DUMMYVAL_0x7f140d2d" android:importantForAccessibility="yes" />
+                            <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b07f2" android:layout_width="fill_parent" android:layout_height="fill_parent" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f08075f" android:scaleType="centerCrop" android:importantForAccessibility="no" />
+                        </FrameLayout>
+                    </LinearLayout>
+                </FrameLayout>
+                <TextView android:textSize="12.0dip" android:textColor="?APKTOOL_DUMMYVAL_0x7f0404bd" android:gravity="start" android:tag=".non-linear-scale" android:layout_width="fill_parent" android:layout_height="wrap_content" android:text="@string/APKTOOL_DUMMYVAL_0x7f140d29" android:textAlignment="viewStart" />
+                <com.google.android.libraries.inputmethod.widgets.text.LinkableTextView android:textSize="12.0dip" android:textColor="?APKTOOL_DUMMYVAL_0x7f0404bd" android:gravity="start" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b07df" android:tag=".non-linear-scale" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="12.0dip" android:layout_marginBottom="24.0dip" android:text="@string/APKTOOL_DUMMYVAL_0x7f140d2a" android:textAlignment="viewStart" />
+                <LinearLayout android:gravity="end" android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="wrap_content">
+                    <com.google.android.material.button.MaterialButton android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0153" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/APKTOOL_DUMMYVAL_0x7f1404eb" android:layout_marginEnd="8.0dip" style="?APKTOOL_DUMMYVAL_0x7f0407c1" />
+                    <com.google.android.material.button.MaterialButton android:id="@id/APKTOOL_DUMMYVAL_0x7f0b068e" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/APKTOOL_DUMMYVAL_0x7f1404f5">
+                        <tag android:value="true" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b021d" />
+                    </com.google.android.material.button.MaterialButton>
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
+    </com.google.android.libraries.inputmethod.widgets.SizeLimitedFrameLayout>
+</com.google.android.libraries.inputmethod.widgets.SizeLimitedFrameLayout>

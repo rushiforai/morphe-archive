@@ -4,7 +4,7 @@ import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
 final class ScrobbleOptions {
-    static final ScrobbleOptions DEFAULT = new ScrobbleOptions(30, 50, 240, false, false, false, "", false, false);
+    static final ScrobbleOptions DEFAULT = new ScrobbleOptions(30, 50, 240, true, false, false, "", false, false);
     private static final Pattern SUFFIX = Pattern.compile(
             "(?i)\\s*(?:[-–]\\s*|[\\[(])(?:official (?:music )?video|official audio|lyric(?:s| video)?|"
                     + "(?:\\d{4} )?remaster(?:ed)?(?: \\d{4})?|live(?: at [^\\])]+)?)[\\])]?\\s*$");

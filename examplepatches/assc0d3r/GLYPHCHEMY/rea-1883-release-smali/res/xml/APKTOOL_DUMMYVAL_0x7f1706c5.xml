@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework dynamic_layout="" force_show_number_row="false" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f170041" main_def="@xml/APKTOOL_DUMMYVAL_0x7f1707f0" non_prime_def="@xml/APKTOOL_DUMMYVAL_0x7f170914" pk_language_tag="" pk_layout_type="" support_a11y_keyboard="false" supports_one_handed_mode="true" supports_split_mode="true" variant="" variant_label="" variant_name_mandatory="false">
+    <keyboard_group dynamic_layout="{dynamic_layout}" layout_theme="@style/APKTOOL_DUMMYVAL_0x7f1503af" pk_language_tag="{pk_language_tag}" pk_layout_type="{pk_layout_type}" supports_one_handed_mode="{supports_one_handed_mode}" supports_split_mode="{supports_split_mode}" variant="{variant}" variant_label="{variant_label}" variant_name_mandatory="{variant_name_mandatory}">
+        <if enable_pk_simulator="true" enable_pk_simulator_setting="true" true="{support_a11y_keyboard}">
+            <keyboard def="{lang_def}" type="prime">
+                <merge def="@xml/APKTOOL_DUMMYVAL_0x7f170898" />
+            </keyboard>
+        </if>
+        <else>
+            <keyboard def="{lang_def}" type="prime">
+                <merge def="{main_def}" />
+            </keyboard>
+            <include href="{non_prime_def}" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ecd" />
+        </else>
+    </keyboard_group>
+</framework>

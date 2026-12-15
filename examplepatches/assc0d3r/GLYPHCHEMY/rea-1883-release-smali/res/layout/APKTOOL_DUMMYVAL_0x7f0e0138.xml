@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0352" android:clipChildren="false" android:layout_width="wrap_content" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05bb" android:tag=".keyboard-base-area" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f0802f0" android:clipChildren="false" android:layout_width="wrap_content" android:layout_height="wrap_content" android:foreground="@drawable/APKTOOL_DUMMYVAL_0x7f0803ce" android:layoutDirection="ltr" android:elevation="@dimen/APKTOOL_DUMMYVAL_0x7f0701b9">
+        <com.google.android.libraries.inputmethod.widgets.ShrinkableFrameView android:layoutDirection="ltr" style="@style/APKTOOL_DUMMYVAL_0x7f15038d" />
+        <com.google.android.libraries.inputmethod.widgets.KeyboardHolder android:layout_gravity="center_horizontal" android:orientation="vertical" android:id="@id/keyboard_holder" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layoutDirection="ltr">
+            <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05e8" android:visibility="visible" android:importantForAccessibility="no" android:layoutDirection="ltr" style="@style/APKTOOL_DUMMYVAL_0x7f1503b4" />
+            <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05e7" android:layout_height="?APKTOOL_DUMMYVAL_0x7f040149" android:layoutDirection="locale" style="@style/APKTOOL_DUMMYVAL_0x7f1503c3" />
+            <com.google.android.libraries.inputmethod.keyboard.impl.KeyboardViewHolder android:layoutDirection="ltr" style="@style/APKTOOL_DUMMYVAL_0x7f1502c5" />
+            <com.google.android.libraries.inputmethod.keyboard.impl.KeyboardViewHolder android:layoutDirection="ltr" style="@style/APKTOOL_DUMMYVAL_0x7f1503a2" />
+            <com.google.android.libraries.inputmethod.keyboard.impl.KeyboardViewHolder android:layoutDirection="ltr" style="@style/APKTOOL_DUMMYVAL_0x7f15038f" />
+        </com.google.android.libraries.inputmethod.widgets.KeyboardHolder>
+        <com.google.android.libraries.inputmethod.widgets.ShrinkableFrameView android:layout_width="fill_parent" android:layout_height="fill_parent" android:layoutDirection="ltr">
+            <ImageView style="@style/APKTOOL_DUMMYVAL_0x7f1503c5" />
+        </com.google.android.libraries.inputmethod.widgets.ShrinkableFrameView>
+    </FrameLayout>
+</FrameLayout>

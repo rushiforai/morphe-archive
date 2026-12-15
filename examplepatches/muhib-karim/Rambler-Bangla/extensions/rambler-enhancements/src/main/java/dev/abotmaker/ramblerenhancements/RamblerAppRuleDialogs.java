@@ -2,26 +2,18 @@ package dev.abotmaker.ramblerenhancements;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.Context;
 import android.graphics.Typeface;
-import android.text.Editable;
 import android.text.InputType;
-import android.text.TextWatcher;
-import android.util.TypedValue;
-import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -60,20 +52,17 @@ final class RamblerAppRuleDialogs {
             Collection<String> initialPackages,
             List<RamblerCustomInstructionRules.AppEntry> installedApps,
             PackagesConsumer onConfirm) {
-        RamblerWaveformDialogs.Palette pal = RamblerWaveformDialogs.palette(activity);
-        LinkedHashSet<String> selected = new LinkedHashSet<String>();
+        if (!RamblerUiFactory.isUsable(activity)) return;
+        RamblerWaveformDialogs.Palette pal = RamblerUiFactory.palette(activity);
+        LinkedHashSet<String> selected = new LinkedHashSet<>();
         if (initialPackages != null) {
             for (String pkg : initialPackages) {
-                if (pkg != null && !pkg.trim().isEmpty()) {
-                    selected.add(pkg.trim());
-                }
+                if (pkg != null && !pkg.trim().isEmpty()) selected.add(pkg.trim());
             }
         }
 
-        // Include any already-selected packages even if not in launcher list (e.g. manual entry).
-        List<RamblerCustomInstructionRules.AppEntry> allEntries =
-                new ArrayList<RamblerCustomInstructionRules.AppEntry>();
-        Set<String> knownPackages = new LinkedHashSet<String>();
+        List<RamblerCustomInstructionRules.AppEntry> allEntries = new ArrayList<>();
+        Set<String> knownPackages = new LinkedHashSet<>();
         if (installedApps != null) {
             for (RamblerCustomInstructionRules.AppEntry entry : installedApps) {
                 allEntries.add(entry);
@@ -81,62 +70,34 @@ final class RamblerAppRuleDialogs {
             }
         }
         for (String pkg : selected) {
-            if (!knownPackages.contains(pkg)) {
+            if (knownPackages.add(pkg)) {
                 allEntries.add(new RamblerCustomInstructionRules.AppEntry(pkg, pkg));
-                knownPackages.add(pkg);
             }
         }
 
-        LinearLayout root = new LinearLayout(activity);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(activity, 18), dp(activity, 10), dp(activity, 18), dp(activity, 4));
-
+        LinearLayout root = RamblerUiFactory.col(activity, 18, 10, 18, 4);
         if (subtitle != null && !subtitle.isEmpty()) {
-            TextView sub = new TextView(activity);
-            sub.setText(subtitle);
-            sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-            sub.setTextColor(pal.secondary);
-            LinearLayout.LayoutParams subParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            subParams.bottomMargin = dp(activity, 8);
-            root.addView(sub, subParams);
+            root.addView(RamblerUiFactory.text(activity, subtitle, 12f, pal.secondary, false),
+                    RamblerUiFactory.matchWrap(activity, 0, 8));
         }
 
-        EditText searchInput = new EditText(activity);
-        searchInput.setHint("Search apps or package name...");
-        searchInput.setSingleLine(true);
-        searchInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        root.addView(searchInput, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        EditText searchInput = RamblerUiFactory.singleLineInput(
+                activity, "Search apps or package name...", null,
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, null);
+        root.addView(searchInput, RamblerUiFactory.matchWrap());
 
-        TextView countLabel = new TextView(activity);
-        countLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        countLabel.setTypeface(Typeface.DEFAULT_BOLD);
-        countLabel.setTextColor(pal.accent);
-        LinearLayout.LayoutParams countParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        countParams.topMargin = dp(activity, 6);
-        countParams.bottomMargin = dp(activity, 6);
-        root.addView(countLabel, countParams);
+        TextView countLabel = RamblerUiFactory.fieldLabel(activity, "", pal);
+        root.addView(countLabel, RamblerUiFactory.matchWrap(activity, 6, 6));
 
-        ScrollView scroll = new ScrollView(activity);
-        LinearLayout listContainer = new LinearLayout(activity);
-        listContainer.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(listContainer, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 320));
-        root.addView(scroll, scrollParams);
+        LinearLayout listContainer = RamblerUiFactory.col(activity);
+        root.addView(RamblerUiFactory.wrapScroll(activity, listContainer), RamblerUiFactory.matchHeight(activity, 320));
 
         Runnable rebuildList = () -> {
-            String query = searchInput.getText() == null
-                    ? ""
-                    : searchInput.getText().toString().trim().toLowerCase(Locale.ROOT);
+            String query = RamblerUiFactory.trimmedTextOf(searchInput).toLowerCase(Locale.ROOT);
             countLabel.setText(selected.size() + " app(s) selected");
             listContainer.removeAllViews();
 
-            List<RamblerCustomInstructionRules.AppEntry> filtered =
-                    new ArrayList<RamblerCustomInstructionRules.AppEntry>();
+            List<RamblerCustomInstructionRules.AppEntry> filtered = new ArrayList<>();
             for (RamblerCustomInstructionRules.AppEntry entry : allEntries) {
                 if (query.isEmpty()
                         || entry.label.toLowerCase(Locale.ROOT).contains(query)
@@ -147,29 +108,19 @@ final class RamblerAppRuleDialogs {
             Collections.sort(filtered, (a, b) -> {
                 boolean aSel = selected.contains(a.packageName);
                 boolean bSel = selected.contains(b.packageName);
-                if (aSel != bSel) {
-                    return aSel ? -1 : 1;
-                }
-                return a.label.compareToIgnoreCase(b.label);
+                return aSel != bSel ? (aSel ? -1 : 1) : a.label.compareToIgnoreCase(b.label);
             });
 
             if (filtered.isEmpty()) {
-                TextView empty = new TextView(activity);
-                empty.setText(allEntries.isEmpty()
-                        ? "No launcher apps returned. Tap \"+ Package\" to add a package name."
-                        : "No matching apps.");
-                empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-                empty.setTextColor(pal.secondary);
-                empty.setPadding(dp(activity, 4), dp(activity, 12), dp(activity, 4), dp(activity, 12));
-                listContainer.addView(empty);
+                listContainer.addView(RamblerUiFactory.emptyMessage(activity,
+                        allEntries.isEmpty()
+                                ? "No launcher apps returned. Tap \"+ Package\" to add a package name."
+                                : "No matching apps.", pal));
                 return;
             }
 
             for (RamblerCustomInstructionRules.AppEntry entry : filtered) {
-                LinearLayout row = new LinearLayout(activity);
-                row.setOrientation(LinearLayout.HORIZONTAL);
-                row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setPadding(dp(activity, 4), dp(activity, 8), dp(activity, 4), dp(activity, 8));
+                LinearLayout row = RamblerUiFactory.rowCenter(activity, 4, 8, 4, 8);
                 row.setClickable(true);
                 row.setFocusable(true);
 
@@ -179,80 +130,47 @@ final class RamblerAppRuleDialogs {
                 checkBox.setFocusable(false);
                 row.addView(checkBox);
 
-                LinearLayout textCol = new LinearLayout(activity);
-                textCol.setOrientation(LinearLayout.VERTICAL);
-                textCol.setPadding(dp(activity, 8), 0, 0, 0);
-
-                TextView labelView = new TextView(activity);
-                labelView.setText(entry.label);
-                labelView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-                labelView.setTypeface(Typeface.DEFAULT_BOLD);
-                labelView.setTextColor(pal.primary);
-                textCol.addView(labelView);
-
-                TextView pkgView = new TextView(activity);
-                pkgView.setText(entry.packageName);
-                pkgView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+                LinearLayout textCol = RamblerUiFactory.col(activity, 8, 0, 0, 0);
+                textCol.addView(RamblerUiFactory.text(activity, entry.label, 14f, pal.primary, true));
+                TextView pkgView = RamblerUiFactory.text(activity, entry.packageName, 11f, pal.secondary, false);
                 pkgView.setTypeface(Typeface.MONOSPACE);
-                pkgView.setTextColor(pal.secondary);
                 textCol.addView(pkgView);
+                row.addView(textCol, RamblerUiFactory.weight1());
 
-                row.addView(textCol, new LinearLayout.LayoutParams(
-                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
                 row.setOnClickListener(v -> {
                     boolean nowChecked = !selected.contains(entry.packageName);
-                    if (nowChecked) {
-                        selected.add(entry.packageName);
-                    } else {
-                        selected.remove(entry.packageName);
-                    }
+                    if (nowChecked) selected.add(entry.packageName);
+                    else selected.remove(entry.packageName);
                     checkBox.setChecked(nowChecked);
                     countLabel.setText(selected.size() + " app(s) selected");
                 });
-                listContainer.addView(row, new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                listContainer.addView(row, RamblerUiFactory.matchWrap());
             }
         };
 
-        searchInput.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-                rebuildList.run();
-            }
-        });
+        RamblerUiFactory.onTextChanged(searchInput, s -> rebuildList.run());
         rebuildList.run();
 
         AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setTitle(title)
                 .setView(root)
-                .setPositiveButton("Save", (ignored, which) ->
-                        onConfirm.accept(new ArrayList<String>(selected)))
+                .setPositiveButton("Save", (ignored, which) -> onConfirm.accept(new ArrayList<>(selected)))
                 .setNegativeButton("Cancel", null)
                 .setNeutralButton("+ Package", null)
                 .create();
-
         dialog.setOnShowListener(d -> {
             View neutralBtn = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
             if (neutralBtn != null) {
                 neutralBtn.setOnClickListener(v -> showManualPackageDialog(activity, pkg -> {
                     selected.add(pkg);
-                    if (!knownPackages.contains(pkg)) {
+                    if (knownPackages.add(pkg)) {
                         allEntries.add(new RamblerCustomInstructionRules.AppEntry(pkg, pkg));
-                        knownPackages.add(pkg);
                     }
                     rebuildList.run();
                 }));
             }
         });
-        dialog.show();
+        RamblerEnhancementsActivity.showTrackedDialog(activity, dialog);
     }
 
     static void showRuleEditorDialog(
@@ -264,40 +182,25 @@ final class RamblerAppRuleDialogs {
             Map<String, String> labelMap,
             RuleConsumer onSave,
             Runnable onDelete) {
-        RamblerWaveformDialogs.Palette pal = RamblerWaveformDialogs.palette(activity);
+        if (!RamblerUiFactory.isUsable(activity)) return;
+        RamblerWaveformDialogs.Palette pal = RamblerUiFactory.palette(activity);
         String ruleId = existing != null ? existing.id : ("rule_" + System.currentTimeMillis());
-        LinkedHashSet<String> chosenPackages = new LinkedHashSet<String>(
-                existing != null ? existing.packages : Collections.<String>emptyList());
+        LinkedHashSet<String> chosenPackages = new LinkedHashSet<>(
+                existing != null ? existing.packages : Collections.emptyList());
 
-        ScrollView scroll = new ScrollView(activity);
-        LinearLayout container = new LinearLayout(activity);
-        container.setOrientation(LinearLayout.VERTICAL);
-        container.setPadding(dp(activity, 20), dp(activity, 12), dp(activity, 20), dp(activity, 6));
-        scroll.addView(container, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout container = RamblerUiFactory.col(activity, 20, 12, 20, 6);
+        container.addView(RamblerUiFactory.fieldLabel(activity, "Rule name", pal));
+        EditText nameInput = RamblerUiFactory.singleLineInput(
+                activity, "e.g. Casual lowercase",
+                existing != null ? existing.name : (prefillName == null ? "" : prefillName), 0, null);
+        container.addView(nameInput, RamblerUiFactory.matchWrap());
 
-        TextView nameLabel = makeFieldLabel(activity, "Rule name", pal);
-        container.addView(nameLabel);
-        EditText nameInput = new EditText(activity);
-        nameInput.setHint("e.g. Casual lowercase");
-        nameInput.setSingleLine(true);
-        nameInput.setText(existing != null
-                ? existing.name
-                : (prefillName == null ? "" : prefillName));
-        container.addView(nameInput, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        TextView appsLabel = makeFieldLabel(activity, "Apps for this rule", pal);
-        LinearLayout.LayoutParams appsLabelParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        appsLabelParams.topMargin = dp(activity, 12);
-        container.addView(appsLabel, appsLabelParams);
-
-        TextView appsPickerRow = new TextView(activity);
-        appsPickerRow.setPadding(dp(activity, 12), dp(activity, 11), dp(activity, 12), dp(activity, 11));
+        container.addView(RamblerUiFactory.fieldLabel(activity, "Apps for this rule", pal),
+                RamblerUiFactory.matchWrap(activity, 12, 0));
+        TextView appsPickerRow = RamblerUiFactory.text(activity, "", 13f, pal.primary, false);
+        appsPickerRow.setPadding(RamblerUiFactory.dp(activity, 12), RamblerUiFactory.dp(activity, 11),
+                RamblerUiFactory.dp(activity, 12), RamblerUiFactory.dp(activity, 11));
         appsPickerRow.setBackground(RamblerWaveformDialogs.tileBackground(activity, false));
-        appsPickerRow.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        appsPickerRow.setTextColor(pal.primary);
         appsPickerRow.setClickable(true);
         appsPickerRow.setFocusable(true);
         Runnable updateAppsLabel = () -> {
@@ -306,143 +209,72 @@ final class RamblerAppRuleDialogs {
                 appsPickerRow.setTextColor(pal.accent);
             } else {
                 appsPickerRow.setText(chosenPackages.size() + " app(s): "
-                        + RamblerCustomInstructionRules.formatPackageList(
-                        chosenPackages, labelMap, 5));
+                        + RamblerCustomInstructionRules.formatPackageList(chosenPackages, labelMap, 5));
                 appsPickerRow.setTextColor(pal.primary);
             }
         };
         updateAppsLabel.run();
         appsPickerRow.setOnClickListener(v -> showAppPickerDialog(
-                activity,
-                "Choose apps",
+                activity, "Choose apps",
                 "This custom instruction will apply whenever you dictate in any checked app.",
-                chosenPackages,
-                installedApps,
-                picked -> {
+                chosenPackages, installedApps, picked -> {
                     chosenPackages.clear();
                     chosenPackages.addAll(picked);
                     updateAppsLabel.run();
                 }));
-        LinearLayout.LayoutParams appsRowParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        appsRowParams.topMargin = dp(activity, 4);
-        container.addView(appsPickerRow, appsRowParams);
+        container.addView(appsPickerRow, RamblerUiFactory.matchWrap(activity, 4, 0));
 
-        TextView instrLabel = makeFieldLabel(activity, "Custom instruction (optional if using behavior overrides)", pal);
-        LinearLayout.LayoutParams instrLabelParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        instrLabelParams.topMargin = dp(activity, 12);
-        container.addView(instrLabel, instrLabelParams);
+        container.addView(RamblerUiFactory.fieldLabel(activity,
+                "Custom instruction (optional if using behavior overrides)", pal),
+                RamblerUiFactory.matchWrap(activity, 12, 0));
+        EditText instrInput = RamblerUiFactory.multiLineInput(
+                activity, "Style rules applied in the selected apps...",
+                existing != null ? existing.instruction : (prefillInstruction == null ? "" : prefillInstruction),
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES,
+                3, 8);
+        container.addView(instrInput, RamblerUiFactory.matchWrap());
 
-        EditText instrInput = new EditText(activity);
-        instrInput.setHint("Style rules applied in the selected apps...");
-        instrInput.setInputType(InputType.TYPE_CLASS_TEXT
-                | InputType.TYPE_TEXT_FLAG_MULTI_LINE
-                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        instrInput.setMinLines(3);
-        instrInput.setMaxLines(8);
-        instrInput.setText(existing != null
-                ? existing.instruction
-                : (prefillInstruction == null ? "" : prefillInstruction));
-        container.addView(instrInput, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        CheckBox combineBox = RamblerUiFactory.checkBox(
+                activity, "Combine with Default instruction (otherwise replaces Default)",
+                12f, pal.secondary, existing != null && existing.combineWithDefault);
+        container.addView(combineBox, RamblerUiFactory.matchWrap(activity, 8, 0));
 
-        CheckBox combineBox = new CheckBox(activity);
-        combineBox.setText("Combine with Default instruction (otherwise replaces Default)");
-        combineBox.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        combineBox.setTextColor(pal.secondary);
-        combineBox.setChecked(existing != null && existing.combineWithDefault);
-        LinearLayout.LayoutParams combineParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        combineParams.topMargin = dp(activity, 8);
-        container.addView(combineBox, combineParams);
+        container.addView(RamblerUiFactory.fieldLabel(activity, "Per-app behavior overrides", pal),
+                RamblerUiFactory.matchWrap(activity, 14, 4));
+        int[] appendOverride = {existing != null ? existing.appendOnlyOverride : RamblerCustomInstructionRules.OVERRIDE_INHERIT};
+        int[] appContextOverride = {existing != null ? existing.appContextOverride : RamblerCustomInstructionRules.OVERRIDE_INHERIT};
+        int[] stripPeriodOverride = {existing != null ? existing.stripTrailingPeriodOverride : RamblerCustomInstructionRules.OVERRIDE_INHERIT};
+        container.addView(makeTriStateRow(activity, "Append-only dictation", appendOverride, pal));
+        container.addView(makeTriStateRow(activity, "App context", appContextOverride, pal));
+        container.addView(makeTriStateRow(activity, "Strip trailing period", stripPeriodOverride, pal));
 
-        TextView overridesHeader = makeFieldLabel(activity, "Per-app behavior overrides", pal);
-        LinearLayout.LayoutParams overridesHeaderParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        overridesHeaderParams.topMargin = dp(activity, 14);
-        overridesHeaderParams.bottomMargin = dp(activity, 4);
-        container.addView(overridesHeader, overridesHeaderParams);
-
-        final int[] appendOverride = {existing != null
-                ? existing.appendOnlyOverride
-                : RamblerCustomInstructionRules.OVERRIDE_INHERIT};
-        final int[] appContextOverride = {existing != null
-                ? existing.appContextOverride
-                : RamblerCustomInstructionRules.OVERRIDE_INHERIT};
-        final int[] stripPeriodOverride = {existing != null
-                ? existing.stripTrailingPeriodOverride
-                : RamblerCustomInstructionRules.OVERRIDE_INHERIT};
-
-        container.addView(makeTriStateRow(
+        RamblerUiFactory.showValidatedDialog(
                 activity,
-                "Append-only dictation",
-                appendOverride,
-                pal));
-        container.addView(makeTriStateRow(
-                activity,
-                "App context",
-                appContextOverride,
-                pal));
-        container.addView(makeTriStateRow(
-                activity,
-                "Strip trailing period",
-                stripPeriodOverride,
-                pal));
-
-        AlertDialog.Builder builder = new AlertDialog.Builder(activity)
-                .setTitle(existing == null ? "Add app rule" : "Edit app rule")
-                .setView(scroll)
-                .setPositiveButton("Save", null)
-                .setNegativeButton("Cancel", null);
-        if (existing != null && onDelete != null) {
-            builder.setNeutralButton("Delete", (ignored, which) -> onDelete.run());
-        }
-        AlertDialog dialog = builder.create();
-        dialog.setOnShowListener(d -> {
-            View saveBtn = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-            if (saveBtn != null) {
-                saveBtn.setOnClickListener(v -> {
-                    String instr = instrInput.getText() == null
-                            ? ""
-                            : instrInput.getText().toString().trim();
-                    boolean hasOverride =
-                            appendOverride[0] != RamblerCustomInstructionRules.OVERRIDE_INHERIT
-                                    || appContextOverride[0] != RamblerCustomInstructionRules.OVERRIDE_INHERIT
-                                    || stripPeriodOverride[0] != RamblerCustomInstructionRules.OVERRIDE_INHERIT;
+                existing == null ? "Add app rule" : "Edit app rule",
+                RamblerUiFactory.wrapScroll(activity, container),
+                "Save",
+                existing != null ? "Delete" : null,
+                onDelete,
+                dialog -> {
+                    String instr = RamblerUiFactory.trimmedTextOf(instrInput);
+                    boolean hasOverride = appendOverride[0] != RamblerCustomInstructionRules.OVERRIDE_INHERIT
+                            || appContextOverride[0] != RamblerCustomInstructionRules.OVERRIDE_INHERIT
+                            || stripPeriodOverride[0] != RamblerCustomInstructionRules.OVERRIDE_INHERIT;
                     if (instr.isEmpty() && !hasOverride) {
-                        Toast.makeText(
-                                        activity,
-                                        "Enter a custom instruction or set a behavior override.",
-                                        Toast.LENGTH_SHORT)
-                                .show();
-                        return;
+                        Toast.makeText(activity, "Enter a custom instruction or set a behavior override.", Toast.LENGTH_SHORT).show();
+                        return false;
                     }
                     if (chosenPackages.isEmpty()) {
-                        Toast.makeText(activity, "Select at least one app.", Toast.LENGTH_SHORT)
-                                .show();
-                        return;
+                        Toast.makeText(activity, "Select at least one app.", Toast.LENGTH_SHORT).show();
+                        return false;
                     }
-                    String name = nameInput.getText() == null
-                            ? ""
-                            : nameInput.getText().toString().trim();
-                    if (name.isEmpty()) {
-                        name = "Selected apps";
-                    }
+                    String name = RamblerUiFactory.trimmedTextOf(nameInput);
+                    if (name.isEmpty()) name = "Selected apps";
                     onSave.accept(new RamblerCustomInstructionRules.Rule(
-                            ruleId,
-                            name,
-                            instr,
-                            chosenPackages,
-                            combineBox.isChecked(),
-                            appendOverride[0],
-                            appContextOverride[0],
-                            stripPeriodOverride[0]));
-                    dialog.dismiss();
+                            ruleId, name, instr, chosenPackages, combineBox.isChecked(),
+                            appendOverride[0], appContextOverride[0], stripPeriodOverride[0]));
+                    return true;
                 });
-            }
-        });
-        dialog.show();
     }
 
     static void showLocaleRuleEditorDialog(
@@ -450,237 +282,129 @@ final class RamblerAppRuleDialogs {
             RamblerCustomInstructionRules.LocaleRule existing,
             LocaleRuleConsumer onSave,
             Runnable onDelete) {
-        RamblerWaveformDialogs.Palette pal = RamblerWaveformDialogs.palette(activity);
+        if (!RamblerUiFactory.isUsable(activity)) return;
+        RamblerWaveformDialogs.Palette pal = RamblerUiFactory.palette(activity);
 
-        ScrollView scroll = new ScrollView(activity);
-        LinearLayout container = new LinearLayout(activity);
-        container.setOrientation(LinearLayout.VERTICAL);
-        container.setPadding(dp(activity, 20), dp(activity, 12), dp(activity, 20), dp(activity, 6));
-        scroll.addView(container, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout container = RamblerUiFactory.col(activity, 20, 12, 20, 6);
+        container.addView(RamblerUiFactory.fieldLabel(activity, "Language / locale tag (BCP-47)", pal));
+        EditText tagInput = RamblerUiFactory.singleLineInput(
+                activity, "e.g. bn-bd, en, en-gb, es, de, fr, ja",
+                existing != null ? existing.localeTag : "",
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, null);
+        container.addView(tagInput, RamblerUiFactory.matchWrap());
 
-        TextView tagLabel = makeFieldLabel(activity, "Language / locale tag (BCP-47)", pal);
-        container.addView(tagLabel);
-
-        EditText tagInput = new EditText(activity);
-        tagInput.setHint("e.g. bn-bd, en, en-gb, es, de, fr, ja");
-        tagInput.setSingleLine(true);
-        tagInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        tagInput.setText(existing != null ? existing.localeTag : "");
-        container.addView(tagInput, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        TextView pickLocaleRow = new TextView(activity);
-        pickLocaleRow.setPadding(dp(activity, 12), dp(activity, 9), dp(activity, 12), dp(activity, 9));
+        TextView pickLocaleRow = RamblerUiFactory.linkAction(
+                activity, "Pick common language…", 12f, pal.accent, 12, 9, 12, 9,
+                () -> showCommonLocalePicker(activity, chosenTag -> {
+                    tagInput.setText(chosenTag);
+                    tagInput.setSelection(chosenTag.length());
+                }));
         pickLocaleRow.setBackground(RamblerWaveformDialogs.tileBackground(activity, false));
-        pickLocaleRow.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        pickLocaleRow.setTypeface(Typeface.DEFAULT_BOLD);
-        pickLocaleRow.setTextColor(pal.accent);
-        pickLocaleRow.setText("Pick common language…");
-        pickLocaleRow.setClickable(true);
-        pickLocaleRow.setFocusable(true);
-        pickLocaleRow.setOnClickListener(v -> showCommonLocalePicker(activity, chosenTag -> {
-            tagInput.setText(chosenTag);
-            tagInput.setSelection(chosenTag.length());
-        }));
-        LinearLayout.LayoutParams pickParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        pickParams.topMargin = dp(activity, 4);
-        container.addView(pickLocaleRow, pickParams);
+        container.addView(pickLocaleRow, RamblerUiFactory.matchWrap(activity, 4, 0));
 
-        TextView tagHelp = new TextView(activity);
-        tagHelp.setText(
-                "Use a 2-letter language (e.g. bn, es, de) to match all variants, or a region tag (e.g. bn-bd, en-gb) to match only that variant. Stacks with Default, Bangla script, and per-app rules.");
-        tagHelp.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-        tagHelp.setTextColor(pal.secondary);
-        LinearLayout.LayoutParams helpParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        helpParams.topMargin = dp(activity, 5);
-        container.addView(tagHelp, helpParams);
+        container.addView(RamblerUiFactory.text(activity,
+                "Use a 2-letter language (e.g. bn, es, de) to match all variants, or a region tag (e.g. bn-bd, en-gb) to match only that variant. Stacks with Default, Bangla script, and per-app rules.",
+                11f, pal.secondary, false), RamblerUiFactory.matchWrap(activity, 5, 0));
 
-        TextView instrLabel = makeFieldLabel(activity, "Instruction for this language", pal);
-        LinearLayout.LayoutParams instrLabelParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        instrLabelParams.topMargin = dp(activity, 12);
-        container.addView(instrLabel, instrLabelParams);
+        container.addView(RamblerUiFactory.fieldLabel(activity, "Instruction for this language", pal),
+                RamblerUiFactory.matchWrap(activity, 12, 0));
+        EditText instrInput = RamblerUiFactory.multiLineInput(
+                activity, "e.g. Use British spelling and concise phrasing.",
+                existing != null ? existing.instruction : "",
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES,
+                3, 8);
+        container.addView(instrInput, RamblerUiFactory.matchWrap());
 
-        EditText instrInput = new EditText(activity);
-        instrInput.setHint("e.g. Use British spelling and concise phrasing.");
-        instrInput.setInputType(InputType.TYPE_CLASS_TEXT
-                | InputType.TYPE_TEXT_FLAG_MULTI_LINE
-                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        instrInput.setMinLines(3);
-        instrInput.setMaxLines(8);
-        instrInput.setText(existing != null ? existing.instruction : "");
-        container.addView(instrInput, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        CheckBox enabledBox = RamblerUiFactory.checkBox(
+                activity, "Enable this language rule", 12f, pal.secondary, existing == null || existing.enabled);
+        container.addView(enabledBox, RamblerUiFactory.matchWrap(activity, 8, 0));
 
-        CheckBox enabledBox = new CheckBox(activity);
-        enabledBox.setText("Enable this language rule");
-        enabledBox.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        enabledBox.setTextColor(pal.secondary);
-        enabledBox.setChecked(existing == null || existing.enabled);
-        LinearLayout.LayoutParams enabledParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        enabledParams.topMargin = dp(activity, 8);
-        container.addView(enabledBox, enabledParams);
-
-        AlertDialog.Builder builder = new AlertDialog.Builder(activity)
-                .setTitle(existing == null ? "New language rule" : "Edit language rule")
-                .setView(scroll)
-                .setPositiveButton("Save", null)
-                .setNegativeButton("Cancel", null);
-        if (existing != null && onDelete != null) {
-            builder.setNeutralButton("Delete", (ignored, which) -> onDelete.run());
-        }
-        AlertDialog dialog = builder.create();
-        dialog.setOnShowListener(ignored -> {
-            View saveBtn = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-            if (saveBtn != null) {
-                saveBtn.setOnClickListener(v -> {
-                    String rawTag = tagInput.getText() == null ? "" : tagInput.getText().toString();
-                    String tag = RamblerCustomInstructionRules.normalizeLocaleTag(rawTag);
-                    String rawInstr = instrInput.getText() == null
-                            ? ""
-                            : instrInput.getText().toString();
-                    String instr = RamblerCustomInstructionRules.sanitizeLocaleInstruction(rawInstr);
+        RamblerUiFactory.showValidatedDialog(
+                activity,
+                existing == null ? "New language rule" : "Edit language rule",
+                RamblerUiFactory.wrapScroll(activity, container),
+                "Save",
+                existing != null ? "Delete" : null,
+                onDelete,
+                dialog -> {
+                    String tag = RamblerCustomInstructionRules.normalizeLocaleTag(RamblerUiFactory.rawTextOf(tagInput));
+                    String instr = RamblerCustomInstructionRules.sanitizeLocaleInstruction(RamblerUiFactory.rawTextOf(instrInput));
                     if (tag.isEmpty()) {
-                        Toast.makeText(
-                                activity,
-                                "Enter a valid language tag (e.g. bn-bd, en, en-gb, es, de).",
-                                Toast.LENGTH_SHORT).show();
-                        return;
+                        Toast.makeText(activity, "Enter a valid language tag (e.g. bn-bd, en, en-gb, es, de).", Toast.LENGTH_SHORT).show();
+                        return false;
                     }
                     if (instr.isEmpty()) {
-                        Toast.makeText(
-                                activity,
-                                "Enter an instruction for this language.",
-                                Toast.LENGTH_SHORT).show();
-                        return;
+                        Toast.makeText(activity, "Enter an instruction for this language.", Toast.LENGTH_SHORT).show();
+                        return false;
                     }
-                    onSave.accept(new RamblerCustomInstructionRules.LocaleRule(
-                            tag, instr, enabledBox.isChecked()));
-                    dialog.dismiss();
+                    onSave.accept(new RamblerCustomInstructionRules.LocaleRule(tag, instr, enabledBox.isChecked()));
+                    return true;
                 });
-            }
-        });
-        dialog.show();
     }
 
     private static void showCommonLocalePicker(
             Activity activity, RamblerWaveformDialogs.SelectionConsumer onSelect) {
-        LinkedHashSet<String> tags = new LinkedHashSet<String>();
-        String deviceTag = RamblerCustomInstructionRules.normalizeLocaleTag(
-                Locale.getDefault().toLanguageTag());
+        if (!RamblerUiFactory.isUsable(activity)) return;
+        LinkedHashSet<String> tags = new LinkedHashSet<>();
+        String deviceTag = RamblerCustomInstructionRules.normalizeLocaleTag(Locale.getDefault().toLanguageTag());
         if (!deviceTag.isEmpty()) {
             tags.add(deviceTag);
             int dash = deviceTag.indexOf('-');
-            if (dash > 0) {
-                tags.add(deviceTag.substring(0, dash));
-            }
+            if (dash > 0) tags.add(deviceTag.substring(0, dash));
         }
         Collections.addAll(tags, COMMON_LOCALE_TAGS);
-        final List<String> tagList = new ArrayList<String>(tags);
+        List<String> tagList = new ArrayList<>(tags);
         String[] labels = new String[tagList.size()];
         for (int i = 0; i < tagList.size(); i++) {
             String tag = tagList.get(i);
             String label = RamblerCustomInstructionRules.formatLocaleDisplayLabel(tag);
             labels[i] = label.equalsIgnoreCase(tag) ? tag : (label + " (" + tag + ")");
         }
-        new AlertDialog.Builder(activity)
+        RamblerEnhancementsActivity.showTrackedDialog(activity, new AlertDialog.Builder(activity)
                 .setTitle("Choose language")
                 .setItems(labels, (ignored, which) -> {
-                    if (which >= 0 && which < tagList.size()) {
-                        onSelect.accept(tagList.get(which));
-                    }
+                    if (which >= 0 && which < tagList.size()) onSelect.accept(tagList.get(which));
                 })
-                .setNegativeButton("Cancel", null)
-                .show();
+                .setNegativeButton("Cancel", null));
     }
 
     private static View makeTriStateRow(
-            Activity activity,
-            String label,
-            int[] stateHolder,
-            RamblerWaveformDialogs.Palette pal) {
-        LinearLayout row = new LinearLayout(activity);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(activity, 12), dp(activity, 9), dp(activity, 12), dp(activity, 9));
+            Activity activity, String label, int[] stateHolder, RamblerWaveformDialogs.Palette pal) {
+        LinearLayout row = RamblerUiFactory.rowCenter(activity, 12, 9, 12, 9);
         row.setBackground(RamblerWaveformDialogs.tileBackground(activity, false));
         row.setClickable(true);
         row.setFocusable(true);
-
-        TextView titleView = new TextView(activity);
-        titleView.setText(label);
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        titleView.setTextColor(pal.primary);
-        row.addView(titleView, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
-
-        TextView valueView = new TextView(activity);
-        valueView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        valueView.setTypeface(Typeface.DEFAULT_BOLD);
-        Runnable syncValue = () -> {
+        row.addView(RamblerUiFactory.text(activity, label, 13f, pal.primary, false), RamblerUiFactory.weight1());
+        TextView valueView = RamblerUiFactory.text(activity, "", 12f, pal.secondary, true);
+        Runnable sync = () -> {
             valueView.setText(RamblerCustomInstructionRules.formatOverrideLabel(stateHolder[0]));
-            valueView.setTextColor(
-                    stateHolder[0] == RamblerCustomInstructionRules.OVERRIDE_INHERIT
-                            ? pal.secondary
-                            : pal.accent);
+            valueView.setTextColor(stateHolder[0] == RamblerCustomInstructionRules.OVERRIDE_INHERIT ? pal.secondary : pal.accent);
         };
-        syncValue.run();
+        sync.run();
         row.addView(valueView);
-
         row.setOnClickListener(v -> {
             stateHolder[0] = (stateHolder[0] + 1) % 3;
-            syncValue.run();
+            sync.run();
         });
-
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.topMargin = dp(activity, 5);
-        row.setLayoutParams(params);
+        row.setLayoutParams(RamblerUiFactory.matchWrap(activity, 5, 0));
         return row;
     }
 
     private static void showManualPackageDialog(
             Activity activity, RamblerWaveformDialogs.SelectionConsumer onAdd) {
-        LinearLayout box = new LinearLayout(activity);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(activity, 20), dp(activity, 10), dp(activity, 20), dp(activity, 4));
-
-        EditText input = new EditText(activity);
-        input.setHint("com.example.app");
-        input.setSingleLine(true);
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        box.addView(input, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        new AlertDialog.Builder(activity)
+        if (!RamblerUiFactory.isUsable(activity)) return;
+        LinearLayout box = RamblerUiFactory.col(activity, 20, 10, 20, 4);
+        EditText input = RamblerUiFactory.singleLineInput(
+                activity, "com.example.app", null,
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, null);
+        box.addView(input, RamblerUiFactory.matchWrap());
+        RamblerEnhancementsActivity.showTrackedDialog(activity, new AlertDialog.Builder(activity)
                 .setTitle("Add package name")
                 .setView(box)
                 .setPositiveButton("Add", (ignored, which) -> {
-                    String pkg = input.getText() == null ? "" : input.getText().toString().trim();
-                    if (!pkg.isEmpty()) {
-                        onAdd.accept(pkg);
-                    }
+                    String pkg = RamblerUiFactory.trimmedTextOf(input);
+                    if (!pkg.isEmpty()) onAdd.accept(pkg);
                 })
-                .setNegativeButton("Cancel", null)
-                .show();
-    }
-
-    private static TextView makeFieldLabel(
-            Context context, String text, RamblerWaveformDialogs.Palette pal) {
-        TextView view = new TextView(context);
-        view.setText(text);
-        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        view.setTypeface(Typeface.DEFAULT_BOLD);
-        view.setTextColor(pal.accent);
-        return view;
-    }
-
-    private static int dp(Context context, int value) {
-        return Math.round(TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_DIP, value, context.getResources().getDisplayMetrics()));
+                .setNegativeButton("Cancel", null));
     }
 }

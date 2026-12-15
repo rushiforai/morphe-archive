@@ -1,0 +1,1944 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070000">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070001">72.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070002">56.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070003">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070004">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070005">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07000c">-3.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070010">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070011">48.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070012">@dimen/APKTOOL_DUMMYVAL_0x7f070019</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070013">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070014">8.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070015">@dimen/APKTOOL_DUMMYVAL_0x7f07001a</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070016">720.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070017">320.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070018">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070019">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07001a">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07001b">2.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07001c">79.99999%</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07001d">100.0%</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07001e">320.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07001f">320.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070020">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070021">8.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070022">65.0%</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070023">95.00001%</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070024">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070025">18.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070026">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070029">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07002a">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07002b">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07002c">7.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07002d">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07002e">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07002f">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070030">80.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070031">64.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070032">48.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070033">@dimen/APKTOOL_DUMMYVAL_0x7f070000</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070034">296.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070035">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07003a">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07003b">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07003c">36.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07003d">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07003e">0.0px</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07004a">14.0sp</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070051">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070052">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070053">136.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070054">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070055">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070056">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070057">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070058">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070059">28.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07005a">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07005b">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07005c">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07005d">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07005e">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07005f">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070060">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070061">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070062">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070063">14.0sp</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070064">36.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070065">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070066">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070067">36.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070068">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070069">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07006a">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07006b">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07006c">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07006d">10.5dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07006e">15.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07006f">21.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070070">80.0sp</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070071">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070072">26.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070073">100.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070074">@dimen/APKTOOL_DUMMYVAL_0x7f070078</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070075">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070076">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070077">3.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070078">28.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070079">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07007a">300.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07007b">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07007c">18.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07007d">208.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07007e">@dimen/APKTOOL_DUMMYVAL_0x7f070a15</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07007f">4.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070080">@dimen/APKTOOL_DUMMYVAL_0x7f070a15</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070081">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070082">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070083">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070084">11.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070085">18.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070086">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070089">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07008a">82.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07008b">1.0</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07008d">300.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07008e">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07008f">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070090">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070091">15.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070092">52.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070093">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070094">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070095">38.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070096">0.33</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070097">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070098">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070099">21.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07009a">36.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07009b">500.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07009c">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07009d">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07009e">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07009f">1.625dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700a0">15.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700a1">38.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700a2">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700a3">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700a4">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700a5">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700a6">36.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700a7">36.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700a8">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700a9">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700aa">22.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700ab">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700ac">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700ad">44.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700ae">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700b0">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700b1">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700b2">5.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700b3">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700b4">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700b5">18.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700b6">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700b7">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700b8">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700b9">42.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700ba">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700bb">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700bc">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700bd">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700be">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700bf">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700c0">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700c1">56.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700c2">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700c3">13.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700c4">3.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700c5">26.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700c6">22.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700c7">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700c8">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700c9">13.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700ca">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700cb">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700cc">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700cd">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700ce">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700cf">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700d0">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700d1">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700d2">22.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700d3">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700d4">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700d5">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700d6">21.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700d7">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700d8">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700d9">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700db">100.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700e3">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700e4">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700e5">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700e7">96.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700e8">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700e9">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700ea">82.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700eb">72.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700ec">34.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700ed">18.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700ee">100.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700ef">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700f0">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700f1">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700f2">38.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700f3">5.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700f4">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700f5">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700f6">84.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700f7">19.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700f9">45.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0700fc">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070100">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070101">56.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070102">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070106">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070109">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07010a">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07010b">64.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07010c">0.5dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07010d">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07010e">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07010f">40.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070110">56.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070111">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070112">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070113">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070114">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070115">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070116">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070117">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070119">280.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07011c">128.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07011d">1.0</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07011e">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07011f">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070120">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070121">-1.0px</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070122">-1.0px</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070123">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070124">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070125">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070126">14.0sp</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070127">264.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070129">14.0sp</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07012b">5.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07012c">12.0sp</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07012d">18.0sp</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07012e">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07012f">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070130">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070131">16.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070132">0.6</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070135">100.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070136">0.5pt</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070137">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070138">26.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070139">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07013a">18.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07013b">26.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07013c">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07013d">18.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07013e">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07013f">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070140">28.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070142">54.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070143">54.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070144">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070145">56.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070146">36.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070147">57.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070148">36.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070149">60.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07014a">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07014b">120.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07014c">380.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07014d">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07014e">54.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07014f">30.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070150">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070151">36.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070152">34.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070153">18.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070154">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070155">28.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070156">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070157">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070158">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070159">36.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07015a">3.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07015b">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07015c">40.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07015d">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07015e">5.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07015f">106.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070160">45.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070161">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070162">45.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070163">40.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070164">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070165">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070166">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070167">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070168">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070169">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07016a">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07016e">56.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07016f">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070170">60.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070171">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070172">82.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070173">82.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070174">100.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070175">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070176">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070177">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070178">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070179">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07017a">5.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07017b">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07017c">5.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07017d">45.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07017e">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07017f">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070180">5.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070181">30.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070182">45.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070183">5.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070184">30.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070185">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070186">3.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070187">5.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070188">75.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070189">15.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07018a">19.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07018b">120.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07018c">155.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07018d">5.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07018e">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07018f">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070190">50.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070191">15.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070192">36.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070193">5.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070194">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070195">50.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070196">35.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070197">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070198">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070199">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07019a">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07019b">18.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07019c">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07019d">56.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07019e">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07019f">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701a0">11.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701a1">22.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701a2">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701a3">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701a4">96.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701a5">260.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701a6">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701a7">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701a8">202.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701a9">206.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701aa">241.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701ab">245.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701ac">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701ad">42.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701ae">28.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701af">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701b0">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701b1">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701b2">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701b3">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701b4">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701b5">58.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701b6">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701b7">44.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701b8">18.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701b9">3.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701ba">7.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701bb">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701bc">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701bd">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701be">118.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701bf">400.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701c0">480.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701c1">55.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701d2">436.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701d3">120.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701d4">336.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701d5">540.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701d6">600.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701d7">489.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701d9">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701da">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701db">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701dc">998.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701dd">1000.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701de">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701df">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701e1">64.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701e2">152.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701e3">112.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0701ee">@dimen/APKTOOL_DUMMYVAL_0x7f070234</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701ef">56.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701f0">36.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0701f1">@dimen/APKTOOL_DUMMYVAL_0x7f070234</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701f2">56.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0701f3">@dimen/APKTOOL_DUMMYVAL_0x7f070235</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701f4">36.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701f5">96.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0701f6">48.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0701f7">@dimen/APKTOOL_DUMMYVAL_0x7f070234</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07020d">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070210">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070211">3.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070212">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070213">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070215">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070216">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07021a">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070229">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07022a">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07022b">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07022d">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07022f">16.0sp</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070230">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070234">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070235">8.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070237">0.3</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070238">0.8</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070239">0.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07023a">0.2</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07023b">0.1</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07023c">0.1</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07023d">0.7</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07023e">1.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07024b">0.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07024c">1.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07024d">0.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07024e">1.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07024f">0.3</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070250">1.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070251">0.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070252">1.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070253">0.2</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070254">0.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070255">0.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070256">1.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070257">0.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070258">0.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070259">0.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07025a">1.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07025b">1.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07025c">1600.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07025d">0.8</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07025e">380.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07025f">1.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070260">3800.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070261">0.6</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070262">800.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070263">1.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070264">800.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070265">0.8</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070266">200.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070267">1.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070268">1600.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070269">0.9</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07026a">700.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07026b">1.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07026c">3800.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07026d">0.9</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07026e">1400.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07026f">1.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070270">800.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070271">0.9</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070272">300.0</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070273">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070274">28.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070275">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070276">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070277">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070278">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070279">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07027b">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07027c">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07027d">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070299">3.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0702b1">0.00625</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702b2">16.0sp</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0702b3">0.01428571</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702b4">14.0sp</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0702b5">0.01785714</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702b6">14.0sp</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0702b7">0.025</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702b8">12.0sp</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0702b9">0.0</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702ba">64.0sp</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0702bb">0.0</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702bc">56.0sp</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0702bd">0.0</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702be">44.0sp</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0702bf">0.0</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702c0">36.0sp</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0702c1">0.0</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702c2">32.0sp</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0702c3">0.0</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702c4">28.0sp</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0702c5">0.0</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702c6">24.0sp</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0702c7">0.0</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702c8">22.0sp</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0702c9">0.0</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702ca">18.0sp</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0702cb">0.07272727</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702cc">11.0sp</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0702cd">0.00625</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702ce">16.0sp</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0702cf">0.01785714</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702d0">14.0sp</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0702d1">0.0125</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702d2">16.0sp</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0702d3">0.01785714</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702d4">14.0sp</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702d5">152.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702d6">96.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702d8">3.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702d9">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702da">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702db">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702dc">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702dd">3.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702de">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702df">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702e0">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702e1">0.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0702e4">0.025</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702e5">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702e6">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702ea">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702eb">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702ec">3.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702ed">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702ee">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702ef">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702f0">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702f1">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702f2">14.0sp</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702f3">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702f6">14.0sp</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702f7">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702f8">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702f9">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702fa">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702fc">36.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702fd">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702fe">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0702ff">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070300">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070301">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070302">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070303">36.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070304">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070305">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070306">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070307">5.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070308">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070309">6.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07030a">0.4</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07030b">0.48</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07030c">0.32</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07030d">0.4</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07030e">4.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070310">0.2</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070311">0.24</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070312">0.08</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070313">0.2</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07031e">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07031f">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070320">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070321">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070322">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070323">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070324">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070325">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070326">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070327">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070328">3.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07032a">3.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07032b">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07032e">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07032f">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070331">16.0sp</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070333">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070335">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070337">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070338">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070339">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07033a">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07033b">5.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07033c">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07033d">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07033e">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07033f">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070340">30.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070341">43.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070342">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070343">22.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070344">0.26</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070347">0.5</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070348">0.38</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070349">0.7</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07034a">0.54</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07034b">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07034c">11.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07034d">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07034e">13.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070350">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070351">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070352">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070353">28.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070354">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070355">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070356">25.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070357">2000.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070358">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07035a">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07035b">46.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07035c">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07035d">50.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07035e">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07035f">117.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070360">18.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070361">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070362">73.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070363">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070364">15.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070365">9.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070366">15.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070367">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070368">22.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070369">11.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07036a">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07036b">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07036c">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07036d">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07036e">800.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07036f">120.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070370">320.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070371">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070372">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070373">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070374">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070375">7.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070376">10.0sp</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070377">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070378">12.0sp</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070379">3.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07037a">20.0sp</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07037b">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07037c">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07037d">216.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07037e">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07037f">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070380">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070381">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070382">16.0sp</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070383">12.0sp</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070384">15.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070385">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070386">320.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070387">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070388">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070389">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07038a">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07038b">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07038c">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07038d">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07038e">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07038f">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070390">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070391">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070392">3.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070393">28.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070394">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070395">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070396">300.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070397">56.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070398">200.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070399">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07039a">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07039b">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07039c">282.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07039d">700.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07039e">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07039f">40.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703a0">28.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703a1">52.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703a2">60.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703a3">9.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703a4">194.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703a5">384.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703a6">60.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703a7">25.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703a8">180.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703a9">100.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703aa">44.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703ab">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703ac">136.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703ad">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703ae">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703af">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703b0">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703b1">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703b2">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703b3">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703b4">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703b5">15.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703b6">52.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703b7">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703b8">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703b9">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703ba">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703bb">38.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703bc">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703bd">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703be">36.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703bf">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703c0">-150.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703c5">36.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703c6">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703c7">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703c8">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703c9">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703ca">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703cb">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703cc">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703cd">18.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703ce">535.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703cf">40.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703d0">38.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703d1">235.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703d2">239.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703d3">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703d4">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703d5">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703d6">18.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703d7">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703d8">14.0sp</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703d9">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703da">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703db">142.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703dc">104.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703dd">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703de">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703df">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703e0">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703e1">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703e2">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703e3">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703e4">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703e5">15.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703e6">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703e7">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703e8">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703e9">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703ea">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703eb">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703ec">5.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703ee">7.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703ef">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703f2">-8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703f3">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703f4">9.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703f5">11.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703fd">16.0sp</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703fe">12.0sp</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703ff">14.0sp</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070400">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070401">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070402">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070403">7.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070404">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070405">80.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070406">54.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070407">5.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070408">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070409">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07040a">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07040b">7.5dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07040c">0.3636</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07040d">2.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07040e">20.0</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07040f">44.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070410">50.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070411">25.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070412">22.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070413">11.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070414">11.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070415">-11.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070416">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070417">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070418">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070419">14.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07041b">@dimen/APKTOOL_DUMMYVAL_0x7f070675</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07041c">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07041d">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07041e">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07041f">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070420">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070421">96.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070422">112.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070423">112.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070424">@dimen/APKTOOL_DUMMYVAL_0x7f07047b</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070425">@dimen/APKTOOL_DUMMYVAL_0x7f070474</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070427">@dimen/APKTOOL_DUMMYVAL_0x7f070476</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070429">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07042a">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070431">6.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070432">@dimen/APKTOOL_DUMMYVAL_0x7f070483</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070435">12.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070436">@dimen/APKTOOL_DUMMYVAL_0x7f070482</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070438">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070439">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07043a">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07043b">64.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07043c">40.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07043d">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07043e">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07043f">80.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070440">20.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070441">@dimen/APKTOOL_DUMMYVAL_0x7f070673</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070442">@dimen/APKTOOL_DUMMYVAL_0x7f070673</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070443">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070444">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070445">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070446">16.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070447">@dimen/APKTOOL_DUMMYVAL_0x7f070485</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070448">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070449">64.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07044a">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07044c">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07044d">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07044f">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070451">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070452">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070453">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070454">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070455">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070456">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070457">320.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070458">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070459">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07045a">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07045b">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07045d">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07045e">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07045f">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070460">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070461">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070462">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070464">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070466">7.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070467">@dimen/APKTOOL_DUMMYVAL_0x7f0704b1</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070468">2.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070469">@dimen/APKTOOL_DUMMYVAL_0x7f070672</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07046a">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07046b">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07046c">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070472">18.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070473">@dimen/APKTOOL_DUMMYVAL_0x7f070672</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070474">152.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070475">120.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070476">112.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070477">112.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070478">@dimen/APKTOOL_DUMMYVAL_0x7f070674</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07047b">64.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07047d">32.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07047f">@dimen/APKTOOL_DUMMYVAL_0x7f070672</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070480">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070481">18.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070482">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070483">6.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070484">@dimen/APKTOOL_DUMMYVAL_0x7f070674</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070485">80.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070486">@dimen/APKTOOL_DUMMYVAL_0x7f070673</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070487">@dimen/APKTOOL_DUMMYVAL_0x7f070672</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070488">@dimen/APKTOOL_DUMMYVAL_0x7f070672</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070489">@dimen/APKTOOL_DUMMYVAL_0x7f070672</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07048a">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07048b">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070491">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070492">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070493">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070494">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070495">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070499">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07049a">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07049b">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07049c">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07049d">16.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07049e">@dimen/APKTOOL_DUMMYVAL_0x7f0706bf</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07049f">@dimen/APKTOOL_DUMMYVAL_0x7f0706c0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0704a0">@dimen/APKTOOL_DUMMYVAL_0x7f0706c1</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704a7">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704a8">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704a9">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704aa">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704ab">12.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0704ac">0.38</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704ad">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704ae">120.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704af">128.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704b0">1.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0704b1">@dimen/APKTOOL_DUMMYVAL_0x7f070673</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704b2">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704b3">96.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704b4">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704b5">36.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704b6">28.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704b7">28.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704b8">80.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704b9">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704ba">28.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704bb">26.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704bc">26.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0704bd">@dimen/APKTOOL_DUMMYVAL_0x7f070675</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0704bf">@dimen/APKTOOL_DUMMYVAL_0x7f0706bf</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0704c1">@dimen/APKTOOL_DUMMYVAL_0x7f0706c0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0704c3">@dimen/APKTOOL_DUMMYVAL_0x7f0706c1</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704c4">56.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704c5">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704c6">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704c7">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704c8">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704c9">56.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704ca">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704cb">96.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704cc">36.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704cd">80.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704ce">28.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0704cf">@dimen/APKTOOL_DUMMYVAL_0x7f070675</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0704d1">@dimen/APKTOOL_DUMMYVAL_0x7f0706bf</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0704d3">@dimen/APKTOOL_DUMMYVAL_0x7f0706c0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0704d5">@dimen/APKTOOL_DUMMYVAL_0x7f0706c1</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704d6">40.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704d7">24.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0704d8">@dimen/APKTOOL_DUMMYVAL_0x7f070674</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0704d9">@dimen/APKTOOL_DUMMYVAL_0x7f070672</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0704da">@dimen/APKTOOL_DUMMYVAL_0x7f0706be</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0704db">@dimen/APKTOOL_DUMMYVAL_0x7f0706bf</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0704dc">@dimen/APKTOOL_DUMMYVAL_0x7f0706c0</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704dd">24.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0704de">@dimen/APKTOOL_DUMMYVAL_0x7f0706c1</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0704df">0.38</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704f5">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704f6">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704f7">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0704fa">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070505">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070506">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070507">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07050a">1.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07050d">@dimen/APKTOOL_DUMMYVAL_0x7f070672</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07050e">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07050f">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070510">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070512">10.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070517">0.1</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07051a">@dimen/APKTOOL_DUMMYVAL_0x7f0706bf</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07051b">@dimen/APKTOOL_DUMMYVAL_0x7f0706c0</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07051c">16.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07051d">@dimen/APKTOOL_DUMMYVAL_0x7f0706c1</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070522">0.1</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070526">@dimen/APKTOOL_DUMMYVAL_0x7f0706bf</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070527">@dimen/APKTOOL_DUMMYVAL_0x7f0706c0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070528">@dimen/APKTOOL_DUMMYVAL_0x7f0706c1</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070529">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07052a">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07052b">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07052c">48.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07052d">@dimen/APKTOOL_DUMMYVAL_0x7f070674</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07052e">@dimen/APKTOOL_DUMMYVAL_0x7f070674</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07052f">64.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070530">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070531">40.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070532">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070533">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070534">56.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070535">6.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070536">@dimen/APKTOOL_DUMMYVAL_0x7f070672</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070537">96.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070538">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070539">80.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07053a">44.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07053b">360.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07053c">220.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07053d">@dimen/APKTOOL_DUMMYVAL_0x7f0706bf</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07053e">@dimen/APKTOOL_DUMMYVAL_0x7f0706c0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07053f">@dimen/APKTOOL_DUMMYVAL_0x7f0706c1</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070540">64.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070541">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070542">40.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070543">56.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070544">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070545">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070546">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070547">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070548">56.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070549">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07054a">56.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07054b">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07054c">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07054d">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07054e">360.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07054f">@dimen/APKTOOL_DUMMYVAL_0x7f0706bf</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070550">@dimen/APKTOOL_DUMMYVAL_0x7f0706c0</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070551">24.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070552">@dimen/APKTOOL_DUMMYVAL_0x7f070673</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070553">@dimen/APKTOOL_DUMMYVAL_0x7f0706c1</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070554">@dimen/APKTOOL_DUMMYVAL_0x7f070672</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070555">@dimen/APKTOOL_DUMMYVAL_0x7f070674</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070556">@dimen/APKTOOL_DUMMYVAL_0x7f070672</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070557">0.12</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070558">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070559">1.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07055a">0.38</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07055b">0.38</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07055c">0.38</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07055d">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07055e">1.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07055f">@dimen/APKTOOL_DUMMYVAL_0x7f0706bf</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070560">@dimen/APKTOOL_DUMMYVAL_0x7f0706c0</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070561">3.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070562">@dimen/APKTOOL_DUMMYVAL_0x7f0706c1</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070563">@dimen/APKTOOL_DUMMYVAL_0x7f0706bf</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070564">@dimen/APKTOOL_DUMMYVAL_0x7f0706c0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070565">@dimen/APKTOOL_DUMMYVAL_0x7f0706c1</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070569">40.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07056a">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07056b">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070570">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070571">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070572">4.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070573">0.38</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070574">0.38</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070575">@dimen/APKTOOL_DUMMYVAL_0x7f0706bf</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070576">@dimen/APKTOOL_DUMMYVAL_0x7f0706c0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070577">@dimen/APKTOOL_DUMMYVAL_0x7f0706c1</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070578">@dimen/APKTOOL_DUMMYVAL_0x7f0706bf</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070579">@dimen/APKTOOL_DUMMYVAL_0x7f0706c0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07057a">@dimen/APKTOOL_DUMMYVAL_0x7f0706c1</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07057b">0.32</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07057f">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070580">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070586">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070587">4.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070588">@dimen/APKTOOL_DUMMYVAL_0x7f070675</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070589">56.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070596">@dimen/APKTOOL_DUMMYVAL_0x7f070675</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070598">72.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07059d">2.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07059e">@dimen/APKTOOL_DUMMYVAL_0x7f0706bf</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07059f">@dimen/APKTOOL_DUMMYVAL_0x7f0706c0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0705a0">@dimen/APKTOOL_DUMMYVAL_0x7f0706c1</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0705a1">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0705a2">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0705a5">256.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0705a6">@dimen/APKTOOL_DUMMYVAL_0x7f070673</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0705a7">@dimen/APKTOOL_DUMMYVAL_0x7f070672</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0705a8">44.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0705a9">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0705aa">4.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0705ab">1.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0705ac">0.38</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0705ad">0.38</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0705ae">0.12</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0705af">1.0</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0705b0">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0705bc">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0705bd">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0705c2">44.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0705c3">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0705c4">8.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0705c5">@dimen/APKTOOL_DUMMYVAL_0x7f070675</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0705d0">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0705d1">12.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0705e4">1.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0705e5">0.38</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0705e6">0.12</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0705e7">0.38</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0705e8">0.38</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0705ec">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0705ed">52.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0705f1">2.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0705f2">@dimen/APKTOOL_DUMMYVAL_0x7f070675</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0705f3">@dimen/APKTOOL_DUMMYVAL_0x7f0706bf</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0705f4">@dimen/APKTOOL_DUMMYVAL_0x7f0706c0</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0705f5">1.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0705f6">@dimen/APKTOOL_DUMMYVAL_0x7f0706c1</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0705f7">@dimen/APKTOOL_DUMMYVAL_0x7f0706bf</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0705f8">@dimen/APKTOOL_DUMMYVAL_0x7f0706c0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0705f9">@dimen/APKTOOL_DUMMYVAL_0x7f0706c1</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0705fa">64.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0705fb">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0705fc">16.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0705fd">@dimen/APKTOOL_DUMMYVAL_0x7f070675</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0705fe">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0705ff">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070600">64.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070601">64.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070602">0.38</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070603">0.38</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070604">0.38</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070605">0.38</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070606">0.16</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070607">0.2</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070608">0.08</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070609">0.1</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07060a">@dimen/APKTOOL_DUMMYVAL_0x7f070675</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07060b">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07060c">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07060d">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07060e">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07060f">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070610">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070612">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070613">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070614">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070615">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070616">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070617">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070618">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07061a">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07061b">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07061c">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07061d">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07061e">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07061f">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070624">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070626">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070627">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070628">38.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070629">@dimen/APKTOOL_DUMMYVAL_0x7f07052d</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07062a">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07062b">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07062f">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070630">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070632">28.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070633">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070635">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070636">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070637">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070638">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070639">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07063a">28.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07063b">28.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07063e">56.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070640">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070641">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070642">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070645">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070647">60.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070648">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07064a">4.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070653">@dimen/APKTOOL_DUMMYVAL_0x7f0706be</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070654">@dimen/APKTOOL_DUMMYVAL_0x7f0706bf</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070655">@dimen/APKTOOL_DUMMYVAL_0x7f0706c0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070656">@dimen/APKTOOL_DUMMYVAL_0x7f0706c1</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070657">@dimen/APKTOOL_DUMMYVAL_0x7f0706c1</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070658">@dimen/APKTOOL_DUMMYVAL_0x7f070588</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070659">@dimen/APKTOOL_DUMMYVAL_0x7f070589</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07065d">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07065f">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070660">16.0sp</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070662">@dimen/APKTOOL_DUMMYVAL_0x7f070596</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070663">@dimen/APKTOOL_DUMMYVAL_0x7f070598</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070665">@dimen/APKTOOL_DUMMYVAL_0x7f0705a6</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070666">@dimen/APKTOOL_DUMMYVAL_0x7f0705a7</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070667">@dimen/APKTOOL_DUMMYVAL_0x7f0705a5</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070668">0.08</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070669">0.12</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07066a">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07066b">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07066d">10.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070670">1.0</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070671">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070672">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070673">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070674">3.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070675">6.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070678">0.3</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070679">0.8</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07067a">0.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07067b">0.2</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07067c">0.1</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07067d">0.1</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07067e">0.7</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07067f">1.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07068c">0.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07068d">1.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07068e">0.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07068f">1.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070690">0.3</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070691">1.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070692">0.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070693">1.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070694">0.2</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070695">0.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070696">0.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070697">1.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070698">0.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070699">0.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07069a">0.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07069b">1.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0706a8">1.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0706a9">1600.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0706aa">0.9</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0706ab">700.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0706ac">1.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0706ad">3800.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0706ae">0.9</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0706af">1400.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0706b0">1.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0706b1">800.0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0706b2">0.9</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0706b3">300.0</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0706b4">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0706b5">28.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0706b6">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0706b7">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0706b8">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0706b9">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0706ba">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0706bc">8.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0706be">0.32</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0706bf">0.2</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0706c0">0.16</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0706c1">0.2</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0706c3">@dimen/APKTOOL_DUMMYVAL_0x7f0705f2</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0706c7">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0706c8">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0706c9">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0706ca">48.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0706cb">@dimen/APKTOOL_DUMMYVAL_0x7f07053a</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0706cc">@dimen/APKTOOL_DUMMYVAL_0x7f070542</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0706cd">20.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0706ce">@dimen/APKTOOL_DUMMYVAL_0x7f070540</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0706cf">@dimen/APKTOOL_DUMMYVAL_0x7f070538</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0706d0">@dimen/APKTOOL_DUMMYVAL_0x7f070541</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0706d1">@dimen/APKTOOL_DUMMYVAL_0x7f070537</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0706d2">640.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0706e3">1.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0706e4">0.38</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0706e5">0.12</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0706e6">0.87</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0706e7">0.6</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0706e8">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0706e9">23.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0706ea">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0706eb">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0706ec">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0706ed">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0706ee">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0706ef">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0706f0">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0706f1">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0706f4">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0706fa">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0706fb">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0706fc">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0706fd">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0706fe">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0706ff">36.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070700">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070701">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070702">3.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070703">2.5dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070706">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070707">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070708">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070709">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07070b">488.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07070c">56.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070710">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070711">22.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070712">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070713">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070714">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070715">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070716">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070717">52.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070718">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070719">260.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07071a">360.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07071b">22.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07071c">28.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07071d">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07071e">26.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07071f">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070720">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070721">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070722">5.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070723">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070724">2.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070725">@dimen/APKTOOL_DUMMYVAL_0x7f07087b</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070726">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070727">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070728">28.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070729">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07072a">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07072b">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07072c">36.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07072d">84.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07072e">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070730">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070732">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070733">5.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070734">40.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070735">60.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070736">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070737">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070738">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070739">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07073c">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07073d">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07073f">10.0sp</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070742">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070745">5.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070746">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070747">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070748">56.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07074a">64.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07074b">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07074c">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07074d">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07074e">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07074f">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070750">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070751">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070752">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070754">320.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070755">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070756">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070757">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070758">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070759">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07075b">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07075c">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07075d">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07075e">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070760">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070766">15.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070767">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070768">3.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070769">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07076a">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07076b">36.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070771">120.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070772">128.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070785">18.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070786">52.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070787">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070788">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070789">88.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07078a">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07078b">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07078d">5.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07078e">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070790">3.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070792">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070793">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070794">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070795">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070796">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070797">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070798">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070799">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07079a">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07079b">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07079c">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07079d">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07079e">120.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07079f">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707a0">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707a1">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707a2">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707a3">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707a4">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707a5">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707a6">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707a7">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707a8">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707a9">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707ad">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707ae">3.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707af">2.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0707b0">0.48</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0707b1">0.48</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0707b2">0.16</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0707b3">0.48</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707b5">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707b6">4.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0707c7">0.24</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0707c8">0.24</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0707c9">0.08</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0707ca">0.24</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707cb">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707cf">22.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707d0">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707d1">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707d2">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707d3">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707d6">72.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707d7">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707d8">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707d9">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707da">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707db">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707df">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707e4">40.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707e7">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707ea">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707ec">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707ed">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707ee">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707ef">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707f0">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707f3">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707f4">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707f5">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707f6">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707f7">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707f8">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707f9">48.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0707fa">0.5</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707fb">4.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0707fc">0.8</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707fd">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707fe">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0707ff">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070800">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070802">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070803">32.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070804">@dimen/APKTOOL_DUMMYVAL_0x7f0705ec</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070805">@dimen/APKTOOL_DUMMYVAL_0x7f0705ed</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070807">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070808">4.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070809">@dimen/APKTOOL_DUMMYVAL_0x7f07055e</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07080a">@dimen/APKTOOL_DUMMYVAL_0x7f07055d</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07080b">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07080c">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07080e">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07080f">56.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070810">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070812">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070813">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070814">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070816">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070817">38.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070818">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070819">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07081a">51.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07081b">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07082b">36.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07082c">36.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07082d">5.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07082e">5.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07082f">90.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070830">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070831">5.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070832">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070833">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070834">60.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070835">60.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070836">15.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070837">58.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070838">28.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070839">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07083a">58.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07083b">50.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07083c">50.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07083d">3.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07083e">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07083f">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070840">45.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070841">44.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070842">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070843">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070844">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070845">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070849">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07084a">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07084b">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07084c">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070851">15.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070852">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070853">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070854">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070855">72.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070856">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070857">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070858">15.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070859">36.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07085c">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07085d">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07085e">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07085f">50.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070860">15.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070861">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070862">300.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070863">22.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070867">5.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070868">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070869">3.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07086a">5.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07086b">0.6364</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07086c">36.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07086d">36.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07086e">187.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07086f">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070870">4.0mm</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070871">8.0pt</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070872">8.0pt</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070873">16.0pt</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070874">18.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070875">37.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070876">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070877">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070878">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070879">18.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07087a">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07087b">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07087c">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07087d">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07087e">46.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07087f">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070880">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070881">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070882">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070883">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070884">30.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070885">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070886">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070887">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070888">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07088a">28.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07088b">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07088c">42.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07088d">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07088e">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07088f">360.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070891">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070892">24.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070896">@dimen/APKTOOL_DUMMYVAL_0x7f0708b0</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070897">44.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070898">@dimen/APKTOOL_DUMMYVAL_0x7f0708b0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070899">@dimen/APKTOOL_DUMMYVAL_0x7f0708a1</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07089a">@dimen/APKTOOL_DUMMYVAL_0x7f0708a0</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07089b">@dimen/APKTOOL_DUMMYVAL_0x7f07088d</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07089c">@dimen/APKTOOL_DUMMYVAL_0x7f0708b1</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07089d">@dimen/APKTOOL_DUMMYVAL_0x7f07089f</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f07089e">@dimen/APKTOOL_DUMMYVAL_0x7f0708a0</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07089f">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708a0">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708a1">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708a2">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708a3">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708a4">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708a5">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708a7">64.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708a8">72.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708ab">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708ad">40.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708ae">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708af">56.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708b0">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708b1">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708b3">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708b4">24.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0708b5">0.1</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f0708b6">0.1</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708b9">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708c1">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708c5">56.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708c7">45.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708c8">40.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708c9">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708ca">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708cb">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708cc">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708cd">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708ce">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708cf">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708d0">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708d1">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708d2">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708d3">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708d4">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708d5">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708d6">90.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708d7">80.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708d8">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708d9">1.5999756dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708da">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708db">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708dc">320.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708dd">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708ee">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708ef">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708f0">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708f1">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708f2">23.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708fd">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708fe">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0708ff">16.0sp</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070900">36.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070901">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070902">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070903">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070904">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070905">15.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070906">56.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070907">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070908">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070909">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07090a">38.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07090d">18.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07090e">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07090f">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070910">96.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070911">105.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070912">13.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070913">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070914">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070915">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070916">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070917">17.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070918">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070919">15.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07091a">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07091b">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07091c">150.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07091d">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07091e">44.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07091f">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070920">5.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070921">24.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070922">@dimen/APKTOOL_DUMMYVAL_0x7f0703d0</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070923">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070924">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070925">25.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070926">3.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070927">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070928">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070929">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07092a">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07092b">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07092c">51.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07092d">2.399994dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07092e">1.5999756dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07092f">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070930">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070931">1000.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070932">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070933">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070934">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070935">60.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070936">240.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070937">52.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070938">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070939">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07093b">14.0sp</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07093c">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07093d">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07093e">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07093f">18.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070943">0.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070945">1.1</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070946">96.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070947">16.0sp</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070948">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070949">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07094a">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07094b">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07094c">920.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07094d">35.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07094e">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07094f">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070950">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070951">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070952">16.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070953">1.1</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070954">12.0sp</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070955">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070956">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070957">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070958">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070959">12.0sp</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07095a">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07095b">14.0sp</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07095c">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07095d">363.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07095e">208.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07095f">288.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070960">361.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070961">363.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070962">16.0sp</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070963">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070964">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070965">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070966">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070967">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070968">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070969">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07096a">14.0sp</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07096b">12.0sp</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07096c">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07096d">3.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07096f">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070971">8.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070972">0.25</item>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070973">0.35</item>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070974">974.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070975">777.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070976">686.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070977">620.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070978">579.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07097b">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07097c">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07097d">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07097e">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070981">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070988">30.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070989">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07098a">22.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07098b">17.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07098e">19.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07098f">21.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070990">40.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070991">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070993">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070996">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070997">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070998">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070999">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07099a">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07099b">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07099c">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07099d">64.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07099e">57.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f07099f">45.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709a0">57.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709a1">45.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709a2">36.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709a3">36.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709a4">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709a5">28.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709a6">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709a7">22.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709a8">18.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709a9">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709aa">28.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709ab">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709ac">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709ad">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709ae">11.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709af">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709b0">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709b1">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709b2">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709b3">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709b4">22.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709b5">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709b6">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709b9">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709ba">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709bb">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709bc">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709bd">270.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709be">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709bf">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709c0">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709c1">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709c2">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709c3">114.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709c4">11.0sp</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709c5">140.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709c6">152.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709c7">28.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709c8">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709c9">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709ca">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709cb">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709cc">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709cd">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709ce">22.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709cf">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709d0">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709d8">38.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709d9">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709da">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709db">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709dc">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709dd">300.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709de">72.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709df">32.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709e0">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709e1">18.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709e2">28.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709e3">5.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709e4">5.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709e5">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709e6">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709e7">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709e8">15.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709e9">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709ea">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709eb">38.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709ec">280.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709ed">170.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709ee">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709ef">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709f0">28.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709f1">88.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709f2">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709f3">42.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709f4">15.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709f5">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709f6">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709f7">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709f8">15.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709f9">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709fa">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709fb">38.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709fc">-8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709fd">-16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709fe">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0709ff">-6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a00">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a01">-6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a02">-22.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a03">0.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a04">28.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a05">28.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a06">220.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a07">18.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a08">5.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a09">25.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a0a">15.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a0b">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a0c">25.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a0d">18.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a0e">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a0f">44.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a10">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a11">18.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a12">1.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a13">40.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a14">80.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a15">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a16">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a17">48.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a18">36.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a19">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a1a">28.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a1b">100.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a1c">40.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a1d">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a1e">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a1f">18.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a20">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a21">130.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a22">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a23">14.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a24">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a25">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a26">36.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a27">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a28">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a29">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a2a">281.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a2b">320.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a2c">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a2d">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a2e">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a2f">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a30">44.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a31">300.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a32">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a33">51.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a34">70.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a35">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a36">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a37">281.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a38">235.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a39">120.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a3a">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a3b">30.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a3c">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a3d">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a3e">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a3f">28.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a40">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a41">274.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a42">246.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a43">146.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a44">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a45">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a46">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a47">60.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a48">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a49">3.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a4a">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a4b">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a4c">388.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a4d">288.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a4e">7.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a4f">10.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a50">2.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a51">64.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a52">56.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a53">52.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a54">4.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a55">24.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a56">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a57">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a58">28.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a59">56.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a5a">46.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a5b">28.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a5c">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a5d">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a5e">65.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a5f">42.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a60">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a61">8.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a62">12.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a63">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a64">6.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a65">20.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a66">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a67">34.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a68">16.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f070a69">23.0dip</dimen>
+</resources>

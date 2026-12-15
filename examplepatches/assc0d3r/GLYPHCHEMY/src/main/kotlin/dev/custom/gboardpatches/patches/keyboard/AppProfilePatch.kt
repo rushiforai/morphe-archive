@@ -74,7 +74,7 @@ val appProfilePatch = bytecodePatch(
             ),
         ),
     )
-    extendWith("colorwheel.dex")
+    extendWith("extensions/colorwheel.dex")
     dependsOn(appProfileSettingsPatch)
 
     execute {

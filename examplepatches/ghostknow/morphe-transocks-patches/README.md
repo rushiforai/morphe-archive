@@ -1,11 +1,11 @@
 # ghostknow Patches for Morphe
 
-Unofficial patch bundle for the **穿梭**, **LIHKG**, **myTV SUPER** (mobile & Android TV) and **OpenRice 開飯喇** Android apps, built on the
+Unofficial patch bundle for the **穿梭**, **LIHKG**, **myTV SUPER** (mobile & Android TV), **OpenRice 開飯喇** and **App Cloner Premium & Add-ons** Android apps, built on the
 [Morphe](https://morphe.software) patcher. Not affiliated with Morphe.
 
 ## ❓ About
 
-Six patches targeting the free-tier limitations of these apps:
+Seven patches targeting the free-tier limitations of these apps:
 
 **穿梭** (`com.fobwifi.normal`):
 
@@ -28,6 +28,10 @@ Six patches targeting the free-tier limitations of these apps:
 
 6. **Disable ads** — removes all ads by disabling the full-screen and in-feed ad loaders.
 
+**App Cloner Premium & Add-ons** (`com.applisto.appcloner.premium`):
+
+7. **Bypass signature check** — skips the DexProtector certificate self-check so the app runs after Morphe re-signs it.
+
 ### How to use these patches
 
 Add this repo URL to Morphe Manager:
@@ -38,7 +42,7 @@ Add this repo URL to Morphe Manager:
 </a>
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.3.0](https://github.com/ghostknow/morphe-patches/releases/tag/v1.3.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;6 patches total
+> **[v1.5.0](https://github.com/ghostknow/morphe-patches/releases/tag/v1.5.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;8 patches total
 <details open>
 <summary>📦 LIHKG&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
@@ -53,6 +57,23 @@ Add this repo URL to Morphe Manager:
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Always plus member](#always-plus-member) | Reports the signed-in account as an LIHKG+ member everywhere the app checks. |  |
+
+</details>
+
+<details open>
+<summary>📦 App Cloner Premium & Add-ons&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**Package name:** `com.applisto.appcloner.premium`
+
+**🎯 Supported versions:**
+
+| 4.1.1 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Bypass signature check](#bypass-signature-check) | Skips the DexProtector certificate self-check so the app runs after Morphe re-signs it. |  |
 
 </details>
 
@@ -125,6 +146,23 @@ Add this repo URL to Morphe Manager:
 
 </details>
 
+<details open>
+<summary>📦 香港遠足路線&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**Package name:** `tsoiyatshing.hikingtrailhk`
+
+**🎯 Supported versions:**
+
+| 10.33 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Paid version](#paid-version) | Unlocks the paid version by forcing the premium check to return true. Removes ads and unlocks premium features. |  |
+
+</details>
+
 <!-- PATCHES_END -->
 
 ## 📝 Notes on these patches
@@ -172,6 +210,27 @@ Add this repo URL to Morphe Manager:
 - **Server-side promoted content is not touched.** Restaurant listings marked as business
   partners come from the server and are not ads in the app's ad system.
 
+### Bypass signature check (App Cloner Premium & Add-ons)
+
+- Target: `com.applisto.appcloner.premium`, tested against **4.1.1** (versionCode 26120402, minSdk 23).
+- The app is packed with **DexProtector 17.0.2**. The real app classes (`MainActivity`,
+  `PurchaseActivity`, the billing/premium logic, …) live in the encrypted
+  `assets/assets.dat` payload (entropy 7.9998) and are decrypted at runtime by
+  `libdexprotector.so`; only two host classes remain visible in the DEX:
+  `ProtectedMainApplication` (the `Application`) and `ha` (a 57-method native dispatcher).
+- `ProtectedMainApplication.b()V` is the certificate self-check, called from
+  `attachBaseContext()`. It computes the SHA-256 of the APK's signing certificate and
+  compares it against the hard-coded AppListo certificate digest
+  `f76b40a563b1d9d3f6afbb7944c9fa09e5a20ca84573349c54f33c8c32f5827d`. On a mismatch it throws
+  `RuntimeException("Certificate mismatch …")`, aborting the app before any Activity starts.
+- Because Morphe re-signs the patched APK with its own key, the certificate no longer matches
+  AppListo's and the app would crash on launch. The patch prepends `return-void` to `b()`,
+  making the check a no-op so the app starts under any signature.
+- **The paid/premium state is not forced by this patch.** The actual premium logic is inside
+  the encrypted payload and is not visible in the DEX, so it cannot be patched statically.
+  This patch makes the app *runnable* after re-signing; the companion app's own purchases are
+  read through Google Play Billing at runtime and are unaffected.
+
 ## 🛠 Files
 
 ```
@@ -188,6 +247,8 @@ patches/src/main/kotlin/app/ghostknow/patches/
   mytvsuper_atv/Fingerprints.kt           fingerprints for the patched methods
   openrice/DisableAdsPatch.kt             disables the full-screen and in-feed ad loaders
   openrice/Fingerprints.kt                fingerprints for the three ad loader methods
+  appcloner/BypassSignatureCheckPatch.kt  skips the DexProtector certificate self-check
+  appcloner/Fingerprints.kt               fingerprint for the certificate-check method
 ```
 
 ## 📄 License

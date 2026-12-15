@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:gravity="center_vertical" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f08032f" android:layout_width="wrap_content" android:layout_height="wrap_content" android:foreground="@drawable/APKTOOL_DUMMYVAL_0x7f080315" android:paddingVertical="10.0dip"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.libraries.inputmethod.widgets.NonLinearScaleImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b291e" android:tag=".non-linear-scale" android:layout_width="@dimen/APKTOOL_DUMMYVAL_0x7f07093f" android:layout_height="@dimen/APKTOOL_DUMMYVAL_0x7f07093f" android:scaleType="fitCenter" android:layout_marginHorizontal="12.0dip" />
+    <LinearLayout android:orientation="vertical" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="12.0dip">
+        <TextView android:textSize="14.0dip" android:textColor="?APKTOOL_DUMMYVAL_0x7f0404b9" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2929" android:tag=".non-linear-scale" android:layout_width="wrap_content" android:layout_height="wrap_content" app:APKTOOL_DUMMYVAL_0x7f04065f="?APKTOOL_DUMMYVAL_0x7f04015c" />
+        <com.google.android.libraries.inputmethod.widgets.text.SnippetTextView android:textSize="14.0dip" android:textColor="?APKTOOL_DUMMYVAL_0x7f0404b9" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b292a" android:tag=".non-linear-scale" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2.0dip" app:APKTOOL_DUMMYVAL_0x7f04065f="?APKTOOL_DUMMYVAL_0x7f04015c" />
+    </LinearLayout>
+</LinearLayout>

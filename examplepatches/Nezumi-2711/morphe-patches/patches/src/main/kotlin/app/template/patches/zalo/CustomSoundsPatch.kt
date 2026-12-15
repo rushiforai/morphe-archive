@@ -69,7 +69,7 @@ private object OneShotNotificationFingerprint : Fingerprint(
 @Suppress("unused")
 val customSoundsPatch = patch(
     name = "Custom sounds",
-    description = "Choose custom notification and incoming-call sounds in Nezumi's Settings.",
+    description = "Sets custom notification and incoming-call sounds.",
     default = true,
 ) {
     compatibleWith(Compatibility(

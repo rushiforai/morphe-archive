@@ -5,6 +5,7 @@
 package app.morphe.util
 
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedClassDef
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.DualReferenceInstruction
@@ -18,7 +19,9 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import java.lang.ref.SoftReference
 import java.util.Arrays
+import java.util.IdentityHashMap
 import java.util.WeakHashMap
+import kotlin.concurrent.thread
 
 /**
  * What each class of the app names, so a pass that wants the classes naming one thing can skip the
@@ -31,10 +34,12 @@ import java.util.WeakHashMap
  * name (an array type also names its element type), the member names its instructions call or
  * read, and the strings it loads.
  *
- * Only classes that can't change are kept: the app's own dex classes and immutable ones. A class a
- * patch has changed is a MutableClass, whose keys the index never keeps, even when it's built after
- * the change, and a class added after the build isn't in it at all, so both always go to the block,
- * as does a class naming something the index has no key for (a call site or a method handle).
+ * Only classes that can't change are kept in the runs: the app's own dex classes and immutable
+ * ones. A class a patch has changed is a MutableClass, and a class added after the build isn't in
+ * the runs at all. A walk reads what each of those names on its own, the first time it meets one and
+ * again whenever the class changed since ([ClassVersion]), and hands it over by those keys. A class
+ * naming something the index has no key for (a call site or a method handle) always goes to the
+ * block, as does a changed class on a patcher whose change stamp this can't read.
  * Keys are hashes, so two names can share one. That only hands the block a class it turns down
  * itself, and the block finds what a full pass finds.
  *
@@ -57,8 +62,17 @@ internal class ReferenceIndex private constructor(
     val size: Int = classes.count { it != null }
 
     /**
+     * What each class the index doesn't hold names (one a patch changed or added), with the
+     * [ClassVersion] it was read at, so a walk reads it again only once the class changed. Null
+     * keys: it names something the index has no key for, so it always goes to the block.
+     */
+    private val changed = IdentityHashMap<ClassDef, Pair<ClassVersion, CharArray?>>()
+    private val changedKeys by lazy { KeyBuffer() }
+
+    /**
      * Hands [block] each class of [context] that may name one of [wanted], in classDefForEach's
-     * order. A class the index doesn't hold, one a patch changed or added, always goes to it.
+     * order. A class a patch changed or added goes to it when what it names now may name one,
+     * and always when the patcher can't say whether it changed since that was read.
      */
     fun forEachNaming(context: BytecodePatchContext, wanted: CharArray, block: (ClassDef) -> Unit) {
         // A run is about 35 keys, so past a few wanted keys one pass over it beats a search for each.
@@ -68,8 +82,29 @@ internal class ReferenceIndex private constructor(
             val at = find(classDef, next)
             // A class the index doesn't hold usually stands where one it held did, changed by a patch.
             next = if (at < 0) next + 1 else at + 1
-            if (at < 0 || if (bits == null) names(at, wanted) else names(at, bits)) block(classDef)
+            val names = when {
+                at >= 0 -> if (bits == null) names(at, wanted) else names(at, bits)
+                else -> changedNames(classDef, wanted, bits)
+            }
+            if (names) block(classDef)
         }
+    }
+
+    /**
+     * Whether [classDef], a class the index doesn't hold, may name one of [wanted] (or the keys set
+     * in [bits]). Several thousand classes are mutable by the end of a Facebook run, and handing
+     * every one of them to every walk's block was about half of what the blocks read (#216).
+     */
+    private fun changedNames(classDef: ClassDef, wanted: CharArray, bits: LongArray?): Boolean {
+        val version = ClassVersion.of(classDef) ?: return true
+        val held = changed[classDef]
+        val keys = if (held != null && held.first == version) {
+            held.second
+        } else {
+            (if (changedKeys.read(classDef)) changedKeys.toArray() else null).also { changed[classDef] = version to it }
+        }
+        keys ?: return true
+        return if (bits == null) wanted.any { Arrays.binarySearch(keys, it) >= 0 } else keys.any { bits.has(it) }
     }
 
     /** Where the index holds [classDef], looking from [from] a few classes on, or -1. */
@@ -134,23 +169,78 @@ internal class ReferenceIndex private constructor(
 
         private class Held(val index: SoftReference<ReferenceIndex>, val builds: Int)
 
+        /**
+         * Reads every class on up to [MAX_BUILD_THREADS] threads, each a run of classes in order
+         * with runs of its own, so the build takes about half as long on two cores. Only dex and
+         * immutable classes are read, which nothing changes, and every thread is done before the
+         * index is handed out.
+         */
         private fun build(context: BytecodePatchContext): ReferenceIndex {
-            var count = 0
-            context.classDefForEach { count++ }
+            val all = ArrayList<ClassDef>()
+            context.classDefForEach { all += it }
+            val count = all.size
             val classes = arrayOfNulls<ClassDef>(count)
             val starts = IntArray(count)
-            val runs = RunWriter()
-            val keys = KeyBuffer()
-            var at = 0
-            context.classDefForEach { classDef ->
-                if (at == count) return@classDefForEach
-                if ((classDef is DexBackedClassDef || classDef is ImmutableClassDef) && keys.read(classDef)) {
-                    classes[at] = classDef
-                    starts[at] = runs.write(keys)
+            val threads = Runtime.getRuntime().availableProcessors().coerceIn(1, MAX_BUILD_THREADS)
+            val parts = (0 until threads).map { part -> (count.toLong() * part / threads).toInt() until (count.toLong() * (part + 1) / threads).toInt() }
+            val written = arrayOfNulls<Array<CharArray>>(parts.size)
+            val failures = arrayOfNulls<Throwable>(parts.size)
+            fun read(part: Int) = try {
+                val runs = RunWriter()
+                val keys = KeyBuffer()
+                for (at in parts[part]) {
+                    val classDef = all[at]
+                    if ((classDef is DexBackedClassDef || classDef is ImmutableClassDef) && keys.read(classDef)) {
+                        classes[at] = classDef
+                        starts[at] = runs.write(keys)
+                    }
                 }
-                at++
+                written[part] = runs.chunks()
+            } catch (failure: Throwable) {
+                failures[part] = failure
             }
-            return ReferenceIndex(classes, starts, runs.chunks())
+            val helpers = (1 until parts.size).map { part -> thread(name = "Hushfacebook reference index $part") { read(part) } }
+            read(0)
+            helpers.forEach { it.join() }
+            failures.firstOrNull { it != null }?.let { throw it }
+            // Each part's runs point into its own chunks, which follow the earlier parts' chunks.
+            var before = 0
+            for ((part, range) in parts.withIndex()) {
+                if (before > 0) for (at in range) if (classes[at] != null) starts[at] += before shl CHUNK_BITS
+                before += written[part]!!.size
+            }
+            return ReferenceIndex(classes, starts, written.flatMap { it!!.asList() }.toTypedArray())
+        }
+    }
+}
+
+/**
+ * What a class the index doesn't hold looked like when its keys were read: equal versions name the
+ * same things. A dex or immutable class can't change. A MutableClass's change stamp moves with
+ * every instruction a patch adds, replaces or removes and every method it adds (patchers 2.7.0 to
+ * 2.9.0); the stamp misses an added interface or field and a new superclass, so those are part of
+ * the version too. A removed method only names less, which leaves the old keys a superset.
+ */
+private data class ClassVersion(val stamp: Long, val superclass: String?, val interfaces: Int, val fields: Int) {
+    companion object {
+        private val FIXED = ClassVersion(0, null, 0, 0)
+
+        private val stamp = try {
+            MutableClass::class.java.getMethod("getMethodsChangeStamp\$morphe_patcher")
+        } catch (_: NoSuchMethodException) {
+            null
+        }
+
+        /** [classDef]'s version, or null when this patcher can't tell whether it changed. */
+        fun of(classDef: ClassDef): ClassVersion? = when (classDef) {
+            is DexBackedClassDef, is ImmutableClassDef -> FIXED
+            is MutableClass -> stamp?.let {
+                ClassVersion(
+                    it.invoke(classDef) as Long, classDef.superclass, classDef.interfaces.size,
+                    classDef.staticFields.size + classDef.instanceFields.size,
+                )
+            }
+            else -> null
         }
     }
 }
@@ -174,6 +264,9 @@ private fun LongArray.has(key: Char) = this[key.code ushr 6] and (1L shl key.cod
 
 /** The first build and two more after memory pressure took it back. */
 private const val MAX_BUILDS = 3
+
+/** At most this many threads read the classes for a build, each with a key buffer of about 260 KB. */
+private const val MAX_BUILD_THREADS = 4
 
 // Chunks of 64K keys, 128 KB. G1 gives an array of half a heap region or more (512 KB at a 768 MB
 // heap) whole regions of its own, so chunks of 256K keys, 16 bytes past that, took twice their size.
@@ -278,6 +371,8 @@ private class KeyBuffer {
         keys.copyInto(destination, offset, 0, size)
     }
 
+    fun toArray(): CharArray = keys.copyOf(size)
+
     private fun add(key: Char) {
         if (addedFor[key.code] == reading) return
         addedFor[key.code] = reading
@@ -320,15 +415,20 @@ private class KeyBuffer {
         return true
     }
 
-    /** Adds what [classDef] names. False when it names something the index has no key for. */
+    /**
+     * Adds what [classDef] names. False when it names something the index has no key for. A
+     * MutableClass keeps the fields a patch adds in its static and instance sets only, and its
+     * methods are read through [readOnly], so reading one builds no body.
+     */
     private fun addAll(classDef: ClassDef): Boolean {
         classDef.superclass?.let(::type)
         classDef.interfaces.forEach(::type)
-        classDef.fields.forEach { type(it.type) }
+        classDef.staticFields.forEach { type(it.type) }
+        classDef.instanceFields.forEach { type(it.type) }
         for (method in classDef.methods) {
             type(method.returnType)
             method.parameterTypes.forEach(::type)
-            val instructions = method.implementation?.instructions ?: continue
+            val instructions = method.readOnly().implementation?.instructions ?: continue
             for (instruction in instructions) {
                 if (instruction !is ReferenceInstruction) continue
                 if (!add(instruction.reference)) return false

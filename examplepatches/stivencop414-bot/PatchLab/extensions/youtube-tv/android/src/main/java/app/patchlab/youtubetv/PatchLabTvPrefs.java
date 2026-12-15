@@ -3,6 +3,7 @@ package app.patchlab.youtubetv;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
+import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -33,6 +34,7 @@ public final class PatchLabTvPrefs {
     public static final String KEY_PLAYBACK_SPEED = "playback_speed";
     public static final String KEY_SHOW_TOASTS = "show_toasts";
     public static final String KEY_CODEC_MODE = "codec_mode"; // auto, vp9, h264, no_hdr
+    public static final String KEY_UI_LANGUAGE = "ui_language"; // auto, en, es
 
     // Feature activation gates overridden to `true` by each individual Morphe patch.
     public static boolean isAdsPatched() { return false; }
@@ -228,6 +230,50 @@ public final class PatchLabTvPrefs {
         return s;
     }
 
+    public static String getUiLanguage() {
+        String lang = getString(KEY_UI_LANGUAGE, "auto");
+        if ("en".equalsIgnoreCase(lang)) return "en";
+        if ("es".equalsIgnoreCase(lang)) return "es";
+        return "auto";
+    }
+
+    public static void setUiLanguage(String lang) {
+        String norm = "auto";
+        if ("en".equalsIgnoreCase(lang)) norm = "en";
+        else if ("es".equalsIgnoreCase(lang)) norm = "es";
+        setString(KEY_UI_LANGUAGE, norm);
+    }
+
+    public static String cycleUiLanguage() {
+        String cur = getUiLanguage();
+        String next = "auto".equals(cur) ? "en" : ("en".equals(cur) ? "es" : "auto");
+        setUiLanguage(next);
+        return next;
+    }
+
+    public static boolean isSpanishUi() {
+        String lang = getUiLanguage();
+        if ("es".equals(lang)) return true;
+        if ("en".equals(lang)) return false;
+        try {
+            Locale loc = Locale.getDefault();
+            return loc != null && "es".equalsIgnoreCase(loc.getLanguage());
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    public static String t(String en, String es) {
+        return isSpanishUi() ? es : en;
+    }
+
+    public static String uiLanguageLabel() {
+        String lang = getUiLanguage();
+        if ("en".equals(lang)) return "English";
+        if ("es".equals(lang)) return "Español";
+        return isSpanishUi() ? "Auto (Español)" : "Auto (English)";
+    }
+
     public static String getHostVersion() {
         try {
             Context c = appContext;
@@ -259,6 +305,7 @@ public final class PatchLabTvPrefs {
         sb.append("\"codecMode\":\"").append(getCodecMode()).append("\",");
         sb.append("\"playbackSpeed\":").append(getPlaybackSpeed()).append(",");
         sb.append("\"showToasts\":").append(isShowToastsEnabled()).append(",");
+        sb.append("\"isSpanish\":").append(isSpanishUi()).append(",");
         sb.append("\"experimental\":true,");
         sb.append("\"hostVersion\":\"").append(getHostVersion()).append("\"");
         sb.append("}");

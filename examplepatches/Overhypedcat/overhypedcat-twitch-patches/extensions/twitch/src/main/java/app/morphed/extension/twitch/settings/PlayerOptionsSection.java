@@ -592,7 +592,7 @@ public final class PlayerOptionsSection {
         }
     }
 
-    private static TextView status(Context context, Theme theme) {
+    static TextView status(Context context, Theme theme) {
         TextView status = new TextView(context);
         status.setTextSize(14);
         status.setTypeface(TwitchFonts.regular(context));
@@ -603,7 +603,7 @@ public final class PlayerOptionsSection {
         return status;
     }
 
-    private static void show(TextView view, String text, boolean problem, Theme theme) {
+    static void show(TextView view, String text, boolean problem, Theme theme) {
         view.setVisibility(text == null || text.isEmpty() ? View.GONE : View.VISIBLE);
         view.setText(text);
         view.setTextColor(problem ? theme.danger : theme.secondary);

@@ -1,0 +1,90 @@
+diff --git a/extensions/linimal/src/main/java/dev/utaa/linimal/extension/features/unsend/KeepUnsentMessagesHooks.java b/extensions/linimal/src/main/java/dev/utaa/linimal/extension/features/unsend/KeepUnsentMessagesHooks.java
+index d50ef2b..bf0c40b 100644
+--- a/extensions/linimal/src/main/java/dev/utaa/linimal/extension/features/unsend/KeepUnsentMessagesHooks.java
++++ b/extensions/linimal/src/main/java/dev/utaa/linimal/extension/features/unsend/KeepUnsentMessagesHooks.java
+@@ -1,9 +1,11 @@
+ package dev.utaa.linimal.extension.features.unsend;
+
+ import android.content.Context;
++import android.util.Log;
+ import android.widget.TextView;
+
+ import dev.utaa.linimal.extension.config.LinimalConfig;
++import dev.utaa.linimal.extension.config.LinimalConfigHealth;
+
+ /**
+  * 相手が送信取り消ししたメッセージを残す機能の runtime 入口。
+@@ -39,12 +41,29 @@ public final class KeepUnsentMessagesHooks {
+     private KeepUnsentMessagesHooks() {
+     }
+
++    // 診断専用。呼び出し元は固定語のみを渡す。全タグ一括の DEBUG 指定では出力しない。
++    private static void trace(String event) {
++        try {
++            if (!Log.isLoggable("LinimalUnsend", Log.DEBUG)
++                    || Log.isLoggable("LinimalTraceControl", Log.DEBUG)) {
++                return;
++            }
++            String state = !LinimalConfig.isInitializationAttempted() ? "NOT_STARTED"
++                    : LinimalConfig.get().getRuntimeHealth() == LinimalConfigHealth.OK ? "READY"
++                    : "NOT_READY";
++            Log.d("LinimalUnsend", event + " " + state);
++        } catch (Throwable ignored) {
++            // 診断に失敗しても保持判定を変えない。
++        }
++    }
++
+     public static void initialize(Context context) {
+         if (context == null) {
+             return;
+         }
+         Context applicationContext = context.getApplicationContext();
+         appContext = applicationContext != null ? applicationContext : context;
++        trace("HOOK_INIT");
+         UnsentMessageStore.initialize(appContext, UnsentBadgeDecorator::refreshVisible);
+     }
+
+@@ -97,15 +116,19 @@ public final class KeepUnsentMessagesHooks {
+     public static boolean shouldKeepMainUnsent(String chatId, String serverMessageIdText) {
+         try {
+             if (!isFeatureEnabled()) {
++                trace("OP_DISABLED");
+                 return false;
+             }
+             long serverMessageId = UnsentMessageKey.parseServerMessageId(serverMessageIdText);
+             if (UnsentMessageKey.encode(chatId, serverMessageId) == null) {
++                trace(serverMessageId <= 0 ? "OP_INVALID_SERVER" : "OP_INVALID_CHAT");
+                 return false;
+             }
+             recordAndNotify(chatId, serverMessageId);
++            trace("OP_KEEP");
+             return true;
+         } catch (Throwable ignored) {
++            trace("OP_ERROR");
+             return false;
+         }
+     }
+@@ -120,17 +143,23 @@ public final class KeepUnsentMessagesHooks {
+             String chatId, long serverMessageId, String existingSenderMid) {
+         try {
+             if (!isFeatureEnabled()) {
++                trace("SYNC_DISABLED");
+                 return false;
+             }
+             if (UnsentMessageKey.encode(chatId, serverMessageId) == null) {
++                trace(serverMessageId <= 0 ? "SYNC_INVALID_SERVER" : "SYNC_INVALID_CHAT");
+                 return false;
+             }
+             if (isOwnMainMessage(existingSenderMid, ownMidProvider.getOwnMid())) {
++                trace(existingSenderMid == null || existingSenderMid.isEmpty()
++                        ? "SYNC_EMPTY_SENDER" : "SYNC_SELF");
+                 return false;
+             }
+             recordAndNotify(chatId, serverMessageId);
++            trace("SYNC_KEEP");
+             return true;
+         } catch (Throwable ignored) {
++            trace("SYNC_ERROR");
+             return false;
+         }
+     }

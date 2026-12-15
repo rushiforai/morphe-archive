@@ -12,8 +12,14 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 
 /** Stores received Instant media captured while the Instagram item is constructed. */
@@ -40,85 +46,40 @@ public final class InstantsVault {
         try {
             if (!Utils.settingsReady() || !Settings.SAVE_INSTANTS.get()) return;
 
-            String id = InstagramMedia.mediaId(media);
-            if (id == null || id.isEmpty()) return;
-
-            String currentBase = basePk(id);
-
+            Snapshot item = snapshot(media);
             Context context = Utils.getContext();
-            if (context == null) return;
+            if (item == null || context == null) return;
 
-            Object owner = InstagramMedia.owner(media);
-            String username = owner == null ? null : InstagramMedia.username(owner);
+            String base = basePk(item.id);
+            if (base.equals(lastCapturedBasePk) && (item.username == null || item.username.trim().isEmpty())) return;
+            if (!allowsSender(item.username, Settings.SAVE_INSTANTS_ALLOWLIST.get())) return;
 
-            // If same base PK was just captured and this call has no username, skip immediately
-            if (!currentBase.isEmpty() && currentBase.equals(lastCapturedBasePk)) {
-                if (username == null || username.trim().isEmpty()) return;
-            }
-
-            // Allowlist: if set, only capture from listed users
-            String allowlistRaw = Settings.SAVE_INSTANTS_ALLOWLIST.get();
-            if (allowlistRaw != null && !allowlistRaw.trim().isEmpty()) {
-                String[] allowed = allowlistRaw.split(",");
-                boolean matched = false;
-                String lowerUser = username == null ? "" : username.trim().toLowerCase(java.util.Locale.ROOT);
-                for (String entry : allowed) {
-                    String e = entry.trim().toLowerCase(java.util.Locale.ROOT);
-                    if (!e.isEmpty() && e.equals(lowerUser)) { matched = true; break; }
+            Utils.runOnBackgroundThread(() -> {
+                try {
+                    Item saved = Database.get(context).capture(item);
+                    lastCapturedBasePk = base;
+                    if (Settings.KEEP_INSTANTS_OFFLINE.get()) VaultMedia.autoKeep(context, saved);
+                } catch (RuntimeException failure) {
+                    Logger.printException(() -> "Save Instants: could not write the vault", failure);
                 }
-                if (!matched) return;
-            }
-
-            Long takenAt = InstagramMedia.takenAt(media);
-
-            List<?> videoVersions = InstagramMedia.videoVersions(media);
-            String videoUrl = null;
-            if (videoVersions != null) {
-                for (Object version : videoVersions) {
-                    String url = InstagramMedia.versionUrl(version);
-                    if (url != null && !url.isEmpty()) {
-                        videoUrl = url;
-                        break;
-                    }
-                }
-            }
-
-            String imageUrl = null;
-            Object imageVersions = InstagramMedia.imageVersions(media);
-            if (imageVersions != null) {
-                List<?> candidates = InstagramMedia.imageCandidates(imageVersions);
-                if (candidates != null) {
-                    Object largest = null;
-                    int largestSize = -1;
-                    for (Object candidate : candidates) {
-                        int size = InstagramMedia.candidateWidth(candidate) *
-                                InstagramMedia.candidateHeight(candidate);
-                        if (size > largestSize) {
-                            largestSize = size;
-                            largest = candidate;
-                        }
-                    }
-                    if (largest != null) imageUrl = InstagramMedia.candidateUrl(largest);
-                }
-            }
-
-            if (videoUrl == null && imageUrl == null) return;
-
-            Database db = Database.get(context);
-            db.insertOrUpdate(id, username, imageUrl, videoUrl, videoUrl != null,
-                    takenAt == null ? null : takenAt * 1000L);
-            if (!currentBase.isEmpty()) lastCapturedBasePk = currentBase;
+            });
         } catch (Throwable failure) {
             Logger.printException(() -> "Save Instants: could not capture an Instant", failure);
         }
     }
 
+    private static boolean allowsSender(String username, String allowlist) {
+        if (allowlist == null || allowlist.trim().isEmpty()) return true;
+        if (username == null || username.trim().isEmpty()) return false;
+        for (String entry : allowlist.split(",")) {
+            if (entry.trim().equalsIgnoreCase(username.trim())) return true;
+        }
+        return false;
+    }
+
     /**
      * What an Instant's Media says about it: its id, who sent it, when, and the address of its video
-     * or of its largest picture. Used by the viewer's download button.
-     *
-     * <p>The choice of addresses is the one {@link #noteMedia} makes. It is repeated rather than
-     * shared so the capture path, which has been proven on a phone, stays exactly as it was.
+     * or of its largest picture. Shared by capture and the viewer's download button.
      */
     static final class Snapshot {
         final String id;
@@ -182,16 +143,53 @@ public final class InstantsVault {
             return null;
         }
     }
-    public static final class Database extends SQLiteOpenHelper {
-        private static volatile Database instance;
+    static class Item {
+        final String mediaId;
+        final String username;
+        final String imageUrl;
+        final String videoUrl;
+        final boolean isVideo;
+        final Long takenAtMs;
+        final long capturedAtMs;
+        final boolean favorite;
+        final String offlineName;
+        final long offlineBytes;
 
-        public static synchronized Database get(Context context) {
+        Item(String mediaId, String username, String imageUrl, String videoUrl, boolean isVideo,
+                Long takenAtMs, long capturedAtMs, boolean favorite, String offlineName, long offlineBytes) {
+            this.mediaId = mediaId;
+            this.username = username == null ? "" : username;
+            this.imageUrl = imageUrl;
+            this.videoUrl = videoUrl;
+            this.isVideo = isVideo;
+            this.takenAtMs = takenAtMs;
+            this.capturedAtMs = capturedAtMs;
+            this.favorite = favorite;
+            this.offlineName = offlineName;
+            this.offlineBytes = offlineBytes;
+        }
+
+        String mediaUrl() {
+            return isVideo ? videoUrl : imageUrl;
+        }
+    }
+
+    static final class Database extends SQLiteOpenHelper {
+        private static final String TABLE = "instants";
+        private static final String[] COLUMNS = {"media_id", "username", "image_url", "video_url",
+                "is_video", "taken_at_ms", "captured_at_ms", "favorite", "offline_name", "offline_bytes"};
+        private static Database instance;
+
+        private final Context context;
+
+        static synchronized Database get(Context context) {
             if (instance == null) instance = new Database(context.getApplicationContext());
             return instance;
         }
 
         private Database(Context context) {
-            super(context, "hushgram_instants.db", null, 1);
+            super(context, "hushgram_instants.db", null, 2);
+            this.context = context;
         }
 
         @Override
@@ -203,219 +201,241 @@ public final class InstantsVault {
                     "video_url TEXT," +
                     "is_video INTEGER," +
                     "taken_at_ms INTEGER," +
-                    "captured_at_ms INTEGER)");
+                    "captured_at_ms INTEGER," +
+                    "favorite INTEGER NOT NULL DEFAULT 0," +
+                    "offline_name TEXT," +
+                    "offline_bytes INTEGER NOT NULL DEFAULT 0)");
         }
 
         @Override
-        public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {}
-
-        public boolean has(String id) {
-            try (Cursor cursor = getReadableDatabase().query(
-                    "instants", new String[]{"media_id"}, "media_id=?",
-                    new String[]{id}, null, null, null, "1")) {
-                return cursor.moveToFirst();
-            } catch (Throwable ignored) {
-                return false;
+        public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+            if (oldVersion < 2) {
+                db.execSQL("ALTER TABLE instants ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0");
+                db.execSQL("ALTER TABLE instants ADD COLUMN offline_name TEXT");
+                db.execSQL("ALTER TABLE instants ADD COLUMN offline_bytes INTEGER NOT NULL DEFAULT 0");
             }
         }
 
-        /**
-         * Checks if a record matching this Instant already exists by base PK or clean media URLs.
-         * Returns String[]: [media_id, username, is_video("0"/"1")] or null if not found.
-         */
-        public String[] findExisting(String id, String imageUrl, String videoUrl) {
-            String base = basePk(id);
-            String cleanImg = cleanUrl(imageUrl);
-            String cleanVid = cleanUrl(videoUrl);
-
-            try (Cursor cursor = getReadableDatabase().query(
-                    "instants",
-                    new String[]{"media_id", "username", "is_video", "image_url", "video_url"},
-                    null, null, null, null, null)) {
-                while (cursor.moveToNext()) {
-                    String existingId = cursor.getString(0);
-                    String existingBase = basePk(existingId);
-                    String existingUser = cursor.getString(1);
-                    int isVideo = cursor.getInt(2);
-                    String existingImg = cursor.getString(3);
-                    String existingVid = cursor.getString(4);
-
-                    boolean match = false;
-                    if (!base.isEmpty() && base.equals(existingBase)) {
-                        match = true;
-                    }
-                    if (!match && cleanVid != null && existingVid != null && cleanVid.equals(cleanUrl(existingVid))) {
-                        match = true;
-                    }
-                    if (!match && cleanImg != null && existingImg != null && cleanImg.equals(cleanUrl(existingImg))) {
-                        match = true;
-                    }
-
-                    if (match) {
-                        return new String[]{existingId, existingUser, String.valueOf(isVideo)};
-                    }
-                }
-            } catch (Throwable failure) {
-                Logger.printException(() -> "Save Instants: findExisting failed", failure);
-            }
-            return null;
+        private static Item itemAt(Cursor row) {
+            return new Item(row.getString(0), row.getString(1), row.getString(2), row.getString(3),
+                    row.getInt(4) != 0, row.isNull(5) ? null : row.getLong(5), row.getLong(6),
+                    row.getInt(7) != 0, row.getString(8), row.getLong(9));
         }
 
-        public void insertOrUpdate(String id, String username, String imageUrl, String videoUrl,
-                    boolean video, Long takenAtMillis) {
-            try {
-                String[] existing = findExisting(id, imageUrl, videoUrl);
-                if (existing != null) {
-                    String existingId = existing[0];
-                    String existingUser = existing[1];
-                    boolean hasExistingUser = existingUser != null && !existingUser.trim().isEmpty();
-                    boolean newHasUser = username != null && !username.trim().isEmpty();
+        private static List<Item> items(SQLiteDatabase db, String where, String[] args, String order) {
+            List<Item> items = new ArrayList<>();
+            try (Cursor rows = db.query(TABLE, COLUMNS, where, args, null, null, order)) {
+                while (rows.moveToNext()) items.add(itemAt(rows));
+            }
+            return items;
+        }
 
-                    if (!hasExistingUser && newHasUser) {
-                        // Upgrade existing row with the known username and newer ID/urls
-                        ContentValues values = new ContentValues();
-                        values.put("media_id", id);
-                        values.put("username", username);
-                        if (videoUrl != null) {
-                            values.put("video_url", videoUrl);
-                            values.put("is_video", 1);
-                        }
-                        if (imageUrl != null) values.put("image_url", imageUrl);
-                        if (takenAtMillis != null) values.put("taken_at_ms", takenAtMillis);
-                        getWritableDatabase().update("instants", values, "media_id=?", new String[]{existingId});
-                        return;
-                    }
+        Item item(String id) {
+            List<Item> found = items(getReadableDatabase(), "media_id=?", new String[]{id}, null);
+            return found.isEmpty() ? null : found.get(0);
+        }
 
-                    // If existing is photo only and new has video, upgrade to video
-                    if (existing[2].equals("0") && video && videoUrl != null) {
-                        ContentValues values = new ContentValues();
-                        values.put("video_url", videoUrl);
-                        values.put("is_video", 1);
-                        if (newHasUser && !hasExistingUser) values.put("username", username);
-                        getWritableDatabase().update("instants", values, "media_id=?", new String[]{existingId});
-                    }
-                    return; // Already recorded, do NOT insert duplicate!
+        private static int preference(Item item) {
+            return (item.offlineName != null ? 4 : 0) + (item.favorite ? 2 : 0)
+                    + (item.username.isEmpty() ? 0 : 1);
+        }
+
+        List<Item> allItems() {
+            Map<String, Item> unique = new LinkedHashMap<>();
+            for (Item item : items(getReadableDatabase(), null, null, "captured_at_ms DESC")) {
+                String key = basePk(item.mediaId);
+                Item previous = unique.get(key);
+                if (previous == null || preference(item) > preference(previous)) unique.put(key, item);
+            }
+            return new ArrayList<>(unique.values());
+        }
+
+        synchronized Item capture(Snapshot captured) {
+            SQLiteDatabase db = getWritableDatabase();
+            String base = basePk(captured.id);
+            String image = cleanUrl(captured.imageUrl);
+            String video = cleanUrl(captured.videoUrl);
+            Item previous = null;
+            for (Item item : items(db, null, null, null)) {
+                if (base.equals(basePk(item.mediaId))
+                        || (image != null && image.equals(cleanUrl(item.imageUrl)))
+                        || (video != null && video.equals(cleanUrl(item.videoUrl)))) {
+                    if (previous == null || preference(item) > preference(previous)) previous = item;
                 }
-
+            }
+            boolean isVideo = captured.videoUrl != null;
+            if (previous == null) {
                 ContentValues values = new ContentValues();
-                values.put("media_id", id);
-                values.put("username", username);
-                values.put("image_url", imageUrl);
-                values.put("video_url", videoUrl);
-                values.put("is_video", video ? 1 : 0);
-                values.put("taken_at_ms", takenAtMillis);
+                values.put("media_id", captured.id);
+                values.put("username", captured.username);
+                values.put("image_url", captured.imageUrl);
+                values.put("video_url", captured.videoUrl);
+                values.put("is_video", isVideo);
+                values.put("taken_at_ms", captured.takenAtMs);
                 values.put("captured_at_ms", System.currentTimeMillis());
-                getWritableDatabase().insertWithOnConflict(
-                        "instants", null, values, SQLiteDatabase.CONFLICT_REPLACE);
-            } catch (Throwable failure) {
-                Logger.printException(() -> "Save Instants: could not write the vault", failure);
+                db.insertOrThrow(TABLE, null, values);
+                return item(captured.id);
+            }
+            ContentValues values = new ContentValues();
+            if (previous.username.isEmpty() && captured.username != null) values.put("username", captured.username);
+            if (captured.imageUrl != null) values.put("image_url", captured.imageUrl);
+            if (captured.videoUrl != null) values.put("video_url", captured.videoUrl);
+            if (captured.takenAtMs != null) values.put("taken_at_ms", captured.takenAtMs);
+            boolean upgradesToVideo = isVideo && !previous.isVideo;
+            if (upgradesToVideo) values.put("is_video", true);
+            if (values.size() != 0) db.update(TABLE, values, "media_id=?", new String[]{previous.mediaId});
+            return item(previous.mediaId);
+        }
+
+        long offlineBytes() {
+            try (Cursor result = getReadableDatabase().rawQuery("SELECT SUM(offline_bytes) FROM instants", null)) {
+                return result.moveToFirst() ? result.getLong(0) : 0L;
             }
         }
 
-        public void insert(String id, String username, String imageUrl, String videoUrl,
-                    boolean video, Long takenAtMillis) {
-            insertOrUpdate(id, username, imageUrl, videoUrl, video, takenAtMillis);
-        }
-
-        public List<String[]> allRows() {
-            List<String[]> rows = new ArrayList<>();
-            java.util.Map<String, Integer> seenKeyIndex = new java.util.HashMap<>();
-            List<String> idsToDelete = new ArrayList<>();
-
-            try (Cursor cursor = getReadableDatabase().query(
-                    "instants",
-                    new String[]{"media_id", "username", "image_url", "video_url",
-                            "is_video", "taken_at_ms"},
-                    null, null, null, null, "captured_at_ms DESC")) {
-                while (cursor.moveToNext()) {
-                    String rowId = cursor.getString(0);
-                    String rowUser = cursor.getString(1);
-                    String rowImg = cursor.getString(2);
-                    String rowVid = cursor.getString(3);
-                    String isVid = String.valueOf(cursor.getInt(4));
-                    String taken = cursor.isNull(5) ? null : String.valueOf(cursor.getLong(5));
-
-                    String[] rowData = new String[]{rowId, rowUser, rowImg, rowVid, isVid, taken};
-
-                    String base = basePk(rowId);
-                    String cleanVid = cleanUrl(rowVid);
-                    String cleanImg = cleanUrl(rowImg);
-
-                    String dedupeKey = !base.isEmpty() ? base : (cleanVid != null ? cleanVid : cleanImg);
-                    if (dedupeKey != null && seenKeyIndex.containsKey(dedupeKey)) {
-                        int prevIdx = seenKeyIndex.get(dedupeKey);
-                        String[] prevRow = rows.get(prevIdx);
-                        boolean prevHasUser = prevRow[1] != null && !prevRow[1].trim().isEmpty();
-                        boolean currHasUser = rowUser != null && !rowUser.trim().isEmpty();
-
-                        if (!prevHasUser && currHasUser) {
-                            idsToDelete.add(prevRow[0]);
-                            rows.set(prevIdx, rowData);
-                        } else {
-                            idsToDelete.add(rowId);
-                        }
-                    } else {
-                        if (dedupeKey != null) {
-                            seenKeyIndex.put(dedupeKey, rows.size());
-                        }
-                        rows.add(rowData);
+        /** Installs a complete file only if the Instant still exists and space is available. */
+        synchronized void installOffline(Item requested, File staged, long limit) throws IOException {
+            SQLiteDatabase db = getWritableDatabase();
+            File promoted = null;
+            String replaced = null;
+            try {
+                db.beginTransaction();
+                try {
+                    Item current = item(requested.mediaId);
+                    if (current == null || requested.isVideo != current.isVideo) {
+                        throw new IOException("The Instant was removed or changed");
                     }
+                    if (VaultMedia.hasCompleteCopy(context, current)) return;
+                    if (offlineBytes() - current.offlineBytes + staged.length() > limit) throw new VaultMedia.StorageFull();
+
+                    promoted = VaultMedia.promote(context, staged);
+                    ContentValues values = new ContentValues();
+                    values.put("offline_name", promoted.getName());
+                    values.put("offline_bytes", promoted.length());
+                    db.update(TABLE, values, "media_id=?", new String[]{current.mediaId});
+                    replaced = current.offlineName;
+                    db.setTransactionSuccessful();
+                } finally {
+                    db.endTransaction();
                 }
-            } catch (Throwable failure) {
-                Logger.printException(() -> "Save Instants: could not read the vault", failure);
+            } catch (IOException | RuntimeException failure) {
+                VaultMedia.discard(promoted);
+                throw failure;
             }
+            VaultMedia.discard(context, replaced);
+        }
 
-            if (!idsToDelete.isEmpty()) {
-                Utils.runOnBackgroundThread(() -> {
-                    try {
-                        for (String delId : idsToDelete) {
-                            getWritableDatabase().delete("instants", "media_id=?", new String[]{delId});
+        synchronized void favorite(List<Item> selected, boolean favorite) {
+            SQLiteDatabase db = getWritableDatabase();
+            ContentValues values = new ContentValues();
+            values.put("favorite", favorite);
+            db.beginTransaction();
+            try {
+                for (Item item : selected) db.update(TABLE, values, "media_id=?", new String[]{item.mediaId});
+                db.setTransactionSuccessful();
+            } finally {
+                db.endTransaction();
+            }
+        }
+
+        synchronized int delete(List<Item> selected) {
+            Set<String> keys = new HashSet<>();
+            for (Item item : selected) keys.add(basePk(item.mediaId));
+            List<Item> removed = new ArrayList<>();
+            for (Item item : items(getReadableDatabase(), null, null, null)) {
+                if (keys.contains(basePk(item.mediaId))) removed.add(item);
+            }
+            return deleteRows(removed);
+        }
+
+        synchronized int deleteOlderThan(long date) {
+            return deleteRows(items(getReadableDatabase(), "favorite=0 AND captured_at_ms<?",
+                    new String[]{Long.toString(date)}, null));
+        }
+
+        synchronized int clearAll() {
+            return deleteRows(items(getReadableDatabase(), null, null, null));
+        }
+
+        private int deleteRows(List<Item> removed) {
+            SQLiteDatabase db = getWritableDatabase();
+            db.beginTransaction();
+            try {
+                for (Item item : removed) db.delete(TABLE, "media_id=?", new String[]{item.mediaId});
+                db.setTransactionSuccessful();
+            } finally {
+                db.endTransaction();
+            }
+            for (Item item : removed) VaultMedia.discard(context, item.offlineName);
+            return removed.size();
+        }
+
+        /** Removes the oldest unstarred offline copies, keeping their vault entries. */
+        synchronized int trimOffline(long limit) {
+            SQLiteDatabase db = getWritableDatabase();
+            long bytes = offlineBytes();
+            List<Item> removed = new ArrayList<>();
+            ContentValues values = new ContentValues();
+            values.putNull("offline_name");
+            values.put("offline_bytes", 0);
+            db.beginTransaction();
+            try {
+                for (Item item : items(db, "favorite=0 AND offline_name IS NOT NULL", null, "captured_at_ms ASC")) {
+                    if (bytes <= limit) break;
+                    db.update(TABLE, values, "media_id=?", new String[]{item.mediaId});
+                    bytes -= item.offlineBytes;
+                    removed.add(item);
+                }
+                db.setTransactionSuccessful();
+            } finally {
+                db.endTransaction();
+            }
+            for (Item item : removed) VaultMedia.discard(context, item.offlineName);
+            return removed.size();
+        }
+
+        /** Merges a validated backup in one transaction. */
+        synchronized void restore(List<Item> restored, Map<String, File> staged) throws IOException {
+            SQLiteDatabase db = getWritableDatabase();
+            List<File> promoted = new ArrayList<>();
+            List<String> replaced = new ArrayList<>();
+            try {
+                db.beginTransaction();
+                try {
+                    Map<String, Item> existing = new LinkedHashMap<>();
+                    for (Item item : allItems()) existing.put(basePk(item.mediaId), item);
+                    for (Item incoming : restored) {
+                        Item current = existing.get(basePk(incoming.mediaId));
+                        File currentFile = VaultMedia.offlineFile(context, current);
+                        ContentValues values = new ContentValues();
+                        values.put("is_video", incoming.isVideo || (current != null && current.isVideo));
+                        values.put("favorite", incoming.favorite || (current != null && current.favorite));
+                        if (current == null || current.username.isEmpty()) values.put("username", incoming.username);
+                        if (current == null || current.takenAtMs == null) values.put("taken_at_ms", incoming.takenAtMs);
+                        if (current == null || current.capturedAtMs == 0L) values.put("captured_at_ms", incoming.capturedAtMs);
+                        if (incoming.offlineName != null && (currentFile == null || (incoming.isVideo && !VaultMedia.isVideo(currentFile)))) {
+                            File file = VaultMedia.promote(context, staged.get(incoming.offlineName));
+                            promoted.add(file);
+                            values.put("offline_name", file.getName());
+                            values.put("offline_bytes", file.length());
+                            if (current != null) replaced.add(current.offlineName);
                         }
-                    } catch (Throwable ignored) {}
-                });
+                        if (current == null) {
+                            values.put("media_id", incoming.mediaId);
+                            db.insertOrThrow(TABLE, null, values);
+                        } else {
+                            db.update(TABLE, values, "media_id=?", new String[]{current.mediaId});
+                        }
+                    }
+                    db.setTransactionSuccessful();
+                } finally {
+                    db.endTransaction();
+                }
+            } catch (IOException | RuntimeException failure) {
+                for (File file : promoted) VaultMedia.discard(file);
+                throw failure;
             }
-
-            return rows;
-        }
-
-        /** Returns [image_url, video_url, is_video("0"/"1")] for the given id, or null. */
-        public String[] getUrls(String id) {
-            try (Cursor cursor = getReadableDatabase().query(
-                    "instants", new String[]{"image_url", "video_url", "is_video"},
-                    "media_id=?", new String[]{id}, null, null, null, "1")) {
-                if (!cursor.moveToFirst()) return null;
-                return new String[]{cursor.getString(0), cursor.getString(1),
-                        String.valueOf(cursor.getInt(2))};
-            } catch (Throwable ignored) {
-                return null;
-            }
-        }
-
-        /** Removes a single row by id. */
-        public void delete(String id) {
-            try {
-                getWritableDatabase().delete("instants", "media_id=?", new String[]{id});
-            } catch (Throwable failure) {
-                Logger.printException(() -> "Save Instants: could not delete from vault", failure);
-            }
-        }
-
-        /** Removes all rows for a given username. */
-        public void deleteByUsername(String username) {
-            try {
-                getWritableDatabase().delete("instants", "username=?", new String[]{username});
-            } catch (Throwable failure) {
-                Logger.printException(() -> "Save Instants: could not delete group from vault", failure);
-            }
-        }
-
-        /** Removes all rows. */
-        public void clearAll() {
-            try {
-                getWritableDatabase().delete("instants", null, null);
-            } catch (Throwable failure) {
-                Logger.printException(() -> "Save Instants: clearAll failed", failure);
-            }
+            for (String name : replaced) VaultMedia.discard(context, name);
         }
     }
 }

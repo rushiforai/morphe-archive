@@ -11,6 +11,8 @@ package app.zaxor.extension.messenger;
 import android.annotation.TargetApi;
 import android.app.Activity;
 import android.app.Application;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ShortcutInfo;
@@ -101,6 +103,7 @@ public final class MessengerRuntime {
             MessengerLogger.initCrashGuard(app);
             MessengerAppearanceWave3Helpers.refreshMonetPalette(app);
             registerLifecycleCallbacks(app);
+            installCleanCopyClipboardGuard(app);
             installDynamicShortcut(app);
             scheduleAutoCacheHygieneIfDue(app);
             MessengerLogger.i("Messenger X0R initialized (applied=" + MessengerSettings.getAppliedCount()
@@ -108,6 +111,40 @@ public final class MessengerRuntime {
         } catch (Throwable t) {
             MessengerLogger.e("onApplicationCreate error", t);
         }
+    }
+
+    private static volatile boolean cleanCopyListenerRegistered;
+    private static volatile String lastCleanedClipText = "";
+
+    private static void installCleanCopyClipboardGuard(final Application app) {
+        if (cleanCopyListenerRegistered || app == null) return;
+        cleanCopyListenerRegistered = true;
+        try {
+            final ClipboardManager cm = (ClipboardManager) app.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm == null) return;
+            cm.addPrimaryClipChangedListener(() -> {
+                try {
+                    if (!MessengerSettings.isActive(MessengerPatchFeature.X0R_COPY_WITHOUT_FORMATTING)) return;
+                    if (!cm.hasPrimaryClip()) return;
+                    ClipData clip = cm.getPrimaryClip();
+                    if (clip == null || clip.getItemCount() == 0) return;
+                    CharSequence rawCs = clip.getItemAt(0).getText();
+                    if (rawCs == null || rawCs.length() == 0) return;
+                    String raw = rawCs.toString();
+                    if (raw.equals(lastCleanedClipText)) return;
+                    // Strip invisible zero-width trackers (ZWSP/ZWNJ/ZWJ/BOM/WJ)
+                    String cleaned = raw.replaceAll("[\\u200B-\\u200D\\uFEFF\\u2060]", "");
+                    if (cleaned.startsWith("http://") || cleaned.startsWith("https://")) {
+                        String sanitized = MessengerLinkCleaner.cleanUrlString(cleaned);
+                        if (sanitized != null && !sanitized.isEmpty()) cleaned = sanitized;
+                    }
+                    if (!cleaned.equals(raw)) {
+                        lastCleanedClipText = cleaned;
+                        cm.setPrimaryClip(ClipData.newPlainText("text", cleaned));
+                    }
+                } catch (Throwable ignored) {}
+            });
+        } catch (Throwable ignored) {}
     }
 
     /**
@@ -184,6 +221,7 @@ public final class MessengerRuntime {
                     MessengerGlassTabBar.applyOrRestore(activity);
                     MessengerWave8Helpers.attachInboxAntiSpinner(activity);
                     MessengerWave8Helpers.armPendingScheduledItems();
+                    MessengerQuicksnapVault.pruneExpiredDays(activity);
                 } else if (name.contains("InCallActivity")) {
                     MessengerCallIslandOverlay.dismiss();
                     MessengerWave17ApexHelpers.dismissOngoingCallLiveActivity();
@@ -206,6 +244,7 @@ public final class MessengerRuntime {
             @Override
             public void onActivityDestroyed(Activity activity) {
                 MessengerAppLock.onActivityDestroyed(activity);
+                MessengerSystemAndCallsHelpers.onActivityDestroyedForCalls(activity);
                 MessengerSettingsDialog.dismissForActivity(activity);
             }
         });
@@ -263,6 +302,8 @@ public final class MessengerRuntime {
                 }
             } else if (Boolean.TRUE.equals(APPLIED_SECURE_FLAG.remove(activity))) {
                 window.clearFlags(FLAG_SECURE);
+            } else {
+                MessengerWave7Helpers.clearEphemeralSecureFlagForActivity(activity);
             }
 
             // AMOLED pure black dark theme (skip translucent/floating windows so sheets/dialogs stay intact)

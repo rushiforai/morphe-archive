@@ -41,17 +41,17 @@ final class AndroidTtsClient {
                                         BooleanSupplier cancelled) {
         long start = SystemClock.elapsedRealtime();
         if (context == null || Looper.myLooper() == Looper.getMainLooper()) {
-            return GeminiTtsClient.TtsResult.fail(0, "Voz de Android no disponible", 0);
+            return GeminiTtsClient.TtsResult.fail(0, DjI18n.t("Voz de Android no disponible", "Android voice unavailable"), 0);
         }
         String spoken = VoiceProviderManager.cleanTextForTts(text);
         if (spoken.isEmpty()) {
-            return GeminiTtsClient.TtsResult.fail(0, "Guión vacío", 0);
+            return GeminiTtsClient.TtsResult.fail(0, DjI18n.t("Guión vacío", "Empty script"), 0);
         }
 
         synchronized (synthesisLock) {
             TextToSpeech tts = ensureWarmEngine(context, cancelled);
             if (tts == null) {
-                return GeminiTtsClient.TtsResult.fail(0, "No se pudo iniciar la voz de Android",
+                return GeminiTtsClient.TtsResult.fail(0, DjI18n.t("No se pudo iniciar la voz de Android", "Could not initialize Android voice"),
                         SystemClock.elapsedRealtime() - start);
             }
 
@@ -61,7 +61,8 @@ final class AndroidTtsClient {
                 int langRes = tts.setLanguage(targetLocale);
                 if (langRes == TextToSpeech.LANG_MISSING_DATA || langRes == TextToSpeech.LANG_NOT_SUPPORTED) {
                     return GeminiTtsClient.TtsResult.fail(0,
-                            "Descarga una voz para " + targetLocale.getDisplayLanguage() + " en Ajustes de Android",
+                            DjI18n.t("Descarga una voz para ", "Download a voice for ") + targetLocale.getDisplayLanguage()
+                                    + DjI18n.t(" en Ajustes de Android", " in Android Settings"),
                             SystemClock.elapsedRealtime() - start);
                 }
                 return synthesizeWithCurrentVoice(context, tts, spoken, start, cancelled);
@@ -73,7 +74,7 @@ final class AndroidTtsClient {
             int attempts = Math.min(2, candidates.size());
             for (int i = 0; i < attempts; i++) {
                 if (cancelled != null && cancelled.getAsBoolean()) {
-                    return GeminiTtsClient.TtsResult.fail(0, "Voz cancelada", SystemClock.elapsedRealtime() - start);
+                    return GeminiTtsClient.TtsResult.fail(0, DjI18n.t("Voz cancelada", "Voice cancelled"), SystemClock.elapsedRealtime() - start);
                 }
                 Voice chosen = candidates.get(i);
                 if (tts.setVoice(chosen) != TextToSpeech.SUCCESS) continue;
@@ -82,7 +83,7 @@ final class AndroidTtsClient {
                 lastErr = res;
             }
             return lastErr != null ? lastErr : GeminiTtsClient.TtsResult.fail(
-                    0, "La voz de Android no pudo generar el audio", SystemClock.elapsedRealtime() - start);
+                    0, DjI18n.t("La voz de Android no pudo generar el audio", "Android voice could not generate audio"), SystemClock.elapsedRealtime() - start);
         }
     }
 
@@ -119,13 +120,13 @@ final class AndroidTtsClient {
             if (tts.synthesizeToFile(spoken, new Bundle(), output, uttId) != TextToSpeech.SUCCESS
                     || !await(finished, 18_000, cancelled) || !success.get()) {
                 tts.stop();
-                return GeminiTtsClient.TtsResult.fail(0, "La voz de Android no pudo generar el audio",
+                return GeminiTtsClient.TtsResult.fail(0, DjI18n.t("La voz de Android no pudo generar el audio", "Android voice could not generate audio"),
                         SystemClock.elapsedRealtime() - start);
             }
             try (FileInputStream input = new FileInputStream(output)) {
                 byte[] wav = VoiceProviderManager.readBytes(input, MAX_WAV_BYTES);
                 if (!DjAudioEngine.isWav(wav)) {
-                    return GeminiTtsClient.TtsResult.fail(0, "La voz de Android no generó un WAV válido",
+                    return GeminiTtsClient.TtsResult.fail(0, DjI18n.t("La voz de Android no generó un WAV válido", "Android voice did not produce a valid WAV"),
                             SystemClock.elapsedRealtime() - start);
                 }
                 return GeminiTtsClient.TtsResult.success(wav, "audio/wav",
@@ -133,9 +134,9 @@ final class AndroidTtsClient {
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return GeminiTtsClient.TtsResult.fail(0, "Voz cancelada", SystemClock.elapsedRealtime() - start);
+            return GeminiTtsClient.TtsResult.fail(0, DjI18n.t("Voz cancelada", "Voice cancelled"), SystemClock.elapsedRealtime() - start);
         } catch (Exception e) {
-            return GeminiTtsClient.TtsResult.fail(0, "Error de voz Android: " + e.getClass().getSimpleName(),
+            return GeminiTtsClient.TtsResult.fail(0, DjI18n.t("Error de voz Android: ", "Android voice error: ") + e.getClass().getSimpleName(),
                     SystemClock.elapsedRealtime() - start);
         } finally {
             if (output != null) output.delete();

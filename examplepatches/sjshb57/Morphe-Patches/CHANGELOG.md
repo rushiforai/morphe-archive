@@ -1,3 +1,252 @@
+## [1.12.0](https://github.com/sjshb57/Morphe-Patches/compare/v1.11.1...v1.12.0) (2026-12-15)
+
+### ✨ New Features
+
+* **几何冲刺零度:** 新增 DEX 及 Activity 替换补丁 ([93905fe](https://github.com/sjshb57/Morphe-Patches/commit/93905fecd0427267e9e930202030bacf40c03f60))
+* **几何冲刺零度:** 新增广告资源及 Manifest 清理补丁 ([1cfc194](https://github.com/sjshb57/Morphe-Patches/commit/1cfc194ba7686b50dd0037e2ddd1d9ef753c997e))
+* **几何冲刺零度:** 新增应用名称修改及辅助文件清理补丁 ([30f0af5](https://github.com/sjshb57/Morphe-Patches/commit/30f0af5efbc0299d4e1317f660421c6a6cc184b1))
+* **百度地图:** 新增代驾安全中心图标隐藏补丁并默认启用顺风车补丁 ([de78757](https://github.com/sjshb57/Morphe-Patches/commit/de78757ebd45d1f91eb204815060b17dc447ac0c))
+* **百度地图:** 新增顺风车安全中心快捷入口隐藏补丁 ([748f2f7](https://github.com/sjshb57/Morphe-Patches/commit/748f2f75bc9bc26f71cddb3cbac7e0bc535de8bb))
+
+### 🔧 Improvements
+
+* 优化代码部分语义 ([b46b1e9](https://github.com/sjshb57/Morphe-Patches/commit/b46b1e9d3f2520c12e74f4c98e4e84612e73aaa1))
+* **几何冲刺零度:** 精简广告资源清理逻辑 ([604ab24](https://github.com/sjshb57/Morphe-Patches/commit/604ab246813eeed7e44a61e1fb1cf295982f9804))
+
+## [1.12.0-dev.3](https://github.com/sjshb57/Morphe-Patches/compare/v1.12.0-dev.2...v1.12.0-dev.3) (2026-12-15)
+
+### ✨ New Features
+
+* **几何冲刺零度:** 新增 DEX 及 Activity 替换补丁 ([93905fe](https://github.com/sjshb57/Morphe-Patches/commit/93905fecd0427267e9e930202030bacf40c03f60))
+* **几何冲刺零度:** 新增广告资源及 Manifest 清理补丁 ([1cfc194](https://github.com/sjshb57/Morphe-Patches/commit/1cfc194ba7686b50dd0037e2ddd1d9ef753c997e))
+* **几何冲刺零度:** 新增应用名称修改及辅助文件清理补丁 ([30f0af5](https://github.com/sjshb57/Morphe-Patches/commit/30f0af5efbc0299d4e1317f660421c6a6cc184b1))
+
+### 🔧 Improvements
+
+* **几何冲刺零度:** 精简广告资源清理逻辑 ([604ab24](https://github.com/sjshb57/Morphe-Patches/commit/604ab246813eeed7e44a61e1fb1cf295982f9804))
+
+## [1.12.0-dev.3](https://github.com/sjshb57/Morphe-Patches/compare/v1.12.0-dev.2...v1.12.0-dev.3) (2026-12-15)
+
+### ✨ New Features
+
+* **几何冲刺零度:** 新增 DEX 及 Activity 替换补丁 ([93905fe](https://github.com/sjshb57/Morphe-Patches/commit/93905fecd0427267e9e930202030bacf40c03f60))
+* **几何冲刺零度:** 新增广告资源及 Manifest 清理补丁 ([1cfc194](https://github.com/sjshb57/Morphe-Patches/commit/1cfc194ba7686b50dd0037e2ddd1d9ef753c997e))
+* **几何冲刺零度:** 新增应用名称修改及辅助文件清理补丁 ([30f0af5](https://github.com/sjshb57/Morphe-Patches/commit/30f0af5efbc0299d4e1317f660421c6a6cc184b1))
+
+## [1.12.0-dev.3](https://github.com/sjshb57/Morphe-Patches/compare/v1.12.0-dev.2...v1.12.0-dev.3) (2026-12-15)
+
+### ✨ New Features
+
+* **几何冲刺零度:** 新增广告资源及 Manifest 清理补丁 ([1cfc194](https://github.com/sjshb57/Morphe-Patches/commit/1cfc194ba7686b50dd0037e2ddd1d9ef753c997e))
+* **几何冲刺零度:** 新增应用名称修改及辅助文件清理补丁 ([30f0af5](https://github.com/sjshb57/Morphe-Patches/commit/30f0af5efbc0299d4e1317f660421c6a6cc184b1))
+
+## [1.12.0-dev.3](https://github.com/sjshb57/Morphe-Patches/compare/v1.12.0-dev.2...v1.12.0-dev.3) (2026-12-15)
+
+### ✨ New Features
+
+* **几何冲刺零度:** 新增应用名称修改及辅助文件清理补丁 ([30f0af5](https://github.com/sjshb57/Morphe-Patches/commit/30f0af5efbc0299d4e1317f660421c6a6cc184b1))
+
+## [1.12.0-dev.2](https://github.com/sjshb57/Morphe-Patches/compare/v1.12.0-dev.1...v1.12.0-dev.2) (2026-12-15)
+
+### ✨ New Features
+
+* **百度地图:** 新增代驾安全中心图标隐藏补丁并默认启用顺风车补丁 ([de78757](https://github.com/sjshb57/Morphe-Patches/commit/de78757ebd45d1f91eb204815060b17dc447ac0c))
+
+## [1.12.0-dev.1](https://github.com/sjshb57/Morphe-Patches/compare/v1.11.2-dev.1...v1.12.0-dev.1) (2026-12-15)
+
+### ✨ New Features
+
+* **百度地图:** 新增顺风车安全中心快捷入口隐藏补丁 ([748f2f7](https://github.com/sjshb57/Morphe-Patches/commit/748f2f75bc9bc26f71cddb3cbac7e0bc535de8bb))
+
+## [1.11.2-dev.1](https://github.com/sjshb57/Morphe-Patches/compare/v1.11.1...v1.11.2-dev.1) (2026-12-15)
+
+### 🔧 Improvements
+
+* 优化代码部分语义 ([b46b1e9](https://github.com/sjshb57/Morphe-Patches/commit/b46b1e9d3f2520c12e74f4c98e4e84612e73aaa1))
+
+## [1.11.1](https://github.com/sjshb57/Morphe-Patches/compare/v1.11.0...v1.11.1) (2026-12-14)
+
+### 🔧 Improvements
+
+* **百度地图:** 精简 AI 标签及搜索热榜隐藏逻辑 ([f2cd215](https://github.com/sjshb57/Morphe-Patches/commit/f2cd2158651e4cc82d3564edcd5dd9048dae4c32))
+* **百度地图:** 精简打车下拉推广隐藏逻辑 ([bee57a6](https://github.com/sjshb57/Morphe-Patches/commit/bee57a60d508a0f0acee50d76e033952ed9d4ff5))
+* **百度地图:** 精简推广字段及 Talos 配置取值 ([1bdbedb](https://github.com/sjshb57/Morphe-Patches/commit/1bdbedb5a2d070f383e553a5097da0741bb62d95))
+
+## [1.11.1-dev.2](https://github.com/sjshb57/Morphe-Patches/compare/v1.11.1-dev.1...v1.11.1-dev.2) (2026-12-14)
+
+### 🔧 Improvements
+
+* **百度地图:** 精简 AI 标签及搜索热榜隐藏逻辑 ([f2cd215](https://github.com/sjshb57/Morphe-Patches/commit/f2cd2158651e4cc82d3564edcd5dd9048dae4c32))
+
+## [1.11.1-dev.1](https://github.com/sjshb57/Morphe-Patches/compare/v1.11.0...v1.11.1-dev.1) (2026-12-14)
+
+### 🔧 Improvements
+
+* **百度地图:** 精简打车下拉推广隐藏逻辑 ([bee57a6](https://github.com/sjshb57/Morphe-Patches/commit/bee57a60d508a0f0acee50d76e033952ed9d4ff5))
+* **百度地图:** 精简推广字段及 Talos 配置取值 ([1bdbedb](https://github.com/sjshb57/Morphe-Patches/commit/1bdbedb5a2d070f383e553a5097da0741bb62d95))
+
+## [1.11.0](https://github.com/sjshb57/Morphe-Patches/compare/v1.10.0...v1.11.0) (2026-12-14)
+
+### ✨ New Features
+
+* **百度地图:** 新增公交打车组合优惠角标隐藏补丁 ([9168e44](https://github.com/sjshb57/Morphe-Patches/commit/9168e444f43708f77922845c6a9fe2a061cbe3af))
+* **百度地图:** 新增公交路线反馈动画隐藏补丁 ([d48d523](https://github.com/sjshb57/Morphe-Patches/commit/d48d5239edb2ff4ed8690a375675fe5f94bbc94b))
+* **百度地图:** 新增公交路线详情横幅广告隐藏补丁 ([601960c](https://github.com/sjshb57/Morphe-Patches/commit/601960c3f5f8ba0f40d73456440dd6d8cf81e3e6))
+* **百度地图:** 新增地点详情信息流及酒店推荐隐藏补丁 ([9d1823c](https://github.com/sjshb57/Morphe-Patches/commit/9d1823cb4f1296ccc7ac8ea9264c12c6cb88d46d))
+* **百度地图:** 新增打车下拉推广横幅隐藏补丁 ([d90b39d](https://github.com/sjshb57/Morphe-Patches/commit/d90b39dbf31e1d3815c4b6e34e6c6cec82e2f407))
+* **百度地图:** 新增首页打车标签角标隐藏补丁 ([10d79ab](https://github.com/sjshb57/Morphe-Patches/commit/10d79ab317c78152303bd746a2ea93130006b62f))
+
+### 🔧 Improvements
+
+* **百度地图:** 优化详情卡片过滤及导航界面补丁 ([5b899d0](https://github.com/sjshb57/Morphe-Patches/commit/5b899d0c79b5c2c892193ca06f2e59cf7aa9d274))
+* **百度地图:** 统一 Talos 公共组件命名 ([8750b16](https://github.com/sjshb57/Morphe-Patches/commit/8750b16b7e1ab12e8c121116102ef79f70eff39e))
+
+## [1.11.0-dev.8](https://github.com/sjshb57/Morphe-Patches/compare/v1.11.0-dev.7...v1.11.0-dev.8) (2026-12-14)
+
+### ✨ New Features
+
+* **百度地图:** 新增打车下拉推广横幅隐藏补丁 ([d90b39d](https://github.com/sjshb57/Morphe-Patches/commit/d90b39dbf31e1d3815c4b6e34e6c6cec82e2f407))
+
+## [1.11.0-dev.7](https://github.com/sjshb57/Morphe-Patches/compare/v1.11.0-dev.6...v1.11.0-dev.7) (2026-12-14)
+
+### 🔧 Improvements
+
+* **百度地图:** 统一 Talos 公共组件命名 ([8750b16](https://github.com/sjshb57/Morphe-Patches/commit/8750b16b7e1ab12e8c121116102ef79f70eff39e))
+
+## [1.11.0-dev.6](https://github.com/sjshb57/Morphe-Patches/compare/v1.11.0-dev.5...v1.11.0-dev.6) (2026-12-14)
+
+### 🔧 Improvements
+
+* **百度地图:** 优化详情卡片过滤及导航界面补丁 ([5b899d0](https://github.com/sjshb57/Morphe-Patches/commit/5b899d0c79b5c2c892193ca06f2e59cf7aa9d274))
+
+## [1.11.0-dev.5](https://github.com/sjshb57/Morphe-Patches/compare/v1.11.0-dev.4...v1.11.0-dev.5) (2026-12-14)
+
+### ✨ New Features
+
+* **百度地图:** 新增地点详情信息流及酒店推荐隐藏补丁 ([9d1823c](https://github.com/sjshb57/Morphe-Patches/commit/9d1823cb4f1296ccc7ac8ea9264c12c6cb88d46d))
+
+## [1.11.0-dev.4](https://github.com/sjshb57/Morphe-Patches/compare/v1.11.0-dev.3...v1.11.0-dev.4) (2026-12-14)
+
+### ✨ New Features
+
+* **百度地图:** 新增公交路线详情横幅广告隐藏补丁 ([601960c](https://github.com/sjshb57/Morphe-Patches/commit/601960c3f5f8ba0f40d73456440dd6d8cf81e3e6))
+
+## [1.11.0-dev.3](https://github.com/sjshb57/Morphe-Patches/compare/v1.11.0-dev.2...v1.11.0-dev.3) (2026-12-14)
+
+### ✨ New Features
+
+* **百度地图:** 新增公交路线反馈动画隐藏补丁 ([d48d523](https://github.com/sjshb57/Morphe-Patches/commit/d48d5239edb2ff4ed8690a375675fe5f94bbc94b))
+
+## [1.11.0-dev.2](https://github.com/sjshb57/Morphe-Patches/compare/v1.11.0-dev.1...v1.11.0-dev.2) (2026-12-14)
+
+### ✨ New Features
+
+* **百度地图:** 新增首页打车标签角标隐藏补丁 ([10d79ab](https://github.com/sjshb57/Morphe-Patches/commit/10d79ab317c78152303bd746a2ea93130006b62f))
+
+## [1.11.0-dev.1](https://github.com/sjshb57/Morphe-Patches/compare/v1.10.0...v1.11.0-dev.1) (2026-12-14)
+
+### ✨ New Features
+
+* **百度地图:** 新增公交打车组合优惠角标隐藏补丁 ([9168e44](https://github.com/sjshb57/Morphe-Patches/commit/9168e444f43708f77922845c6a9fe2a061cbe3af))
+
+## [1.10.0](https://github.com/sjshb57/Morphe-Patches/compare/v1.9.1...v1.10.0) (2026-12-14)
+
+### ✨ New Features
+
+* **百度地图:** 新增公交路线打车动画隐藏补丁 ([9c9bfaf](https://github.com/sjshb57/Morphe-Patches/commit/9c9bfafc1dfa7953d7c1d03061743cab11f5fccd))
+* **百度地图:** 新增公交路线浮动广告隐藏补丁 ([81adf4f](https://github.com/sjshb57/Morphe-Patches/commit/81adf4f12456ecdb7e5b16ce5aab029ab5f54430))
+* **百度地图:** 新增导航浮动广告隐藏补丁 ([2fd1c86](https://github.com/sjshb57/Morphe-Patches/commit/2fd1c8672583ddf1629380e99c33c513a1a8d646))
+* **百度地图:** 新增开始导航角标隐藏补丁 ([dd9e788](https://github.com/sjshb57/Morphe-Patches/commit/dd9e788c41db0aa0677f3429b80ec87f0e43be99))
+* **百度地图:** 新增打车路线结果页我的入口隐藏补丁 ([ea59a34](https://github.com/sjshb57/Morphe-Patches/commit/ea59a3481f6af3b88a96053169f1408aac3f3d6d))
+* **百度地图:** 新增步行路线浮动广告隐藏补丁 ([c5bcc10](https://github.com/sjshb57/Morphe-Patches/commit/c5bcc10a8478b7bf023db0ed99ede30e8c17f551))
+* **百度地图:** 新增步行骑行打车推广隐藏补丁 ([8f52b64](https://github.com/sjshb57/Morphe-Patches/commit/8f52b640b7333e2110c90e80f5a252a2039639a3))
+* **百度地图:** 新增骑行路线浮动广告隐藏补丁 ([f70b864](https://github.com/sjshb57/Morphe-Patches/commit/f70b864b0abd32ad18058cc2b0d209a69305deea))
+* **百度地图:** 隐藏打车推广弹窗 ([8e11d20](https://github.com/sjshb57/Morphe-Patches/commit/8e11d2085d57a9e1098a0bf58c7e6a63bc504716))
+
+### 🔧 Improvements
+
+* **百度地图:** 精简打车推广弹窗隐藏逻辑 ([fb51823](https://github.com/sjshb57/Morphe-Patches/commit/fb51823b8046bd3c70d73902008f36ae256da519))
+
+### 🐛 Bug Fixes
+
+* **百度地图:** 补充打车路线结果页安全中心图标隐藏 ([9cb1635](https://github.com/sjshb57/Morphe-Patches/commit/9cb163525a266ca4bae6a2632f6c66109751b766))
+
+### 🚀 Updated App Support
+
+* 同步上游模板 ([d3a0a0e](https://github.com/sjshb57/Morphe-Patches/commit/d3a0a0ecd778aef3c89bbe6f45ee8456670bc132))
+
+## [1.10.0-dev.12](https://github.com/sjshb57/Morphe-Patches/compare/v1.10.0-dev.11...v1.10.0-dev.12) (2026-12-14)
+
+### ✨ New Features
+
+* **百度地图:** 新增公交路线打车动画隐藏补丁 ([9c9bfaf](https://github.com/sjshb57/Morphe-Patches/commit/9c9bfafc1dfa7953d7c1d03061743cab11f5fccd))
+
+## [1.10.0-dev.11](https://github.com/sjshb57/Morphe-Patches/compare/v1.10.0-dev.10...v1.10.0-dev.11) (2026-12-14)
+
+### ✨ New Features
+
+* **百度地图:** 新增骑行路线浮动广告隐藏补丁 ([f70b864](https://github.com/sjshb57/Morphe-Patches/commit/f70b864b0abd32ad18058cc2b0d209a69305deea))
+
+## [1.10.0-dev.10](https://github.com/sjshb57/Morphe-Patches/compare/v1.10.0-dev.9...v1.10.0-dev.10) (2026-12-14)
+
+### ✨ New Features
+
+* **百度地图:** 新增公交路线浮动广告隐藏补丁 ([81adf4f](https://github.com/sjshb57/Morphe-Patches/commit/81adf4f12456ecdb7e5b16ce5aab029ab5f54430))
+
+## [1.10.0-dev.9](https://github.com/sjshb57/Morphe-Patches/compare/v1.10.0-dev.8...v1.10.0-dev.9) (2026-12-14)
+
+### ✨ New Features
+
+* **百度地图:** 新增步行路线浮动广告隐藏补丁 ([c5bcc10](https://github.com/sjshb57/Morphe-Patches/commit/c5bcc10a8478b7bf023db0ed99ede30e8c17f551))
+
+## [1.10.0-dev.8](https://github.com/sjshb57/Morphe-Patches/compare/v1.10.0-dev.7...v1.10.0-dev.8) (2026-12-14)
+
+### ✨ New Features
+
+* **百度地图:** 新增步行骑行打车推广隐藏补丁 ([8f52b64](https://github.com/sjshb57/Morphe-Patches/commit/8f52b640b7333e2110c90e80f5a252a2039639a3))
+
+## [1.10.0-dev.7](https://github.com/sjshb57/Morphe-Patches/compare/v1.10.0-dev.6...v1.10.0-dev.7) (2026-12-14)
+
+### ✨ New Features
+
+* **百度地图:** 新增打车路线结果页我的入口隐藏补丁 ([ea59a34](https://github.com/sjshb57/Morphe-Patches/commit/ea59a3481f6af3b88a96053169f1408aac3f3d6d))
+
+## [1.10.0-dev.6](https://github.com/sjshb57/Morphe-Patches/compare/v1.10.0-dev.5...v1.10.0-dev.6) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **百度地图:** 补充打车路线结果页安全中心图标隐藏 ([9cb1635](https://github.com/sjshb57/Morphe-Patches/commit/9cb163525a266ca4bae6a2632f6c66109751b766))
+
+## [1.10.0-dev.5](https://github.com/sjshb57/Morphe-Patches/compare/v1.10.0-dev.4...v1.10.0-dev.5) (2026-12-14)
+
+### ✨ New Features
+
+* **百度地图:** 新增导航浮动广告隐藏补丁 ([2fd1c86](https://github.com/sjshb57/Morphe-Patches/commit/2fd1c8672583ddf1629380e99c33c513a1a8d646))
+
+## [1.10.0-dev.4](https://github.com/sjshb57/Morphe-Patches/compare/v1.10.0-dev.3...v1.10.0-dev.4) (2026-12-14)
+
+### ✨ New Features
+
+* **百度地图:** 新增开始导航角标隐藏补丁 ([dd9e788](https://github.com/sjshb57/Morphe-Patches/commit/dd9e788c41db0aa0677f3429b80ec87f0e43be99))
+
+## [1.10.0-dev.3](https://github.com/sjshb57/Morphe-Patches/compare/v1.10.0-dev.2...v1.10.0-dev.3) (2026-12-13)
+
+### 🚀 Updated App Support
+
+* 同步上游模板 ([d3a0a0e](https://github.com/sjshb57/Morphe-Patches/commit/d3a0a0ecd778aef3c89bbe6f45ee8456670bc132))
+
+## [1.10.0-dev.2](https://github.com/sjshb57/Morphe-Patches/compare/v1.10.0-dev.1...v1.10.0-dev.2) (2026-12-12)
+
+### 🔧 Improvements
+
+* **百度地图:** 精简打车推广弹窗隐藏逻辑 ([fb51823](https://github.com/sjshb57/Morphe-Patches/commit/fb51823b8046bd3c70d73902008f36ae256da519))
+
+## [1.10.0-dev.1](https://github.com/sjshb57/Morphe-Patches/compare/v1.9.1...v1.10.0-dev.1) (2026-12-12)
+
+### ✨ New Features
+
+* **百度地图:** 隐藏打车推广弹窗 ([8e11d20](https://github.com/sjshb57/Morphe-Patches/commit/8e11d2085d57a9e1098a0bf58c7e6a63bc504716))
+
 ## [1.9.1](https://github.com/sjshb57/Morphe-Patches/compare/v1.9.0...v1.9.1) (2026-12-12)
 
 ### 🔧 Improvements

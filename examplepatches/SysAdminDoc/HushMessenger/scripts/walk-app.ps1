@@ -40,10 +40,8 @@
     screens, so it never answers the Restore prompt, and Messenger's notification prompt gets one
     Back, never an answer.
 
-    Before every tap, key, app start and install it checks the phone isn't on a call: none that
-    telecom lists and an audio mode of normal, so a VoIP call (Aircall) or a ringing phone counts.
-    A tap, swipe or key also needs Messenger or that prompt in front. Either one failing stops the
-    walk as PARTIAL with its receipt. -RestoreApp keeps a copy of the installed Messenger first and
+    Before every tap, swipe or key it checks Messenger or that prompt is in front, and anything else
+    there stops the walk as PARTIAL with its receipt. -RestoreApp keeps a copy of the installed Messenger first and
     puts it back after the walk, with its overlay and notification grants as they were. Without
     -Serial the walk takes the first free device on HushMessenger's walk list in HUSH_RELEASE_CONFIG,
     with that device's key, model, chat and restore choice from the same file. It passes over one
@@ -105,7 +103,7 @@ $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot 'walk-receipt.ps1')
 
-# The device got busy (a call, or someone else's app in front), so the walk stops where it is. Not
+# The device got busy (someone else's app in front), so the walk stops where it is. Not
 # OperationCanceledException: PowerShell reads that one as a stopped pipeline and skips every catch.
 class WalkBusyException : Exception { WalkBusyException([string]$Message) : base($Message) {} }
 
@@ -268,38 +266,26 @@ function Read-WalkResumedComponent {
     return ''
 }
 
-# One shell line for the call check: how many calls telecom lists, the audio mode, and the activity in front.
-$WalkCallProbe = "echo calls=`$(dumpsys telecom | grep -A1 'mCalls:' | grep -c TC@); dumpsys audio | grep -m1 -o 'mAudioModeOwner.*mMode=[0-9]*'; dumpsys activity activities | grep -E 'topResumedActivity|ResumedActivity'"
+# One shell line for the touch check: the activity in front.
+$WalkFrontProbe = "dumpsys activity activities | grep -E 'topResumedActivity|ResumedActivity'"
 $WalkPermissionPrompt = 'permissioncontroller/\S*GrantPermissionsActivity'
 
-function Get-WalkInputKind([string[]]$Arguments) {
+function Test-WalkTouch([string[]]$Arguments) {
     <#
     .SYNOPSIS
-        'touch' for a tap, swipe or key, 'screen' for an app start, a force-stop, an install or the wake key,
-        '' for an adb call that changes nothing anyone sees.
+        Whether an adb call is a tap, swipe or key other than the wake key, the input that has to land in the app.
     #>
-    $verb = [string]@($Arguments)[0]
-    if ($verb -cin 'install', 'install-multiple') { return 'screen' }
-    if ($verb -cne 'shell') { return '' }
-    if ($Arguments[1] -ceq 'input') { return $(if ($Arguments[2] -ceq 'keyevent' -and $Arguments[3] -ceq 'KEYCODE_WAKEUP') { 'screen' } else { 'touch' }) }
-    if ($Arguments[1] -ceq 'am' -and $Arguments[2] -cin 'start', 'force-stop') { return 'screen' }
-    return ''
+    if ([string]@($Arguments)[0] -cne 'shell' -or $Arguments[1] -cne 'input') { return $false }
+    return -not ($Arguments[2] -ceq 'keyevent' -and $Arguments[3] -ceq 'KEYCODE_WAKEUP')
 }
 
 function Get-WalkInputBlock {
     <#
     .SYNOPSIS
-        Why the walk mustn't act on the device now, or '' when it may, from $WalkCallProbe's output. A call
-        telecom lists, or an audio mode other than normal (a VoIP call or a ringtone), blocks everything. A
-        -Touch also needs -Package or the permission prompt in front, so it never lands in an app someone
-        opened while the walk ran.
+        Why a tap, swipe or key mustn't go to the device now, or '' when it may, from $WalkFrontProbe's output. It
+        needs -Package or the permission prompt in front, so it never lands in an app someone opened while the walk ran.
     #>
-    param([string[]]$Lines = @(), [Parameter(Mandatory = $true)][string]$Package, [bool]$Touch)
-    $text = $Lines -join "`n"
-    if ($text -notmatch '(?m)^calls=(\d+)\s*$') { return "telecom didn't answer, so a call could be on" }
-    if ([int]$Matches[1] -gt 0) { return 'a call is on' }
-    if ($text -match 'mMode=(\d+)' -and $Matches[1] -cne '0') { return "the audio mode is $($Matches[1]), so a call or a ringtone is on" }
-    if (-not $Touch) { return '' }
+    param([string[]]$Lines = @(), [Parameter(Mandatory = $true)][string]$Package)
     $front = Read-WalkResumedComponent $Lines
     if ($front -cmatch $WalkPermissionPrompt -or $front.StartsWith("$Package/", [StringComparison]::Ordinal)) { return '' }
     return "$(if ($front) { $front } else { 'nothing readable' }) is in front, not Messenger"
@@ -651,14 +637,12 @@ function Invoke-WalkApp {
     try {
         function Invoke-WalkAdb([string[]]$Arguments) {
             Update-WalkLease $lease
-            $kind = Get-WalkInputKind $Arguments
             $preference = $ErrorActionPreference
             $ErrorActionPreference = 'Continue'
             try {
-                # Every tap, key, app start and install waits on the call check, and a call stops the walk.
-                $block = if ($kind) {
-                    Get-WalkInputBlock -Lines @(& $AdbExe -s $Serial shell $WalkCallProbe 2>&1 | ForEach-Object { [string]$_ }) `
-                        -Package $Package -Touch ($kind -ceq 'touch')
+                # A tap, swipe or key goes only to Messenger or its permission prompt; anything else in front stops the walk.
+                $block = if (Test-WalkTouch $Arguments) {
+                    Get-WalkInputBlock -Lines @(& $AdbExe -s $Serial shell $WalkFrontProbe 2>&1 | ForEach-Object { [string]$_ }) -Package $Package
                 }
                 if (-not $block) { $output = @(& $AdbExe -s $Serial @Arguments 2>&1 | ForEach-Object { [string]$_ }) }
             } finally { $ErrorActionPreference = $preference }
@@ -693,19 +677,11 @@ function Invoke-WalkApp {
             return $saved
         }
         function Restore-WalkInstalledApp($Saved) {
-            # A call blocks an install, since it would end a Messenger call, so a live one is waited out for up to ten minutes.
             $installedPath = @((Invoke-WalkAdb @('shell', 'pm', 'path', $Package)).Stdout | Where-Object { $_ -clike 'package:*base.apk' })[0]
             $now = if ($installedPath) { Read-WalkSha256 @((Invoke-WalkAdb @('shell', 'sha256sum', $installedPath.Substring(8).Trim())).Stdout) } else { '' }
             if ($now -cne $Saved.Sha256) {
                 $verb = if ($Saved.Files.Count -gt 1) { 'install-multiple' } else { 'install' }
-                for ($try = 0; ; $try++) {
-                    try { $put = Invoke-WalkAdb (@($verb, '-r') + $Saved.Files); break }
-                    catch [WalkBusyException] {
-                        if ($try -ge 40) { throw }
-                        Write-Host "[walk] waiting to put the earlier Messenger back: $($_.Exception.Message)"
-                        Start-Sleep -Seconds 15
-                    }
-                }
+                $put = Invoke-WalkAdb (@($verb, '-r') + $Saved.Files)
                 if ($put.ExitCode -ne 0) { throw "The earlier Messenger wouldn't go back on: $($put.Stdout -join ' '). Its APKs are in $(Split-Path -Parent $Saved.Files[0])." }
             }
             $before = $Saved.Grants
@@ -999,7 +975,7 @@ function Invoke-WalkApp {
         [void](Invoke-WalkAdb @('shell', 'am', 'start', '-W', '-n', "$Package/.auth.StartScreenActivity"))
         return (Complete-WalkReceipt)
     } catch [WalkBusyException] {
-        # The steps before the call stand. The one it interrupted is dropped, and the walk is PARTIAL.
+        # The steps before the stop stand. The one it interrupted is dropped, and the walk is PARTIAL.
         if ($problems.Count -gt $stepStart.Problems) { $problems.RemoveRange($stepStart.Problems, $problems.Count - $stepStart.Problems) }
         if ($stepRecords.Count -gt $stepStart.Records) { $stepRecords.RemoveRange($stepStart.Records, $stepRecords.Count - $stepStart.Records) }
         $screens = $stepStart.Screens

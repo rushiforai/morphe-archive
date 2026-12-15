@@ -13,6 +13,14 @@ public final class NezumiBuildInfo {
     }
 
     /**
+     * Replaced at patch time (by the same shared Nezumi's Settings code) with the release notes of
+     * {@link #version()}: the markdown of its CHANGELOG.md section. Empty when the bundle has none.
+     */
+    public static String releaseNotes() {
+        return "";
+    }
+
+    /**
      * Replaced at patch time (by the same shared Nezumi's Settings code) with the settings features this
      * APK was patched with: the {@link NezumiSettings} attach method names of the applied patches, comma
      * separated, e.g. {@code attachReaction,attachTyping}. Empty means "not baked": {@link SearchIndex}

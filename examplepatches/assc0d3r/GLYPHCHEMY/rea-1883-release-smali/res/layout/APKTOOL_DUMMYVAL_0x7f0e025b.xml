@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout style="@style/APKTOOL_DUMMYVAL_0x7f1501e6"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.apps.inputmethod.libs.japanese.keyboard.widget.FloatingMonolithicCandidatesRecyclerView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b14d0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="@dimen/APKTOOL_DUMMYVAL_0x7f07037d" android:keyboardNavigationCluster="true" app:APKTOOL_DUMMYVAL_0x7f040427="@layout/APKTOOL_DUMMYVAL_0x7f0e0734" app:APKTOOL_DUMMYVAL_0x7f0407fc="?APKTOOL_DUMMYVAL_0x7f040131" app:APKTOOL_DUMMYVAL_0x7f040814="?APKTOOL_DUMMYVAL_0x7f040132" candidateTextOnlyLayout="@layout/APKTOOL_DUMMYVAL_0x7f0e0736">
+        <tag android:value="true" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2917" />
+        <tag android:value="true" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b063a" />
+    </com.google.android.apps.inputmethod.libs.japanese.keyboard.widget.FloatingMonolithicCandidatesRecyclerView>
+</FrameLayout>

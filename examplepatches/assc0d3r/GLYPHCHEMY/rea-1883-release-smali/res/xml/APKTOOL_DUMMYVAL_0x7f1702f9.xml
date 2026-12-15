@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <if burmese_zawgyi="true">
+        <ime announce_auto_selected_candidate="true" auto_capital="false" class="com.google.android.apps.inputmethod.libs.latin5.ZawgyiWrappedLatinIme" display_app_completions="true" is_unicode="false" language="my" localization_language="my-ZG" string_id="ime_burmese">
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c4" main_def="@xml/APKTOOL_DUMMYVAL_0x7f170863" support_a11y_keyboard="true" variant="burmese" variant_label="@string/APKTOOL_DUMMYVAL_0x7f14149d" />
+            <extra_values>
+                <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02e0" value="။ " />
+            </extra_values>
+        </ime>
+    </if>
+    <else>
+        <ime announce_auto_selected_candidate="true" auto_capital="false" class="com.google.android.apps.inputmethod.libs.latin5.LatinIme" display_app_completions="true" language="my" string_id="ime_burmese">
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c4" main_def="@xml/APKTOOL_DUMMYVAL_0x7f170862" support_a11y_keyboard="true" variant="burmese" variant_label="@string/APKTOOL_DUMMYVAL_0x7f14149d" />
+            <extra_values>
+                <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02e0" value="။ " />
+            </extra_values>
+        </ime>
+    </else>
+</framework>

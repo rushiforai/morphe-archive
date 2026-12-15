@@ -1272,7 +1272,7 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: steps.candidate.outputs.version != '' && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/feature/bulk-video-list-actions' || github.ref == 'refs/heads/v2.0.0-dev')
+        if: steps.candidate.outputs.version != '' && (github.ref == 'refs/heads/feature/bulk-video-list-actions' || github.ref == 'refs/heads/v2.0.0-dev')
         with:
           name: ${{ (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/feature/bulk-video-list-actions') && format('nicoid-re-v{0}-mpp', steps.candidate.outputs.version) || 'nicoid-re-v2.0.0-dev-mpp' }}
           path: /tmp/nicoid-v2-delivery/*
@@ -1281,7 +1281,7 @@ jobs:
           retention-days: 2
 
       - name: Package complete source archives
-        if: github.ref != 'refs/heads/dev' || steps.candidate.outputs.version != ''
+        if: github.ref != 'refs/heads/dev'
         id: source
         shell: bash
         run: |
@@ -1341,18 +1341,39 @@ jobs:
           python3 porting/quality-audit/test_device_metrics.py
           python3 -m unittest discover -s porting/quality-audit -p test_diagnostics.py -v
           python3 porting/quality-audit/benchmark_diagnostics.py
-      - name: Build and verify development candidate
-        id: candidate
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bash .github/scripts/build-dev-mpp.sh "$RUNNER_TEMP/dev-mpp-inputs" "$RUNNER_TEMP/dev-mpp-output"
+      - name: Build and verify v2.5.1-dev.3 MPP
+        run: |
+          set -euo pipefail
+          inputs="$RUNNER_TEMP/dev-mpp-inputs"
+          baseline="$inputs/patches-2.5.0.mpp"
+          dev1="$inputs/nicoid-re-v2.5.1-dev.1.mpp"
+          dev2="$inputs/nicoid-re-v2.5.1-dev.2.mpp"
+          candidate="$RUNNER_TEMP/nicoid-re-v2.5.1-dev.3.mpp"
+          python3 porting/revisions/v2.3.0-release/tools/prepare_ci.py "$inputs" --smali-only
+          tools="$inputs/smali/tools"
+          ln -s "$tools/dexlib2.jar" "$tools/guava.jar" "$tools/assemble/"
+          curl --proto '=https' --proto-redir '=https' -fLsS --retry 3 --max-time 180 \
+            https://github.com/chikuwadon/nicoid-re-patches/releases/download/v2.5.0/patches-2.5.0.mpp \
+            -o "$baseline"
+          python3 porting/revisions/v2.5.1-dev.1/build.py \
+            --baseline "$baseline" --tools "$tools/assemble" --out "$dev1"
+          python3 porting/revisions/v2.5.1-dev.2/build.py \
+            --baseline "$dev1" --tools "$tools/assemble" --out "$dev2"
+          python3 porting/revisions/v2.5.1-dev.3/build.py \
+            --baseline "$dev2" --tools "$tools/assemble" --out "$candidate"
+          echo "41179da1437e49adeadbb99aa66f1454740d5b9cb1054da397e0bfcc3830727c  $candidate" | sha256sum -c -
+          python3 .github/scripts/verify_android_mpp.py "$candidate" 2.5.1-dev.3
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ steps.candidate.outputs.artifact }}
-          path: ${{ steps.candidate.outputs.path }}
+          name: nicoid-re-v2.5.1-dev.3-mpp
+          path: ${{ runner.temp }}/nicoid-re-v2.5.1-dev.3.mpp
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
+      - name: Reproduce historical development baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/build-dev-mpp.sh "$RUNNER_TEMP/dev-mpp-inputs" "$RUNNER_TEMP/dev-mpp-output"
       - name: Verify development runtime and regression models
         run: |
           set -euo pipefail
@@ -1383,13 +1404,6 @@ jobs:
             python3 "$dir/../v2.4.6-dev.3/$test.py"
           done
           bash "$dir/../v2.4.6-dev.1/check.sh" "$file" 2.4.6-dev.10
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: nicoid-re-v2.4.6-dev.10-mpp
-          path: ${{ runner.temp }}/nicoid-re-v2.4.6-dev.10.mpp
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 7
 
       - name: Build v2.4.7 candidate without publishing
         run: |
@@ -1413,13 +1427,6 @@ jobs:
           PY
           python3 "$dir/update_description.py" "$file" "$inputs/smali/tools"
           python3 .github/scripts/verify_android_mpp.py "$file" 2.4.7
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: nicoid-re-v2.4.7-candidate-mpp
-          path: ${{ runner.temp }}/nicoid-re-v2.4.7-candidate.mpp
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 7
       - name: Build stable-version recovery candidate without publishing
         run: |
           set -euo pipefail
@@ -1440,13 +1447,6 @@ jobs:
               if changed != {"META-INF/MANIFEST.MF", "nicoid/helpers.mpe"}:
                   raise ValueError(f"Unexpected stable candidate differences: {changed}")
           PY
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: nicoid-re-v2.4.6-recovery-mpp
-          path: ${{ runner.temp }}/nicoid-re-v2.4.6-recovery.mpp
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 7
 
   v241-candidate:
     if: github.ref == 'refs/heads/dev' && github.event_name == 'workflow_dispatch' && inputs.reproduce_v241
@@ -1731,8 +1731,3 @@ jobs:
           echo "21909c0d45fa8bcc1de50c61dc55179185dbca5eb5a4a743e26451a201643449  $w/nicoid-re-v2.4.3-dev.2.mpp" | sha256sum -c -
           python3 .github/scripts/verify_android_mpp.py "$w/nicoid-re-v2.4.3-dev.2.mpp" 2.4.3-dev.2
           python3 .github/scripts/verify_runtime_inventory.py "$w/nicoid-re-v2.4.3-dev.2.mpp" 2.4.3-dev.2
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: nicoid-re-v2.4.3-dev.2-mpp
-          path: ${{ runner.temp }}/v243/nicoid-re-v2.4.3-dev.2.mpp
-          if-no-files-found: error

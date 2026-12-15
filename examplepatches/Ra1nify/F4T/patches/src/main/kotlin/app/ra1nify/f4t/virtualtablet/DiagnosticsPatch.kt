@@ -2,11 +2,11 @@ package app.ra1nify.f4t.virtualtablet
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.ra1nify.f4t.shared.VIRTUAL_TABLET
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.Method
 
 private const val DIAG_TAG = "VTPatch"
@@ -14,7 +14,7 @@ private const val VERIFICATION_RESULT_FQN = "Lcom/revenuecat/purchases/Verificat
 
 // Diagnostic only: logs RevenueCat channel calls and entitlement build steps.
 @Suppress("unused")
-val channelCallLogPatch = bytecodePatch(
+val channelCallLogPatch = patch(
     name = "Logs",
     default = false,
 ) {
@@ -76,7 +76,7 @@ private fun Method.isChannelDispatcher(): Boolean =
         parameterTypes[1] == "Lio/flutter/plugin/common/MethodChannel\$Result;"
 
 private fun MutableMethod.logBeforeLastReturn(message: String) {
-    val body = implementation as? MutableMethodImplementation
+    val body = implementation
         ?: throw PatchException("$definingClass->$name has no mutable implementation")
     val locals = body.registerCount - (parameterTypes.size + if (AccessFlags.STATIC.isSet(accessFlags)) 0 else 1)
     if (locals < 2) {

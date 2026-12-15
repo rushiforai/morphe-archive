@@ -46,6 +46,17 @@ public class Preference {
         throw new UnsupportedOperationException("Stub");
     }
 
+    /** setOnPreferenceChangeListener. */
+    public void z0(c listening) {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    /** OnPreferenceChangeListener, as the library names it here. */
+    public interface c {
+        /** onPreferenceChange: answer false to keep the value the row already had. */
+        boolean a(Preference row, Object value);
+    }
+
     /** OnPreferenceClickListener, as the library names it here. */
     public interface d {
         /** onPreferenceClick: answer true where the tap was dealt with. */

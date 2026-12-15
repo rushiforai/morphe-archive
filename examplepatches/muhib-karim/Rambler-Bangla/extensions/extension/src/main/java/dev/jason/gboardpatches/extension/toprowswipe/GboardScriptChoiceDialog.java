@@ -30,6 +30,7 @@ import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -63,9 +64,14 @@ public final class GboardScriptChoiceDialog {
     private static ActiveSession activeSession;
 
     private static final class ActiveSession {
+        final Object ownerToken;
         final CountDownLatch latch = new CountDownLatch(1);
         final AtomicBoolean resolved = new AtomicBoolean(false);
         final AtomicReference<Dialog> dialogRef = new AtomicReference<>();
+
+        ActiveSession(Object ownerToken) {
+            this.ownerToken = ownerToken;
+        }
 
         void cancelAndDismiss() {
             resolved.compareAndSet(false, true);
@@ -101,12 +107,40 @@ public final class GboardScriptChoiceDialog {
         }
     }
 
+    public static boolean dismissIfOwner(Object ownerToken) {
+        if (ownerToken == null) {
+            return false;
+        }
+        ActiveSession matched = null;
+        synchronized (LOCK) {
+            if (activeSession != null && Objects.equals(activeSession.ownerToken, ownerToken)) {
+                matched = activeSession;
+                activeSession = null;
+            }
+        }
+        if (matched != null) {
+            matched.cancelAndDismiss();
+            return true;
+        }
+        return false;
+    }
+
     static String showSingleChoiceSync(
             Context hostContext,
             String title,
             String[] rawOptions,
             int defaultIndex,
             long waitMs) {
+        return showSingleChoiceSync(hostContext, title, rawOptions, defaultIndex, waitMs, null);
+    }
+
+    static String showSingleChoiceSync(
+            Context hostContext,
+            String title,
+            String[] rawOptions,
+            int defaultIndex,
+            long waitMs,
+            Object ownerToken) {
         String[] options = sanitizeOptions(rawOptions);
         if (options.length == 0) {
             throw new IllegalArgumentException("showSingleChoice requires a non-empty options array");
@@ -123,7 +157,7 @@ public final class GboardScriptChoiceDialog {
         }
 
         GboardQuickJsFeature.cancelActiveToast();
-        ActiveSession session = beginSession();
+        ActiveSession session = beginSession(ownerToken);
         AtomicReference<String> selectedRef = new AtomicReference<>(null);
         if (!postToMain(GboardTopRowSwipeUiSafety.runnable(
                 "GboardScriptChoiceDialog showSingleChoice",
@@ -150,6 +184,17 @@ public final class GboardScriptChoiceDialog {
             String[] rawOptions,
             int[] defaultSelectedIndices,
             long waitMs) {
+        return showMultiChoiceSync(
+                hostContext, title, rawOptions, defaultSelectedIndices, waitMs, null);
+    }
+
+    static String[] showMultiChoiceSync(
+            Context hostContext,
+            String title,
+            String[] rawOptions,
+            int[] defaultSelectedIndices,
+            long waitMs,
+            Object ownerToken) {
         String[] options = sanitizeOptions(rawOptions);
         if (options.length == 0) {
             throw new IllegalArgumentException("showMultiChoice requires a non-empty options array");
@@ -179,7 +224,7 @@ public final class GboardScriptChoiceDialog {
         }
 
         GboardQuickJsFeature.cancelActiveToast();
-        ActiveSession session = beginSession();
+        ActiveSession session = beginSession(ownerToken);
         AtomicReference<String[]> selectedRef = new AtomicReference<>(null);
         if (!postToMain(GboardTopRowSwipeUiSafety.runnable(
                 "GboardScriptChoiceDialog showMultiChoice",
@@ -200,8 +245,8 @@ public final class GboardScriptChoiceDialog {
         return selectedRef.get();
     }
 
-    private static ActiveSession beginSession() {
-        ActiveSession next = new ActiveSession();
+    private static ActiveSession beginSession(Object ownerToken) {
+        ActiveSession next = new ActiveSession(ownerToken);
         ActiveSession previous;
         synchronized (LOCK) {
             previous = activeSession;

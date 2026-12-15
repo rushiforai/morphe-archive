@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <key_mapping>
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b22c3" view_id="@id/D54" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2408" view_id="@id/C54" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0df7" view_id="@id/B54" />
+    </key_mapping>
+</framework>

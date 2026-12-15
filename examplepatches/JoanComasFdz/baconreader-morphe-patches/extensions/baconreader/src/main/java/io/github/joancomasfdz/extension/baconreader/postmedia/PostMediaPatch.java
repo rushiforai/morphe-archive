@@ -39,6 +39,7 @@ import java.util.concurrent.Executors;
 import app.morphe.extension.shared.Logger;
 import io.github.joancomasfdz.extension.baconreader.DownloadProgress;
 import io.github.joancomasfdz.extension.baconreader.GlideUtils;
+import io.github.joancomasfdz.extension.baconreader.ImgurProxyPatch;
 import io.github.joancomasfdz.extension.baconreader.errors.ErrorDialog;
 import io.github.joancomasfdz.extension.baconreader.settings.Settings;
 
@@ -51,6 +52,9 @@ import io.github.joancomasfdz.extension.baconreader.settings.Settings;
  * The overlay is drawn with the media ViewFlipper's ViewOverlay, so it floats above whichever
  * page the app shows (the app shows an empty PhotoView while a GIF downloads) without
  * changing the app's view hierarchy.
+ *
+ * When the media fails, an "Error details" button shows above the bar: what the post is, the URLs
+ * BaconReader loaded and the errors of the loaders that failed, to report.
  */
 @SuppressWarnings("unused")
 public final class PostMediaPatch {
@@ -85,6 +89,7 @@ public final class PostMediaPatch {
                 overlay = new LoadingOverlay(handler, flipper);
                 OVERLAYS.put(handler, overlay);
             }
+            overlay.link = link;
             overlay.show(Settings.LOADING_PREVIEW.get() ? stillPreviewUrl(link) : null);
 
             String gif = gifUrl(link);
@@ -121,23 +126,82 @@ public final class PostMediaPatch {
     }
 
     /**
-     * Injected where the app gives up loading an image or GIF (PostMediaHandler$4$1: the OkHttp fallback
-     * after Glide failed). The app only logs it and keeps the loading page.
+     * Injected at the start of PostMediaHandler$4.onLoadFailed, loadGifContent's Glide listener: keeps Glide's error.
+     * The app then downloads the image with OkHttp.
      */
-    public static void onImageLoadFailed(Object callback) {
+    public static void onGlideFailed(Object glideListener, Throwable error) {
         try {
-            Object handler = outerInstance(callback, "PostMediaHandler");
-            final LoadingOverlay overlay = handler == null ? null : OVERLAYS.get(handler);
+            final LoadingOverlay overlay = overlayOf(glideListener);
             if (overlay == null) return;
-            overlay.flipper.post(new Runnable() {
-                @Override
-                public void run() {
-                    overlay.fail();
-                }
-            });
+            final String url = (String) get(glideListener, "val$url");
+            overlay.flipper.post(() -> overlay.details.add("Image load (Glide)", url, error));
+        } catch (Exception ex) {
+            Logger.printInfo(() -> "onGlideFailed failed", ex);
+        }
+    }
+
+    /**
+     * Injected where the app gives up loading an image or GIF: PostMediaHandler$4$1.onFailure, the OkHttp download
+     * after Glide failed. The app only logs it and keeps the loading page.
+     */
+    public static void onImageLoadFailed(Object callback, Throwable error) {
+        try {
+            onImageLoadFailed(callback, (String) get(get(callback, "this$1"), "val$url"), error);
         } catch (Exception ex) {
             Logger.printInfo(() -> "onImageLoadFailed failed", ex);
         }
+    }
+
+    /** Injected in the lambda of PostMediaHandler$4$1.onResponse that runs when showing the image threw. */
+    public static void onImageLoadFailed(Object callback, String url, Throwable error) {
+        try {
+            final LoadingOverlay overlay = overlayOf(callback);
+            if (overlay == null) return;
+            overlay.flipper.post(() -> overlay.fail("Image download (OkHttp)", url, error, null));
+        } catch (Exception ex) {
+            Logger.printInfo(() -> "onImageLoadFailed failed", ex);
+        }
+    }
+
+    /**
+     * Injected at the start of PostMediaHandler$4$1.onResponse, the answer of the OkHttp download: the bar shows the
+     * failure when it is an error.
+     */
+    public static void onImageResponse(Object callback, okhttp3.Response response) {
+        try {
+            if (response == null || response.isSuccessful()) return;
+            final LoadingOverlay overlay = overlayOf(callback);
+            if (overlay == null) return;
+            String url = (String) get(get(callback, "this$1"), "val$url");
+            String answer = ("HTTP " + response.code() + " " + response.message()).trim();
+            String requested = response.request().url().toString();
+            // The URL answered, after redirects, when it is not the one asked for.
+            String where = requested.equals(url) ? url : url + "\nAnswered by: " + requested;
+            overlay.flipper.post(() -> overlay.fail("Image download (OkHttp)", where, null, answer));
+        } catch (Exception ex) {
+            Logger.printInfo(() -> "onImageResponse failed", ex);
+        }
+    }
+
+    /**
+     * Injected in the lambda of PostMediaHandler$4$1.onResponse that runs when the OkHttp download arrived, but
+     * Android could not make an image of it.
+     */
+    public static void onImageUnreadable(Object callback, String url) {
+        try {
+            final LoadingOverlay overlay = overlayOf(callback);
+            if (overlay == null) return;
+            overlay.flipper.post(() ->
+                    overlay.fail("Image download (OkHttp)", url, null, "Not an image Android can read"));
+        } catch (Exception ex) {
+            Logger.printInfo(() -> "onImageUnreadable failed", ex);
+        }
+    }
+
+    /** Injected at the start of PostMediaHandler.displayVideo: the URL the video player plays, for the details. */
+    public static void onPlayVideo(Object handler, String url) {
+        LoadingOverlay overlay = OVERLAYS.get(handler);
+        if (overlay != null) overlay.videoUrl = url;
     }
 
     /**
@@ -145,7 +209,28 @@ public final class PostMediaPatch {
      * into its view for long images, whose Glide target has no failure handler: the bar shows the failure.
      */
     public static void onLargeImageFailed(Object target) {
-        if (target != null && LARGE_IMAGE_TARGET.equals(target.getClass().getName())) onImageLoadFailed(target);
+        if (target == null || !LARGE_IMAGE_TARGET.equals(target.getClass().getName())) return;
+        try {
+            final LoadingOverlay overlay = overlayOf(target);
+            if (overlay == null) return;
+            final String url = overlay.resolvedUrl();
+            overlay.flipper.post(() -> overlay.fail("Long image load (Glide)", url, null, null));
+            // Glide's target is told no error: what the server answers when asked again tells why.
+            if (url != null) {
+                SIZE_LOOKUP.execute(() -> {
+                    FailureDetails.CheckedAgain check = FailureDetails.checkAgain(url);
+                    overlay.flipper.post(() -> overlay.details.add("Checked again", url, check.error, check.answer));
+                });
+            }
+        } catch (Exception ex) {
+            Logger.printInfo(() -> "onLargeImageFailed failed", ex);
+        }
+    }
+
+    /** The overlay of the PostMediaHandler an inner class of it belongs to. */
+    private static LoadingOverlay overlayOf(Object inner) throws IllegalAccessException {
+        Object handler = outerInstance(inner, "PostMediaHandler");
+        return handler == null ? null : OVERLAYS.get(handler);
     }
 
     /** Follows the this$ fields of inner classes up to the instance whose class name ends with {@code name}. */
@@ -248,6 +333,42 @@ public final class PostMediaPatch {
         return images == null || images.isEmpty() ? null : images.get(0);
     }
 
+    /** The post and the URLs of its media, a line each, for the details of a failure. */
+    private static String mediaText(Object link, String resolvedUrl, String videoUrl) {
+        StringBuilder text = new StringBuilder();
+        try {
+            String permalink = link == null ? null : (String) get(link, "permalink");
+            line(text, "Post", permalink != null && permalink.startsWith("/")
+                    ? "https://www.reddit.com" + permalink : permalink);
+            line(text, "Title", link == null ? null : (String) get(link, "title"));
+            line(text, "Link", link == null ? null : (String) get(link, "url"));
+            line(text, "Domain", link == null ? null : (String) get(link, "domain"));
+        } catch (Exception ex) {
+            Logger.printInfo(() -> "Could not read the post", ex);
+        }
+        line(text, "Loaded", resolvedUrl);
+        line(text, "Video", videoUrl);
+        try {
+            Object media = link == null ? null : get(link, "media");
+            Object video = media == null ? null : get(media, "redditVideo");
+            if (video != null) {
+                line(text, "Reddit video DASH", (String) get(video, "dashUrl"));
+                line(text, "Reddit video HLS", (String) get(video, "hlsUrl"));
+                line(text, "Reddit video fallback", (String) get(video, "fallbackUrl"));
+                line(text, "Reddit video status", (String) get(video, "transcodingStatus"));
+            }
+            line(text, "GIF", gifUrl(link));
+            line(text, "Preview", stillPreviewUrl(link));
+        } catch (Exception ex) {
+            Logger.printInfo(() -> "Could not read the post's media", ex);
+        }
+        return text.toString();
+    }
+
+    private static void line(StringBuilder text, String name, String value) {
+        if (value != null && !value.isEmpty()) text.append(name).append(": ").append(value).append('\n');
+    }
+
     /**
      * Still preview + label + progress bar, drawn above the media ViewFlipper. It stays until
      * the page the app shows has content: an image in the photo/GIF view, a playing video,
@@ -271,6 +392,12 @@ public final class PostMediaPatch {
         boolean attached;
         boolean progressKnown;
         boolean failed;
+        /** The post whose media this is. */
+        Object link;
+        /** The URL the video player plays, for a video. */
+        String videoUrl;
+        final FailureDetails details = new FailureDetails();
+        final TextView detailsButton;
         /**
          * The ViewFlipper's own description, given back when the overlay hides. Views in a ViewOverlay are not in the
          * accessibility tree: while the overlay shows, the ViewFlipper's description tells its state ("Loading media,
@@ -301,7 +428,9 @@ public final class PostMediaPatch {
                     hide();
                     return;
                 }
-                if (playerFailed() || offline()) fail();
+                Throwable playerError = playerError();
+                if (playerError != null) fail("Video player (ExoPlayer)", videoUrl, playerError, null);
+                else if (offline()) fail("No connection", null, null, null);
                 flipper.postDelayed(this, 500);
             }
         };
@@ -350,12 +479,16 @@ public final class PostMediaPatch {
             bottom.addView(progress, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 4)));
             root.addView(bottom, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+            detailsButton = FailureDetails.detailsButton(context, accent, this::detailsText);
         }
 
         void show(String stillUrl) {
             generation = new Object();
             progressKnown = false;
             failed = false;
+            videoUrl = null;
+            details.clear();
+            removeDetailsButton();
             DownloadProgress.showLoading(progress, accent);
             setLabel(null); // The bar shows it is loading; the label only appears with a size.
 
@@ -387,6 +520,7 @@ public final class PostMediaPatch {
             attached = false;
             flipper.removeCallbacks(ticker);
             flipper.getOverlay().remove(root);
+            removeDetailsButton();
             if (isLoadingDescription(flipper.getContentDescription())) flipper.setContentDescription(flipperDescription);
             flipper.removeOnLayoutChangeListener(resizer);
             if (flipper.getViewTreeObserver().isAlive()) flipper.getViewTreeObserver().removeOnPreDrawListener(watcher);
@@ -481,12 +615,54 @@ public final class PostMediaPatch {
             }
         }
 
-        /** The media could not be loaded: the bar stops and turns red. */
-        void fail() {
-            if (!attached || failed) return;
+        /**
+         * The media could not be loaded: the bar stops and turns red, and the details button shows. {@code step},
+         * {@code url}, {@code error} and {@code answer} say what failed, for the details.
+         */
+        void fail(String step, String url, Throwable error, String answer) {
+            if (!attached) return;
+            details.add(step, url, error, answer);
+            if (failed) return;
             failed = true;
             DownloadProgress.showFailed(progress);
             setLabel(null);
+            showDetailsButton();
+        }
+
+        /**
+         * The button is a child of the ViewFlipper, after its pages, so that it gets the taps: views in its
+         * ViewOverlay don't. The app shows its pages by index, so one more child changes none, and showing a page
+         * hides it.
+         */
+        private void showDetailsButton() {
+            if (detailsButton.getParent() != null) return;
+            FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+            params.bottomMargin = dp(flipper.getContext(), 16);
+            flipper.addView(detailsButton, params);
+            // ViewFlipper hides every child it adds but its first.
+            detailsButton.setVisibility(View.VISIBLE);
+        }
+
+        private void removeDetailsButton() {
+            if (detailsButton.getParent() instanceof ViewGroup) {
+                ((ViewGroup) detailsButton.getParent()).removeView(detailsButton);
+            }
+        }
+
+        /** The post, the URLs BaconReader loaded for it, and what failed. */
+        private String detailsText() {
+            return details.text(flipper.getContext(), mediaText(link, resolvedUrl(), videoUrl));
+        }
+
+        /** The URL the app resolved the post's link to, which it loads. */
+        String resolvedUrl() {
+            try {
+                Object h = handler.get();
+                return h == null ? null : (String) get(h, "resolvedUrl");
+            } catch (Exception ex) {
+                return null;
+            }
         }
 
         /** Without a connection the app's loaders give up without telling (link resolving, images). */
@@ -501,19 +677,19 @@ public final class PostMediaPatch {
             }
         }
 
-        /** Whether the app's video player stopped with an error. */
-        private boolean playerFailed() {
+        /** The error the app's video player stopped with, or null. */
+        private Throwable playerError() {
             try {
-                if (flipper.getDisplayedChild() != PAGE_VIDEO) return false;
+                if (flipper.getDisplayedChild() != PAGE_VIDEO) return null;
                 Object h = handler.get();
-                if (h == null) return false;
+                if (h == null) return null;
                 Object videoHandler = get(h, "videoHandler");
-                if (videoHandler == null) return false;
+                if (videoHandler == null) return null;
                 Object player = videoHandler.getClass().getMethod("getPlayer").invoke(videoHandler);
-                if (player == null) return false;
-                return player.getClass().getMethod("getPlayerError").invoke(player) != null;
+                if (player == null) return null;
+                return (Throwable) player.getClass().getMethod("getPlayerError").invoke(player);
             } catch (Throwable t) {
-                return false;
+                return null;
             }
         }
 
@@ -542,7 +718,7 @@ public final class PostMediaPatch {
     private static long contentLength(String url) {
         HttpURLConnection connection = null;
         try {
-            connection = (HttpURLConnection) new URL(url).openConnection();
+            connection = (HttpURLConnection) new URL(ImgurProxyPatch.url(url)).openConnection();
             connection.setRequestMethod("HEAD");
             connection.setConnectTimeout(10000);
             connection.setReadTimeout(10000);

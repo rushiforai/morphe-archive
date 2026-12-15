@@ -8,14 +8,14 @@ package app.crimera.patches.instagram.entity.userdata
 
 import app.crimera.patches.instagram.entity.decoder.USER_MODEL_CLASS_NAME
 import app.crimera.patches.instagram.entity.decoder.decoderEntity
-import app.crimera.patches.instagram.entity.decoder.modelValueType
+import app.crimera.patches.instagram.entity.decoder.checkModelAnswersKey
 import app.morphe.library.instagram.patches.instagramExtensionPatch
 import app.morphe.patcher.patch.bytecodePatch
 
 /**
  * The extension reads the user's values by json key (Entity.byKey): 458 inlined the user getters
- * into their callers. This checks every key it reads is still a user field, so a renamed key
- * fails the patch rather than a download.
+ * into their callers. This checks the user's accessor still answers every key it reads, so a
+ * renamed key fails the patch rather than a download.
  */
 val userDataEntity =
     bytecodePatch(
@@ -25,6 +25,6 @@ val userDataEntity =
         dependsOn(decoderEntity)
         execute {
             listOf("username", "full_name", "biography", "is_verified", "hd_profile_pic_url_info", "profile_pic_url", "strong_id__")
-                .forEach { modelValueType(USER_MODEL_CLASS_NAME, it) }
+                .forEach { checkModelAnswersKey(USER_MODEL_CLASS_NAME, it) }
         }
     }

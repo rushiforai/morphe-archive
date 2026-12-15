@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:layout_width="fill_parent" android:layout_height="wrap_content" android:minHeight="?android:listPreferredItemHeight" android:filterTouchesWhenObscured="true" android:paddingVertical="@dimen/APKTOOL_DUMMYVAL_0x7f0708b1"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0361" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f08073c" android:layout_width="fill_parent" android:layout_height="wrap_content" android:minHeight="@dimen/APKTOOL_DUMMYVAL_0x7f0708a8" android:paddingStart="@dimen/APKTOOL_DUMMYVAL_0x7f0708ab" android:paddingEnd="@dimen/APKTOOL_DUMMYVAL_0x7f0708b3">
+        <RelativeLayout android:layout_gravity="center_vertical" android:layout_width="0.0dip" android:layout_height="wrap_content" android:layout_weight="1.0" android:layout_marginEnd="@dimen/APKTOOL_DUMMYVAL_0x7f0708a2" android:layout_marginVertical="@dimen/APKTOOL_DUMMYVAL_0x7f0708b4">
+            <TextView android:textAppearance="?android:textAppearanceListItem" android:textColor="@color/APKTOOL_DUMMYVAL_0x7f060b0c" android:ellipsize="end" android:layout_gravity="start" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2967" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textAlignment="viewStart" />
+            <TextView android:textAppearance="?android:textAppearanceListItemSmall" android:textColor="@color/APKTOOL_DUMMYVAL_0x7f060b0c" android:layout_gravity="start" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2966" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_below="@id/APKTOOL_DUMMYVAL_0x7f0b2967" android:layout_alignLeft="@id/APKTOOL_DUMMYVAL_0x7f0b2967" android:textAlignment="viewStart" android:layout_alignStart="@id/APKTOOL_DUMMYVAL_0x7f0b2967" />
+        </RelativeLayout>
+        <com.google.android.material.materialswitch.MaterialSwitch android:theme="@style/APKTOOL_DUMMYVAL_0x7f150ac5" android:id="@android:id/switch_widget" style="@style/APKTOOL_DUMMYVAL_0x7f1505ab" />
+    </LinearLayout>
+</LinearLayout>

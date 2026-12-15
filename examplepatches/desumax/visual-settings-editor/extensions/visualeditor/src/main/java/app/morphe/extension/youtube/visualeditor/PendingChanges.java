@@ -89,7 +89,7 @@ final class PendingChanges {
     }
 
     /** Call before a setting is saved from the editor, with its value at that moment. */
-    static void beforeSave(Setting<?> s, String valueBefore) {
+    static synchronized void beforeSave(Setting<?> s, String valueBefore) {
         if (!s.rebootApp) return;
         try {
             JSONObject c = load();
@@ -103,7 +103,7 @@ final class PendingChanges {
     }
 
     /** Call after a setting is saved: back at the running value means nothing is pending for it. */
-    static void afterSave(Setting<?> s) {
+    static synchronized void afterSave(Setting<?> s) {
         if (!s.rebootApp) return;
         JSONObject c = load();
         if (c.has(s.key) && c.optString(s.key).equals(String.valueOf(s.get()))) {
@@ -116,7 +116,7 @@ final class PendingChanges {
      * The page's own list of changes waiting for a restart, {key: running value as JSON}. Adds the
      * ones not noted yet (a running value already noted is older, so it is kept).
      */
-    static void merge(String json, java.util.Set<String> allowed) {
+    static synchronized void merge(String json, java.util.Set<String> allowed) {
         try {
             JSONObject in = new JSONObject(json), c = load();
             boolean changed = false;
@@ -141,7 +141,7 @@ final class PendingChanges {
      * What is saved but not applied yet, as {key: value YouTube still runs with}, typed for the page.
      * Settings whose saved value is the running value again are left out.
      */
-    static JSONObject forPage() {
+    static synchronized JSONObject forPage() {
         JSONObject c = load(), out = new JSONObject();
         boolean dropped = false;
         for (Iterator<String> it = c.keys(); it.hasNext(); ) {
@@ -179,7 +179,7 @@ final class PendingChanges {
      *
      * @return The keys that were put back.
      */
-    static Iterable<String> reset() {
+    static synchronized Iterable<String> reset() {
         JSONObject c = load();
         java.util.List<String> done = new java.util.ArrayList<>();
         for (Iterator<String> it = c.keys(); it.hasNext(); ) {
@@ -198,7 +198,7 @@ final class PendingChanges {
     }
 
     /** Restarting applies everything: the list is done. */
-    static void clear() {
+    static synchronized void clear() {
         store(new JSONObject());
     }
 

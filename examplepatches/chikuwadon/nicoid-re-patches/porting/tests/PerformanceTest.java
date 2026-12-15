@@ -28,6 +28,21 @@ public final class PerformanceTest {
         PageCache.refresh(); Connection a = new Connection("https://www.nicovideo.jp/search/a?page=1&sort=date");
         check(Arrays.equals(read(PageCache.input(a)), a.data), "original page preserved");
         check(Arrays.equals(read(PageCache.input(a)), a.data) && a.reads == 1, "repeat page avoids network");
+        CookieHandler previousCookies = CookieHandler.getDefault();
+        try {
+            CookieHandler.setDefault(new CookieManager());
+            Connection withCookieHandler = new Connection(a.getURL().toString());
+            read(PageCache.input(withCookieHandler));
+            read(PageCache.input(withCookieHandler));
+            check(withCookieHandler.reads == 2, "platform cookie handler bypasses the list cache");
+        } finally {
+            CookieHandler.setDefault(previousCookies);
+        }
+        Connection withRequestBody = new Connection(a.getURL().toString());
+        withRequestBody.setDoOutput(true);
+        read(PageCache.input(withRequestBody));
+        read(PageCache.input(withRequestBody));
+        check(withRequestBody.reads == 2, "requests with output bypass the list cache");
         Connection page2 = new Connection("https://www.nicovideo.jp/search/a?page=2&sort=date");
         read(PageCache.input(page2)); check(page2.reads == 1, "pages have separate keys");
         check(PageCache.lookup(a.getURL().toString(), System.nanoTime()+PageCache.TTL_NANOS+1) == null, "30s expiry");

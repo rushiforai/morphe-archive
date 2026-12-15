@@ -257,7 +257,7 @@ final class Engine {
     // ---------------------------------------------------------------------------------------------
     // Building (background thread)
 
-    private static final class Region {
+    static final class Region {
         float[] left, right;
         double start;
 
@@ -306,7 +306,7 @@ final class Engine {
             // each song's opening and end are kept decoded: a window placed anywhere (editor.md §6) is
             // read from the part that holds it, or from both joined (a song up to 4.5 min)
             double outFrom = m.out.needFrom, outTo = m.out.needTo;
-            double inFrom = Math.max(0, m.in.needFrom), inTo = m.in.trackAt(m.elementAt) + 2;
+            double inFrom = Math.max(0, m.in.needFrom), inTo = m.in.deckAt(m.elementAt) + 2;
             Analyzer.Pcm ot = Analyzer.tail(ctx, m.outId), oh = Analyzer.head(ctx, m.outId);
             Analyzer.Pcm ih = Analyzer.head(ctx, m.inId), it = Analyzer.tail(ctx, m.inId);
             Analyzer.Pcm outPcm = Analyzer.Pcm.covering(ot, oh, oh, ot, outFrom, outTo);
@@ -335,17 +335,30 @@ final class Engine {
                 return null;
             }
             Region ro = region(outPcm, m.out.needFrom, m.out.needTo);
-            Region ri = region(inPcm, Math.max(0, m.in.needFrom), m.in.needTo);
+            Region ri;
+            if (m.in.cueV != null) {
+                // B's cue jumps (mix-file.md rule 2): the deck's line spliced from each stretch of B, read
+                // from the part of B's decoded audio that holds it
+                Analyzer.Pcm h = ai != null ? AddonPcm.head(ctx, m.inId) : ih, tl = ai != null ? AddonPcm.tail(ctx, m.inId) : it;
+                ri = cueRegion(m.in, m.in.needFrom, m.in.needTo, (a, b) -> {
+                    Analyzer.Pcm pc = Analyzer.Pcm.covering(h, tl, h, tl, a, b);
+                    return pc == null ? null : region(pc, a, b);
+                });
+                if (ri == null) {
+                    Log.w(TAG, "mix not built: the next song isn't decoded where B's cue jumps go");
+                    return null;
+                }
+            } else ri = region(inPcm, Math.max(0, m.in.needFrom), m.in.needTo);
             if (ao != null) unboost(ro, m.outId);
             if (ai != null) unboost(ri, m.inId);
             Engine e = new Engine(m, listener);
             e.inRegionEnd = ri.end();
-            if (m.in.trackAt(m.elementAt) + 2 > e.inRegionEnd) {
-                Log.w(TAG, String.format(Locale.US, "mix not built: the next song is decoded to %.1f s, its player takes over at %.1f s", e.inRegionEnd, m.in.trackAt(m.elementAt)));
+            if (m.in.deckAt(m.elementAt) + 2 > e.inRegionEnd) {
+                Log.w(TAG, String.format(Locale.US, "mix not built: the next song is decoded to %.1f s, its player takes over at %.1f s", e.inRegionEnd - m.in.cueShift, m.in.trackAt(m.elementAt)));
                 return null;
             }
             double t = m.elementAt;
-            while (m.in.trackAt(t) < e.inRegionEnd - 2 && t < m.elementAt + 120) t += 0.25;
+            while (m.in.deckAt(t) < e.inRegionEnd - 2 && t < m.elementAt + 120) t += 0.25;
             e.deadline = t;
             hOut = deck(LoopMixRenderer.OUT, m.out, ro);
             hIn = deck(LoopMixRenderer.IN, m.in, ri);
@@ -360,6 +373,69 @@ final class Engine {
             if (hIn != 0) LoopMixRenderer.nativeDestroy(hIn);
             return null;
         }
+    }
+
+    /** Song audio at SR: the frames of song seconds [from, to) (clipped to what is decoded), or null. */
+    interface Source {
+        Region read(double from, double to) throws Exception;
+    }
+
+    /** Each spliced stretch crossfades into the next over this long (a jump with no click). */
+    static final double CUE_XF_SEC = 0.01;
+    /** Read this much more on each side of a stretch: a resampled read's edges stay out of the splice. */
+    private static final double CUE_MARGIN_SEC = 0.05;
+
+    /**
+     * B's deck with cue jumps (mix-file.md rule 2, Mix.cues): its seconds [from, to) as one line of
+     * audio, each stretch of B (Deck.pieces) read from [src] and laid in place, crossfading over
+     * CUE_XF_SEC into the next from the one before played on. B's seconds before 0 are silence; the
+     * last stretch may stop at B's end. null when a stretch isn't decoded.
+     */
+    static Region cueRegion(Mix.Deck d, double from, double to, Source src) throws Exception {
+        List<double[]> pieces = d.pieces(from, to);
+        int n = (int) Math.round((to - from) * SR), xf = (int) Math.round(CUE_XF_SEC * SR);
+        if (n <= 0 || pieces.isEmpty()) return null;
+        float[] l = new float[n], r = new float[n];
+        java.util.Map<String, Region> reads = new java.util.HashMap<>();
+        int end = n;
+        for (int k = 0; k < pieces.size(); k++) {
+            double[] pc = pieces.get(k);
+            boolean last = k == pieces.size() - 1;
+            int at = (int) Math.round((pc[0] - from) * SR), len = (int) Math.round(pc[2] * SR);
+            // (a loop reads its span once for all its rounds)
+            double a = pc[1] - CUE_MARGIN_SEC, b = pc[1] + pc[2] + CUE_XF_SEC + CUE_MARGIN_SEC;
+            String key = a + ":" + b;
+            Region g = reads.get(key);
+            if (g == null && !reads.containsKey(key)) {
+                g = src.read(Math.max(0, a), b);
+                reads.put(key, g);
+            }
+            // decoded from B's start (or its 0:00) to the stretch's end; the last may stop at B's end
+            if (g == null || g.start > Math.max(0, pc[1]) + 0.01 || (!last && g.end() < pc[1] + pc[2] - 0.01)) return null;
+            if (last && g.end() < pc[1] + pc[2] - 0.01) end = Math.min(n, at + (int) Math.max(0, Math.floor((g.end() - pc[1]) * SR)));
+            int off = (int) Math.round((pc[1] - g.start) * SR);
+            for (int j = 0; j < len + xf; j++) {
+                int o = at + j, i = off + j;
+                if (o < 0) continue;
+                if (o >= n) break;
+                float sl = i >= 0 && i < g.left.length ? g.left[i] : 0f, sr = i >= 0 && i < g.right.length ? g.right[i] : 0f;
+                if (k > 0 && j < xf) {
+                    // into this stretch from the one before, played on past its end (equal power: other music either side)
+                    double f = (j + 0.5) / xf * Math.PI / 2;
+                    float gi = (float) Math.sin(f), go = (float) Math.cos(f);
+                    l[o] = l[o] * go + sl * gi;
+                    r[o] = r[o] * go + sr * gi;
+                } else {
+                    l[o] = sl;
+                    r[o] = sr;
+                }
+            }
+        }
+        Region out = new Region();
+        out.start = from;
+        out.left = end < n ? Arrays.copyOf(l, end) : l;
+        out.right = end < n ? Arrays.copyOf(r, end) : r;
+        return out;
     }
 
     private static long deck(int index, Mix.Deck d, Region r) {
@@ -1134,7 +1210,7 @@ final class Engine {
                     Log.w(TAG, String.format(Locale.US, "hand-over forced at mix %.2f s with %s not in step (last error %s ms): a %.0f ms equal-power crossfade",
                             mix, to, lastErr == Long.MIN_VALUE ? "-" : String.valueOf(lastErr), SOFT_SEC * 1000));
             } else {
-                inFadeOutAt = m.in.trackAt(handoverAt);
+                inFadeOutAt = m.in.deckAt(handoverAt);   // (the deck's own second: B's cue jumps, Mix.cues)
             }
             // the stream deck takes the song from here when it is in step (YT stays silent), else YT does
             if (deck != null && deck.inStep()) {

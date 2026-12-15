@@ -32,7 +32,13 @@ import app.dieroboter.patches.shared.Constants.COMPATIBILITY_FLAPPY_BIRD
 // this patch and read by the edited methods via sget. They are computed from
 // the real display size in GameActivity.a() (see ADAPTIVE_COMPUTE_BLOCK) and
 // carry the stock (512) layout as their initial values, so any read before
-// that computation still yields the original layout.
+// that computation still yields the original layout. The computation runs
+// in a static helper method (flappyComputeAdaptive, added to GameActivity
+// by the widescreen patch) called from the top of GameActivity.a(): the
+// size logic needs several forward branches, and in-text labels in a block
+// inserted into an existing method have assembled to wrong targets before
+// (see ONCREATE_WINDOW_HEAD); labels inside a fresh helper method assemble
+// as written.
 private const val F_HEIGHT = "Lcom/dotgears/GameActivity;->adaptiveHeight:F"
 private const val F_HEIGHT_INT = "Lcom/dotgears/GameActivity;->adaptiveHeightInt:I"
 private const val F_MINUS_8 = "Lcom/dotgears/GameActivity;->adaptiveHeightMinus8:I"
@@ -193,13 +199,13 @@ private const val ONCREATE_WINDOW_TAIL = """
  * Computes the adaptive layout values from the display size and stores them
  * in GameActivity's static fields. World height H = 288 * screenHeight /
  * screenWidth, clamped to a minimum of 384 (the 4:3 layout height) and a
- * maximum of 560 (see below). Runs at the top of GameActivity.a(), before
- * the camera and resolution policy are built from adaptiveHeight; v0 and
- * v2 are scratch (the stock method writes both before reading them), v1
- * holds H.
+ * maximum of 560 (see below). Body of the flappyComputeAdaptive helper,
+ * called at the top of GameActivity.a() with the activity as p0, before
+ * the camera and resolution policy are built from adaptiveHeight; v0, v2
+ * and v3 are scratch, v1 holds H.
  *
- * The size comes from Display.getRealMetrics (the full physical panel),
- * NOT Resources.getDisplayMetrics: at engine-init time the latter can
+ * The fullscreen size comes from Display.getRealMetrics (the full physical
+ * panel), NOT Resources.getDisplayMetrics: at engine-init time the latter can
  * report the app-area height with system-bar/cutout insets still deducted
  * (observed on a 1080x2400 phone: 2100 px, yielding H=560 instead of 640),
  * and with that inconsistent input the render mapping fell a few pixels
@@ -207,6 +213,15 @@ private const val ONCREATE_WINDOW_TAIL = """
  * the pipes (which extend below the world bottom) showing through it.
  * Real metrics are immune to the window state, and on displays where the
  * plain metrics were already the full panel they return the same numbers.
+ * getRealMetrics is API 17, so API 14-16 (the patched manifest declares
+ * minSdk 14) falls back to Display.getMetrics.
+ *
+ * In multi-window (split screen, freeform/desktop windows) the panel size
+ * is the wrong input: a portrait window on a landscape display would get
+ * the squat 384 layout instead of filling the window. There the window's
+ * own bounds are used instead (WindowManager.getCurrentWindowMetrics on
+ * API 30+, the activity's display metrics below that, which report the
+ * window size in multi-window).
  *
  * The 560 ceiling is deliberate, at the user's request: it keeps the
  * framing that the accidental 560 layout produced on his phone (sprites
@@ -232,17 +247,54 @@ private const val ONCREATE_WINDOW_TAIL = """
  * above it, so both known layouts stay exact.
  */
 private const val ADAPTIVE_COMPUTE_BLOCK = """
+    sget v0, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
+    const/16 v1, 0x18
+    if-lt v0, v1, :fullscreen
+    invoke-virtual {p0}, Landroid/app/Activity;->isInMultiWindowMode()Z
+    move-result v0
+    if-eqz v0, :fullscreen
+    sget v0, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
+    const/16 v1, 0x1e
+    if-lt v0, v1, :multiwindow_legacy
+    invoke-virtual {p0}, Landroid/app/Activity;->getWindowManager()Landroid/view/WindowManager;
+    move-result-object v0
+    invoke-interface {v0}, Landroid/view/WindowManager;->getCurrentWindowMetrics()Landroid/view/WindowMetrics;
+    move-result-object v0
+    invoke-virtual {v0}, Landroid/view/WindowMetrics;->getBounds()Landroid/graphics/Rect;
+    move-result-object v0
+    invoke-virtual {v0}, Landroid/graphics/Rect;->height()I
+    move-result v1
+    int-to-float v1, v1
+    invoke-virtual {v0}, Landroid/graphics/Rect;->width()I
+    move-result v0
+    int-to-float v0, v0
+    goto :have_dims
+    :multiwindow_legacy
+    invoke-virtual {p0}, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
+    move-result-object v0
+    invoke-virtual {v0}, Landroid/content/res/Resources;->getDisplayMetrics()Landroid/util/DisplayMetrics;
+    move-result-object v2
+    goto :from_metrics
+    :fullscreen
     invoke-virtual {p0}, Lcom/dotgears/GameActivity;->getWindowManager()Landroid/view/WindowManager;
     move-result-object v0
     invoke-interface {v0}, Landroid/view/WindowManager;->getDefaultDisplay()Landroid/view/Display;
     move-result-object v0
     new-instance v2, Landroid/util/DisplayMetrics;
     invoke-direct {v2}, Landroid/util/DisplayMetrics;-><init>()V
+    sget v1, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
+    const/16 v3, 0x11
+    if-lt v1, v3, :api14
     invoke-virtual {v0, v2}, Landroid/view/Display;->getRealMetrics(Landroid/util/DisplayMetrics;)V
+    goto :from_metrics
+    :api14
+    invoke-virtual {v0, v2}, Landroid/view/Display;->getMetrics(Landroid/util/DisplayMetrics;)V
+    :from_metrics
     iget v1, v2, Landroid/util/DisplayMetrics;->heightPixels:I
     int-to-float v1, v1
     iget v0, v2, Landroid/util/DisplayMetrics;->widthPixels:I
     int-to-float v0, v0
+    :have_dims
     div-float/2addr v1, v0
     const/high16 v0, 0x43900000
     mul-float/2addr v1, v0
@@ -322,6 +374,7 @@ private const val ADAPTIVE_COMPUTE_BLOCK = """
     :flappy_adaptive_pipemax_ok
     float-to-int v0, v0
     sput v0, Lcom/dotgears/GameActivity;->adaptivePipeMax:I
+    return-void
 """
 
 // Draws the background region into the world rect, with its texture's top
@@ -432,14 +485,18 @@ val widescreenPatch = bytecodePatch(
 
         // Engine options: compute the adaptive values first, then build the
         // camera and resolution policy from adaptiveHeight instead of the
-        // stock 512.0f constant (one register feeds both constructors).
+        // stock 512.0f constant (one register feeds both constructors). The
+        // computation itself is a static helper on GameActivity (see the
+        // field comment at the top of this file for why it is not inlined).
+        mutableClassDefBy(GAME_ACTIVITY)
+            .addSmaliMethod("flappyComputeAdaptive", listOf(GAME_ACTIVITY), "V", 4, ADAPTIVE_COMPUTE_BLOCK)
         EngineConfigFingerprint.method.apply {
-            // Replace first: the compute block itself loads 0x44000000 several
-            // times, so the camera constant must be gone before it is added.
+            // Replace first: the helper call is added at index 0, ahead of
+            // the camera constant load.
             val index = requireLiteralIndices(0x44000000, Opcode.CONST_HIGH16).single()
             val register = getInstruction<OneRegisterInstruction>(index).registerA
             replaceInstruction(index, "sget v$register, $F_HEIGHT")
-            addInstructions(0, ADAPTIVE_COMPUTE_BLOCK)
+            addInstructions(0, "invoke-static {p0}, $GAME_ACTIVITY->flappyComputeAdaptive($GAME_ACTIVITY)V")
         }
 
         // onCreate: insert the port's cutout/immersive window block right

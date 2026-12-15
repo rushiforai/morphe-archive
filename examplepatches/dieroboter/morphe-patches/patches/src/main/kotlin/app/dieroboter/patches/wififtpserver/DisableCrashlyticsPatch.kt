@@ -1,6 +1,7 @@
 package app.dieroboter.patches.wififtpserver
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_WIFI_FTP_SERVER
@@ -17,10 +18,21 @@ private val disableCrashlyticsCollectionResourcePatch = resourcePatch {
                 .getElementsByTagName("application")
                 .item(0) as Element
 
-            val metaData = document.createElement("meta-data")
-            metaData.setAttribute("android:name", "firebase_crashlytics_collection_enabled")
+            // Update the flag in place if the build already ships it;
+            // appending a second meta-data with the same name would leave
+            // duplicate entries for one key.
+            val existing = (0 until application.childNodes.length)
+                .map { application.childNodes.item(it) }
+                .filterIsInstance<Element>()
+                .firstOrNull {
+                    it.tagName == "meta-data" &&
+                        it.getAttribute("android:name") == "firebase_crashlytics_collection_enabled"
+                }
+            val metaData = existing ?: document.createElement("meta-data").also {
+                it.setAttribute("android:name", "firebase_crashlytics_collection_enabled")
+                application.appendChild(it)
+            }
             metaData.setAttribute("android:value", "false")
-            application.appendChild(metaData)
         }
     }
 }
@@ -52,13 +64,21 @@ val disableCrashlyticsPatch = bytecodePatch(
         val wrapperClassType = CrashlyticsWrapperFingerprint.method.definingClass
         val wrapperClass = mutableClassDefBy(wrapperClassType)
 
-        wrapperClass.methods
-            .filter { method ->
+        // Both sinks must match exactly; if R8 renames b or c in a future
+        // build, fail loudly instead of silently leaving reporting on.
+        val targets = wrapperClass.methods.filter { method ->
+            method.returnType == "V" && (
                 (method.name == "b" && method.parameterTypes.map { it.toString() } == listOf("Ljava/lang/String;")) ||
                     (method.name == "c" && method.parameterTypes.map { it.toString() } == listOf("Ljava/lang/Throwable;"))
-            }
-            .forEach { method ->
-                method.addInstructions(0, "return-void")
-            }
+                )
+        }
+        if (targets.size != 2) {
+            throw PatchException(
+                "Crashlytics wrapper anchor failed: matched ${targets.size} sink methods (expected 2)",
+            )
+        }
+        targets.forEach { method ->
+            method.addInstructions(0, "return-void")
+        }
     }
 }

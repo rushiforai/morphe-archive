@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "patches": [
     {
       "name": "Disable ads and trackers",
@@ -149,7 +149,7 @@
     },
     {
       "name": "Unlock premium",
-      "description": "Unlocks e-paper access on login, unlock full news and video without login and adds manual API switching.",
+      "description": "Unlocks e-paper access on login, unlock full news and video without login and adds manual premium switching in news feed.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -181,7 +181,7 @@
     },
     {
       "name": "Unlock premium",
-      "description": "Unlocks e-paper access on login, unlock full news and video without login and adds manual API switching.",
+      "description": "Unlocks e-paper access on login, unlock full news and video without login and adds manual premium switching in news feed.",
       "default": true,
       "category": null,
       "compatiblePackages": [

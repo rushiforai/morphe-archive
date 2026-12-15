@@ -22,6 +22,9 @@ public partial record PostMenuEntry
     /// <summary>Offered after "Give Award"; "Remove awards" removes it.</summary>
     public partial record ViewAwardDetails;
 
+    /// <summary>Saves the post: to the profile, or asks "Where do you want to save?" when it has media to save.</summary>
+    public partial record Save;
+
     /// <summary>What the app shows that no case names yet: a failing assertion names it as the app shows it.</summary>
     public partial record Unlisted(string Shown);
 }
@@ -36,6 +39,7 @@ public static class PostMenuEntryShowing
         new PostMenuEntry.SelectText(),
         new PostMenuEntry.GiveAward(),
         new PostMenuEntry.ViewAwardDetails(),
+        new PostMenuEntry.Save(),
     ];
 
     /// <summary>What the app shows for <paramref name="value"/>.</summary>
@@ -46,6 +50,7 @@ public static class PostMenuEntryShowing
             selectText => "Select text",
             giveAward => "Give Award",
             viewAwardDetails => "View Award Details",
+            save => "Save",
             unlisted => unlisted.Shown);
 
     /// <summary>The case the app's <paramref name="shown"/> text names, or <see cref="PostMenuEntry.Unlisted"/>.</summary>

@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.widgets.EditTextOnKeyboard android:foreground="@drawable/APKTOOL_DUMMYVAL_0x7f080709" android:paddingStart="6.0dip" style="@style/APKTOOL_DUMMYVAL_0x7f1502f0"
+  xmlns:android="http://schemas.android.com/apk/res/android" />

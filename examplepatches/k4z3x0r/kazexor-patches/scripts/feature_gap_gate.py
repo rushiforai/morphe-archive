@@ -217,7 +217,8 @@ def validate_matrix(root: pathlib.Path, strict: bool) -> Dict[str, Any]:
             blockers.append("NOTICE file is missing or empty; cannot verify upstream GPL-3.0 attributions")
         else:
             for repo in sorted(integrated_repos):
-                if repo.lower() not in notice_text:
+                repo_slug = repo.split(" ")[0].strip().lower()
+                if repo_slug not in notice_text:
                     blockers.append(f"Integrated upstream repo '{repo}' is missing exact owner/repo attribution in NOTICE")
 
     return {

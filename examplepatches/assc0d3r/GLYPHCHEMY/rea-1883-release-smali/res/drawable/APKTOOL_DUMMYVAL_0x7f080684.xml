@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector android:drawable="@drawable/APKTOOL_DUMMYVAL_0x7f080682"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt">
+    <set android:interpolator="@interpolator/APKTOOL_DUMMYVAL_0x7f0d0015" android:shareInterpolator="true">
+        <target android:name="@string/APKTOOL_DUMMYVAL_0x7f1407fa" android:animation="@drawable/APKTOOL_DUMMYVAL_0x7f08019e" />
+        <target android:name="@string/APKTOOL_DUMMYVAL_0x7f1407fa" android:animation="@drawable/APKTOOL_DUMMYVAL_0x7f08019f" />
+    </set>
+</animated-vector>

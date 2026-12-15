@@ -332,10 +332,10 @@ public final class HomeThreadOrder {
             if(members!=null)for(int i=0;i<members.length();i++)labelForThread.putIfAbsent(members.optString(i),category);
         }
         // Keep native category headings while allowing explicit display placement across them.
-        Map<String,String> placements=new HashMap<>();
-        try{JSONObject saved=new JSONObject(prefs().getString("categories:"+Math.abs(mode),"{}"));
-            Iterator<String> savedKeys=saved.keys();while(savedKeys.hasNext()){String name=savedKeys.next();placements.put(name,saved.getString(name));}
-        }catch(JSONException ignored){}
+        String placementKey = "categories:" + Math.abs(mode);
+        String storedPlacements = prefs().getString(placementKey, "{}");
+        String storedOverrides = prefs().getString(MANUAL_FAVORITE_CATEGORIES, "{}");
+        JSONObject placements = readPlacementMap(storedPlacements);
         JSONObject favoriteOverrides = Math.abs(mode) == 102 ? favoriteCategoryOverrides() : null;
         boolean removeStaleOverride = false;
         Set<String> categories=new HashSet<>();categories.add("");
@@ -351,15 +351,18 @@ public final class HomeThreadOrder {
             String target=labelForThread.get(id);
             if(id.startsWith("board\n"))continue;
             if(target==null){
-                String saved = placements.get(id);
+                String saved = placements.optString(id, null);
                 boolean useNative = saved == null || !categories.contains(saved);
                 if (favoriteOverrides != null) {
                     String original = favoriteOverrides.optString(id, null);
                     if (original != null && !category.equals(original)) {
                         favoriteOverrides.remove(id);
+                        placements.remove(id);
                         removeStaleOverride = true;
                         useNative = true;
                     } else if (saved != null && original == null && favoriteRatingChanged(row, saved, category)) {
+                        placements.remove(id);
+                        removeStaleOverride = true;
                         useNative = true;
                     }
                 }
@@ -367,7 +370,11 @@ public final class HomeThreadOrder {
             }
             buckets.computeIfAbsent(target,k->new ArrayList<>()).add(row);
         }
-        if (removeStaleOverride) prefs().edit().putString(MANUAL_FAVORITE_CATEGORIES, favoriteOverrides.toString()).apply();
+        if (removeStaleOverride && storedPlacements.equals(prefs().getString(placementKey, "{}"))
+                && storedOverrides.equals(prefs().getString(MANUAL_FAVORITE_CATEGORIES, "{}"))) {
+            prefs().edit().putString(placementKey, placements.toString())
+                    .putString(MANUAL_FAVORITE_CATEGORIES, favoriteOverrides.toString()).apply();
+        }
         Comparator<Object> comparator=Comparator.comparingInt(row->ranks.getOrDefault(keys.key(row),Integer.MAX_VALUE));
         Set<String> manualLabels=prefs().getStringSet("manualLabelOrder:"+mode,Collections.emptySet());
         for(Map.Entry<String,List<Object>> bucket:buckets.entrySet()){
@@ -401,7 +408,11 @@ public final class HomeThreadOrder {
     }
 
     private static JSONObject favoriteCategoryOverrides() {
-        try { return new JSONObject(prefs().getString(MANUAL_FAVORITE_CATEGORIES, "{}")); }
+        return readPlacementMap(prefs().getString(MANUAL_FAVORITE_CATEGORIES, "{}"));
+    }
+
+    private static JSONObject readPlacementMap(String stored) {
+        try { return new JSONObject(stored); }
         catch (JSONException ignored) { return new JSONObject(); }
     }
 

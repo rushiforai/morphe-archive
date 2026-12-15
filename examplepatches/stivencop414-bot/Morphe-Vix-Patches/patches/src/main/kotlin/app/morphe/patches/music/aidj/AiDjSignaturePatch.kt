@@ -422,12 +422,12 @@ val aiDjSignaturePatch = patch(
             if (patchLabNode != null) {
                 // Unified single entry: reuse the existing PatchLab header seamlessly!
                 patchLabNode.setAttributeNS(ANDROID_NS, "android:title", "PatchLab")
-                patchLabNode.setAttributeNS(ANDROID_NS, "android:summary", "AI DJ, sin anuncios, sin Premium y ajustes")
+                patchLabNode.setAttributeNS(ANDROID_NS, "android:summary", "AI DJ · Ad-free · Playback · Settings")
             } else {
                 val pref = xml.createElement("Preference")
                 pref.setAttributeNS(ANDROID_NS, "android:persistent", "false")
                 pref.setAttributeNS(ANDROID_NS, "android:title", "PatchLab AI DJ")
-                pref.setAttributeNS(ANDROID_NS, "android:summary", "AI DJ · Mezclas, cerebro y voz")
+                pref.setAttributeNS(ANDROID_NS, "android:summary", "AI DJ · Mix, brain & voice")
                 pref.setAttributeNS(ANDROID_NS, "android:key", "patchlab_ai_dj_settings")
                 pref.setAttributeNS(APP_NS, "app:allowDividerAbove", "false")
                 pref.setAttributeNS(APP_NS, "app:allowDividerBelow", "true")

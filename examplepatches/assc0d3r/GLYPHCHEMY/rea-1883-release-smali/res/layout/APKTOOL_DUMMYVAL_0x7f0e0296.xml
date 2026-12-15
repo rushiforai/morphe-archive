@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.widgets.SoftKeyboardView style="@style/APKTOOL_DUMMYVAL_0x7f1501d8"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.apps.inputmethod.libs.japanese.keyboard.widget.MotionLayoutWorkaround android:id="@id/APKTOOL_DUMMYVAL_0x7f0b041b" app:APKTOOL_DUMMYVAL_0x7f040713="@xml/APKTOOL_DUMMYVAL_0x7f170ec8" style="@style/APKTOOL_DUMMYVAL_0x7f1501ee">
+        <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0259" />
+        <FrameLayout style="@style/APKTOOL_DUMMYVAL_0x7f150368">
+            <LinearLayout style="@style/APKTOOL_DUMMYVAL_0x7f1501e8">
+                <LinearLayout style="@style/APKTOOL_DUMMYVAL_0x7f150365">
+                    <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0299" />
+                </LinearLayout>
+                <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0266" />
+            </LinearLayout>
+        </FrameLayout>
+    </com.google.android.apps.inputmethod.libs.japanese.keyboard.widget.MotionLayoutWorkaround>
+</com.google.android.libraries.inputmethod.widgets.SoftKeyboardView>

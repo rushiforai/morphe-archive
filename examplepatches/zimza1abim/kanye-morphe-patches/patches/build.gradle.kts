@@ -2,10 +2,10 @@ group = "app.template"
 
 patches {
     about {
-        name = "Kanye's Patches"
+        name = "Blue's Patches"
         description = "Patches for Brave, Brave Nightly, Bare, Titanium, Notesnook, Joplin, Anytype, Bitwarden, OpenBot, and Orca"
         source = ""
-        author = "kanye"
+        author = "blue"
         contact = "na"
         website = "na"
         license = "GPLv3"

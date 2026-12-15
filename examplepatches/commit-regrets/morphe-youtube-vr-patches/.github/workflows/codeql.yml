@@ -31,7 +31,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: read
       security-events: write
       actions: read
 
@@ -91,9 +90,6 @@ jobs:
       # Compiled build step for Java/Kotlin
       - name: Build Java & Kotlin code
         if: matrix.language == 'java-kotlin'
-        env:
-          GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew buildAndroid --no-daemon
 
       - name: Perform CodeQL Analysis

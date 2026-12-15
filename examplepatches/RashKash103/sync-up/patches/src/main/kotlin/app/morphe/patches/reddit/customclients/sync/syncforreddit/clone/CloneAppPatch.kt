@@ -42,6 +42,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patches.reddit.customclients.sync.SyncForRedditCompatible
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.extension.sharedExtensionPatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -163,6 +164,9 @@ val cloneAppPatch = resourcePatch(
     default = false,
 ) {
     category("8. Advanced")
+
+    // Brings the Sync Up credits with it, as every patch does.
+    dependsOn(sharedExtensionPatch)
 
     compatibleWith(*SyncForRedditCompatible)
 

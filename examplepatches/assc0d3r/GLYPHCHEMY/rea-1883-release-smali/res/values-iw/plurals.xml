@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120000">
+        <item quantity="other">‫%1$d שעות</item>
+        <item quantity="one">%1$d שעות</item>
+        <item quantity="two">שעתיים (%1$d)</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120001">
+        <item quantity="other">‫%1$d דקות</item>
+        <item quantity="one">‫%1$d דקות</item>
+        <item quantity="two">‫%1$d דקות</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120002">
+        <item quantity="other">התקרבת למגבלה של (%1$d) דקות</item>
+        <item quantity="one">"You're approaching the %1$d-min limit"</item>
+        <item quantity="two">התקרבת למגבלה של שתי (%1$d) דקות</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120003">
+        <item quantity="other">הסשן ייסגר בעוד %1$d שניות…</item>
+        <item quantity="one">הסשן ייסגר בעוד %1$d שניות…</item>
+        <item quantity="two">הסשן ייסגר בעוד %1$d שניות…</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120004">
+        <item quantity="other">הוקצו %d תווים</item>
+        <item quantity="one">הוקצו %d תווים</item>
+        <item quantity="two">הוקצו %d תווים</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120006">
+        <item quantity="other">%s מותקנות עכשיו.</item>
+        <item quantity="one">%s מותקנות עכשיו.</item>
+        <item quantity="two">%s מותקנות עכשיו.</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120007">
+        <item quantity="other">‫%d שעות</item>
+        <item quantity="one">‫%d שעות</item>
+        <item quantity="two">שעתיים (%d)</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120008">
+        <item quantity="other">יובאו %d מילים</item>
+        <item quantity="one">יובאו %d מילים</item>
+        <item quantity="two">יובאו %d מילים</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120009">
+        <item quantity="other">אפשר להוסיף עד %d מילים</item>
+        <item quantity="one">אפשר להוסיף עד %d מילים</item>
+        <item quantity="two">אפשר להוסיף עד %d מילים</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f12000a">
+        <item quantity="other">%1$d כוכבים מתוך %2$d</item>
+        <item quantity="one">%1$d כוכבים מתוך %2$d</item>
+        <item quantity="two">%1$d כוכבים מתוך %2$d</item>
+    </plurals>
+</resources>

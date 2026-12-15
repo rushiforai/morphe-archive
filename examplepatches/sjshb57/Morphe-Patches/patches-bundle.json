@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-12T16:49:34",
-  "description": "## [1.9.1](https://github.com/sjshb57/Morphe-Patches/compare/v1.9.0...v1.9.1) (2026-12-12)\n\n### 🔧 Improvements\n\n* **百度地图:** 优化运行时配置及反射调用 ([050cf64](https://github.com/sjshb57/Morphe-Patches/commit/050cf6407037d8f0008da2dabc732da91d294e56))\n* **百度地图:** 精简公共方法及运行时扩展 ([721f01c](https://github.com/sjshb57/Morphe-Patches/commit/721f01cce40da81156f0ca900804d493e2f78975))\n* **百度地图:** 精简寄存器读取及统一日志标签 ([7cf1b51](https://github.com/sjshb57/Morphe-Patches/commit/7cf1b513c99d028680470d7e25dfa0c10ef6e65d))\n* **百度地图:** 统一 Patcher API 使用 ([b9a25ff](https://github.com/sjshb57/Morphe-Patches/commit/b9a25ffaa7119bec5882763eea7f0801157e6936))",
-  "download_url": "https://github.com/sjshb57/Morphe-Patches/releases/download/v1.9.1/patches-1.9.1.mpp",
+  "created_at": "2026-12-15T16:50:02",
+  "description": "## [1.12.0](https://github.com/sjshb57/Morphe-Patches/compare/v1.11.1...v1.12.0) (2026-12-15)\n\n### ✨ New Features\n\n* **几何冲刺零度:** 新增 DEX 及 Activity 替换补丁 ([93905fe](https://github.com/sjshb57/Morphe-Patches/commit/93905fecd0427267e9e930202030bacf40c03f60))\n* **几何冲刺零度:** 新增广告资源及 Manifest 清理补丁 ([1cfc194](https://github.com/sjshb57/Morphe-Patches/commit/1cfc194ba7686b50dd0037e2ddd1d9ef753c997e))\n* **几何冲刺零度:** 新增应用名称修改及辅助文件清理补丁 ([30f0af5](https://github.com/sjshb57/Morphe-Patches/commit/30f0af5efbc0299d4e1317f660421c6a6cc184b1))\n* **百度地图:** 新增代驾安全中心图标隐藏补丁并默认启用顺风车补丁 ([de78757](https://github.com/sjshb57/Morphe-Patches/commit/de78757ebd45d1f91eb204815060b17dc447ac0c))\n* **百度地图:** 新增顺风车安全中心快捷入口隐藏补丁 ([748f2f7](https://github.com/sjshb57/Morphe-Patches/commit/748f2f75bc9bc26f71cddb3cbac7e0bc535de8bb))\n\n### 🔧 Improvements\n\n* 优化代码部分语义 ([b46b1e9](https://github.com/sjshb57/Morphe-Patches/commit/b46b1e9d3f2520c12e74f4c98e4e84612e73aaa1))\n* **几何冲刺零度:** 精简广告资源清理逻辑 ([604ab24](https://github.com/sjshb57/Morphe-Patches/commit/604ab246813eeed7e44a61e1fb1cf295982f9804))",
+  "download_url": "https://github.com/sjshb57/Morphe-Patches/releases/download/v1.12.0/patches-1.12.0.mpp",
   "signature_download_url": "",
-  "version": "1.9.1"
+  "version": "1.12.0"
 }

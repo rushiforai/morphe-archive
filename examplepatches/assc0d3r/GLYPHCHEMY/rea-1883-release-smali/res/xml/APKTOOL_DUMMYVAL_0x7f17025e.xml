@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <ime announce_auto_selected_candidate="true" auto_capital="false" class="com.google.android.apps.inputmethod.libs.latin5.LatinIme" display_app_completions="true" language="ksw-MM" string_id="ime_sgaw_karen">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c2" main_def="@xml/APKTOOL_DUMMYVAL_0x7f170721" pk_language_tag="ksw-Mymr-MM" variant="sgaw_karen" variant_label="@string/APKTOOL_DUMMYVAL_0x7f141629" />
+        <extra_values>
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02e0" value="။ " />
+        </extra_values>
+    </ime>
+</framework>

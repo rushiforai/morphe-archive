@@ -1,38 +1,29 @@
 package app.darkbyte.extension.divyabhaskar;
 
-import android.annotation.SuppressLint;
+import android.animation.ArgbEvaluator;
+import android.animation.ValueAnimator;
 import android.content.Context;
+import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.PorterDuff;
+import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.Typeface;
-import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.TypedValue;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.Animation;
 import android.view.animation.LinearInterpolator;
-import android.view.animation.RotateAnimation;
-import android.widget.ImageView;
-import android.widget.TextView;
+import android.view.animation.OvershootInterpolator;
 import android.widget.Toast;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.util.Collection;
 
 @SuppressWarnings("unused")
 public final class DivyaBhaskarExtension {
 
     private static final int API_BTN_TAG = 0x44420001;
-    private static final int API_LABEL_TAG = 0x44420003;
-    private static final int COLOR_API_1_0 = Color.WHITE;
-    private static final int COLOR_API_2_0_LABEL = 0xCCFFFFFF;
-    private static final int COLOR_API_2_0_ICON = 0x99FFFFFF;
 
     public static String overrideFirebaseCertSha1(String currentCert) {
         return "F282A7564D0050EE6E8AAE9EE13CDCC3D833C534";
@@ -49,18 +40,15 @@ public final class DivyaBhaskarExtension {
         return currentChannel;
     }
 
-    private static volatile WeakReference<TextView> apiLabelRef = null;
     private static volatile boolean useApiV1 = false;
-    private static volatile boolean isPinned = false;
-    private static volatile boolean pendingRetry = false;
-    private static volatile boolean autoFallbackDoneForStory = false;
     private static volatile boolean isLoading = false;
-    private static volatile long activeStoryId = Long.MIN_VALUE;
-    private static volatile String activeFetchedApiVersion = null;
     private static volatile WeakReference<Object> fragmentRef = null;
     private static volatile WeakReference<Object> viewModelRef = null;
-    private static volatile WeakReference<ImageView> apiButtonRef = null;
+    private static volatile WeakReference<ApiPillSwitchView> apiPillRef = null;
     private static volatile Method refreshMethod = null;
+    private static final int COLOR_PILL_TRACK_OFF = 0x40FFFFFF;
+    private static final int COLOR_PILL_TRACK_ON = 0xFFFF6D00;
+    private static final int COLOR_PILL_THUMB = Color.WHITE;
 
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
     private static final Runnable LOADING_TIMEOUT_RUNNABLE = new Runnable() {
@@ -81,120 +69,7 @@ public final class DivyaBhaskarExtension {
     }
 
     public static void onNewsDetailDtoParsed(Object dtoObj) {
-        if (dtoObj == null) {
-            finishLoading();
-            return;
-        }
-
-        WeakReference<Object> ref = fragmentRef;
-        if (ref == null || ref.get() == null) {
-            finishLoading();
-            return;
-        }
-
-        try {
-            long storyId = extractStoryId(dtoObj);
-            if (storyId != Long.MIN_VALUE && storyId != activeStoryId) {
-                activeStoryId = storyId;
-                useApiV1 = false;
-                isPinned = false;
-                pendingRetry = false;
-                autoFallbackDoneForStory = false;
-                activeFetchedApiVersion = null;
-            }
-
-            boolean isLocked = isDtoLocked(dtoObj);
-
-            // Manual mode or initial automation already completed for this news item:
-            // do not auto-switch or auto-reload again; leave full control to the user.
-            if (isPinned || autoFallbackDoneForStory) {
-                if (pendingRetry) {
-                    pendingRetry = false;
-                    if ("1.0".equals(activeFetchedApiVersion)) {
-                        useApiV1 = true;
-                    }
-                } else if (!isLocked && "1.0".equals(activeFetchedApiVersion) && !isPinned) {
-                    useApiV1 = true;
-                }
-                finishLoading();
-                updateButtonAppearanceOnMainThread();
-                return;
-            }
-
-            // First launch check on API 2.0 for this story:
-            autoFallbackDoneForStory = true;
-
-            if (!isLocked) {
-                pendingRetry = false;
-                finishLoading();
-                updateButtonAppearanceOnMainThread();
-                return;
-            }
-
-            // Locked / restricted response on initial API 2.0 load -> auto-fallback to 1.0 once and reload
-            pendingRetry = true;
-            useApiV1 = true;
-            activeFetchedApiVersion = "1.0";
-            updateButtonAppearanceOnMainThread();
-            MAIN_HANDLER.post(new Runnable() {
-                @Override
-                public void run() {
-                    triggerRefresh();
-                }
-            });
-        } catch (Throwable t) {
-            autoFallbackDoneForStory = true;
-            finishLoading();
-        }
-    }
-
-    private static long extractStoryId(Object dtoObj) {
-        Object val = getObjectField(dtoObj, "storyId");
-        if (val instanceof Long) {
-            return (Long) val;
-        }
-        return Long.MIN_VALUE;
-    }
-
-    private static boolean isDtoLocked(Object dtoObj) {
-        String lockType = getStringField(dtoObj, "articleLockType");
-        if (lockType != null) {
-            String trimmed = lockType.trim();
-            if (!trimmed.isEmpty()
-                    && !"NONE".equalsIgnoreCase(trimmed)
-                    && !"FREE".equalsIgnoreCase(trimmed)
-                    && !"UNLOCKED".equalsIgnoreCase(trimmed)
-                    && !"NULL".equalsIgnoreCase(trimmed)) {
-                return true;
-            }
-        }
-
-        Object promptObj = getObjectField(dtoObj, "prompt");
-        if (promptObj != null) {
-            String promptStr = promptObj.toString();
-            if (promptStr != null && !promptStr.equals("{}") && !promptStr.equals("null")) {
-                String upper = promptStr.toUpperCase();
-                if (upper.contains("BLOCKER")
-                        || upper.contains("PAYWALL")
-                        || upper.contains("LOCK")
-                        || upper.contains("PREMIUM")
-                        || upper.contains("SUBSCRIBE")) {
-                    return true;
-                }
-            }
-        }
-
-        Object templateContent = getObjectField(dtoObj, "templateContent");
-        if (templateContent instanceof Collection && ((Collection<?>) templateContent).isEmpty()) {
-            return true;
-        }
-
-        return false;
-    }
-
-    private static String getStringField(Object obj, String fieldName) {
-        Object val = getObjectField(obj, fieldName);
-        return val instanceof String ? (String) val : null;
+        finishLoading();
     }
 
     private static Object getObjectField(Object obj, String fieldName) {
@@ -215,12 +90,6 @@ public final class DivyaBhaskarExtension {
     }
 
     private static boolean isCurrentStateV1() {
-        if ("1.0".equals(activeFetchedApiVersion) && !isPinned && !useApiV1 && !autoFallbackDoneForStory) {
-            return true;
-        }
-        if ("2.0".equals(activeFetchedApiVersion) && !isPinned && useApiV1 && !autoFallbackDoneForStory) {
-            return false;
-        }
         return useApiV1;
     }
 
@@ -229,27 +98,9 @@ public final class DivyaBhaskarExtension {
     }
 
     public static boolean toggleApiVersion() {
-        boolean currentlyV1 = isCurrentStateV1();
-        boolean nextV1 = !currentlyV1;
+        boolean nextV1 = !useApiV1;
         useApiV1 = nextV1;
-        activeFetchedApiVersion = nextV1 ? "1.0" : "2.0";
-        isPinned = true;
-        autoFallbackDoneForStory = true;
-        pendingRetry = false;
         return nextV1;
-    }
-
-    public static void setApiVersionAuto(boolean v1) {
-        useApiV1 = v1;
-        activeFetchedApiVersion = v1 ? "1.0" : "2.0";
-    }
-
-    public static boolean isPinned() {
-        return isPinned;
-    }
-
-    public static void clearPin() {
-        isPinned = false;
     }
 
     public static boolean handleMenuItemTap(int itemId) {
@@ -268,16 +119,6 @@ public final class DivyaBhaskarExtension {
 
     public static String getApiMenuTitle() {
         return "API: " + getShortApiVersionText() + " ✓";
-    }
-
-    public static void onApiVersionUsed(String version) {
-        if ("1.0".equals(version) || "2.0".equals(version)) {
-            activeFetchedApiVersion = version;
-            if (!isPinned && !autoFallbackDoneForStory) {
-                useApiV1 = "1.0".equals(version);
-            }
-            updateButtonAppearanceOnMainThread();
-        }
     }
 
     public static void setFragmentRef(Object fragment) {
@@ -424,39 +265,17 @@ public final class DivyaBhaskarExtension {
         return isCurrentStateV1() ? "1.0" : "2.0";
     }
 
-    @SuppressLint("ResourceType")
-    private static Drawable resolveSyncIcon(Context ctx) {
-        try {
-            Drawable d = ctx.getResources().getDrawable(0x7f080328, ctx.getTheme());
-            if (d != null) {
-                return d;
-            }
-        } catch (Throwable ignored) {}
-        GradientDrawable fallback = new GradientDrawable();
-        fallback.setShape(GradientDrawable.OVAL);
-        fallback.setColor(Color.WHITE);
-        int size = (int) (18 * ctx.getResources().getDisplayMetrics().density);
-        fallback.setSize(size, size);
-        return fallback;
-    }
-
     private static void injectApiToggleButtonDeferred(View toolbarView) {
         try {
             if (!(toolbarView instanceof ViewGroup)) return;
             ViewGroup toolbarGroup = (ViewGroup) toolbarView;
 
-            View existingBtnView = toolbarGroup.findViewWithTag(API_BTN_TAG);
-            View existingLabelView = toolbarGroup.findViewWithTag(API_LABEL_TAG);
-            if (existingBtnView instanceof ImageView) {
-                ImageView existingBtn = (ImageView) existingBtnView;
-                apiButtonRef = new WeakReference<>(existingBtn);
-                updateApiButtonTint(existingBtn);
-                applyLoadingSpinner(existingBtn, isLoading);
-                if (existingLabelView instanceof TextView) {
-                    TextView existingLabel = (TextView) existingLabelView;
-                    apiLabelRef = new WeakReference<>(existingLabel);
-                    updateApiLabel(existingLabel);
-                }
+            View existingPillView = toolbarGroup.findViewWithTag(API_BTN_TAG);
+            if (existingPillView instanceof ApiPillSwitchView) {
+                ApiPillSwitchView existingPill = (ApiPillSwitchView) existingPillView;
+                apiPillRef = new WeakReference<>(existingPill);
+                existingPill.setLoading(isLoading);
+                existingPill.setContentDescription(getApiMenuTitle());
                 return;
             }
 
@@ -464,73 +283,187 @@ public final class DivyaBhaskarExtension {
             if (actionMenuView == null) return;
 
             Context ctx = toolbarGroup.getContext();
-            float density = ctx.getResources().getDisplayMetrics().density;
-            Drawable syncIcon = resolveSyncIcon(ctx);
 
-            final ImageView apiBtn = new ImageView(ctx);
-            apiBtn.setTag(API_BTN_TAG);
-            int btnPad = (int) (8 * density);
-            apiBtn.setPadding(btnPad, 0, (int) (4 * density), 0);
-            apiBtn.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-            if (syncIcon != null) {
-                apiBtn.setImageDrawable(syncIcon.mutate());
-            }
-            updateApiButtonTint(apiBtn);
-            apiBtn.setContentDescription(getApiMenuTitle());
-            apiBtn.setClickable(true);
-            apiBtn.setFocusable(true);
+            final ApiPillSwitchView pill = new ApiPillSwitchView(ctx);
+            pill.setTag(API_BTN_TAG);
+            pill.setChecked(isCurrentStateV1(), false);
+            pill.setContentDescription(getApiMenuTitle());
+            pill.setClickable(true);
+            pill.setFocusable(true);
 
-            final TextView apiLabel = new TextView(ctx);
-            apiLabel.setTag(API_LABEL_TAG);
-            apiLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
-            apiLabel.setTypeface(Typeface.DEFAULT_BOLD);
-            apiLabel.setGravity(Gravity.CENTER_VERTICAL);
-            apiLabel.setPadding((int) (2 * density), 0, (int) (8 * density), 0);
-            updateApiLabel(apiLabel);
-
-            View.OnClickListener toggleClickListener = new View.OnClickListener() {
+            pill.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     boolean nowV1 = toggleApiVersion();
-                    updateButtonAppearanceOnMainThread();
+                    pill.setChecked(nowV1, true);
+                    pill.setContentDescription(getApiMenuTitle());
                     Toast.makeText(
                             v.getContext(),
-                            "API: " + (nowV1 ? "1.0" : "2.0"),
+                            nowV1 ? "Premium On" : "Premium Off",
                             Toast.LENGTH_SHORT
                     ).show();
                     triggerRefresh();
                 }
-            };
+            });
 
-            apiBtn.setOnClickListener(toggleClickListener);
-            apiLabel.setOnClickListener(toggleClickListener);
-
-            ViewGroup.MarginLayoutParams btnLp = new ViewGroup.MarginLayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
+            float density = ctx.getResources().getDisplayMetrics().density;
+            ViewGroup.MarginLayoutParams pillLp = new ViewGroup.MarginLayoutParams(
+                    (int) (58 * density),
+                    (int) (30 * density)
             );
-            ViewGroup.MarginLayoutParams labelLp = new ViewGroup.MarginLayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-            );
+            pillLp.leftMargin = (int) (6 * density);
+            pillLp.rightMargin = (int) (6 * density);
 
-            actionMenuView.addView(apiBtn, 0, btnLp);
-            actionMenuView.addView(apiLabel, 1, labelLp);
+            actionMenuView.addView(pill, 0, pillLp);
 
-            apiButtonRef = new WeakReference<>(apiBtn);
-            apiLabelRef = new WeakReference<>(apiLabel);
-            applyLoadingSpinner(apiBtn, isLoading);
+            apiPillRef = new WeakReference<>(pill);
+            pill.setLoading(isLoading);
             actionMenuView.requestLayout();
             toolbarGroup.requestLayout();
         } catch (Throwable ignored) {
         }
     }
 
-    private static void updateApiLabel(TextView label) {
-        if (label == null) return;
-        boolean v1 = isCurrentStateV1();
-        label.setText(v1 ? "1.0" : "2.0");
-        label.setTextColor(v1 ? COLOR_API_1_0 : COLOR_API_2_0_LABEL);
+    public static final class ApiPillSwitchView extends View {
+        private float thumbPos = 0f;
+        private int trackColor = COLOR_PILL_TRACK_OFF;
+        private boolean loading = false;
+        private float spinAngle = 0f;
+        private ValueAnimator positionAnim;
+        private ValueAnimator colorAnim;
+        private ValueAnimator spinAnim;
+
+        private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint thumbPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint spinPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF trackRect = new RectF();
+
+        public ApiPillSwitchView(Context ctx) {
+            super(ctx);
+            thumbPaint.setColor(COLOR_PILL_THUMB);
+            textPaint.setTypeface(Typeface.DEFAULT_BOLD);
+            textPaint.setTextAlign(Paint.Align.CENTER);
+            spinPaint.setStyle(Paint.Style.STROKE);
+            spinPaint.setColor(Color.WHITE);
+        }
+
+        public void setChecked(boolean isOn, boolean animate) {
+            float targetPos = isOn ? 1f : 0f;
+            int targetColor = isOn ? COLOR_PILL_TRACK_ON : COLOR_PILL_TRACK_OFF;
+
+            if (positionAnim != null) positionAnim.cancel();
+            if (colorAnim != null) colorAnim.cancel();
+
+            if (!animate) {
+                thumbPos = targetPos;
+                trackColor = targetColor;
+                invalidate();
+                return;
+            }
+
+            positionAnim = ValueAnimator.ofFloat(thumbPos, targetPos);
+            positionAnim.setDuration(260L);
+            positionAnim.setInterpolator(new OvershootInterpolator(1.6f));
+            positionAnim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+                @Override
+                public void onAnimationUpdate(ValueAnimator animation) {
+                    thumbPos = (float) animation.getAnimatedValue();
+                    invalidate();
+                }
+            });
+            positionAnim.start();
+
+            colorAnim = ValueAnimator.ofObject(new ArgbEvaluator(), trackColor, targetColor);
+            colorAnim.setDuration(220L);
+            colorAnim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+                @Override
+                public void onAnimationUpdate(ValueAnimator animation) {
+                    trackColor = (int) animation.getAnimatedValue();
+                    invalidate();
+                }
+            });
+            colorAnim.start();
+
+            animate().scaleX(0.9f).scaleY(0.9f).setDuration(70).withEndAction(new Runnable() {
+                @Override
+                public void run() {
+                    animate().scaleX(1f).scaleY(1f).setDuration(140).start();
+                }
+            }).start();
+        }
+
+        public void setLoading(boolean isLoadingNow) {
+            loading = isLoadingNow;
+            if (loading) {
+                if (spinAnim == null || !spinAnim.isRunning()) {
+                    spinAnim = ValueAnimator.ofFloat(0f, 360f);
+                    spinAnim.setDuration(700L);
+                    spinAnim.setRepeatCount(ValueAnimator.INFINITE);
+                    spinAnim.setInterpolator(new LinearInterpolator());
+                    spinAnim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+                        @Override
+                        public void onAnimationUpdate(ValueAnimator animation) {
+                            spinAngle = (float) animation.getAnimatedValue();
+                            invalidate();
+                        }
+                    });
+                    spinAnim.start();
+                }
+            } else if (spinAnim != null) {
+                spinAnim.cancel();
+                spinAnim = null;
+                invalidate();
+            }
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float w = getWidth();
+            float h = getHeight();
+            if (w <= 0 || h <= 0) return;
+
+            float trackInset = h * 0.08f;
+            trackRect.set(trackInset, trackInset, w - trackInset, h - trackInset);
+            float trackRadius = trackRect.height() / 2f;
+            trackPaint.setColor(trackColor);
+            canvas.drawRoundRect(trackRect, trackRadius, trackRadius, trackPaint);
+
+            float thumbRadius = (trackRect.height() / 2f) - (h * 0.05f);
+            float travel = trackRect.width() - (thumbRadius * 2f) - (h * 0.10f);
+            float thumbCx = trackRect.left + thumbRadius + (h * 0.05f) + (travel * thumbPos);
+            float thumbCy = trackRect.centerY();
+
+            if (loading) {
+                spinPaint.setStrokeWidth(h * 0.06f);
+                float spinRadius = thumbRadius - (h * 0.05f);
+                RectF spinRect = new RectF(
+                        thumbCx - spinRadius, thumbCy - spinRadius,
+                        thumbCx + spinRadius, thumbCy + spinRadius
+                );
+                canvas.drawArc(spinRect, spinAngle, 270f, false, spinPaint);
+            }
+
+            thumbPaint.setColor(COLOR_PILL_THUMB);
+            canvas.drawCircle(thumbCx, thumbCy, thumbRadius, thumbPaint);
+
+            boolean thumbOnRight = thumbPos >= 0.5f;
+            textPaint.setTextSize(h * 0.30f);
+            textPaint.setColor(thumbOnRight ? COLOR_PILL_TRACK_ON : Color.DKGRAY);
+            String txt = thumbOnRight ? "On" : "Off";
+            Paint.FontMetrics fm = textPaint.getFontMetrics();
+            float textY = thumbCy - (fm.ascent + fm.descent) / 2f;
+            canvas.drawText(txt, thumbCx, textY, textPaint);
+        }
+
+        @Override
+        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+            int w = MeasureSpec.getSize(widthMeasureSpec);
+            int h = MeasureSpec.getSize(heightMeasureSpec);
+            setMeasuredDimension(w, h);
+        }
     }
 
     private static ViewGroup findViewByClassNameFragment(View root, String nameFragment) {
@@ -556,13 +489,12 @@ public final class DivyaBhaskarExtension {
         MAIN_HANDLER.post(new Runnable() {
             @Override
             public void run() {
-                WeakReference<ImageView> ref = apiButtonRef;
+                WeakReference<ApiPillSwitchView> ref = apiPillRef;
                 if (ref == null) return;
-                ImageView btn = ref.get();
-                if (btn == null) return;
-                updateApiButtonTint(btn);
-                btn.setContentDescription(getApiMenuTitle());
-                applyLoadingSpinner(btn, loading);
+                ApiPillSwitchView pill = ref.get();
+                if (pill == null) return;
+                pill.setContentDescription(getApiMenuTitle());
+                pill.setLoading(loading);
             }
         });
     }
@@ -571,49 +503,16 @@ public final class DivyaBhaskarExtension {
         MAIN_HANDLER.post(new Runnable() {
             @Override
             public void run() {
-                WeakReference<ImageView> btnRef = apiButtonRef;
-                if (btnRef != null) {
-                    ImageView btn = btnRef.get();
-                    if (btn != null) {
-                        updateApiButtonTint(btn);
-                        btn.setContentDescription(getApiMenuTitle());
-                    }
-                }
-                WeakReference<TextView> lblRef = apiLabelRef;
-                if (lblRef != null) {
-                    TextView lbl = lblRef.get();
-                    if (lbl != null) {
-                        updateApiLabel(lbl);
+                WeakReference<ApiPillSwitchView> pillRef = apiPillRef;
+                if (pillRef != null) {
+                    ApiPillSwitchView pill = pillRef.get();
+                    if (pill != null) {
+                        pill.setChecked(isCurrentStateV1(), true);
+                        pill.setContentDescription(getApiMenuTitle());
                     }
                 }
             }
         });
-    }
-
-    private static void applyLoadingSpinner(ImageView btn, boolean loading) {
-        if (btn == null) return;
-        btn.setEnabled(true);
-        if (loading) {
-            if (btn.getAnimation() == null) {
-                RotateAnimation spin = new RotateAnimation(
-                        0f, 360f,
-                        Animation.RELATIVE_TO_SELF, 0.5f,
-                        Animation.RELATIVE_TO_SELF, 0.5f
-                );
-                spin.setDuration(700L);
-                spin.setRepeatCount(Animation.INFINITE);
-                spin.setInterpolator(new LinearInterpolator());
-                btn.startAnimation(spin);
-            }
-        } else {
-            btn.clearAnimation();
-        }
-    }
-
-    private static void updateApiButtonTint(ImageView btn) {
-        if (btn == null) return;
-        int color = isCurrentStateV1() ? COLOR_API_1_0 : COLOR_API_2_0_ICON;
-        btn.setColorFilter(color, PorterDuff.Mode.SRC_IN);
     }
 
     public static void forceActivePremiumState(Object emitterObj, Object emittedObj) {
@@ -660,7 +559,6 @@ public final class DivyaBhaskarExtension {
             );
 
             Object existingSubData = null;
-            Object unwrapped = emittedObj;
             Object innerVal = getObjectField(emittedObj, "a");
             if (innerVal != null && subDataCls.isInstance(innerVal)) {
                 existingSubData = innerVal;

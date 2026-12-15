@@ -57,6 +57,12 @@ public final class Tracker {
      */
     static final double POOR_DB = 2.0;
     static final int POOR_S = 15;
+    /**
+     * A copy both of whose ears heard the song in it under Canceller.QUIET_VOLUME for QUIET_S seconds in a row isn't
+     * the version playing, at once: in the logs such a run never came before a copy that went on to work (0 of 33),
+     * while working copies often take under POOR_DB out for 10 to 20 s (so the dB alone can't tell them apart).
+     */
+    static final int QUIET_S = 3;
     static final String RATE_LIMIT = "Shazam rate limit";
 
     /** Names the song in a few seconds of mono sound; null when Shazam doesn't know it. */
@@ -324,8 +330,13 @@ public final class Tracker {
      * in step with its copy then; from the audio thread.
      */
     public void removal(double removedDb, int clear) {
+        removal(removedDb, clear, false);
+    }
+
+    /** quiet: both ears' cancellers heard the song under Canceller.QUIET_VOLUME this second. */
+    public void removal(double removedDb, int clear, boolean quiet) {
         synchronized (removed) {
-            removed.add(new double[]{clock.seconds(), removedDb, clear});
+            removed.add(new double[]{clock.seconds(), removedDb, clear, quiet ? 1 : 0});
             while (removed.size() > POOR_S * 2) removed.remove(0);
         }
     }
@@ -337,16 +348,7 @@ public final class Tracker {
      * the song's other copies tried; none left: said for good. Whether it was so.
      */
     private boolean notRemoved(Playing current) {
-        double now = clock.seconds();
-        int count = 0;
-        synchronized (removed) {
-            for (double[] r : removed) {
-                if (now - r[0] > POOR_S) continue;
-                if (r[1] >= POOR_DB || r[2] != 0) return false;
-                count++;
-            }
-        }
-        if (now - playingSince < POOR_S + CHECK_S || count < POOR_S - 3) return false;
+        if (!quietRun() && !poorRun()) return false;
         poor.add(current.song.key + "|" + current.copy.videoId);
         synchronized (removed) {
             removed.clear();
@@ -359,6 +361,35 @@ public final class Tracker {
         retryLeft = RETRIES;
         nextAt = clock.seconds();
         return true;
+    }
+
+    /** The copy took under POOR_DB out and was never in step for POOR_S. */
+    private boolean poorRun() {
+        double now = clock.seconds();
+        int count = 0;
+        synchronized (removed) {
+            for (double[] r : removed) {
+                if (now - r[0] > POOR_S) continue;
+                if (r[1] >= POOR_DB || r[2] != 0) return false;
+                count++;
+            }
+        }
+        return now - playingSince >= POOR_S + CHECK_S && count >= POOR_S - 3;
+    }
+
+    /** The last QUIET_S seconds told, one after another, all with both ears quiet. */
+    private boolean quietRun() {
+        synchronized (removed) {
+            int n = removed.size();
+            // (seconds told since this copy started only: a copy before it doesn't count)
+            if (n < QUIET_S || removed.get(n - QUIET_S)[0] <= playingSince) return false;
+            for (int i = n - QUIET_S; i < n; i++) {
+                double[] r = removed.get(i);
+                if (r[3] == 0) return false;
+                if (i > n - QUIET_S && r[0] - removed.get(i - 1)[0] > 1.5) return false; // (a gap: not in a row)
+            }
+            return clock.seconds() - removed.get(n - 1)[0] <= 1.5;
+        }
     }
 
     /** The retry button: at the next look, forget the song and ask Shazam afresh. */

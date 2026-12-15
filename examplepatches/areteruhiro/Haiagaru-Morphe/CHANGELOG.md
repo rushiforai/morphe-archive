@@ -1,3 +1,297 @@
+# Haiagaru 1.76.4 (2026-12-15)
+
+### 改善
+
+設定画面の初回構成で不要な再描画を省き、設定を変更していない場合はHOMEとスレ・板一覧の終了更新を実行しない。設定変更時の更新は維持する。
+
+
+## 謝辞
+
+ご支援いただいている皆様、ありがとうございます。README掲載の支援者の皆様へ感謝申し上げます。
+
+- Kitadai 様
+- フォルダブル野郎 様
+- ポジ 様
+- yujirox 様
+- ﾜｯﾁｮｲ 8f01-uDul 様
+- toya0717 様
+- MUMEI 様
+- タケヨシキ 様
+- 無名 様
+- ｵｲｺﾗﾐﾈｵ 様
+- Red Frame X 様
+- ﾜｯﾁｮｲ 3f3c-gNc7 様
+- chikuwadon 様（外部チェッカーとの連携をご快諾いただき、ありがとうございます）
+- rikunode 様（226／242のDroid＋ツールバー対応）
+- tesu tesu（ﾜｯﾁｮｲ 12fb-0bb6 ID:.0MKHNvk00）様（エッヂのNG判定高速化の調査・情報提供）
+
+## 開発継続へのご支援のお願い
+
+開発の継続を応援していただける場合は、よろしければ[GitHubのStar](https://github.com/areteruhiro/Haiagaru-Morphe)だけでもお願いします。励みになります。さらにご支援いただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_ZB8yphbx7ggA8g9w)
+
+皆様からのご報告・検証・ご支援が開発の励みになっています。
+
+# Haiagaru 1.76.3 (2026-12-15)
+
+### 改善
+
+- ChMate UIとHaiagaru UIの全体検索で、カテゴリを順次読み込み、見つかった設定から表示します。ChMate UIでは読み込み中に同じカテゴリの設定行を繰り返し組み立てる処理を省きます。
+- Haiagaru UIでは設定トップを開くときの個別設定の照合を省き、カテゴリへ移動したときは画面を描画してから設定項目を生成します。
+- Haiagaru UIを閉じる際のスレ・板一覧の再描画を画面遷移の後にまとめ、戻る操作の処理から分離します。
+
+
+## 謝辞
+
+ご支援いただいている皆様、ありがとうございます。README掲載の支援者の皆様へ感謝申し上げます。
+
+- Kitadai 様
+- フォルダブル野郎 様
+- ポジ 様
+- yujirox 様
+- ﾜｯﾁｮｲ 8f01-uDul 様
+- toya0717 様
+- MUMEI 様
+- タケヨシキ 様
+- 無名 様
+- ｵｲｺﾗﾐﾈｵ 様
+- Red Frame X 様
+- ﾜｯﾁｮｲ 3f3c-gNc7 様
+- chikuwadon 様（外部チェッカーとの連携をご快諾いただき、ありがとうございます）
+- rikunode 様（226／242のDroid＋ツールバー対応）
+- tesu tesu（ﾜｯﾁｮｲ 12fb-0bb6 ID:.0MKHNvk00）様（エッヂのNG判定高速化の調査・情報提供）
+
+## 開発継続へのご支援のお願い
+
+開発の継続を応援していただける場合は、よろしければ[GitHubのStar](https://github.com/areteruhiro/Haiagaru-Morphe)だけでもお願いします。励みになります。さらにご支援いただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_ZB8yphbx7ggA8g9w)
+
+皆様からのご報告・検証・ご支援が開発の励みになっています。
+
+# Haiagaru 1.76.2 (2026-12-15)
+
+### 修正
+
+検索語の処理と各項目の検索用テキストを再利用し、設定行の変更箇所だけを更新します。ボタンとトグルの処理から一覧更新を分け、重複する更新要求をまとめます。191の履歴復帰、設定検索の部分一致、スレ非表示メニューの統合、Haiagaru UIの初期設定も同梱します。
+
+カテゴリの設定項目は遷移先の描画開始後に生成します。242ではレイアウトごとの設定行の走査を省き、値が変わった場合のみチェック状態を更新します。設定変更に伴うHOMEの更新を閉じる処理から分離します。
+
+191の閲覧履歴を開き直したときにスレ順と経過時間を更新します。設定検索で入力した単語の一部一致も表示します。スレの非表示メニューを統合し、変更をHOME一覧へ反映します。ChMate UIでは設定項目の生成を遅らせ、変更がない場合は戻る際の再描画を省きます。設定画面の初期値をHaiagaru UIにします。
+
+
+## 謝辞
+
+ご支援いただいている皆様、ありがとうございます。README掲載の支援者の皆様へ感謝申し上げます。
+
+- Kitadai 様
+- フォルダブル野郎 様
+- ポジ 様
+- yujirox 様
+- ﾜｯﾁｮｲ 8f01-uDul 様
+- toya0717 様
+- MUMEI 様
+- タケヨシキ 様
+- 無名 様
+- ｵｲｺﾗﾐﾈｵ 様
+- Red Frame X 様
+- ﾜｯﾁｮｲ 3f3c-gNc7 様
+- chikuwadon 様（外部チェッカーとの連携をご快諾いただき、ありがとうございます）
+- rikunode 様（226／242のDroid＋ツールバー対応）
+- tesu tesu（ﾜｯﾁｮｲ 12fb-0bb6 ID:.0MKHNvk00）様（エッヂのNG判定高速化の調査・情報提供）
+
+## 開発継続へのご支援のお願い
+
+開発の継続を応援していただける場合は、よろしければ[GitHubのStar](https://github.com/areteruhiro/Haiagaru-Morphe)だけでもお願いします。励みになります。さらにご支援いただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_ZB8yphbx7ggA8g9w)
+
+皆様からのご報告・検証・ご支援が開発の励みになっています。
+
+# Haiagaru 1.76.2-dev.2 (2026-12-15)
+
+### 修正
+
+カテゴリの設定項目は遷移先の描画開始後に生成します。242ではレイアウトごとの設定行の走査を省き、値が変わった場合のみチェック状態を更新します。設定変更に伴うHOMEの更新を閉じる処理から分離します。
+
+
+## 謝辞
+
+ご支援いただいている皆様、ありがとうございます。README掲載の支援者の皆様へ感謝申し上げます。
+
+- Kitadai 様
+- フォルダブル野郎 様
+- ポジ 様
+- yujirox 様
+- ﾜｯﾁｮｲ 8f01-uDul 様
+- toya0717 様
+- MUMEI 様
+- タケヨシキ 様
+- 無名 様
+- ｵｲｺﾗﾐﾈｵ 様
+- Red Frame X 様
+- ﾜｯﾁｮｲ 3f3c-gNc7 様
+- chikuwadon 様（外部チェッカーとの連携をご快諾いただき、ありがとうございます）
+- rikunode 様（226／242のDroid＋ツールバー対応）
+- tesu tesu（ﾜｯﾁｮｲ 12fb-0bb6 ID:.0MKHNvk00）様（エッヂのNG判定高速化の調査・情報提供）
+
+## 開発継続へのご支援のお願い
+
+開発の継続を応援していただける場合は、よろしければ[GitHubのStar](https://github.com/areteruhiro/Haiagaru-Morphe)だけでもお願いします。励みになります。さらにご支援いただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_ZB8yphbx7ggA8g9w)
+
+皆様からのご報告・検証・ご支援が開発の励みになっています。
+
+# Haiagaru 1.76.2-dev.1 (2026-12-15)
+
+### 修正
+
+191の閲覧履歴を開き直したときにスレ順と経過時間を更新します。設定検索で入力した単語の一部一致も表示します。スレの非表示メニューを統合し、変更をHOME一覧へ反映します。ChMate UIでは設定項目の生成を遅らせ、変更がない場合は戻る際の再描画を省きます。設定画面の初期値をHaiagaru UIにします。
+
+
+## 謝辞
+
+ご支援いただいている皆様、ありがとうございます。README掲載の支援者の皆様へ感謝申し上げます。
+
+- Kitadai 様
+- フォルダブル野郎 様
+- ポジ 様
+- yujirox 様
+- ﾜｯﾁｮｲ 8f01-uDul 様
+- toya0717 様
+- MUMEI 様
+- タケヨシキ 様
+- 無名 様
+- ｵｲｺﾗﾐﾈｵ 様
+- Red Frame X 様
+- ﾜｯﾁｮｲ 3f3c-gNc7 様
+- chikuwadon 様（外部チェッカーとの連携をご快諾いただき、ありがとうございます）
+- rikunode 様（226／242のDroid＋ツールバー対応）
+- tesu tesu（ﾜｯﾁｮｲ 12fb-0bb6 ID:.0MKHNvk00）様（エッヂのNG判定高速化の調査・情報提供）
+
+## 開発継続へのご支援のお願い
+
+開発の継続を応援していただける場合は、よろしければ[GitHubのStar](https://github.com/areteruhiro/Haiagaru-Morphe)だけでもお願いします。励みになります。さらにご支援いただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_ZB8yphbx7ggA8g9w)
+
+皆様からのご報告・検証・ご支援が開発の励みになっています。
+
+# Haiagaru 1.76.1 (2026-12-15)
+
+### 修正
+
+ChMate UIの設定トップで全カテゴリの設定欄を一括生成する処理を省き、カテゴリを開くか検索するときに読み込みます。Android 8.1以下では従来の一覧方式を維持します。手動で並べ替えたスレの★評価が変わったときは古いカテゴリ指定を削除し、標準の★分類に戻します。
+
+
+## 謝辞
+
+ご支援いただいている皆様、ありがとうございます。README掲載の支援者の皆様へ感謝申し上げます。
+
+- Kitadai 様
+- フォルダブル野郎 様
+- ポジ 様
+- yujirox 様
+- ﾜｯﾁｮｲ 8f01-uDul 様
+- toya0717 様
+- MUMEI 様
+- タケヨシキ 様
+- 無名 様
+- ｵｲｺﾗﾐﾈｵ 様
+- Red Frame X 様
+- ﾜｯﾁｮｲ 3f3c-gNc7 様
+- chikuwadon 様（外部チェッカーとの連携をご快諾いただき、ありがとうございます）
+- rikunode 様（226／242のDroid＋ツールバー対応）
+- tesu tesu（ﾜｯﾁｮｲ 12fb-0bb6 ID:.0MKHNvk00）様（エッヂのNG判定高速化の調査・情報提供）
+
+## 開発継続へのご支援のお願い
+
+開発の継続を応援していただける場合は、よろしければ[GitHubのStar](https://github.com/areteruhiro/Haiagaru-Morphe)だけでもお願いします。励みになります。さらにご支援いただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_ZB8yphbx7ggA8g9w)
+
+皆様からのご報告・検証・ご支援が開発の励みになっています。
+
+# Haiagaru 1.76.0 (2026-12-15)
+
+### 追加機能
+
+ChMate UIの設定をHaiagaru UIと同じカテゴリに整理しました。Android 8.1以下は従来の一覧を使用します。設定画面の表示と個別設定の差分表示を修正しました。板検索結果に掲示板名と階層を表示し、スレの非表示を未読・閲覧履歴・スレ一覧・書き込み履歴ごとに指定できます。
+
+
+## 謝辞
+
+ご支援いただいている皆様、ありがとうございます。README掲載の支援者の皆様へ感謝申し上げます。
+
+- Kitadai 様
+- フォルダブル野郎 様
+- ポジ 様
+- yujirox 様
+- ﾜｯﾁｮｲ 8f01-uDul 様
+- toya0717 様
+- MUMEI 様
+- タケヨシキ 様
+- 無名 様
+- ｵｲｺﾗﾐﾈｵ 様
+- Red Frame X 様
+- ﾜｯﾁｮｲ 3f3c-gNc7 様
+- chikuwadon 様（外部チェッカーとの連携をご快諾いただき、ありがとうございます）
+- rikunode 様（226／242のDroid＋ツールバー対応）
+- tesu tesu（ﾜｯﾁｮｲ 12fb-0bb6 ID:.0MKHNvk00）様（エッヂのNG判定高速化の調査・情報提供）
+
+## 開発継続へのご支援のお願い
+
+開発の継続を応援していただける場合は、よろしければ[GitHubのStar](https://github.com/areteruhiro/Haiagaru-Morphe)だけでもお願いします。励みになります。さらにご支援いただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_ZB8yphbx7ggA8g9w)
+
+皆様からのご報告・検証・ご支援が開発の励みになっています。
+
+# Haiagaru 1.75.2 (2026-12-14)
+
+### 修正
+
+HOMEの★・ラベル・板名見出しの開閉で、現在表示中の一覧を更新します。板名の取得時にスレページを識別し、空白やHTML表記が異なるスレ名も板名候補から除外します。
+
+
+## 謝辞
+
+ご支援いただいている皆様、ありがとうございます。README掲載の支援者の皆様へ感謝申し上げます。
+
+- Kitadai 様
+- フォルダブル野郎 様
+- ポジ 様
+- yujirox 様
+- ﾜｯﾁｮｲ 8f01-uDul 様
+- toya0717 様
+- MUMEI 様
+- タケヨシキ 様
+- 無名 様
+- ｵｲｺﾗﾐﾈｵ 様
+- Red Frame X 様
+- ﾜｯﾁｮｲ 3f3c-gNc7 様
+- chikuwadon 様（外部チェッカーとの連携をご快諾いただき、ありがとうございます）
+- rikunode 様（226／242のDroid＋ツールバー対応）
+- tesu tesu（ﾜｯﾁｮｲ 12fb-0bb6 ID:.0MKHNvk00）様（エッヂのNG判定高速化の調査・情報提供）
+
+## 開発継続へのご支援のお願い
+
+開発の継続を応援していただける場合は、よろしければ[GitHubのStar](https://github.com/areteruhiro/Haiagaru-Morphe)だけでもお願いします。励みになります。さらにご支援いただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_ZB8yphbx7ggA8g9w)
+
+皆様からのご報告・検証・ご支援が開発の励みになっています。
+
 # Haiagaru 1.75.1 (2026-12-14)
 
 ### 修正

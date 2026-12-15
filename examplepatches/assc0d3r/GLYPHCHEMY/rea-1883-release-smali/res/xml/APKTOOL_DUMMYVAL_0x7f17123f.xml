@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <softkey_template content_description="$desc$" id="@id/APKTOOL_DUMMYVAL_0x7f0b266d" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0763" multi_touch="false" popup_timing="@string/APKTOOL_DUMMYVAL_0x7f140ae0" slide_sensitivity="NORMAL">
+        <action data="$press_data$" intention="$press_intention=COMMIT$" keycode="ALPHABET" popup_label="$press_data$" type="PRESS" />
+        <action data="$long_press_data$" intention="$long_press_intention=COMMIT$" keycode="ALPHABET" merge_insertion_index="$merge_index=0$" popup_label="$long_press_data$" popup_layout="@attr/APKTOOL_DUMMYVAL_0x7f04027e" type="LONG_PRESS" />
+        <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="$press_data$" />
+    </softkey_template>
+    <softkey_template content_description="$desc$" id="@id/APKTOOL_DUMMYVAL_0x7f0b2614" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0764" multi_touch="false" popup_timing="@string/APKTOOL_DUMMYVAL_0x7f140ae0" slide_sensitivity="NORMAL">
+        <action data="$press_data$" intention="$press_intention=COMMIT$" keycode="ALPHABET" popup_label="$press_data$" type="PRESS" />
+        <action data="$long_press_data$" intention="$long_press_intention=COMMIT$" keycode="ALPHABET" merge_insertion_index="$merge_index=0$" popup_label="$long_press_data$" popup_layout="@attr/APKTOOL_DUMMYVAL_0x7f040273" type="LONG_PRESS" />
+        <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="$press_data$" />
+        <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05f0" value="$hint_label$" />
+    </softkey_template>
+    <softkey_template content_description="$desc$" id="@id/APKTOOL_DUMMYVAL_0x7f0b2671" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0763" multi_touch="false" popup_timing="@string/APKTOOL_DUMMYVAL_0x7f140ae0" slide_sensitivity="NORMAL">
+        <action data="$press_data$" intention="$press_intention=COMMIT$" keycode="ALPHABET" popup_label="$press_data$" type="PRESS" />
+        <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="$press_data$" />
+    </softkey_template>
+</framework>

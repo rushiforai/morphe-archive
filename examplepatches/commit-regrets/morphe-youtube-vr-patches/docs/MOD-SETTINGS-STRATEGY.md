@@ -133,7 +133,7 @@ navigation.** Reuse them.
      shortened and deflate-compressed, so grepping the archive proves nothing);
    - the bytecode: dump the rewritten methods from the built APK's dexes at opcode level
      *with registers* (a ~100-line `smali-dexlib2` harness over the jars already in the Gradle
-     cache — `apk/scratch/dexdump/` has one) and check receivers, branch targets and the
+     cache — write one per pass) and check receivers, branch targets and the
      register map (`p0` must be `registers − paramWords`).
 2. **On device**: the class verifies only when navigated to, so launch, tap the chain, and read
    the crash buffer — `adb logcat -d -b crash` names the method, opcode offset and conflict, which

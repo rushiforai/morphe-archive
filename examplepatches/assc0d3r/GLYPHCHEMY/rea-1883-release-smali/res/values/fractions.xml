@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item type="fraction" name="APKTOOL_DUMMYVAL_0x7f0a0000">0.4</item>
+    <item type="fraction" name="APKTOOL_DUMMYVAL_0x7f0a0001">0.6</item>
+    <item type="fraction" name="APKTOOL_DUMMYVAL_0x7f0a0002">0.1</item>
+    <fraction name="APKTOOL_DUMMYVAL_0x7f0a0003">0.0%</fraction>
+</resources>

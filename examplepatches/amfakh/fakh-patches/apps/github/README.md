@@ -7,7 +7,7 @@ Patches for the GitHub app (`com.github.android`, versions `1.287.0` and `1.288.
 Enabled by default.
 
 Settings gets a **Patches** card with a **Fakh Patches** row. It opens the patches in groups
-(Appearance, Navigation bar, Issues, pull requests and commits, Repositories, Profiles, Comments and markdown, Code, Files
+(Appearance, Navigation bar, Issues, pull requests and commits, Links and notifications, Repositories, Profiles, Comments and markdown, Code, Files
 and downloads), with a switch or a setting for each patch in the bundle. Issues, pull requests and commits, Repositories,
 Comments and markdown and Files and downloads have headers within. **Disable analytics** has no switch,
 because it changes the app's manifest. Every switch starts on, except **Pitch black**,
@@ -50,15 +50,18 @@ at the bottom of the screen and shows code as the switches set it.
 | Feature | Show repository age | Shows when a repository was created under its stars and forks: the date with **Show exact time**, otherwise how long ago. |
 | Feature | Show download count for assets | Shows how many times each file of a release was downloaded, with a download icon next to its size. |
 | Feature | Show tags on commits | A commit with a tag shows the tag's name under its author in commit lists. Only the 100 tags with the newest commits are read. |
-| Feature | Return to repository from links | Opens the repository instead of Home when pressing Back from a deep-linked release, issue, pull request, or other repository tab. |
-| Feature | Open pull request from review links | A review notification, such as one for an approved pull request, opens the pull request instead of a screen that shows only that review. Links to a review elsewhere open the pull request too. |
 | Feature | Show base branch in pull requests | In pull request lists, a pull request into another branch than the repository's default shows that branch. |
 | Feature | Open issue forms in the app | An issue form (a `.yml` template in `.github/ISSUE_TEMPLATE`) opens as a form in the app instead of the browser, with its dropdowns, inputs, text areas and checkboxes, and the issue is created when you submit it. Tapping a text area opens the app's own comment editor on its text, with its markdown buttons, attach image button and preview tab, and its send button hands the text back to the form instead of posting a comment. A text area whose text goes in a code block is typed in place. The form is read from the repository, private repositories included. If it cannot be read, the browser opens as before. |
 | Feature | Pin important branches | The branch picker lists `develop`, `main`, `master` and `staging` right after the default branch. The rest stays alphabetical, and so do search results. |
 | Feature | Pin recent branches | The branch picker lists the most recently pushed branches near the top, after any pinned ones, with how long ago. You pick how many: **Off**, 3, 5 (default), 10 or 15. They come from the repository's latest 100 pushes, merges and branch changes. |
 | Feature | Swipe between releases | A swipe left or right on a release opens the next or previous release of the list you opened it from. Swipes that start at a screen edge or on a code block that scrolls sideways are left alone. |
-| Feature | Show if a profile follows you | A **Follows you** row shows on the profile of someone who follows you. |
-| Feature | Linkify user location | The location on a profile opens in Google Maps, or the app you use for its links, when tapped. |
+| Profiles | Show if a profile follows you | A **Follows you** row shows on the profile of someone who follows you. |
+| Profiles | Show join date | Shows the date a user joined GitHub under their followers on the profile, in dim text with the date standing out. Organizations have no row. |
+| Profiles | Linkify user location | The location on a profile opens in Google Maps, or the app you use for its links, when tapped. |
+| Profiles | Show contribution graph | Adds the contribution graph of the last year as a section of its own between the profile and Pinned, shaded like the website, with months above it. Tap a day to see its count. Organizations have no section. |
+| Profiles | Graph accent color | Draws the contribution graph in the accent color of the app instead of green. |
+| Profiles | Show fork count | Shows the number of forks next to the stars on the pinned repositories of a profile. |
+| Profiles | Hide zero stars and forks | Hides the star count and the fork count of a pinned repository when it is 0. |
 | Feature | Home header text | The Home header shows your username instead of **Home**. You can pick your username (default), your name or **Home**. |
 | Feature | Hide Copilot button | Removes the **Create new agent session** button floating over Home. |
 | Feature | Default search category | Enter in search opens Code, Repositories, Issues, Pull requests, People or Organizations instead of All. You pick the category in settings. |
@@ -72,6 +75,9 @@ at the bottom of the screen and shows code as the switches set it.
 | Feature | Hide Copilot disclaimer | Removes **Copilot is powered by AI, so mistakes are possible** from under Copilot's comments. |
 | Feature | Hide low-quality comments | Hides issue and pull request comments that only say **+1**, **me too** or ask for news. A line at the start of the timeline says how many are hidden. Comments by owners, members, collaborators and contributors always show. |
 | Feature | Dim bots and agents | Commits, issues and pull requests by bots are faded in their lists, and so are bots' events in a timeline, such as **referenced this**. Copilot and other coding agents count as bots. |
+| Links and notifications | Return to repository from links | Opens the repository instead of Home when pressing Back from a deep-linked release, issue, pull request, or other repository tab. |
+| Links and notifications | Open pull request from review links | A review notification, such as one for an approved pull request, opens the pull request instead of a screen that shows only that review. Links to a review elsewhere open the pull request too. |
+| Links and notifications | Dim read notifications | Fades the text of the notifications you have already read in the Inbox, as the website does. The icon and the time fade with it, and unread ones keep their dot. |
 | Feature | Conventional commits | In commit lists, the inbox, the activity list on Home, and the lists and pages of issues and pull requests, a title such as `feat(auth): add login` shows a **Feature** label, a gray `auth:` and the rest of the title. Ticket keys such as `[ABC-12]` or `abc-12:` may come first and stay in front of the label. |
 | Feature | Draw Mermaid diagrams | Mermaid code blocks in READMEs, issues, pull requests and comments show as diagrams, drawn by a copy of Mermaid inside the app. Tap one to open it full screen, where you can zoom and drag it. |
 | Feature | Icon-only floating buttons | The floating **Comment**, **New session**, **Finish your review**, **Re-run**, **Cancel workflow**, **Fix with Copilot** and **Commit changes** buttons show without their text, so they cover less of the screen. Screen readers still read the label. |

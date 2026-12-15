@@ -172,7 +172,7 @@ function playScenario(k, prevValue) {
     setScDrawing(true);
     let failed = null;
     try { drawSides(); } catch (err) { failed = err; } finally { setScDrawing(false); setScKey(null); const list = scCollect; setScCollect(null); if (!failed) startCollected(list); }
-    if (failed) { hintFailed(k, failed); stopScenario(); return; } // the story broke on this build's data: the comparison closes, the editor goes on
+    if (failed) { hintFailed(k, failed); stopScenario(); return false; } // the story broke on this build's data: the comparison closes, the editor goes on (false: and no round after it is booked)
     if (!scTurns) autoCrop(box);
     fitDev();
     if (!self && !SCN_NO_FLASH.has(k) && !scLive) diffFlash(box); // a slider step redraws without a flash (it read as starting over)
@@ -206,14 +206,14 @@ function playScenario(k, prevValue) {
   // The comparison plays over and over while its setting stays selected; selecting
   // another setting or leaving the tab stops it (stopScenario). The progress line shows each round.
   const round = (first) => {
-    if (!first) draw();
+    if (!first && draw() === false) return;
     for (let r = 1; r < runs; r++) clock.after("scenario", (first ? SC_FADE : 0) + r * slot, draw);
     // each round's line replaces the last one's (it ran on for a frame under the new one: tools/fuzz, Dec 1)
     const pg = canvas.querySelector(".prog"); if (pg._round) pg._round.cancel();
     pg._round = pg.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: SC_TOTAL, delay: first ? SC_FADE : 0, fill: "forwards" });
     clock.after("scenario", (first ? SC_FADE : 0) + SC_TOTAL, () => round(false));
   };
-  const start = () => { draw(); round(true); };
+  const start = () => { if (draw() !== false) round(true); };
   if (!ask) return start();
   // the default side is drawn as its first frame and held; the other side waits, empty, until a
   // choice is picked on the setting's pills in the list (which plays the comparison)
@@ -221,8 +221,8 @@ function playScenario(k, prevValue) {
   // frame, which cut the story short: the Shorts quality badge never appeared)
   // (it plays again and again too, while it waits)
   const askRound = () => {
-    askOnly = true; try { draw(); } finally { askOnly = false; }
-    clock.after("scenario", slot, askRound);
+    let drew; askOnly = true; try { drew = draw(); } finally { askOnly = false; }
+    if (drew !== false) clock.after("scenario", slot, askRound);
   };
   askRound();
   document.querySelectorAll(`#list [data-row="${k}"] .ctl .opt`).forEach(o => { o.classList.remove("nudge7"); void o.offsetWidth; o.classList.add("nudge7"); });

@@ -3,6 +3,7 @@ package app.morphe.patches.reddit.customclients.sync.syncforreddit.fix.thumbnail
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.reddit.customclients.sync.SyncForRedditCompatible
+import app.morphe.patches.reddit.customclients.sync.syncforreddit.extension.sharedExtensionPatch
 
 @Suppress("unused")
 val fixPostThumbnailsPatch = bytecodePatch(
@@ -12,6 +13,9 @@ val fixPostThumbnailsPatch = bytecodePatch(
 ) {
     category("2. Media")
 
+
+    // Brings the Sync Up credits with it, as every patch does.
+    dependsOn(sharedExtensionPatch)
 
     compatibleWith(*SyncForRedditCompatible)
 

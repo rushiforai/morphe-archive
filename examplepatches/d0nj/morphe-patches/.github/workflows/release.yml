@@ -93,6 +93,7 @@ jobs:
         run: |
           ./gradlew :patches:generatePatchesList -Pversion="$VERSION" --no-daemon
           test -s "$BUNDLE"
+          unzip -Z1 "$BUNDLE" | grep -qE '^classes[0-9]*\.dex$'
           jq -e --arg version "$VERSION" '.version == $version' patches-list.json
           python3 .github/scripts/generate_patches_readme.py "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" patches-list.json README.md
 

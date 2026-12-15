@@ -47,6 +47,12 @@ val disableNagsPatch = truecallerControls.featurePatch(
     //   here" call-log tabs tooltip. The coachmark's show-flow reads the toggle through the resolver and
     //   combines it with the step state (show ? step : DONE), so off ends in the no-tooltip state. The
     //   "seen" flag is only stored on the second step, which is why it came back every launch.
+    // - "featureMessagingShortcutNudge" (2026-12-14): the "add a Messages shortcut to your home
+    //   screen" nudge; its only reader is the nudge check (A/B variant + toggle), which the SMS
+    //   notification builder asks.
+    // "featureInsightsNudges" is left alone: it gates the bill and event reminders the user turns on
+    // in Settings ("areRemindersEnabled"), not a nag. So is "featureNudgeToSendAsSMSExpanded": it is
+    // also read by the message provider query and the draft sender, so it is more than a nudge.
     // "featureReduceValueForNonDd" is left alone, and so are "featureUnreadRemindersEmail" and
     // "featurePremiumReward": reading those as off turns a nag on instead.
     overrideReadFeatureToggles(
@@ -62,6 +68,7 @@ val disableNagsPatch = truecallerControls.featurePatch(
             "featureFeedbackSurvey",
             "featureInvalidProfileNotification",
             "featureCtTabsMigrationTooltip",
+            "featureMessagingShortcutNudge",
         ),
         false,
         FEATURE,

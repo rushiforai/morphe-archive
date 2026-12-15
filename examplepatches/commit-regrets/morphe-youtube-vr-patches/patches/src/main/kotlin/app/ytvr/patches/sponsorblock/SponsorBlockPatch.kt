@@ -97,12 +97,14 @@ internal class SeekbarIds(
 
 @Suppress("MagicNumber")
 internal val SEEKBAR_SETS = listOf(
+    // 1.93.10 (public.xml: seekbar=0x7f0b0a4a, bg=0x7f0b0a4b, buffered=0x7f0b0a4c,
+    // container=0x7f0b0a4d, position=0x7f0b0a50, thumb=0x7f0b0a51; the binder is
+    // Lgrq;-><init>, 6 parameters, and its ctor holds all five code-referenced ids)
+    SeekbarIds(0x7f0b0a4a, 0x7f0b0a4b, 0x7f0b0a4c, 0x7f0b0a4d, 0x7f0b0a50, 0x7f0b0a51),
     // 1.92.11 (public.xml: seekbar=0x7f0b0a1f, bg=0x7f0b0a20, buffered=0x7f0b0a21,
     // container=0x7f0b0a22, position=0x7f0b0a25, thumb=0x7f0b0a26; the binder is
     // Lgxl;-><init>, and its ctor holds all five code-referenced ids)
     SeekbarIds(0x7f0b0a1f, 0x7f0b0a20, 0x7f0b0a21, 0x7f0b0a22, 0x7f0b0a25, 0x7f0b0a26),
-    // 1.91.10
-    SeekbarIds(0x7f0b0a3e, 0x7f0b0a3f, 0x7f0b0a40, 0x7f0b0a41, 0x7f0b0a44, 0x7f0b0a45),
 )
 
 /**
@@ -171,9 +173,10 @@ private fun Method.matchedSeekbarIds(): SeekbarIds? = matchingSeekbarSets().firs
  * (seekbar, buffered, container, position, thumb). The 1.90.05 and 1.89.09 sets overlapped by
  * one id (1.90.05's seekbar was 1.89.09's seekbar_buffered) and 1.91.10 and 1.90.05 shared two
  * ids (between those builds `0x7f0b0a3e` changed role from container to seekbar and
- * `0x7f0b0a41` from position to container); 1.90.05 was dropped with the 2026-11-22 flip. The
- * two supported sets today, 1.92.11 and 1.91.10, share none: 1.92.11's whole window moved down
- * ~0x1f. A denser overlap could make two sets match one method; the
+ * `0x7f0b0a41` from position to container); 1.90.05 was dropped with the 2026-11-22 flip and
+ * 1.91.10 with the 2026-12-14 flip. The two supported sets today share none: 1.92.11's window
+ * moved down ~0x1f from 1.91.10's and 1.93.10's moved up ~0x2b. A denser overlap could make
+ * two sets match one method; the
  * bake site throws in that case instead of baking the first set's ids into the wrong build.
  */
 private fun Method.matchingSeekbarSets(): List<SeekbarIds> {
@@ -197,7 +200,10 @@ private fun Method.referencesSeekbarIds(): Boolean = matchedSeekbarIds() != null
  */
 private fun ClassDef.isSeekbarController(): Boolean = methods.any { method ->
     method.name == "<init>" &&
-        method.parameterTypes.size == 8 &&
+        // 1.92.11 and older carry an 8-parameter constructor; 1.93.10 slimmed it to 6
+        // (`Lgrq;-><init>(View, Lgqp;, Lipf;, Z, Lgjo;, Lfvz;)`). The id set below is the real
+        // discriminator -- the count is a shape sanity bound per supported family.
+        (method.parameterTypes.size == 8 || method.parameterTypes.size == 6) &&
         method.parameterTypes.firstOrNull()?.toString() == "Landroid/view/View;" &&
         method.referencesSeekbarIds()
 }

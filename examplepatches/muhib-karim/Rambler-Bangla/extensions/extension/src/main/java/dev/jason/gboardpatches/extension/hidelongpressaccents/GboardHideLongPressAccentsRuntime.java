@@ -104,8 +104,10 @@ public final class GboardHideLongPressAccentsRuntime {
                         .inheritPatchedMetadataForPatchInterop(source, patched);
                 return patched;
             }
-        } catch (Throwable error) {
+        } catch (ReflectiveOperationException | LinkageError error) {
             failure = error;
+            return metadata;
+        } catch (Throwable ignored) {
             return metadata;
         }
     }

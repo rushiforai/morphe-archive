@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <if enable_secondary_digits="true">
+        <override_keyboard_xml_conditions>
+            <bool name="@string/APKTOOL_DUMMYVAL_0x7f140d76" value="true" />
+        </override_keyboard_xml_conditions>
+    </if>
+    <else>
+        <override_keyboard_xml_conditions>
+            <bool name="@string/APKTOOL_DUMMYVAL_0x7f140d76" value="false" />
+        </override_keyboard_xml_conditions>
+    </else>
+</framework>

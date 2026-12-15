@@ -8,6 +8,24 @@ namespace PatchLab.Layout {
     applyForceTablet();
     applyCustomNavBar();
     applyExternalDisplay();
+    applyFab();
+  }
+
+  export function applyFab(): void {
+    const show = PatchLab.getPref("show_fab_button", true);
+    const existing = document.querySelector(".pl-fab") as HTMLElement | null;
+    if (show && !existing && document.body) {
+      const fab = document.createElement("button");
+      fab.className = "pl-fab";
+      fab.setAttribute("aria-label", PatchLab.tr("PatchLab Settings", "Ajustes de PatchLab"));
+      fab.textContent = "PL";
+      fab.addEventListener("click", () => PatchLab.SettingsUI.openSettingsModal());
+      document.body.appendChild(fab);
+    } else if (show && existing) {
+      existing.setAttribute("aria-label", PatchLab.tr("PatchLab Settings", "Ajustes de PatchLab"));
+    } else if (!show && existing) {
+      existing.remove();
+    }
   }
 
   export function applyAmoledTheme(): void {
@@ -71,6 +89,9 @@ namespace PatchLab.Layout {
     if (enabled) {
       document.body.classList.add("is-tablet");
       document.body.classList.remove("is-phone");
+    } else if (window.innerWidth < 600) {
+      document.body.classList.remove("is-tablet");
+      document.body.classList.add("is-phone");
     }
   }
 
@@ -83,7 +104,7 @@ namespace PatchLab.Layout {
     if (showQuickActions && !existing) {
       const btn = document.createElement("div");
       btn.className = "mobile-navbar-action patchlab-nav-btn";
-      btn.title = "PatchLab AI & Tools";
+      btn.title = PatchLab.tr("PatchLab AI & Tools", "PatchLab IA y Herramientas");
       btn.innerHTML = `<span style="font-weight:700;font-size:13px;color:var(--interactive-accent,#a78bfa)">PL</span>`;
       btn.onclick = () => PatchLab.SettingsUI.openSettingsModal();
       navbar.appendChild(btn);

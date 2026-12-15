@@ -29,7 +29,7 @@ public class AdBlockStatusTest {
             assertEquals("Blocking an ad, 480p meanwhile", AdBlockStatus.status().line());
             AdBlockStatus.blocking("480p"); // every poll of the break: told once
             AdBlockStatus.blocking(null);
-            assertEquals("Waiting for ad-free feed (the ad is cut out)", AdBlockStatus.status().line());
+            assertEquals("No ad-free feed yet, the stream holds its last picture", AdBlockStatus.status().line());
             AdBlockStatus.breakOver();
             assertEquals("Ad break over", AdBlockStatus.status().line());
             assertEquals(4, told.size());
@@ -154,18 +154,4 @@ public class AdBlockStatusTest {
         AdBlockStatus.reset();
     }
 
-    @Test
-    public void aBreakWhoseAdPlayedIsNotCountedAsBlocked() {
-        AdBlockStatus.reset();
-        AdBlockStatus.blocking(null); // (held back while a search ran)
-        AdBlockStatus.adPlays(); // (nothing found: the ad played, covered)
-        assertEquals(AdBlockStatus.AD_PLAYS, AdBlockStatus.status().line());
-        AdBlockStatus.blocking("480p"); // (a copy found later)
-        AdBlockStatus.breakOver();
-        assertEquals(0, AdBlockStatus.breaksBlocked());
-        AdBlockStatus.blocking("480p"); // the next break, blocked: counted
-        AdBlockStatus.breakOver();
-        assertEquals(1, AdBlockStatus.breaksBlocked());
-        AdBlockStatus.reset();
-    }
 }

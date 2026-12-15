@@ -66,7 +66,8 @@ val installAlongsidePatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GPHOTOS)
-    dependsOn(menuPatch, renameManifest)
+    category("Setup")
+    dependsOn(menuPatch, renameManifest, cloneLensPatch)
 
     execute {
         if (renamedAuthorities.isEmpty()) return@execute

@@ -16,11 +16,12 @@ internal val gboardSecondToolbarLifecyclePatch = bytecodePatch(
     dependsOn(gboardPatchesExtensionCarrierPatch)
     execute {
         GboardEditingAccessPointsTargets.validate(this)
-        GboardEditingAccessPointsTargets.resetMethods.forEach { target ->
+        val ot = GboardEditingAccessPointsTargets.getOwnerTargets(this)
+        ot.resetMethods.forEach { target ->
             findMutableMethodOrThrow(target)
                 .applyEntryLifecycleDelegate(RuntimeCallId.SECOND_TOOLBAR_END)
         }
-        findMutableMethodOrThrow(GboardEditingAccessPointsTargets.startView)
+        findMutableMethodOrThrow(ot.startView)
             .applyVoidExitLifecycleDelegate(RuntimeCallId.SECOND_TOOLBAR_START, "p0 .. p0")
     }
 }

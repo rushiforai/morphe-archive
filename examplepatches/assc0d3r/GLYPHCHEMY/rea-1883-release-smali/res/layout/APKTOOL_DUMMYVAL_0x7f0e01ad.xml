@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:layout_width="10.0dip" android:layout_height="10.0dip"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <TextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0792" android:tag=".writing_tools_scrollbar_color" android:layout_width="0.0dip" android:layout_height="0.0dip" />
+    <TextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0793" android:tag=".writing_tools_scrollbar_track_color" android:layout_width="0.0dip" android:layout_height="0.0dip" />
+</FrameLayout>

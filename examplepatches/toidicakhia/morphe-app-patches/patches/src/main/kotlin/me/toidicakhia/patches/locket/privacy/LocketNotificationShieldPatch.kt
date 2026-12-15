@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Notification privacy shield.
+
 package me.toidicakhia.patches.locket.privacy
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -10,15 +30,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Notification privacy shield (switch in Locket Extra, off by default):
- * while on, incoming push payloads are dropped at the
- * `WidgetPushService` handler, so no sender/message previews are shown.
- * Widget live updates pause too while the shield is on. Takes effect
- * immediately.
- *
- * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
- */
 @Suppress("unused")
 val locketNotificationShieldPatch = bytecodePatch(
     name = "Notification privacy shield",
@@ -33,6 +44,7 @@ val locketNotificationShieldPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
+    // 🐉 notification-shield-patch-49ded6
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
             addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $SETTINGS->markNotificationShieldPatchApplied()V")

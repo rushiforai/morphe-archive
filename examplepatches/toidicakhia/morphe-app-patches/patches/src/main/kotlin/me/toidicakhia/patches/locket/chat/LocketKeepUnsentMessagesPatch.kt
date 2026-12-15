@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Keep unsent messages.
+
 package me.toidicakhia.patches.locket.chat
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -12,21 +32,6 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReferen
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
-/**
- * The direct-message mapper (`go5.d`) stamps a message as deleted when the
- * server record's `deleted_moment` flag is true: the UI model gets the
- * deleted flag and drops the thumbnail, so the chat shows the blurred
- * "unsent" card instead of the text. Comparing the flag against
- * `Boolean.FALSE` instead never matches, so the cached text and thumbnail
- * stay attached to the message.
- *
- * <p>Group messages arrive as ledger commands applied by `e87`: its
- * `messageDeleted` branch loads the stored message, stamps `deletedAt`
- * and writes it back (or creates a tombstone). Zeroing the branch's
- * `instanceof` result skips that update entirely, so the cached group
- * message keeps its text. The sender's own client still unsends locally,
- * so this only preserves the copy on the receiving device.
- */
 @Suppress("unused")
 val locketKeepUnsentMessagesPatch = bytecodePatch(
     name = "Keep unsent messages",
@@ -63,6 +68,7 @@ val locketKeepUnsentMessagesPatch = bytecodePatch(
             "Ljava/lang/Boolean;"
         )
         for (index in trueSites) {
+        // 🐉 keep-unsent-messages-72acf8
             val register = (body[index] as OneRegisterInstruction).registerA
             implementation.replaceInstruction(
                 index,
@@ -70,8 +76,6 @@ val locketKeepUnsentMessagesPatch = bytecodePatch(
             )
         }
 
-        // Group side: skip the messageDeleted branch in the ledger applier
-        // by zeroing its instanceof result before the branch test.
         val applier = LocketGroupUpdateApplierFingerprint.matchSingle().method
         val applierImplementation = applier.implementation
             ?: throw PatchException("Group update applier has no mutable implementation.")

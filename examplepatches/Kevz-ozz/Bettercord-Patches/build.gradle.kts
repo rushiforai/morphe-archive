@@ -5,7 +5,8 @@ plugins { base }
 val buildAndroid by tasks.registering(Exec::class) {
     description = "Compile and test the JVM+DEX .mpp bundle."
     group = "build"
-    commandLine("python3", "scripts/build.py")
+    val py = if (System.getProperty("os.name").lowercase().contains("win")) "python" else "python3"
+    commandLine(py, "scripts/build.py")
 }
 tasks.named("build") { dependsOn(buildAndroid) }
 tasks.register("generatePatchesList") { dependsOn(buildAndroid) }

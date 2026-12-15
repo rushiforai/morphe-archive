@@ -12,6 +12,8 @@ Morphe `.mpp` patches for **F-Droid 2.0+** (`org.fdroid.fdroid`) and **Aurora St
   - **Root (`su`)** (Magisk / KernelSU / APatch background installation) (F-Droid)
 - **Dark (AMOLED) Theme**:
   - Adds **Dark (AMOLED)** native theme selector with pure `#000000` surfaces (supports Dynamic Colors).
+- **MicroG-RE & GmsCore Support (Aurora Store)**:
+  - Enables Google account sign-in via **ReVanced GmsCore (`app.revanced.android.gms`)** and **Morphe MicroG-RE (`app.morphe.android.gms` / `app.revanced.android.gms`)** alongside vanilla microG (`com.google.android.gms`) for non-rooted devices.
 - **Droid-ify Repositories (F-Droid)**:
   - Preloads/syncs repositories from Droid-ify (enabling default-enabled repositories such as IzzyOnDroid, while adding additional repositories disabled by default).
 

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_checked="true" android:state_pressed="true" android:color="?APKTOOL_DUMMYVAL_0x7f0404b9" android:alpha="@dimen/APKTOOL_DUMMYVAL_0x7f070577" />
+    <item android:state_focused="true" android:state_checked="true" android:color="?APKTOOL_DUMMYVAL_0x7f0404c8" android:alpha="@dimen/APKTOOL_DUMMYVAL_0x7f070575" />
+    <item android:state_checked="true" android:color="?APKTOOL_DUMMYVAL_0x7f0404c8" android:alpha="@dimen/APKTOOL_DUMMYVAL_0x7f070576" android:state_hovered="true" />
+    <item android:state_checked="true" android:color="?APKTOOL_DUMMYVAL_0x7f0404c8" android:alpha="@dimen/APKTOOL_DUMMYVAL_0x7f070653" />
+    <item android:state_pressed="true" android:color="?APKTOOL_DUMMYVAL_0x7f0404c8" android:alpha="@dimen/APKTOOL_DUMMYVAL_0x7f07057a" />
+    <item android:state_focused="true" android:color="?APKTOOL_DUMMYVAL_0x7f0404b9" android:alpha="@dimen/APKTOOL_DUMMYVAL_0x7f070578" />
+    <item android:color="?APKTOOL_DUMMYVAL_0x7f0404b9" android:alpha="@dimen/APKTOOL_DUMMYVAL_0x7f070579" android:state_hovered="true" />
+    <item android:color="?APKTOOL_DUMMYVAL_0x7f0404b9" android:alpha="@dimen/APKTOOL_DUMMYVAL_0x7f070653" />
+</selector>

@@ -277,6 +277,19 @@ public final class NetflixSettingsDialog {
             };
             rebuildHero.run();
             root.addView(heroHost);
+            root.addView(AuroraComponents.makeButton(ctx, p,
+                    isViUi() ? "🧪 Mở Cài Đặt & Chẩn Đoán Ẩn Netflix" : "🧪 Open Netflix Hidden Settings & Diagnostics",
+                    1, v -> {
+                        try {
+                            android.content.Intent i = new android.content.Intent();
+                            i.setClassName(activity.getPackageName(), "com.netflix.mediaclient.ui.settings.SettingsActivity");
+                            activity.startActivity(i);
+                        } catch (Throwable ignored) {
+                            android.widget.Toast.makeText(activity,
+                                    isViUi() ? "Menu ẩn bị hạn chế trên bản build này" : "Hidden diagnostics menu restricted on this build",
+                                    android.widget.Toast.LENGTH_SHORT).show();
+                        }
+                    }));
 
             // 2. Pinned Frosted Aurora Search Row (full width; unified Language tile lives in Hero Dock)
             LinearLayout searchRow = new LinearLayout(ctx);

@@ -155,7 +155,7 @@ public final class FeatureCatalog {
             new Entry(LinimalFeature.PREMIUM, SettingsPage.ADS,
                     SettingsSection.ADS_PREMIUM,
                     "送信取消時の案内を非表示",
-                    "送信を取り消したときに出る LINE Premium の案内を消します。"),
+                    "送信取消の確認画面と取消履歴で、LINE Premium の登録案内を非表示にします。"),
             new Entry(LinimalFeature.PREMIUM_SETTINGS_ROW, SettingsPage.ADS,
                     SettingsSection.ADS_PREMIUM,
                     "設定の Premium を非表示",

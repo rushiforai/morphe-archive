@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:theme="@style/APKTOOL_DUMMYVAL_0x7f1509fe" style="@style/APKTOOL_DUMMYVAL_0x7f1502e8"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout android:orientation="vertical" android:layout_width="fill_parent" android:layout_height="wrap_content">
+        <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0159" android:contentDescription="@null" style="@style/APKTOOL_DUMMYVAL_0x7f1502e9" />
+        <LinearLayout android:layout_width="fill_parent" android:layout_height="wrap_content" android:paddingVertical="8.0dip">
+            <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b01b0" android:tint="?APKTOOL_DUMMYVAL_0x7f0404bd" android:contentDescription="@string/APKTOOL_DUMMYVAL_0x7f14051b" android:importantForAccessibility="no" style="@style/APKTOOL_DUMMYVAL_0x7f150795" />
+            <com.google.android.libraries.inputmethod.widgets.text.TransformationTextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b01b3" style="@style/APKTOOL_DUMMYVAL_0x7f150798" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

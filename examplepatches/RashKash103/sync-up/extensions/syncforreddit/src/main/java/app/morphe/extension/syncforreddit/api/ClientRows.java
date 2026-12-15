@@ -2,8 +2,6 @@ package app.morphe.extension.syncforreddit.api;
 
 import android.app.AlertDialog;
 import android.content.Context;
-import android.content.Intent;
-import android.net.Uri;
 import android.text.InputType;
 import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
@@ -15,8 +13,7 @@ import androidx.preference.Preference;
 import app.morphe.extension.shared.Logger;
 
 /**
- * Lets the four things the app identifies itself with be typed into the settings, and names who
- * wrote the patches beside the people Sync credits.
+ * Lets the four things the app identifies itself with be typed into the settings.
  *
  * <p>Sync's own screens have no row for typing into, so each of these is an ordinary row that
  * opens a dialog when tapped, the same way the translation screen asks for a service key.
@@ -30,10 +27,6 @@ import app.morphe.extension.shared.Logger;
 public final class ClientRows {
     /** How far the typing field is held off the edges of the dialog, in dp. */
     private static final int AN_EDGE = 20;
-
-    /** Who wrote the patches, and where they live. */
-    private static final String AUTHOR = "https://github.com/RashKash103";
-    private static final String REPOSITORY = "https://github.com/RashKash103/sync-up";
 
     private ClientRows() {}
 
@@ -63,32 +56,8 @@ public final class ClientRows {
             typedInto(screen, ClientSettings.USER_AGENT, "User agent",
                     "How Sync introduces itself to Reddit.", false);
 
-            opens(screen, "sync_up_credit", AUTHOR);
-            opens(screen, "sync_up_repository", REPOSITORY);
         } catch (Exception ex) {
             Logger.printInfo(() -> "client: could not make the rows something to type into: " + ex);
-        }
-    }
-
-    /** Makes a row open an address when it is tapped. */
-    private static void opens(pa.d screen, String key, String address) {
-        try {
-            Preference row = screen.y(key);
-            if (row == null) {
-                return;
-            }
-            row.A0(tapped -> {
-                try {
-                    Intent going = new Intent(Intent.ACTION_VIEW, Uri.parse(address));
-                    going.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    tapped.k().startActivity(going);
-                } catch (Exception ex) {
-                    Logger.printInfo(() -> "client: could not open " + address + ": " + ex);
-                }
-                return true;
-            });
-        } catch (Exception ex) {
-            Logger.printInfo(() -> "client: could not wire " + key + ": " + ex);
         }
     }
 

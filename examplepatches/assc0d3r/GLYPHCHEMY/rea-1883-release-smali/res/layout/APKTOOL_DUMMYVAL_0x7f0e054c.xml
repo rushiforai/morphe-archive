@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.widgets.SoftKeyboardView style="@style/APKTOOL_DUMMYVAL_0x7f150327"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.libraries.inputmethod.widgets.ManagedFrameLayout style="@style/APKTOOL_DUMMYVAL_0x7f15032a">
+        <com.google.android.libraries.inputmethod.widgets.scaledkeyboard.ScaledKeyboardViewInner android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03b0" android:visibility="invisible" android:layout_width="fill_parent" android:layout_height="fill_parent" android:paddingStart="?APKTOOL_DUMMYVAL_0x7f0401ef" android:paddingEnd="?APKTOOL_DUMMYVAL_0x7f0401ef" app:APKTOOL_DUMMYVAL_0x7f040359="?APKTOOL_DUMMYVAL_0x7f0402d7" app:APKTOOL_DUMMYVAL_0x7f04060f="?APKTOOL_DUMMYVAL_0x7f04015f" app:APKTOOL_DUMMYVAL_0x7f040704="?APKTOOL_DUMMYVAL_0x7f0402d8" app:APKTOOL_DUMMYVAL_0x7f0407ad="true">
+            <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0230" />
+            <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e023e" />
+            <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0233" />
+            <com.google.android.libraries.inputmethod.widgets.ManagedFrameLayout app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f04072a="@id/key_pos_header_end_extra_key" app:APKTOOL_DUMMYVAL_0x7f04073c="@id/key_pos_header_start_extra_key" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de" style="@style/APKTOOL_DUMMYVAL_0x7f150330">
+                <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e022f" />
+                <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0239" />
+                <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0673" />
+                <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e080e" />
+            </com.google.android.libraries.inputmethod.widgets.ManagedFrameLayout>
+            <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0234" />
+            <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e023a" />
+            <include layout="@attr/APKTOOL_DUMMYVAL_0x7f040009" />
+        </com.google.android.libraries.inputmethod.widgets.scaledkeyboard.ScaledKeyboardViewInner>
+        <FrameLayout app:APKTOOL_DUMMYVAL_0x7f0407ad="true" style="@style/APKTOOL_DUMMYVAL_0x7f15032b">
+            <com.google.android.libraries.inputmethod.widgets.FixedSizeCandidatesHolderView android:id="@id/softkey_holder_fixed_candidates" android:visibility="visible" app:APKTOOL_DUMMYVAL_0x7f040424="@layout/APKTOOL_DUMMYVAL_0x7f0e06f1" app:APKTOOL_DUMMYVAL_0x7f040427="@layout/APKTOOL_DUMMYVAL_0x7f0e06f2" best_candidate_width_percentile="0.2" candidate_background="@android:color/transparent" candidate_popup_layout="@layout/APKTOOL_DUMMYVAL_0x7f0e062f" contextual_candidate_layout="@layout/APKTOOL_DUMMYVAL_0x7f0e057e" last_column_candidate_background="@android:color/transparent" max_candidates_count="@attr/APKTOOL_DUMMYVAL_0x7f040358" style="@style/APKTOOL_DUMMYVAL_0x7f1501f4">
+                <tag android:value="true" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2917" />
+            </com.google.android.libraries.inputmethod.widgets.FixedSizeCandidatesHolderView>
+            <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e023c" />
+        </FrameLayout>
+    </com.google.android.libraries.inputmethod.widgets.ManagedFrameLayout>
+</com.google.android.libraries.inputmethod.widgets.SoftKeyboardView>

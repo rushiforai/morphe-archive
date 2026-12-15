@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120000">
+        <item quantity="other">%1$d гадзіны</item>
+        <item quantity="one">%1$d гадзіна</item>
+        <item quantity="few">%1$d гадзіны</item>
+        <item quantity="many">%1$d гадзін</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120001">
+        <item quantity="other">%1$d хвіліны</item>
+        <item quantity="one">%1$d хвіліна</item>
+        <item quantity="few">%1$d хвіліны</item>
+        <item quantity="many">%1$d хвілін</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120002">
+        <item quantity="other">Вы набліжаецеся да ліміту ў %1$d хв</item>
+        <item quantity="one">Вы набліжаецеся да ліміту ў %1$d хв</item>
+        <item quantity="few">Вы набліжаецеся да ліміту ў %1$d хв</item>
+        <item quantity="many">Вы набліжаецеся да ліміту ў %1$d хв</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120003">
+        <item quantity="other">Сеанс будзе закрыты праз %1$d секунды…</item>
+        <item quantity="one">Сеанс будзе закрыты праз %1$d секунду…</item>
+        <item quantity="few">Сеанс будзе закрыты праз %1$d секунды…</item>
+        <item quantity="many">Сеанс будзе закрыты праз %1$d секунд…</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120004">
+        <item quantity="other">%d клавішы прызначана</item>
+        <item quantity="one">%d клавіша прызначана</item>
+        <item quantity="few">%d клавішы прызначана</item>
+        <item quantity="many">%d клавіш прызначана</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120006">
+        <item quantity="other">%s мовы ўсталяваны.</item>
+        <item quantity="one">%s мова ўсталявана.</item>
+        <item quantity="few">%s мовы ўсталяваны.</item>
+        <item quantity="many">%s моў усталяваны.</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120007">
+        <item quantity="other">%d гадзіны</item>
+        <item quantity="one">%d гадзіна</item>
+        <item quantity="few">%d гадзіны</item>
+        <item quantity="many">%d гадзін</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120008">
+        <item quantity="other">Імпартаваны %d слова</item>
+        <item quantity="one">Імпартавана %d слова</item>
+        <item quantity="few">Імпартаваны %d словы</item>
+        <item quantity="many">Імпартаваны %d слоў</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120009">
+        <item quantity="other">Вы можаце дадаць максімум %d слова</item>
+        <item quantity="one">Вы можаце дадаць максімум %d слова</item>
+        <item quantity="few">Вы можаце дадаць максімум %d словы</item>
+        <item quantity="many">Вы можаце дадаць максімум %d слоў</item>
+    </plurals>
+</resources>

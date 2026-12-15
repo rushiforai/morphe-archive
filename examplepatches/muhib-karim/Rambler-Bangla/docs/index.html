@@ -3,560 +3,239 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rambler Bangla v40.12.0: Top-Row Swipe, Interactive Script Pop-ups, AI Studio 2.0 &amp; 68 Morphe 2.6 Patches</title>
-<meta name="description" content="Rambler Bangla v40.12.0 delivers restored classic Top-Row Horizontal Swipe alongside Snippets &amp; Scripts, interactive QuickJS radio/checkbox selection pop-ups (34 Host APIs), AI Studio 2.0 (26 zero-alloc animations), customizable Settings target, and 68 Morphe 2.6 patches for Gboard 18.5.4. Production complete. GPL-3.0.">
+<title>Rambler Bangla v40.16.0: On-Device Bangla Voice Typing and 69 Morphe 2.6 Patches</title>
+<meta name="description" content="Rambler Bangla v40.16.0 brings 3-mode on-device Bangla voice typing, a floating Voice Orb with 26 waveforms, emoji row in every app, Top-Row Swipe, and 69 fail-closed Morphe 2.6 patches for Gboard 18.5.4. GPL-3.0.">
 <meta name="theme-color" content="#071222">
 <meta name="color-scheme" content="dark">
 <meta name="referrer" content="no-referrer">
-<meta property="og:title" content="Rambler Bangla v40.12.0">
-<meta property="og:description" content="On-device 3-mode Bangla voice typing, free-floating Voice Orb (AI Studio 2.0, 26 animations), Top-Row Swipe &amp; interactive Snippets scripts, and 68 fail-closed Morphe 2.6 patches for Gboard 18.5.4. Completed production release (v40.12.0).">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://muhib-karim.github.io/Rambler-Bangla/">
+<meta property="og:title" content="Rambler Bangla v40.16.0">
+<meta property="og:description" content="On-device 3-mode Bangla voice typing, movable Floating Voice Orb with 26 waveforms, Top-Row Swipe, QuickJS scripts, and 69 fail-closed Morphe 2.6 patches for Gboard 18.5.4.">
 <meta property="og:image" content="https://muhib-karim.github.io/Rambler-Bangla/assets/hero-banner.png">
+<meta property="og:image:alt" content="Rambler Bangla v40.16.0 hero preview showing the Floating Voice Toolbar, Circular Rambler+ Orb with split wings, live Bangla dictation without a bottom popup, and GTA 5 radial wheel">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/4-favicon.png">
 <style>
 :root{
-  --bg:#071222;
-  --bg-deep:#040B16;
-  --surface:#0E223D;
-  --line:#1E3D61;
-  --text:#F2F6FC;
-  --muted:#AFC5DF;
-  --accent:#F6B13E;
-  --on-accent:#071222;
-  --ok:#8BE3A8;
-  --cyan:#38BDF8;
-  --blue:#2D6FA3;
-  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Bengali","Kohinoor Bangla","Nirmala UI",sans-serif;
-  --bn:"Noto Sans Bengali","Noto Serif Bengali","Kohinoor Bangla","Hind Siliguri","Nirmala UI","Vrinda",var(--sans);
+  --bg:#071222;--bg-deep:#040B16;--surface:#0E223D;--line:#1E3D61;
+  --text:#F2F6FC;--muted:#AFC5DF;--accent:#F6B13E;--on-accent:#071222;--ok:#8BE3A8;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Bengali","Kohinoor Bangla","Hind Siliguri","Nirmala UI",sans-serif;
   --mono:ui-monospace,"SF Mono","Cascadia Code","JetBrains Mono",Menlo,Consolas,monospace;
-  --text-h2:clamp(1.7rem,3.3vw,2.35rem);
-  --text-body:1rem;
-  --text-sm:.875rem;
-  --r:16px;
-  --gut:clamp(18px,4vw,36px);
-  --ease:cubic-bezier(.22,1,.36,1);
+  --text-h2:clamp(1.65rem,3.1vw,2.25rem);--text-body:1rem;--text-sm:.875rem;
+  --r:14px;--gut:clamp(18px,4vw,36px);--ease:cubic-bezier(.22,1,.36,1);
 }
 *{box-sizing:border-box}
 html{scrollbar-color:var(--line) var(--bg-deep);-webkit-text-size-adjust:100%}
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 body{
-  margin:0;
-  font:400 var(--text-body)/1.65 var(--sans);
-  background:var(--bg);
-  color:var(--text);
-  caret-color:var(--accent);
-  overflow-x:clip;
+  margin:0;font:400 var(--text-body)/1.65 var(--sans);color:var(--text);caret-color:var(--accent);overflow-x:clip;
+  background:radial-gradient(64% 480px at 50% 0,rgba(56,189,248,.20) 0%,rgba(7,18,34,0) 72%),radial-gradient(38% 360px at 14% 120px,rgba(246,177,62,.13) 0%,rgba(7,18,34,0) 72%),var(--bg);
 }
 ::selection{background:var(--accent);color:var(--on-accent)}
-a{color:var(--accent);text-underline-offset:.22em;text-decoration-thickness:1px;transition:color .16s var(--ease)}
+a{color:var(--accent);text-underline-offset:.22em;text-decoration-thickness:1px;transition:color 160ms var(--ease)}
 a:hover{color:#FFD07A;text-decoration-thickness:2px}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px}
-.skip{position:absolute;left:var(--gut);top:-64px;background:var(--accent);color:var(--on-accent);padding:12px 18px;border-radius:10px;font-weight:700;z-index:50;text-decoration:none}
+.skip{position:absolute;left:var(--gut);top:-64px;z-index:50;background:var(--accent);color:var(--on-accent);padding:12px 18px;border-radius:10px;font-weight:700;text-decoration:none}
 .skip:focus{top:14px}
-.wrap{max-width:1120px;margin:0 auto;padding:0 var(--gut)}
-.bn{font-family:var(--bn)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 var(--gut)}
 img{max-width:100%;height:auto}
 
-/* Ambient opening stage */
-.opening{
-  position:relative;
-  background:
-    radial-gradient(64% 58% at 50% 0%,rgba(56,189,248,.22) 0%,rgba(7,18,34,0) 70%),
-    radial-gradient(38% 34% at 16% 18%,rgba(246,177,62,.14) 0%,rgba(7,18,34,0) 72%),
-    linear-gradient(180deg,var(--bg-deep) 0%,var(--bg) 68%);
-}
-
-/* Sticky navigation bar */
+/* Sticky single-line navigation */
 .top{
-  position:sticky;
-  top:0;
-  z-index:30;
-  background:rgba(4,11,22,.84);
-  -webkit-backdrop-filter:blur(14px);
-  backdrop-filter:blur(14px);
-  border-bottom:1px solid rgba(30,61,97,.68);
+  position:sticky;top:0;z-index:30;background:rgba(4,11,22,.82);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  border-bottom:1px solid rgba(30,61,97,.62);
 }
-.top .wrap{
-  display:flex;
-  align-items:center;
-  gap:16px;
-  min-height:64px;
-}
+.top .wrap{display:flex;align-items:center;gap:16px;min-height:62px}
 .brand{
-  display:inline-flex;
-  align-items:center;
-  gap:11px;
-  color:var(--text);
-  text-decoration:none;
-  font-size:1.125rem;
-  font-weight:800;
-  letter-spacing:-.02em;
-  margin-right:auto;
-  white-space:nowrap;
+  display:inline-flex;align-items:center;gap:10px;margin-right:auto;
+  color:var(--text);text-decoration:none;font-size:1.125rem;font-weight:800;letter-spacing:-.025em;white-space:nowrap;
 }
 .brand:hover{color:var(--text)}
-.brand img{width:32px;height:32px;border-radius:9px}
-.top nav ul{
-  display:flex;
-  align-items:center;
-  gap:2px;
-  list-style:none;
-  margin:0;
-  padding:0;
-}
+.brand img{width:30px;height:30px;border-radius:8px}
+.top nav ul{display:flex;align-items:center;gap:2px;list-style:none;margin:0;padding:0}
 .top nav a{
-  display:inline-flex;
-  align-items:center;
-  min-height:42px;
-  padding:0 12px;
-  color:var(--muted);
-  text-decoration:none;
-  font-size:var(--text-sm);
-  font-weight:550;
-  border-radius:8px;
-  white-space:nowrap;
-  transition:color .16s var(--ease),background-color .16s var(--ease);
+  display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border-radius:8px;
+  color:var(--muted);text-decoration:none;font-size:var(--text-sm);font-weight:600;white-space:nowrap;
+  transition:color 160ms var(--ease),background-color 160ms var(--ease);
 }
 .top nav a:hover{color:var(--text);background:rgba(14,34,61,.85)}
 @media (max-width:820px){
-  .top .wrap{flex-wrap:wrap;padding-top:8px;padding-bottom:8px;gap:6px 12px}
+  .top .wrap{flex-wrap:wrap;padding-top:8px;padding-bottom:8px;gap:4px 12px}
   .top nav{width:100%;overflow-x:auto;scrollbar-width:none}
   .top nav::-webkit-scrollbar{display:none}
   .top nav a{padding:0 10px}
 }
 
-/* Centered flagship hero */
-.hero{
-  position:relative;
-  padding:clamp(42px,6.5vw,78px) 0 clamp(44px,6vw,72px);
-  text-align:center;
-}
+/* Opening hero stage */
+.hero{position:relative;padding:clamp(48px,7vw,86px) 0 clamp(44px,5.5vw,68px);text-align:center}
 .hero-watermark{
-  position:absolute;
-  left:50%;
-  top:10px;
-  transform:translateX(-50%);
-  font-family:var(--bn);
-  font-size:clamp(14rem,32vw,24rem);
-  line-height:.85;
-  font-weight:700;
-  color:rgba(242,246,252,.028);
-  pointer-events:none;
-  user-select:none;
+  position:absolute;left:50%;top:12px;transform:translateX(-50%);
+  font-size:clamp(14rem,30vw,22rem);line-height:.84;font-weight:700;
+  color:rgba(242,246,252,.028);pointer-events:none;user-select:none;
 }
-.hero-inner{position:relative;z-index:1;max-width:900px;margin:0 auto}
-.release-tag{
-  display:inline-flex;
-  align-items:center;
-  gap:8px;
-  padding:6px 15px;
-  margin:0 auto 18px;
-  border-radius:999px;
-  border:1px solid rgba(246,177,62,.38);
-  background:rgba(14,34,61,.82);
-  color:var(--muted);
-  font-size:var(--text-sm);
-  font-weight:600;
-}
-.release-tag strong{color:var(--accent);font-weight:750}
-.release-dot{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}
+.hero-inner{position:relative;z-index:1;max-width:860px;margin:0 auto}
 .hero h1{
-  font-size:clamp(2.7rem,7vw,5.1rem);
-  font-weight:850;
-  line-height:.98;
-  letter-spacing:-.04em;
-  margin:0 auto 18px;
-  text-wrap:balance;
+  font-size:clamp(2.85rem,7.2vw,5.25rem);font-weight:850;line-height:.96;
+  letter-spacing:-.04em;margin:0 auto 18px;text-wrap:balance;
 }
 .hero h1 .accent{color:var(--accent)}
-.hero .lede{
-  font-size:clamp(1.02rem,1.8vw,1.16rem);
-  color:var(--muted);
-  max-width:56ch;
-  margin:0 auto 28px;
-}
-.hero-action{
-  display:flex;
-  justify-content:center;
-  align-items:center;
-  flex-wrap:wrap;
-  gap:14px 22px;
-  margin-bottom:clamp(32px,4.5vw,48px);
-}
+.hero .lede{font-size:var(--text-body);color:var(--muted);max-width:56ch;margin:0 auto 28px}
+.hero-action{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:14px 24px;margin-bottom:clamp(32px,4.5vw,48px)}
 .btn{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  min-height:50px;
-  padding:0 28px;
-  border-radius:999px;
-  font-size:var(--text-body);
-  font-weight:700;
-  text-decoration:none;
-  background:var(--accent);
-  color:var(--on-accent);
-  transition:background-color .18s var(--ease),transform .18s var(--ease);
+  display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 26px;border-radius:999px;
+  font-size:var(--text-body);font-weight:700;text-decoration:none;background:var(--accent);color:var(--on-accent);
+  transition:background-color 180ms var(--ease),transform 180ms var(--ease);
 }
 .btn:hover{background:#FFC965;color:var(--on-accent);transform:translateY(-1px)}
-.hero-link{
-  font-size:var(--text-body);
-  font-weight:600;
-  color:var(--text);
-  text-decoration:underline;
-  text-decoration-color:var(--line);
-  text-underline-offset:.3em;
-}
+.hero-link{font-size:var(--text-body);font-weight:600;color:var(--text);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:.3em}
 .hero-link:hover{color:var(--accent);text-decoration-color:var(--accent)}
-
-/* Hero visual & interactive workbench */
 .hero-visual{
-  position:relative;
-  z-index:1;
-  margin:0 0 28px;
-  border-radius:20px;
-  overflow:hidden;
-  border:1px solid var(--line);
-  background:var(--bg-deep);
-  box-shadow:0 24px 64px rgba(0,0,0,.46);
+  position:relative;z-index:1;margin:0 0 24px;border-radius:var(--r);overflow:hidden;
+  border:1px solid var(--line);background:var(--bg-deep);box-shadow:0 22px 58px rgba(0,0,0,.44);
 }
 .hero-visual img{display:block;width:100%}
 
+/* Pure-CSS interactive dictation workbench */
 .workbench{
-  position:relative;
-  z-index:1;
-  text-align:left;
-  background:var(--bg-deep);
-  border:1px solid var(--line);
-  border-radius:20px;
-  overflow:hidden;
-  box-shadow:0 20px 54px rgba(0,0,0,.38);
+  position:relative;z-index:1;text-align:left;background:var(--bg-deep);
+  border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:0 18px 48px rgba(0,0,0,.36);
 }
 .wb-radio{position:absolute;opacity:0;pointer-events:none}
 .wb-bar{
-  display:flex;
-  flex-wrap:wrap;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px 18px;
-  padding:14px 20px;
-  background:var(--surface);
-  border-bottom:1px solid var(--line);
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:10px 16px;padding:14px 20px;background:var(--surface);border-bottom:1px solid var(--line);
 }
-.wb-title{font-size:var(--text-sm);font-weight:700;color:var(--text)}
-.wb-tabs{
-  display:inline-flex;
-  flex-wrap:wrap;
-  background:var(--bg-deep);
-  border:1px solid var(--line);
-  border-radius:10px;
-  padding:3px;
-  gap:2px;
-}
+.wb-title{font-size:var(--text-sm);font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
+.wb-tabs{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;background:var(--bg-deep);border:1px solid var(--line);border-radius:10px}
 .wb-tab{
-  cursor:pointer;
-  padding:7px 14px;
-  border-radius:7px;
-  font-size:var(--text-sm);
-  font-weight:600;
-  color:var(--muted);
-  user-select:none;
-  transition:background-color .16s var(--ease),color .16s var(--ease);
+  cursor:pointer;padding:6px 13px;border-radius:7px;font-size:var(--text-sm);font-weight:600;color:var(--muted);user-select:none;
+  transition:background-color 160ms var(--ease),color 160ms var(--ease);
 }
 .wb-tab:hover{color:var(--text)}
-#m0:checked ~ .wb-bar label[for="m0"],
-#m1:checked ~ .wb-bar label[for="m1"],
-#m2:checked ~ .wb-bar label[for="m2"],
-#m3:checked ~ .wb-bar label[for="m3"]{background:var(--accent);color:var(--on-accent)}
-#m0:focus-visible ~ .wb-bar label[for="m0"],
-#m1:focus-visible ~ .wb-bar label[for="m1"],
-#m2:focus-visible ~ .wb-bar label[for="m2"],
-#m3:focus-visible ~ .wb-bar label[for="m3"]{outline:3px solid var(--accent);outline-offset:2px}
-.wb-panels{padding:24px}
+#m0:checked ~ .wb-bar label[for="m0"],#m1:checked ~ .wb-bar label[for="m1"],
+#m2:checked ~ .wb-bar label[for="m2"],#m3:checked ~ .wb-bar label[for="m3"]{background:var(--accent);color:var(--on-accent)}
+#m0:focus-visible ~ .wb-bar label[for="m0"],#m1:focus-visible ~ .wb-bar label[for="m1"],
+#m2:focus-visible ~ .wb-bar label[for="m2"],#m3:focus-visible ~ .wb-bar label[for="m3"]{outline:3px solid var(--accent);outline-offset:2px}
+.wb-panels{padding:22px 24px}
 .wb-panel{display:none}
-#m0:checked ~ .wb-panels .p-m0,
-#m1:checked ~ .wb-panels .p-m1,
-#m2:checked ~ .wb-panels .p-m2,
-#m3:checked ~ .wb-panels .p-m3{
-  display:grid;
-  gap:22px;
-  animation:panelIn .22s var(--ease);
-}
+#m0:checked ~ .wb-panels .p-m0,#m1:checked ~ .wb-panels .p-m1,
+#m2:checked ~ .wb-panels .p-m2,#m3:checked ~ .wb-panels .p-m3{display:grid;gap:22px;animation:panelIn 200ms var(--ease)}
 @keyframes panelIn{from{opacity:.72;transform:translateY(4px)}to{opacity:1;transform:none}}
 @media (min-width:780px){
-  #m0:checked ~ .wb-panels .p-m0,
-  #m1:checked ~ .wb-panels .p-m1,
-  #m2:checked ~ .wb-panels .p-m2,
-  #m3:checked ~ .wb-panels .p-m3{grid-template-columns:1fr 1fr;gap:24px}
+  #m0:checked ~ .wb-panels .p-m0,#m1:checked ~ .wb-panels .p-m1,
+  #m2:checked ~ .wb-panels .p-m2,#m3:checked ~ .wb-panels .p-m3{grid-template-columns:1fr 1fr;gap:24px}
 }
-.wb-case{padding-top:2px;border-top:1px solid rgba(30,61,97,.55)}
+.wb-case{padding-top:16px;border-top:1px solid var(--line)}
 .wb-case:first-child{border-top:0;padding-top:0}
 @media (min-width:780px){
-  .wb-case{border-top:0;padding-top:0;border-left:1px solid rgba(30,61,97,.65);padding-left:24px}
+  .wb-case{border-top:0;padding-top:0;border-left:1px solid var(--line);padding-left:24px}
   .wb-case:first-child{border-left:0;padding-left:0}
 }
 .wb-meta{font-size:var(--text-sm);font-weight:600;color:var(--muted);margin:0 0 8px}
 .wb-in{
-  font-family:var(--mono);
-  font-size:var(--text-sm);
-  color:var(--muted);
-  margin:0 0 12px;
-  padding:10px 12px;
-  background:rgba(14,34,61,.45);
-  border-radius:10px;
+  font-family:var(--mono);font-size:var(--text-sm);color:var(--muted);overflow-wrap:anywhere;
+  margin:0 0 12px;padding:10px 12px;background:rgba(14,34,61,.55);border-radius:8px;
 }
-.wb-out{
-  font-family:var(--bn);
-  font-size:clamp(1.22rem,2.3vw,1.48rem);
-  font-weight:700;
-  line-height:1.4;
-  color:var(--text);
-  margin:0 0 10px;
-}
+.wb-out{font-size:var(--text-body);font-weight:700;line-height:1.5;color:var(--text);margin:0 0 8px}
 .wb-note{font-size:var(--text-sm);color:var(--ok);margin:0}
-.wb-metrics{
-  display:grid;
-  grid-template-columns:repeat(2,1fr);
-  gap:12px 16px;
-  padding:16px 24px;
-  border-top:1px solid var(--line);
-  background:rgba(14,34,61,.45);
-}
-@media (min-width:760px){.wb-metrics{grid-template-columns:repeat(4,1fr)}}
-.wb-metric{font-variant-numeric:tabular-nums}
-.wb-metric strong{display:block;font-size:1.12rem;font-weight:800;color:var(--text);letter-spacing:-.02em}
-.wb-metric strong.ok{color:var(--ok)}
-.wb-metric strong.gold{color:var(--accent)}
-.wb-metric span{display:block;font-size:var(--text-sm);color:var(--muted)}
 
-/* Sections & layout */
-section{
-  padding:clamp(46px,6.5vw,78px) 0;
-  border-top:1px solid var(--line);
-  scroll-margin-top:68px;
-}
-h2{
-  font-size:var(--text-h2);
-  font-weight:800;
-  line-height:1.15;
-  letter-spacing:-.025em;
-  margin:0 0 12px;
-  text-wrap:balance;
-}
-h3{font-size:var(--text-body);font-weight:750;margin:20px 0 6px;color:var(--text)}
+/* Sections & editorial rhythm */
+section{padding:clamp(44px,6vw,72px) 0;border-top:1px solid var(--line);scroll-margin-top:66px}
+@media (max-width:820px){section{scroll-margin-top:104px}}
+h2{font-size:var(--text-h2);font-weight:800;line-height:1.15;letter-spacing:-.025em;margin:0 0 10px;text-wrap:balance}
+h3{font-size:var(--text-body);font-weight:750;margin:0 0 6px;color:var(--text)}
 p{margin:0 0 14px}
 section > .wrap > p,.prose p,.prose li{max-width:65ch}
 .sub{color:var(--muted);font-size:var(--text-body);margin:0 0 22px}
-.split{display:grid;gap:clamp(16px,4vw,52px)}
+.split{display:grid;gap:clamp(18px,4vw,52px)}
 @media (min-width:860px){.split{grid-template-columns:5fr 7fr;align-items:start}}
-
-/* Highlight pill cards under visuals */
-.highlights{
-  display:grid;
-  gap:14px;
-  margin:22px 0 0;
-  padding:0;
-  list-style:none;
-}
-@media (min-width:760px){.highlights{grid-template-columns:repeat(2,1fr)}}
-@media (min-width:1020px){.highlights{grid-template-columns:repeat(4,1fr)}}
-.highlights li{
-  padding:16px 18px;
-  border:1px solid var(--line);
-  border-radius:14px;
-  background:var(--bg-deep);
-}
-.highlights strong{display:block;color:var(--text);font-size:.96rem;margin-bottom:4px}
-.highlights span{display:block;color:var(--muted);font-size:var(--text-sm);line-height:1.45}
-
-.callout{
-  margin:20px 0 0;
-  padding:16px 20px;
-  border-left:3px solid var(--accent);
-  border-radius:0 12px 12px 0;
-  background:var(--surface);
-}
-.callout p{margin:0;color:var(--muted)}
-.callout b,.callout strong{color:var(--text)}
 code{
-  font-family:var(--mono);
-  font-size:.9em;
-  background:rgba(4,11,22,.65);
-  border:1px solid rgba(30,61,97,.7);
-  padding:1px 6px;
-  border-radius:6px;
-  color:var(--text);
+  font-family:var(--mono);font-size:var(--text-sm);overflow-wrap:anywhere;
+  background:rgba(4,11,22,.7);border:1px solid rgba(30,61,97,.7);padding:1px 6px;border-radius:6px;color:var(--text);
 }
 
-/* Editorial ticks & feature rows */
+/* Flat hairline grids & lists */
+.specs{display:grid;gap:20px 32px;margin:24px 0 0;padding:0;list-style:none}
+@media (min-width:760px){.specs{grid-template-columns:repeat(2,1fr)}}
+.specs li{padding-top:16px;border-top:1px solid var(--line)}
+.specs p{margin:0;color:var(--muted)}
+
 ul.ticks{list-style:none;padding:0;margin:0}
-ul.ticks li{
-  padding:13px 0 13px 26px;
-  border-bottom:1px solid var(--line);
-  position:relative;
-  color:var(--muted);
-}
+ul.ticks li{padding:13px 0 13px 24px;border-bottom:1px solid var(--line);position:relative;color:var(--muted)}
 ul.ticks li:first-child{padding-top:4px}
 ul.ticks li:last-child{border-bottom:0}
-ul.ticks li::before{
-  content:"";
-  position:absolute;
-  left:2px;
-  top:21px;
-  width:9px;
-  height:9px;
-  border-radius:2px;
-  background:var(--accent);
-}
+ul.ticks li::before{content:"";position:absolute;left:2px;top:21px;width:8px;height:8px;border-radius:2px;background:var(--accent)}
 ul.ticks li:first-child::before{top:12px}
 ul.ticks b{color:var(--text)}
 
-.features{list-style:none;padding:0;margin:26px 0 0;border-top:1px solid var(--line)}
-.features li{
-  display:grid;
-  gap:8px 28px;
-  padding:20px 0;
-  border-bottom:1px solid var(--line);
-}
-@media (min-width:780px){
-  .features li{grid-template-columns:minmax(220px,1.1fr) 2.2fr minmax(160px,.85fr);align-items:baseline}
-}
-.features h3{margin:0;font-size:var(--text-body);color:var(--text)}
+.features{list-style:none;padding:0;margin:24px 0 0;border-top:1px solid var(--line)}
+.features li{display:grid;gap:8px 28px;padding:18px 0;border-bottom:1px solid var(--line)}
+@media (min-width:780px){.features li{grid-template-columns:minmax(220px,1.1fr) 2.2fr minmax(150px,.8fr);align-items:baseline}}
 .features p{margin:0;color:var(--muted)}
-.level{font-size:var(--text-sm);color:var(--muted)}
-.level strong{display:block;color:var(--ok);font-weight:700;margin-bottom:2px}
+.level{font-size:var(--text-sm);color:var(--muted);font-variant-numeric:tabular-nums}
+.level strong{display:block;color:var(--ok);font-weight:700}
 
-/* Pipeline */
-.pipeline{
-  list-style:none;
-  padding:0;
-  margin:22px 0 0;
-  display:grid;
-  gap:14px;
-  counter-reset:st;
-}
+.pipeline{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:20px 26px;counter-reset:st}
 @media (min-width:860px){.pipeline{grid-template-columns:repeat(4,1fr)}}
-.pipeline li{
-  counter-increment:st;
-  padding:20px;
-  border:1px solid var(--line);
-  border-radius:var(--r);
-  background:var(--bg-deep);
-}
+.pipeline li{counter-increment:st;padding-top:18px;border-top:2px solid var(--line)}
 .pipeline li::before{
-  content:counter(st);
-  display:inline-grid;
-  place-items:center;
-  width:30px;
-  height:30px;
-  border-radius:50%;
-  background:var(--accent);
-  color:var(--on-accent);
-  font-size:var(--text-sm);
-  font-weight:800;
-  margin-bottom:12px;
-  font-variant-numeric:tabular-nums;
+  content:counter(st);display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;margin-bottom:12px;
+  background:var(--accent);color:var(--on-accent);font-size:var(--text-sm);font-weight:800;font-variant-numeric:tabular-nums;
 }
-.pipeline h3{margin:0 0 8px}
 .pipeline p{margin:0;color:var(--muted)}
-.abort{margin:18px 0 0;color:var(--muted)}
+.abort{margin:20px 0 0;color:var(--muted)}
 .abort b{color:var(--accent)}
 
-/* Figures, code & tables */
-.visual{
-  margin:22px 0 0;
-  border-radius:var(--r);
-  overflow:hidden;
-  border:1px solid var(--line);
-  background:var(--bg-deep);
-}
+/* Visuals, code blocks, tables & callout */
+.visual{margin:22px 0 0;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:var(--bg-deep)}
 .visual img{display:block;width:100%}
+.callout{margin:18px 0 0;padding:15px 18px;border-left:3px solid var(--accent);border-radius:0 10px 10px 0;background:var(--surface)}
+.callout p{margin:0;color:var(--muted)}
+.callout b{color:var(--text)}
 pre{
-  margin:18px 0 0;
-  padding:18px 20px;
-  background:var(--bg-deep);
-  border:1px solid var(--line);
-  border-radius:var(--r);
-  overflow-x:auto;
-  font:400 var(--text-sm)/1.65 var(--mono);
-  color:var(--text);
-  tab-size:2;
+  margin:18px 0 0;padding:18px 20px;background:var(--bg-deep);border:1px solid var(--line);border-radius:var(--r);
+  overflow-x:auto;font:400 var(--text-sm)/1.65 var(--mono);color:var(--text);tab-size:2;
 }
-pre code{background:none;border:0;padding:0;font-size:inherit}
+pre code{background:none;border:0;padding:0;font-size:inherit;overflow-wrap:normal}
 pre .c{color:var(--muted)}
-.table{
-  overflow-x:auto;
-  margin-top:20px;
-  border:1px solid var(--line);
-  border-radius:var(--r);
-  background:var(--bg-deep);
-}
+.table{overflow-x:auto;margin-top:22px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg-deep)}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-th,td{
-  padding:13px 16px;
-  text-align:left;
-  border-bottom:1px solid var(--line);
-  vertical-align:top;
-  font-size:var(--text-sm);
-}
+th,td{padding:13px 16px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;font-size:var(--text-sm)}
 tr:last-child td{border-bottom:0}
 th{color:var(--accent);font-weight:700;background:var(--surface)}
 td{color:var(--muted)}
 td:first-child{color:var(--text);font-weight:600}
 
-/* FAQ accordion */
+/* FAQ accordion, directory & footer */
 .faq-list{border-top:1px solid var(--line);margin-top:18px}
 details{border-bottom:1px solid var(--line)}
 summary{
-  cursor:pointer;
-  min-height:50px;
-  padding:14px 36px 14px 0;
-  font-size:var(--text-body);
-  font-weight:700;
-  color:var(--text);
-  list-style:none;
-  position:relative;
+  cursor:pointer;min-height:48px;padding:14px 36px 14px 0;font-size:var(--text-body);
+  font-weight:700;color:var(--text);list-style:none;position:relative;
 }
 summary::-webkit-details-marker{display:none}
 summary::after{
-  content:"";
-  position:absolute;
-  right:8px;
-  top:22px;
-  width:9px;
-  height:9px;
-  border-right:2px solid var(--accent);
-  border-bottom:2px solid var(--accent);
-  transform:rotate(45deg);
-  transition:transform .2s var(--ease);
+  content:"";position:absolute;right:8px;top:22px;width:9px;height:9px;
+  border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);
+  transform:rotate(45deg);transition:transform 200ms var(--ease);
 }
 details[open] summary::after{transform:rotate(-135deg);top:26px}
 details p{margin:0 0 16px;color:var(--muted);max-width:65ch}
 
-/* Links directory */
-.links{
-  list-style:none;
-  padding:0;
-  margin:20px 0 0;
-  display:grid;
-  gap:0 36px;
-  border-top:1px solid var(--line);
-}
+.links{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:0 36px;border-top:1px solid var(--line)}
 @media (min-width:760px){.links{grid-template-columns:1fr 1fr}}
-.links li{padding:15px 0;border-bottom:1px solid var(--line)}
+.links li{padding:14px 0;border-bottom:1px solid var(--line)}
 .links a{font-weight:700}
 .links span{display:block;color:var(--muted);font-size:var(--text-sm);margin-top:2px}
-.brand-section{margin-top:42px}
-
-footer{
-  padding:38px 0 56px;
-  border-top:1px solid var(--line);
-  background:var(--bg-deep);
-  color:var(--muted);
-  font-size:var(--text-sm);
-}
+.brand-block{margin-top:36px}
+.note-gap{margin-top:16px}
+footer{padding:36px 0 52px;border-top:1px solid var(--line);background:var(--bg-deep);color:var(--muted);font-size:var(--text-sm)}
 footer p{margin:0 0 10px;max-width:78ch}
 
 @media (prefers-reduced-motion:reduce){
-  *{animation:none !important;transition:none !important}
+  *,*::before,*::after{animation:none !important;transition:none !important;scroll-behavior:auto !important}
 }
 </style>
 </head>
@@ -565,13 +244,14 @@ footer p{margin:0 0 10px;max-width:78ch}
 
 <header class="top">
 <div class="wrap">
-<a class="brand" href="#main"><img src="assets/2-icon-512.png" alt="" width="32" height="32">Rambler Bangla</a>
+<a class="brand" href="#main"><img src="assets/2-icon-512.png" alt="" width="30" height="30">Rambler Bangla</a>
 <nav aria-label="Sections">
 <ul>
-<li><a href="#orb">Voice Orb</a></li>
-<li><a href="#layouts">3-Mode Voice</a></li>
 <li><a href="#install">Install</a></li>
-<li><a href="#features">68 Patches</a></li>
+<li><a href="#orb">Voice orb</a></li>
+<li><a href="#layouts">Dictation</a></li>
+<li><a href="#features">Features</a></li>
+<li><a href="#how">Architecture</a></li>
 <li><a href="#faq">FAQ</a></li>
 <li><a href="https://github.com/muhib-karim/Rambler-Bangla">GitHub</a></li>
 </ul>
@@ -580,189 +260,175 @@ footer p{margin:0 0 10px;max-width:78ch}
 </header>
 
 <main id="main">
-<div class="opening">
 <div class="hero">
 <span class="hero-watermark" aria-hidden="true">র</span>
 <div class="wrap">
 <div class="hero-inner">
-<p class="release-tag"><span class="release-dot" aria-hidden="true"></span><strong>v40.12.0</strong> · Production Complete · AI Studio 2.0 · 68 Morphe 2.6 Patches</p>
-<h1>Dictate in Bangla.<br><span class="accent">Get Bangla.</span></h1>
-<p class="lede">On-device 3-mode Bangla voice typing, a movable Floating Voice Orb &amp; AI Studio 2.0 (26 zero-alloc animations), and 68 fail-closed patches for Gboard 18.5.4.</p>
+<h1>Dictate in Bangla. <span class="accent">Get Bangla.</span></h1>
+<p class="lede">On-device 3-mode Bangla dictation, a floating Voice Orb with 26 waveforms, and 69 fail-closed Morphe 2.6 patches for Gboard 18.5.4.</p>
 <div class="hero-action">
-<a class="btn" href="https://github.com/muhib-karim/Rambler-Bangla/releases/latest">Download v40.12.0 APK</a>
-<a class="hero-link" href="https://morphe.software/add-source?github=muhib-karim/Rambler-Bangla&amp;name=Rambler%20Bangla&amp;app=com.google.android.inputmethod.latin&amp;appName=Gboard">Add patch source to Morphe</a>
+<a class="btn" href="https://github.com/muhib-karim/Rambler-Bangla/releases/latest">Download v40.16.0 APK</a>
+<a class="hero-link" href="https://morphe.software/add-source?github=muhib-karim/Rambler-Bangla&amp;name=Rambler%20Bangla&amp;app=com.google.android.inputmethod.latin&amp;appName=Gboard">Add to Morphe</a>
+<a class="hero-link" href="https://buymeacoffee.com/muhib.karim">Buy Me a Coffee</a>
 </div>
 </div>
 
-<figure class="hero-visual">
-<img src="assets/hero-banner.png" alt="Rambler Bangla v40.12.0 hero preview showing AI Studio 2.0, Top-Row Swipe, Interactive Script Pop-ups, and Drag-to-Reorder Floating Toolbar" width="1280" height="420">
-</figure>
+<figure class="hero-visual"><img src="assets/hero-banner.png" alt="Rambler Bangla v40.16.0 hero preview showing the vertical Floating Voice Toolbar, Circular Rambler+ Orb with split wings, live Bangla dictation with no bottom popup, and GTA 5 hold radial wheel" width="1280" height="420"></figure>
 
-<figure class="hero-visual">
-<a href="https://github.com/muhib-karim/Rambler-Bangla/releases"><img src="stats-card.svg" alt="Rambler Bangla live GitHub traction card showing all-time downloads, published releases, GitHub stars, issue resolution rate, and release download momentum" width="1280" height="316"></a>
-</figure>
-
-<!-- Pure-CSS Interactive 3-Mode Dictation Workbench (zero JavaScript) -->
+<!-- Pure-CSS interactive dictation workbench (zero JavaScript) -->
 <div class="workbench" role="region" aria-label="Interactive offline dictation preview">
+<div role="radiogroup" aria-label="Dictation mode preview">
 <input class="wb-radio" type="radio" name="nb-mode" id="m0" checked>
 <input class="wb-radio" type="radio" name="nb-mode" id="m1">
 <input class="wb-radio" type="radio" name="nb-mode" id="m2">
 <input class="wb-radio" type="radio" name="nb-mode" id="m3">
 
 <div class="wb-bar">
-<span class="wb-title">Try verified on-device outputs (v40.12.0 · &lt;1 ms)</span>
-<div class="wb-tabs" role="tablist" aria-label="Choose dictation keyboard mode">
+<span class="wb-title">Verified on-device outputs (v40.16.0, under 1 ms)</span>
+<div class="wb-tabs">
 <label class="wb-tab" for="m0">Pure Bangla</label>
-<label class="wb-tab" for="m1">Mixed (abc → বাংলা)</label>
-<label class="wb-tab" for="m2">Voice Commands &amp; ITN</label>
-<label class="wb-tab" for="m3">Strip 2.0 &amp; Calc 2.0</label>
+<label class="wb-tab" for="m1">Mixed Bangla</label>
+<label class="wb-tab" for="m2">Voice commands</label>
+<label class="wb-tab" for="m3">Strip and calc</label>
 </div>
 </div>
 
 <div class="wb-panels">
 <div class="wb-panel p-m0">
 <div class="wb-case">
-<p class="wb-meta">Pure Bangla · RBLM v5 Context LM &amp; Spoken Verbs</p>
+<p class="wb-meta">Pure Bangla: RBLM v5 context LM and spoken verbs</p>
 <p class="wb-in">সে সকালে চলে জে, দুপুরে ঘুমাইতে জে আর ভিডিও টা এক সাথে দেখব</p>
 <p class="wb-out" lang="bn">সে সকালে চলে যায়, দুপুরে ঘুমাইতে যায় আর ভিডিওটা একসাথে দেখব।</p>
-<p class="wb-note">150,887-word BD lexicon · RBLM v5 (116 BanglaBERT pairs) &amp; RBLR v2 (16,412 loan repairs).</p>
+<p class="wb-note">150,887-word BD lexicon, 116 BanglaBERT-calibrated pairs, and 16,412 loan repairs.</p>
 </div>
 <div class="wb-case">
-<p class="wb-meta">Auto-Punctuation CRF (RBPN v2) &amp; Clock-Time ITN</p>
+<p class="wb-meta">Auto-punctuation CRF (RBPN v2) and clock-time ITN</p>
 <p class="wb-in">সাড়ে তিনটায় অফিসের মিটিং আছে তুমি কি আজকে আসবে</p>
 <p class="wb-out" lang="bn">৩:৩০টায় অফিসের মিটিং আছে, তুমি কি আজকে আসবে?</p>
-<p class="wb-note">True 4-state PyTorch Viterbi CRF + Spoken Bangla ITN in &lt;1 ms mean.</p>
+<p class="wb-note">4-state PyTorch Viterbi CRF and spoken Bangla ITN in under 1 ms mean.</p>
 </div>
 </div>
 
 <div class="wb-panel p-m1">
 <div class="wb-case">
-<p class="wb-meta">Mixed Mode · Code-Switch Viterbi CRF (RBCS v2)</p>
+<p class="wb-meta">Mixed mode: code-switch Viterbi CRF (RBCS v2)</p>
 <p class="wb-in">Ami ekta black hat dekhi ar amar hate time nai</p>
 <p class="wb-out" lang="bn">আমি একটা black hat দেখি আর আমার হাতে time নাই।</p>
-<p class="wb-note">99.73% held-out accuracy · 0.024% pure-English false positives.</p>
+<p class="wb-note">99.73% held-out accuracy and 0.024% pure-English false positives.</p>
 </div>
 <div class="wb-case">
-<p class="wb-meta">Brands, ALL-CAPS Acronyms &amp; Bengali Enclitics</p>
+<p class="wb-meta">Brands, acronyms, and Bengali enclitics</p>
 <p class="wb-in">আজকে অফিসের GitHub update আর OTA release-টা test করবো</p>
 <p class="wb-out" lang="bn">আজকে অফিসের GitHub update আর OTA release-টা test করবো।</p>
-<p class="wb-note">Preserves English brands, acronyms &amp; URLs while converting Bangla cleanly.</p>
+<p class="wb-note">Keeps English brands, acronyms, and URLs intact while converting Bangla.</p>
 </div>
 </div>
 
 <div class="wb-panel p-m2">
 <div class="wb-case">
-<p class="wb-meta">Live EN &amp; Bangla Voice Commands (with Feedback Chips)</p>
+<p class="wb-meta">Live English and Bangla voice commands</p>
 <p class="wb-in">"delete last word" · "undo" · "পাঠিয়ে দাও" · "নতুন লাইন"</p>
-<p class="wb-out" lang="bn">↩ Undid · ➤ Sent · ↵ New line</p>
-<p class="wb-note">Hands-free editing with prose guards so everyday phrases stay untouched.</p>
+<p class="wb-out">↩ Undid · ➤ Sent · ↵ New line</p>
+<p class="wb-note">Hands-free editing with prose guards so normal sentences stay untouched.</p>
 </div>
 <div class="wb-case">
 <p class="wb-meta">Spoken Bangla ITN (Bengali ০-৯ or ASCII 0-9)</p>
 <p class="wb-in">পৌনে ছয়টায় দুই হাজার পাঁচশো টাকা আর 100% রেডি</p>
 <p class="wb-out" lang="bn">5:45টায় 2500 টাকা আর 100% রেডি।</p>
-<p class="wb-note">Clean numerals for time, taka, dates, percentages &amp; OTP digits.</p>
+<p class="wb-note">Formats clock times, taka currency, dates, percentages, and OTP digits.</p>
 </div>
 </div>
 
 <div class="wb-panel p-m3">
 <div class="wb-case">
-<p class="wb-meta">Personalized Strip 2.0 (@, #, /snippets &amp; live macros)</p>
+<p class="wb-meta">Personalized Strip 2.0 (@, #, /snippets, and live macros)</p>
 <p class="wb-in">/date · /bdate · /sig · #bangla · @username · 42alex@example.com</p>
-<p class="wb-out">Live native strip chips + tabbed Strip Manager (50 pins).</p>
-<p class="wb-note">Expands {{date}} / {{bdate}} live; strictly off in password &amp; incognito fields.</p>
+<p class="wb-out">Live native strip chips and tabbed Strip Manager (50 pins).</p>
+<p class="wb-note">Expands {{date}} and {{bdate}} live; disabled in password and incognito fields.</p>
 </div>
 <div class="wb-case">
-<p class="wb-meta">Calculator 2.0 (%, ^, Bengali digits &amp; AMOLED pill)</p>
+<p class="wb-meta">Calculator 2.0 (%, ^, Bengali digits, and AMOLED pill)</p>
 <p class="wb-in">250 * 15%  ·  2^10  ·  ৫০০ + ২৫০</p>
 <p class="wb-out" lang="bn">37.5  ·  1024  ·  ৭৫০</p>
-<p class="wb-note">Pure-black AMOLED pill theming + fail-closed password/incognito isolation.</p>
+<p class="wb-note">Pure-black AMOLED pill with fail-closed password and incognito isolation.</p>
+</div>
+</div>
+</div>
+</div>
 </div>
 </div>
 </div>
 
-<div class="wb-metrics" aria-label="v40.12.0 engine specifications">
-<div class="wb-metric"><strong class="gold">AI Studio 2.0</strong><span>Perplexity · Gemini · Claude · Siri · Glass</span></div>
-<div class="wb-metric"><strong class="ok">RBLM v5 + RBLR v2</strong><span>150k lexicon · 116 BERT pairs · 16.4k loan repairs</span></div>
-<div class="wb-metric"><strong>68 Patches · 26 Waves</strong><span>Gboard 18.5.4 · Completed Production Release</span></div>
-<div class="wb-metric"><strong class="ok">14.4 MB · &lt;1 ms</strong><span>6,726 V37–V40 cases · 0.00% EN FP · zero telemetry</span></div>
+<section id="install" aria-labelledby="install-h">
+<div class="wrap split">
+<div>
+<h2 id="install-h">Install alongside stock Gboard</h2>
+<p class="sub">Installs side by side as <code>com.aidev2024.ramblerbangla</code> with its own <span lang="bn">র</span> launcher icon.</p>
+</div>
+<div class="prose">
+<ul class="ticks">
+<li><b>Signed release APK (fastest):</b> Download <code>RamblerBangla-v40.16.0-gboard-18.5.4-arm64-v8a.apk</code> from <a href="https://github.com/muhib-karim/Rambler-Bangla/releases/latest">GitHub Releases</a>. Future updates verify <code>SHA256SUMS.txt</code> in 1 tap under <b>Settings → About → App updates</b>.</li>
+<li><b>Self-patch with Morphe Manager:</b> Install <a href="https://morphe.software">Morphe Manager</a>, add <code>https://raw.githubusercontent.com/muhib-karim/Rambler-Bangla/main/patches-bundle.json</code>, choose official Gboard <code>18.5.4.993608717-release-arm64-v8a</code>, and tap Patch.</li>
+<li><b>Zero extra downloads:</b> Everything runs locally right after install. Upgrading from <code>v37.0.0</code> cleans any legacy 248 MB cache automatically.</li>
+</ul>
 </div>
 </div>
-</div>
-</div>
-</div>
+</section>
 
 <section id="orb" aria-labelledby="orb-h">
 <div class="wrap">
-<h2 id="orb-h">Floating Voice Toolbar, Circular Orb &amp; GTA 5 Wheel</h2>
-<p class="sub">Dictate anywhere on screen with zero bottom popup, automatic Light/Dark/AMOLED keyboard theme sync, and one-thumb radial control.</p>
-<figure class="visual"><img src="assets/orb-toolbar-showcase.png" alt="Three-panel showcase of Rambler Bangla v40.12.0 AI Studio 2.0: Full-Bar Glowing Reorderable Floating Toolbar with customizable Settings gear, 58dp Circular Orb with 3D Perplexity sphere and Auto-Hide Split Wings (⌫ &amp; ↵ Enter) + Same-Cursor Tap Wake, and the 185 ms GTA 5 Radial Selection Wheel with top-split Toolbar and Settings" width="1280" height="520"></figure>
-<ul class="highlights">
-<li><strong>Full-Bar Glowing Toolbar + Customizable ⚙ Settings</strong><span>Vertical or Horizontal 8-button pill with whole-bar fluid waves/plasma glow, customizable <code>⚙</code> Settings destination (defaults to normal Gboard Settings), long-tap drag-to-reorder, and live Light/Dark/AMOLED theme sync.</span></li>
-<li><strong>AI Studio 2.0 Orb + Same-Cursor Tap Wake</strong><span>Movable <code>58dp</code> orb with 3D rotating Perplexity particle sphere, diffused Google Gemini sparkle, Mini Clawd, Siri Aura &amp; Liquid Glass centerpieces, plus text-aware <code>[ ⌫ ]</code> &amp; <code>[ ↵ ]</code> Enter auto-hide wings that wake even on exact same-cursor taps.</span></li>
-<li><strong>GTA 5 Hold-and-Slide Wheel (185 ms)</strong><span>Top-split <code>11 o'clock</code> Toolbar + <code>1 o'clock</code> Settings, <code>6 o'clock</code> Full Keyboard, zero-flash language wedges, plus optional <code>↩ Undo</code> &amp; <code>↵ Enter</code>.</span></li>
-<li><strong>Live EN &amp; Bangla Voice Commands</strong><span>Hands-free "delete last word", "undo", "পাঠিয়ে দাও", and "নতুন লাইন" with instant confirmation chips.</span></li>
+<h2 id="orb-h">Dictate anywhere with the floating orb</h2>
+<p class="sub">Keep your screen clear with no bottom dictation popup, live Light/Dark/AMOLED keyboard theme sync, and one-thumb radial switching.</p>
+<figure class="visual"><img src="assets/orb-toolbar-showcase.png" alt="Three-panel storyboard showing the Floating Voice Toolbar in dark and light themes, the 58dp Circular Rambler+ Orb with split backspace and enter wings, and the 185 ms GTA 5 radial hold wheel" width="1280" height="520"></figure>
+<ul class="specs">
+<li><h3>Floating voice toolbar</h3><p>Vertical or Horizontal 8-button pill with Full-Bar Toolbar Glow, drag-to-reorder buttons, <code>+ Langs</code> hold shortcut, and customizable <code>⚙</code> Settings defaulting to Gboard Settings.</p></li>
+<li><h3>Circular orb with auto-hide wings</h3><p>Movable <code>58dp</code> orb with 1-tap AI Studio 2.0 themes (Perplexity Liquid, Gemini plasma mesh, Claude Mini Clawd, Siri Aura, Liquid Glass), side-dock handle, 20% to 95% idle dim slider, and text-aware <code>⌫</code> / <code>↵</code> wings with same-cursor wake.</p></li>
+<li><h3>GTA 5 hold-and-slide wheel</h3><p>Hold for 185 ms to open top-split Toolbar and Settings wedges, Full Keyboard, zero-flash language switching, and optional <code>↩ Undo</code> and <code>↵ Enter</code> actions.</p></li>
+<li><h3>Hands-free voice commands</h3><p>Speak English or Bangla edit commands like "delete last word", "undo", "পাঠিয়ে দাও", and "নতুন লাইন" with instant feedback chips and prose guards.</p></li>
 </ul>
 </div>
 </section>
 
 <section id="layouts" aria-labelledby="layouts-h">
 <div class="wrap">
-<h2 id="layouts-h">3-Mode Bangla Voice &amp; 26 Zero-Alloc Waveforms</h2>
-<p class="sub">Enable <b>Rambler+</b> under Voice typing and keep just 3 keyboards under <b>Languages</b> — zero API keys, zero model downloads, zero hallucinations.</p>
-<figure class="visual"><img src="assets/bangla-modes-waveforms.png" alt="Rambler Bangla v40.12.0 showcasing Pure Bangla, Mixed abc to Bangla, and English dictation outputs alongside 26 zero-allocation waveforms and 1-Tap Perplexity, Gemini, Claude, Siri Aura, and Liquid Glass AI Studio Themes" width="1280" height="460"></figure>
-<div class="table" role="region" aria-labelledby="layouts-h" tabindex="0">
+<h2 id="layouts-h">One keyboard per script, zero guesswork</h2>
+<p class="sub">Enable <b>Rambler+</b> under Voice typing and keep 3 keyboards under <b>Languages</b>. Zero API keys, zero model downloads, and 26 zero-allocation waveforms.</p>
+<figure class="visual"><img src="assets/bangla-modes-waveforms.png" alt="Rambler Bangla v40.16.0 showing Pure Bangla, Mixed abc to Bangla, and English dictation modes alongside 26 zero-allocation waveforms and AI Studio themes" width="1280" height="460"></figure>
+<div class="table" role="region" aria-label="Keyboard dictation modes table" tabindex="0">
 <table>
 <tr><th scope="col">Active keyboard</th><th scope="col">Mode</th><th scope="col">Output when you speak</th></tr>
-<tr><td><span class="bn" lang="bn">বাংলা (বাংলাদেশ)</span> · <span class="bn" lang="bn">বাংলা</span></td><td>Pure Bangla (<span class="bn" lang="bn">০-৯</span> or <code>0-9</code>)</td><td>Instant (&lt;1 ms) Bengali Unicode backed by our 150,887-word BD lexicon, <b>RBLM v5</b> Context LM, <b>RBLR v2</b> Loanword Repair (16,412 pairs), <b>RBPN v2</b> Auto-Punctuation CRF &amp; Spoken Bangla ITN.</td></tr>
-<tr><td><span class="bn" lang="bn">বাংলা (বাংলাদেশ)</span> · <code>abc → <span class="bn" lang="bn">বাংলা</span></code></td><td>True Mixed Bangla + English</td><td>Spoken Bangla converts cleanly into <span class="bn" lang="bn">বাংলা</span> while English words, brands, acronyms &amp; URLs stay English in the same sentence via <b>RBCS v2</b> Viterbi CRF (99.73% acc).</td></tr>
-<tr><td><code>English (US)</code> · <code>QWERTY</code></td><td>Untouched Bypass</td><td>100% untouched English or phonetic ASCII Latin (0.00% Bangla false positives).</td></tr>
+<tr><td><span lang="bn">বাংলা (বাংলাদেশ)</span> · <span lang="bn">বাংলা</span></td><td>Pure Bangla (<span lang="bn">০-৯</span> or <code>0-9</code>)</td><td>Sub-millisecond Bengali Unicode backed by our 150,887-word BD lexicon, <b>RBLM v5</b> context LM, <b>RBLR v2</b> loan repairs (16,412 pairs), <b>RBPN v2</b> auto-punctuation CRF, and spoken Bangla ITN.</td></tr>
+<tr><td><span lang="bn">বাংলা (বাংলাদেশ)</span> · <code>abc → <span lang="bn">বাংলা</span></code></td><td>Mixed Bangla and English</td><td>Converts spoken Bangla into <span lang="bn">বাংলা</span> while keeping English words, brands, acronyms, and URLs intact in the same sentence via the <b>RBCS v2</b> Viterbi CRF (99.73% accuracy).</td></tr>
+<tr><td><code>English (US)</code> · <code>QWERTY</code></td><td>Untouched bypass</td><td>100% untouched English or phonetic ASCII Latin with 0.00% Bangla false positives.</td></tr>
 </table>
-</div>
-</div>
-</section>
-
-<section id="install" aria-labelledby="install-h">
-<div class="wrap split">
-<div>
-<h2 id="install-h">Install side by side in 60 seconds</h2>
-<p class="sub">Installs alongside stock Gboard as <code>com.aidev2024.ramblerbangla</code> with its own <span class="bn" lang="bn">র</span> launcher icon.</p>
-</div>
-<div class="prose">
-<ul class="ticks">
-<li><b>Option A — Signed Release APK (fastest):</b> Download <code>RamblerBangla-v40.12.0-gboard-18.5.4-arm64-v8a.apk</code> from <a href="https://github.com/muhib-karim/Rambler-Bangla/releases/latest">GitHub Releases</a> and install. Future updates verify <code>SHA256SUMS.txt</code> (with automatic rate-limit-proof web fallback) and install in 1 tap under <b>Settings → About → App updates</b> (or <b>Patches → System &amp; Preferences → App Updates</b>).</li>
-<li><b>Option B — Self-Patch via Morphe Manager:</b> Install <a href="https://morphe.software">Morphe Manager</a>, add <code>https://raw.githubusercontent.com/muhib-karim/Rambler-Bangla/main/patches-bundle.json</code>, pick official Gboard <code>18.5.4.993608717-release-arm64-v8a</code>, and tap Patch.</li>
-<li><b>Zero extra downloads:</b> Everything runs 100% locally right after install (upgrading from <code>v37.0.0</code> auto-cleans any legacy 248 MB cache).</li>
-</ul>
 </div>
 </div>
 </section>
 
 <section id="features" aria-labelledby="features-h">
 <div class="wrap">
-<h2 id="features-h">68 Morphe 2.6 Patches Built In</h2>
-<p class="sub">Combines Rambler Bangla's Voice Orb, Live Voice Commands &amp; offline Bangla ML engine with GboardWu v4.7.0, QuickJS-NG v0.18.0, PixelBoard v1.4.0, and clean Patches menus.</p>
-<figure class="visual"><img src="feature-showcase.svg" alt="Rambler Bangla v40.12.0 six-pillar feature overview poster" width="1280" height="560"></figure>
+<h2 id="features-h">Voice controls, scripting, and power tools built in</h2>
+<p class="sub">69 Morphe 2.6 patches unifying Rambler Bangla's offline ML engine with GboardWu v4.7.0, QuickJS-NG v0.18.0, PixelBoard v1.4.0, and clean Patches menus.</p>
+<figure class="visual"><img src="feature-showcase.svg" alt="Rambler Bangla v40.16.0 six-pillar feature overview poster" width="1280" height="560"></figure>
 <ul class="features">
-<li><h3>AI Studio 2.0 &amp; Customizable ⚙ Settings</h3><p>1-tap studio packs (<i>Perplexity Liquid</i> + 3D particle orb, editorial <i>Google Gemini</i> plasma mesh, <i>Claude</i> Mini Clawd, <i>Siri Aura</i>, <i>Liquid Glass</i>), Full-Bar Toolbar Glow, customizable <code>⚙</code> Settings (defaults to Gboard Settings), Auto-Hide <code>⌫</code> / <code>↵</code> wings with same-cursor wake, and drag-to-reorder toolbar.</p><div class="level"><strong>v40.12.0</strong>Production Complete</div></li>
-<li><h3>3-Mode Offline Bangla ML</h3><p>150,887-word BD spoken lexicon, <code>RBLM v5</code>, <code>RBLR v2</code> (16,412 loan repairs), Viterbi <code>RBCS v2</code> &amp; <code>RBPN v2</code> CRFs, Spoken Bangla ITN, Live Dictation Playground &amp; Fix &amp; Learn 2.0 in 14.43 MB flat arrays.</p><div class="level"><strong>&lt;1 ms mean</strong>6,726 V37–V40 cases</div></li>
-<li><h3>26 Zero-Alloc Waveforms &amp; 5 Sounds</h3><p>14 Listening &amp; 12 Processing visualizers animating the keyboard bar, Floating Toolbar pill surface, and Orb perimeter with Gaussian glow, 280 ms Commit Sweep, and 5 procedural 44.1 kHz sounds.</p><div class="level"><strong>0 allocs/frame</strong>Android 10–16</div></li>
-<li><h3>GboardWu v4.7.0, QuickJS &amp; PixelBoard</h3><p>Second Toolbar Row, QuickJS-NG v0.18 Snippets &amp; Scripts (34 APIs incl. radio/checkbox pop-ups), restored Top-Row Horizontal Swipe, top-toolbar strip drag-to-remove &amp; live menu sync, Hide Accents, 1–10 Clipboard Columns, Unlimited Undo/Translate, Inline Spell Chips &amp; Emoji Kitchen Browse.</p><div class="level"><strong>68 Patches</strong>Morphe 2.6.0</div></li>
-<li><h3>Personalized Strip 2.0 &amp; Calculator 2.0</h3><p>Native strip learning for <code>@mentions</code>, <code>#hashtags</code>, <code>/snippets</code> &amp; live <code>/date</code>/<code>/bdate</code> macros (50 pins), inline Calculator 2.0 (<code>%</code>, <code>^</code>, Bengali digits), and opt-in SwiftKey Mode.</p><div class="level"><strong>Fail-closed</strong>Zero password leaks</div></li>
-<li><h3>AMOLED Dark, Direct Boot CE &amp; SHA-256 OTA</h3><p>Live AMOLED <code>#000000</code>, Frosted Glass, Hide launcher icon, Direct Boot CE-only PII isolation, 5 MB JSON/ZIP backup &amp; restore, and 1-tap <code>SHA256SUMS.txt</code> auto-updates.</p><div class="level"><strong>Zero telemetry</strong>GPLv3 open source</div></li>
+<li><h3>Offline Bangla language engine</h3><p>150,887-word BD spoken lexicon, <code>RBLM v5</code>, <code>RBLR v2</code>, Viterbi <code>RBCS v2</code> and <code>RBPN v2</code> CRFs, spoken Bangla ITN, Live Dictation Playground, and Fix &amp; Learn 2.0 in 14.43 MB flat arrays.</p><div class="level"><strong>&lt;1 ms mean</strong>6,726 V37-V40 cases</div></li>
+<li><h3>Zero-allocation waveforms and sounds</h3><p>14 Listening and 12 Processing visualizers across the keyboard bar, Floating Toolbar pill, and Orb perimeter with Gaussian glow, 280 ms Commit Sweep, and 5 procedural 44.1 kHz sounds.</p><div class="level"><strong>0 allocs/frame</strong>Android 10 to 16</div></li>
+<li><h3>Toolbar, scripting, and emoji controls</h3><p>Second Toolbar Row, QuickJS-NG v0.18 Snippets &amp; Scripts (34 APIs including radio and checkbox pickers), Top-Row Horizontal Swipe with group selector, top-toolbar drag-remove, Emoji Kitchen Browse, Unlimited Undo/Translate, Stable Emoji Fast-Access Row, and <code>Show in all apps</code>.</p><div class="level"><strong>69 patches</strong>Morphe 2.6.0</div></li>
+<li><h3>Personalized strip and inline calculator</h3><p>Native strip learning for <code>@mentions</code>, <code>#hashtags</code>, <code>/snippets</code>, and live <code>/date</code> or <code>/bdate</code> macros (50 pins), inline Calculator 2.0 (<code>%</code>, <code>^</code>, Bengali digits), Per-App Autocorrect Disable, Ridmik Spacebar swipe, and opt-in SwiftKey Mode.</p><div class="level"><strong>Fail-closed</strong>Zero password leaks</div></li>
+<li><h3>AMOLED theme, backups, and verified updates</h3><p>Live AMOLED <code>#000000</code>, Frosted Glass, Hide launcher icon, Direct Boot CE-only PII storage, 5 MB JSON/ZIP backup and restore, and 1-tap <code>SHA256SUMS.txt</code> updates.</p><div class="level"><strong>Zero telemetry</strong>GPL-3.0 open source</div></li>
 </ul>
 </div>
 </section>
 
 <section id="how" aria-labelledby="how-h">
 <div class="wrap">
-<h2 id="how-h">Fail-closed pipeline from stock APK to signed install</h2>
+<h2 id="how-h">Fail-closed patching from stock APK to install</h2>
 <p class="sub">Verifies exact SHA-256 fingerprints, method signatures, and Dalvik register bounds before writing a single instruction.</p>
 <ol class="pipeline">
-<li><h3>Fingerprint guard</h3><p>SHA-256 string hashes, method anchors, and register-alias checks verify the exact target build before patching begins.</p></li>
-<li><h3>Smali / Dexlib2 patch</h3><p>Applies all 68 Morphe 2.6 bytecode and resource patches cleanly while keeping stock strings as fail-safe inputs.</p></li>
-<li><h3>Policy &amp; ML runtime</h3><p>Embeds <code>.rve</code> extensions (AI Studio 2.0, 150k lexicon, <code>RBLM v5</code>, <code>RBLR v2</code>, Viterbi CRFs, 26 waveforms, Strip 2.0 &amp; Calc 2.0).</p></li>
-<li><h3>Verify</h3><p>Gradle Dexlib2 &amp; Robolectric tests, 6,726-case V37–V40 benchmarks, Android Lint, 209 Python tests, and ART <code>VerifyError</code> checks.</p></li>
+<li><h3>Fingerprint guard</h3><p>SHA-256 string hashes, method anchors, and register-alias checks verify the exact target build before patching starts.</p></li>
+<li><h3>Smali and Dexlib2 patch</h3><p>Applies all 69 Morphe 2.6 bytecode and resource patches cleanly while keeping stock strings as fail-safe inputs.</p></li>
+<li><h3>Policy and ML runtime</h3><p>Embeds <code>.rve</code> extensions for AI Studio 2.0, the 150k lexicon, <code>RBLM v5</code>, <code>RBLR v2</code>, Viterbi CRFs, 26 waveforms, Strip 2.0, and Calc 2.0.</p></li>
+<li><h3>Automated verification</h3><p>Runs Gradle Dexlib2 and Robolectric suites, 6,726-case benchmarks, Android Lint, 232 Python unit tests, and ART <code>VerifyError</code> checks.</p></li>
 </ol>
 <p class="abort"><b>Any mismatch at step 1:</b> <code>FAIL-CLOSED ABORT</code> with zero partial output. Full blueprint: <a href="https://github.com/muhib-karim/Rambler-Bangla/blob/main/docs/ARCHITECTURE.md">ARCHITECTURE.md</a>.</p>
 </div>
@@ -771,15 +437,15 @@ footer p{margin:0 0 10px;max-width:78ch}
 <section id="ci" aria-labelledby="ci-h">
 <div class="wrap split">
 <div>
-<h2 id="ci-h">Device-free CI on every PR</h2>
-<p class="sub">Automated verification across Kotlin Dexlib2, Robolectric, Lint, Python, and synthetic APK fixtures.</p>
+<h2 id="ci-h">Verified automatically on every change</h2>
+<p class="sub">Device-free CI across Kotlin Dexlib2, Robolectric, Android Lint, Python, and synthetic APK fixtures.</p>
 </div>
 <div class="prose">
 <ul class="ticks">
-<li><b>6,726-Case Benchmarks (V37–V40):</b> 46/46 hard production gates (0.00% pure-English FP, 100% NFC/idempotent, &lt;1 ms mean) + 3,150 fuzz &amp; 1,600 idempotency tests.</li>
-<li><b>Morphe &amp; Android Extensions:</b> <code>:patches:test</code>, capability wiring, Calculator 2.0, Gboard Patches, Rambler Enhancements Robolectric tests &amp; Android Lint.</li>
-<li><b>209 Python unit tests (stdlib only):</b> patcher helpers, AXML UTF-16 safety, ML table sync, live stats card, Orb E2E guards, release parity, workflow SHA-pinning &amp; homepage checks.</li>
-<li><b>Static suite, 22 checks:</b> 51 JVM policy assertions, zero-Google fixture APK build, fail-closed negative tests, v2 signing &amp; <code>verify_apk.sh</code>.</li>
+<li><b>6,726-case benchmarks (V37 to V40):</b> 46/46 hard production gates (0.00% pure-English FP, 100% NFC/idempotent, under 1 ms mean) plus 3,150 fuzz and 1,600 idempotency tests.</li>
+<li><b>Morphe and Android extensions:</b> <code>:patches:test</code>, capability wiring, Calculator 2.0, Gboard Patches, Rambler Enhancements Robolectric tests, and Android Lint.</li>
+<li><b>232 Python unit tests (stdlib only):</b> patcher helpers, AXML UTF-16 safety, ML table sync, stats card, Orb E2E guards, release parity, workflow SHA-pinning, and homepage contracts.</li>
+<li><b>Static suite, 22 checks:</b> 51 JVM policy assertions, zero-Google synthetic fixture APK build, fail-closed negative tests, v2 signing, and <code>verify_apk.sh</code>.</li>
 </ul>
 </div>
 </div>
@@ -789,31 +455,31 @@ footer p{margin:0 0 10px;max-width:78ch}
 <div class="wrap">
 <h2 id="build-h">Build from source</h2>
 <p class="sub">Requires JDK 21, Android SDK 35/36, Python 3.11+, and GitHub Packages credentials for Morphe Patcher 2.6.0 (<code>app.morphe.patches:2.1.2</code>).</p>
-<pre><code><span class="c"># 1. Python &amp; CI hygiene checks</span>
+<pre><code><span class="c"># 1. Python and CI hygiene checks</span>
 python3 -W default -m unittest discover -s tests/python -v
 bash .github/scripts/ci_gate_selftest.sh &amp;&amp; bash .github/scripts/url_allowlist_selftest.sh
 
-<span class="c"># 2. Build extensions, run Gradle tests &amp; lint, and package patches-40.12.0.mpp</span>
+<span class="c"># 2. Build extensions, run Gradle tests and lint, and package patches-40.16.0.mpp</span>
 ./gradlew --no-daemon \
   :extensions:extension:syncExtension \
   :extensions:calculator:testDebugUnitTest :extensions:calculator:syncExtension \
   :extensions:rambler-enhancements:testDebugUnitTest :extensions:rambler-enhancements:lintDebug :extensions:rambler-enhancements:syncExtension \
   :patches:verifyGboardCapabilityWiring :patches:test :patches:buildAndroid generatePatchesList</code></pre>
-<p class="sub" style="margin-top:16px">Legacy Gboard 18.3.1 CLI instructions live in <a href="https://github.com/muhib-karim/Rambler-Bangla/blob/main/docs/USER_GUIDE.md">USER_GUIDE.md</a>.</p>
+<p class="sub note-gap">Archived legacy Gboard 18.3.1 CLI tooling under <code>legacy/</code> is documented in <a href="https://github.com/muhib-karim/Rambler-Bangla/blob/main/docs/USER_GUIDE.md">USER_GUIDE.md</a>.</p>
 </div>
 </section>
 
 <section id="safety" aria-labelledby="safety-h">
 <div class="wrap split">
 <div>
-<h2 id="safety-h">Privacy &amp; security fail closed</h2>
-<p class="sub">Zero analytics, zero text uploads, and strict HTTPS + SHA-256 verification.</p>
+<h2 id="safety-h">Private by default, fail-closed by design</h2>
+<p class="sub">Zero analytics, zero text uploads by default, and strict HTTPS plus SHA-256 verification.</p>
 </div>
 <div class="prose">
 <ul class="ticks">
-<li><b>Password, incognito &amp; Direct Boot CE isolation:</b> Dictation post-processing, Strip 2.0, Calculator 2.0, Auto-Learn, stats &amp; history never run in password, PIN, OTP, or incognito fields; PII stays strictly in CE storage.</li>
-<li><b>100% on-device ML:</b> Phonetic decoding, <code>RBLM v5</code>, <code>RBLR v2</code>, <code>RBCS v2</code>, <code>RBPN v2</code>, ITN &amp; Spoken Commands execute locally in 14.43 MB flat arrays with ReDoS guards.</li>
-<li><b>Strict HTTPS allowlist &amp; SHA-256 OTA:</b> The toggleable updater talks solely to official <code>github.com/muhib-karim/Rambler-Bangla</code> releases (checked per redirect hop) and aborts unless <code>SHA256SUMS.txt</code> matches.</li>
+<li><b>Password, incognito, and Direct Boot CE isolation:</b> Dictation post-processing, Strip 2.0, Calculator 2.0, Auto-Learn, stats, and history stay off in password, PIN, OTP, and incognito fields; PII stays strictly in CE storage.</li>
+<li><b>On-device ML execution:</b> Phonetic decoding, <code>RBLM v5</code>, <code>RBLR v2</code>, <code>RBCS v2</code>, <code>RBPN v2</code>, ITN, and voice commands run locally in 14.43 MB flat arrays with ReDoS guards.</li>
+<li><b>Strict HTTPS allowlist and SHA-256 OTA:</b> The optional updater talks only to official <code>github.com/muhib-karim/Rambler-Bangla</code> releases (checked on every redirect hop) and aborts unless <code>SHA256SUMS.txt</code> matches.</li>
 </ul>
 </div>
 </div>
@@ -822,7 +488,7 @@ bash .github/scripts/ci_gate_selftest.sh &amp;&amp; bash .github/scripts/url_all
 <section id="releases" aria-labelledby="releases-h">
 <div class="wrap split">
 <div>
-<h2 id="releases-h">Source-only repo, signed releases</h2>
+<h2 id="releases-h">Source-only repository with signed releases</h2>
 <p class="sub">Zero APKs, model weights, DEX dumps, or signing keys live in git.</p>
 </div>
 <div class="prose">
@@ -836,44 +502,44 @@ bash .github/scripts/ci_gate_selftest.sh &amp;&amp; bash .github/scripts/url_all
 <div class="wrap">
 <h2 id="faq-h">Frequently asked questions</h2>
 <div class="faq-list">
-<details><summary>How do I open the Floating Voice Toolbar, Circular Orb &amp; GTA 5 Wheel?</summary><p>Tap the <b>Voice Toolbar</b> button in Gboard's 4-square grid menu (or pin it to your top toolbar). Drag the Horizontal or Vertical pill freely, tap the shrink icon for the 58dp Circular Orb with Auto-Hide Split Wings (<code>⌫</code> &amp; <code>↵</code> Enter), and press &amp; hold the orb (185 ms) to slide open the GTA 5 radial wheel.</p></details>
-<details><summary>Does Rambler Bangla need any extra model download or API key?</summary><p>No — everything runs 100% on-device immediately after install with zero extra downloads and zero API keys. Upgrading from <code>v37.0.0</code> auto-cleans any legacy ~248 MB cache.</p></details>
-<details><summary>How do I update in-place without losing my dictionary or rules?</summary><p>Open <b>Settings → About → App updates</b> (or <b>Patches → System &amp; Preferences → App Updates</b>) and tap <b>Check for updates now</b>. Downloads verify <code>SHA256SUMS.txt</code> and update in-place while preserving settings, rules, and learned words.</p></details>
-<details><summary>How do the 3 keyboard dictation modes work?</summary><p>Use <b>বাংলা</b> for 100% Bengali Unicode, <b>abc → বাংলা</b> for true intra-sentence Mixed Bangla + English, and <b>English (US)</b> for completely untouched English or phonetic Latin. No <code>Bangla (Latin)</code> keyboard is needed.</p></details>
-<details><summary>Does Rambler Bangla send my voice, clipboard, or typing to any server?</summary><p>No. Zero analytics, zero telemetry, and strict fail-closed exclusion in password, PIN, OTP, and incognito fields.</p></details>
+<details><summary>How do I open the Floating Voice Toolbar, Circular Orb, and GTA 5 wheel?</summary><p>Tap the <b>Voice Toolbar</b> button in Gboard's 4-square menu (or pin it to your top strip). Drag the pill anywhere, tap shrink for the 58dp Circular Orb with auto-hide <code>⌫</code> and <code>↵</code> wings, and hold the orb for 185 ms to slide open the GTA 5 radial wheel.</p></details>
+<details><summary>Does Rambler Bangla need any extra model download or API key?</summary><p>No. Everything runs 100% on-device immediately after install with zero extra downloads and zero required API keys. Upgrading from <code>v37.0.0</code> cleans any legacy ~248 MB cache automatically.</p></details>
+<details><summary>How do I update without losing my dictionary or rules?</summary><p>Open <b>Settings → About → App updates</b> (or <b>Patches → System &amp; Preferences → App Updates</b>) and tap <b>Check for updates now</b>. Downloads verify <code>SHA256SUMS.txt</code> and update in place while keeping settings, rules, and learned words.</p></details>
+<details><summary>How do the 3 keyboard dictation modes work?</summary><p>Use <b>বাংলা</b> for pure Bengali Unicode, <b>abc → বাংলা</b> for intra-sentence Mixed Bangla and English, and <b>English (US)</b> for untouched English or phonetic Latin. No <code>Bangla (Latin)</code> keyboard is needed.</p></details>
+<details><summary>Does Rambler Bangla send my voice, clipboard, or typing to any server?</summary><p>Not by default. Rambler Bangla runs on-device with zero analytics, zero telemetry, and fail-closed exclusion in password, PIN, OTP, and incognito fields. Optional off-by-default AI text polish can send committed text to Gemini or OpenAI only if explicitly enabled and configured with your own API key.</p></details>
 </div>
 </div>
 </section>
 
 <section id="roadmap" aria-labelledby="roadmap-h">
 <div class="wrap">
-<h2 id="roadmap-h">Project status &amp; release history</h2>
-<p class="sub"><b>Completed — <a href="https://github.com/muhib-karim/Rambler-Bangla/releases/latest">v40.12.0</a></b> (2026-12-10). Feature-complete production release for Gboard 18.5.4.</p>
-<ul class="ticks">
-<li><b>v40.12.0 (Completed):</b> Added <b>Top-row swipe group</b> selector (defaults to <code>Default</code>, supports any custom group or <code>All groups (first 10)</code>) with group-scoped <code>Top row #1–#10</code> badges and non-destructive <b>+ Add as new action</b> in JavaScript Examples.</li>
-<li><b>v40.11.0:</b> Restored opt-in classic <b>Top-Row Horizontal Swipe</b> alongside the Snippets &amp; Scripts toolbar panel, plus interactive QuickJS radio (<code>showSingleChoice</code>) &amp; checkbox (<code>showMultiChoice</code>) selection pop-ups with chaining (34 Host APIs &amp; 15 examples).</li>
-<li><b>v40.10.0:</b> AI Studio 2.0 (whole-bar Perplexity Liquid + 3D orb, editorial Gemini plasma mesh, Siri Aura, Liquid Glass, Full-Bar Toolbar Glow), customizable <code>⚙</code> Settings defaulting to normal Gboard Settings, and restored top-toolbar strip icon drag-to-remove + live Legacy/Modern sync.</li>
-<li><b>v40.6.0 – v40.9.0:</b> 1-tap AI brand themes, Mini Clawd &amp; starburst Orb centerpieces, Auto-Hide Split Wings (<code>⌫</code> &amp; <code>↵</code> Enter) with same-cursor wake, drag-to-reorder toolbar, dim slider, side-dock handle &amp; live Android 15 KVM E2E gates.</li>
-<li><b>v40.1.0 – v40.5.0:</b> Floating Voice Toolbar, Circular Orb, GTA 5 wheel, Bluetooth low-latency audio, Ridmik Spacebar swipe, Per-App Autocorrect Disable &amp; rate-limit-proof SHA-256 OTA.</li>
-<li><b>v37.1.0 – v40.0.0:</b> 68-patch Morphe 2.6.0 milestone (GboardWu v4.7.0, QuickJS v0.18, PixelBoard v1.4.0), 14.43 MB flat-array Bangla ML (<code>RBLM v5</code>, <code>RBLR v2</code>, <code>RBCS v2</code>, <code>RBPN v2</code>), Strip 2.0 &amp; Calculator 2.0. Full log: <a href="https://github.com/muhib-karim/Rambler-Bangla/blob/main/CHANGELOG.md">CHANGELOG.md</a>.</li>
+<h2 id="roadmap-h">Release history and live traction</h2>
+<p class="sub"><b>Completed production release: <a href="https://github.com/muhib-karim/Rambler-Bangla/releases/latest">v40.16.0</a></b> (2026-12-15) for Gboard 18.5.4.</p>
+<figure class="visual"><a href="https://github.com/muhib-karim/Rambler-Bangla/releases"><img src="stats-card.svg" alt="Rambler Bangla live GitHub traction card showing all-time downloads, published releases, GitHub stars, issue resolution rate, and release download momentum" width="1280" height="316"></a></figure>
+<ul class="ticks note-gap">
+<li><b>v40.15.0 to v40.16.0 (2026-12-15, Completed):</b> Polished <b>Settings → About</b> with an ordered <b>Rambler Bangla</b> section (Patch Version, Author, App updates, Buy Me a Coffee), wired <b>Help &amp; feedback</b> directly to <a href="https://github.com/muhib-karim/Rambler-Bangla/issues">GitHub Issues</a>, and added Maven Central mirror fallback for CI.</li>
+<li><b>v40.13.0 to v40.14.1 (2026-12-15):</b> Added <b>Stable Emoji Fast-Access Row</b> (patch #69) plus a <code>Show in all apps</code> switch under <b>Emoji, Stickers &amp; GIFs</b> lifting Gboard's messaging whitelist, fixed Gboard preference-store sync, and surfaced the installed version on the first settings page.</li>
+<li><b>v40.10.0 to v40.12.0:</b> Shipped AI Studio 2.0 (Perplexity Liquid, Gemini plasma mesh, Siri Aura, Liquid Glass, Full-Bar Glow), customizable <code>⚙</code> Settings, top-toolbar strip drag-remove, restored Top-Row Horizontal Swipe with group selector, and interactive QuickJS selection pop-ups.</li>
+<li><b>v40.0.0 to v40.9.0:</b> Launched the Morphe 2.6.0 suite (GboardWu v4.7.0, QuickJS v0.18, PixelBoard v1.4.0), Floating Voice Toolbar, Circular Orb with Auto-Hide Split Wings and same-cursor wake, GTA 5 wheel, Bluetooth low-latency audio, Ridmik Spacebar swipe, SHA-256 OTA, and Android 15 KVM E2E gates.</li>
+<li><b>v37.1.0 to v39.0.1:</b> Cut ML heap by 57% (14.43 MB flat arrays) across <code>RBLM v5</code>, <code>RBLR v2</code>, Viterbi <code>RBCS v2</code> and <code>RBPN v2</code>, Strip 2.0, Calculator 2.0, and Live Dictation Playground. Full log: <a href="https://github.com/muhib-karim/Rambler-Bangla/blob/main/CHANGELOG.md">CHANGELOG.md</a>.</li>
 </ul>
 </div>
 </section>
 
 <section id="links" aria-labelledby="links-h">
 <div class="wrap">
-<h2 id="links-h">Documentation &amp; brand assets</h2>
+<h2 id="links-h">Documentation and brand assets</h2>
 <ul class="links">
 <li><a href="https://github.com/muhib-karim/Rambler-Bangla">Source on GitHub</a><span>Repository, releases, issues, and pull requests</span></li>
-<li><a href="https://github.com/muhib-karim/Rambler-Bangla/blob/main/docs/USER_GUIDE.md">User guide</a><span>Floating Voice Toolbar, Orb, 3-keyboard setup, Strip 2.0, Calculator 2.0 &amp; settings map</span></li>
-<li><a href="https://github.com/muhib-karim/Rambler-Bangla/blob/main/docs/ARCHITECTURE.md">Architecture</a><span>Morphe 2.6 extensions, RBLM v5 / RBLR v2 / Viterbi CRFs in 14.43 MB &amp; fail-closed design</span></li>
-<li><a href="https://github.com/muhib-karim/Rambler-Bangla/blob/main/CHANGELOG.md">Changelog</a><span>Full release history from v28 through v40.12.0</span></li>
+<li><a href="https://github.com/muhib-karim/Rambler-Bangla/blob/main/docs/USER_GUIDE.md">User guide</a><span>Floating Voice Toolbar, Orb, 3-keyboard setup, Strip 2.0, Calculator 2.0, and settings map</span></li>
+<li><a href="https://github.com/muhib-karim/Rambler-Bangla/blob/main/docs/ARCHITECTURE.md">Architecture</a><span>Morphe 2.6 extensions, RBLM v5 / RBLR v2 / Viterbi CRFs in 14.43 MB, and fail-closed design</span></li>
+<li><a href="https://github.com/muhib-karim/Rambler-Bangla/blob/main/CHANGELOG.md">Changelog</a><span>Full release history from v28 through v40.16.0</span></li>
 <li><a href="https://github.com/muhib-karim/Rambler-Bangla/blob/main/docs/LICENSING-AUDIT.md">Licensing audit</a><span>Third-party licenses (GPL-3.0, Apache-2.0, Morphe §7c, MIT, MPL-2.0, CC-BY, BSD)</span></li>
 <li><a href="https://github.com/muhib-karim/Rambler-Bangla/blob/main/docs/SIDE-BY-SIDE.md">Side-by-side install</a><span>Separate package identity alongside stock Gboard</span></li>
 </ul>
-<div class="brand-section">
-<h3 id="brand">Icon &amp; brand identity</h3>
-<p class="sub">The Bengali letter <span class="bn" lang="bn">র</span> with a marigold amber underline on Deep Navy <code>#071222</code>, Rambler Blue <code>#2D6FA3</code>, and Amber <code>#F6B13E</code>.</p>
+<div class="brand-block">
+<h3 id="brand">Icon and brand identity</h3>
+<p class="sub">The Bengali letter <span lang="bn">র</span> with a marigold amber underline on Deep Navy <code>#071222</code>, Rambler Blue <code>#2D6FA3</code>, and Amber <code>#F6B13E</code>.</p>
 <figure class="visual"><img src="assets/3-icon-showcase.png" alt="Rambler Bangla adaptive icon across mask shapes and sizes" width="1600" height="900"></figure>
 </div>
 </div>
@@ -882,8 +548,8 @@ bash .github/scripts/ci_gate_selftest.sh &amp;&amp; bash .github/scripts/url_all
 
 <footer>
 <div class="wrap">
-<p>Rambler Bangla v40.12.0 is licensed <a href="https://github.com/muhib-karim/Rambler-Bangla/blob/main/LICENSE">GPL-3.0</a> and credits <a href="https://github.com/jasonwu1994/Gboard-patches">Gboard Patches</a> (v4.7.0), <a href="https://github.com/abotmaker/gboard-rambler-enhancements">Gboard Rambler Enhancements</a> (v2.0), <a href="https://gitlab.com/johninnld/nl-morphe-patches">nl-morphe-patches</a>, <a href="https://github.com/anomalyco/hex">Hex by Anomaly</a> (MIT), <a href="https://github.com/quickjs-ng/quickjs">QuickJS-NG</a> v0.18.0 (MIT), <a href="https://github.com/Akshayykadam/PixelBoard">PixelBoard</a> (v1.4.0), Morphe 2.6.0 (GPL-3.0 + Section 7c), AI4Bharat Aksharantar, OpenBangla, LibreOffice bn_BD, HermitDave FrequencyWords, OPUS OpenSubtitles, Leipzig Corpora Collection, OpenSLR-53, <code>csebuetnlp/banglabert_generator</code> (Apache-2.0, build-time calibration only), Avro, and CMUdict. Full notices: <a href="https://github.com/muhib-karim/Rambler-Bangla/blob/main/ATTRIBUTION.md">ATTRIBUTION.md</a> &amp; <a href="https://github.com/muhib-karim/Rambler-Bangla/blob/main/THIRD-PARTY-NOTICES.md">THIRD-PARTY-NOTICES.md</a>.</p>
-<p>Not affiliated with Google or Microsoft SwiftKey. Zero trackers, zero scripts, and zero cookies on this page.</p>
+<p>Rambler Bangla v40.16.0 is licensed <a href="https://github.com/muhib-karim/Rambler-Bangla/blob/main/LICENSE">GPL-3.0</a> and credits <a href="https://github.com/jasonwu1994/Gboard-patches">Gboard Patches</a> (v4.7.0), <a href="https://github.com/abotmaker/gboard-rambler-enhancements">Gboard Rambler Enhancements</a> (v2.0), <a href="https://gitlab.com/johninnld/nl-morphe-patches">nl-morphe-patches</a>, <a href="https://github.com/anomalyco/hex">Hex by Anomaly</a> (MIT), <a href="https://github.com/quickjs-ng/quickjs">QuickJS-NG</a> v0.18.0 (MIT), <a href="https://github.com/Akshayykadam/PixelBoard">PixelBoard</a> (v1.4.0), Morphe 2.6.0 (GPL-3.0 + Section 7c), AI4Bharat Aksharantar, OpenBangla, LibreOffice bn_BD, HermitDave FrequencyWords, OPUS OpenSubtitles, Leipzig Corpora Collection, OpenSLR-53, <code>csebuetnlp/banglabert_generator</code> (Apache-2.0, build-time calibration only), Avro, and CMUdict. Full notices: <a href="https://github.com/muhib-karim/Rambler-Bangla/blob/main/ATTRIBUTION.md">ATTRIBUTION.md</a> and <a href="https://github.com/muhib-karim/Rambler-Bangla/blob/main/THIRD-PARTY-NOTICES.md">THIRD-PARTY-NOTICES.md</a>.</p>
+<p>Not affiliated with Google, Microsoft SwiftKey, or Morphe. Zero trackers, zero scripts, and zero cookies on this page.</p>
 </div>
 </footer>
 </body>

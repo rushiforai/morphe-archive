@@ -464,7 +464,7 @@ public final class BranchDelete {
     }
 
     /** The screen the user is on, which the confirmation opens over. */
-    private static Activity top() {
+    static Activity top() {
         try {
             Object thread = Class.forName("android.app.ActivityThread").getMethod("currentActivityThread").invoke(null);
             Field activities = thread.getClass().getDeclaredField("mActivities");

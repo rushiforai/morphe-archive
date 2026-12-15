@@ -58,12 +58,14 @@ const NOTE_CARD = /^<div class="row note[ "]/;
 // setting it names takes that value, every other setting goes back to its default), Copy copies it,
 // Cancel closes. The messages are Morphe's. In the app Morphe's own dialog opens instead (app-post.js).
 const IE_KINDS = new Set(["boolean", "integer", "long", "float", "string", "enum"]);
-const ieKeys = () => [...Object.keys(PREF).filter(k => IE_KINDS.has(PREF[k].type)), ...rowless().keys()];
+// (valueType: a setting whose row opens Morphe's own editor in the app keeps its value kind there, app-pre.js)
+const ieKind = k => PREF[k].type || PREF[k].valueType;
+const ieKeys = () => [...Object.keys(PREF).filter(k => IE_KINDS.has(ieKind(k))), ...rowless().keys()];
 // (the app may know a setting under another name than the catalogue, app-pre.js: the text has Morphe's)
 const ieName = k => ext.morpheKey ? ext.morpheKey(k) : k;
 // a value read from the text as its setting's type, or undefined when it can't be one
 function ieValue(k, v) {
-  const t = PREF[k] ? PREF[k].type : typeof defaults[k];
+  const t = PREF[k] ? ieKind(k) : typeof defaults[k];
   if (t === "boolean") return v === true || /^true$/i.test(v) ? true : v === false || /^false$/i.test(v) ? false : undefined;
   if (/^(integer|long|float|number)$/.test(t)) { const n = typeof v === "number" || typeof v === "string" && v.trim() ? Number(v) : NaN; return Number.isFinite(n) && (Number.isInteger(n) || !/^(integer|long)$/.test(t)) ? n : undefined; }
   return v == null || typeof v === "object" ? undefined : String(v);
@@ -77,7 +79,7 @@ function importText(text) {
   let t = text.trim(), json;
   if (!/^\{/.test(t)) t = "{" + t + "}"; // Morphe adds the braces it leaves out of the export
   try { json = JSON.parse(t); if (!json || typeof json !== "object" || Array.isArray(json)) throw new Error("Not a JSON object"); }
-  catch (e) { snack(`Import failed: ${e.message}`); return; }
+  catch (e) { snack(`Import failed: ${esc(e.message)}`); return; } // (the browser's message quotes the pasted text)
   // everything is read before anything is changed: one value that can't be read leaves the settings as they were
   const named = ext.editorKey ? Object.fromEntries(Object.entries(json).map(([k, v]) => [ext.editorKey(k), v])) : json, puts = {};
   for (const k of ieKeys()) {
@@ -308,15 +310,15 @@ function dragSort(list) {
     const move = ev => {
       let off = ev.clientY / z - y0;
       const next = row.nextElementSibling, prev = row.previousElementSibling;
-      if (off > 0 && next && off > next.offsetHeight / 2) { const t = next.offsetTop; list.insertBefore(next, row); slideFrom(next, t); y0 += next.offsetHeight; off -= next.offsetHeight; tapFeel("tick"); list.dispatchEvent(new Event("ordmoved")); }
-      else if (off < 0 && prev && -off > prev.offsetHeight / 2) { const t = prev.offsetTop; list.insertBefore(prev, row.nextSibling); slideFrom(prev, t); y0 -= prev.offsetHeight; off += prev.offsetHeight; tapFeel("tick"); list.dispatchEvent(new Event("ordmoved")); }
+      if (off > 0 && next && off > next.offsetHeight / 2) { const t = next.offsetTop; list.insertBefore(next, row); slideFrom(next, t); y0 += next.offsetHeight; off -= next.offsetHeight; tapFeel("tick"); list.dispatchEvent(new Event("ordmoved", { bubbles: true })); }
+      else if (off < 0 && prev && -off > prev.offsetHeight / 2) { const t = prev.offsetTop; list.insertBefore(prev, row.nextSibling); slideFrom(prev, t); y0 -= prev.offsetHeight; off += prev.offsetHeight; tapFeel("tick"); list.dispatchEvent(new Event("ordmoved", { bubbles: true })); }
       row.style.transform = `translateY(${off}px)`;
     };
     const up = () => {
       h.removeEventListener("pointermove", move); h.removeEventListener("pointerup", up); h.removeEventListener("pointercancel", up);
       const from = row.style.transform; row.style.transform = ""; row.classList.remove("drag");
       if (from) row.animate([{ transform: from }, { transform: "none" }], { duration: 150, easing: "cubic-bezier(.2,0,0,1)" });
-      list.dispatchEvent(new Event("ordmoved"));
+      list.dispatchEvent(new Event("ordmoved", { bubbles: true }));
     };
     h.addEventListener("pointermove", move); h.addEventListener("pointerup", up); h.addEventListener("pointercancel", up);
   });
@@ -338,7 +340,8 @@ function rgb2hsv(r, g, b) {
 }
 const hex2 = n => n.toString(16).padStart(2, "0").toUpperCase();
 function colorPop(k) {
-  const before = state[k], alpha = String(PREF[k].default).length === 9, m = /^#([0-9a-f]{2})?([0-9a-f]{6})$/i.exec(String(V(k) || PREF[k].default));
+  // (a value that is no colour code, from a pasted backup or the app: the picker opens on the default instead of throwing)
+  const before = state[k], alpha = String(PREF[k].default).length === 9, RE = /^#([0-9a-f]{2})?([0-9a-f]{6})$/i, m = RE.exec(String(V(k))) || RE.exec(String(PREF[k].default)) || RE.exec("#000000");
   const n = parseInt(m[2], 16), c = { a: m[1] ? parseInt(m[1], 16) : 255 }; [c.h, c.s, c.v] = rgb2hsv(n >> 16, (n >> 8) & 255, n & 255);
   const hex = () => "#" + (alpha ? hex2(c.a) : "") + hsv2rgb(c.h, c.s, c.v).map(hex2).join("");
   openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2><div class="cpk">
@@ -455,7 +458,8 @@ function seriesCompletionDialog() {
   const num = (id, lo, hi) => { const t = $(id).value.trim(); if (!/^[0-9]{1,3}$/.test(t) || +t < lo || +t > hi) { snack(`Enter a value from ${lo} to ${hi}`); return null; } return +t; };
   $("scOk").onclick = () => {
     const p = num("scPct", 1, 100); if (p == null) return; const q = num("scSec", 0, 300); if (q == null) return;
-    closeDialog(); ensureMod(); setPrefs({ [pk]: p, [sk]: q }); store.save(); renderBar(); renderList();
+    // (setPref, not setPrefs: the user's own change, which Morphe may ask about; setPrefs marks a reset, undo or import)
+    closeDialog(); ensureMod(); setPref(pk, p); setPref(sk, q); store.save(); renderBar(); renderList();
   };
   $("dBack").onclick = closeDialog;
   typeNow($("scPct")); // the keyboard comes up with the sheet, as for every text box (press.js)
@@ -495,7 +499,7 @@ export { ACTION_ROWS, isNote, NOTE_CARD, SEL_ENTS, choiceDialog, choicesDialog, 
   resetGuard, textDialog, orderDialog, isColor, colCss, colorPop, SERIES_KEYS, seriesSetting, actionFor, runActionRow,
   LINK_PAGES, TAP_LINK, linkFor };
 expose({ ACTION_ROWS: () => ACTION_ROWS, NOTE_KEY: () => NOTE_KEY, isNote: () => isNote, NOTE_CARD: () => NOTE_CARD,
-  IE_KINDS: () => IE_KINDS, ieKeys: () => ieKeys, ieName: () => ieName, ieValue: () => ieValue,
+  IE_KINDS: () => IE_KINDS, ieKind: () => ieKind, ieKeys: () => ieKeys, ieName: () => ieName, ieValue: () => ieValue,
   exportText: () => exportText, importText: () => importText, SEL_ENTS: () => SEL_ENTS,
   choiceDialog: () => choiceDialog, choicesDialog: () => choicesDialog, LANG_NAMES: () => LANG_NAMES,
   langName: () => langName, pickable: () => pickable, pickVal: () => pickVal, pickModel: () => pickModel,

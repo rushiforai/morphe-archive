@@ -7,8 +7,7 @@
  *
  * Central Morphe `Compatibility` metadata so Morphe Manager shows human-readable app names.
  *
- * TO SUPPORT A NEW INSTAGRAM VERSION: see docs/UPDATING.md. In short, once the patch has been
- * proven on the new build, change the three INSTAGRAM_TARGET_* version facts below.
+ * TO SUPPORT A NEW INSTAGRAM VERSION: see docs/UPDATING.md and add the verified build to the targets.
  */
 package app.morphe.patches.shared.compat
 
@@ -68,6 +67,11 @@ internal object AppCompatibilities {
             appIconColor = INSTAGRAM_COLOR,
             signatures = setOf(INSTAGRAM_SIGNER_SHA256, META_ROTATED_SIGNER_SHA256),
             targets = listOf(
+                AppTarget(
+                    version = "458.0.0.58.163",
+                    versionCodes = mapOf(SupportedAbi.ARM64_V8A to 386421780),
+                    minSdk = INSTAGRAM_TARGET_MIN_SDK,
+                ),
                 AppTarget(
                     version = "457.0.0.55.73",
                     versionCodes = mapOf(SupportedAbi.ARM64_V8A to 386314341),

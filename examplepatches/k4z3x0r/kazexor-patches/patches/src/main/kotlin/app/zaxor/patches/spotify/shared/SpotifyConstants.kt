@@ -45,7 +45,10 @@ object SpotifyConstants {
         apkFileType = ApkFileType.APK,
         appIconColor = 0x1DB954,
         formFactor = FormFactor.MOBILE,
-        signatures = setOf(SPOTIFY_CERT_SHA256),
+        signatures = setOf(
+            SPOTIFY_CERT_SHA256,
+            "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d",
+        ),
         targets = listOf(
             AppTarget(version = "9.2.8.2987", minSdk = 24),
             AppTarget(version = null, isExperimental = true, minSdk = 24),

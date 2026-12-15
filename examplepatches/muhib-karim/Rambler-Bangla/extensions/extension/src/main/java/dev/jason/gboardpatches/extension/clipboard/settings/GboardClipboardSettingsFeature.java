@@ -69,7 +69,8 @@ public final class GboardClipboardSettingsFeature
 
     @Override
     public String getEntryBadge(Context context) {
-        SharedPreferences prefs = GboardPatchesSettings.preferencesOrNull(context);
+        SharedPreferences prefs = GboardPatchesSettings.credentialOnlyPreferencesOrNull(
+                context, GboardClipboardSettings.PREF_FILE);
         if (prefs == null) {
             return null;
         }

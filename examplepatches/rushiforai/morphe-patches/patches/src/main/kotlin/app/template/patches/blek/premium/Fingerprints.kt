@@ -181,3 +181,11 @@ internal object SkuStateWriteFingerprint : Fingerprint(
         ),
     ),
 )
+
+internal object UnsupportedVersionFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("Lio/appground/blek/MainActivity;"),
+    filters = listOf(
+        string("This version of the app is not supported, please get the current version from the store."),
+    ),
+)

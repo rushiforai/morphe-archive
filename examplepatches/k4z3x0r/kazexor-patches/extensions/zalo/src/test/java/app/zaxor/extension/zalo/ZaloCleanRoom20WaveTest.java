@@ -337,8 +337,8 @@ public class ZaloCleanRoom20WaveTest {
         // Existing custom tone wiped to null or stock default -> BLOCK
         assertTrue(NotificationSoundGuard.shouldBlockSoundOverwrite(true, "zalo_msg_channel", true, true, false));
         assertTrue(NotificationSoundGuard.shouldBlockSoundOverwrite(true, "zalo_msg_channel", true, false, true));
-        // Primary message/call channel nulled out -> BLOCK
-        assertTrue(NotificationSoundGuard.shouldBlockSoundOverwrite(true, "chat_messages_v2", false, true, false));
+        // Channel with NO custom sound (stock default or newly created) muted by Zalo settings -> ALLOW (#231)
+        assertFalse(NotificationSoundGuard.shouldBlockSoundOverwrite(true, "chat_messages_v2", false, true, false));
         // Explicitly custom non-default sound set -> ALLOW
         assertFalse(NotificationSoundGuard.shouldBlockSoundOverwrite(true, "zalo_msg_channel", true, false, false));
         // Silent/foreground/progress/zaxor channels -> NEVER block

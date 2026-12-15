@@ -300,7 +300,8 @@ if (INAPP) {
         const live = `ext.availLive(${JSON.stringify(p.key)})`;
         p.availability = p.availability ? `!(false && (${p.availability})) && ${live}` : live;
       }
-      if (opensInMorphe(p.key, m, p.default)) { p.type = null; p.widget = "Preference"; delete p.entries; ext.liveActions.add(p.key); }
+      // (valueType: what Import / Export still reads and writes it as, list-dialogs.js ieKeys)
+      if (opensInMorphe(p.key, m, p.default)) { p.valueType = m.type; p.type = null; p.widget = "Preference"; delete p.entries; ext.liveActions.add(p.key); }
     }
     // Settings this build has that the catalogue doesn't know: rows of their own, so nothing is hidden. They count as
     // new (the New tab lists them, and their page shows them under "New settings", Max, Dec 10), on the page of the
@@ -312,7 +313,7 @@ if (INAPP) {
       if (known.has(k) || !TYPE_WIDGET[m.type] || /^morphe_visual_editor_/.test(k)) continue;
       const entries = Array.isArray(m.entries) && m.entries.length ? m.entries.map(([label, value]) => ({ label, value })) : undefined;
       cat.preferences.push({ key: k, title: m.title || "", summary: m.summary ?? null, summaryOn: m.summaryOn ?? null, summaryOff: m.summaryOff ?? null, dialog: m.confirm || null,
-        widget: entries ? "ListPreference" : TYPE_WIDGET[opensInMorphe(k, m) ? "action" : m.type], type: m.type === "action" || opensInMorphe(k, m) ? null : m.type, default: m.default, rebootApp: !!m.rebootApp, parents: [], customAvailability: [],
+        widget: entries ? "ListPreference" : TYPE_WIDGET[opensInMorphe(k, m) ? "action" : m.type], type: m.type === "action" || opensInMorphe(k, m) ? null : m.type, valueType: m.type === "action" ? undefined : m.type, default: m.default, rebootApp: !!m.rebootApp, parents: [], customAvailability: [],
         screen: screenOf(m.screenTitle, m.subScreenTitle)?.[0] || null, screenTitle: m.screenTitle || null, subScreen: screenOf(m.screenTitle, m.subScreenTitle)?.[1] || null, subScreenTitle: m.subScreenTitle || null, entries, live: true, fresh: true });
       if (!cat.newSince.keys.includes(k)) cat.newSince.keys.push(k);
       if (opensInMorphe(k, m)) ext.liveActions.add(k);
@@ -326,7 +327,8 @@ if (INAPP) {
   const fileLoad = store.load;
   store.load = function () {
     const s = fileLoad();
-    s.state = Object.assign({}, LIVE.values);
+    // (the App view in the browser has no app to read from: it keeps what it saved, LS_STATE)
+    if (!MorpheApp.preview) s.state = Object.assign({}, LIVE.values);
     delete s.yt; delete s.device;
     return s;
   };

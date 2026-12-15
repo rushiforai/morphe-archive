@@ -97,6 +97,31 @@ internal fun BytecodePatchContext.mutableFieldOrNull(
     binding: GboardFieldTarget,
 ): MutableField? = binding.resolveOrNull(this)
 
+/**
+ * Direct field lookup by class type, field name, and field type.
+ * Unlike the GboardFieldTarget version, this doesn't require a binding object.
+ */
+internal fun BytecodePatchContext.mutableField(
+    classType: String,
+    fieldName: String,
+    fieldType: String,
+): MutableField = mutableClass(classType).getMutableFields().first {
+    it.name == fieldName && it.type == fieldType
+}
+
+/**
+ * Nullable version of [mutableField].
+ */
+internal fun BytecodePatchContext.mutableFieldOrNull(
+    classType: String,
+    fieldName: String,
+    fieldType: String,
+): MutableField? = runCatching {
+    mutableClassDefByOrNull(classType)?.getMutableFields()?.firstOrNull {
+        it.name == fieldName && it.type == fieldType
+    }
+}.getOrNull()
+
 internal fun BytecodePatchContext.addHelperMethodIfMissing(
     classType: String,
     name: String,

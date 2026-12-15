@@ -17,12 +17,17 @@ val disableAdsPatch = patch(
         // means no ad is ever requested, so no ad content, tracking or network call happens.
         listOf(
             GoogleAdLoaderLoadAdFingerprint,
+            GoogleAdLoaderLoadAdManagerFingerprint,
             GoogleAdLoaderLoadAdsFingerprint,
             GoogleBaseAdViewLoadAdFingerprint,
             GoogleAdManagerAdViewLoadAdFingerprint,
             GoogleMobileAdsInitializeFingerprint,
+            GoogleMobileAdsInitializeContextFingerprint,
+            FacebookAudienceNetworkInitializeFingerprint,
             FacebookAdViewLoadAdFingerprint,
+            FacebookAdViewLoadAdConfigFingerprint,
             FacebookNativeAdBaseLoadAdFingerprint,
+            FacebookNativeAdBaseLoadAdConfigFingerprint,
         ).forEach { it.method.addInstructions(0, "return-void") }
     }
 }

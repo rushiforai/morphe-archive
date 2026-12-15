@@ -37,6 +37,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.literalReads
+import app.morphe.util.readOnly
 import app.morphe.util.returnEarly
 import app.morphe.util.superclassChain
 import app.morphe.util.writersReaching
@@ -1106,9 +1107,9 @@ internal fun BytecodePatchContext.fdsColorDataReaders(view: Method, theme: Metho
     val found = mutableListOf<Pair<String, String>>()
     classDefForEachReferencing(types = listOf(FDS_COLOR_DATA)) { classDef ->
         classDef.methods.forEach { method ->
-            val calls = method.implementation?.instructions?.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
-                ?: return@forEach
-            if (method.signature() == skipped || calls.none { it.toString() == asked }) return@forEach
+            val calls = method.readOnly().implementation?.instructions
+                ?.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference } ?: return@forEach
+            if (calls.none { it.name == theme.name && it.toString() == asked } || method.signature() == skipped) return@forEach
             if (calls.none { it.definingClass == FDS_COLOR_DATA && it.returnType == "I" }) return@forEach
             found += classDef.type to method.signature()
         }
@@ -1369,9 +1370,15 @@ private fun MutableMethod.hookBarColour(what: String, window: Int, colour: Int, 
  */
 internal fun BytecodePatchContext.systemBarColourMethods(): (Method) -> Boolean {
     fun Method.descriptor() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
-    fun Method.calls(descriptors: Set<String>) = implementation?.instructions?.any {
-        ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toString() in descriptors
-    } == true
+    // The name goes first: writing every call of the app out as text to compare was most of this
+    // predicate's time. The body is read without building the patcher's editable copy.
+    fun Method.calls(descriptors: Set<String>): Boolean {
+        val names = descriptors.mapTo(HashSet()) { it.substringAfter("->").substringBefore('(') }
+        return readOnly().implementation?.instructions?.any {
+            val call = (it as? ReferenceInstruction)?.reference as? MethodReference
+            call != null && call.name in names && call.toString() in descriptors
+        } == true
+    }
 
     val status = statusBarPainter().descriptor()
     val navigation = navigationBarPainter()
@@ -1393,11 +1400,11 @@ internal fun BytecodePatchContext.systemBarColourMethods(): (Method) -> Boolean 
     val helpers = mutableSetOf<String>()
     classDefForEachReferencing(types = painters.map { it.substringBefore("->") }.distinct()) { classDef ->
         if (classDef.type.startsWith(EXTENSION_PACKAGE)) return@classDefForEachReferencing
-        classDef.methods.filter { it.calls(painters) }.forEach { helpers += barColourHelpers(it, painters) }
+        classDef.methods.filter { it.calls(painters) }.forEach { helpers += barColourHelpers(it.readOnly(), painters) }
     }
 
     return { method ->
-        method.calls(painters) || method.descriptor() in helpers || method.implementation?.instructions?.any {
+        method.calls(painters) || method.descriptor() in helpers || method.readOnly().implementation?.instructions?.any {
             it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as? TypeReference)?.type == config
         } == true
     }
@@ -1492,7 +1499,8 @@ internal fun BytecodePatchContext.blackenColourLiterals(greys: MutableSet<String
         if (classDef.methods.any { it.hasDarkColor() }) owners += classDef.type
     }
     return owners.sumOf { type ->
-        mutableClassDefByOrNull(type)?.methods?.sumOf { if (handsToBar(it)) 0 else it.blackenDarkColors(greys) } ?: 0
+        // Only a method writing a dark grey is edited, so only its body gets the patcher's editable copy.
+        mutableClassDefByOrNull(type)?.methods?.filter { it.hasDarkColor() }?.sumOf { if (handsToBar(it)) 0 else it.blackenDarkColors(greys) } ?: 0
     }
 }
 
@@ -1536,15 +1544,17 @@ private class ColourCallTargets(val calls: Map<String, String>) {
 internal fun BytecodePatchContext.rerouteColourCalls(calls: Map<String, String>): Map<String, Int> {
     if (calls.isEmpty()) return emptyMap()
     val targets = ColourCallTargets(calls)
+    fun Method.makesCall() = readOnly().implementation?.instructions?.any { targets.matching(it) != null } == true
     val owners = mutableSetOf<String>()
     classDefForEachReferencing(types = targets.owners) { classDef ->
         if (classDef.type.startsWith(EXTENSION_PACKAGE)) return@classDefForEachReferencing
-        if (classDef.methods.any { method -> method.implementation?.instructions?.any { targets.matching(it) != null } == true }) {
-            owners += classDef.type
-        }
+        if (classDef.methods.any { it.makesCall() }) owners += classDef.type
     }
     val counts = calls.keys.associateWith { 0 }.toMutableMap()
-    owners.forEach { type -> mutableClassDefByOrNull(type)?.methods?.forEach { it.rerouteColourCalls(targets, counts) } }
+    // Only a method making one of the calls is edited, so only its body gets the patcher's editable copy.
+    owners.forEach { type ->
+        mutableClassDefByOrNull(type)?.methods?.filter { it.makesCall() }?.forEach { it.rerouteColourCalls(targets, counts) }
+    }
     return counts
 }
 
@@ -1676,7 +1686,7 @@ internal fun BytecodePatchContext.hookDarkModeAnswer() {
 
 /** True when this method writes a dark grey. It only reads, thus it needs no proxy of the class. */
 internal fun Method.hasDarkColor(): Boolean =
-    implementation?.instructions?.any { it.isDarkColor() } == true
+    readOnly().implementation?.instructions?.any { it.isDarkColor() } == true
 
 /**
  * Replaces each dark grey that this method writes with a read of the page's colour, into the same

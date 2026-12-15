@@ -12,8 +12,12 @@
 package app.zaxor.patches.messenger.media
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.zaxor.patches.messenger.settings.messengerSettingsMenuPatch
 import app.zaxor.patches.messenger.shared.MessengerConstants.CATEGORY_MEDIA
@@ -23,11 +27,20 @@ import app.zaxor.patches.messenger.shared.MessengerConstants.WAVE7_CLASS
 import app.zaxor.patches.messenger.shared.MessengerFeatureId
 import app.zaxor.patches.messenger.shared.markMessengerFeatureApplied
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val MONTAGE_VIEWER_FRAGMENT =
     "Lcom/facebook/messaging/montage/viewer/MontageViewerFragment;"
+private const val MONTAGE_PROGRESS_VIEW =
+    "Lcom/facebook/messaging/montage/viewer/progressindicator/MontageProgressIndicatorView;"
+private const val ANIMATOR_TYPE = "Landroid/animation/Animator;"
+private const val VALUE_ANIMATOR_TYPE = "Landroid/animation/ValueAnimator;"
+private const val ANIMATOR_LISTENER_TYPE = "Landroid/animation/Animator\$AnimatorListener;"
 
 @Suppress("unused")
 val x0rStoryFreezeEndPatch = bytecodePatch(
@@ -46,7 +59,7 @@ val x0rStoryFreezeEndPatch = bytecodePatch(
         val viewerCls = mutableClassDefByOrNull(MONTAGE_VIEWER_FRAGMENT)
             ?: throw PatchException("X0R Story freeze: missing $MONTAGE_VIEWER_FRAGMENT")
 
-        val autoAdvanceHandler = viewerCls.methods.firstOrNull { m ->
+        val autoAdvanceHandlers = viewerCls.methods.filter { m ->
             AccessFlags.STATIC.isSet(m.accessFlags) &&
                 m.returnType == "V" &&
                 m.parameterTypes.size == 2 &&
@@ -55,18 +68,103 @@ val x0rStoryFreezeEndPatch = bytecodePatch(
                 m.implementation?.instructions?.any { ins ->
                     ((ins as? ReferenceInstruction)?.reference as? StringReference)?.string == "AUTO_PLAY"
                 } == true
-        } ?: throw PatchException("X0R Story freeze: missing static (MontageViewerFragment, String)V AUTO_PLAY handler")
+        }
+        if (autoAdvanceHandlers.isEmpty()) {
+            throw PatchException("X0R Story freeze: missing static (MontageViewerFragment, String)V AUTO_PLAY handler")
+        }
 
-        autoAdvanceHandler.addInstructionsWithLabels(
-            0,
-            """
-                invoke-static {p1}, $WAVE7_CLASS->shouldFreezeStoryAdvance(Ljava/lang/String;)Z
-                move-result v0
-                if-eqz v0, :zaxor_allow_story_adv
-                return-void
-                :zaxor_allow_story_adv
-                nop
-            """.trimIndent(),
-        )
+        for (autoAdvanceHandler in autoAdvanceHandlers) {
+            autoAdvanceHandler.addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static {p1}, $WAVE7_CLASS->shouldFreezeStoryAdvance(Ljava/lang/String;)Z
+                    move-result v0
+                    if-eqz v0, :zaxor_allow_story_adv
+                    return-void
+                    :zaxor_allow_story_adv
+                    nop
+                """.trimIndent(),
+            )
+        }
+
+        // Issue #169: Intercept ValueAnimator/Animator.addListener(AnimatorListener) inside
+        // MontageProgressIndicatorView directly (immune to R8/Redex AnimatorListenerAdapter class merging!)
+        // so Story progress bar completion never auto-advances to the next card or user when Story Freeze is ON.
+        val progressCls = mutableClassDefByOrNull(MONTAGE_PROGRESS_VIEW)
+            ?: throw PatchException("X0R Story freeze: missing $MONTAGE_PROGRESS_VIEW")
+        var listenerHooks = 0
+        for (m in progressCls.methods) {
+            val insns = m.implementation?.instructions?.toList() ?: continue
+            for (idx in insns.indices.reversed()) {
+                val insn = insns[idx]
+                if (insn.opcode != Opcode.INVOKE_VIRTUAL && insn.opcode != Opcode.INVOKE_VIRTUAL_RANGE) continue
+                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                if ((ref.definingClass == VALUE_ANIMATOR_TYPE || ref.definingClass == ANIMATOR_TYPE) &&
+                    ref.name == "addListener" &&
+                    ref.returnType == "V" &&
+                    ref.parameterTypes.map(CharSequence::toString) == listOf(ANIMATOR_LISTENER_TYPE)
+                ) {
+                    val replacement = when (insn) {
+                        is FiveRegisterInstruction ->
+                            "invoke-static {v${insn.registerC}, v${insn.registerD}}, " +
+                                "$WAVE7_CLASS->addStoryProgressListener($ANIMATOR_TYPE$ANIMATOR_LISTENER_TYPE)V"
+                        is RegisterRangeInstruction ->
+                            "invoke-static/range {v${insn.startRegister} .. v${insn.startRegister + 1}}, " +
+                                "$WAVE7_CLASS->addStoryProgressListener($ANIMATOR_TYPE$ANIMATOR_LISTENER_TYPE)V"
+                        else -> continue
+                    }
+                    m.replaceInstruction(idx, replacement)
+                    listenerHooks++
+                }
+            }
+        }
+        if (listenerHooks == 0) {
+            throw PatchException("X0R Story freeze: missing ValueAnimator.addListener hook site in $MONTAGE_PROGRESS_VIEW")
+        }
+
+        // Also structurally discover MontageProgressIndicatorView's 1-method onFinish()V listener interface
+        // and guard every concrete implementation of onFinish()V so neither timer nor video-completion
+        // callbacks can auto-advance past the current Story when Story Freeze is ON (#169).
+        val finishListenerInterfaces = HashSet<String>()
+        for (field in progressCls.fields) {
+            val fType = field.type
+            if (!fType.startsWith("L") || fType.startsWith("Landroid/") || fType.startsWith("Ljava/")) continue
+            val ifaceDef = classDefByOrNull(fType) ?: continue
+            if (!AccessFlags.INTERFACE.isSet(ifaceDef.accessFlags)) continue
+            val methods = ifaceDef.methods.toList()
+            if (methods.size == 1 &&
+                methods[0].name == "onFinish" &&
+                methods[0].parameterTypes.isEmpty() &&
+                methods[0].returnType == "V"
+            ) {
+                finishListenerInterfaces.add(fType)
+            }
+        }
+        if (finishListenerInterfaces.isNotEmpty()) {
+            val implTypes = ArrayList<String>()
+            classDefForEach { cls ->
+                if (cls.interfaces.any { it in finishListenerInterfaces }) {
+                    implTypes.add(cls.type)
+                }
+            }
+            for (implType in implTypes) {
+                val mutImpl = mutableClassDefBy(implType)
+                for (m in mutImpl.methods) {
+                    if (m.name == "onFinish" && m.parameterTypes.isEmpty() && m.returnType == "V") {
+                        m.addInstructionsWithLabels(
+                            0,
+                            """
+                                invoke-static {}, $WAVE7_CLASS->isStoryFreezeEnabled()Z
+                                move-result v0
+                                if-eqz v0, :zaxor_allow_on_finish
+                                return-void
+                                :zaxor_allow_on_finish
+                                nop
+                            """.trimIndent(),
+                        )
+                    }
+                }
+            }
+        }
     }
 }

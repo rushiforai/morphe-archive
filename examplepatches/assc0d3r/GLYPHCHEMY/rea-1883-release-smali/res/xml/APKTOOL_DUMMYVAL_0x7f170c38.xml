@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <key_mapping>
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0fd2" view_id="@id/key_pos_ime_action" />
+    </key_mapping>
+    <key_mapping state="INPUT_TYPE_SHORT_MESSAGE,INPUT_TYPE_SHORT_MESSAGE+MULTI_LINE+SHIFT">
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0fd3" view_id="@id/key_pos_ime_action" />
+    </key_mapping>
+    <key_mapping state="INPUT_TYPE_EMAIL_ADDRESS">
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0fd2" view_id="@id/key_pos_ime_action" />
+    </key_mapping>
+    <key_mapping state="IME_ACTION_GO">
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0822" view_id="@id/key_pos_ime_action" />
+    </key_mapping>
+    <key_mapping state="IME_ACTION_GO+IME_ACTION_HIGHLIGHTED">
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0823" view_id="@id/key_pos_ime_action" />
+    </key_mapping>
+    <key_mapping state="IME_ACTION_SEARCH">
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0829" view_id="@id/key_pos_ime_action" />
+    </key_mapping>
+    <key_mapping state="IME_ACTION_SEND">
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b082a" view_id="@id/key_pos_ime_action" />
+    </key_mapping>
+    <key_mapping state="IME_ACTION_NEXT">
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0827" view_id="@id/key_pos_ime_action" />
+    </key_mapping>
+    <key_mapping state="IME_ACTION_PREVIOUS">
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0828" view_id="@id/key_pos_ime_action" />
+    </key_mapping>
+    <key_mapping state="IME_ACTION_DONE">
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0821" view_id="@id/key_pos_ime_action" />
+    </key_mapping>
+    <if enable_action_key_down="true">
+        <merge_key_mapping exclude_state="IME_ACTION_NONE">
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b10c1" view_id="@id/key_pos_ime_action" />
+        </merge_key_mapping>
+    </if>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c3c" />
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c3d" />
+</framework>

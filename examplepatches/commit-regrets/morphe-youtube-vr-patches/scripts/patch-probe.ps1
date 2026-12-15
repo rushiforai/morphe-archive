@@ -10,10 +10,10 @@
     diagnostics-gated fingerprints (the innertube one) are exercised too; a probe with them off
     reports failures those fingerprints would have caught.
 
-    The patch run is the authority on which fingerprints broke; the scratch harnesses
-    (apk/scratch/Probe19*.java) only *measure* candidate anchors, and their predicates have
-    drifted from the shipped fingerprints before -- a probe check that reads 0 while the patch
-    applies is a stale probe, not a broken fingerprint. See docs/VERSIONING.md.
+    The patch run is the authority on which fingerprints broke; hand-written measuring
+    harnesses only *measure* candidate anchors, and their predicates have drifted from the
+    shipped fingerprints before -- a probe check that reads 0 while the patch applies is a
+    stale probe, not a broken fingerprint. See docs/VERSIONING.md.
 
     Output lands in build/probe/patch-probe/<apk-name>/ (gitignored).
 

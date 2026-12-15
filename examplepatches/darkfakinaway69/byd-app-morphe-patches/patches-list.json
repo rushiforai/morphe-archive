@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "patches": [
     {
       "name": "Android 10 support",
@@ -192,6 +192,36 @@
     {
       "name": "Display size",
       "description": "Lets you choose Maps' display density (dpi) for Maps only, in Settings → Morphe BYD Settings → Display size: smaller text and buttons and more map, or the system's size. Based on fangkampanat's UI density.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.maps",
+          "name": "Google Maps Automotive",
+          "description": "darkfakinaway69 Automotive: for Google Maps Automotive, the car head unit version of Maps (Android Automotive). Not for the phone app.",
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#4285F4",
+          "signatures": [
+            "1975b2f17177bc89a5dff31f9e64a6cae281a53dc1d1d59b1d147fe1c82afa00",
+            "d22cc500299fb22873a01a010de1c82fbe4d061119b94814dd301dab50cb7678"
+          ],
+          "formFactor": "AUTOMOTIVE",
+          "targets": [
+            {
+              "version": "26.11.300002.E",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Live card: Car info",
+      "description": "Adds the car's battery, fuel, fuel use, distance and more to the Live card on the map. Needs the BYD Destroyer Services app. Turn it on in Morphe BYD Settings, Live cards.",
       "default": true,
       "category": null,
       "compatiblePackages": [

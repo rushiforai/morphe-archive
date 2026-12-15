@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Handler;
+import android.util.LruCache;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
@@ -15,12 +16,15 @@ import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 
 public final class StoryFontResolver {
+    public static boolean isPatchIncluded() { return false; }
     private static final String TAG = "StoryFontResolver";
     private static final String FONTS_SUBDIR = "fonts";
 
@@ -47,9 +51,16 @@ public final class StoryFontResolver {
         {"playfair", "any", "Playfair_Display.ttf", "https://fonts.gstatic.com/s/a/b2a339c2754c92469aa3e100e4f2b97e9361f529f8be3659c7a5fca455a3d53e.ttf"}
     };
 
+    private static final int FONT_BYTES_CACHE_LIMIT = 8 * 1024 * 1024;
     private static final Map<String, Typeface> TYPEFACE_CACHE = new ConcurrentHashMap<>();
-    private static final Map<String, byte[]> FONT_BYTES_CACHE = new ConcurrentHashMap<>();
-    private static volatile boolean isBackgroundSeedingStarted = false;
+    private static final LruCache<String, byte[]> FONT_BYTES_CACHE = new LruCache<String, byte[]>(FONT_BYTES_CACHE_LIMIT) {
+        @Override
+        protected int sizeOf(String key, byte[] bytes) {
+            return bytes != null ? bytes.length : 0;
+        }
+    };
+    private static final Set<String> IN_FLIGHT_DOWNLOADS = ConcurrentHashMap.newKeySet();
+    private static volatile boolean isBundledSeeded = false;
 
     // Bound at patch time by MediaEngineAndAIFixesPatch via returnEarly(String)
     private static String getBoundRenderTargetEnumMethod() { return "b"; }
@@ -156,6 +167,39 @@ public final class StoryFontResolver {
         }
     }
 
+    private static final ThreadLocal<Object> sPendingRenderTarget = new ThreadLocal<>();
+    private static final ThreadLocal<Object> sPendingFontDescriptor = new ThreadLocal<>();
+
+    /**
+     * Since 8.4 the font loader is inlined into its callers. Each call site stages the render target
+     * and the font descriptor, then passes the cached font bytes through {@link #overridePendingFontBytes}.
+     */
+    public static void setPendingRenderTarget(Object target) {
+        sPendingRenderTarget.set(target);
+    }
+
+    public static void setPendingFontDescriptor(Object descriptor) {
+        sPendingFontDescriptor.set(descriptor);
+    }
+
+    /**
+     * Returns the resolved story font for the staged descriptor and render target, or the
+     * original cached bytes (possibly null) if unhandled.
+     */
+    public static byte[] overridePendingFontBytes(byte[] cached) {
+        Object target = sPendingRenderTarget.get();
+        Object descriptor = sPendingFontDescriptor.get();
+        sPendingRenderTarget.remove();
+        sPendingFontDescriptor.remove();
+        try {
+            byte[] bytes = resolveFontBytesForTarget(null, descriptor, target);
+            return bytes != null ? bytes : cached;
+        } catch (Throwable t) {
+            Logger.printException(() -> TAG + ": overridePendingFontBytes failure", t);
+            return cached;
+        }
+    }
+
     /**
      * Deterministically resolves font bytes for Skottie rendering based on the exact render model.
      * Intercepts Lbgsx;->q(Context, akyh, bgwe, jzi, bgwh, ConcurrentHashMap, bgqv, bgsz) -> Lccej;
@@ -184,8 +228,9 @@ public final class StoryFontResolver {
 
         final boolean isThumbFinal = isThumb;
         File fontsDir = getFontsDir(context);
-        if (context != null) {
-            ensureFontsAsync(context);
+        if (context != null && !isBundledSeeded) {
+            isBundledSeeded = true;
+            ensureGoogleSans(context, fontsDir);
         }
 
         // 2. Resolve authentic Google Font based on bgwh and target
@@ -209,7 +254,7 @@ public final class StoryFontResolver {
 
             String targetFilename = null;
             if (fontName != null) {
-                String lower = fontName.toLowerCase();
+                String lower = fontName.toLowerCase(Locale.ROOT);
                 if (lower.contains("google sans") || lower.contains("googlesans") || lower.contains("google-sans") || lower.contains("product sans")) {
                     if (lower.contains("display")) {
                         targetFilename = (weight >= 600) ? "Google_Sans_Display_Bold.ttf" : "Google_Sans_Display_Regular.ttf";
@@ -248,7 +293,7 @@ public final class StoryFontResolver {
                 return cached;
             }
 
-            // 2. Check disk cache
+            // 2. Check disk cache, or fetch catalog font on demand
             File fontFile = new File(fontsDir, chosenFilename);
             if (fontFile.exists() && fontFile.length() > 1000) {
                 byte[] bytes = readFileBytes(fontFile);
@@ -256,6 +301,12 @@ public final class StoryFontResolver {
                     FONT_BYTES_CACHE.put(chosenFilename, bytes);
                     Logger.printDebug(() -> TAG + ": Supplying authentic " + fontFile.getName() + " from disk (" + bytes.length + " bytes)");
                     return bytes;
+                }
+            }
+            for (String[] entry : FONT_CATALOG) {
+                if (chosenFilename.equals(entry[2])) {
+                    downloadFontAsync(fontFile, entry[3]);
+                    break;
                 }
             }
 
@@ -318,7 +369,7 @@ public final class StoryFontResolver {
             String typeName = context.getResources().getResourceTypeName(resId);
             if (!"font".equals(typeName)) return null;
 
-            String lower = entryName.toLowerCase();
+            String lower = entryName.toLowerCase(Locale.ROOT);
             String targetFilename = resolveFilenameFromQuery(lower, style);
 
             if (targetFilename != null) {
@@ -357,7 +408,7 @@ public final class StoryFontResolver {
                 if (req == null) continue;
                 String query = extractQuery(req);
                 if (query == null) continue;
-                String lower = query.toLowerCase();
+                String lower = query.toLowerCase(Locale.ROOT);
                 if (lower.contains("google sans") || lower.contains("googlesans") || lower.contains("google-sans")) {
                     String targetFilename = resolveFilenameFromQuery(lower, style);
                     Typeface tf = getOrLoadTypeface(context, targetFilename);
@@ -382,7 +433,7 @@ public final class StoryFontResolver {
      */
     public static Typeface resolveTypeface(String familyName, int style) {
         if (familyName != null) {
-            String lower = familyName.toLowerCase();
+            String lower = familyName.toLowerCase(Locale.ROOT);
 
             // Explicit Google Sans / Product Sans only
             if (lower.contains("google-sans") || lower.contains("google sans") || lower.contains("googlesans") || lower.contains("product sans")) {
@@ -564,14 +615,16 @@ public final class StoryFontResolver {
             return fallbackForQuery(query);
         }
 
-        ensureFontsAsync(context);
-
         File fontsDir = getFontsDir(context);
+        if (!isBundledSeeded) {
+            isBundledSeeded = true;
+            ensureGoogleSans(context, fontsDir);
+        }
         if (query == null || query.isEmpty()) {
             return Uri.parse(SYSTEM_FALLBACK_ROBOTO);
         }
 
-        String lower = query.toLowerCase();
+        String lower = query.toLowerCase(Locale.ROOT);
         boolean isItalic = lower.contains("italic") || lower.contains("italic=1") || lower.contains("i=1");
         boolean isSerif = lower.contains("serif");
 
@@ -683,45 +736,20 @@ public final class StoryFontResolver {
     }
 
     /**
-     * Pre-seeds all story fonts in the background.
+     * Unpacks bundled Google Sans fonts on demand (external catalog fonts are fetched lazily per request).
      */
     public static void ensureFontsAsync(Context context) {
-        if (context == null || isBackgroundSeedingStarted) return;
-        isBackgroundSeedingStarted = true;
-
+        if (context == null || isBundledSeeded) return;
+        isBundledSeeded = true;
         new Thread(() -> {
             try {
                 File fontsDir = getFontsDir(context);
                 if (!fontsDir.exists()) fontsDir.mkdirs();
-
-                // 1. Immediately extract bundled local Google Sans fonts (offline & instant)
                 ensureGoogleSans(context, fontsDir);
-
-                // 2. Defer external CDN font downloading to not compete with initial photo sync
-                Utils.runOnMainThreadDelayed(() -> {
-                    Thread fontDownloader = new Thread(() -> {
-                        try {
-                            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
-                            for (String[] entry : FONT_CATALOG) {
-                                String filename = entry[2];
-                                String url = entry[3];
-                                File dest = new File(fontsDir, filename);
-                                if (!dest.exists() || dest.length() < 1000) {
-                                    CdnAssetDownloader.download(url, dest);
-                                }
-                            }
-                        } catch (Throwable t) {
-                            Logger.printInfo(() -> TAG + ": Background font download failed: " + t.getMessage());
-                        }
-                    }, "StoryFontCDNPreloader");
-                    fontDownloader.setPriority(Thread.MIN_PRIORITY);
-                    fontDownloader.start();
-                }, 45_000L);
-
             } catch (Throwable t) {
                 Logger.printInfo(() -> TAG + ": ensureFontsAsync failed: " + t.getMessage());
             }
-        }, "StoryFontPreloader").start();
+        }, "StoryFontUnpacker").start();
     }
 
     private static void ensureGoogleSans(Context context, File fontsDir) {
@@ -752,10 +780,16 @@ public final class StoryFontResolver {
 
     private static void downloadFontAsync(File dest, String url) {
         if (dest == null || url == null) return;
+        String key = dest.getName();
+        if (!IN_FLIGHT_DOWNLOADS.add(key)) return;
         new Thread(() -> {
-            Logger.printInfo(() -> TAG + ": Downloading font on demand: " + dest.getName() + " from " + url);
-            CdnAssetDownloader.download(url, dest);
-        }, "FontDownloader-" + dest.getName()).start();
+            try {
+                Logger.printInfo(() -> TAG + ": Downloading font on demand: " + key + " from " + url);
+                CdnAssetDownloader.download(url, dest);
+            } finally {
+                IN_FLIGHT_DOWNLOADS.remove(key);
+            }
+        }, "FontDownloader-" + key).start();
     }
 
     private static File getFontsDir(Context context) {
@@ -774,7 +808,7 @@ public final class StoryFontResolver {
     }
 
     private static Uri fallbackForQuery(String query) {
-        if (query != null && query.toLowerCase().contains("serif")) {
+        if (query != null && query.toLowerCase(Locale.ROOT).contains("serif")) {
             return Uri.parse(SYSTEM_FALLBACK_NOTO_SERIF);
         }
         return Uri.parse(SYSTEM_FALLBACK_ROBOTO);

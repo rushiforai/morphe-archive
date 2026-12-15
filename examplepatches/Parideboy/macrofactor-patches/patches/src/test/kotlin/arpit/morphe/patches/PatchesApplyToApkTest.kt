@@ -67,3 +67,54 @@ class PatchesApplyToApkTest {
         return newest
     }
 }
+
+/**
+ * Local iteration helper: patches the APK and writes the result so it can be installed on a
+ * rooted device with a bind mount, skipping the release/patch-bundle round trip.
+ * `./gradlew :patches:test -Papk=... -Pmpp=... -Pdump=/path/out.apk`
+ */
+class DumpPatchedApkTest {
+    @Test
+    fun `dump patched apk`() = runBlocking {
+        val apkPath = System.getProperty("apk") ?: return@runBlocking
+        val dumpPath = System.getProperty("dump") ?: return@runBlocking
+        val apk = File(apkPath)
+        val bundle = File(System.getProperty("mpp"))
+        val workspace = File("build/dump-workspace").apply { deleteRecursively() }
+        val output = File(dumpPath)
+
+        Patcher(PatcherConfig(apkFile = apk, temporaryFilesPath = workspace)).use { patcher ->
+            val packageName = patcher.context.packageMetadata.packageName
+            val applicable = PatchLoader.Jar(setOf(bundle))
+                .filter { patch ->
+                    val compatibility = patch.compatibility
+                    compatibility.isNullOrEmpty() ||
+                        compatibility.any { it.packageName == null || it.packageName == packageName }
+                }
+            patcher += applicable.toSet()
+            check(patcher.invoke().toList().all { it.exception == null }) { "patch failure" }
+            val result = patcher.get()
+
+            println("dex files: " + result.dexFiles.joinToString { it.name })
+            val written = mutableSetOf<String>()
+            java.util.zip.ZipFile(apk).use { zip ->
+                java.util.zip.ZipOutputStream(output.outputStream().buffered()).use { out ->
+                    zip.entries().asSequence().forEach { entry ->
+                        out.putNextEntry(java.util.zip.ZipEntry(entry.name))
+                        val dex = result.dexFiles.firstOrNull { it.name == entry.name }
+                        (dex?.stream ?: zip.getInputStream(entry)).use { it.copyTo(out) }
+                        out.closeEntry()
+                        written += entry.name
+                    }
+                    // The patcher merges the extension into dex files the source APK may not have.
+                    result.dexFiles.filter { it.name !in written }.forEach { dex ->
+                        out.putNextEntry(java.util.zip.ZipEntry(dex.name))
+                        dex.stream.use { it.copyTo(out) }
+                        out.closeEntry()
+                    }
+                }
+            }
+        }
+        println("dumped to $output")
+    }
+}

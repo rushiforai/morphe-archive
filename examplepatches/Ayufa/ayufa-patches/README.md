@@ -45,6 +45,7 @@ Morphe 向けの個人パッチ集です。広告を消したり、細かい使�
 | :--- | :---: | :---: |
 | **Simeji** | `23.8` | 14 |
 | **Kakao Talk** | `26.10.1` | 79 |
+| **Twitch** | `32.4.0` | 11 |
 | **Yahoo!乗換案内** | `8.5.8` | 2 |
 
 <sub>※ ほかに汎用パッチ（Disable Sentry telemetry）を 1 件含みます。</sub>
@@ -60,6 +61,11 @@ Morphe 向けの個人パッチ集です。広告を消したり、細かい使�
 **Kakao Talk (`26.10.1`)**
 - チャット・オープンチャット・プロフィール・広告／テレメトリ周りなど 79 件。詳細は下のパッチ一覧から確認できます。
 
+**Twitch (`32.4.0`)**
+- `Ayufa Twitch settings` を当てると、Twitch の設定画面に独自デザインの「Ayufa設定」が追加され、端末のシステム言語に応じて 10 言語へ自動切替されます（アプリ内からの手動切替にも対応）。
+- `Turbo playlist proxy` は、アプリ内で広告を遮断するのではなく `VideoAdBlockForTwitch` 方式のプロキシサーバー経由で広告なしのライブプレイリストを取得する仕組みです（映像本体は Twitch CDN から直接配信）。`/health` 監視による自動フォールバックを備えており、サーバー URL はパッチオプションまたはアプリ内設定からいつでも変更できます（自前サーバーにも対応）。
+- チャンネルポイント自動受け取り、Drops 自動受け取り、削除済みメッセージ表示、チャットタイムスタンプ、バックグラウンド音声再生、起動時の初期タブ選択、AMOLED ブラックテーマ、正確な視聴者数表示、更新ポップアップ抑止、ディスプレイ／クライアント広告ブロックなど全 11 件を収録しています（配布形式は APKM）。
+
 **Yahoo!乗換案内 (`8.5.8`)**
 - バナー・ネイティブ広告、全画面オーバーレイ広告、LY 連携モーダルを消します。動画広告は対象外です（配布形式は分割 APK）。
 
@@ -74,7 +80,7 @@ Morphe 向けの個人パッチ集です。広告を消したり、細かい使�
 ## パッチ一覧
 
 <!-- PATCHES_START -->
-> **[v1.8.2](https://github.com/Ayufa/ayufa-patches/releases/tag/v1.8.2)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;96 patches total
+> **[v2.0.0](https://github.com/Ayufa/ayufa-patches/releases/tag/v2.0.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;107 patches total
 <details>
 <summary>📦 Simeji&nbsp;&nbsp;•&nbsp;&nbsp;14 patches</summary>
 <br>
@@ -197,6 +203,33 @@ Morphe 向けの個人パッチ集です。広告を消したり、細かい使�
 | [Spoof signature](#spoof-signature) | Spoofs the app signature to pass integrity checks. |  |
 | [Strip image metadata](#strip-image-metadata) | Removes EXIF metadata, including the GPS capture location, from images sent in original quality, while keeping the picture and its orientation intact. |  |
 | [Version info patch](#version-info-patch) | Patches the version info to include '(ReVanced)' in the version string. |  |
+
+</details>
+
+<details>
+<summary>📦 Twitch&nbsp;&nbsp;•&nbsp;&nbsp;11 patches</summary>
+<br>
+
+**Package name:** `tv.twitch.android.app`
+
+**🎯 Supported versions:**
+
+| 32.4.0 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Auto-claim Drops](#auto-claim-drops) | チャンネル通知に受け取り可能な Drops が表示されたら自動で受け取ります。 |  |
+| [Auto-claim channel points](#auto-claim-channel-points) | チャット欄にボーナス宝箱が表示された際、チャンネルポイントを自動で受け取ります。 |  |
+| [Ayufa Twitch settings](#ayufa-twitch-settings) | Twitch の設定画面に独自デザインの「Ayufa設定」を追加します。端末のシステム言語に自動で対応（10言語）し、Turbo プレイリストプロキシの接続状態確認・サーバーURL変更・各種機能のオン/オフをアプリ内からリアルタイムで切り替えられます。 |  |
+| [Background audio](#background-audio) | 配信を離れた際のバックグラウンド音声再生の既定値（常に再生／ヘッドホン・スピーカー接続時／オフ）を変更します。 |  |
+| [Block display & client ads](#block-display-client-ads) | ディスプレイ広告・フィード広告・音声広告・トラッカーおよびネイティブプレイヤーのクライアント広告要求をブロックします。 |  |
+| [Block update prompts](#block-update-prompts) | 任意および必須のアプリ更新通知ダイアログを非表示にします。 |  |
+| [Chat timestamps](#chat-timestamps) | ライブチャットの各メッセージの前に送信時刻を表示します。 |  |
+| [Show deleted messages](#show-deleted-messages) | モデレーションで削除されたチャットメッセージに取り消し線を付けて残し、チャット一括消去（CLEARCHAT）後も履歴を保持します。 |  |
+| [Show exact counts](#show-exact-counts) | 「24.2K」のような省略表記ではなく「24,213」のように正確な視聴者数・フォロワー数を表示します。 |  |
+| [Startup tab](#startup-tab) | Twitch 起動時に最初に開く画面（ホーム／ブラウズ／フォロー中／アクティビティ）をパッチオプションおよびアプリ内設定から選択できます。 | • Startup Tab |
+| [Turbo playlist proxy](#turbo-playlist-proxy) | アプリ内で広告を遮断するのではなく、VideoAdBlockForTwitch 方式のプロキシサーバー経由で広告なしのライブ HLS プレイリストを取得します。映像本体は Twitch CDN から直接配信され、/health 監視と障害時の自動フォールバックを備えています。 | • Turbo Proxy Server URL |
 
 </details>
 

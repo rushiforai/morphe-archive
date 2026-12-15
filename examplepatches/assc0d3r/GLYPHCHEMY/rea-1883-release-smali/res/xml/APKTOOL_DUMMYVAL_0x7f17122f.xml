@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <softkeys>
+        <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1118" popup_timing="ON_TOUCH">
+            <action data="@string/APKTOOL_DUMMYVAL_0x7f1408dd" keycode="SWITCH_TO_ONE_HANDED_MODE" popup_icon="@drawable/APKTOOL_DUMMYVAL_0x7f0804a0" popup_layout="@attr/APKTOOL_DUMMYVAL_0x7f04026f" type="LONG_PRESS" />
+        </softkey>
+        <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b111a" popup_timing="ON_TOUCH">
+            <action data="@string/APKTOOL_DUMMYVAL_0x7f1408dd" keycode="SWITCH_TO_ONE_HANDED_MODE" popup_icon="@drawable/APKTOOL_DUMMYVAL_0x7f0804a0" popup_layout="@attr/APKTOOL_DUMMYVAL_0x7f04027d" type="LONG_PRESS" />
+        </softkey>
+        <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1119" popup_timing="ON_TOUCH">
+            <action data="@string/APKTOOL_DUMMYVAL_0x7f1408dd" keycode="SWITCH_TO_ONE_HANDED_MODE" popup_icon="@drawable/APKTOOL_DUMMYVAL_0x7f0804a0" popup_layout="@attr/APKTOOL_DUMMYVAL_0x7f04027f" type="LONG_PRESS" />
+        </softkey>
+        <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b111b" popup_timing="ON_TOUCH">
+            <action data="@string/APKTOOL_DUMMYVAL_0x7f1408e0" keycode="SWITCH_TO_ONE_HANDED_MODE" popup_icon="@drawable/APKTOOL_DUMMYVAL_0x7f0804a3" popup_layout="@attr/APKTOOL_DUMMYVAL_0x7f04026f" type="LONG_PRESS" />
+        </softkey>
+    </softkeys>
+</framework>

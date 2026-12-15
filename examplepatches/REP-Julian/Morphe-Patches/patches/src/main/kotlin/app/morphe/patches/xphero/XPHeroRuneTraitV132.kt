@@ -88,8 +88,9 @@ val xp132ZeroTraitRerollCoins = rawResourcePatch(
 ) {
     compatibleWith(XP_HERO)
     execute {
-        val arm64 = get(XP132.ARM64)
-        val library = if (arm64.isFile) arm64 else get(XP135NativeEditor.ARM32)
-        library.writeBytes(XP132.traitRerolls(library.readBytes()))
+        val natives = listOf(get(XP132.ARM64), get(XP135NativeEditor.ARM32)).filter { it.isFile }
+        require(natives.isNotEmpty()) { "Missing libil2cpp.so (arm64-v8a or armeabi-v7a)" }
+        val patchedNatives = natives.map { lib -> lib to XP132.traitRerolls(lib.readBytes()) }
+        patchedNatives.forEach { (lib, bytes) -> lib.writeBytes(bytes) }
     }
 }

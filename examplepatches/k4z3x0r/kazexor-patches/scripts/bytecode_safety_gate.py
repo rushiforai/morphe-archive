@@ -30,6 +30,9 @@ INVOKE_PARAM_RE = re.compile(
     r"invoke-(?:static|virtual|direct|interface|super)(?:/range)?\s*\{([^}]*)\}\s*,\s*([^\s\"']+)"
 )
 PARAM_REG_RE = re.compile(r"\bp([0-9]+)\b")
+INTACT_RECEIVER_RE = re.compile(
+    r"^\s*if\s*\(!method\.isParamIntact\(0\)\)\s*return false\s*$"
+)
 GUARD_MARKERS = (
     "Clobbered",
     "clobbered",
@@ -65,7 +68,15 @@ def scan_patches(patches_dir: pathlib.Path) -> Dict[str, Any]:
                 continue
             window = "\n".join(lines[idx : min(len(lines), idx + 20)])
             wide = "\n".join(lines[max(0, idx - 25) : min(len(lines), idx + 28)])
-            guarded = any(marker in wide for marker in GUARD_MARKERS)
+            has_guard_marker = any(marker in wide for marker in GUARD_MARKERS)
+            # Only credit an early exit for the receiver in the same method, never for p1+.
+            receiver_checked = False
+            for previous in reversed(lines[max(0, idx - 25):idx]):
+                if re.search(r"\bfun\s", previous) or previous.strip() == "}":
+                    break
+                if INTACT_RECEIVER_RE.fullmatch(previous):
+                    receiver_checked = True
+                    break
 
             # Check if hooking constructor (<init>) where p0 is almost always live, vs general method
             is_ctor = any(tok in wide for tok in ("ctor", "constructor", "<init>", "defCtor"))
@@ -77,6 +88,10 @@ def scan_patches(patches_dir: pathlib.Path) -> Dict[str, Any]:
                 param_regs = [int(m.group(1)) for m in PARAM_REG_RE.finditer(reg_list)]
                 if not param_regs:
                     continue
+                guarded = has_guard_marker or (
+                    receiver_checked and param_regs == [0] and "/range" not in match.group(0)
+                    and "method.addInstructions(" in window[:match.start()]
+                )
                 # Skip hooks that are actually injecting at method entry (index 0) or immediately after invoke-super,
                 # or where the non-this parameter register is explicitly re-initialized via const/move-result right before invoke.
                 preceding = window[max(0, match.start() - 260) : match.start()]

@@ -27,6 +27,7 @@ jobs:
 
       - name: Use preinstalled Temurin 21
         run: |
+          : "${JAVA_HOME_21_X64:?}"
           echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
           echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
 
@@ -70,7 +71,7 @@ jobs:
       - name: Build fixture APK
         run: |
           source tools/tool-env.sh
-          bash fixtures/build_fixture.sh
+          bash legacy/fixtures/build_fixture.sh
 
       - name: Sign fixture with the maintainer key
         env:
@@ -81,7 +82,7 @@ jobs:
           sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           bt="$sdk/build-tools/$(ls "$sdk/build-tools" | sort -V | tail -1)"
           echo "BUILD_TOOLS=$bt" >> "$GITHUB_ENV"
-          "$bt/zipalign" -f -p 4 fixtures/out/fixture-unsigned.apk "$RUNNER_TEMP/fixture-aligned.apk"
+          "$bt/zipalign" -f -p 4 legacy/fixtures/out/fixture-unsigned.apk "$RUNNER_TEMP/fixture-aligned.apk"
           "$bt/apksigner" sign \
             --ks "$RUNNER_TEMP/rambler-maintainer.keystore" \
             --ks-key-alias "$RAMBLER_KEY_ALIAS" \
@@ -114,4 +115,4 @@ jobs:
           rm -f "$RUNNER_TEMP/rambler-maintainer.keystore" \
             "$RUNNER_TEMP/fixture-aligned.apk" "$RUNNER_TEMP/fixture-maintainer.apk" \
             "$RUNNER_TEMP/verify.txt"
-          rm -rf fixtures/out
+          rm -rf legacy/fixtures/out

@@ -55,10 +55,28 @@ This is your own licensed copy and involves no third party. For this app the ins
 APK; if `pm path` prints several paths (a base plus config splits), pull all of them — they are one
 install, and patching the base alone leaves the split resources behind.
 
-## Route B — a specific version, newer or older, via a downgrade tool
+## Route B — a version from the store itself
 
 The store serves whatever build it has rolled out to your account, and these patches are pinned to
-one version. For any other build — older, or newer than your headset has taken —
+one version. Two ways to pull a specific build — older, or newer than your headset has taken —
+through your own Meta session:
+
+### The latest build: `scripts/fetch-stock-apk.mjs` (no browser)
+
+```bash
+node scripts/fetch-stock-apk.mjs          # add --dry-run to peek, --force to re-download
+```
+
+Fetches the newest build uploaded to the LIVE channel straight into `apk/`, named the way
+`scripts/check-apk.ps1` sweeps (`oculus_<code>_..._<semver>.apk`). Run it any time: against a
+current checkout it is a no-op ("already have it"). The download needs your own Meta session:
+paste the value of the `oc_ac_at` cookie (developers.meta.com → F12 → Application → Cookies;
+it starts with `FRL` or `OCA`) into `apk/.meta-token` — the script prints these steps itself
+whenever the file is missing or the CDN refuses the token. It cannot fetch *older* builds: the
+LIVE channel only names the newest one.
+
+### Any version: the DownQuest extension
+
 [DownQuest](https://github.com/ptrpaws/DownQuest) is a browser extension that lists and downloads
 Quest/Rift/Go binaries through your own Meta session. It is a third-party tool that authenticates
 as you, so treat it accordingly.
@@ -69,7 +87,8 @@ as you, so treat it accordingly.
 (`AppTarget`). A build of a different version does **not** fail — the patcher **skips** the patches,
 exits 0, and produces an app with none of the fixes. So:
 
-- Pull a build of the **supported version** (DownQuest can fetch older *and* newer ones), or
+- Pull a build of the **supported version** (the fetch script pulls the newest; DownQuest can
+  fetch older ones), or
 - wait for the fingerprints to be re-derived for the version you have — see
   [FINGERPRINTS.md](FINGERPRINTS.md), which records what has to be re-anchored.
 

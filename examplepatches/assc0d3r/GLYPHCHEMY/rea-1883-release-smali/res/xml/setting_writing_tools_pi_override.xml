@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen android:title="Writing Tools PI Model Override"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <com.google.android.libraries.inputmethod.preferencewidgets.ColoredBackgroundSwitchPreference android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140ccb" android:key="@string/APKTOOL_DUMMYVAL_0x7f140ab7" />
+    <androidx.preference.PreferenceCategory android:title="PI Override Options">
+        <com.google.android.libraries.inputmethod.preferencewidgets.list.MultiSelectListPreference android:persistent="true" android:entries="@array/APKTOOL_DUMMYVAL_0x7f030044" android:title="@string/APKTOOL_DUMMYVAL_0x7f140ccc" android:key="@string/APKTOOL_DUMMYVAL_0x7f140abb" android:entryValues="@array/APKTOOL_DUMMYVAL_0x7f03005b" />
+    </androidx.preference.PreferenceCategory>
+</PreferenceScreen>

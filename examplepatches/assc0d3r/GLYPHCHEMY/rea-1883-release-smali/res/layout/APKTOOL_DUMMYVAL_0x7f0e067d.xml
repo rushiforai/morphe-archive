@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="horizontal" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f08031a" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingHorizontal="8.0dip" android:paddingVertical="4.0dip"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <tag android:value="true" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0699" />
+    <com.google.android.libraries.inputmethod.widgets.CheckableImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0323" android:focusable="true" android:layout_width="28.0dip" android:layout_height="24.0dip" android:foreground="@drawable/APKTOOL_DUMMYVAL_0x7f080315" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f080603" android:tint="?APKTOOL_DUMMYVAL_0x7f0404bd" android:contentDescription="@string/APKTOOL_DUMMYVAL_0x7f1411de" android:layout_marginEnd="2.0dip" android:tooltipText="@string/APKTOOL_DUMMYVAL_0x7f1411de" android:paddingHorizontal="2.0dip" />
+    <com.google.android.libraries.inputmethod.widgets.CheckableImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0322" android:focusable="true" android:layout_width="28.0dip" android:layout_height="24.0dip" android:foreground="@drawable/APKTOOL_DUMMYVAL_0x7f080315" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f080602" android:tint="?APKTOOL_DUMMYVAL_0x7f0404bd" android:contentDescription="@string/APKTOOL_DUMMYVAL_0x7f1411dd" android:layout_marginStart="2.0dip" android:tooltipText="@string/APKTOOL_DUMMYVAL_0x7f1411dd" android:paddingHorizontal="2.0dip" />
+</LinearLayout>

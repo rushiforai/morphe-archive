@@ -308,7 +308,7 @@ public final class RamblerPersonalizedStripTest {
         List<String> learned = RamblerAtMentionStore.extractCompletedTokens(
                 "/swarm run /compact /plan /help /clear /review /test /status /grill-me /v37.1 /2fa "
                         + "https://a.b/c http://example.com/help foo/bar a/b 2026/12/05 "
-                        + "/home/ubuntu //comment /.env /-flag ");
+                        + "/home/user //comment /.env /-flag ");
         assertTrue(learned.contains("/swarm"));
         assertTrue(learned.contains("/compact"));
         assertTrue(learned.contains("/plan"));
@@ -327,7 +327,7 @@ public final class RamblerPersonalizedStripTest {
         assertFalse(learned.contains("/12"));
         assertFalse(learned.contains("/05"));
         assertFalse(learned.contains("/home"));
-        assertFalse(learned.contains("/ubuntu"));
+        assertFalse(learned.contains("/user"));
         assertFalse(learned.contains("/comment"));
         assertFalse(learned.contains("/.env"));
         assertFalse(learned.contains("/-flag"));
@@ -409,7 +409,7 @@ public final class RamblerPersonalizedStripTest {
         assertNull(RamblerAtMentionStore.extractPendingToken("/"));
         assertNull(RamblerAtMentionStore.extractPendingToken("https://a.b/c"));
         assertNull(RamblerAtMentionStore.extractPendingToken("foo/bar"));
-        assertNull(RamblerAtMentionStore.extractPendingToken("/home/ubuntu"));
+        assertNull(RamblerAtMentionStore.extractPendingToken("/home/user"));
 
         // 5. Prefix replacement replaces active "/..." prefix cleanly (just like @mention).
         assertEquals("run /swarm ",

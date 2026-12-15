@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.button.MaterialButton android:textSize="@dimen/APKTOOL_DUMMYVAL_0x7f07098e" android:typeface="sans" android:tag=".label.text-size-medium" android:layout_width="0.0dip" android:layout_height="0.0dip" android:maxLines="1" android:layoutDirection="ltr" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="@dimen/APKTOOL_DUMMYVAL_0x7f070730" android:autoSizeMaxTextSize="@dimen/APKTOOL_DUMMYVAL_0x7f07098e" app:APKTOOL_DUMMYVAL_0x7f04065f="?APKTOOL_DUMMYVAL_0x7f040155" style="@style/APKTOOL_DUMMYVAL_0x7f150e57"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" />

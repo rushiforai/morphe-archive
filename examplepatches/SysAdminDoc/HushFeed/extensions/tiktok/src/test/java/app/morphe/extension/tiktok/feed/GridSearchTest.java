@@ -285,7 +285,7 @@ public class GridSearchTest {
         assertTrue(GridSearch.searchable(liked));
         assertTrue(GridSearch.searchable(favorites));
         assertTrue(GridSearch.searchable(favoriteVideos));
-        assertTrue("a collection's folder takes no search (#672)", GridSearch.searchable(collection));
+        assertTrue("a collection's folder takes a search (#672)", GridSearch.searchable(collection));
         assertFalse(GridSearch.searchable(posts));
         assertFalse(GridSearch.searchable(sound));
         assertFalse("a tab that never came in", GridSearch.searchable(new Object()));
@@ -314,6 +314,39 @@ public class GridSearchTest {
 
             GridSearch.search(folder, "");
             assertEquals("fecba", ids(folder.mmItems));
+        }
+    }
+
+    /**
+     * A collection on 48.2.3 (#672): its rows wrap their video and its header row wraps none. A
+     * search reads each row's video, keeps the header above the results and counts videos only.
+     */
+    @Test public void aCollectionsRowsAreSearchedByTheirVideosAndItsHeaderStays() {
+        Settings.GRID_SEARCH.save(true);
+        Settings.COLLECTION_GRID_SORT.save("newest");
+        try (var controller = Robolectric.buildActivity(Activity.class).setup()) {
+            GridSortTest.GridAdapter folder = gridOnScreen(controller.get(), GridSort.TAB_POSTS);
+            List<Object> model = new ArrayList<>();
+            model.add(new GridSortTest.Row(null, 1, "H"));
+            for (Aweme video : library()) model.add(new GridSortTest.Row(video, 0, video.toString()));
+            folder.mmItems = GridSort.collectionData(folder, model);
+            idle(0);
+            assertEquals("Hfedcba", ids(folder.mmItems));
+            TextView count = new TextView(controller.get());
+
+            GridSearch.search(folder, "cat");
+            assertEquals("the header, then the rows whose videos match", "Hdcba", ids(folder.mmItems));
+            GridSearch.showCount(count, folder);
+            assertEquals("4 of 6", String.valueOf(count.getText()));
+            assertEquals("the collection's list is left whole", "Habcdef", ids(model));
+
+            GridSearch.search(folder, "dog");
+            assertEquals("H", ids(folder.mmItems));
+            GridSearch.showCount(count, folder);
+            assertEquals("No videos match", String.valueOf(count.getText()));
+
+            GridSearch.search(folder, "");
+            assertEquals("Hfedcba", ids(folder.mmItems));
         }
     }
 
@@ -933,6 +966,82 @@ public class GridSearchTest {
             assertNull(outer.findViewWithTag(GridSort.CHIP_TAG));
             assertNull(outer.findViewWithTag(GridSort.HOLD_TAG));
             assertEquals("still in sight", 1f, grid.getAlpha(), 0f);
+        }
+    }
+
+    /**
+     * A collection's Add posts picker on 48.2.3 (#671) holds the folder's grid in a layout with its
+     * title above it, in a plain frame. The chips go in that frame over the grid's top, so a search
+     * narrows what the picker offers to tick.
+     */
+    @Test public void theAddPostsPickerGetsItsChipsInTheFrameAroundItsLayout() {
+        Settings.GRID_SEARCH.save(true);
+        Settings.COLLECTION_GRID_SORT.save("newest");
+        try (var controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            FrameLayout frame = new FrameLayout(activity);
+            RelativeLayout page = new RelativeLayout(activity);
+            View title = new View(activity);
+            title.setId(View.generateViewId());
+            page.addView(title, new RelativeLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 120));
+            FrameLayout grid = new FrameLayout(activity);
+            RelativeLayout.LayoutParams gridAt = new RelativeLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            gridAt.addRule(RelativeLayout.BELOW, title.getId());
+            page.addView(grid, gridAt);
+            frame.addView(page, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            activity.setContentView(frame);
+            idle(50);
+            GridSortTest.GridAdapter picker = new GridSortTest.GridAdapter();
+            picker.mmRecyclerView = grid;
+            picker.mmItems = GridSort.collectionData(picker, library());
+            idle(50);
+
+            assertSame(frame, GridSort.overlayFrame(grid));
+            TextView search = frame.findViewWithTag(GridSearch.CHIP_TAG);
+            assertNotNull("the search chip shows over the picker", search);
+            assertSame(frame, search.getParent());
+            assertEquals("under the picker's title", 120f, search.getTranslationY(), 0f);
+            assertEquals(View.VISIBLE, search.getVisibility());
+
+            GridSearch.search(picker, "cat");
+            idle(50);
+            assertEquals("dcba", ids(picker.mmItems));
+            GridSearch.search(picker, "");
+            assertEquals("fedcba", ids(picker.mmItems));
+        }
+    }
+
+    /** A list's row. Its children move and get reused, so nothing floats in the frame around it. */
+    public static final class RowsRecyclerView extends RelativeLayout {
+        public RowsRecyclerView(Context context) {
+            super(context);
+        }
+    }
+
+    @Test public void aGridInsideAListGetsNoOverlay() {
+        Settings.GRID_SEARCH.save(true);
+        Settings.COLLECTION_GRID_SORT.save("newest");
+        try (var controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            FrameLayout frame = new FrameLayout(activity);
+            RowsRecyclerView list = new RowsRecyclerView(activity);
+            FrameLayout grid = new FrameLayout(activity);
+            list.addView(grid, new RelativeLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            frame.addView(list, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            activity.setContentView(frame);
+            idle(50);
+            assertNull(GridSort.overlayFrame(grid));
+
+            GridSortTest.GridAdapter adapter = new GridSortTest.GridAdapter();
+            adapter.mmRecyclerView = grid;
+            adapter.mmItems = GridSort.collectionData(adapter, library());
+            idle(50);
+            assertNull(frame.findViewWithTag(GridSearch.CHIP_TAG));
+            assertNull(frame.findViewWithTag(GridSort.CHIP_TAG));
         }
     }
 

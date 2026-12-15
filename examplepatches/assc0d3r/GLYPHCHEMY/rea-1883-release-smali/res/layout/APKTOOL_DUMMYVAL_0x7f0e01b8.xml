@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout style="@style/APKTOOL_DUMMYVAL_0x7f1501e3"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.apps.inputmethod.latin.keyboard.widget.LatinPageableCandidatesHolderView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b14d0" android:layout_width="0.0dip" android:layout_weight="?APKTOOL_DUMMYVAL_0x7f04024a" app:APKTOOL_DUMMYVAL_0x7f040427="@layout/APKTOOL_DUMMYVAL_0x7f0e06ef" candidate_background="@android:color/transparent" email_candidate_layout="@layout/APKTOOL_DUMMYVAL_0x7f0e05a7" last_column_candidate_background="@android:color/transparent" max_candidates_per_row="@attr/APKTOOL_DUMMYVAL_0x7f040247" row_background="@android:color/transparent" row_count="@integer/APKTOOL_DUMMYVAL_0x7f0c000f" style="@style/APKTOOL_DUMMYVAL_0x7f1504be">
+        <tag android:value="true" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2917" />
+    </com.google.android.apps.inputmethod.latin.keyboard.widget.LatinPageableCandidatesHolderView>
+    <include layout="@attr/APKTOOL_DUMMYVAL_0x7f0401e6" />
+</LinearLayout>

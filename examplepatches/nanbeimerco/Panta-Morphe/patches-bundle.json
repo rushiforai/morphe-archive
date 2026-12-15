@@ -1,7 +1,7 @@
 {
-  "version": "1.3.3",
-  "created_at": "2026-12-14T11:08:00",
-  "description": "### Panta-Morphe (v1.3.3)\n\n* **Expressive look default OFF + auto-restart on toggle**: Default **Expressive look** to OFF (with a one-time migration for existing installs) so Japanese conversion keeps clean flat layout by default. Toggling Expressive look ON/OFF now automatically restarts the keyboard cleanly so changes take effect immediately, and includes Japanese localization.\n* **Detached floating card for Expressive ON (`SegmentStrip`)**: Detect Gboard's hardware `ViewOutlineProvider` rounded top corners and render the segment strip as a full-width detached floating card (`22dp` outer / `16dp` concentric inner radius, `6dp` gap) when Expressive look is ON, eliminating corner cutouts and shadow artifacts.\n* **Hide idle blank band**: Hide the segment strip and stop reserving blank inset space when idle even with *Hide candidates until a segment is tapped* turned OFF.\n* **Independent Key bounce animation**: Decouple **Key bounce animation** from Expressive look so key press and popup bounce animations can be toggled and used even when Expressive look is OFF.\n",
+  "version": "1.4.2",
+  "created_at": "2026-12-15T18:50:00",
+  "description": "### Panta-Morphe (v1.4.2)\n\n* **No blank band above the keyboard**: While the segment strip shows nothing, it no longer takes room above the keyboard. A black (light mode: white) band there cut off the app's last line.\n",
   "download_url": "https://github.com/nanbeimerco/Panta-Morphe/releases/latest/download/Panta-Morphe.mpp",
   "signature_download_url": ""
 }

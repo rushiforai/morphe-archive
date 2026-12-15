@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.libraries.inputmethod.widgets.text.AutoCenterScaleTextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" android:tag="@null" app:APKTOOL_DUMMYVAL_0x7f040823="?APKTOOL_DUMMYVAL_0x7f040249" app:APKTOOL_DUMMYVAL_0x7f0408f9="APKTOOL_DUMMYVAL_0x7f0b0781" style="@style/APKTOOL_DUMMYVAL_0x7f1503de" />
+    <TextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05ed" android:tag="@null" style="@style/APKTOOL_DUMMYVAL_0x7f150407" />
+    <TextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05ec" android:tag="@null" style="@style/APKTOOL_DUMMYVAL_0x7f15040d" />
+</merge>

@@ -1,5 +1,6 @@
 package dev.abotmaker.ramblerenhancements;
 
+import android.annotation.TargetApi;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
@@ -18,13 +19,11 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
-import android.provider.Settings;
 import android.text.InputType;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 import android.util.DisplayMetrics;
-import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
@@ -44,6 +43,7 @@ import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -76,18 +76,52 @@ public final class RamblerVoiceOrbRuntime {
     public static final int EDGE_DOCK_NONE = RamblerFloatingVoiceToolbarView.EDGE_DOCK_NONE;
     public static final int EDGE_DOCK_LEFT = RamblerFloatingVoiceToolbarView.EDGE_DOCK_LEFT;
     public static final int EDGE_DOCK_RIGHT = RamblerFloatingVoiceToolbarView.EDGE_DOCK_RIGHT;
+    static final String ACTION_IME_LANGUAGE_SETTINGS =
+            "android.view.inputmethod.action.IME_LANGUAGE_SETTINGS";
+    static final String GBOARD_SETTINGS_ACTIVITY =
+            "com.google.android.apps.inputmethod.latin.preference.SettingsActivity";
+
     private static final int MAX_CONSECUTIVE_PRE_DRAW_CANCELS = 3;
     private static final long[] POST_LANG_SWITCH_PASS_DELAYS_MS = {0L, 60L, 200L};
     private static final float TOUCHABLE_PADDING_DP = 4f;
     private static final long EDITOR_TAP_DEBOUNCE_MS = 120L;
 
+    private static final int WING_LEFT = 0;
+    private static final int WING_RIGHT = 1;
+
+    private static final int SLOT_AUTO_START = 0;
+    private static final int SLOT_HINT_DISMISS = 1;
+    private static final int SLOT_FEEDBACK_DISMISS = 2;
+    private static final int SLOT_BS_AUTO_HIDE = 3;
+    private static final int SLOT_POST_EDITOR_SYNC = 4;
+    private static final int SLOT_POST_START_INPUT = 5;
+    private static final int SLOT_POST_CONFIG = 6;
+    private static final int SLOT_IDLE_DIM = 7;
+
+    private static final class WingState {
+        volatile boolean hiding;
+        volatile boolean blooming;
+        int animGen;
+
+        void reset(boolean bumpGen) {
+            if (bumpGen) {
+                animGen++;
+            } else {
+                animGen = 0;
+            }
+            hiding = false;
+            blooming = false;
+        }
+    }
+
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
     private static final Rect LAST_TOUCHABLE_BOUNDS = new Rect();
-    private static final java.util.ArrayList<Rect> LAST_TOUCHABLE_RECTS =
-            new java.util.ArrayList<Rect>(4);
+    private static final ArrayList<Rect> LAST_TOUCHABLE_RECTS = new ArrayList<>(4);
+    private static final Runnable[] PENDING_SLOTS = new Runnable[8];
+    private static final ArrayList<Runnable> PENDING_LANG_SWITCH_RUNNABLES = new ArrayList<>(3);
+    private static final WingState[] WINGS = {new WingState(), new WingState()};
 
-    private static WeakReference<InputMethodService> activeService =
-            new WeakReference<InputMethodService>(null);
+    private static WeakReference<InputMethodService> activeService = new WeakReference<>(null);
     private static volatile boolean floatingModeActive = false;
     private static volatile boolean shrunkOrbMode = false;
     private static volatile boolean radialWheelOpen = false;
@@ -97,59 +131,27 @@ public final class RamblerVoiceOrbRuntime {
     private static volatile int lastKnownSelStart = -1;
     private static volatile int lastKnownSelEnd = -1;
     private static volatile long lastEditorTapWakeUptimeMs = Long.MIN_VALUE;
-    private static volatile boolean bsWingHiding = false;
-    private static volatile boolean sendWingHiding = false;
-    private static volatile boolean bsWingBlooming = false;
-    private static volatile boolean sendWingBlooming = false;
-    private static int bsWingAnimGen = 0;
-    private static int sendWingAnimGen = 0;
     private static volatile int edgeDockedSide = EDGE_DOCK_NONE;
     private static volatile float edgeDockedCenterYFrac = -1f;
     private static volatile int activeVoiceStage = RamblerBorderWaveformRenderer.STAGE_IDLE;
     private static volatile int latestSpeechLevel = 0;
     private static volatile RamblerKeyboardThemeSampler.KeyboardPalette activeKeyboardPalette = null;
 
-    private static WeakReference<View> hiddenGboardInputView = new WeakReference<View>(null);
-    private static WeakReference<FrameLayout> overlayContainerRef =
-            new WeakReference<FrameLayout>(null);
-    private static WeakReference<RamblerFloatingVoiceToolbarView> toolbarViewRef =
-            new WeakReference<RamblerFloatingVoiceToolbarView>(null);
-    private static WeakReference<RamblerRadialWheelView> radialWheelRef =
-            new WeakReference<RamblerRadialWheelView>(null);
-    private static WeakReference<OrbBackspaceChipView> backspaceChipRef =
-            new WeakReference<OrbBackspaceChipView>(null);
-    private static WeakReference<OrbSendChipView> sendChipRef =
-            new WeakReference<OrbSendChipView>(null);
-    private static WeakReference<OrbEdgeHandleView> edgeHandleRef =
-            new WeakReference<OrbEdgeHandleView>(null);
-    private static WeakReference<TextView> hintPillRef = new WeakReference<TextView>(null);
-    private static WeakReference<TextView> feedbackPillRef = new WeakReference<TextView>(null);
-    private static WeakReference<View> observedDecorRef = new WeakReference<View>(null);
+    private static WeakReference<View> hiddenGboardInputView = new WeakReference<>(null);
+    private static WeakReference<FrameLayout> overlayContainerRef = new WeakReference<>(null);
+    private static WeakReference<RamblerFloatingVoiceToolbarView> toolbarViewRef = new WeakReference<>(null);
+    private static WeakReference<RamblerRadialWheelView> radialWheelRef = new WeakReference<>(null);
+    private static WeakReference<OrbBackspaceChipView> backspaceChipRef = new WeakReference<>(null);
+    private static WeakReference<OrbSendChipView> sendChipRef = new WeakReference<>(null);
+    private static WeakReference<OrbEdgeHandleView> edgeHandleRef = new WeakReference<>(null);
+    private static WeakReference<TextView> hintPillRef = new WeakReference<>(null);
+    private static WeakReference<TextView> feedbackPillRef = new WeakReference<>(null);
+    private static WeakReference<View> observedDecorRef = new WeakReference<>(null);
     private static View.OnLayoutChangeListener decorLayoutListener;
-    private static WeakReference<View> guardedDecorRef = new WeakReference<View>(null);
-    private static WeakReference<ViewTreeObserver> guardedVtoRef =
-            new WeakReference<ViewTreeObserver>(null);
+    private static WeakReference<View> guardedDecorRef = new WeakReference<>(null);
+    private static WeakReference<ViewTreeObserver> guardedVtoRef = new WeakReference<>(null);
     private static ViewTreeObserver.OnPreDrawListener inputViewGuardListener;
     private static int consecutivePreDrawCancels = 0;
-
-    private static Runnable pendingAutoStartRunnable;
-    private static Runnable pendingHintDismissRunnable;
-    private static Runnable pendingFeedbackDismissRunnable;
-    private static Runnable pendingBackspaceChipHideRunnable;
-    private static Runnable pendingPostEditorSyncRunnable;
-    private static Runnable pendingPostStartInputRunnable;
-    private static Runnable pendingPostConfigRunnable;
-    private static Runnable pendingIdleDimRunnable;
-    private static final java.util.ArrayList<Runnable> PENDING_LANG_SWITCH_RUNNABLES =
-            new java.util.ArrayList<Runnable>(3);
-
-    private RamblerVoiceOrbRuntime() {
-    }
-
-    static final String ACTION_IME_LANGUAGE_SETTINGS =
-            "android.view.inputmethod.action.IME_LANGUAGE_SETTINGS";
-    static final String GBOARD_SETTINGS_ACTIVITY =
-            "com.google.android.apps.inputmethod.latin.preference.SettingsActivity";
 
     interface ActivityLaunchHook {
         boolean launch(Context context, Intent intent);
@@ -157,54 +159,38 @@ public final class RamblerVoiceOrbRuntime {
 
     private static volatile ActivityLaunchHook testActivityLaunchHook = null;
 
+    private RamblerVoiceOrbRuntime() {
+    }
+
     static void setActivityLaunchHookForTesting(ActivityLaunchHook hook) {
         testActivityLaunchHook = hook;
     }
 
     /** Clears all static runtime state between unit tests. */
     public static void resetForTesting() {
-        cancelPendingAutoStart();
-        cancelHintDismiss();
-        cancelFeedbackPillDismiss();
-        cancelBackspaceChipAutoHide();
-        cancelPostEditorActionSync();
-        cancelPostStartInputPass();
-        cancelPostConfigRefresh();
-        cancelPostLanguageSwitchPasses();
-        cancelIdleDim();
+        cancelAllPendingRunnables();
         detachInputViewGuard();
         detachDecorLayoutListener();
-        activeService = new WeakReference<InputMethodService>(null);
+        activeService = new WeakReference<>(null);
         floatingModeActive = false;
         shrunkOrbMode = false;
         radialWheelOpen = false;
         orbDragging = false;
         backspaceChipAutoActive = false;
-        lastDictationCommittedInEditor = false;
-        lastKnownSelStart = -1;
-        lastKnownSelEnd = -1;
+        clearEditorTracking();
         lastEditorTapWakeUptimeMs = Long.MIN_VALUE;
-        bsWingHiding = false;
-        sendWingHiding = false;
-        bsWingBlooming = false;
-        sendWingBlooming = false;
-        bsWingAnimGen = 0;
-        sendWingAnimGen = 0;
+        WINGS[WING_LEFT].reset(false);
+        WINGS[WING_RIGHT].reset(false);
         edgeDockedSide = EDGE_DOCK_NONE;
         edgeDockedCenterYFrac = -1f;
         consecutivePreDrawCancels = 0;
         activeVoiceStage = RamblerBorderWaveformRenderer.STAGE_IDLE;
         latestSpeechLevel = 0;
         activeKeyboardPalette = null;
-        hiddenGboardInputView = new WeakReference<View>(null);
-        overlayContainerRef = new WeakReference<FrameLayout>(null);
-        toolbarViewRef = new WeakReference<RamblerFloatingVoiceToolbarView>(null);
-        radialWheelRef = new WeakReference<RamblerRadialWheelView>(null);
-        backspaceChipRef = new WeakReference<OrbBackspaceChipView>(null);
-        sendChipRef = new WeakReference<OrbSendChipView>(null);
-        edgeHandleRef = new WeakReference<OrbEdgeHandleView>(null);
-        hintPillRef = new WeakReference<TextView>(null);
-        feedbackPillRef = new WeakReference<TextView>(null);
+        hiddenGboardInputView = new WeakReference<>(null);
+        clearOverlayRefs();
+        hintPillRef = new WeakReference<>(null);
+        feedbackPillRef = new WeakReference<>(null);
         LAST_TOUCHABLE_BOUNDS.setEmpty();
         LAST_TOUCHABLE_RECTS.clear();
         testActivityLaunchHook = null;
@@ -215,10 +201,7 @@ public final class RamblerVoiceOrbRuntime {
         return activeService.get();
     }
 
-    /**
-     * Bytecode hook queried by {@code DefaultRamblerUiManager.g()} and insets handling.
-     * Single volatile boolean read on the hot path.
-     */
+    /** Bytecode hook queried by {@code DefaultRamblerUiManager.g()} and insets handling. */
     public static boolean isFloatingModeActive() {
         return floatingModeActive;
     }
@@ -243,35 +226,16 @@ public final class RamblerVoiceOrbRuntime {
         if (side != EDGE_DOCK_LEFT && side != EDGE_DOCK_RIGHT) {
             return;
         }
-        runOnMain(new Runnable() {
-            @Override
-            public void run() {
-                RamblerFloatingVoiceToolbarView tb = toolbarViewRef.get();
-                if (!floatingModeActive || tb == null) {
-                    return;
-                }
-                Rect r = computeWidgetBoundsInOverlay(tb);
-                dockToEdgeOnMain(tb.getContext(), side, r.centerY());
+        runOnMain(() -> {
+            RamblerFloatingVoiceToolbarView tb = toolbarViewRef.get();
+            if (floatingModeActive && tb != null) {
+                dockToEdgeOnMain(tb.getContext(), side, computeWidgetBoundsInOverlay(tb).centerY());
             }
         });
     }
 
     public static void undockFromEdge() {
-        runOnMain(new Runnable() {
-            @Override
-            public void run() {
-                if (!floatingModeActive || edgeDockedSide == EDGE_DOCK_NONE) {
-                    return;
-                }
-                OrbEdgeHandleView handle = edgeHandleRef.get();
-                RamblerFloatingVoiceToolbarView tb = toolbarViewRef.get();
-                Context ctx = handle != null
-                        ? handle.getContext()
-                        : (tb != null ? tb.getContext() : activeService.get());
-                int centerY = handle != null ? computeWidgetBoundsInOverlay(handle).centerY() : -1;
-                undockFromEdgeOnMain(ctx, centerY);
-            }
-        });
+        runOnMain(() -> undockEdgeIfDockedOnMain(null));
     }
 
     public static int getActiveVoiceStage() {
@@ -328,7 +292,7 @@ public final class RamblerVoiceOrbRuntime {
     }
 
     static List<Rect> getLastTouchableRectsForTesting() {
-        java.util.ArrayList<Rect> copy = new java.util.ArrayList<Rect>(LAST_TOUCHABLE_RECTS.size());
+        ArrayList<Rect> copy = new ArrayList<>(LAST_TOUCHABLE_RECTS.size());
         for (int i = 0; i < LAST_TOUCHABLE_RECTS.size(); i++) {
             copy.add(new Rect(LAST_TOUCHABLE_RECTS.get(i)));
         }
@@ -336,7 +300,7 @@ public final class RamblerVoiceOrbRuntime {
     }
 
     /**
-     * Shows a sleek, keyboard-theme-matched feedback pill right above/below the Orb or Toolbar
+     * Shows a keyboard-theme-matched feedback pill right above/below the Orb or Toolbar
      * for {@code 2600 ms} (or {@code 4500 ms} with a tappable {@code " · Undo"} action when
      * {@code undoAction != null}). Marshals safely to the main thread.
      */
@@ -345,18 +309,12 @@ public final class RamblerVoiceOrbRuntime {
             return;
         }
         final String cleanLabel = label.trim();
-        runOnMain(new Runnable() {
-            @Override
-            public void run() {
-                showCommandFeedbackPillOnMain(cleanLabel, undoAction);
-            }
-        });
+        runOnMain(() -> showCommandFeedbackPillOnMain(cleanLabel, undoAction));
     }
 
     /**
      * Switches Gboard's active keyboard language by voice-command query:
-     * {@code "bn"}/{@code "bangla"} (pure Bengali, non-mixed), {@code "mixed"} (Bangla/Mixed
-     * transliteration), or {@code "en"}/{@code "english"}, refreshing the live badge if switched.
+     * {@code "bn"}/{@code "bangla"}, {@code "mixed"}, or {@code "en"}/{@code "english"}.
      */
     public static boolean switchLanguageByQuery(Context ctx, String query) {
         if (query == null || query.trim().isEmpty()) {
@@ -369,31 +327,19 @@ public final class RamblerVoiceOrbRuntime {
             return false;
         }
         RamblerVoiceOrbLanguageBridge.LanguageOption match = matchLanguageOption(enabled, query);
-        if (match == null) {
-            return false;
-        }
-        if (!RamblerVoiceOrbLanguageBridge.switchTo(effectiveCtx, match)) {
+        if (match == null || !RamblerVoiceOrbLanguageBridge.switchTo(effectiveCtx, match)) {
             return false;
         }
         final RamblerVoiceOrbLanguageBridge.LanguageOption switchedOption = match;
         final Context finalCtx = effectiveCtx;
-        runOnMain(new Runnable() {
-            @Override
-            public void run() {
+        runOnMain(() -> {
+            applyLanguageBadgeToViews(switchedOption.badge);
+            if (floatingModeActive) {
                 RamblerFloatingVoiceToolbarView toolbar = toolbarViewRef.get();
-                if (toolbar != null && switchedOption.badge != null && !switchedOption.badge.isEmpty()) {
-                    toolbar.setActiveLanguageBadge(switchedOption.badge);
-                }
-                OrbEdgeHandleView edgeHandle = edgeHandleRef.get();
-                if (edgeHandle != null && switchedOption.badge != null && !switchedOption.badge.isEmpty()) {
-                    edgeHandle.setActiveLanguageBadge(switchedOption.badge);
-                }
-                if (floatingModeActive) {
-                    Context uiCtx = toolbar != null ? toolbar.getContext() : finalCtx;
-                    wakeOrbFromIdleDimOnMain(uiCtx);
-                    enforceHiddenPrimaryInputAfterLanguageSwitchOnMain(uiCtx);
-                    showLanguageSwitchFeedbackOnMain(switchedOption);
-                }
+                Context uiCtx = toolbar != null ? toolbar.getContext() : finalCtx;
+                wakeOrbFromIdleDimOnMain(uiCtx);
+                enforceHiddenPrimaryInputAfterLanguageSwitchOnMain(uiCtx);
+                showLanguageSwitchFeedbackOnMain(switchedOption);
             }
         });
         return true;
@@ -401,50 +347,28 @@ public final class RamblerVoiceOrbRuntime {
 
     /** Expands the shrunk Circular Orb back into the Full Floating Voice Toolbar on main thread. */
     public static void expandFromOrb() {
-        runOnMain(new Runnable() {
-            @Override
-            public void run() {
-                if (!floatingModeActive) {
-                    return;
-                }
-                if (edgeDockedSide != EDGE_DOCK_NONE) {
-                    OrbEdgeHandleView h = edgeHandleRef.get();
-                    RamblerFloatingVoiceToolbarView tb = toolbarViewRef.get();
-                    Context ctx = h != null ? h.getContext() : (tb != null ? tb.getContext() : activeService.get());
-                    undockFromEdgeOnMain(ctx, h != null ? computeWidgetBoundsInOverlay(h).centerY() : -1);
-                }
-                if (!shrunkOrbMode) {
-                    return;
-                }
-                RamblerFloatingVoiceToolbarView toolbar = toolbarViewRef.get();
-                if (toolbar != null && toolbar.isShrunk()) {
-                    expandFromOrbOnMain(toolbar.getContext(), toolbar);
-                }
+        runOnMain(() -> {
+            if (!floatingModeActive) {
+                return;
+            }
+            undockEdgeIfDockedOnMain(null);
+            RamblerFloatingVoiceToolbarView toolbar = toolbarViewRef.get();
+            if (shrunkOrbMode && toolbar != null && toolbar.isShrunk()) {
+                expandFromOrbOnMain(toolbar.getContext(), toolbar);
             }
         });
     }
 
     /** Shrinks the Full Floating Voice Toolbar into the Circular Rambler+ Orb on main thread. */
     public static void shrinkToOrb() {
-        runOnMain(new Runnable() {
-            @Override
-            public void run() {
-                if (!floatingModeActive) {
-                    return;
-                }
-                if (edgeDockedSide != EDGE_DOCK_NONE) {
-                    OrbEdgeHandleView h = edgeHandleRef.get();
-                    RamblerFloatingVoiceToolbarView tb = toolbarViewRef.get();
-                    Context ctx = h != null ? h.getContext() : (tb != null ? tb.getContext() : activeService.get());
-                    undockFromEdgeOnMain(ctx, h != null ? computeWidgetBoundsInOverlay(h).centerY() : -1);
-                }
-                if (shrunkOrbMode) {
-                    return;
-                }
-                RamblerFloatingVoiceToolbarView toolbar = toolbarViewRef.get();
-                if (toolbar != null && !toolbar.isShrunk()) {
-                    shrinkToOrbOnMain(toolbar.getContext(), toolbar);
-                }
+        runOnMain(() -> {
+            if (!floatingModeActive) {
+                return;
+            }
+            undockEdgeIfDockedOnMain(null);
+            RamblerFloatingVoiceToolbarView toolbar = toolbarViewRef.get();
+            if (!shrunkOrbMode && toolbar != null && !toolbar.isShrunk()) {
+                shrinkToOrbOnMain(toolbar.getContext(), toolbar);
             }
         });
     }
@@ -460,22 +384,12 @@ public final class RamblerVoiceOrbRuntime {
 
     /** Enters Floating Voice Toolbar / Circular Orb mode inside the IME window overlay. */
     public static void enterFloatingMode(final Context context) {
-        runOnMain(new Runnable() {
-            @Override
-            public void run() {
-                enterFloatingModeOnMain(context);
-            }
-        });
+        runOnMain(() -> enterFloatingModeOnMain(context));
     }
 
     /** Exits Floating Voice Toolbar mode and restores Gboard's full QWERTY keyboard &amp; insets. */
     public static void exitFloatingMode() {
-        runOnMain(new Runnable() {
-            @Override
-            public void run() {
-                exitFloatingModeOnMain();
-            }
-        });
+        runOnMain(RamblerVoiceOrbRuntime::exitFloatingModeOnMain);
     }
 
     /**
@@ -485,16 +399,14 @@ public final class RamblerVoiceOrbRuntime {
     public static void onInputViewStarted(Object receiver, final EditorInfo info) {
         try {
             RamblerBluetoothAudioRuntime.onInputViewStarted();
-            if (receiver instanceof InputMethodService ims) {
-                activeService = new WeakReference<InputMethodService>(ims);
-            }
-            cancelBackspaceChipAutoHide();
+            captureActiveService(receiver);
+            cancelSlot(SLOT_BS_AUTO_HIDE);
             backspaceChipAutoActive = false;
             lastDictationCommittedInEditor = false;
             lastKnownSelStart = info != null ? info.initialSelStart : -1;
             lastKnownSelEnd = info != null ? info.initialSelEnd : -1;
             lastEditorTapWakeUptimeMs = Long.MIN_VALUE;
-            cancelPostEditorActionSync();
+            cancelSlot(SLOT_POST_EDITOR_SYNC);
             notifyVoiceCommandEditorChangedSafely(info);
             if (!floatingModeActive) {
                 return;
@@ -504,72 +416,44 @@ public final class RamblerVoiceOrbRuntime {
                 return;
             }
             final Context ctx = receiver instanceof Context c ? c : activeService.get();
-            runOnMain(new Runnable() {
-                @Override
-                public void run() {
-                    resumeFloatingOverlayOnMain(ctx, info);
-                }
-            });
-            // Gboard's Lphr.onStartInputView may call onCreateInputView() + setInputView(newView)
-            // AFTER our index-0 hook runs (e.g. foldable switch, DPI/theme change, memory trim).
-            // Post a deferred pass to re-hide any newly created InputView and sync insets.
+            runOnMain(() -> resumeFloatingOverlayOnMain(ctx, info));
+            // Gboard's onStartInputView may call onCreateInputView() + setInputView() AFTER our
+            // index-0 hook runs; schedule a deferred pass to re-hide any recreated InputView.
             schedulePostStartInputPass(ctx, info);
         } catch (Throwable err) {
             logWarningSafely("onInputViewStarted failed", err);
         }
     }
 
-    /**
-     * Bytecode hook invoked from {@code InputMethodService.onUpdateSelection} so Smart Dynamic
-     * Split Wings react immediately when text is entered, edited, selected, or cleared.
-     */
+    /** Bytecode hook invoked from {@code InputMethodService.onUpdateSelection}. */
     public static void onSelectionUpdated(
             Object receiver, final int newSelStart, final int newSelEnd) {
         if (!floatingModeActive) {
             return;
         }
         try {
-            if (receiver instanceof InputMethodService ims) {
-                activeService = new WeakReference<InputMethodService>(ims);
-            }
+            captureActiveService(receiver);
             lastKnownSelStart = newSelStart;
             lastKnownSelEnd = newSelEnd;
             lastDictationCommittedInEditor = false;
-            if (!shrunkOrbMode
-                    || edgeDockedSide != EDGE_DOCK_NONE
-                    || radialWheelOpen
-                    || orbDragging
-                    || activeVoiceStage != RamblerBorderWaveformRenderer.STAGE_IDLE) {
-                return;
+            if (isIdleShrunkOrbActive()) {
+                runOnMain(() -> onSelectionUpdatedOnMain(newSelStart, newSelEnd));
             }
-            runOnMain(new Runnable() {
-                @Override
-                public void run() {
-                    onSelectionUpdatedOnMain(newSelStart, newSelEnd);
-                }
-            });
         } catch (Throwable err) {
             logWarningSafely("onSelectionUpdated failed", err);
         }
     }
 
-    /**
-     * Bytecode hook invoked from {@code InputMethodService.onViewClicked(boolean)} so tapping
-     * the exact same cursor offset after Auto-Hide wings folded wakes and blooms the wings again.
-     */
+    /** Bytecode hook invoked from {@code InputMethodService.onViewClicked(boolean)}. */
     public static void onEditorViewClicked(Object receiver, boolean focusChanged) {
         onEditorTapped(receiver);
     }
 
-    /**
-     * Bytecode hook invoked from {@code InputMethodService.onShowInputRequested(int, boolean)}
-     * so custom editors/WebViews that request soft input on same-cursor taps also wake hidden wings.
-     */
+    /** Bytecode hook invoked from {@code InputMethodService.onShowInputRequested(int, boolean)}. */
     public static void onShowInputRequested(Object receiver, boolean configChange) {
-        if (configChange) {
-            return;
+        if (!configChange) {
+            onEditorTapped(receiver);
         }
-        onEditorTapped(receiver);
     }
 
     private static void onEditorTapped(Object receiver) {
@@ -577,22 +461,10 @@ public final class RamblerVoiceOrbRuntime {
             return;
         }
         try {
-            if (receiver instanceof InputMethodService ims) {
-                activeService = new WeakReference<InputMethodService>(ims);
+            captureActiveService(receiver);
+            if (isIdleShrunkOrbActive()) {
+                runOnMain(RamblerVoiceOrbRuntime::onEditorTappedOnMain);
             }
-            if (!shrunkOrbMode
-                    || edgeDockedSide != EDGE_DOCK_NONE
-                    || radialWheelOpen
-                    || orbDragging
-                    || activeVoiceStage != RamblerBorderWaveformRenderer.STAGE_IDLE) {
-                return;
-            }
-            runOnMain(new Runnable() {
-                @Override
-                public void run() {
-                    onEditorTappedOnMain();
-                }
-            });
         } catch (Throwable err) {
             logWarningSafely("onEditorTapped failed", err);
         }
@@ -600,22 +472,33 @@ public final class RamblerVoiceOrbRuntime {
 
     /** Stops animations, closes any open radial wheel, and resets dictation border when input ends. */
     public static void onInputViewFinished() {
+        teardownInputSession(false);
+    }
+
+    /** Hides the floating overlay and stops all timers/animations when the IME window hides. */
+    public static void onInputWindowHidden() {
+        teardownInputSession(true);
+    }
+
+    private static void teardownInputSession(final boolean windowHidden) {
         try {
             RamblerBluetoothAudioRuntime.onInputViewClosed();
             notifyVoiceCommandEditorChangedSafely(null);
-            cancelPendingAutoStart();
-            cancelHintDismiss();
-            cancelFeedbackPillDismiss();
-            cancelIdleDim();
+            cancelAllPendingRunnables();
+            if (windowHidden) {
+                detachInputViewGuard();
+                backspaceChipAutoActive = false;
+                clearEditorTracking();
+                lastEditorTapWakeUptimeMs = Long.MIN_VALUE;
+            }
             activeVoiceStage = RamblerBorderWaveformRenderer.STAGE_IDLE;
             latestSpeechLevel = 0;
             radialWheelOpen = false;
             orbDragging = false;
-            runOnMain(new Runnable() {
-                @Override
-                public void run() {
-                    dismissHintPillOnMain();
-                    dismissFeedbackPillOnMain();
+            runOnMain(() -> {
+                if (windowHidden) {
+                    hideBackspaceChipOnMain();
+                } else {
                     OrbBackspaceChipView chip = backspaceChipRef.get();
                     if (chip != null) {
                         chip.cancelInteractions();
@@ -624,78 +507,32 @@ public final class RamblerVoiceOrbRuntime {
                     if (sendChip != null) {
                         sendChip.cancelInteractions();
                     }
-                    OrbEdgeHandleView edgeHandle = edgeHandleRef.get();
-                    if (edgeHandle != null) {
-                        edgeHandle.animate().cancel();
-                        edgeHandle.setAlpha(1.0f);
-                        edgeHandle.cancelInteractions();
-                    }
-                    RamblerRadialWheelView wheel = radialWheelRef.get();
-                    if (wheel != null) {
-                        wheel.cancelAndDismiss();
-                    }
-                    RamblerFloatingVoiceToolbarView toolbar = toolbarViewRef.get();
-                    if (toolbar != null) {
-                        toolbar.animate().cancel();
-                        toolbar.setAlpha(1.0f);
-                        toolbar.cancelTransientInteractions();
-                        toolbar.resetVoiceBorder();
-                    }
                 }
-            });
-        } catch (Throwable err) {
-            logWarningSafely("onInputViewFinished failed", err);
-        }
-    }
-
-    /** Hides the floating overlay and stops all timers/animations when the IME window hides. */
-    public static void onInputWindowHidden() {
-        try {
-            RamblerBluetoothAudioRuntime.onInputViewClosed();
-            notifyVoiceCommandEditorChangedSafely(null);
-            cancelPendingAutoStart();
-            cancelHintDismiss();
-            cancelFeedbackPillDismiss();
-            cancelBackspaceChipAutoHide();
-            cancelPostEditorActionSync();
-            cancelPostStartInputPass();
-            cancelPostConfigRefresh();
-            cancelPostLanguageSwitchPasses();
-            cancelIdleDim();
-            detachInputViewGuard();
-            activeVoiceStage = RamblerBorderWaveformRenderer.STAGE_IDLE;
-            latestSpeechLevel = 0;
-            radialWheelOpen = false;
-            orbDragging = false;
-            backspaceChipAutoActive = false;
-            lastDictationCommittedInEditor = false;
-            lastKnownSelStart = -1;
-            lastKnownSelEnd = -1;
-            lastEditorTapWakeUptimeMs = Long.MIN_VALUE;
-            runOnMain(new Runnable() {
-                @Override
-                public void run() {
-                    dismissHintPillOnMain();
-                    dismissFeedbackPillOnMain();
-                    hideBackspaceChipOnMain();
-                    RamblerRadialWheelView wheel = radialWheelRef.get();
-                    if (wheel != null) {
-                        wheel.cancelAndDismiss();
-                    }
-                    RamblerFloatingVoiceToolbarView toolbar = toolbarViewRef.get();
-                    if (toolbar != null) {
-                        toolbar.animate().cancel();
-                        toolbar.setAlpha(1.0f);
-                        toolbar.cancelTransientInteractions();
-                        toolbar.resetVoiceBorder();
-                    }
-                    OrbEdgeHandleView edgeHandle = edgeHandleRef.get();
-                    if (edgeHandle != null) {
-                        edgeHandle.animate().cancel();
-                        edgeHandle.setAlpha(1.0f);
-                        edgeHandle.cancelInteractions();
+                RamblerRadialWheelView wheel = radialWheelRef.get();
+                if (wheel != null) {
+                    wheel.cancelAndDismiss();
+                }
+                RamblerFloatingVoiceToolbarView toolbar = toolbarViewRef.get();
+                if (toolbar != null) {
+                    toolbar.animate().cancel();
+                    toolbar.setAlpha(1.0f);
+                    toolbar.cancelTransientInteractions();
+                    toolbar.resetVoiceBorder();
+                }
+                OrbEdgeHandleView edgeHandle = edgeHandleRef.get();
+                if (edgeHandle != null) {
+                    edgeHandle.animate().cancel();
+                    edgeHandle.setAlpha(1.0f);
+                    edgeHandle.cancelInteractions();
+                    if (windowHidden) {
                         edgeHandle.clearSystemGestureExclusion();
                     }
+                }
+                // Dismiss pills AFTER toolbar.cancelTransientInteractions() so any synchronous
+                // reorder-save feedback pill emitted during teardown cannot outlive the session.
+                dismissHintPillOnMain();
+                dismissFeedbackPillOnMain();
+                if (windowHidden) {
                     FrameLayout overlay = overlayContainerRef.get();
                     if (overlay != null) {
                         overlay.setVisibility(View.GONE);
@@ -703,36 +540,24 @@ public final class RamblerVoiceOrbRuntime {
                 }
             });
         } catch (Throwable err) {
-            logWarningSafely("onInputWindowHidden failed", err);
+            logWarningSafely(windowHidden ? "onInputWindowHidden failed" : "onInputViewFinished failed", err);
         }
     }
 
-    /**
-     * Bytecode hook invoked at the start of {@code InputMethodService.onConfigurationChanged}.
-     * Re-computes safe screen bounds and re-applies persisted normalized {@code (xFrac, yFrac)}
-     * coordinates on rotation, fold/unfold, or dark-mode change.
-     */
+    /** Bytecode hook invoked at the start of {@code InputMethodService.onConfigurationChanged}. */
     public static void onConfigurationChanged(Object service, final Configuration newConfig) {
         if (!floatingModeActive) {
             return;
         }
         try {
-            if (service instanceof InputMethodService ims) {
-                activeService = new WeakReference<InputMethodService>(ims);
-            }
+            captureActiveService(service);
             final InputMethodService target = service instanceof InputMethodService s
-                    ? s
-                    : activeService.get();
+                    ? s : activeService.get();
             final Boolean forcedDark = extractForcedDarkMode(newConfig);
-            runOnMain(new Runnable() {
-                @Override
-                public void run() {
-                    repositionForConfigurationChangeOnMain(target, forcedDark);
-                }
-            });
-            // Hook runs at index 0 before Lphr.onConfigurationChanged updates resources;
-            // schedule a post-super pass so dark-mode-only switches refresh cleanly too.
-            schedulePostConfigRefresh(forcedDark);
+            runOnMain(() -> repositionForConfigurationChangeOnMain(target, forcedDark));
+            // Hook runs before super.onConfigurationChanged updates resources; schedule a post pass.
+            scheduleSlot(SLOT_POST_CONFIG, 0L,
+                    () -> repositionForConfigurationChangeOnMain(activeService.get(), forcedDark));
         } catch (Throwable err) {
             logWarningSafely("onConfigurationChanged failed safely", err);
         }
@@ -741,30 +566,20 @@ public final class RamblerVoiceOrbRuntime {
     /**
      * Bytecode hook invoked before every {@code return-void} of
      * {@code InputMethodService.onComputeInsets(Insets)}.
-     *
-     * <p>Returns immediately on line 1 when inactive (single volatile boolean read). While active,
-     * keeps {@code contentTopInsets} and {@code visibleTopInsets} at {@code decorHeight} so the
-     * underlying app NEVER resizes or jumps, and sets {@code TOUCHABLE_INSETS_REGION} tightly
-     * around the floating toolbar/orb (+4dp padding) or full-screen while the GTA 5 wheel is open.</p>
      */
-    public static void adjustComputeInsets(
-            Object service, InputMethodService.Insets outInsets) {
+    public static void adjustComputeInsets(Object service, InputMethodService.Insets outInsets) {
         if (!floatingModeActive || outInsets == null) {
             return;
         }
         try {
-            InputMethodService ims = service instanceof InputMethodService s
-                    ? s
-                    : activeService.get();
+            InputMethodService ims = service instanceof InputMethodService s ? s : activeService.get();
             FrameLayout overlay = overlayContainerRef.get();
             RamblerFloatingVoiceToolbarView toolbar = toolbarViewRef.get();
             OrbEdgeHandleView edgeHandle = edgeHandleRef.get();
             boolean dockedVisible = edgeDockedSide != EDGE_DOCK_NONE
-                    && edgeHandle != null
-                    && edgeHandle.getVisibility() == View.VISIBLE;
+                    && edgeHandle != null && edgeHandle.getVisibility() == View.VISIBLE;
             boolean toolbarVisible = toolbar != null && toolbar.getVisibility() == View.VISIBLE;
-            if (overlay == null
-                    || overlay.getVisibility() != View.VISIBLE
+            if (overlay == null || overlay.getVisibility() != View.VISIBLE
                     || (!dockedVisible && !toolbarVisible)) {
                 return;
             }
@@ -772,27 +587,16 @@ public final class RamblerVoiceOrbRuntime {
             if (decorView == null) {
                 return;
             }
-            int decorWidth = decorView.getWidth();
-            if (decorWidth <= 0) {
-                decorWidth = decorView.getMeasuredWidth();
-            }
-            int decorHeight = decorView.getHeight();
-            if (decorHeight <= 0) {
-                decorHeight = decorView.getMeasuredHeight();
-            }
+            int decorWidth = viewDim(decorView.getWidth(), decorView.getMeasuredWidth());
+            int decorHeight = viewDim(decorView.getHeight(), decorView.getMeasuredHeight());
             if (decorWidth <= 0 || decorHeight <= 0) {
                 return;
             }
 
-            // Underlying app never resizes/jumps when floating toolbar/orb is active!
-            // Also enforce primary Gboard InputView stays GONE if Gboard attempted to re-show it
-            // (e.g. during async language switching via pib/pjz.f(0)).
-            if (ims != null) {
-                Dialog dlg = ims.getWindow();
-                Window win = dlg != null ? dlg.getWindow() : null;
-                if (win != null) {
-                    hidePrimaryInputViews(win);
-                }
+            // Keep underlying app unresized and enforce primary Gboard InputView stays GONE.
+            Window win = resolveWindow(ims);
+            if (win != null) {
+                hidePrimaryInputViews(win);
             }
             outInsets.contentTopInsets = decorHeight;
             outInsets.visibleTopInsets = decorHeight;
@@ -808,11 +612,10 @@ public final class RamblerVoiceOrbRuntime {
                 return;
             }
 
-            Context ctx = dockedVisible ? edgeHandle.getContext() : toolbar.getContext();
-            int padPx = dpToPx(ctx, TOUCHABLE_PADDING_DP);
             View primaryView = dockedVisible ? edgeHandle : toolbar;
-            Rect widgetRect = computeWidgetBoundsInDecor(overlay, primaryView);
-            Rect primaryTouch = expandAndClampRect(widgetRect, padPx, decorWidth, decorHeight);
+            int padPx = dpToPx(primaryView.getContext(), TOUCHABLE_PADDING_DP);
+            Rect primaryTouch = expandAndClampRect(
+                    computeWidgetBoundsInDecor(overlay, primaryView), padPx, decorWidth, decorHeight);
             if (primaryTouch.isEmpty()) {
                 return;
             }
@@ -823,28 +626,20 @@ public final class RamblerVoiceOrbRuntime {
             if (outInsets.touchableRegion != null) {
                 outInsets.touchableRegion.set(primaryTouch);
             }
-
             if (!dockedVisible) {
-                // Union visible non-folding split wings using resting bounds (ignoring transient bloom translationX)
-                // so the full 40dp outer wing edge is clickable immediately from frame 0.
-                if (!bsWingHiding) {
-                    unionVisibleChildIntoInsets(
-                            overlay, backspaceChipRef.get(), padPx, decorWidth, decorHeight,
-                            outInsets.touchableRegion, unionEnvelope, true);
+                if (!WINGS[WING_LEFT].hiding) {
+                    unionVisibleChildIntoInsets(overlay, backspaceChipRef.get(), padPx,
+                            decorWidth, decorHeight, outInsets.touchableRegion, unionEnvelope, true);
                 }
-                if (!sendWingHiding) {
-                    unionVisibleChildIntoInsets(
-                            overlay, sendChipRef.get(), padPx, decorWidth, decorHeight,
-                            outInsets.touchableRegion, unionEnvelope, true);
+                if (!WINGS[WING_RIGHT].hiding) {
+                    unionVisibleChildIntoInsets(overlay, sendChipRef.get(), padPx,
+                            decorWidth, decorHeight, outInsets.touchableRegion, unionEnvelope, true);
                 }
-                unionVisibleChildIntoInsets(
-                        overlay, hintPillRef.get(), padPx, decorWidth, decorHeight,
-                        outInsets.touchableRegion, unionEnvelope, false);
-                unionVisibleChildIntoInsets(
-                        overlay, feedbackPillRef.get(), padPx, decorWidth, decorHeight,
-                        outInsets.touchableRegion, unionEnvelope, false);
+                unionVisibleChildIntoInsets(overlay, hintPillRef.get(), padPx,
+                        decorWidth, decorHeight, outInsets.touchableRegion, unionEnvelope, false);
+                unionVisibleChildIntoInsets(overlay, feedbackPillRef.get(), padPx,
+                        decorWidth, decorHeight, outInsets.touchableRegion, unionEnvelope, false);
             }
-
             LAST_TOUCHABLE_BOUNDS.set(unionEnvelope);
         } catch (Throwable err) {
             logWarningSafely("adjustComputeInsets failed safely", err);
@@ -854,61 +649,33 @@ public final class RamblerVoiceOrbRuntime {
     /** Voice lifecycle callback: Rambler started listening. */
     public static void onVoiceSessionStart() {
         activeVoiceStage = RamblerBorderWaveformRenderer.STAGE_LISTENING;
-        runOnMain(new Runnable() {
-            @Override
-            public void run() {
-                RamblerFloatingVoiceToolbarView toolbar = toolbarViewRef.get();
-                if (toolbar != null) {
-                    Context uiCtx = toolbar.getContext();
-                    if (edgeDockedSide != EDGE_DOCK_NONE) {
-                        OrbEdgeHandleView h = edgeHandleRef.get();
-                        undockFromEdgeOnMain(
-                                uiCtx,
-                                h != null ? computeWidgetBoundsInOverlay(h).centerY() : -1);
-                    }
-                    wakeOrbFromIdleDimOnMain(uiCtx);
-                    toolbar.setVoiceStage(RamblerBorderWaveformRenderer.STAGE_LISTENING);
-                    if (floatingModeActive && shrunkOrbMode && !radialWheelOpen && !orbDragging) {
-                        syncBackspaceChipOnMain(uiCtx, false);
-                        requestInsetsRelayout(activeService.get(), overlayContainerRef.get());
-                    }
-                }
+        runOnMain(() -> {
+            RamblerFloatingVoiceToolbarView toolbar = toolbarViewRef.get();
+            if (toolbar != null) {
+                applyVoiceStageOnMain(toolbar, RamblerBorderWaveformRenderer.STAGE_LISTENING,
+                        true, true, false, false, false);
             }
         });
     }
 
     /** Voice lifecycle callback: live microphone speech amplitude (0..100). */
     public static void onVoiceSpeechLevel(int level) {
-        final int clamped = Math.max(0, Math.min(100, level));
+        final int clamped = RamblerWaveformPrimitives.clampInt(level, 0, 100);
         latestSpeechLevel = clamped;
         final boolean promoteToListening =
-                (activeVoiceStage == RamblerBorderWaveformRenderer.STAGE_IDLE && clamped > 0);
+                activeVoiceStage == RamblerBorderWaveformRenderer.STAGE_IDLE && clamped > 0;
         if (promoteToListening) {
             activeVoiceStage = RamblerBorderWaveformRenderer.STAGE_LISTENING;
         }
-        runOnMain(new Runnable() {
-            @Override
-            public void run() {
-                RamblerFloatingVoiceToolbarView toolbar = toolbarViewRef.get();
-                if (toolbar != null) {
-                    if (promoteToListening
-                            && toolbar.getVoiceStage() == RamblerBorderWaveformRenderer.STAGE_IDLE) {
-                        Context uiCtx = toolbar.getContext();
-                        if (edgeDockedSide != EDGE_DOCK_NONE) {
-                            OrbEdgeHandleView h = edgeHandleRef.get();
-                            undockFromEdgeOnMain(
-                                    uiCtx,
-                                    h != null ? computeWidgetBoundsInOverlay(h).centerY() : -1);
-                        }
-                        wakeOrbFromIdleDimOnMain(uiCtx);
-                        toolbar.setVoiceStage(RamblerBorderWaveformRenderer.STAGE_LISTENING);
-                        if (floatingModeActive && shrunkOrbMode && !radialWheelOpen && !orbDragging) {
-                            syncBackspaceChipOnMain(uiCtx, false);
-                            requestInsetsRelayout(activeService.get(), overlayContainerRef.get());
-                        }
-                    }
-                    toolbar.setSpeechLevel(clamped);
+        runOnMain(() -> {
+            RamblerFloatingVoiceToolbarView toolbar = toolbarViewRef.get();
+            if (toolbar != null) {
+                if (promoteToListening
+                        && toolbar.getVoiceStage() == RamblerBorderWaveformRenderer.STAGE_IDLE) {
+                    applyVoiceStageOnMain(toolbar, RamblerBorderWaveformRenderer.STAGE_LISTENING,
+                            true, true, false, false, false);
                 }
+                toolbar.setSpeechLevel(clamped);
             }
         });
     }
@@ -916,19 +683,11 @@ public final class RamblerVoiceOrbRuntime {
     /** Voice lifecycle callback: speech ended, Rambler is transcribing. */
     public static void onVoiceProcessing() {
         activeVoiceStage = RamblerBorderWaveformRenderer.STAGE_PROCESSING;
-        runOnMain(new Runnable() {
-            @Override
-            public void run() {
-                RamblerFloatingVoiceToolbarView toolbar = toolbarViewRef.get();
-                if (toolbar != null) {
-                    Context uiCtx = toolbar.getContext();
-                    wakeOrbFromIdleDimOnMain(uiCtx);
-                    toolbar.setVoiceStage(RamblerBorderWaveformRenderer.STAGE_PROCESSING);
-                    if (floatingModeActive && shrunkOrbMode && !radialWheelOpen && !orbDragging) {
-                        syncBackspaceChipOnMain(uiCtx, false);
-                        requestInsetsRelayout(activeService.get(), overlayContainerRef.get());
-                    }
-                }
+        runOnMain(() -> {
+            RamblerFloatingVoiceToolbarView toolbar = toolbarViewRef.get();
+            if (toolbar != null) {
+                applyVoiceStageOnMain(toolbar, RamblerBorderWaveformRenderer.STAGE_PROCESSING,
+                        false, true, false, false, false);
             }
         });
     }
@@ -937,19 +696,11 @@ public final class RamblerVoiceOrbRuntime {
     public static void onVoiceStop() {
         activeVoiceStage = RamblerBorderWaveformRenderer.STAGE_IDLE;
         latestSpeechLevel = 0;
-        runOnMain(new Runnable() {
-            @Override
-            public void run() {
-                RamblerFloatingVoiceToolbarView toolbar = toolbarViewRef.get();
-                if (toolbar != null) {
-                    Context uiCtx = toolbar.getContext();
-                    toolbar.setVoiceStage(RamblerBorderWaveformRenderer.STAGE_IDLE);
-                    if (floatingModeActive && shrunkOrbMode && !radialWheelOpen && !orbDragging) {
-                        syncBackspaceChipOnMain(uiCtx, false);
-                        requestInsetsRelayout(activeService.get(), overlayContainerRef.get());
-                    }
-                    scheduleIdleDimIfEligible(uiCtx);
-                }
+        runOnMain(() -> {
+            RamblerFloatingVoiceToolbarView toolbar = toolbarViewRef.get();
+            if (toolbar != null) {
+                applyVoiceStageOnMain(toolbar, RamblerBorderWaveformRenderer.STAGE_IDLE,
+                        false, false, false, false, true);
             }
         });
     }
@@ -959,38 +710,44 @@ public final class RamblerVoiceOrbRuntime {
         activeVoiceStage = RamblerBorderWaveformRenderer.STAGE_IDLE;
         latestSpeechLevel = 0;
         lastDictationCommittedInEditor = true;
-        runOnMain(new Runnable() {
-            @Override
-            public void run() {
-                RamblerFloatingVoiceToolbarView toolbar = toolbarViewRef.get();
-                if (toolbar != null) {
-                    Context uiCtx = toolbar.getContext();
-                    toolbar.setVoiceStage(RamblerBorderWaveformRenderer.STAGE_IDLE);
-                    toolbar.triggerCommitSweep();
-                    wakeOrbFromIdleDimOnMain(uiCtx);
-                    if (floatingModeActive && shrunkOrbMode && !radialWheelOpen && !orbDragging) {
-                        syncBackspaceChipOnMain(uiCtx, true);
-                        requestInsetsRelayout(activeService.get(), overlayContainerRef.get());
-                    }
-                    scheduleIdleDimIfEligible(uiCtx);
-                }
+        runOnMain(() -> {
+            RamblerFloatingVoiceToolbarView toolbar = toolbarViewRef.get();
+            if (toolbar != null) {
+                applyVoiceStageOnMain(toolbar, RamblerBorderWaveformRenderer.STAGE_IDLE,
+                        false, true, true, true, true);
             }
         });
     }
 
-    /**
-     * Bytecode hook for Classic 4-Dots toolbar grid compaction ({@code res/a26.xml}).
-     * <ol>
-     *   <li>Hides the permanent {@code "Hold and drag to customize"} banner ({@code 0x7f0b020a})
-     *       or any direct {@link TextView} sibling above the {@code ScrollView}.</li>
-     *   <li>Zeroes excessive top margin and trims top padding (&gt; 4dp &rarr; 2dp) on the
-     *       {@code ScrollView} wrapper.</li>
-     *   <li>When {@code panel.getChildCount() >= 9} (3+ rows), caps excessive vertical padding
-     *       (&gt; 12dp total &rarr; 4dp top/bottom) on direct tile children so all rows fit cleanly
-     *       on one screen without clipping.</li>
-     * </ol>
-     * Idempotent and fail-safe on detached or unexpected view hierarchies.
-     */
+    private static void applyVoiceStageOnMain(
+            RamblerFloatingVoiceToolbarView toolbar,
+            int stage,
+            boolean undockIfDocked,
+            boolean wake,
+            boolean commitSweep,
+            boolean triggerAutoWings,
+            boolean scheduleDim) {
+        Context uiCtx = toolbar.getContext();
+        if (undockIfDocked) {
+            undockEdgeIfDockedOnMain(uiCtx);
+        }
+        toolbar.setVoiceStage(stage);
+        if (commitSweep) {
+            toolbar.triggerCommitSweep();
+        }
+        if (wake) {
+            wakeOrbFromIdleDimOnMain(uiCtx);
+        }
+        if (floatingModeActive && shrunkOrbMode && !radialWheelOpen && !orbDragging) {
+            syncBackspaceChipOnMain(uiCtx, triggerAutoWings);
+            requestInsetsRelayout(activeService.get(), overlayContainerRef.get());
+        }
+        if (scheduleDim) {
+            scheduleIdleDimIfEligible(uiCtx);
+        }
+    }
+
+    /** Bytecode hook for Classic 4-Dots toolbar grid compaction ({@code res/a26.xml}). */
     public static void compactLegacyAccessPointsPanel(ViewGroup panel) {
         if (panel == null) {
             return;
@@ -1001,35 +758,26 @@ public final class RamblerVoiceOrbRuntime {
             int dp4 = dpToPx(ctx, 4f);
             int dp12 = dpToPx(ctx, 12f);
 
-            ViewParent parentObj = panel.getParent();
-            if (parentObj instanceof View scrollCandidate) {
+            if (panel.getParent() instanceof View scrollCandidate) {
                 ViewGroup.LayoutParams lp = scrollCandidate.getLayoutParams();
                 if (lp instanceof ViewGroup.MarginLayoutParams mlp && mlp.topMargin > 0) {
                     mlp.topMargin = 0;
                     scrollCandidate.setLayoutParams(mlp);
                 }
                 if (scrollCandidate.getPaddingTop() > dp4) {
-                    scrollCandidate.setPadding(
-                            scrollCandidate.getPaddingLeft(),
-                            dp2,
-                            scrollCandidate.getPaddingRight(),
-                            scrollCandidate.getPaddingBottom());
+                    scrollCandidate.setPadding(scrollCandidate.getPaddingLeft(), dp2,
+                            scrollCandidate.getPaddingRight(), scrollCandidate.getPaddingBottom());
                 }
-
-                ViewParent grandParentObj = scrollCandidate.getParent();
-                if (grandParentObj instanceof ViewGroup container) {
+                if (scrollCandidate.getParent() instanceof ViewGroup container) {
                     int scrollIndex = container.indexOfChild(scrollCandidate);
-                    int childCount = container.getChildCount();
-                    for (int i = 0; i < childCount; i++) {
+                    for (int i = 0; i < container.getChildCount(); i++) {
                         View sibling = container.getChildAt(i);
                         if (sibling == null || sibling == scrollCandidate) {
                             continue;
                         }
-                        boolean isExactBanner = sibling.getId() == LEGACY_CUSTOMIZE_BANNER_ID;
-                        boolean isTextAboveScroll = (sibling instanceof TextView)
-                                && (scrollIndex < 0 || i < scrollIndex);
-                        if ((isExactBanner || isTextAboveScroll)
-                                && sibling.getVisibility() != View.GONE) {
+                        boolean isBanner = sibling.getId() == LEGACY_CUSTOMIZE_BANNER_ID
+                                || (sibling instanceof TextView && (scrollIndex < 0 || i < scrollIndex));
+                        if (isBanner && sibling.getVisibility() != View.GONE) {
                             sibling.setVisibility(View.GONE);
                         }
                     }
@@ -1040,15 +788,8 @@ public final class RamblerVoiceOrbRuntime {
             if (tileCount >= 9) {
                 for (int i = 0; i < tileCount; i++) {
                     View tile = panel.getChildAt(i);
-                    if (tile == null) {
-                        continue;
-                    }
-                    if (tile.getPaddingTop() + tile.getPaddingBottom() > dp12) {
-                        tile.setPadding(
-                                tile.getPaddingLeft(),
-                                dp4,
-                                tile.getPaddingRight(),
-                                dp4);
+                    if (tile != null && tile.getPaddingTop() + tile.getPaddingBottom() > dp12) {
+                        tile.setPadding(tile.getPaddingLeft(), dp4, tile.getPaddingRight(), dp4);
                     }
                 }
             }
@@ -1058,10 +799,7 @@ public final class RamblerVoiceOrbRuntime {
     }
 
     static boolean isSensitiveOrNumericEditor(EditorInfo info) {
-        if (RamblerTextPipeline.isSensitiveOrIncognitoField(info)) {
-            return true;
-        }
-        if (info == null) {
+        if (RamblerTextPipeline.isSensitiveOrIncognitoField(info) || info == null) {
             return true;
         }
         int cls = info.inputType & InputType.TYPE_MASK_CLASS;
@@ -1090,6 +828,9 @@ public final class RamblerVoiceOrbRuntime {
     // ---- Internal Main-Thread Overlay Transitions ----
 
     private static void enterFloatingModeOnMain(Context context) {
+        Window window = null;
+        ViewGroup decorView = null;
+        FrameLayout overlay = null;
         try {
             InputMethodService service = activeService.get();
             if (service == null) {
@@ -1099,14 +840,12 @@ public final class RamblerVoiceOrbRuntime {
             if (currentInfo != null && isSensitiveOrNumericEditor(currentInfo)) {
                 return;
             }
-            Dialog dialog = service.getWindow();
-            Window window = dialog != null ? dialog.getWindow() : null;
+            window = resolveWindow(service);
             View decorRaw = window != null ? window.getDecorView() : null;
-            if (!(decorRaw instanceof ViewGroup decorView)) {
+            if (!(decorRaw instanceof ViewGroup dg)) {
                 return;
             }
-            // Prefer live IME window Context (correct theme, accent, uiMode, and display metrics
-            // across foldables, DeX, multi-display, and Android 8-11).
+            decorView = dg;
             final Context uiCtx = resolveUiContext(decorView, service, context);
 
             // Sample Gboard's live InputView theme palette BEFORE hiding it!
@@ -1114,14 +853,9 @@ public final class RamblerVoiceOrbRuntime {
                     sampleKeyboardPaletteFromWindow(uiCtx, window, null, false);
             activeKeyboardPalette = sampledPalette;
 
-            // Ensure Gboard's native collapsed voice widget mode & RAMBLER accessory mode are off.
             RamblerVoiceOrbLanguageBridge.exitNativeVoiceToolbar(uiCtx);
             endNativeRamblerAccessoryModeIfNeeded(uiCtx);
 
-            // Hide Gboard's primary InputView while keeping it attached so Lflz/Lflb stay alive.
-            hidePrimaryInputViews(window);
-
-            // Remove any stale overlay with the same tag (cancel/bump any in-flight wing animations first).
             hideBackspaceChipOnMain();
             View existingOverlay = findFloatingOverlay(decorView);
             if (existingOverlay != null) {
@@ -1132,14 +866,13 @@ public final class RamblerVoiceOrbRuntime {
             boolean vertical = RamblerEnhancementsSettings.FLOATING_ORIENTATION_VERTICAL.equals(
                     RamblerEnhancementsSettings.readFloatingToolbarOrientation(uiCtx));
 
-            FrameLayout overlay = new FrameLayout(uiCtx);
+            overlay = new FrameLayout(uiCtx);
             overlay.setTag(FLOATING_OVERLAY_TAG);
             overlay.setBackgroundColor(Color.TRANSPARENT);
             overlay.setClipChildren(false);
             overlay.setClipToPadding(false);
 
-            final RamblerFloatingVoiceToolbarView toolbar =
-                    new RamblerFloatingVoiceToolbarView(uiCtx);
+            final RamblerFloatingVoiceToolbarView toolbar = new RamblerFloatingVoiceToolbarView(uiCtx);
             toolbar.applyKeyboardPalette(sampledPalette);
             toolbar.setSideDockEnabled(RamblerEnhancementsSettings.readOrbSideDockEnabled(uiCtx));
             toolbar.setButtonOrder(RamblerEnhancementsSettings.parseToolbarButtonOrderIds(
@@ -1147,10 +880,11 @@ public final class RamblerVoiceOrbRuntime {
             toolbar.setMode(shrunk, vertical);
             toolbar.setVoiceStage(activeVoiceStage);
             toolbar.setSpeechLevel(latestSpeechLevel);
-            toolbar.setCurrentImeAction(resolveImeAction(currentInfo));
+            int imeAction = resolveImeAction(currentInfo);
+            toolbar.setCurrentImeAction(imeAction);
 
             final OrbBackspaceChipView backspaceChip = createBackspaceChip(uiCtx, sampledPalette);
-            final OrbSendChipView sendChip = createSendChip(uiCtx, sampledPalette, resolveImeAction(currentInfo));
+            final OrbSendChipView sendChip = createSendChip(uiCtx, sampledPalette, imeAction);
             final OrbEdgeHandleView edgeHandle = createEdgeHandle(uiCtx, sampledPalette);
             syncActiveLanguageBadge(uiCtx, toolbar, edgeHandle);
 
@@ -1163,20 +897,15 @@ public final class RamblerVoiceOrbRuntime {
                     if (sector != null) {
                         handleWheelSectorCommittedOnMain(toolbar.getContext(), sector);
                     }
-                    syncBackspaceChipOnMain(toolbar.getContext(), false);
-                    scheduleIdleDimIfEligible(toolbar.getContext());
-                    requestInsetsRelayout(activeService.get(), overlayContainerRef.get());
+                    finishWheelInteractionOnMain(toolbar.getContext());
                 }
 
                 @Override
                 public void onWheelCancelled() {
                     radialWheelOpen = false;
-                    syncBackspaceChipOnMain(toolbar.getContext(), false);
-                    scheduleIdleDimIfEligible(toolbar.getContext());
-                    requestInsetsRelayout(activeService.get(), overlayContainerRef.get());
+                    finishWheelInteractionOnMain(toolbar.getContext());
                 }
             });
-
             toolbar.setListener(createToolbarListener(toolbar, wheel));
 
             RectF safe = computeSafeBounds(uiCtx, decorView);
@@ -1185,55 +914,37 @@ public final class RamblerVoiceOrbRuntime {
             toolbar.computePreferredSizePx(prefSize);
             int[] pos = computeInitialWidgetMargins(uiCtx, shrunk, prefSize[0], prefSize[1], safe);
 
-            FrameLayout.LayoutParams chipLp = new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            chipLp.gravity = Gravity.TOP | Gravity.LEFT;
-            overlay.addView(backspaceChip, chipLp);
+            // Explicit Gravity.LEFT so pixel leftMargin aligns with touchableRegion in RTL locales.
+            overlay.addView(backspaceChip, newWrapTopLeftLp(0, 0));
+            overlay.addView(sendChip, newWrapTopLeftLp(0, 0));
+            overlay.addView(toolbar, newWrapTopLeftLp(pos[0], pos[1]));
+            overlay.addView(edgeHandle, newWrapTopLeftLp(0, 0));
+            overlay.addView(wheel, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-            FrameLayout.LayoutParams sendChipLp = new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            sendChipLp.gravity = Gravity.TOP | Gravity.LEFT;
-            overlay.addView(sendChip, sendChipLp);
-
-            FrameLayout.LayoutParams widgetLp = new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            // Explicit LEFT (not START) so absolute pixel leftMargin aligns with touchableRegion in RTL locales!
-            // Added AFTER split wings so wings literally glide out from behind the circular Orb.
-            widgetLp.gravity = Gravity.TOP | Gravity.LEFT;
-            widgetLp.leftMargin = pos[0];
-            widgetLp.topMargin = pos[1];
-            overlay.addView(toolbar, widgetLp);
-
-            FrameLayout.LayoutParams handleLp = new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            handleLp.gravity = Gravity.TOP | Gravity.LEFT;
-            overlay.addView(edgeHandle, handleLp);
-
-            FrameLayout.LayoutParams wheelLp = new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-            overlay.addView(wheel, wheelLp);
-
-            ViewGroup.LayoutParams overlayLp = new ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-            decorView.addView(overlay, overlayLp);
+            decorView.addView(overlay, new ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            // Hide Gboard's primary InputView ONLY AFTER overlay attaches so a throw never strands
+            // the user with a hidden keyboard and no floating overlay.
+            hidePrimaryInputViews(window);
             overlay.setVisibility(View.VISIBLE);
 
-            overlayContainerRef = new WeakReference<FrameLayout>(overlay);
-            toolbarViewRef = new WeakReference<RamblerFloatingVoiceToolbarView>(toolbar);
-            radialWheelRef = new WeakReference<RamblerRadialWheelView>(wheel);
-            backspaceChipRef = new WeakReference<OrbBackspaceChipView>(backspaceChip);
-            sendChipRef = new WeakReference<OrbSendChipView>(sendChip);
-            edgeHandleRef = new WeakReference<OrbEdgeHandleView>(edgeHandle);
+            overlayContainerRef = new WeakReference<>(overlay);
+            toolbarViewRef = new WeakReference<>(toolbar);
+            radialWheelRef = new WeakReference<>(wheel);
+            backspaceChipRef = new WeakReference<>(backspaceChip);
+            sendChipRef = new WeakReference<>(sendChip);
+            edgeHandleRef = new WeakReference<>(edgeHandle);
 
             floatingModeActive = true;
             shrunkOrbMode = shrunk;
             radialWheelOpen = false;
             orbDragging = false;
             backspaceChipAutoActive = false;
-            bsWingHiding = false;
-            sendWingHiding = false;
-            bsWingBlooming = false;
-            sendWingBlooming = false;
+            WINGS[WING_LEFT].hiding = false;
+            WINGS[WING_LEFT].blooming = false;
+            WINGS[WING_RIGHT].hiding = false;
+            WINGS[WING_RIGHT].blooming = false;
             edgeDockedSide = EDGE_DOCK_NONE;
             edgeDockedCenterYFrac = -1f;
 
@@ -1244,8 +955,34 @@ public final class RamblerVoiceOrbRuntime {
             requestInsetsRelayout(service, overlay);
             scheduleAutoStartIfEnabled(uiCtx);
         } catch (Throwable err) {
+            if (decorView != null) {
+                try {
+                    if (overlay != null && overlay.getParent() == decorView) {
+                        decorView.removeView(overlay);
+                    }
+                    View stale = findFloatingOverlay(decorView);
+                    if (stale != null && stale.getParent() == decorView) {
+                        decorView.removeView(stale);
+                    }
+                } catch (Throwable ignored) {
+                    // Best-effort cleanup of any partially attached overlay.
+                }
+            }
+            floatingModeActive = false;
+            clearOverlayRefs();
+            try {
+                restorePrimaryInputViews(window);
+            } catch (Throwable ignored) {
+                // Best-effort primary keyboard restoration.
+            }
             logWarningSafely("enterFloatingMode failed", err);
         }
+    }
+
+    private static void finishWheelInteractionOnMain(Context uiCtx) {
+        syncBackspaceChipOnMain(uiCtx, false);
+        scheduleIdleDimIfEligible(uiCtx);
+        requestInsetsRelayout(activeService.get(), overlayContainerRef.get());
     }
 
     private static void resumeFloatingOverlayOnMain(Context ctx, EditorInfo info) {
@@ -1254,8 +991,7 @@ public final class RamblerVoiceOrbRuntime {
             if (service == null || !floatingModeActive) {
                 return;
             }
-            Dialog dialog = service.getWindow();
-            Window window = dialog != null ? dialog.getWindow() : null;
+            Window window = resolveWindow(service);
             View decor = window != null ? window.getDecorView() : resolveDecorView(service, overlayContainerRef.get());
             Context uiCtx = resolveUiContext(decor, service, ctx);
             FrameLayout overlay = overlayContainerRef.get();
@@ -1265,11 +1001,7 @@ public final class RamblerVoiceOrbRuntime {
                 return;
             }
 
-            // Re-sample live keyboard theme palette BEFORE hiding any recreated InputView
-            RamblerKeyboardThemeSampler.KeyboardPalette sampledPalette =
-                    sampleKeyboardPaletteFromWindow(uiCtx, window, null, true);
-            applyPaletteToActiveOverlayViews(sampledPalette);
-
+            applyPaletteToActiveOverlayViews(sampleKeyboardPaletteFromWindow(uiCtx, window, null, true));
             hidePrimaryInputViews(window);
 
             overlay.setVisibility(View.VISIBLE);
@@ -1293,7 +1025,7 @@ public final class RamblerVoiceOrbRuntime {
                 if (edgeDockedSide != EDGE_DOCK_NONE && edgeHandle != null) {
                     toolbar.setVisibility(View.GONE);
                     hideBackspaceChipOnMain();
-                    positionEdgeHandleOnMain(uiCtx, edgeHandle, decor, safe, -1);
+                    positionEdgeHandleOnMain(edgeHandle, decor, safe, -1);
                     edgeHandle.setVisibility(View.VISIBLE);
                     edgeHandle.refreshSystemGestureExclusion();
                 } else {
@@ -1317,15 +1049,7 @@ public final class RamblerVoiceOrbRuntime {
 
     private static void exitFloatingModeOnMain() {
         try {
-            cancelPendingAutoStart();
-            cancelHintDismiss();
-            cancelFeedbackPillDismiss();
-            cancelBackspaceChipAutoHide();
-            cancelPostEditorActionSync();
-            cancelPostStartInputPass();
-            cancelPostConfigRefresh();
-            cancelPostLanguageSwitchPasses();
-            cancelIdleDim();
+            cancelAllPendingRunnables();
             detachInputViewGuard();
             detachDecorLayoutListener();
 
@@ -1333,9 +1057,7 @@ public final class RamblerVoiceOrbRuntime {
             radialWheelOpen = false;
             orbDragging = false;
             backspaceChipAutoActive = false;
-            lastDictationCommittedInEditor = false;
-            lastKnownSelStart = -1;
-            lastKnownSelEnd = -1;
+            clearEditorTracking();
             edgeDockedSide = EDGE_DOCK_NONE;
             edgeDockedCenterYFrac = -1f;
             activeKeyboardPalette = null;
@@ -1353,7 +1075,6 @@ public final class RamblerVoiceOrbRuntime {
                 edgeHandle.clearSystemGestureExclusion();
                 edgeHandle.setVisibility(View.GONE);
             }
-
             RamblerRadialWheelView wheel = radialWheelRef.get();
             if (wheel != null) {
                 wheel.cancelAndDismiss();
@@ -1368,22 +1089,15 @@ public final class RamblerVoiceOrbRuntime {
             FrameLayout overlay = overlayContainerRef.get();
             if (overlay != null) {
                 overlay.setVisibility(View.GONE);
-                ViewParent parent = overlay.getParent();
-                if (parent instanceof ViewGroup vg) {
+                if (overlay.getParent() instanceof ViewGroup vg) {
                     vg.removeView(overlay);
                 }
             }
-            overlayContainerRef = new WeakReference<FrameLayout>(null);
-            toolbarViewRef = new WeakReference<RamblerFloatingVoiceToolbarView>(null);
-            radialWheelRef = new WeakReference<RamblerRadialWheelView>(null);
-            backspaceChipRef = new WeakReference<OrbBackspaceChipView>(null);
-            sendChipRef = new WeakReference<OrbSendChipView>(null);
-            edgeHandleRef = new WeakReference<OrbEdgeHandleView>(null);
+            clearOverlayRefs();
 
             InputMethodService service = activeService.get();
             View restored = restorePrimaryInputViews(service);
-            hiddenGboardInputView = new WeakReference<View>(null);
-
+            hiddenGboardInputView = new WeakReference<>(null);
             requestInsetsRelayout(service, restored);
         } catch (Throwable err) {
             logWarningSafely("exitFloatingMode failed", err);
@@ -1403,17 +1117,13 @@ public final class RamblerVoiceOrbRuntime {
 
             @Override
             public void onBackspaceDeleteOne() {
-                lastDictationCommittedInEditor = false;
-                lastKnownSelStart = -1;
-                lastKnownSelEnd = -1;
+                clearEditorTracking();
                 deleteOneCharacter(activeService.get());
             }
 
             @Override
             public void onEnterClicked() {
-                lastDictationCommittedInEditor = false;
-                lastKnownSelStart = -1;
-                lastKnownSelEnd = -1;
+                clearEditorTracking();
                 performEnterOrEditorAction(activeService.get());
             }
 
@@ -1429,11 +1139,7 @@ public final class RamblerVoiceOrbRuntime {
                 RamblerVoiceOrbLanguageBridge.LanguageOption next =
                         RamblerVoiceOrbLanguageBridge.cycleNextLanguage(ctx);
                 if (next != null && !next.badge.isEmpty()) {
-                    toolbar.setActiveLanguageBadge(next.badge);
-                    OrbEdgeHandleView handle = edgeHandleRef.get();
-                    if (handle != null) {
-                        handle.setActiveLanguageBadge(next.badge);
-                    }
+                    applyLanguageBadgeToViews(next.badge);
                     enforceHiddenPrimaryInputAfterLanguageSwitchOnMain(ctx);
                     showLanguageSwitchFeedbackOnMain(next);
                 } else {
@@ -1461,13 +1167,14 @@ public final class RamblerVoiceOrbRuntime {
             public void onButtonOrderChanged(int[] newOrder) {
                 Context ctx = toolbar.getContext();
                 String csv = RamblerEnhancementsSettings.formatToolbarButtonOrderIds(newOrder);
-                boolean saved = RamblerEnhancementsSettings.writeFloatingToolbarButtonOrder(ctx, csv);
-                if (saved) {
-                    showCommandFeedbackPillOnMain("Toolbar order saved", null, LANGUAGE_FEEDBACK_PILL_DURATION_MS);
+                if (RamblerEnhancementsSettings.writeFloatingToolbarButtonOrder(ctx, csv)) {
+                    showCommandFeedbackPillOnMain(
+                            "Toolbar order saved", null, LANGUAGE_FEEDBACK_PILL_DURATION_MS);
                 } else {
                     toolbar.setButtonOrder(RamblerEnhancementsSettings.parseToolbarButtonOrderIds(
                             RamblerEnhancementsSettings.readFloatingToolbarButtonOrder(ctx)));
-                    showCommandFeedbackPillOnMain("Could not save toolbar order", null, LANGUAGE_FEEDBACK_PILL_DURATION_MS);
+                    showCommandFeedbackPillOnMain(
+                            "Could not save toolbar order", null, LANGUAGE_FEEDBACK_PILL_DURATION_MS);
                 }
             }
 
@@ -1496,12 +1203,9 @@ public final class RamblerVoiceOrbRuntime {
                         RamblerVoiceOrbLanguageBridge.getEnabledLanguages(ctx);
                 boolean includeQuickActions = (mode == RamblerRadialWheelView.MODE_ORB_WHEEL)
                         && RamblerEnhancementsSettings.readRadialWheelQuickActionsEnabled(ctx);
-                View decor = resolveDecorView(activeService.get(), overlayContainerRef.get());
-                RectF safe = computeSafeBounds(ctx, decor);
-                boolean opened = wheel.open(
-                        mode, langs, anchorOverlayX, anchorOverlayY,
-                        pointerOverlayX, pointerOverlayY, safe, includeQuickActions);
-                if (!opened) {
+                RectF safe = computeSafeBounds(ctx, resolveDecorView(activeService.get(), overlayContainerRef.get()));
+                if (!wheel.open(mode, langs, anchorOverlayX, anchorOverlayY,
+                        pointerOverlayX, pointerOverlayY, safe, includeQuickActions)) {
                     syncBackspaceChipOnMain(ctx, false);
                     return false;
                 }
@@ -1551,65 +1255,73 @@ public final class RamblerVoiceOrbRuntime {
                 orbDragging = false;
                 dockToEdgeOnMain(toolbar.getContext(), side, centerYPx);
             }
+
+            @Override
+            public void onInteractionCancelled() {
+                orbDragging = false;
+                scheduleIdleDimIfEligible(toolbar.getContext());
+            }
         };
     }
 
     private static void handleWheelSectorCommittedOnMain(
             Context uiCtx, RamblerRadialWheelView.Sector sector) {
         RamblerFloatingVoiceToolbarView toolbar = toolbarViewRef.get();
-        if (sector.type == RamblerRadialWheelView.TYPE_EXPAND_TOOLBAR) {
-            if (toolbar != null) {
-                expandFromOrbOnMain(uiCtx, toolbar);
-            }
-        } else if (sector.type == RamblerRadialWheelView.TYPE_OPEN_SETTINGS) {
-            openConfiguredSettings(uiCtx);
-        } else if (sector.type == RamblerRadialWheelView.TYPE_ADD_LANGUAGES) {
-            openGboardLanguageSettings(uiCtx);
-        } else if (sector.type == RamblerRadialWheelView.TYPE_FULL_KEYBOARD) {
-            exitFloatingModeOnMain();
-        } else if (sector.type == RamblerRadialWheelView.ACTION_UNDO_LAST) {
-            lastDictationCommittedInEditor = false;
-            lastKnownSelStart = -1;
-            lastKnownSelEnd = -1;
-            boolean undone = false;
-            try {
-                undone = RamblerVoiceCommandRuntime.undoLastDictation(activeService.get());
-            } catch (Throwable err) {
-                logWarningSafely("Undo last dictation from radial wheel failed", err);
-            }
-            showCommandFeedbackPill(undone ? "\u21a9 Undid" : "Nothing to undo", null);
-            schedulePostEditorActionSync(uiCtx);
-        } else if (sector.type == RamblerRadialWheelView.ACTION_SEND_ENTER) {
-            lastDictationCommittedInEditor = false;
-            lastKnownSelStart = -1;
-            lastKnownSelEnd = -1;
-            InputMethodService svc = activeService.get();
-            EditorInfo info = svc != null ? svc.getCurrentInputEditorInfo() : null;
-            int action = resolveImeAction(info);
-            performEnterOrEditorAction(svc);
-            showCommandFeedbackPill(
-                    action == EditorInfo.IME_ACTION_SEARCH ? "\ud83d\udd0d Search" : "\u21b5 Enter",
-                    null);
-            schedulePostEditorActionSync(uiCtx);
-        } else if (sector.type == RamblerRadialWheelView.TYPE_LANGUAGE
-                && sector.languageOption != null) {
-            wakeOrbFromIdleDimOnMain(uiCtx);
-            if (RamblerVoiceOrbLanguageBridge.switchTo(uiCtx, sector.languageOption)) {
+        switch (sector.type) {
+            case RamblerRadialWheelView.TYPE_EXPAND_TOOLBAR:
                 if (toolbar != null) {
-                    toolbar.setActiveLanguageBadge(sector.languageOption.badge);
+                    expandFromOrbOnMain(uiCtx, toolbar);
                 }
-                OrbEdgeHandleView handle = edgeHandleRef.get();
-                if (handle != null) {
-                    handle.setActiveLanguageBadge(sector.languageOption.badge);
+                break;
+            case RamblerRadialWheelView.TYPE_OPEN_SETTINGS:
+                openConfiguredSettings(uiCtx);
+                break;
+            case RamblerRadialWheelView.TYPE_ADD_LANGUAGES:
+                openGboardLanguageSettings(uiCtx);
+                break;
+            case RamblerRadialWheelView.TYPE_FULL_KEYBOARD:
+                exitFloatingModeOnMain();
+                break;
+            case RamblerRadialWheelView.ACTION_UNDO_LAST: {
+                clearEditorTracking();
+                boolean undone = false;
+                try {
+                    undone = RamblerVoiceCommandRuntime.undoLastDictation(activeService.get());
+                } catch (Throwable err) {
+                    logWarningSafely("Undo last dictation from radial wheel failed", err);
                 }
-                enforceHiddenPrimaryInputAfterLanguageSwitchOnMain(uiCtx);
-                showLanguageSwitchFeedbackOnMain(sector.languageOption);
-            } else {
-                if (toolbar != null) {
-                    syncActiveLanguageBadge(uiCtx, toolbar, edgeHandleRef.get());
-                }
-                enforceHiddenPrimaryInputAfterLanguageSwitchOnMain(uiCtx);
+                showCommandFeedbackPill(undone ? "\u21a9 Undid" : "Nothing to undo", null);
+                schedulePostEditorActionSync(uiCtx);
+                break;
             }
+            case RamblerRadialWheelView.ACTION_SEND_ENTER: {
+                clearEditorTracking();
+                InputMethodService svc = activeService.get();
+                int action = resolveImeAction(svc != null ? svc.getCurrentInputEditorInfo() : null);
+                performEnterOrEditorAction(svc);
+                showCommandFeedbackPill(
+                        action == EditorInfo.IME_ACTION_SEARCH ? "\ud83d\udd0d Search" : "\u21b5 Enter",
+                        null);
+                schedulePostEditorActionSync(uiCtx);
+                break;
+            }
+            case RamblerRadialWheelView.TYPE_LANGUAGE:
+                if (sector.languageOption != null) {
+                    wakeOrbFromIdleDimOnMain(uiCtx);
+                    if (RamblerVoiceOrbLanguageBridge.switchTo(uiCtx, sector.languageOption)) {
+                        applyLanguageBadgeToViews(sector.languageOption.badge);
+                        enforceHiddenPrimaryInputAfterLanguageSwitchOnMain(uiCtx);
+                        showLanguageSwitchFeedbackOnMain(sector.languageOption);
+                    } else {
+                        if (toolbar != null) {
+                            syncActiveLanguageBadge(uiCtx, toolbar, edgeHandleRef.get());
+                        }
+                        enforceHiddenPrimaryInputAfterLanguageSwitchOnMain(uiCtx);
+                    }
+                }
+                break;
+            default:
+                break;
         }
     }
 
@@ -1618,13 +1330,11 @@ public final class RamblerVoiceOrbRuntime {
         if (toolbar == null || toolbar.isShrunk()) {
             return;
         }
-        View decor = resolveDecorView(activeService.get(), toolbar);
-        RectF safe = computeSafeBounds(uiCtx, decor);
-
+        RectF safe = computeSafeBounds(uiCtx, resolveDecorView(activeService.get(), toolbar));
         int[] oldPref = new int[2];
         toolbar.computePreferredSizePx(oldPref);
-        int oldW = toolbar.getWidth() > 0 ? toolbar.getWidth() : oldPref[0];
-        int oldH = toolbar.getHeight() > 0 ? toolbar.getHeight() : oldPref[1];
+        int oldW = viewDim(toolbar.getWidth(), oldPref[0]);
+        int oldH = viewDim(toolbar.getHeight(), oldPref[1]);
         FrameLayout.LayoutParams lp = ensureWidgetLayoutParams(toolbar);
         float centerX = lp.leftMargin + oldW * 0.5f;
         float centerY = lp.topMargin + oldH * 0.5f;
@@ -1639,22 +1349,9 @@ public final class RamblerVoiceOrbRuntime {
 
         int[] newPref = new int[2];
         toolbar.computePreferredSizePx(newPref);
-        int clampedLeft = clampInt(
-                Math.round(centerX - newPref[0] * 0.5f),
-                Math.round(safe.left),
-                Math.max(Math.round(safe.left), Math.round(safe.right) - newPref[0]));
-        int clampedTop = clampInt(
-                Math.round(centerY - newPref[1] * 0.5f),
-                Math.round(safe.top),
-                Math.max(Math.round(safe.top), Math.round(safe.bottom) - newPref[1]));
-
-        lp.leftMargin = clampedLeft;
-        lp.topMargin = clampedTop;
-        toolbar.setLayoutParams(lp);
-        toolbar.setTranslationX(0f);
-        toolbar.setTranslationY(0f);
-        toolbar.setDragBounds(safe);
-
+        int clampedLeft = clampMarginToSafe(Math.round(centerX - newPref[0] * 0.5f), safe.left, safe.right, newPref[0]);
+        int clampedTop = clampMarginToSafe(Math.round(centerY - newPref[1] * 0.5f), safe.top, safe.bottom, newPref[1]);
+        placeToolbarOnMain(toolbar, clampedLeft, clampedTop, safe);
         persistWidgetFraction(uiCtx, clampedLeft, clampedTop, newPref[0], newPref[1], safe, false);
         requestInsetsRelayout(activeService.get(), toolbar);
     }
@@ -1664,13 +1361,11 @@ public final class RamblerVoiceOrbRuntime {
         if (toolbar == null || toolbar.isShrunk()) {
             return;
         }
-        View decor = resolveDecorView(activeService.get(), toolbar);
-        RectF safe = computeSafeBounds(uiCtx, decor);
-
+        RectF safe = computeSafeBounds(uiCtx, resolveDecorView(activeService.get(), toolbar));
         int[] oldPref = new int[2];
         toolbar.computePreferredSizePx(oldPref);
-        int oldW = toolbar.getWidth() > 0 ? toolbar.getWidth() : oldPref[0];
-        int oldH = toolbar.getHeight() > 0 ? toolbar.getHeight() : oldPref[1];
+        int oldW = viewDim(toolbar.getWidth(), oldPref[0]);
+        int oldH = viewDim(toolbar.getHeight(), oldPref[1]);
         FrameLayout.LayoutParams lp = ensureWidgetLayoutParams(toolbar);
         float toolbarCenterX = lp.leftMargin + oldW * 0.5f;
         float toolbarCenterY = lp.topMargin + oldH * 0.5f;
@@ -1689,24 +1384,12 @@ public final class RamblerVoiceOrbRuntime {
             orbLeft = marginFromFraction(savedOrbX, safe.left, safe.width(), orbPref[0]);
             orbTop = marginFromFraction(savedOrbY, safe.top, safe.height(), orbPref[1]);
         } else {
-            orbLeft = clampInt(
-                    Math.round(toolbarCenterX - orbPref[0] * 0.5f),
-                    Math.round(safe.left),
-                    Math.max(Math.round(safe.left), Math.round(safe.right) - orbPref[0]));
-            orbTop = clampInt(
-                    Math.round(toolbarCenterY - orbPref[1] * 0.5f),
-                    Math.round(safe.top),
-                    Math.max(Math.round(safe.top), Math.round(safe.bottom) - orbPref[1]));
+            orbLeft = clampMarginToSafe(Math.round(toolbarCenterX - orbPref[0] * 0.5f), safe.left, safe.right, orbPref[0]);
+            orbTop = clampMarginToSafe(Math.round(toolbarCenterY - orbPref[1] * 0.5f), safe.top, safe.bottom, orbPref[1]);
             persistWidgetFraction(uiCtx, orbLeft, orbTop, orbPref[0], orbPref[1], safe, true);
         }
 
-        lp.leftMargin = orbLeft;
-        lp.topMargin = orbTop;
-        toolbar.setLayoutParams(lp);
-        toolbar.setTranslationX(0f);
-        toolbar.setTranslationY(0f);
-        toolbar.setDragBounds(safe);
-
+        placeToolbarOnMain(toolbar, orbLeft, orbTop, safe);
         syncBackspaceChipOnFocusOrTransitionOnMain(uiCtx);
         wakeOrbFromIdleDimOnMain(uiCtx);
         maybeShowFirstTimeOrbHintOnMain(uiCtx, orbLeft, orbTop, orbPref[0], orbPref[1], safe);
@@ -1720,33 +1403,27 @@ public final class RamblerVoiceOrbRuntime {
         }
         dismissHintPillOnMain();
         dismissFeedbackPillOnMain();
-        cancelBackspaceChipAutoHide();
+        cancelSlot(SLOT_BS_AUTO_HIDE);
         backspaceChipAutoActive = false;
         hideBackspaceChipOnMain();
-        View decor = resolveDecorView(activeService.get(), toolbar);
-        RectF safe = computeSafeBounds(uiCtx, decor);
+        RectF safe = computeSafeBounds(uiCtx, resolveDecorView(activeService.get(), toolbar));
 
         boolean vertical = RamblerEnhancementsSettings.FLOATING_ORIENTATION_VERTICAL.equals(
                 RamblerEnhancementsSettings.readFloatingToolbarOrientation(uiCtx));
         RamblerEnhancementsSettings.writeFloatingToolbarShrunk(uiCtx, false);
         shrunkOrbMode = false;
-        cancelIdleDim();
+        cancelSlot(SLOT_IDLE_DIM);
         toolbar.animate().cancel();
         toolbar.setAlpha(1.0f);
         toolbar.setMode(false, vertical);
 
         int[] pref = new int[2];
         toolbar.computePreferredSizePx(pref);
-        float xFrac = RamblerEnhancementsSettings.readFloatingToolbarXFrac(uiCtx);
-        float yFrac = RamblerEnhancementsSettings.readFloatingToolbarYFrac(uiCtx);
-        FrameLayout.LayoutParams lp = ensureWidgetLayoutParams(toolbar);
-        lp.leftMargin = marginFromFraction(xFrac, safe.left, safe.width(), pref[0]);
-        lp.topMargin = marginFromFraction(yFrac, safe.top, safe.height(), pref[1]);
-        toolbar.setLayoutParams(lp);
-        toolbar.setTranslationX(0f);
-        toolbar.setTranslationY(0f);
-        toolbar.setDragBounds(safe);
-
+        int left = marginFromFraction(
+                RamblerEnhancementsSettings.readFloatingToolbarXFrac(uiCtx), safe.left, safe.width(), pref[0]);
+        int top = marginFromFraction(
+                RamblerEnhancementsSettings.readFloatingToolbarYFrac(uiCtx), safe.top, safe.height(), pref[1]);
+        placeToolbarOnMain(toolbar, left, top, safe);
         requestInsetsRelayout(activeService.get(), toolbar);
     }
 
@@ -1759,36 +1436,21 @@ public final class RamblerVoiceOrbRuntime {
         if (toolbar == null) {
             return;
         }
-        View decor = resolveDecorView(activeService.get(), toolbar);
-        RectF safe = computeSafeBounds(uiCtx, decor);
+        RectF safe = computeSafeBounds(uiCtx, resolveDecorView(activeService.get(), toolbar));
         int[] pref = new int[2];
         toolbar.computePreferredSizePx(pref);
-        int w = toolbar.getWidth() > 0 ? toolbar.getWidth() : pref[0];
-        int h = toolbar.getHeight() > 0 ? toolbar.getHeight() : pref[1];
+        int w = viewDim(toolbar.getWidth(), pref[0]);
+        int h = viewDim(toolbar.getHeight(), pref[1]);
 
-        int clampedLeft = clampInt(
-                finalLeftPx,
-                Math.round(safe.left),
-                Math.max(Math.round(safe.left), Math.round(safe.right) - w));
-        int clampedTop = clampInt(
-                finalTopPx,
-                Math.round(safe.top),
-                Math.max(Math.round(safe.top), Math.round(safe.bottom) - h));
+        int clampedLeft = clampMarginToSafe(finalLeftPx, safe.left, safe.right, w);
+        int clampedTop = clampMarginToSafe(finalTopPx, safe.top, safe.bottom, h);
         if (isShrunkOrb && RamblerEnhancementsSettings.readOrbEdgeSnapEnabled(uiCtx)) {
-            float centerX = clampedLeft + w * 0.5f;
-            clampedLeft = centerX <= safe.centerX()
+            clampedLeft = (clampedLeft + w * 0.5f) <= safe.centerX()
                     ? Math.round(safe.left)
                     : Math.max(Math.round(safe.left), Math.round(safe.right) - w);
         }
 
-        FrameLayout.LayoutParams lp = ensureWidgetLayoutParams(toolbar);
-        lp.leftMargin = clampedLeft;
-        lp.topMargin = clampedTop;
-        toolbar.setLayoutParams(lp);
-        toolbar.setTranslationX(0f);
-        toolbar.setTranslationY(0f);
-        toolbar.setDragBounds(safe);
-
+        placeToolbarOnMain(toolbar, clampedLeft, clampedTop, safe);
         persistWidgetFraction(uiCtx, clampedLeft, clampedTop, w, h, safe, isShrunkOrb);
         boolean wakeAutoOnNudge = false;
         EditorTextState nudgeState = null;
@@ -1819,7 +1481,7 @@ public final class RamblerVoiceOrbRuntime {
         }
         dismissHintPillOnMain();
         dismissFeedbackPillOnMain();
-        cancelBackspaceChipAutoHide();
+        cancelSlot(SLOT_BS_AUTO_HIDE);
         backspaceChipAutoActive = false;
         hideBackspaceChipOnMain();
         RamblerRadialWheelView wheel = radialWheelRef.get();
@@ -1842,7 +1504,7 @@ public final class RamblerVoiceOrbRuntime {
         handle.setSide(side);
         handle.setActiveLanguageBadge(toolbar.getActiveLanguageBadge());
         handle.setDragBounds(safe);
-        positionEdgeHandleOnMain(uiCtx, handle, decor, safe, centerYPx);
+        positionEdgeHandleOnMain(handle, decor, safe, centerYPx);
         handle.animate().cancel();
         handle.setAlpha(1.0f);
         handle.setVisibility(View.VISIBLE);
@@ -1850,6 +1512,18 @@ public final class RamblerVoiceOrbRuntime {
 
         wakeOrbFromIdleDimOnMain(uiCtx);
         requestInsetsRelayout(activeService.get(), overlay);
+    }
+
+    private static void undockEdgeIfDockedOnMain(Context fallbackCtx) {
+        if (!floatingModeActive || edgeDockedSide == EDGE_DOCK_NONE) {
+            return;
+        }
+        OrbEdgeHandleView handle = edgeHandleRef.get();
+        RamblerFloatingVoiceToolbarView tb = toolbarViewRef.get();
+        Context ctx = fallbackCtx != null ? fallbackCtx
+                : (handle != null ? handle.getContext() : (tb != null ? tb.getContext() : activeService.get()));
+        int centerY = handle != null ? computeWidgetBoundsInOverlay(handle).centerY() : -1;
+        undockFromEdgeOnMain(ctx, centerY);
     }
 
     private static void undockFromEdgeOnMain(Context uiCtx, int handleCenterYPx) {
@@ -1873,35 +1547,23 @@ public final class RamblerVoiceOrbRuntime {
             return;
         }
 
-        View decor = resolveDecorView(activeService.get(), overlay);
-        RectF safe = computeSafeBounds(uiCtx, decor);
+        RectF safe = computeSafeBounds(uiCtx, resolveDecorView(activeService.get(), overlay));
         int[] pref = new int[2];
         toolbar.computePreferredSizePx(pref);
         int w = pref[0];
         int h = pref[1];
         int insetPx = dpToPx(uiCtx, shrunkOrbMode ? 48f : 10f);
-        int maxLeft = Math.max(Math.round(safe.left), Math.round(safe.right) - w);
-        int targetLeft;
-        if (previousSide == EDGE_DOCK_LEFT) {
-            targetLeft = clampInt(Math.round(safe.left) + insetPx, Math.round(safe.left), maxLeft);
-        } else {
-            targetLeft = clampInt(maxLeft - insetPx, Math.round(safe.left), maxLeft);
-        }
+        int safeLeft = Math.round(safe.left);
+        int maxLeft = Math.max(safeLeft, Math.round(safe.right) - w);
+        int targetLeft = RamblerWaveformPrimitives.clampInt(
+                previousSide == EDGE_DOCK_LEFT ? (safeLeft + insetPx) : (maxLeft - insetPx),
+                safeLeft, maxLeft);
         int targetCenterY = handleCenterYPx >= 0
                 ? handleCenterYPx
                 : Math.round(safe.top + safe.height() * (edgeDockedCenterYFrac >= 0f ? edgeDockedCenterYFrac : 0.5f));
-        int targetTop = clampInt(
-                Math.round(targetCenterY - h * 0.5f),
-                Math.round(safe.top),
-                Math.max(Math.round(safe.top), Math.round(safe.bottom) - h));
+        int targetTop = clampMarginToSafe(Math.round(targetCenterY - h * 0.5f), safe.top, safe.bottom, h);
 
-        FrameLayout.LayoutParams lp = ensureWidgetLayoutParams(toolbar);
-        lp.leftMargin = targetLeft;
-        lp.topMargin = targetTop;
-        toolbar.setLayoutParams(lp);
-        toolbar.setTranslationX(0f);
-        toolbar.setTranslationY(0f);
-        toolbar.setDragBounds(safe);
+        placeToolbarOnMain(toolbar, targetLeft, targetTop, safe);
         toolbar.setSideDockEnabled(RamblerEnhancementsSettings.readOrbSideDockEnabled(uiCtx));
         toolbar.animate().cancel();
         toolbar.setAlpha(1.0f);
@@ -1914,42 +1576,24 @@ public final class RamblerVoiceOrbRuntime {
     }
 
     private static void positionEdgeHandleOnMain(
-            Context uiCtx,
-            OrbEdgeHandleView handle,
-            View decor,
-            RectF safe,
-            int preferredCenterYPx) {
+            OrbEdgeHandleView handle, View decor, RectF safe, int preferredCenterYPx) {
         if (handle == null) {
             return;
         }
         int handleW = handle.getPreferredWidthPx();
         int handleH = handle.getPreferredHeightPx();
-        int decorW = 0;
-        if (decor != null) {
-            decorW = decor.getWidth() > 0 ? decor.getWidth() : decor.getMeasuredWidth();
-        }
+        int decorW = decor != null ? viewDim(decor.getWidth(), decor.getMeasuredWidth()) : 0;
         if (decorW <= 0) {
             decorW = Math.round(safe.right);
         }
-        int leftMargin = edgeDockedSide == EDGE_DOCK_RIGHT
-                ? Math.max(0, decorW - handleW)
-                : 0;
-        int minTop = Math.round(safe.top);
-        int maxTop = Math.max(minTop, Math.round(safe.bottom) - handleH);
-        int topMargin;
-        if (preferredCenterYPx >= 0) {
-            topMargin = clampInt(Math.round(preferredCenterYPx - handleH * 0.5f), minTop, maxTop);
-        } else if (edgeDockedCenterYFrac >= 0f) {
-            topMargin = clampInt(
-                    Math.round(safe.top + safe.height() * edgeDockedCenterYFrac - handleH * 0.5f),
-                    minTop,
-                    maxTop);
-        } else {
-            topMargin = clampInt(Math.round(safe.centerY() - handleH * 0.5f), minTop, maxTop);
-        }
+        int leftMargin = edgeDockedSide == EDGE_DOCK_RIGHT ? Math.max(0, decorW - handleW) : 0;
+        float desiredCenterY = preferredCenterYPx >= 0
+                ? preferredCenterYPx
+                : (edgeDockedCenterYFrac >= 0f ? (safe.top + safe.height() * edgeDockedCenterYFrac) : safe.centerY());
+        int topMargin = clampMarginToSafe(Math.round(desiredCenterY - handleH * 0.5f), safe.top, safe.bottom, handleH);
         if (safe.height() > 1f) {
-            float centerY = topMargin + handleH * 0.5f;
-            edgeDockedCenterYFrac = Math.max(0f, Math.min(1f, (centerY - safe.top) / safe.height()));
+            edgeDockedCenterYFrac = RamblerWaveformPrimitives.clamp(
+                    (topMargin + handleH * 0.5f - safe.top) / safe.height(), 0f, 1f);
         }
 
         FrameLayout.LayoutParams lp = ensureWidgetLayoutParams(handle);
@@ -1986,11 +1630,9 @@ public final class RamblerVoiceOrbRuntime {
         Context uiCtx = resolveUiContext(decor, service, toolbar.getContext());
         toolbar.cancelTransientInteractions();
 
-        Dialog dialog = service != null ? service.getWindow() : null;
-        Window window = dialog != null ? dialog.getWindow() : null;
-        RamblerKeyboardThemeSampler.KeyboardPalette palette =
-                sampleKeyboardPaletteFromWindow(uiCtx, window, forcedDarkMode, true);
-        applyPaletteToActiveOverlayViews(palette);
+        Window window = resolveWindow(service);
+        applyPaletteToActiveOverlayViews(
+                sampleKeyboardPaletteFromWindow(uiCtx, window, forcedDarkMode, true));
 
         if (decor != null) {
             RectF safe = computeSafeBounds(uiCtx, decor);
@@ -1998,7 +1640,7 @@ public final class RamblerVoiceOrbRuntime {
             applySavedPositionToWidget(uiCtx, toolbar, safe);
             OrbEdgeHandleView handle = edgeHandleRef.get();
             if (edgeDockedSide != EDGE_DOCK_NONE && handle != null) {
-                positionEdgeHandleOnMain(uiCtx, handle, decor, safe, -1);
+                positionEdgeHandleOnMain(handle, decor, safe, -1);
                 handle.refreshSystemGestureExclusion();
             }
         }
@@ -2009,72 +1651,33 @@ public final class RamblerVoiceOrbRuntime {
     }
 
     private static void schedulePostStartInputPass(final Context ctx, final EditorInfo info) {
-        cancelPostStartInputPass();
-        Runnable task = new Runnable() {
-            @Override
-            public void run() {
-                pendingPostStartInputRunnable = null;
-                if (!floatingModeActive) {
-                    return;
-                }
-                InputMethodService service = activeService.get();
-                if (service == null) {
-                    return;
-                }
-                Dialog dialog = service.getWindow();
-                Window window = dialog != null ? dialog.getWindow() : null;
-                if (window != null) {
-                    Context uiCtx = resolveUiContext(window.getDecorView(), service, ctx);
-                    RamblerKeyboardThemeSampler.KeyboardPalette refreshed =
-                            sampleKeyboardPaletteFromWindow(uiCtx, window, null, true);
-                    applyPaletteToActiveOverlayViews(refreshed);
-                    hidePrimaryInputViews(window);
-                }
-                FrameLayout overlay = overlayContainerRef.get();
-                if (overlay != null && overlay.getParent() != null) {
-                    overlay.setVisibility(View.VISIBLE);
-                    if (shrunkOrbMode && edgeDockedSide == EDGE_DOCK_NONE) {
-                        RamblerFloatingVoiceToolbarView tb = toolbarViewRef.get();
-                        Context syncCtx = tb != null ? tb.getContext() : ctx;
-                        syncBackspaceChipOnFocusOrTransitionOnMain(syncCtx);
-                    }
-                    requestInsetsRelayout(service, overlay);
-                } else {
-                    resumeFloatingOverlayOnMain(ctx, info);
-                }
+        scheduleSlot(SLOT_POST_START_INPUT, 0L, () -> {
+            if (!floatingModeActive) {
+                return;
             }
-        };
-        pendingPostStartInputRunnable = task;
-        MAIN_HANDLER.post(task);
-    }
-
-    private static void cancelPostStartInputPass() {
-        Runnable r = pendingPostStartInputRunnable;
-        pendingPostStartInputRunnable = null;
-        if (r != null) {
-            MAIN_HANDLER.removeCallbacks(r);
-        }
-    }
-
-    private static void schedulePostConfigRefresh(final Boolean forcedDarkMode) {
-        cancelPostConfigRefresh();
-        Runnable task = new Runnable() {
-            @Override
-            public void run() {
-                pendingPostConfigRunnable = null;
-                repositionForConfigurationChangeOnMain(activeService.get(), forcedDarkMode);
+            InputMethodService service = activeService.get();
+            if (service == null) {
+                return;
             }
-        };
-        pendingPostConfigRunnable = task;
-        MAIN_HANDLER.post(task);
-    }
-
-    private static void cancelPostConfigRefresh() {
-        Runnable r = pendingPostConfigRunnable;
-        pendingPostConfigRunnable = null;
-        if (r != null) {
-            MAIN_HANDLER.removeCallbacks(r);
-        }
+            Window window = resolveWindow(service);
+            if (window != null) {
+                Context uiCtx = resolveUiContext(window.getDecorView(), service, ctx);
+                applyPaletteToActiveOverlayViews(
+                        sampleKeyboardPaletteFromWindow(uiCtx, window, null, true));
+                hidePrimaryInputViews(window);
+            }
+            FrameLayout overlay = overlayContainerRef.get();
+            if (overlay != null && overlay.getParent() != null) {
+                overlay.setVisibility(View.VISIBLE);
+                if (shrunkOrbMode && edgeDockedSide == EDGE_DOCK_NONE) {
+                    RamblerFloatingVoiceToolbarView tb = toolbarViewRef.get();
+                    syncBackspaceChipOnFocusOrTransitionOnMain(tb != null ? tb.getContext() : ctx);
+                }
+                requestInsetsRelayout(service, overlay);
+            } else {
+                resumeFloatingOverlayOnMain(ctx, info);
+            }
+        });
     }
 
     private static Boolean extractForcedDarkMode(Configuration config) {
@@ -2085,10 +1688,7 @@ public final class RamblerVoiceOrbRuntime {
         if (night == Configuration.UI_MODE_NIGHT_YES) {
             return Boolean.TRUE;
         }
-        if (night == Configuration.UI_MODE_NIGHT_NO) {
-            return Boolean.FALSE;
-        }
-        return null;
+        return night == Configuration.UI_MODE_NIGHT_NO ? Boolean.FALSE : null;
     }
 
     private static Context resolveUiContext(
@@ -2096,24 +1696,16 @@ public final class RamblerVoiceOrbRuntime {
         if (decorView != null && decorView.getContext() != null) {
             return decorView.getContext();
         }
-        if (service != null) {
-            return service;
-        }
-        return fallback;
+        return service != null ? service : fallback;
     }
 
     private static boolean hidePrimaryInputViews(Window window) {
-        if (window == null) {
+        if (window == null || !(window.findViewById(android.R.id.inputArea) instanceof ViewGroup inputArea)) {
             return false;
         }
-        View areaView = window.findViewById(android.R.id.inputArea);
-        if (!(areaView instanceof ViewGroup inputArea)) {
-            return false;
-        }
-        int count = inputArea.getChildCount();
         View latestHidden = null;
         boolean hidAny = false;
-        for (int i = 0; i < count; i++) {
+        for (int i = 0; i < inputArea.getChildCount(); i++) {
             View child = inputArea.getChildAt(i);
             if (child == null || FLOATING_OVERLAY_TAG.equals(child.getTag())) {
                 continue;
@@ -2127,21 +1719,17 @@ public final class RamblerVoiceOrbRuntime {
             }
         }
         if (latestHidden != null) {
-            hiddenGboardInputView = new WeakReference<View>(latestHidden);
+            hiddenGboardInputView = new WeakReference<>(latestHidden);
         }
         return hidAny;
     }
 
-    private static View restorePrimaryInputViews(InputMethodService service) {
+    private static View restorePrimaryInputViews(Window window) {
         View restored = null;
-        if (service != null) {
+        if (window != null) {
             try {
-                Dialog dialog = service.getWindow();
-                Window window = dialog != null ? dialog.getWindow() : null;
-                View areaView = window != null ? window.findViewById(android.R.id.inputArea) : null;
-                if (areaView instanceof ViewGroup inputArea) {
-                    int count = inputArea.getChildCount();
-                    for (int i = 0; i < count; i++) {
+                if (window.findViewById(android.R.id.inputArea) instanceof ViewGroup inputArea) {
+                    for (int i = 0; i < inputArea.getChildCount(); i++) {
                         View child = inputArea.getChildAt(i);
                         if (child == null || FLOATING_OVERLAY_TAG.equals(child.getTag())) {
                             continue;
@@ -2168,6 +1756,16 @@ public final class RamblerVoiceOrbRuntime {
         return restored;
     }
 
+    private static View restorePrimaryInputViews(InputMethodService service) {
+        Window window = null;
+        try {
+            window = resolveWindow(service);
+        } catch (Throwable ignored) {
+            // Fall back to cached hidden view reference.
+        }
+        return restorePrimaryInputViews(window);
+    }
+
     private static void attachInputViewGuard(View decorView) {
         if (decorView == null) {
             return;
@@ -2186,39 +1784,35 @@ public final class RamblerVoiceOrbRuntime {
             }
             detachInputViewGuard();
             consecutivePreDrawCancels = 0;
-            inputViewGuardListener = new ViewTreeObserver.OnPreDrawListener() {
-                @Override
-                public boolean onPreDraw() {
-                    if (!floatingModeActive) {
-                        consecutivePreDrawCancels = 0;
-                        return true;
-                    }
-                    InputMethodService service = activeService.get();
-                    if (service == null) {
-                        consecutivePreDrawCancels = 0;
-                        return true;
-                    }
-                    try {
-                        Dialog dlg = service.getWindow();
-                        Window win = dlg != null ? dlg.getWindow() : null;
-                        if (win != null && hidePrimaryInputViews(win)) {
-                            requestInsetsRelayout(service, overlayContainerRef.get());
-                            if (consecutivePreDrawCancels < MAX_CONSECUTIVE_PRE_DRAW_CANCELS) {
-                                consecutivePreDrawCancels++;
-                                return false;
-                            }
-                        } else {
-                            consecutivePreDrawCancels = 0;
-                        }
-                    } catch (Throwable ignored) {
-                        consecutivePreDrawCancels = 0;
-                    }
+            inputViewGuardListener = () -> {
+                if (!floatingModeActive) {
+                    consecutivePreDrawCancels = 0;
                     return true;
                 }
+                InputMethodService service = activeService.get();
+                if (service == null) {
+                    consecutivePreDrawCancels = 0;
+                    return true;
+                }
+                try {
+                    Window win = resolveWindow(service);
+                    if (win != null && hidePrimaryInputViews(win)) {
+                        requestInsetsRelayout(service, overlayContainerRef.get());
+                        if (consecutivePreDrawCancels < MAX_CONSECUTIVE_PRE_DRAW_CANCELS) {
+                            consecutivePreDrawCancels++;
+                            return false;
+                        }
+                    } else {
+                        consecutivePreDrawCancels = 0;
+                    }
+                } catch (Throwable ignored) {
+                    consecutivePreDrawCancels = 0;
+                }
+                return true;
             };
             currentVto.addOnPreDrawListener(inputViewGuardListener);
-            guardedDecorRef = new WeakReference<View>(decorView);
-            guardedVtoRef = new WeakReference<ViewTreeObserver>(currentVto);
+            guardedDecorRef = new WeakReference<>(decorView);
+            guardedVtoRef = new WeakReference<>(currentVto);
         } catch (Throwable err) {
             logWarningSafely("attachInputViewGuard failed safely", err);
         }
@@ -2228,59 +1822,57 @@ public final class RamblerVoiceOrbRuntime {
         View decor = guardedDecorRef.get();
         ViewTreeObserver cachedVto = guardedVtoRef.get();
         ViewTreeObserver.OnPreDrawListener listener = inputViewGuardListener;
-        guardedDecorRef = new WeakReference<View>(null);
-        guardedVtoRef = new WeakReference<ViewTreeObserver>(null);
+        guardedDecorRef = new WeakReference<>(null);
+        guardedVtoRef = new WeakReference<>(null);
         inputViewGuardListener = null;
         consecutivePreDrawCancels = 0;
-        if (listener != null) {
-            if (cachedVto != null) {
-                try {
-                    if (cachedVto.isAlive()) {
-                        cachedVto.removeOnPreDrawListener(listener);
-                    }
-                } catch (Throwable ignored) {
-                    // Safe cleanup.
+        if (listener == null) {
+            return;
+        }
+        removePreDrawListenerSafely(cachedVto, listener);
+        if (decor != null) {
+            try {
+                ViewTreeObserver liveVto = decor.getViewTreeObserver();
+                if (liveVto != cachedVto) {
+                    removePreDrawListenerSafely(liveVto, listener);
                 }
-            }
-            if (decor != null) {
-                try {
-                    ViewTreeObserver liveVto = decor.getViewTreeObserver();
-                    if (liveVto != null && liveVto != cachedVto && liveVto.isAlive()) {
-                        liveVto.removeOnPreDrawListener(listener);
-                    }
-                } catch (Throwable ignored) {
-                    // Safe cleanup.
-                }
+            } catch (Throwable ignored) {
+                // Safe cleanup.
             }
         }
     }
 
-    /**
-     * Suppresses Gboard's full keyboard after switching keyboard language in floating mode.
-     * Gboard's {@code InputMethodEntryManager} loads ImeDefs asynchronously and calls
-     * {@code GoogleInputMethodService.onCurrentInputMethodEntryChanged()} -> {@code pjz.f(0)}
-     * ({@code InputView.setVisibility(VISIBLE)}), so we enforce both immediately and across
-     * short cancellable post-passes (backed by {@link #inputViewGuardListener} for zero-frame flash).
-     */
+    private static void removePreDrawListenerSafely(
+            ViewTreeObserver vto, ViewTreeObserver.OnPreDrawListener listener) {
+        if (vto == null) {
+            return;
+        }
+        try {
+            if (vto.isAlive()) {
+                vto.removeOnPreDrawListener(listener);
+            }
+        } catch (Throwable ignored) {
+            // Safe cleanup.
+        }
+    }
+
     private static void enforceHiddenPrimaryInputAfterLanguageSwitchOnMain(final Context uiCtx) {
         if (!floatingModeActive) {
             return;
         }
         enforceHiddenPrimaryInputOnceOnMain(uiCtx);
         cancelPostLanguageSwitchPasses();
-        for (int i = 0; i < POST_LANG_SWITCH_PASS_DELAYS_MS.length; i++) {
+        for (long delayMs : POST_LANG_SWITCH_PASS_DELAYS_MS) {
             final Runnable pass = new Runnable() {
                 @Override
                 public void run() {
                     PENDING_LANG_SWITCH_RUNNABLES.remove(this);
-                    if (!floatingModeActive) {
-                        return;
+                    if (floatingModeActive) {
+                        enforceHiddenPrimaryInputOnceOnMain(uiCtx);
                     }
-                    enforceHiddenPrimaryInputOnceOnMain(uiCtx);
                 }
             };
             PENDING_LANG_SWITCH_RUNNABLES.add(pass);
-            long delayMs = POST_LANG_SWITCH_PASS_DELAYS_MS[i];
             if (delayMs <= 0L) {
                 MAIN_HANDLER.post(pass);
             } else {
@@ -2299,8 +1891,7 @@ public final class RamblerVoiceOrbRuntime {
                 RamblerVoiceOrbLanguageBridge.exitNativeVoiceToolbar(uiCtx);
                 endNativeRamblerAccessoryModeIfNeeded(uiCtx);
             }
-            Dialog dialog = service.getWindow();
-            Window window = dialog != null ? dialog.getWindow() : null;
+            Window window = resolveWindow(service);
             if (window != null) {
                 hidePrimaryInputViews(window);
                 View decor = window.getDecorView();
@@ -2331,7 +1922,7 @@ public final class RamblerVoiceOrbRuntime {
             return;
         }
         String label = formatLanguageSwitchLabel(option);
-        if (label != null && !label.isEmpty()) {
+        if (!label.isEmpty()) {
             showCommandFeedbackPillOnMain(label, null, LANGUAGE_FEEDBACK_PILL_DURATION_MS);
         }
     }
@@ -2358,105 +1949,77 @@ public final class RamblerVoiceOrbRuntime {
     }
 
     private static void wakeOrbFromIdleDimOnMain(Context uiCtx) {
-        cancelIdleDim();
-        RamblerFloatingVoiceToolbarView toolbar = toolbarViewRef.get();
-        if (toolbar != null) {
-            toolbar.animate().cancel();
-            if (toolbar.getAlpha() != 1.0f) {
-                toolbar.setAlpha(1.0f);
-            }
-        }
-        OrbBackspaceChipView bsChip = backspaceChipRef.get();
-        if (bsChip != null
-                && bsChip.getVisibility() == View.VISIBLE
-                && !bsWingHiding
-                && !bsWingBlooming
-                && bsChip.getAlpha() < 0.99f) {
-            bsChip.animate().cancel();
-            bsChip.setAlpha(1.0f);
-        }
-        OrbSendChipView sendChip = sendChipRef.get();
-        if (sendChip != null
-                && sendChip.getVisibility() == View.VISIBLE
-                && !sendWingHiding
-                && !sendWingBlooming
-                && sendChip.getAlpha() < 0.99f) {
-            sendChip.animate().cancel();
-            sendChip.setAlpha(1.0f);
-        }
-        OrbEdgeHandleView edgeHandle = edgeHandleRef.get();
-        if (edgeHandle != null) {
-            edgeHandle.animate().cancel();
-            if (edgeHandle.getAlpha() != 1.0f) {
-                edgeHandle.setAlpha(1.0f);
-            }
-        }
+        cancelSlot(SLOT_IDLE_DIM);
+        wakeViewAlpha(toolbarViewRef.get());
+        wakeWingAlpha(backspaceChipRef.get(), WING_LEFT);
+        wakeWingAlpha(sendChipRef.get(), WING_RIGHT);
+        wakeViewAlpha(edgeHandleRef.get());
         scheduleIdleDimIfEligible(uiCtx);
     }
 
-    private static void scheduleIdleDimIfEligible(Context uiCtx) {
-        cancelIdleDim();
-        boolean docked = edgeDockedSide != EDGE_DOCK_NONE;
-        if (!floatingModeActive
-                || (!shrunkOrbMode && !docked)
-                || radialWheelOpen
-                || orbDragging
-                || activeVoiceStage != RamblerBorderWaveformRenderer.STAGE_IDLE) {
-            return;
+    private static void wakeViewAlpha(View v) {
+        if (v != null) {
+            v.animate().cancel();
+            if (v.getAlpha() != 1.0f) {
+                v.setAlpha(1.0f);
+            }
         }
-        if (uiCtx == null || !RamblerEnhancementsSettings.readOrbIdleDimEnabled(uiCtx)) {
+    }
+
+    private static void wakeWingAlpha(View wing, int side) {
+        WingState st = WINGS[side];
+        if (wing != null && wing.getVisibility() == View.VISIBLE
+                && !st.hiding && !st.blooming && wing.getAlpha() < 0.99f) {
+            wing.animate().cancel();
+            wing.setAlpha(1.0f);
+        }
+    }
+
+    private static void scheduleIdleDimIfEligible(Context uiCtx) {
+        cancelSlot(SLOT_IDLE_DIM);
+        if (!isIdleDimEligible() || uiCtx == null
+                || !RamblerEnhancementsSettings.readOrbIdleDimEnabled(uiCtx)) {
             return;
         }
         final Context effectiveCtx = uiCtx;
-        Runnable dimTask = new Runnable() {
-            @Override
-            public void run() {
-                pendingIdleDimRunnable = null;
-                boolean isDockedNow = edgeDockedSide != EDGE_DOCK_NONE;
-                if (!floatingModeActive
-                        || (!shrunkOrbMode && !isDockedNow)
-                        || radialWheelOpen
-                        || orbDragging
-                        || activeVoiceStage != RamblerBorderWaveformRenderer.STAGE_IDLE) {
-                    return;
-                }
-                boolean reduce = readReduceMotion(effectiveCtx);
-                float orbDim = RamblerEnhancementsSettings.readOrbIdleDimAlpha(effectiveCtx);
-                float wingDim = Math.max(0.14f, Math.min(0.90f, orbDim * 0.62f));
-                float handleDim = Math.max(0.18f, Math.min(0.92f, orbDim * 0.94f));
-                if (isDockedNow) {
-                    OrbEdgeHandleView handle = edgeHandleRef.get();
-                    if (handle == null || handle.getVisibility() != View.VISIBLE || handle.isTouchActive()) {
-                        return;
-                    }
-                    applyDimAlpha(handle, handleDim, reduce);
-                    return;
-                }
-                RamblerFloatingVoiceToolbarView toolbar = toolbarViewRef.get();
-                if (toolbar == null
-                        || toolbar.getVisibility() != View.VISIBLE
-                        || toolbar.isTouchActive()) {
-                    return;
-                }
-                applyDimAlpha(toolbar, orbDim, reduce);
-                OrbBackspaceChipView bsChip = backspaceChipRef.get();
-                if (bsChip != null
-                        && bsChip.getVisibility() == View.VISIBLE
-                        && !bsWingHiding
-                        && !bsWingBlooming) {
-                    applyDimAlpha(bsChip, wingDim, reduce);
-                }
-                OrbSendChipView sendChip = sendChipRef.get();
-                if (sendChip != null
-                        && sendChip.getVisibility() == View.VISIBLE
-                        && !sendWingHiding
-                        && !sendWingBlooming) {
-                    applyDimAlpha(sendChip, wingDim, reduce);
-                }
+        scheduleSlot(SLOT_IDLE_DIM, IDLE_DIM_DELAY_MS, () -> {
+            if (!isIdleDimEligible()) {
+                return;
             }
-        };
-        pendingIdleDimRunnable = dimTask;
-        MAIN_HANDLER.postDelayed(dimTask, IDLE_DIM_DELAY_MS);
+            boolean reduce = RamblerWaveformPrimitives.isReduceMotion(effectiveCtx);
+            float orbDim = RamblerEnhancementsSettings.readOrbIdleDimAlpha(effectiveCtx);
+            float wingDim = RamblerWaveformPrimitives.clamp(orbDim * 0.62f, 0.14f, 0.90f);
+            float handleDim = RamblerWaveformPrimitives.clamp(orbDim * 0.94f, 0.18f, 0.92f);
+            if (edgeDockedSide != EDGE_DOCK_NONE) {
+                OrbEdgeHandleView handle = edgeHandleRef.get();
+                if (handle != null && handle.getVisibility() == View.VISIBLE && !handle.isTouchActive()) {
+                    applyDimAlpha(handle, handleDim, reduce);
+                }
+                return;
+            }
+            RamblerFloatingVoiceToolbarView toolbar = toolbarViewRef.get();
+            if (toolbar == null || toolbar.getVisibility() != View.VISIBLE || toolbar.isTouchActive()) {
+                return;
+            }
+            applyDimAlpha(toolbar, orbDim, reduce);
+            dimWingIfSettled(backspaceChipRef.get(), WING_LEFT, wingDim, reduce);
+            dimWingIfSettled(sendChipRef.get(), WING_RIGHT, wingDim, reduce);
+        });
+    }
+
+    private static boolean isIdleDimEligible() {
+        return floatingModeActive
+                && (shrunkOrbMode || edgeDockedSide != EDGE_DOCK_NONE)
+                && !radialWheelOpen
+                && !orbDragging
+                && activeVoiceStage == RamblerBorderWaveformRenderer.STAGE_IDLE;
+    }
+
+    private static void dimWingIfSettled(View wing, int side, float alpha, boolean reduce) {
+        WingState st = WINGS[side];
+        if (wing != null && wing.getVisibility() == View.VISIBLE && !st.hiding && !st.blooming) {
+            applyDimAlpha(wing, alpha, reduce);
+        }
     }
 
     private static void applyDimAlpha(View view, float targetAlpha, boolean reduceMotion) {
@@ -2468,14 +2031,6 @@ public final class RamblerVoiceOrbRuntime {
         } else {
             view.animate().cancel();
             view.animate().alpha(targetAlpha).setDuration(260L).start();
-        }
-    }
-
-    private static void cancelIdleDim() {
-        Runnable r = pendingIdleDimRunnable;
-        pendingIdleDimRunnable = null;
-        if (r != null) {
-            MAIN_HANDLER.removeCallbacks(r);
         }
     }
 
@@ -2492,26 +2047,11 @@ public final class RamblerVoiceOrbRuntime {
         dismissHintPillOnMain();
 
         RamblerKeyboardThemeSampler.KeyboardPalette palette = resolveCurrentPalette(uiCtx);
-        TextView hint = new TextView(uiCtx);
+        TextView hint = createStyledPill(uiCtx, palette, 12f, 12f, 7f, 16f, 0f);
         hint.setText("Tap to speak \u00b7 Hold for languages & actions");
-        hint.setTextColor(palette.foreground);
-        hint.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12f);
-        hint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
-        int hPad = dpToPx(uiCtx, 12f);
-        int vPad = dpToPx(uiCtx, 7f);
-        hint.setPadding(hPad, vPad, hPad, vPad);
-
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(palette.surface);
-        bg.setCornerRadius(dpToPx(uiCtx, 16f));
-        bg.setStroke(dpToPx(uiCtx, 1f), palette.border);
-        hint.setBackground(bg);
-        hint.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                dismissHintPillOnMain();
-                requestInsetsRelayout(activeService.get(), overlayContainerRef.get());
-            }
+        hint.setOnClickListener(v -> {
+            dismissHintPillOnMain();
+            requestInsetsRelayout(activeService.get(), overlayContainerRef.get());
         });
 
         int maxHintW = Math.max(dpToPx(uiCtx, 140f), Math.round(safe.width() - orbW - dpToPx(uiCtx, 16f)));
@@ -2521,89 +2061,34 @@ public final class RamblerVoiceOrbRuntime {
         int hintW = hint.getMeasuredWidth();
         int hintH = hint.getMeasuredHeight();
         int gap = dpToPx(uiCtx, 8f);
-
         float orbCenterX = orbLeft + orbW * 0.5f;
         OrbBackspaceChipView chip = backspaceChipRef.get();
         boolean chipVisible = chip != null && chip.getVisibility() == View.VISIBLE;
         int hintLeft;
         int hintTop;
         if (chipVisible) {
-            hintLeft = clampInt(
-                    Math.round(orbCenterX - hintW * 0.5f),
-                    Math.round(safe.left),
-                    Math.max(Math.round(safe.left), Math.round(safe.right) - hintW));
+            hintLeft = clampMarginToSafe(Math.round(orbCenterX - hintW * 0.5f), safe.left, safe.right, hintW);
             int aboveTop = orbTop - gap - hintH;
-            hintTop = aboveTop >= Math.round(safe.top) ? aboveTop : (orbTop + orbH + gap);
-            hintTop = clampInt(
-                    hintTop,
-                    Math.round(safe.top),
-                    Math.max(Math.round(safe.top), Math.round(safe.bottom) - hintH));
+            hintTop = clampMarginToSafe(
+                    aboveTop >= Math.round(safe.top) ? aboveTop : (orbTop + orbH + gap),
+                    safe.top, safe.bottom, hintH);
         } else {
-            if (orbCenterX <= safe.centerX()) {
-                hintLeft = orbLeft + orbW + gap;
-            } else {
-                hintLeft = orbLeft - gap - hintW;
-            }
-            hintLeft = clampInt(
-                    hintLeft,
-                    Math.round(safe.left),
-                    Math.max(Math.round(safe.left), Math.round(safe.right) - hintW));
-            hintTop = clampInt(
-                    Math.round(orbTop + (orbH - hintH) * 0.5f),
-                    Math.round(safe.top),
-                    Math.max(Math.round(safe.top), Math.round(safe.bottom) - hintH));
+            int preferredLeft = orbCenterX <= safe.centerX() ? (orbLeft + orbW + gap) : (orbLeft - gap - hintW);
+            hintLeft = clampMarginToSafe(preferredLeft, safe.left, safe.right, hintW);
+            hintTop = clampMarginToSafe(Math.round(orbTop + (orbH - hintH) * 0.5f), safe.top, safe.bottom, hintH);
         }
 
-        FrameLayout.LayoutParams hintLp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        hintLp.gravity = Gravity.TOP | Gravity.LEFT;
-        hintLp.leftMargin = hintLeft;
-        hintLp.topMargin = hintTop;
-
-        // Add below radial wheel if wheel is last child
-        RamblerRadialWheelView wheel = radialWheelRef.get();
-        int wheelIdx = wheel != null ? overlay.indexOfChild(wheel) : -1;
-        if (wheelIdx >= 0) {
-            overlay.addView(hint, wheelIdx, hintLp);
-        } else {
-            overlay.addView(hint, hintLp);
-        }
-        hintPillRef = new WeakReference<TextView>(hint);
-
-        Runnable dismiss = new Runnable() {
-            @Override
-            public void run() {
-                pendingHintDismissRunnable = null;
-                dismissHintPillOnMain();
-                requestInsetsRelayout(activeService.get(), overlayContainerRef.get());
-            }
-        };
-        pendingHintDismissRunnable = dismiss;
-        MAIN_HANDLER.postDelayed(dismiss, ORB_HINT_DURATION_MS);
+        addBelowWheel(overlay, hint, newWrapTopLeftLp(hintLeft, hintTop));
+        hintPillRef = new WeakReference<>(hint);
+        scheduleSlot(SLOT_HINT_DISMISS, ORB_HINT_DURATION_MS, () -> {
+            dismissHintPillOnMain();
+            requestInsetsRelayout(activeService.get(), overlayContainerRef.get());
+        });
     }
 
     private static void dismissHintPillOnMain() {
-        cancelHintDismiss();
-        TextView hint = hintPillRef.get();
-        hintPillRef = new WeakReference<TextView>(null);
-        if (hint != null) {
-            hint.setVisibility(View.GONE);
-            ViewParent p = hint.getParent();
-            if (p instanceof ViewGroup vg) {
-                vg.removeView(hint);
-            }
-        }
+        dismissPillOnMain(SLOT_HINT_DISMISS, false);
     }
-
-    private static void cancelHintDismiss() {
-        Runnable r = pendingHintDismissRunnable;
-        pendingHintDismissRunnable = null;
-        if (r != null) {
-            MAIN_HANDLER.removeCallbacks(r);
-        }
-    }
-
-    // ---- Command Feedback Pill, Contextual Backspace Satellite Chip, & Theme Sampling ----
 
     private static void showCommandFeedbackPillOnMain(final String label, final Runnable undoAction) {
         long durationMs = undoAction != null ? FEEDBACK_PILL_UNDO_DURATION_MS : FEEDBACK_PILL_DURATION_MS;
@@ -2621,55 +2106,33 @@ public final class RamblerVoiceOrbRuntime {
         dismissFeedbackPillOnMain();
 
         Context uiCtx = toolbar.getContext();
-        View decor = resolveDecorView(activeService.get(), overlay);
-        RectF safe = computeSafeBounds(uiCtx, decor);
+        RectF safe = computeSafeBounds(uiCtx, resolveDecorView(activeService.get(), overlay));
         RamblerKeyboardThemeSampler.KeyboardPalette palette = resolveCurrentPalette(uiCtx);
 
-        TextView pill = new TextView(uiCtx);
+        TextView pill = createStyledPill(uiCtx, palette, 12.5f, 13f, 7.5f, 18f, 4f);
         if (undoAction != null) {
             String fullText = label + " \u00b7 Undo";
             SpannableString spannable = new SpannableString(fullText);
-            int undoStart = fullText.length() - 4;
             int undoColor = RamblerKeyboardThemeSampler.contrastRatio(palette.accent, palette.surface) >= 3.0
-                    ? palette.accent
-                    : palette.foreground;
-            spannable.setSpan(
-                    new ForegroundColorSpan(undoColor),
-                    undoStart,
-                    fullText.length(),
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    ? palette.accent : palette.foreground;
+            spannable.setSpan(new ForegroundColorSpan(undoColor),
+                    fullText.length() - 4, fullText.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             pill.setText(spannable);
         } else {
             pill.setText(label);
         }
-        pill.setTextColor(palette.foreground);
-        pill.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f);
-        pill.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
-        int hPad = dpToPx(uiCtx, 13f);
-        int vPad = dpToPx(uiCtx, 7.5f);
-        pill.setPadding(hPad, vPad, hPad, vPad);
-        pill.setElevation(dpToPx(uiCtx, 4f));
-
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(palette.surface);
-        bg.setCornerRadius(dpToPx(uiCtx, 18f));
-        bg.setStroke(dpToPx(uiCtx, 1f), palette.border);
-        pill.setBackground(bg);
 
         final AtomicBoolean invoked = new AtomicBoolean(false);
-        pill.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (undoAction != null && invoked.compareAndSet(false, true)) {
-                    try {
-                        undoAction.run();
-                    } catch (Throwable err) {
-                        logWarningSafely("Feedback pill undo action failed", err);
-                    }
+        pill.setOnClickListener(v -> {
+            if (undoAction != null && invoked.compareAndSet(false, true)) {
+                try {
+                    undoAction.run();
+                } catch (Throwable err) {
+                    logWarningSafely("Feedback pill undo action failed", err);
                 }
-                dismissFeedbackPillOnMain();
-                requestInsetsRelayout(activeService.get(), overlayContainerRef.get());
             }
+            dismissFeedbackPillOnMain();
+            requestInsetsRelayout(activeService.get(), overlayContainerRef.get());
         });
 
         int maxPillW = Math.max(dpToPx(uiCtx, 120f), Math.round(safe.width() - dpToPx(uiCtx, 16f)));
@@ -2679,69 +2142,74 @@ public final class RamblerVoiceOrbRuntime {
         int pillW = pill.getMeasuredWidth();
         int pillH = pill.getMeasuredHeight();
         int gap = dpToPx(uiCtx, 6f);
-
         Rect widgetInOverlay = computeWidgetBoundsInOverlay(toolbar);
-        int pillLeft = clampInt(
-                Math.round(widgetInOverlay.centerX() - pillW * 0.5f),
-                Math.round(safe.left),
-                Math.max(Math.round(safe.left), Math.round(safe.right) - pillW));
-        int pillTop;
-        if (widgetInOverlay.top - gap - pillH >= Math.round(safe.top)) {
-            pillTop = widgetInOverlay.top - gap - pillH;
-        } else {
-            pillTop = widgetInOverlay.bottom + gap;
-        }
-        pillTop = clampInt(
-                pillTop,
-                Math.round(safe.top),
-                Math.max(Math.round(safe.top), Math.round(safe.bottom) - pillH));
+        int pillLeft = clampMarginToSafe(Math.round(widgetInOverlay.centerX() - pillW * 0.5f), safe.left, safe.right, pillW);
+        int preferredTop = (widgetInOverlay.top - gap - pillH >= Math.round(safe.top))
+                ? (widgetInOverlay.top - gap - pillH) : (widgetInOverlay.bottom + gap);
+        int pillTop = clampMarginToSafe(preferredTop, safe.top, safe.bottom, pillH);
 
-        FrameLayout.LayoutParams pillLp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        pillLp.gravity = Gravity.TOP | Gravity.LEFT;
-        pillLp.leftMargin = pillLeft;
-        pillLp.topMargin = pillTop;
-
-        RamblerRadialWheelView wheel = radialWheelRef.get();
-        int wheelIdx = wheel != null ? overlay.indexOfChild(wheel) : -1;
-        if (wheelIdx >= 0) {
-            overlay.addView(pill, wheelIdx, pillLp);
-        } else {
-            overlay.addView(pill, pillLp);
-        }
-        feedbackPillRef = new WeakReference<TextView>(pill);
-
-        Runnable dismiss = new Runnable() {
-            @Override
-            public void run() {
-                pendingFeedbackDismissRunnable = null;
-                dismissFeedbackPillOnMain();
-                requestInsetsRelayout(activeService.get(), overlayContainerRef.get());
-            }
-        };
-        pendingFeedbackDismissRunnable = dismiss;
-        MAIN_HANDLER.postDelayed(dismiss, durationMs);
+        addBelowWheel(overlay, pill, newWrapTopLeftLp(pillLeft, pillTop));
+        feedbackPillRef = new WeakReference<>(pill);
+        scheduleSlot(SLOT_FEEDBACK_DISMISS, durationMs, () -> {
+            dismissFeedbackPillOnMain();
+            requestInsetsRelayout(activeService.get(), overlayContainerRef.get());
+        });
         requestInsetsRelayout(activeService.get(), overlay);
     }
 
-    private static void dismissFeedbackPillOnMain() {
-        cancelFeedbackPillDismiss();
-        TextView pill = feedbackPillRef.get();
-        feedbackPillRef = new WeakReference<TextView>(null);
-        if (pill != null) {
-            pill.setVisibility(View.GONE);
-            ViewParent p = pill.getParent();
-            if (p instanceof ViewGroup vg) {
-                vg.removeView(pill);
-            }
+    private static TextView createStyledPill(
+            Context uiCtx,
+            RamblerKeyboardThemeSampler.KeyboardPalette palette,
+            float textDip,
+            float hPadDip,
+            float vPadDip,
+            float radiusDip,
+            float elevationDip) {
+        TextView pill = new TextView(uiCtx);
+        pill.setTextColor(palette.foreground);
+        pill.setTextSize(TypedValue.COMPLEX_UNIT_DIP, textDip);
+        pill.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+        int hPad = dpToPx(uiCtx, hPadDip);
+        int vPad = dpToPx(uiCtx, vPadDip);
+        pill.setPadding(hPad, vPad, hPad, vPad);
+        if (elevationDip > 0f) {
+            pill.setElevation(dpToPx(uiCtx, elevationDip));
+        }
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(palette.surface);
+        bg.setCornerRadius(dpToPx(uiCtx, radiusDip));
+        bg.setStroke(dpToPx(uiCtx, 1f), palette.border);
+        pill.setBackground(bg);
+        return pill;
+    }
+
+    private static void addBelowWheel(FrameLayout overlay, View child, FrameLayout.LayoutParams lp) {
+        RamblerRadialWheelView wheel = radialWheelRef.get();
+        int wheelIdx = wheel != null ? overlay.indexOfChild(wheel) : -1;
+        if (wheelIdx >= 0) {
+            overlay.addView(child, wheelIdx, lp);
+        } else {
+            overlay.addView(child, lp);
         }
     }
 
-    private static void cancelFeedbackPillDismiss() {
-        Runnable r = pendingFeedbackDismissRunnable;
-        pendingFeedbackDismissRunnable = null;
-        if (r != null) {
-            MAIN_HANDLER.removeCallbacks(r);
+    private static void dismissFeedbackPillOnMain() {
+        dismissPillOnMain(SLOT_FEEDBACK_DISMISS, true);
+    }
+
+    private static void dismissPillOnMain(int slot, boolean isFeedback) {
+        cancelSlot(slot);
+        TextView pill = isFeedback ? feedbackPillRef.get() : hintPillRef.get();
+        if (isFeedback) {
+            feedbackPillRef = new WeakReference<>(null);
+        } else {
+            hintPillRef = new WeakReference<>(null);
+        }
+        if (pill != null) {
+            pill.setVisibility(View.GONE);
+            if (pill.getParent() instanceof ViewGroup vg) {
+                vg.removeView(pill);
+            }
         }
     }
 
@@ -2753,31 +2221,23 @@ public final class RamblerVoiceOrbRuntime {
         chip.setListener(new OrbBackspaceChipView.Listener() {
             @Override
             public void onDeleteOne() {
-                lastDictationCommittedInEditor = false;
-                lastKnownSelStart = -1;
-                lastKnownSelEnd = -1;
+                clearEditorTracking();
                 deleteOneCharacter(activeService.get());
             }
 
             @Override
             public void onInteractionStart() {
-                cancelBackspaceChipAutoHide();
-                cancelPostEditorActionSync();
-                RamblerFloatingVoiceToolbarView tb = toolbarViewRef.get();
-                wakeOrbFromIdleDimOnMain(tb != null ? tb.getContext() : uiCtx);
+                cancelSlot(SLOT_BS_AUTO_HIDE);
+                cancelSlot(SLOT_POST_EDITOR_SYNC);
+                wakeOrbFromIdleDimOnMain(resolveToolbarContext(uiCtx));
             }
 
             @Override
             public void onInteractionEnd() {
-                if (!floatingModeActive
-                        || !shrunkOrbMode
-                        || edgeDockedSide != EDGE_DOCK_NONE
-                        || radialWheelOpen
-                        || orbDragging) {
+                if (!isShrunkOrbUnlocked()) {
                     return;
                 }
-                RamblerFloatingVoiceToolbarView tb = toolbarViewRef.get();
-                Context ctx = tb != null ? tb.getContext() : uiCtx;
+                Context ctx = resolveToolbarContext(uiCtx);
                 String mode = RamblerEnhancementsSettings.readOrbBackspaceChipMode(ctx);
                 if (RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_SMART.equals(mode)) {
                     syncBackspaceChipOnMain(ctx, false, -1, -1, null);
@@ -2786,8 +2246,7 @@ public final class RamblerVoiceOrbRuntime {
                     scheduleIdleDimIfEligible(ctx);
                 } else if (RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_AUTO.equals(mode)
                         && backspaceChipAutoActive) {
-                    EditorTextState state = inspectEditorTextState(
-                            activeService.get(), -1, -1, false);
+                    EditorTextState state = inspectEditorTextState(activeService.get(), -1, -1, false);
                     if (!state.unknown && !state.canDelete && !state.canSend) {
                         backspaceChipAutoActive = false;
                         syncBackspaceChipOnMain(ctx, false, -1, -1, state);
@@ -2816,24 +2275,18 @@ public final class RamblerVoiceOrbRuntime {
         chip.setListener(new OrbSendChipView.Listener() {
             @Override
             public void onInteractionStart() {
-                cancelBackspaceChipAutoHide();
-                RamblerFloatingVoiceToolbarView tb = toolbarViewRef.get();
-                wakeOrbFromIdleDimOnMain(tb != null ? tb.getContext() : uiCtx);
+                cancelSlot(SLOT_BS_AUTO_HIDE);
+                wakeOrbFromIdleDimOnMain(resolveToolbarContext(uiCtx));
             }
 
             @Override
             public void onInteractionCancelled() {
-                if (!floatingModeActive
-                || !shrunkOrbMode
-                || edgeDockedSide != EDGE_DOCK_NONE
-                || radialWheelOpen
-                || orbDragging) {
+                if (!isShrunkOrbUnlocked()) {
                     return;
                 }
-                RamblerFloatingVoiceToolbarView tb = toolbarViewRef.get();
-                Context ctx = tb != null ? tb.getContext() : uiCtx;
-                String mode = RamblerEnhancementsSettings.readOrbBackspaceChipMode(ctx);
-                if (RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_AUTO.equals(mode)
+                Context ctx = resolveToolbarContext(uiCtx);
+                if (RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_AUTO.equals(
+                        RamblerEnhancementsSettings.readOrbBackspaceChipMode(ctx))
                         && backspaceChipAutoActive) {
                     scheduleBackspaceChipAutoHide();
                 } else {
@@ -2844,21 +2297,16 @@ public final class RamblerVoiceOrbRuntime {
             @Override
             public void onSendTapped() {
                 InputMethodService service = activeService.get();
-                EditorInfo info = service != null ? service.getCurrentInputEditorInfo() : null;
-                int action = resolveImeAction(info);
+                int action = resolveImeAction(service != null ? service.getCurrentInputEditorInfo() : null);
                 performEnterOrEditorAction(service);
-                String feedback = (action == EditorInfo.IME_ACTION_SEARCH)
-                        ? "\ud83d\udd0d Search"
-                        : "\u21b5 Enter";
-                showCommandFeedbackPillOnMain(feedback, null, LANGUAGE_FEEDBACK_PILL_DURATION_MS);
-                RamblerFloatingVoiceToolbarView tb = toolbarViewRef.get();
-                Context ctx = tb != null ? tb.getContext() : uiCtx;
-                lastDictationCommittedInEditor = false;
-                lastKnownSelStart = -1;
-                lastKnownSelEnd = -1;
+                showCommandFeedbackPillOnMain(
+                        action == EditorInfo.IME_ACTION_SEARCH ? "\ud83d\udd0d Search" : "\u21b5 Enter",
+                        null, LANGUAGE_FEEDBACK_PILL_DURATION_MS);
+                Context ctx = resolveToolbarContext(uiCtx);
+                clearEditorTracking();
                 String mode = RamblerEnhancementsSettings.readOrbBackspaceChipMode(ctx);
                 if (RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_AUTO.equals(mode)) {
-                    cancelBackspaceChipAutoHide();
+                    cancelSlot(SLOT_BS_AUTO_HIDE);
                     backspaceChipAutoActive = false;
                     hideBackspaceChipOnMain();
                     requestInsetsRelayout(activeService.get(), overlayContainerRef.get());
@@ -2893,6 +2341,8 @@ public final class RamblerVoiceOrbRuntime {
         boolean hasSelectionHint = hintSelStart >= 0 && hintSelEnd >= 0 && hintSelStart != hintSelEnd;
         boolean collapsedHintKnown = hintSelStart >= 0 && hintSelStart == hintSelEnd;
         boolean hasBeforeHint = hintSelStart > 0;
+        boolean hintOrCommit = hasSelectionHint || hasBeforeHint
+                || (treatCommitMemoryAsText && lastDictationCommittedInEditor);
         InputConnection ic = null;
         if (service != null) {
             try {
@@ -2902,13 +2352,10 @@ public final class RamblerVoiceOrbRuntime {
             }
         }
         if (ic == null) {
-            if (hasSelectionHint || hasBeforeHint || (treatCommitMemoryAsText && lastDictationCommittedInEditor)) {
-                return new EditorTextState(true, true, false);
-            }
-            return new EditorTextState(false, false, false);
+            return hintOrCommit ? new EditorTextState(true, true, false) : new EditorTextState(false, false, false);
         }
-        CharSequence selected = null;
         if (!collapsedHintKnown) {
+            CharSequence selected = null;
             try {
                 selected = ic.getSelectedText(0);
             } catch (Throwable ignored) {
@@ -2925,7 +2372,6 @@ public final class RamblerVoiceOrbRuntime {
             before = null;
         }
         if (before != null && before.length() > 0) {
-            // Fast path: 1 Binder IPC on common typing hot path (both canDelete and canSend are true).
             return new EditorTextState(true, true, false);
         }
         CharSequence after = null;
@@ -2935,13 +2381,8 @@ public final class RamblerVoiceOrbRuntime {
             after = null;
         }
         if (before == null && after == null) {
-            if (hasSelectionHint || hasBeforeHint || (treatCommitMemoryAsText && lastDictationCommittedInEditor)) {
-                return new EditorTextState(true, true, false);
-            }
-            return new EditorTextState(false, false, true);
+            return hintOrCommit ? new EditorTextState(true, true, false) : new EditorTextState(false, false, true);
         }
-        // When the live InputConnection returns non-null before-cursor text (""), trust it over
-        // any cached selection hint so deleting to empty folds immediately without waiting for IPC lag.
         boolean hasBefore = (before == null) && (hasSelectionHint || hasBeforeHint);
         boolean hasAfter = (after != null && after.length() > 0);
         if (!hasBefore && !hasAfter && treatCommitMemoryAsText && lastDictationCommittedInEditor) {
@@ -2956,12 +2397,7 @@ public final class RamblerVoiceOrbRuntime {
     }
 
     private static void onSelectionUpdatedOnMain(int newSelStart, int newSelEnd) {
-        if (!floatingModeActive
-                || !shrunkOrbMode
-                || edgeDockedSide != EDGE_DOCK_NONE
-                || radialWheelOpen
-                || orbDragging
-                || activeVoiceStage != RamblerBorderWaveformRenderer.STAGE_IDLE) {
+        if (!isIdleShrunkOrbActive() || isBackspaceChipTouchActive()) {
             return;
         }
         RamblerFloatingVoiceToolbarView toolbar = toolbarViewRef.get();
@@ -2970,34 +2406,26 @@ public final class RamblerVoiceOrbRuntime {
         }
         Context uiCtx = toolbar.getContext();
         String mode = RamblerEnhancementsSettings.readOrbBackspaceChipMode(uiCtx);
-        if (!RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_SMART.equals(mode)
-                && !RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_AUTO.equals(mode)) {
-            return;
-        }
-        // Defer folding while user's thumb is actively holding the Backspace wing.
-        if (isBackspaceChipTouchActive()) {
+        if (!isDynamicWingMode(mode)) {
             return;
         }
         OrbBackspaceChipView bsChip = backspaceChipRef.get();
         OrbSendChipView sendChip = sendChipRef.get();
-        boolean prevBs = bsChip != null && bsChip.getVisibility() == View.VISIBLE && !bsWingHiding;
-        boolean prevSend = sendChip != null && sendChip.getVisibility() == View.VISIBLE && !sendWingHiding;
+        boolean prevBs = isWingVisiblyActive(bsChip, WING_LEFT);
+        boolean prevSend = isWingVisiblyActive(sendChip, WING_RIGHT);
 
         EditorTextState state = inspectEditorTextState(activeService.get(), newSelStart, newSelEnd, false);
         boolean sendSettingOn = RamblerEnhancementsSettings.readOrbSendChipEnabled(uiCtx);
-        boolean wakeAuto = RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_AUTO.equals(mode)
-                && (state.canDelete || (sendSettingOn && state.canSend));
-        if (RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_AUTO.equals(mode)
-                && !state.unknown
-                && !state.canDelete
-                && !(sendSettingOn && state.canSend)) {
-            cancelBackspaceChipAutoHide();
+        boolean isAuto = RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_AUTO.equals(mode);
+        boolean wakeAuto = isAuto && (state.canDelete || (sendSettingOn && state.canSend));
+        if (isAuto && !state.unknown && !state.canDelete && !(sendSettingOn && state.canSend)) {
+            cancelSlot(SLOT_BS_AUTO_HIDE);
             backspaceChipAutoActive = false;
         }
         syncBackspaceChipOnMain(uiCtx, wakeAuto, newSelStart, newSelEnd, state);
 
-        boolean nowBs = bsChip != null && bsChip.getVisibility() == View.VISIBLE && !bsWingHiding;
-        boolean nowSend = sendChip != null && sendChip.getVisibility() == View.VISIBLE && !sendWingHiding;
+        boolean nowBs = isWingVisiblyActive(bsChip, WING_LEFT);
+        boolean nowSend = isWingVisiblyActive(sendChip, WING_RIGHT);
         if (prevBs != nowBs || prevSend != nowSend) {
             requestInsetsRelayout(activeService.get(), overlayContainerRef.get());
             if ((!prevBs && nowBs) || (!prevSend && nowSend)) {
@@ -3009,39 +2437,27 @@ public final class RamblerVoiceOrbRuntime {
     }
 
     private static void onEditorTappedOnMain() {
-        if (!floatingModeActive
-                || !shrunkOrbMode
-                || edgeDockedSide != EDGE_DOCK_NONE
-                || radialWheelOpen
-                || orbDragging
-                || activeVoiceStage != RamblerBorderWaveformRenderer.STAGE_IDLE) {
+        if (!isIdleShrunkOrbActive() || isBackspaceChipTouchActive()) {
             return;
         }
         FrameLayout overlay = overlayContainerRef.get();
         RamblerFloatingVoiceToolbarView toolbar = toolbarViewRef.get();
-        if (overlay == null
-                || overlay.getVisibility() != View.VISIBLE
-                || toolbar == null
-                || toolbar.getVisibility() != View.VISIBLE) {
+        if (overlay == null || overlay.getVisibility() != View.VISIBLE
+                || toolbar == null || toolbar.getVisibility() != View.VISIBLE) {
             return;
         }
         Context uiCtx = toolbar.getContext();
         String mode = RamblerEnhancementsSettings.readOrbBackspaceChipMode(uiCtx);
-        if (!RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_AUTO.equals(mode)
-                && !RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_SMART.equals(mode)) {
-            return;
-        }
-        if (isBackspaceChipTouchActive()) {
+        if (!isDynamicWingMode(mode)) {
             return;
         }
         OrbBackspaceChipView bsChip = backspaceChipRef.get();
         OrbSendChipView sendChip = sendChipRef.get();
-        boolean prevBs = bsChip != null && bsChip.getVisibility() == View.VISIBLE && !bsWingHiding;
-        boolean prevSend = sendChip != null && sendChip.getVisibility() == View.VISIBLE && !sendWingHiding;
+        boolean prevBs = isWingVisiblyActive(bsChip, WING_LEFT);
+        boolean prevSend = isWingVisiblyActive(sendChip, WING_RIGHT);
 
         long nowMs = SystemClock.uptimeMillis();
-        if ((prevBs || prevSend)
-                && lastEditorTapWakeUptimeMs != Long.MIN_VALUE
+        if ((prevBs || prevSend) && lastEditorTapWakeUptimeMs != Long.MIN_VALUE
                 && nowMs >= lastEditorTapWakeUptimeMs
                 && (nowMs - lastEditorTapWakeUptimeMs) < EDITOR_TAP_DEBOUNCE_MS) {
             return;
@@ -3057,8 +2473,8 @@ public final class RamblerVoiceOrbRuntime {
         if (wakeAuto || hasEligibleWing) {
             lastEditorTapWakeUptimeMs = nowMs;
             syncBackspaceChipOnMain(uiCtx, wakeAuto, lastKnownSelStart, lastKnownSelEnd, state);
-            boolean nowBs = bsChip != null && bsChip.getVisibility() == View.VISIBLE && !bsWingHiding;
-            boolean nowSend = sendChip != null && sendChip.getVisibility() == View.VISIBLE && !sendWingHiding;
+            boolean nowBs = isWingVisiblyActive(bsChip, WING_LEFT);
+            boolean nowSend = isWingVisiblyActive(sendChip, WING_RIGHT);
             if (prevBs != nowBs || prevSend != nowSend) {
                 requestInsetsRelayout(activeService.get(), overlayContainerRef.get());
             }
@@ -3069,104 +2485,64 @@ public final class RamblerVoiceOrbRuntime {
     }
 
     private static void schedulePostEditorActionSync(final Context ctx) {
-        cancelPostEditorActionSync();
-        Runnable task = new Runnable() {
-            @Override
-            public void run() {
-                pendingPostEditorSyncRunnable = null;
-                if (!floatingModeActive
-                        || !shrunkOrbMode
-                        || edgeDockedSide != EDGE_DOCK_NONE
-                        || radialWheelOpen
-                        || orbDragging
-                        || isBackspaceChipTouchActive()
-                        || activeVoiceStage != RamblerBorderWaveformRenderer.STAGE_IDLE) {
-                    return;
-                }
-                RamblerFloatingVoiceToolbarView tb = toolbarViewRef.get();
-                Context uiCtx = tb != null ? tb.getContext() : ctx;
-                if (uiCtx == null) {
-                    return;
-                }
-                String mode = RamblerEnhancementsSettings.readOrbBackspaceChipMode(uiCtx);
-                if (!RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_SMART.equals(mode)
-                        && !RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_AUTO.equals(mode)) {
-                    return;
-                }
-                EditorTextState state = inspectEditorTextState(activeService.get(), -1, -1, false);
-                if (RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_AUTO.equals(mode)) {
-                    boolean sendSettingOn = RamblerEnhancementsSettings.readOrbSendChipEnabled(uiCtx);
-                    if (!state.unknown && !state.canDelete && !(sendSettingOn && state.canSend)) {
-                        cancelBackspaceChipAutoHide();
-                        backspaceChipAutoActive = false;
-                    }
-                }
-                syncBackspaceChipOnMain(uiCtx, false, -1, -1, state);
-                requestInsetsRelayout(activeService.get(), overlayContainerRef.get());
-                scheduleIdleDimIfEligible(uiCtx);
+        scheduleSlot(SLOT_POST_EDITOR_SYNC, 90L, () -> {
+            if (!isIdleShrunkOrbActive() || isBackspaceChipTouchActive()) {
+                return;
             }
-        };
-        pendingPostEditorSyncRunnable = task;
-        MAIN_HANDLER.postDelayed(task, 90L);
+            Context uiCtx = resolveToolbarContext(ctx);
+            if (uiCtx == null) {
+                return;
+            }
+            String mode = RamblerEnhancementsSettings.readOrbBackspaceChipMode(uiCtx);
+            if (!isDynamicWingMode(mode)) {
+                return;
+            }
+            EditorTextState state = inspectEditorTextState(activeService.get(), -1, -1, false);
+            if (RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_AUTO.equals(mode)) {
+                boolean sendSettingOn = RamblerEnhancementsSettings.readOrbSendChipEnabled(uiCtx);
+                if (!state.unknown && !state.canDelete && !(sendSettingOn && state.canSend)) {
+                    cancelSlot(SLOT_BS_AUTO_HIDE);
+                    backspaceChipAutoActive = false;
+                }
+            }
+            syncBackspaceChipOnMain(uiCtx, false, -1, -1, state);
+            requestInsetsRelayout(activeService.get(), overlayContainerRef.get());
+            scheduleIdleDimIfEligible(uiCtx);
+        });
     }
 
-    private static void cancelPostEditorActionSync() {
-        Runnable r = pendingPostEditorSyncRunnable;
-        pendingPostEditorSyncRunnable = null;
-        if (r != null) {
-            MAIN_HANDLER.removeCallbacks(r);
-        }
-    }
-
-    /**
-     * Immediately applies the persisted Floating Voice Toolbar button order to any live overlay.
-     */
+    /** Immediately applies the persisted Floating Voice Toolbar button order to any live overlay. */
     public static void refreshToolbarButtonOrderFromSettings(Context context) {
         if (context == null || !floatingModeActive) {
             return;
         }
         final Context appCtx = context.getApplicationContext() != null
-                ? context.getApplicationContext()
-                : context;
-        runOnMain(new Runnable() {
-            @Override
-            public void run() {
-                RamblerFloatingVoiceToolbarView tb = toolbarViewRef.get();
-                if (tb != null && floatingModeActive) {
-                    tb.exitReorderMode();
-                    tb.setButtonOrder(RamblerEnhancementsSettings.parseToolbarButtonOrderIds(
-                            RamblerEnhancementsSettings.readFloatingToolbarButtonOrder(appCtx)));
-                    requestInsetsRelayout(activeService.get(), overlayContainerRef.get());
-                }
+                ? context.getApplicationContext() : context;
+        runOnMain(() -> {
+            RamblerFloatingVoiceToolbarView tb = toolbarViewRef.get();
+            if (tb != null && floatingModeActive) {
+                tb.exitReorderMode();
+                tb.setButtonOrder(RamblerEnhancementsSettings.parseToolbarButtonOrderIds(
+                        RamblerEnhancementsSettings.readFloatingToolbarButtonOrder(appCtx)));
+                requestInsetsRelayout(activeService.get(), overlayContainerRef.get());
             }
         });
     }
 
-    /**
-     * Refreshes the active Orb idle-dim alpha/timer after changing the Dim Level slider in Settings.
-     */
+    /** Refreshes the active Orb idle-dim alpha/timer after changing the Dim Level slider in Settings. */
     public static void refreshIdleDimFromSettings(Context context) {
         if (context == null || !floatingModeActive) {
             return;
         }
         final Context appCtx = context.getApplicationContext() != null
-                ? context.getApplicationContext()
-                : context;
-        runOnMain(new Runnable() {
-            @Override
-            public void run() {
-                if (floatingModeActive) {
-                    wakeOrbFromIdleDimOnMain(appCtx);
-                }
+                ? context.getApplicationContext() : context;
+        runOnMain(() -> {
+            if (floatingModeActive) {
+                wakeOrbFromIdleDimOnMain(appCtx);
             }
         });
     }
 
-    /**
-     * Syncs split wings on focus/transition: in default {@code auto} (Auto-hide) mode, if the
-     * focused editor already has known text (e.g. a draft or search query), blooms the relevant
-     * wings for 7s so the user can edit/send immediately; on empty boxes stays a clean single Orb.
-     */
     private static void syncBackspaceChipOnFocusOrTransitionOnMain(Context uiCtx) {
         if (uiCtx != null
                 && floatingModeActive
@@ -3178,8 +2554,7 @@ public final class RamblerVoiceOrbRuntime {
             EditorTextState state = inspectEditorTextState(
                     activeService.get(), lastKnownSelStart, lastKnownSelEnd, true);
             boolean sendSettingOn = RamblerEnhancementsSettings.readOrbSendChipEnabled(uiCtx);
-            boolean wake = !state.unknown
-                    && (state.canDelete || (sendSettingOn && state.canSend));
+            boolean wake = !state.unknown && (state.canDelete || (sendSettingOn && state.canSend));
             syncBackspaceChipOnMain(uiCtx, wake, lastKnownSelStart, lastKnownSelEnd, state);
             return;
         }
@@ -3203,67 +2578,47 @@ public final class RamblerVoiceOrbRuntime {
         if (chip == null || toolbar == null || overlay == null) {
             return;
         }
-        if (!floatingModeActive
-                || !shrunkOrbMode
-                || edgeDockedSide != EDGE_DOCK_NONE
-                || radialWheelOpen
-                || orbDragging) {
+        if (!isShrunkOrbUnlocked()) {
             hideBackspaceChipOnMain();
             return;
         }
-
         String mode = RamblerEnhancementsSettings.readOrbBackspaceChipMode(uiCtx);
         if (RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_OFF.equals(mode)) {
-            cancelBackspaceChipAutoHide();
+            cancelSlot(SLOT_BS_AUTO_HIDE);
             backspaceChipAutoActive = false;
             hideBackspaceChipOnMain();
             return;
         }
 
         boolean sendSettingOn = sendChip != null && RamblerEnhancementsSettings.readOrbSendChipEnabled(uiCtx);
-        boolean reduceMotion = readReduceMotion(uiCtx);
-        boolean showBackspace;
-        boolean showSend;
+        boolean reduceMotion = RamblerWaveformPrimitives.isReduceMotion(uiCtx);
+        boolean showBackspace = false;
+        boolean showSend = false;
 
         if (RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_ALWAYS.equals(mode)) {
-            cancelBackspaceChipAutoHide();
+            cancelSlot(SLOT_BS_AUTO_HIDE);
             showBackspace = true;
             showSend = sendSettingOn;
         } else if (RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_SMART.equals(mode)) {
-            cancelBackspaceChipAutoHide();
-            if (activeVoiceStage != RamblerBorderWaveformRenderer.STAGE_IDLE) {
-                showBackspace = false;
-                showSend = false;
-            } else {
+            cancelSlot(SLOT_BS_AUTO_HIDE);
+            if (activeVoiceStage == RamblerBorderWaveformRenderer.STAGE_IDLE) {
                 EditorTextState state = precomputedState != null
                         ? precomputedState
                         : inspectEditorTextState(activeService.get(), hintSelStart, hintSelEnd, true);
-                if (state.unknown) {
-                    // Quirky app (e.g. terminal / custom WebView) refuses text queries: never strand user.
-                    showBackspace = true;
-                    showSend = sendSettingOn;
-                } else {
-                    showBackspace = state.canDelete;
-                    showSend = sendSettingOn && state.canSend;
-                }
+                showBackspace = state.unknown || state.canDelete;
+                showSend = sendSettingOn && (state.unknown || state.canSend);
             }
         } else {
-            // Smart + auto-hide when idle ("auto")
             if (activeVoiceStage != RamblerBorderWaveformRenderer.STAGE_IDLE) {
-                cancelBackspaceChipAutoHide();
+                cancelSlot(SLOT_BS_AUTO_HIDE);
                 backspaceChipAutoActive = false;
-                showBackspace = false;
-                showSend = false;
             } else {
                 if (triggerAutoShow) {
                     backspaceChipAutoActive = true;
                     scheduleBackspaceChipAutoHide();
                     wakeOrbFromIdleDimOnMain(uiCtx);
                 }
-                if (!backspaceChipAutoActive) {
-                    showBackspace = false;
-                    showSend = false;
-                } else {
+                if (backspaceChipAutoActive) {
                     EditorTextState state = precomputedState != null
                             ? precomputedState
                             : inspectEditorTextState(activeService.get(), hintSelStart, hintSelEnd, true);
@@ -3274,7 +2629,7 @@ public final class RamblerVoiceOrbRuntime {
                         showBackspace = state.canDelete;
                         showSend = sendSettingOn && state.canSend;
                         if (!showBackspace && !showSend) {
-                            cancelBackspaceChipAutoHide();
+                            cancelSlot(SLOT_BS_AUTO_HIDE);
                             backspaceChipAutoActive = false;
                         }
                     }
@@ -3283,15 +2638,12 @@ public final class RamblerVoiceOrbRuntime {
         }
 
         if (!showBackspace && !showSend) {
-            foldWingViewOnMain(chip, true, reduceMotion);
-            if (sendChip != null) {
-                foldWingViewOnMain(sendChip, false, reduceMotion);
-            }
+            foldWingViewOnMain(chip, WING_LEFT, reduceMotion);
+            foldWingViewOnMain(sendChip, WING_RIGHT, reduceMotion);
             return;
         }
 
-        View decor = resolveDecorView(activeService.get(), overlay);
-        RectF safe = computeSafeBounds(uiCtx, decor);
+        RectF safe = computeSafeBounds(uiCtx, resolveDecorView(activeService.get(), overlay));
         if (showSend && sendChip != null) {
             InputMethodService ims = activeService.get();
             EditorInfo liveInfo = ims != null ? ims.getCurrentInputEditorInfo() : null;
@@ -3299,57 +2651,40 @@ public final class RamblerVoiceOrbRuntime {
                 sendChip.setCurrentImeAction(resolveImeAction(liveInfo));
             }
         }
-        if (showBackspace && showSend) {
-            positionTwinSatelliteChipsOnMain(uiCtx, toolbar, chip, sendChip, safe);
-        } else if (showBackspace) {
-            positionBackspaceChipOnMain(uiCtx, toolbar, chip, safe);
-        } else {
-            positionSendChipOnlyOnMain(uiCtx, toolbar, sendChip, safe);
-        }
-
+        Rect orbRect = computeWidgetBoundsInOverlay(toolbar);
         if (showBackspace) {
-            showWingViewOnMain(chip, true, reduceMotion);
+            positionWingChipOnMain(uiCtx, orbRect, chip, chip.getPreferredSizePx(), true, safe);
+            showWingViewOnMain(chip, WING_LEFT, reduceMotion);
         } else {
-            foldWingViewOnMain(chip, true, reduceMotion);
+            foldWingViewOnMain(chip, WING_LEFT, reduceMotion);
         }
-        if (showSend) {
-            showWingViewOnMain(sendChip, false, reduceMotion);
-        } else if (sendChip != null) {
-            foldWingViewOnMain(sendChip, false, reduceMotion);
+        if (showSend && sendChip != null) {
+            positionWingChipOnMain(uiCtx, orbRect, sendChip, sendChip.getPreferredSizePx(), false, safe);
+            showWingViewOnMain(sendChip, WING_RIGHT, reduceMotion);
+        } else {
+            foldWingViewOnMain(sendChip, WING_RIGHT, reduceMotion);
         }
     }
 
-    private static void showWingViewOnMain(final View wing, final boolean isLeftWing, boolean reduceMotion) {
+    private static void showWingViewOnMain(final View wing, final int side, boolean reduceMotion) {
         if (wing == null) {
             return;
         }
-        boolean wasVisibleAndActive = wing.getVisibility() == View.VISIBLE
-                && (isLeftWing ? !bsWingHiding : !sendWingHiding);
-        boolean isBlooming = isLeftWing ? bsWingBlooming : sendWingBlooming;
+        final WingState st = WINGS[side];
+        boolean isLeftWing = (side == WING_LEFT);
+        boolean wasVisibleAndActive = wing.getVisibility() == View.VISIBLE && !st.hiding;
         boolean canAnimate = !reduceMotion && wing.isAttachedToWindow();
 
-        if (wasVisibleAndActive && isBlooming) {
+        if (wasVisibleAndActive && st.blooming) {
             if (canAnimate) {
-                // Let the in-flight bloom glide finish cleanly (avoid cancelling at alpha ~0 on rapid typing/resume!).
                 return;
             }
-            if (isLeftWing) {
-                bsWingBlooming = false;
-                bsWingAnimGen++;
-            } else {
-                sendWingBlooming = false;
-                sendWingAnimGen++;
-            }
-            wing.animate().cancel();
-            wing.setTranslationX(0f);
-            wing.setScaleX(1f);
-            wing.setScaleY(1f);
-            wing.setAlpha(1f);
+            st.blooming = false;
+            st.animGen++;
+            resetWingView(wing, false);
             return;
         }
-
         if (wasVisibleAndActive) {
-            // Already settled and visible: preserve any gentle idle-dim alpha transition while ensuring resting geometry.
             if (wing.getTranslationX() != 0f) {
                 wing.setTranslationX(0f);
             }
@@ -3364,23 +2699,13 @@ public final class RamblerVoiceOrbRuntime {
             return;
         }
 
-        final int gen;
-        if (isLeftWing) {
-            bsWingHiding = false;
-            gen = ++bsWingAnimGen;
-        } else {
-            sendWingHiding = false;
-            gen = ++sendWingAnimGen;
-        }
+        st.hiding = false;
+        final int gen = ++st.animGen;
         wing.setVisibility(View.VISIBLE);
         if (canAnimate) {
             int size = wing.getWidth() > 0 ? wing.getWidth() : dpToPx(wing.getContext(), 40f);
             float startDx = isLeftWing ? (size * 0.45f) : (-size * 0.45f);
-            if (isLeftWing) {
-                bsWingBlooming = true;
-            } else {
-                sendWingBlooming = true;
-            }
+            st.blooming = true;
             wing.animate().cancel();
             wing.setTranslationX(startDx);
             wing.setScaleX(0.68f);
@@ -3392,91 +2717,47 @@ public final class RamblerVoiceOrbRuntime {
                     .scaleY(1f)
                     .alpha(1f)
                     .setDuration(isLeftWing ? 165L : 180L)
-                    .withEndAction(new Runnable() {
-                        @Override
-                        public void run() {
-                            if (isLeftWing) {
-                                if (bsWingAnimGen == gen) {
-                                    bsWingBlooming = false;
-                                }
-                            } else if (sendWingAnimGen == gen) {
-                                sendWingBlooming = false;
-                            }
-                            requestInsetsRelayout(activeService.get(), overlayContainerRef.get());
+                    .withEndAction(() -> {
+                        if (st.animGen == gen) {
+                            st.blooming = false;
                         }
+                        requestInsetsRelayout(activeService.get(), overlayContainerRef.get());
                     })
                     .start();
         } else {
-            if (isLeftWing) {
-                bsWingBlooming = false;
-            } else {
-                sendWingBlooming = false;
-            }
-            wing.animate().cancel();
-            wing.setTranslationX(0f);
-            wing.setScaleX(1f);
-            wing.setScaleY(1f);
-            wing.setAlpha(1f);
+            st.blooming = false;
+            resetWingView(wing, false);
         }
     }
 
-    private static void foldWingViewOnMain(final View wing, final boolean isLeftWing, boolean reduceMotion) {
+    private static void foldWingViewOnMain(final View wing, final int side, boolean reduceMotion) {
         if (wing == null) {
             return;
         }
-        if (wing instanceof OrbBackspaceChipView bs) {
-            bs.cancelInteractions();
-        } else if (wing instanceof OrbSendChipView sc) {
-            sc.cancelInteractions();
+        if (wing instanceof BaseSatelliteChipView chip) {
+            chip.cancelInteractions();
         }
+        final WingState st = WINGS[side];
         if (wing.getVisibility() != View.VISIBLE) {
-            if (isLeftWing) {
-                bsWingHiding = false;
-                bsWingBlooming = false;
-            } else {
-                sendWingHiding = false;
-                sendWingBlooming = false;
-            }
-            wing.animate().cancel();
-            wing.setTranslationX(0f);
-            wing.setScaleX(1f);
-            wing.setScaleY(1f);
-            wing.setAlpha(1f);
+            st.hiding = false;
+            st.blooming = false;
+            resetWingView(wing, false);
             return;
         }
         boolean canAnimate = !reduceMotion && wing.isAttachedToWindow();
-        final int gen;
-        if (isLeftWing) {
-            if (bsWingHiding && canAnimate) {
-                return;
-            }
-            bsWingHiding = true;
-            bsWingBlooming = false;
-            gen = ++bsWingAnimGen;
-        } else {
-            if (sendWingHiding && canAnimate) {
-                return;
-            }
-            sendWingHiding = true;
-            sendWingBlooming = false;
-            gen = ++sendWingAnimGen;
+        if (st.hiding && canAnimate) {
+            return;
         }
+        st.hiding = true;
+        st.blooming = false;
+        final int gen = ++st.animGen;
         if (!canAnimate) {
-            wing.animate().cancel();
-            wing.setTranslationX(0f);
-            wing.setScaleX(1f);
-            wing.setScaleY(1f);
-            wing.setAlpha(1f);
-            wing.setVisibility(View.GONE);
-            if (isLeftWing) {
-                bsWingHiding = false;
-            } else {
-                sendWingHiding = false;
-            }
+            resetWingView(wing, true);
+            st.hiding = false;
             return;
         }
         int size = wing.getWidth() > 0 ? wing.getWidth() : dpToPx(wing.getContext(), 40f);
-        float endDx = isLeftWing ? (size * 0.42f) : (-size * 0.42f);
+        float endDx = (side == WING_LEFT) ? (size * 0.42f) : (-size * 0.42f);
         wing.animate().cancel();
         wing.animate()
                 .translationX(endDx)
@@ -3484,259 +2765,118 @@ public final class RamblerVoiceOrbRuntime {
                 .scaleY(0.68f)
                 .alpha(0f)
                 .setDuration(130L)
-                .withEndAction(new Runnable() {
-                    @Override
-                    public void run() {
-                        boolean stale = isLeftWing ? (bsWingAnimGen != gen) : (sendWingAnimGen != gen);
-                        if (stale) {
-                            return;
-                        }
-                        if (isLeftWing) {
-                            bsWingHiding = false;
-                        } else {
-                            sendWingHiding = false;
-                        }
-                        wing.setVisibility(View.GONE);
-                        wing.setTranslationX(0f);
-                        wing.setScaleX(1f);
-                        wing.setScaleY(1f);
-                        wing.setAlpha(1f);
+                .withEndAction(() -> {
+                    if (st.animGen != gen) {
+                        return;
                     }
+                    st.hiding = false;
+                    resetWingView(wing, true);
                 })
                 .start();
     }
 
-    /**
-     * Split-wings positioning: places {@code ⌫} on the LEFT side of the Circular Orb and
-     * {@code ➤} (Send/Search/Enter) on the RIGHT side (`[ ⌫ ] ( 🎙️ ) [ ➤ ]`) so Backspace
-     * and Send sit on opposite sides with zero mis-tap risk. When parked flush against the
-     * left or right screen wall, the wall-side wing lifts neatly to 10–11 o'clock ({@code ⌫})
-     * or 1–2 o'clock ({@code ➤}) — keeping {@code ⌫} always left and {@code ➤} always right
-     * with zero off-screen clipping.
-     */
-    private static void positionTwinSatelliteChipsOnMain(
-            Context uiCtx,
-            RamblerFloatingVoiceToolbarView orb,
-            OrbBackspaceChipView backspaceChip,
-            OrbSendChipView sendChip,
-            RectF safe) {
-        Rect orbRect = computeWidgetBoundsInOverlay(orb);
-        int chipSize = backspaceChip.getPreferredSizePx();
+    private static void positionWingChipOnMain(
+            Context uiCtx, Rect orbRect, View wing, int chipSize, boolean isLeftWing, RectF safe) {
         int safeLeft = Math.round(safe.left);
         int safeTop = Math.round(safe.top);
         int safeRight = Math.round(safe.right);
         int safeBottom = Math.round(safe.bottom);
         int maxLeft = Math.max(safeLeft, safeRight - chipSize);
         int maxTop = Math.max(safeTop, safeBottom - chipSize);
-        int centerTop = clampInt(
-                Math.round(orbRect.centerY() - chipSize * 0.5f),
-                safeTop,
-                maxTop);
+        int centerTop = RamblerWaveformPrimitives.clampInt(
+                Math.round(orbRect.centerY() - chipSize * 0.5f), safeTop, maxTop);
         int diagOverlap = dpToPx(uiCtx, 2f);
         int diagTop = (orbRect.top - chipSize + diagOverlap >= safeTop)
                 ? (orbRect.top - chipSize + diagOverlap)
-                : clampInt(orbRect.bottom - diagOverlap, safeTop, maxTop);
+                : RamblerWaveformPrimitives.clampInt(orbRect.bottom - diagOverlap, safeTop, maxTop);
 
-        int bsLeft;
-        int bsTop;
-        if (orbRect.left - chipSize >= safeLeft) {
-            // Open space on LEFT -> true horizontal left wing (9 o'clock)
-            bsLeft = orbRect.left - chipSize;
-            bsTop = centerTop;
+        int left;
+        int top;
+        if (isLeftWing) {
+            if (orbRect.left - chipSize >= safeLeft) {
+                left = orbRect.left - chipSize;
+                top = centerTop;
+            } else {
+                left = RamblerWaveformPrimitives.clampInt(safeLeft, safeLeft, maxLeft);
+                top = diagTop;
+            }
         } else {
-            // Parked near LEFT wall -> lift ⌫ cleanly to 10-11 o'clock (still strictly left!)
-            bsLeft = clampInt(safeLeft, safeLeft, maxLeft);
-            bsTop = diagTop;
+            if (orbRect.right + chipSize <= safeRight) {
+                left = orbRect.right;
+                top = centerTop;
+            } else {
+                left = maxLeft;
+                top = diagTop;
+            }
         }
-
-        int sendLeft;
-        int sendTop;
-        if (orbRect.right + chipSize <= safeRight) {
-            // Open space on RIGHT -> true horizontal right wing (3 o'clock)
-            sendLeft = orbRect.right;
-            sendTop = centerTop;
-        } else {
-            // Parked near RIGHT wall -> lift ➤ cleanly to 1-2 o'clock (still strictly right!)
-            sendLeft = maxLeft;
-            sendTop = diagTop;
-        }
-
-        FrameLayout.LayoutParams bsLp = ensureWidgetLayoutParams(backspaceChip);
-        bsLp.width = chipSize;
-        bsLp.height = chipSize;
-        bsLp.leftMargin = bsLeft;
-        bsLp.topMargin = bsTop;
-        backspaceChip.setLayoutParams(bsLp);
-
-        FrameLayout.LayoutParams sendLp = ensureWidgetLayoutParams(sendChip);
-        sendLp.width = chipSize;
-        sendLp.height = chipSize;
-        sendLp.leftMargin = sendLeft;
-        sendLp.topMargin = sendTop;
-        sendChip.setLayoutParams(sendLp);
-    }
-
-    private static void positionBackspaceChipOnMain(
-            Context uiCtx,
-            RamblerFloatingVoiceToolbarView orb,
-            OrbBackspaceChipView chip,
-            RectF safe) {
-        Rect orbRect = computeWidgetBoundsInOverlay(orb);
-        int chipSize = chip.getPreferredSizePx();
-        int safeLeft = Math.round(safe.left);
-        int safeTop = Math.round(safe.top);
-        int safeRight = Math.round(safe.right);
-        int safeBottom = Math.round(safe.bottom);
-        int maxLeft = Math.max(safeLeft, safeRight - chipSize);
-        int maxTop = Math.max(safeTop, safeBottom - chipSize);
-
-        int chipLeft;
-        int chipTop;
-        if (orbRect.left - chipSize >= safeLeft) {
-            // Prefer LEFT wing so Backspace stays consistently on the left side
-            chipLeft = orbRect.left - chipSize;
-            chipTop = clampInt(Math.round(orbRect.centerY() - chipSize * 0.5f), safeTop, maxTop);
-        } else {
-            // Parked flush against left wall -> lift to 10-11 o'clock above (or below if near top)
-            int diagOverlap = dpToPx(uiCtx, 2f);
-            chipLeft = clampInt(safeLeft, safeLeft, maxLeft);
-            chipTop = (orbRect.top - chipSize + diagOverlap >= safeTop)
-                    ? (orbRect.top - chipSize + diagOverlap)
-                    : clampInt(orbRect.bottom - diagOverlap, safeTop, maxTop);
-        }
-
-        FrameLayout.LayoutParams lp = ensureWidgetLayoutParams(chip);
+        FrameLayout.LayoutParams lp = ensureWidgetLayoutParams(wing);
         lp.width = chipSize;
         lp.height = chipSize;
-        lp.leftMargin = chipLeft;
-        lp.topMargin = chipTop;
-        chip.setLayoutParams(lp);
-    }
-
-    private static void positionSendChipOnlyOnMain(
-            Context uiCtx,
-            RamblerFloatingVoiceToolbarView orb,
-            OrbSendChipView sendChip,
-            RectF safe) {
-        if (sendChip == null) {
-            return;
-        }
-        Rect orbRect = computeWidgetBoundsInOverlay(orb);
-        int chipSize = sendChip.getPreferredSizePx();
-        int safeLeft = Math.round(safe.left);
-        int safeTop = Math.round(safe.top);
-        int safeRight = Math.round(safe.right);
-        int safeBottom = Math.round(safe.bottom);
-        int maxLeft = Math.max(safeLeft, safeRight - chipSize);
-        int maxTop = Math.max(safeTop, safeBottom - chipSize);
-
-        int sendLeft;
-        int sendTop;
-        if (orbRect.right + chipSize <= safeRight) {
-            // Open space on RIGHT -> true horizontal right wing (3 o'clock)
-            sendLeft = orbRect.right;
-            sendTop = clampInt(Math.round(orbRect.centerY() - chipSize * 0.5f), safeTop, maxTop);
-        } else {
-            // Parked flush against right wall -> lift ➤ cleanly to 1-2 o'clock (still strictly right!)
-            int diagOverlap = dpToPx(uiCtx, 2f);
-            sendLeft = maxLeft;
-            sendTop = (orbRect.top - chipSize + diagOverlap >= safeTop)
-                    ? (orbRect.top - chipSize + diagOverlap)
-                    : clampInt(orbRect.bottom - diagOverlap, safeTop, maxTop);
-        }
-
-        FrameLayout.LayoutParams lp = ensureWidgetLayoutParams(sendChip);
-        lp.width = chipSize;
-        lp.height = chipSize;
-        lp.leftMargin = sendLeft;
-        lp.topMargin = sendTop;
-        sendChip.setLayoutParams(lp);
+        lp.leftMargin = left;
+        lp.topMargin = top;
+        wing.setLayoutParams(lp);
     }
 
     private static void hideBackspaceChipOnMain() {
-        bsWingAnimGen++;
-        sendWingAnimGen++;
-        bsWingHiding = false;
-        sendWingHiding = false;
-        bsWingBlooming = false;
-        sendWingBlooming = false;
-        OrbBackspaceChipView chip = backspaceChipRef.get();
+        WINGS[WING_LEFT].reset(true);
+        WINGS[WING_RIGHT].reset(true);
+        hideWingChip(backspaceChipRef.get());
+        hideWingChip(sendChipRef.get());
+    }
+
+    private static void hideWingChip(BaseSatelliteChipView chip) {
         if (chip != null) {
-            chip.animate().cancel();
             chip.cancelInteractions();
-            chip.setTranslationX(0f);
-            chip.setScaleX(1f);
-            chip.setScaleY(1f);
-            chip.setAlpha(1f);
-            chip.setVisibility(View.GONE);
+            resetWingView(chip, true);
         }
-        OrbSendChipView sendChip = sendChipRef.get();
-        if (sendChip != null) {
-            sendChip.animate().cancel();
-            sendChip.cancelInteractions();
-            sendChip.setTranslationX(0f);
-            sendChip.setScaleX(1f);
-            sendChip.setScaleY(1f);
-            sendChip.setAlpha(1f);
-            sendChip.setVisibility(View.GONE);
+    }
+
+    private static void resetWingView(View wing, boolean hide) {
+        wing.animate().cancel();
+        wing.setTranslationX(0f);
+        wing.setScaleX(1f);
+        wing.setScaleY(1f);
+        wing.setAlpha(1f);
+        if (hide) {
+            wing.setVisibility(View.GONE);
         }
     }
 
     private static void scheduleBackspaceChipAutoHide() {
-        cancelBackspaceChipAutoHide();
-        Runnable hideTask = new Runnable() {
-            @Override
-            public void run() {
-                pendingBackspaceChipHideRunnable = null;
-                backspaceChipAutoActive = false;
-                hideBackspaceChipOnMain();
-                requestInsetsRelayout(activeService.get(), overlayContainerRef.get());
-                RamblerFloatingVoiceToolbarView tb = toolbarViewRef.get();
-                if (tb != null) {
-                    scheduleIdleDimIfEligible(tb.getContext());
-                }
+        scheduleSlot(SLOT_BS_AUTO_HIDE, BACKSPACE_CHIP_AUTO_HIDE_MS, () -> {
+            backspaceChipAutoActive = false;
+            hideBackspaceChipOnMain();
+            requestInsetsRelayout(activeService.get(), overlayContainerRef.get());
+            RamblerFloatingVoiceToolbarView tb = toolbarViewRef.get();
+            if (tb != null) {
+                scheduleIdleDimIfEligible(tb.getContext());
             }
-        };
-        pendingBackspaceChipHideRunnable = hideTask;
-        MAIN_HANDLER.postDelayed(hideTask, BACKSPACE_CHIP_AUTO_HIDE_MS);
-    }
-
-    private static void cancelBackspaceChipAutoHide() {
-        Runnable r = pendingBackspaceChipHideRunnable;
-        pendingBackspaceChipHideRunnable = null;
-        if (r != null) {
-            MAIN_HANDLER.removeCallbacks(r);
-        }
+        });
     }
 
     private static RamblerKeyboardThemeSampler.KeyboardPalette sampleKeyboardPaletteFromWindow(
             Context uiCtx, Window window, Boolean forcedDarkMode, boolean allowHiddenRoot) {
-        View primaryInput = findPrimaryInputView(window);
         return RamblerKeyboardThemeSampler.sampleFromInputView(
-                uiCtx, primaryInput, forcedDarkMode, allowHiddenRoot);
+                uiCtx, findPrimaryInputView(window), forcedDarkMode, allowHiddenRoot);
     }
 
     private static View findPrimaryInputView(Window window) {
-        if (window != null) {
-            View areaView = window.findViewById(android.R.id.inputArea);
-            if (areaView instanceof ViewGroup inputArea) {
-                View fallback = null;
-                int count = inputArea.getChildCount();
-                for (int i = 0; i < count; i++) {
-                    View child = inputArea.getChildAt(i);
-                    if (child == null || FLOATING_OVERLAY_TAG.equals(child.getTag())) {
-                        continue;
-                    }
-                    if (child.getVisibility() == View.VISIBLE) {
-                        return child;
-                    }
-                    if (fallback == null) {
-                        fallback = child;
-                    }
+        if (window != null && window.findViewById(android.R.id.inputArea) instanceof ViewGroup inputArea) {
+            View fallback = null;
+            for (int i = 0; i < inputArea.getChildCount(); i++) {
+                View child = inputArea.getChildAt(i);
+                if (child == null || FLOATING_OVERLAY_TAG.equals(child.getTag())) {
+                    continue;
                 }
-                if (fallback != null) {
-                    return fallback;
+                if (child.getVisibility() == View.VISIBLE) {
+                    return child;
                 }
+                if (fallback == null) {
+                    fallback = child;
+                }
+            }
+            if (fallback != null) {
+                return fallback;
             }
         }
         return hiddenGboardInputView.get();
@@ -3772,59 +2912,32 @@ public final class RamblerVoiceOrbRuntime {
 
     private static RamblerKeyboardThemeSampler.KeyboardPalette resolveCurrentPalette(Context ctx) {
         RamblerKeyboardThemeSampler.KeyboardPalette cached = activeKeyboardPalette;
-        if (cached != null) {
-            return cached;
-        }
-        return RamblerKeyboardThemeSampler.fallbackPalette(ctx, null);
+        return cached != null ? cached : RamblerKeyboardThemeSampler.fallbackPalette(ctx, null);
     }
 
     private static RamblerVoiceOrbLanguageBridge.LanguageOption matchLanguageOption(
             List<RamblerVoiceOrbLanguageBridge.LanguageOption> enabled, String rawQuery) {
         String q = rawQuery.trim().toLowerCase(Locale.US);
-        boolean wantMixed = q.equals("mixed")
-                || q.contains("mixed")
-                || q.contains("banglish")
-                || q.contains("translit")
-                || q.contains("phonetic")
-                || q.contains("abc");
-        boolean wantBangla = !wantMixed && (q.equals("bn")
-                || q.equals("bn-bd")
-                || q.equals("bn-in")
-                || q.equals("bangla")
-                || q.equals("bengali")
-                || q.contains("\u09ac\u09be\u0982\u09b2\u09be"));
-        boolean wantEnglish = !wantMixed && !wantBangla && (q.equals("en")
-                || q.startsWith("en-")
-                || q.equals("english")
-                || q.equals("us")
-                || q.equals("uk"));
+        boolean wantMixed = q.contains("mixed") || q.contains("banglish")
+                || q.contains("translit") || q.contains("phonetic") || q.contains("abc");
+        boolean wantBangla = !wantMixed && (q.equals("bn") || q.equals("bn-bd") || q.equals("bn-in")
+                || q.equals("bangla") || q.equals("bengali") || q.contains("\u09ac\u09be\u0982\u09b2\u09be"));
+        boolean wantEnglish = !wantMixed && !wantBangla && (q.equals("en") || q.startsWith("en-")
+                || q.equals("english") || q.equals("us") || q.equals("uk"));
 
-        if (wantMixed) {
+        if (wantMixed || wantBangla || wantEnglish) {
             for (RamblerVoiceOrbLanguageBridge.LanguageOption opt : enabled) {
-                if (opt != null && isMixedBanglaOption(opt)) {
+                if (opt == null) {
+                    continue;
+                }
+                if ((wantMixed && isMixedBanglaOption(opt))
+                        || (wantBangla && isPureBanglaOption(opt))
+                        || (wantEnglish && isEnglishOption(opt))) {
                     return opt;
                 }
             }
             return null;
         }
-        if (wantBangla) {
-            for (RamblerVoiceOrbLanguageBridge.LanguageOption opt : enabled) {
-                if (opt != null && isPureBanglaOption(opt)) {
-                    return opt;
-                }
-            }
-            return null;
-        }
-        if (wantEnglish) {
-            for (RamblerVoiceOrbLanguageBridge.LanguageOption opt : enabled) {
-                if (opt != null && isEnglishOption(opt)) {
-                    return opt;
-                }
-            }
-            return null;
-        }
-
-        // Generic fallback match by tag, badge, or display name
         for (RamblerVoiceOrbLanguageBridge.LanguageOption opt : enabled) {
             if (opt == null) {
                 continue;
@@ -3843,26 +2956,15 @@ public final class RamblerVoiceOrbRuntime {
         String loc = opt.languageTag.toLowerCase(Locale.US).replace('_', '-');
         String lay = opt.layoutId.toLowerCase(Locale.US);
         String disp = opt.displayName.toLowerCase(Locale.US);
-        boolean isBanglaFamily = loc.equals("bn")
-                || loc.startsWith("bn-")
-                || lay.contains("bengali")
-                || lay.contains("bangla");
-        return opt.badge.contains("\u2192")
-                || disp.contains("mixed")
-                || disp.contains("\u2192")
-                || lay.contains("transliteration")
-                || lay.contains("translit")
-                || lay.contains("bengali_latin")
-                || lay.contains("bangla_latin")
-                || lay.contains("phonetic")
-                || loc.equals("bn-xu")
-                || loc.startsWith("bn-xu-")
-                || loc.equals("bn-xa")
-                || loc.startsWith("bn-xa-")
-                || (isBanglaFamily && (loc.contains("-latn")
-                        || lay.equals("qwerty")
-                        || lay.contains("|qwerty")
-                        || lay.contains("qwerty|")));
+        boolean isBanglaFamily = loc.equals("bn") || loc.startsWith("bn-")
+                || lay.contains("bengali") || lay.contains("bangla");
+        return opt.badge.contains("\u2192") || disp.contains("mixed") || disp.contains("\u2192")
+                || lay.contains("translit") || lay.contains("bengali_latin")
+                || lay.contains("bangla_latin") || lay.contains("phonetic")
+                || loc.equals("bn-xu") || loc.startsWith("bn-xu-")
+                || loc.equals("bn-xa") || loc.startsWith("bn-xa-")
+                || (isBanglaFamily && (loc.contains("-latn") || lay.equals("qwerty")
+                        || lay.contains("|qwerty") || lay.contains("qwerty|")));
     }
 
     private static boolean isPureBanglaOption(RamblerVoiceOrbLanguageBridge.LanguageOption opt) {
@@ -3871,22 +2973,17 @@ public final class RamblerVoiceOrbRuntime {
         }
         String loc = opt.languageTag.toLowerCase(Locale.US).replace('_', '-');
         String lay = opt.layoutId.toLowerCase(Locale.US);
-        return loc.equals("bn")
-                || loc.startsWith("bn-")
-                || lay.contains("bengali")
-                || lay.contains("bangla")
+        return loc.equals("bn") || loc.startsWith("bn-")
+                || lay.contains("bengali") || lay.contains("bangla")
                 || opt.badge.contains("\u09ac\u09be\u0982");
     }
 
     private static boolean isEnglishOption(RamblerVoiceOrbLanguageBridge.LanguageOption opt) {
         String loc = opt.languageTag.toLowerCase(Locale.US).replace('_', '-');
         String disp = opt.displayName.toLowerCase(Locale.US);
-        return loc.equals("en")
-                || loc.startsWith("en-")
-                || "EN".equalsIgnoreCase(opt.badge)
-                || "US".equalsIgnoreCase(opt.badge)
-                || "UK".equalsIgnoreCase(opt.badge)
-                || disp.contains("english");
+        return loc.equals("en") || loc.startsWith("en-")
+                || "EN".equalsIgnoreCase(opt.badge) || "US".equalsIgnoreCase(opt.badge)
+                || "UK".equalsIgnoreCase(opt.badge) || disp.contains("english");
     }
 
     private static void notifyVoiceCommandEditorChangedSafely(EditorInfo info) {
@@ -3897,15 +2994,18 @@ public final class RamblerVoiceOrbRuntime {
         }
     }
 
-    // ---- Dictation, InputConnection, & Native Mode Bridge Helpers ----
+    // ---- Dictation, Settings Launch, InputConnection, & Native Bridge Helpers ----
+
+    private interface IntentFactory {
+        Intent create(Context ctx);
+    }
 
     static Intent buildOpenGboardMainSettingsIntent(Context context) {
         Intent intent = new Intent(Intent.ACTION_MAIN);
         if (context != null && context.getPackageName() != null) {
             intent.setClassName(context.getPackageName(), GBOARD_SETTINGS_ACTIVITY);
         }
-        // Omit FLAG_ACTIVITY_SINGLE_TOP so Android recreates SettingsActivity at Gboard Settings Home
-        // even if it was previously parked on a sub-screen (e.g. Languages after using "+ Langs").
+        // Omit SINGLE_TOP so Android recreates SettingsActivity at Home even after "+ Langs".
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         return intent;
     }
@@ -3919,11 +3019,8 @@ public final class RamblerVoiceOrbRuntime {
     }
 
     static Intent buildOpenRamblerOrbSettingsIntent(Context context) {
-        Intent intent = new Intent(context, RamblerEnhancementsActivity.class);
+        Intent intent = buildOpenRamblerEnhancementsHubIntent(context);
         intent.putExtra(RamblerEnhancementsActivity.EXTRA_SECTION, RamblerEnhancementsActivity.SECTION_VOICE_ORB);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                | Intent.FLAG_ACTIVITY_CLEAR_TOP
-                | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         return intent;
     }
 
@@ -3938,35 +3035,6 @@ public final class RamblerVoiceOrbRuntime {
         return buildOpenGboardMainSettingsIntent(context);
     }
 
-    static boolean openConfiguredSettings(Context context) {
-        Context launchCtx = context != null ? context : activeService.get();
-        if (launchCtx == null) {
-            return false;
-        }
-        try {
-            Intent intent = buildOpenConfiguredSettingsIntent(launchCtx);
-            ActivityLaunchHook hook = testActivityLaunchHook;
-            if (hook != null) {
-                return hook.launch(launchCtx, intent);
-            }
-            try {
-                launchCtx.startActivity(intent);
-                return true;
-            } catch (Throwable primaryErr) {
-                // Fail-safe fallback if Gboard's SettingsActivity cannot be resolved in an exotic host
-                if (!RamblerEnhancementsActivity.class.getName().equals(
-                        intent.getComponent() != null ? intent.getComponent().getClassName() : null)) {
-                    launchCtx.startActivity(buildOpenRamblerEnhancementsHubIntent(launchCtx));
-                    return true;
-                }
-                throw primaryErr;
-            }
-        } catch (Throwable err) {
-            logWarningSafely("Failed to open configured Settings destination", err);
-            return false;
-        }
-    }
-
     static Intent buildOpenGboardLanguageSettingsIntent(Context context) {
         Intent intent = new Intent(ACTION_IME_LANGUAGE_SETTINGS);
         if (context != null && context.getPackageName() != null) {
@@ -3976,32 +3044,52 @@ public final class RamblerVoiceOrbRuntime {
         return intent;
     }
 
+    static boolean openConfiguredSettings(Context context) {
+        return launchSettingsIntent(
+                context,
+                RamblerVoiceOrbRuntime::buildOpenConfiguredSettingsIntent,
+                ctx -> buildOpenRamblerEnhancementsHubIntent(ctx),
+                true,
+                "Failed to open configured Settings destination");
+    }
+
     static boolean openRamblerOrbSettings(Context context) {
-        Context launchCtx = context != null ? context : activeService.get();
-        if (launchCtx == null) {
-            return false;
-        }
-        try {
-            Intent intent = buildOpenRamblerOrbSettingsIntent(launchCtx);
-            ActivityLaunchHook hook = testActivityLaunchHook;
-            if (hook != null) {
-                return hook.launch(launchCtx, intent);
-            }
-            launchCtx.startActivity(intent);
-            return true;
-        } catch (Throwable err) {
-            logWarningSafely("Failed to open Rambler Orb Settings", err);
-            return false;
-        }
+        return launchSettingsIntent(
+                context,
+                RamblerVoiceOrbRuntime::buildOpenRamblerOrbSettingsIntent,
+                null,
+                false,
+                "Failed to open Rambler Orb Settings");
     }
 
     static boolean openGboardLanguageSettings(Context context) {
+        return launchSettingsIntent(
+                context,
+                RamblerVoiceOrbRuntime::buildOpenGboardLanguageSettingsIntent,
+                ctx -> {
+                    Intent fb = new Intent();
+                    if (ctx.getPackageName() != null) {
+                        fb.setClassName(ctx.getPackageName(), GBOARD_SETTINGS_ACTIVITY);
+                    }
+                    fb.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                    return fb;
+                },
+                false,
+                "Failed to open Gboard Language Settings");
+    }
+
+    private static boolean launchSettingsIntent(
+            Context context,
+            IntentFactory primaryFactory,
+            IntentFactory fallbackFactory,
+            boolean skipFallbackIfHub,
+            String errorMsg) {
         Context launchCtx = context != null ? context : activeService.get();
         if (launchCtx == null) {
             return false;
         }
         try {
-            Intent intent = buildOpenGboardLanguageSettingsIntent(launchCtx);
+            Intent intent = primaryFactory.create(launchCtx);
             ActivityLaunchHook hook = testActivityLaunchHook;
             if (hook != null) {
                 return hook.launch(launchCtx, intent);
@@ -4010,17 +3098,17 @@ public final class RamblerVoiceOrbRuntime {
                 launchCtx.startActivity(intent);
                 return true;
             } catch (Throwable primaryErr) {
-                // Fallback: open Gboard Settings root if OEM/version rejects IME_LANGUAGE_SETTINGS
-                Intent fallback = new Intent();
-                if (launchCtx.getPackageName() != null) {
-                    fallback.setClassName(launchCtx.getPackageName(), GBOARD_SETTINGS_ACTIVITY);
+                if (fallbackFactory != null) {
+                    String cls = intent.getComponent() != null ? intent.getComponent().getClassName() : null;
+                    if (!skipFallbackIfHub || !RamblerEnhancementsActivity.class.getName().equals(cls)) {
+                        launchCtx.startActivity(fallbackFactory.create(launchCtx));
+                        return true;
+                    }
                 }
-                fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-                launchCtx.startActivity(fallback);
-                return true;
+                throw primaryErr;
             }
         } catch (Throwable err) {
-            logWarningSafely("Failed to open Gboard Language Settings", err);
+            logWarningSafely(errorMsg, err);
             return false;
         }
     }
@@ -4030,9 +3118,8 @@ public final class RamblerVoiceOrbRuntime {
             if (ctx != null && RamblerEnhancementsSettings.readDirectAsrEnabled(ctx)) {
                 InputMethodService liveIms = activeService.get();
                 if (liveIms != null) {
-                    RamblerDirectAsrController.Config directCfg =
-                            RamblerEnhancementsSettings.buildDirectAsrControllerConfig(ctx);
-                    RamblerDirectAsrController.toggleOrStart(ctx, liveIms, directCfg);
+                    RamblerDirectAsrController.toggleOrStart(
+                            ctx, liveIms, RamblerEnhancementsSettings.buildDirectAsrControllerConfig(ctx));
                     return;
                 }
             }
@@ -4089,69 +3176,44 @@ public final class RamblerVoiceOrbRuntime {
     }
 
     private static int resolveImeAction(EditorInfo info) {
-        if (info == null) {
-            return EditorInfo.IME_ACTION_NONE;
-        }
-        if ((info.imeOptions & EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0) {
+        if (info == null || (info.imeOptions & EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0) {
             return EditorInfo.IME_ACTION_NONE;
         }
         return info.imeOptions & EditorInfo.IME_MASK_ACTION;
     }
 
     private static void scheduleAutoStartIfEnabled(final Context ctx) {
-        cancelPendingAutoStart();
-        if (ctx == null || !RamblerEnhancementsSettings.readFloatingToolbarAutoStart(ctx)) {
-            return;
-        }
-        if (RamblerDirectAsrController.isActive()
+        cancelSlot(SLOT_AUTO_START);
+        if (ctx == null || !RamblerEnhancementsSettings.readFloatingToolbarAutoStart(ctx)
+                || RamblerDirectAsrController.isActive()
                 || RamblerSpacebarTrigger.isRamblerDictationActive(ctx)) {
             return;
         }
-        Runnable task = new Runnable() {
-            @Override
-            public void run() {
-                pendingAutoStartRunnable = null;
-                if (!floatingModeActive) {
-                    return;
-                }
-                if (!RamblerDirectAsrController.isActive()
-                        && !RamblerSpacebarTrigger.isRamblerDictationActive(ctx)) {
-                    triggerDictationToggle(ctx);
-                }
+        scheduleSlot(SLOT_AUTO_START, AUTO_START_DELAY_MS, () -> {
+            if (floatingModeActive && !RamblerDirectAsrController.isActive()
+                    && !RamblerSpacebarTrigger.isRamblerDictationActive(ctx)) {
+                triggerDictationToggle(ctx);
             }
-        };
-        pendingAutoStartRunnable = task;
-        MAIN_HANDLER.postDelayed(task, AUTO_START_DELAY_MS);
+        });
     }
 
-    private static void cancelPendingAutoStart() {
-        Runnable r = pendingAutoStartRunnable;
-        pendingAutoStartRunnable = null;
-        if (r != null) {
-            MAIN_HANDLER.removeCallbacks(r);
-        }
-    }
-
-    /** Safely ends Gboard's native RAMBLER accessory mode if active so no native bottom widget spawns. */
     private static void endNativeRamblerAccessoryModeIfNeeded(Context ctx) {
         String notifClassName = RamblerDynamicConfig.VOICE_ORB_NATIVE_TOOLBAR_CLASS;
-        String isRamblerMethodName = RamblerDynamicConfig.VOICE_TOOLBAR_MODE_NOTIFICATION_IS_RAMBLER_METHOD;
-        String endRamblerMethodName = RamblerDynamicConfig.VOICE_TOOLBAR_MODE_NOTIFICATION_END_RAMBLER_METHOD;
+        String isMethod = RamblerDynamicConfig.VOICE_TOOLBAR_MODE_NOTIFICATION_IS_RAMBLER_METHOD;
+        String endMethod = RamblerDynamicConfig.VOICE_TOOLBAR_MODE_NOTIFICATION_END_RAMBLER_METHOD;
         if (notifClassName == null || notifClassName.isEmpty()
-                || isRamblerMethodName == null || isRamblerMethodName.isEmpty()
-                || endRamblerMethodName == null || endRamblerMethodName.isEmpty()) {
+                || isMethod == null || isMethod.isEmpty()
+                || endMethod == null || endMethod.isEmpty()) {
             return;
         }
         try {
             ClassLoader loader = (ctx != null && ctx.getClassLoader() != null)
-                    ? ctx.getClassLoader()
-                    : RamblerVoiceOrbRuntime.class.getClassLoader();
+                    ? ctx.getClassLoader() : RamblerVoiceOrbRuntime.class.getClassLoader();
             Class<?> notifClass = Class.forName(notifClassName, false, loader);
-            Method isRambler = notifClass.getDeclaredMethod(isRamblerMethodName);
+            Method isRambler = notifClass.getDeclaredMethod(isMethod);
             isRambler.setAccessible(true);
-            Object active = isRambler.invoke(null);
-            if (Boolean.TRUE.equals(active)) {
-                Method endRambler = notifClass.getDeclaredMethod(endRamblerMethodName);
+            if (Boolean.TRUE.equals(isRambler.invoke(null))) {
+                Method endRambler = notifClass.getDeclaredMethod(endMethod);
                 endRambler.setAccessible(true);
                 endRambler.invoke(null);
             }
@@ -4161,9 +3223,7 @@ public final class RamblerVoiceOrbRuntime {
     }
 
     private static void syncActiveLanguageBadge(
-            Context ctx,
-            RamblerFloatingVoiceToolbarView toolbar,
-            OrbEdgeHandleView edgeHandle) {
+            Context ctx, RamblerFloatingVoiceToolbarView toolbar, OrbEdgeHandleView edgeHandle) {
         if (toolbar == null && edgeHandle == null) {
             return;
         }
@@ -4189,60 +3249,41 @@ public final class RamblerVoiceOrbRuntime {
         }
     }
 
-    // ---- Layout, Bounds, & Safe Area Helpers ----
+    // ---- Layout, Bounds, Pending Slot, & Safe Area Helpers ----
 
     private static void attachDecorLayoutListener(View decorView) {
         detachDecorLayoutListener();
         if (decorView == null) {
             return;
         }
-        decorLayoutListener = new View.OnLayoutChangeListener() {
-            @Override
-            public void onLayoutChange(
-                    View v,
-                    int left,
-                    int top,
-                    int right,
-                    int bottom,
-                    int oldLeft,
-                    int oldTop,
-                    int oldRight,
-                    int oldBottom) {
-                if (!floatingModeActive) {
-                    return;
+        decorLayoutListener = (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (!floatingModeActive || (right - left == oldRight - oldLeft && bottom - top == oldBottom - oldTop)) {
+                return;
+            }
+            RamblerFloatingVoiceToolbarView toolbar = toolbarViewRef.get();
+            if (toolbar != null) {
+                Context ctx = resolveUiContext(v, activeService.get(), toolbar.getContext());
+                RectF safe = computeSafeBounds(ctx, v);
+                toolbar.setDragBounds(safe);
+                applySavedPositionToWidget(ctx, toolbar, safe);
+                OrbEdgeHandleView handle = edgeHandleRef.get();
+                if (edgeDockedSide != EDGE_DOCK_NONE && handle != null) {
+                    positionEdgeHandleOnMain(handle, v, safe, -1);
+                    handle.refreshSystemGestureExclusion();
+                } else {
+                    syncBackspaceChipOnMain(ctx, false);
                 }
-                int newW = right - left;
-                int newH = bottom - top;
-                int oldW = oldRight - oldLeft;
-                int oldH = oldBottom - oldTop;
-                if (newW == oldW && newH == oldH) {
-                    return;
-                }
-                RamblerFloatingVoiceToolbarView toolbar = toolbarViewRef.get();
-                if (toolbar != null) {
-                    Context ctx = resolveUiContext(v, activeService.get(), toolbar.getContext());
-                    RectF safe = computeSafeBounds(ctx, v);
-                    toolbar.setDragBounds(safe);
-                    applySavedPositionToWidget(ctx, toolbar, safe);
-                    OrbEdgeHandleView handle = edgeHandleRef.get();
-                    if (edgeDockedSide != EDGE_DOCK_NONE && handle != null) {
-                        positionEdgeHandleOnMain(ctx, handle, v, safe, -1);
-                        handle.refreshSystemGestureExclusion();
-                    } else {
-                        syncBackspaceChipOnMain(ctx, false);
-                    }
-                    requestInsetsRelayout(activeService.get(), overlayContainerRef.get());
-                }
+                requestInsetsRelayout(activeService.get(), overlayContainerRef.get());
             }
         };
         decorView.addOnLayoutChangeListener(decorLayoutListener);
-        observedDecorRef = new WeakReference<View>(decorView);
+        observedDecorRef = new WeakReference<>(decorView);
     }
 
     private static void detachDecorLayoutListener() {
         View decor = observedDecorRef.get();
         View.OnLayoutChangeListener listener = decorLayoutListener;
-        observedDecorRef = new WeakReference<View>(null);
+        observedDecorRef = new WeakReference<>(null);
         decorLayoutListener = null;
         if (decor != null && listener != null) {
             try {
@@ -4268,16 +3309,9 @@ public final class RamblerVoiceOrbRuntime {
 
     private static int[] computeInitialWidgetMargins(
             Context uiCtx, boolean shrunk, int widgetW, int widgetH, RectF safe) {
-        float xFrac;
-        float yFrac;
-        if (shrunk) {
-            xFrac = RamblerEnhancementsSettings.readFloatingOrbXFrac(uiCtx);
-            yFrac = RamblerEnhancementsSettings.readFloatingOrbYFrac(uiCtx);
-            if (xFrac < 0f || yFrac < 0f) {
-                xFrac = RamblerEnhancementsSettings.readFloatingToolbarXFrac(uiCtx);
-                yFrac = RamblerEnhancementsSettings.readFloatingToolbarYFrac(uiCtx);
-            }
-        } else {
+        float xFrac = shrunk ? RamblerEnhancementsSettings.readFloatingOrbXFrac(uiCtx) : -1f;
+        float yFrac = shrunk ? RamblerEnhancementsSettings.readFloatingOrbYFrac(uiCtx) : -1f;
+        if (!shrunk || xFrac < 0f || yFrac < 0f) {
             xFrac = RamblerEnhancementsSettings.readFloatingToolbarXFrac(uiCtx);
             yFrac = RamblerEnhancementsSettings.readFloatingToolbarYFrac(uiCtx);
         }
@@ -4290,22 +3324,15 @@ public final class RamblerVoiceOrbRuntime {
     private static int marginFromFraction(
             float frac, float safeStart, float safeSpan, int widgetSize) {
         float avail = Math.max(0f, safeSpan - widgetSize);
-        float clampedFrac = Math.max(0f, Math.min(1f, frac));
-        return Math.round(safeStart + clampedFrac * avail);
+        return Math.round(safeStart + RamblerWaveformPrimitives.clamp(frac, 0f, 1f) * avail);
     }
 
     private static void persistWidgetFraction(
-            Context uiCtx,
-            int leftPx,
-            int topPx,
-            int widgetW,
-            int widgetH,
-            RectF safe,
-            boolean isShrunkOrb) {
+            Context uiCtx, int leftPx, int topPx, int widgetW, int widgetH, RectF safe, boolean isShrunkOrb) {
         float availX = Math.max(0f, safe.width() - widgetW);
         float availY = Math.max(0f, safe.height() - widgetH);
-        float xFrac = availX > 1f ? Math.max(0f, Math.min(1f, (leftPx - safe.left) / availX)) : 0.5f;
-        float yFrac = availY > 1f ? Math.max(0f, Math.min(1f, (topPx - safe.top) / availY)) : 0.5f;
+        float xFrac = availX > 1f ? RamblerWaveformPrimitives.clamp((leftPx - safe.left) / availX, 0f, 1f) : 0.5f;
+        float yFrac = availY > 1f ? RamblerWaveformPrimitives.clamp((topPx - safe.top) / availY, 0f, 1f) : 0.5f;
         if (isShrunkOrb) {
             RamblerEnhancementsSettings.writeFloatingOrbPosition(uiCtx, xFrac, yFrac);
         } else {
@@ -4314,12 +3341,8 @@ public final class RamblerVoiceOrbRuntime {
     }
 
     static RectF computeSafeBounds(Context ctx, View decorView) {
-        int width = 0;
-        int height = 0;
-        if (decorView != null) {
-            width = decorView.getWidth() > 0 ? decorView.getWidth() : decorView.getMeasuredWidth();
-            height = decorView.getHeight() > 0 ? decorView.getHeight() : decorView.getMeasuredHeight();
-        }
+        int width = decorView != null ? viewDim(decorView.getWidth(), decorView.getMeasuredWidth()) : 0;
+        int height = decorView != null ? viewDim(decorView.getHeight(), decorView.getMeasuredHeight()) : 0;
         if ((width <= 0 || height <= 0) && ctx != null && ctx.getResources() != null) {
             DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
             if (width <= 0) {
@@ -4352,14 +3375,10 @@ public final class RamblerVoiceOrbRuntime {
                         insetRight = Math.max(insetRight, sys[2]);
                         insetBottom = Math.max(insetBottom, sys[3]);
                     } else {
-                        @SuppressWarnings("deprecation")
-                        int sysL = wi.getSystemWindowInsetLeft();
-                        @SuppressWarnings("deprecation")
-                        int sysT = wi.getSystemWindowInsetTop();
-                        @SuppressWarnings("deprecation")
-                        int sysR = wi.getSystemWindowInsetRight();
-                        @SuppressWarnings("deprecation")
-                        int sysB = wi.getSystemWindowInsetBottom();
+                        @SuppressWarnings("deprecation") int sysL = wi.getSystemWindowInsetLeft();
+                        @SuppressWarnings("deprecation") int sysT = wi.getSystemWindowInsetTop();
+                        @SuppressWarnings("deprecation") int sysR = wi.getSystemWindowInsetRight();
+                        @SuppressWarnings("deprecation") int sysB = wi.getSystemWindowInsetBottom();
                         insetLeft = Math.max(insetLeft, sysL);
                         insetTop = Math.max(insetTop, sysT);
                         insetRight = Math.max(insetRight, sysR);
@@ -4396,21 +3415,11 @@ public final class RamblerVoiceOrbRuntime {
         boolean layoutPending = widget.isLayoutRequested();
         int w = (!layoutPending && widget.getWidth() > 0) ? widget.getWidth() : prefW;
         int h = (!layoutPending && widget.getHeight() > 0) ? widget.getHeight() : prefH;
-
-        int tx = Math.round(widget.getTranslationX());
-        int ty = Math.round(widget.getTranslationY());
-        int childLeft;
-        int childTop;
         ViewGroup.LayoutParams rawLp = widget.getLayoutParams();
-        if (rawLp instanceof ViewGroup.MarginLayoutParams mlp) {
-            childLeft = mlp.leftMargin;
-            childTop = mlp.topMargin;
-        } else {
-            childLeft = widget.getLeft();
-            childTop = widget.getTop();
-        }
-        int left = childLeft + tx;
-        int top = childTop + ty;
+        int childLeft = rawLp instanceof ViewGroup.MarginLayoutParams mlp ? mlp.leftMargin : widget.getLeft();
+        int childTop = rawLp instanceof ViewGroup.MarginLayoutParams mlp ? mlp.topMargin : widget.getTop();
+        int left = childLeft + Math.round(widget.getTranslationX());
+        int top = childTop + Math.round(widget.getTranslationY());
         return new Rect(left, top, left + w, top + h);
     }
 
@@ -4461,26 +3470,17 @@ public final class RamblerVoiceOrbRuntime {
         int t = Math.max(0, raw.top - padPx);
         int r = Math.min(maxW, raw.right + padPx);
         int b = Math.min(maxH, raw.bottom + padPx);
-        if (r <= l || b <= t) {
-            return new Rect();
-        }
-        return new Rect(l, t, r, b);
+        return (r > l && b > t) ? new Rect(l, t, r, b) : new Rect();
     }
 
     private static void unionVisibleChildIntoInsets(
-            FrameLayout overlay,
-            View child,
-            int padPx,
-            int decorWidth,
-            int decorHeight,
-            Region touchableRegion,
-            Rect unionEnvelope,
-            boolean ignoreTranslation) {
+            FrameLayout overlay, View child, int padPx, int decorWidth, int decorHeight,
+            Region touchableRegion, Rect unionEnvelope, boolean ignoreTranslation) {
         if (child == null || child.getVisibility() != View.VISIBLE) {
             return;
         }
-        Rect childRect = computeChildBoundsInDecor(overlay, child, ignoreTranslation);
-        Rect expanded = expandAndClampRect(childRect, padPx, decorWidth, decorHeight);
+        Rect expanded = expandAndClampRect(
+                computeChildBoundsInDecor(overlay, child, ignoreTranslation), padPx, decorWidth, decorHeight);
         if (expanded.isEmpty()) {
             return;
         }
@@ -4491,36 +3491,46 @@ public final class RamblerVoiceOrbRuntime {
         unionEnvelope.union(expanded);
     }
 
-    private static boolean readReduceMotion(Context context) {
-        if (context == null) {
-            return false;
-        }
-        try {
-            float scale = Settings.Global.getFloat(
-                    context.getContentResolver(),
-                    Settings.Global.ANIMATOR_DURATION_SCALE,
-                    1.0f);
-            return scale <= 0.01f;
-        } catch (Throwable ignored) {
-            return false;
-        }
-    }
-
     private static FrameLayout.LayoutParams ensureWidgetLayoutParams(View widget) {
-        ViewGroup.LayoutParams existing = widget.getLayoutParams();
-        if (existing instanceof FrameLayout.LayoutParams flp) {
+        if (widget.getLayoutParams() instanceof FrameLayout.LayoutParams flp) {
             flp.gravity = Gravity.TOP | Gravity.LEFT;
             return flp;
         }
-        FrameLayout.LayoutParams created = new FrameLayout.LayoutParams(
+        return newWrapTopLeftLp(0, 0);
+    }
+
+    private static FrameLayout.LayoutParams newWrapTopLeftLp(int left, int top) {
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        created.gravity = Gravity.TOP | Gravity.LEFT;
-        return created;
+        lp.gravity = Gravity.TOP | Gravity.LEFT;
+        lp.leftMargin = left;
+        lp.topMargin = top;
+        return lp;
+    }
+
+    private static void placeToolbarOnMain(
+            RamblerFloatingVoiceToolbarView toolbar, int left, int top, RectF safe) {
+        FrameLayout.LayoutParams lp = ensureWidgetLayoutParams(toolbar);
+        lp.leftMargin = left;
+        lp.topMargin = top;
+        toolbar.setLayoutParams(lp);
+        toolbar.setTranslationX(0f);
+        toolbar.setTranslationY(0f);
+        toolbar.setDragBounds(safe);
+    }
+
+    private static int clampMarginToSafe(int value, float safeStart, float safeEnd, int size) {
+        int min = Math.round(safeStart);
+        int max = Math.max(min, Math.round(safeEnd) - size);
+        return RamblerWaveformPrimitives.clampInt(value, min, max);
+    }
+
+    private static int viewDim(int actual, int measured) {
+        return actual > 0 ? actual : measured;
     }
 
     private static View findFloatingOverlay(ViewGroup decorView) {
-        int count = decorView.getChildCount();
-        for (int i = 0; i < count; i++) {
+        for (int i = 0; i < decorView.getChildCount(); i++) {
             View child = decorView.getChildAt(i);
             if (child != null && FLOATING_OVERLAY_TAG.equals(child.getTag())) {
                 return child;
@@ -4529,11 +3539,18 @@ public final class RamblerVoiceOrbRuntime {
         return null;
     }
 
+    private static Window resolveWindow(InputMethodService service) {
+        if (service == null) {
+            return null;
+        }
+        Dialog dialog = service.getWindow();
+        return dialog != null ? dialog.getWindow() : null;
+    }
+
     private static View resolveDecorView(InputMethodService service, View fallbackView) {
         if (service != null) {
             try {
-                Dialog dialog = service.getWindow();
-                Window window = dialog != null ? dialog.getWindow() : null;
+                Window window = resolveWindow(service);
                 if (window != null && window.getDecorView() != null) {
                     return window.getDecorView();
                 }
@@ -4548,8 +3565,7 @@ public final class RamblerVoiceOrbRuntime {
         try {
             if (view != null) {
                 view.requestLayout();
-                ViewParent parent = view.getParent();
-                if (parent instanceof View pv) {
+                if (view.getParent() instanceof View pv) {
                     pv.requestLayout();
                 }
             }
@@ -4562,20 +3578,95 @@ public final class RamblerVoiceOrbRuntime {
         }
     }
 
-    private static boolean isDarkMode(Context context) {
-        if (context == null || context.getResources() == null) {
-            return true;
-        }
-        try {
-            return (context.getResources().getConfiguration().uiMode
-                    & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        } catch (Throwable ignored) {
-            return true;
+    private static void scheduleSlot(int slot, long delayMs, Runnable body) {
+        cancelSlot(slot);
+        Runnable task = () -> {
+            PENDING_SLOTS[slot] = null;
+            body.run();
+        };
+        PENDING_SLOTS[slot] = task;
+        if (delayMs <= 0L) {
+            MAIN_HANDLER.post(task);
+        } else {
+            MAIN_HANDLER.postDelayed(task, delayMs);
         }
     }
 
-    private static int clampInt(int value, int min, int max) {
-        return Math.max(min, Math.min(max, value));
+    private static void cancelSlot(int slot) {
+        Runnable r = PENDING_SLOTS[slot];
+        PENDING_SLOTS[slot] = null;
+        if (r != null) {
+            MAIN_HANDLER.removeCallbacks(r);
+        }
+    }
+
+    private static void cancelAllPendingRunnables() {
+        for (int i = 0; i < PENDING_SLOTS.length; i++) {
+            cancelSlot(i);
+        }
+        cancelPostLanguageSwitchPasses();
+    }
+
+    private static void captureActiveService(Object receiver) {
+        if (receiver instanceof InputMethodService ims) {
+            activeService = new WeakReference<>(ims);
+        }
+    }
+
+    private static void clearEditorTracking() {
+        lastDictationCommittedInEditor = false;
+        lastKnownSelStart = -1;
+        lastKnownSelEnd = -1;
+    }
+
+    private static void clearOverlayRefs() {
+        overlayContainerRef = new WeakReference<>(null);
+        toolbarViewRef = new WeakReference<>(null);
+        radialWheelRef = new WeakReference<>(null);
+        backspaceChipRef = new WeakReference<>(null);
+        sendChipRef = new WeakReference<>(null);
+        edgeHandleRef = new WeakReference<>(null);
+    }
+
+    private static boolean isShrunkOrbUnlocked() {
+        return floatingModeActive
+                && shrunkOrbMode
+                && edgeDockedSide == EDGE_DOCK_NONE
+                && !radialWheelOpen
+                && !orbDragging;
+    }
+
+    private static boolean isIdleShrunkOrbActive() {
+        return isShrunkOrbUnlocked()
+                && activeVoiceStage == RamblerBorderWaveformRenderer.STAGE_IDLE;
+    }
+
+    private static boolean isDynamicWingMode(String mode) {
+        return RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_SMART.equals(mode)
+                || RamblerEnhancementsSettings.ORB_BACKSPACE_CHIP_AUTO.equals(mode);
+    }
+
+    private static boolean isWingVisiblyActive(View wing, int side) {
+        return wing != null && wing.getVisibility() == View.VISIBLE && !WINGS[side].hiding;
+    }
+
+    private static Context resolveToolbarContext(Context fallback) {
+        RamblerFloatingVoiceToolbarView tb = toolbarViewRef.get();
+        return tb != null ? tb.getContext() : fallback;
+    }
+
+    private static void applyLanguageBadgeToViews(String badge) {
+        if (badge == null || badge.isEmpty()) {
+            return;
+        }
+        RamblerFloatingVoiceToolbarView toolbar = toolbarViewRef.get();
+        if (toolbar != null) {
+            toolbar.setActiveLanguageBadge(badge);
+        }
+        OrbEdgeHandleView handle = edgeHandleRef.get();
+        if (handle != null) {
+            handle.setActiveLanguageBadge(badge);
+        }
     }
 
     private static int dpToPx(Context context, float dp) {
@@ -4595,19 +3686,181 @@ public final class RamblerVoiceOrbRuntime {
     }
 
     private static void logWarningSafely(String message, Throwable err) {
+        RamblerWaveformPrimitives.logWarningSafely(TAG, message, err);
+    }
+
+    private static void fireTapHaptic(View view) {
         try {
-            Log.w(TAG, message, err);
+            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
         } catch (Throwable ignored) {
-            // Never disrupt Gboard.
+            // Haptics optional.
         }
     }
 
-    /**
-     * Sleek 36dp circular satellite backspace chip docked beside the shrunk Circular Orb.
-     * Supports single tap (+ light haptic) and press-and-hold rapid delete (340ms initial, 60ms repeat)
-     * with zero per-frame allocations in {@link #onDraw(Canvas)}.
-     */
-    static final class OrbBackspaceChipView extends View {
+    // ---- Zero-Allocation Satellite Chip & Edge Handle Views ----
+
+    private abstract static class BaseSatelliteChipView extends View {
+        protected final float density;
+        protected final Paint shadowPaint = RamblerWaveformPrimitives.newFillPaint();
+        protected final Paint surfacePaint = RamblerWaveformPrimitives.newFillPaint();
+        protected final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        protected final Paint iconStrokePaint = RamblerWaveformPrimitives.newRoundStrokePaint();
+        protected final Path iconPath = new Path();
+
+        protected RamblerKeyboardThemeSampler.KeyboardPalette palette;
+        protected boolean touchActive = false;
+        protected boolean pressed = false;
+
+        BaseSatelliteChipView(Context context, String contentDescription) {
+            super(context);
+            this.density = RamblerWaveformPrimitives.densityOrDefault(context, 2.0f);
+            this.palette = RamblerKeyboardThemeSampler.fallbackPalette(context, null);
+            this.borderPaint.setStyle(Paint.Style.STROKE);
+            this.borderPaint.setStrokeWidth(dp(1.0f));
+            this.iconStrokePaint.setStrokeWidth(dp(1.5f));
+            setClickable(true);
+            setFocusable(true);
+            setContentDescription(contentDescription);
+        }
+
+        void applyKeyboardPalette(RamblerKeyboardThemeSampler.KeyboardPalette next) {
+            this.palette = next != null ? next : RamblerKeyboardThemeSampler.fallbackPalette(getContext(), null);
+            invalidate();
+        }
+
+        RamblerKeyboardThemeSampler.KeyboardPalette getKeyboardPaletteForTesting() {
+            return palette;
+        }
+
+        int getPreferredSizePx() {
+            return Math.round(dp(BACKSPACE_CHIP_DIAMETER_DP + BACKSPACE_CHIP_SHADOW_PAD_DP * 2f));
+        }
+
+        boolean isTouchActive() {
+            return touchActive;
+        }
+
+        void cancelInteractions() {
+            touchActive = false;
+            pressed = false;
+            invalidate();
+        }
+
+        protected abstract void onChipDown();
+
+        protected void onChipOutsideSlop() {
+        }
+
+        protected abstract void onChipUp(boolean wasPressed);
+
+        protected abstract void onChipCancel();
+
+        @Override
+        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            int size = getPreferredSizePx();
+            setMeasuredDimension(resolveSize(size, widthMeasureSpec), resolveSize(size, heightMeasureSpec));
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            super.onDetachedFromWindow();
+            cancelInteractions();
+        }
+
+        @Override
+        public boolean performClick() {
+            return super.performClick();
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent event) {
+            if (event == null) {
+                return false;
+            }
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    touchActive = true;
+                    pressed = true;
+                    fireTapHaptic(this);
+                    onChipDown();
+                    invalidate();
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    if (!touchActive) {
+                        return false;
+                    }
+                    if (isOutsideTouchSlop(event)) {
+                        onChipOutsideSlop();
+                        if (pressed) {
+                            pressed = false;
+                            invalidate();
+                        }
+                    }
+                    return true;
+                case MotionEvent.ACTION_UP:
+                    if (!touchActive) {
+                        return false;
+                    }
+                    boolean wasPressed = pressed;
+                    touchActive = false;
+                    pressed = false;
+                    invalidate();
+                    onChipUp(wasPressed);
+                    return true;
+                case MotionEvent.ACTION_CANCEL:
+                    if (!touchActive) {
+                        return false;
+                    }
+                    cancelInteractions();
+                    onChipCancel();
+                    return true;
+                default:
+                    return touchActive;
+            }
+        }
+
+        protected float dp(float value) {
+            return value * density;
+        }
+
+        private boolean isOutsideTouchSlop(MotionEvent event) {
+            float dx = event.getX() - getWidth() * 0.5f;
+            float dy = event.getY() - getHeight() * 0.5f;
+            float maxDist = Math.max(dp(26f), getWidth() * 0.85f);
+            return dx * dx + dy * dy > maxDist * maxDist;
+        }
+
+        protected RamblerKeyboardThemeSampler.KeyboardPalette drawCircularBase(Canvas canvas, boolean accentFill) {
+            int w = getWidth();
+            int h = getHeight();
+            if (w <= 4 || h <= 4) {
+                return null;
+            }
+            RamblerKeyboardThemeSampler.KeyboardPalette p = palette != null
+                    ? palette : RamblerKeyboardThemeSampler.fallbackPalette(getContext(), null);
+            float cx = w * 0.5f;
+            float cy = h * 0.5f;
+            float r = Math.min(dp(BACKSPACE_CHIP_DIAMETER_DP * 0.5f), Math.min(w, h) * 0.5f - dp(1.5f));
+            if (r <= 2f) {
+                return null;
+            }
+            shadowPaint.setColor(p.dark ? 0x52000000 : 0x24000000);
+            canvas.drawCircle(cx, cy + dp(1.6f), r + dp(0.6f), shadowPaint);
+
+            int fill = accentFill
+                    ? (pressed ? RamblerWaveformPrimitives.blendColor(p.accent, p.surface, 0.20f) : p.accent)
+                    : (pressed ? RamblerWaveformPrimitives.blendColor(p.surface, p.accent, 0.24f) : p.surface);
+            surfacePaint.setColor(fill);
+            canvas.drawCircle(cx, cy, r, surfacePaint);
+
+            borderPaint.setColor(p.border);
+            canvas.drawCircle(cx, cy, r, borderPaint);
+            return p;
+        }
+    }
+
+    /** 36dp circular satellite backspace chip with single tap and press-and-hold rapid delete. */
+    static final class OrbBackspaceChipView extends BaseSatelliteChipView {
         interface Listener {
             void onDeleteOne();
 
@@ -4616,18 +3869,8 @@ public final class RamblerVoiceOrbRuntime {
             void onInteractionEnd();
         }
 
-        private final float density;
         private final Handler handler = new Handler(Looper.getMainLooper());
-        private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint surfacePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint iconStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path iconPath = new Path();
-
-        private RamblerKeyboardThemeSampler.KeyboardPalette palette;
         private Listener listener;
-        private boolean touchActive = false;
-        private boolean pressed = false;
         private boolean didRepeat = false;
 
         private final Runnable repeatRunnable = new Runnable() {
@@ -4646,227 +3889,72 @@ public final class RamblerVoiceOrbRuntime {
         };
 
         OrbBackspaceChipView(Context context) {
-            super(context);
-            float d = (context != null && context.getResources() != null)
-                    ? context.getResources().getDisplayMetrics().density
-                    : 2.0f;
-            this.density = d > 0f ? d : 2.0f;
-            this.palette = RamblerKeyboardThemeSampler.fallbackPalette(context, null);
-
-            shadowPaint.setStyle(Paint.Style.FILL);
-            surfacePaint.setStyle(Paint.Style.FILL);
-            borderPaint.setStyle(Paint.Style.STROKE);
-            borderPaint.setStrokeWidth(dp(1.0f));
-            iconStrokePaint.setStyle(Paint.Style.STROKE);
-            iconStrokePaint.setStrokeCap(Paint.Cap.ROUND);
-            iconStrokePaint.setStrokeJoin(Paint.Join.ROUND);
-
-            setClickable(true);
-            setFocusable(true);
-            setContentDescription("Delete character");
+            super(context, "Delete character");
         }
 
         void setListener(Listener listener) {
             this.listener = listener;
         }
 
-        void applyKeyboardPalette(RamblerKeyboardThemeSampler.KeyboardPalette next) {
-            this.palette = next != null
-                    ? next
-                    : RamblerKeyboardThemeSampler.fallbackPalette(getContext(), null);
-            invalidate();
-        }
-
-        RamblerKeyboardThemeSampler.KeyboardPalette getKeyboardPaletteForTesting() {
-            return palette;
-        }
-
-        int getPreferredSizePx() {
-            return Math.round(dp(BACKSPACE_CHIP_DIAMETER_DP + BACKSPACE_CHIP_SHADOW_PAD_DP * 2f));
-        }
-
-        boolean isTouchActive() {
-            return touchActive;
-        }
-
+        @Override
         void cancelInteractions() {
             handler.removeCallbacks(repeatRunnable);
-            touchActive = false;
-            pressed = false;
             didRepeat = false;
-            invalidate();
+            super.cancelInteractions();
         }
 
         @Override
-        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-            int size = getPreferredSizePx();
-            setMeasuredDimension(
-                    resolveSize(size, widthMeasureSpec),
-                    resolveSize(size, heightMeasureSpec));
-        }
-
-        @Override
-        protected void onDetachedFromWindow() {
-            super.onDetachedFromWindow();
-            cancelInteractions();
-        }
-
-        @Override
-        public boolean performClick() {
-            return super.performClick();
-        }
-
-        @Override
-        public boolean onTouchEvent(MotionEvent event) {
-            if (event == null) {
-                return false;
+        protected void onChipDown() {
+            handler.removeCallbacks(repeatRunnable);
+            didRepeat = false;
+            if (listener != null) {
+                listener.onInteractionStart();
             }
-            int action = event.getActionMasked();
-            switch (action) {
-                case MotionEvent.ACTION_DOWN:
-                    handler.removeCallbacks(repeatRunnable);
-                    touchActive = true;
-                    pressed = true;
-                    didRepeat = false;
-                    try {
-                        performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                    } catch (Throwable ignored) {
-                        // Haptics optional.
-                    }
-                    if (listener != null) {
-                        listener.onInteractionStart();
-                    }
-                    handler.postDelayed(repeatRunnable, BACKSPACE_CHIP_INITIAL_DELAY_MS);
-                    invalidate();
-                    return true;
-                case MotionEvent.ACTION_MOVE:
-                    if (!touchActive) {
-                        return false;
-                    }
-                    float cx = getWidth() * 0.5f;
-                    float cy = getHeight() * 0.5f;
-                    float maxDist = Math.max(dp(26f), getWidth() * 0.85f);
-                    float dx = event.getX() - cx;
-                    float dy = event.getY() - cy;
-                    if (dx * dx + dy * dy > maxDist * maxDist) {
-                        handler.removeCallbacks(repeatRunnable);
-                        if (pressed) {
-                            pressed = false;
-                            invalidate();
-                        }
-                    }
-                    return true;
-                case MotionEvent.ACTION_UP:
-                    if (!touchActive) {
-                        return false;
-                    }
-                    handler.removeCallbacks(repeatRunnable);
-                    boolean shouldTap = pressed && !didRepeat;
-                    touchActive = false;
-                    pressed = false;
-                    didRepeat = false;
-                    invalidate();
-                    if (shouldTap) {
-                        performClick();
-                        if (listener != null) {
-                            listener.onDeleteOne();
-                        }
-                    }
-                    if (listener != null) {
-                        listener.onInteractionEnd();
-                    }
-                    return true;
-                case MotionEvent.ACTION_CANCEL:
-                    if (!touchActive) {
-                        return false;
-                    }
-                    cancelInteractions();
-                    if (listener != null) {
-                        listener.onInteractionEnd();
-                    }
-                    return true;
-                default:
-                    return touchActive;
+            handler.postDelayed(repeatRunnable, BACKSPACE_CHIP_INITIAL_DELAY_MS);
+        }
+
+        @Override
+        protected void onChipOutsideSlop() {
+            handler.removeCallbacks(repeatRunnable);
+        }
+
+        @Override
+        protected void onChipUp(boolean wasPressed) {
+            handler.removeCallbacks(repeatRunnable);
+            boolean shouldTap = wasPressed && !didRepeat;
+            didRepeat = false;
+            if (shouldTap) {
+                performClick();
+                if (listener != null) {
+                    listener.onDeleteOne();
+                }
+            }
+            if (listener != null) {
+                listener.onInteractionEnd();
+            }
+        }
+
+        @Override
+        protected void onChipCancel() {
+            if (listener != null) {
+                listener.onInteractionEnd();
             }
         }
 
         @Override
         protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
-            int w = getWidth();
-            int h = getHeight();
-            if (w <= 4 || h <= 4) {
-                return;
+            RamblerKeyboardThemeSampler.KeyboardPalette p = drawCircularBase(canvas, false);
+            if (p != null) {
+                RamblerWaveformPrimitives.drawBackspaceIcon(
+                        canvas, getWidth() * 0.5f, getHeight() * 0.5f,
+                        dp(7.6f), dp(1.5f), 0.62f, 0.25f, p.foreground, iconStrokePaint, iconPath);
             }
-            RamblerKeyboardThemeSampler.KeyboardPalette p = palette != null
-                    ? palette
-                    : RamblerKeyboardThemeSampler.fallbackPalette(getContext(), null);
-
-            float cx = w * 0.5f;
-            float cy = h * 0.5f;
-            float r = Math.min(dp(BACKSPACE_CHIP_DIAMETER_DP * 0.5f), Math.min(w, h) * 0.5f - dp(1.5f));
-            if (r <= 2f) {
-                return;
-            }
-
-            // Soft elevation drop shadow
-            shadowPaint.setColor(p.dark ? 0x52000000 : 0x24000000);
-            canvas.drawCircle(cx, cy + dp(1.6f), r + dp(0.6f), shadowPaint);
-
-            // Surface circle
-            int fill = pressed ? blendChipColor(p.surface, p.accent, 0.24f) : p.surface;
-            surfacePaint.setColor(fill);
-            canvas.drawCircle(cx, cy, r, surfacePaint);
-
-            // Subtle hairline border
-            borderPaint.setColor(p.border);
-            canvas.drawCircle(cx, cy, r, borderPaint);
-
-            // Crisp vector backspace icon
-            float iconSize = dp(7.6f);
-            iconStrokePaint.setColor(p.foreground);
-            iconStrokePaint.setStrokeWidth(dp(1.5f));
-
-            float left = cx - iconSize * 0.92f;
-            float midLeft = cx - iconSize * 0.38f;
-            float right = cx + iconSize * 0.88f;
-            float top = cy - iconSize * 0.62f;
-            float bot = cy + iconSize * 0.62f;
-
-            iconPath.reset();
-            iconPath.moveTo(midLeft, top);
-            iconPath.lineTo(right, top);
-            iconPath.lineTo(right, bot);
-            iconPath.lineTo(midLeft, bot);
-            iconPath.lineTo(left, cy);
-            iconPath.close();
-            canvas.drawPath(iconPath, iconStrokePaint);
-
-            float xCx = cx + iconSize * 0.22f;
-            float xr = iconSize * 0.25f;
-            canvas.drawLine(xCx - xr, cy - xr, xCx + xr, cy + xr, iconStrokePaint);
-            canvas.drawLine(xCx + xr, cy - xr, xCx - xr, cy + xr, iconStrokePaint);
-        }
-
-        private float dp(float value) {
-            return value * density;
-        }
-
-        private static int blendChipColor(int base, int overlay, float ratio) {
-            float t = Math.max(0f, Math.min(1f, ratio));
-            int a = Color.alpha(base);
-            int r = Math.round(Color.red(base) * (1f - t) + Color.red(overlay) * t);
-            int g = Math.round(Color.green(base) * (1f - t) + Color.green(overlay) * t);
-            int b = Math.round(Color.blue(base) * (1f - t) + Color.blue(overlay) * t);
-            return Color.argb(a, r, g, b);
         }
     }
 
-    /**
-     * Sleek 36dp circular satellite Send / Search / Enter chip paired below {@link OrbBackspaceChipView}
-     * so users can submit dictated messages or searches in 1 tap without opening the full keyboard.
-     */
-    static final class OrbSendChipView extends View {
+    /** 36dp circular satellite Send / Search / Enter chip docked opposite the Backspace chip. */
+    static final class OrbSendChipView extends BaseSatelliteChipView {
         interface Listener {
             void onInteractionStart();
 
@@ -4875,51 +3963,15 @@ public final class RamblerVoiceOrbRuntime {
             void onSendTapped();
         }
 
-        private final float density;
-        private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint surfacePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint iconStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint iconFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path iconPath = new Path();
-
-        private RamblerKeyboardThemeSampler.KeyboardPalette palette;
         private Listener listener;
         private int currentImeAction = EditorInfo.IME_ACTION_NONE;
-        private boolean touchActive = false;
-        private boolean pressed = false;
 
         OrbSendChipView(Context context) {
-            super(context);
-            float d = (context != null && context.getResources() != null)
-                    ? context.getResources().getDisplayMetrics().density
-                    : 2.0f;
-            this.density = d > 0f ? d : 2.0f;
-            this.palette = RamblerKeyboardThemeSampler.fallbackPalette(context, null);
-
-            shadowPaint.setStyle(Paint.Style.FILL);
-            surfacePaint.setStyle(Paint.Style.FILL);
-            borderPaint.setStyle(Paint.Style.STROKE);
-            borderPaint.setStrokeWidth(dp(1.0f));
-            iconStrokePaint.setStyle(Paint.Style.STROKE);
-            iconStrokePaint.setStrokeCap(Paint.Cap.ROUND);
-            iconStrokePaint.setStrokeJoin(Paint.Join.ROUND);
-            iconFillPaint.setStyle(Paint.Style.FILL);
-
-            setClickable(true);
-            setFocusable(true);
-            setContentDescription("Enter");
+            super(context, "Enter");
         }
 
         void setListener(Listener listener) {
             this.listener = listener;
-        }
-
-        void applyKeyboardPalette(RamblerKeyboardThemeSampler.KeyboardPalette next) {
-            this.palette = next != null
-                    ? next
-                    : RamblerKeyboardThemeSampler.fallbackPalette(getContext(), null);
-            invalidate();
         }
 
         void setCurrentImeAction(int imeAction) {
@@ -4933,177 +3985,48 @@ public final class RamblerVoiceOrbRuntime {
             return currentImeAction;
         }
 
-        int getPreferredSizePx() {
-            return Math.round(dp(BACKSPACE_CHIP_DIAMETER_DP + BACKSPACE_CHIP_SHADOW_PAD_DP * 2f));
-        }
-
-        void cancelInteractions() {
-            touchActive = false;
-            pressed = false;
-            invalidate();
-        }
-
         @Override
-        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-            int size = getPreferredSizePx();
-            setMeasuredDimension(
-                    resolveSize(size, widthMeasureSpec),
-                    resolveSize(size, heightMeasureSpec));
-        }
-
-        @Override
-        protected void onDetachedFromWindow() {
-            super.onDetachedFromWindow();
-            cancelInteractions();
-        }
-
-        @Override
-        public boolean performClick() {
-            return super.performClick();
-        }
-
-        @Override
-        public boolean onTouchEvent(MotionEvent event) {
-            if (event == null) {
-                return false;
+        protected void onChipDown() {
+            if (listener != null) {
+                listener.onInteractionStart();
             }
-            int action = event.getActionMasked();
-            switch (action) {
-                case MotionEvent.ACTION_DOWN:
-                    touchActive = true;
-                    pressed = true;
-                    try {
-                        performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                    } catch (Throwable ignored) {
-                        // Haptics optional.
-                    }
-                    if (listener != null) {
-                        listener.onInteractionStart();
-                    }
-                    invalidate();
-                    return true;
-                case MotionEvent.ACTION_MOVE:
-                    if (!touchActive) {
-                        return false;
-                    }
-                    float cx = getWidth() * 0.5f;
-                    float cy = getHeight() * 0.5f;
-                    float maxDist = Math.max(dp(26f), getWidth() * 0.85f);
-                    float dx = event.getX() - cx;
-                    float dy = event.getY() - cy;
-                    if (dx * dx + dy * dy > maxDist * maxDist && pressed) {
-                        pressed = false;
-                        invalidate();
-                    }
-                    return true;
-                case MotionEvent.ACTION_UP:
-                    if (!touchActive) {
-                        return false;
-                    }
-                    boolean shouldTap = pressed;
-                    touchActive = false;
-                    pressed = false;
-                    invalidate();
-                    if (shouldTap) {
-                        performClick();
-                        if (listener != null) {
-                            listener.onSendTapped();
-                        }
-                    } else if (listener != null) {
-                        listener.onInteractionCancelled();
-                    }
-                    return true;
-                case MotionEvent.ACTION_CANCEL:
-                    if (!touchActive) {
-                        return false;
-                    }
-                    cancelInteractions();
-                    if (listener != null) {
-                        listener.onInteractionCancelled();
-                    }
-                    return true;
-                default:
-                    return touchActive;
+        }
+
+        @Override
+        protected void onChipUp(boolean wasPressed) {
+            if (wasPressed) {
+                performClick();
+                if (listener != null) {
+                    listener.onSendTapped();
+                }
+            } else if (listener != null) {
+                listener.onInteractionCancelled();
+            }
+        }
+
+        @Override
+        protected void onChipCancel() {
+            if (listener != null) {
+                listener.onInteractionCancelled();
             }
         }
 
         @Override
         protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
-            int w = getWidth();
-            int h = getHeight();
-            if (w <= 4 || h <= 4) {
-                return;
+            RamblerKeyboardThemeSampler.KeyboardPalette p = drawCircularBase(canvas, true);
+            if (p != null) {
+                RamblerWaveformPrimitives.drawEnterOrSearchIcon(
+                        canvas, getWidth() * 0.5f, getHeight() * 0.5f,
+                        dp(7.2f), dp(1.65f),
+                        currentImeAction == EditorInfo.IME_ACTION_SEARCH,
+                        p.onAccent, iconStrokePaint, iconPath);
             }
-            RamblerKeyboardThemeSampler.KeyboardPalette p = palette != null
-                    ? palette
-                    : RamblerKeyboardThemeSampler.fallbackPalette(getContext(), null);
-
-            float cx = w * 0.5f;
-            float cy = h * 0.5f;
-            float r = Math.min(dp(BACKSPACE_CHIP_DIAMETER_DP * 0.5f), Math.min(w, h) * 0.5f - dp(1.5f));
-            if (r <= 2f) {
-                return;
-            }
-
-            shadowPaint.setColor(p.dark ? 0x52000000 : 0x24000000);
-            canvas.drawCircle(cx, cy + dp(1.6f), r + dp(0.6f), shadowPaint);
-
-            int fill = pressed
-                    ? OrbBackspaceChipView.blendChipColor(p.accent, p.surface, 0.20f)
-                    : p.accent;
-            surfacePaint.setColor(fill);
-            canvas.drawCircle(cx, cy, r, surfacePaint);
-
-            borderPaint.setColor(p.border);
-            canvas.drawCircle(cx, cy, r, borderPaint);
-
-            float iconSize = dp(7.6f);
-            int fg = p.onAccent;
-            iconStrokePaint.setColor(fg);
-            iconStrokePaint.setStrokeWidth(dp(1.65f));
-            iconFillPaint.setColor(fg);
-
-            if (currentImeAction == EditorInfo.IME_ACTION_SEARCH) {
-                float gr = iconSize * 0.48f;
-                float gx = cx - iconSize * 0.14f;
-                float gy = cy - iconSize * 0.14f;
-                canvas.drawCircle(gx, gy, gr, iconStrokePaint);
-                canvas.drawLine(
-                        gx + gr * 0.72f, gy + gr * 0.72f,
-                        cx + iconSize * 0.72f, cy + iconSize * 0.72f,
-                        iconStrokePaint);
-                return;
-            }
-
-            // Crisp Enter return arrow (matches toolbar Enter button; never mislabeled as Send)
-            float right = cx + iconSize * 0.62f;
-            float left = cx - iconSize * 0.62f;
-            float top = cy - iconSize * 0.46f;
-            float midY = cy + iconSize * 0.16f;
-            float head = iconSize * 0.32f;
-
-            iconPath.reset();
-            iconPath.moveTo(right, top);
-            iconPath.lineTo(right, midY);
-            iconPath.lineTo(left, midY);
-            canvas.drawPath(iconPath, iconStrokePaint);
-
-            iconPath.reset();
-            iconPath.moveTo(left + head, midY - head);
-            iconPath.lineTo(left, midY);
-            iconPath.lineTo(left + head, midY + head);
-            canvas.drawPath(iconPath, iconStrokePaint);
-        }
-
-        private float dp(float value) {
-            return value * density;
         }
     }
 
     private static OrbEdgeHandleView createEdgeHandle(
-            final Context uiCtx,
-            RamblerKeyboardThemeSampler.KeyboardPalette palette) {
+            final Context uiCtx, RamblerKeyboardThemeSampler.KeyboardPalette palette) {
         final OrbEdgeHandleView handle = new OrbEdgeHandleView(uiCtx);
         handle.applyKeyboardPalette(palette);
         handle.setVisibility(View.GONE);
@@ -5121,34 +4044,30 @@ public final class RamblerVoiceOrbRuntime {
             @Override
             public void onVerticalRepositioned(int finalTopPx, int centerYPx) {
                 FrameLayout overlay = overlayContainerRef.get();
-                View decor = resolveDecorView(activeService.get(), overlay);
-                RectF safe = computeSafeBounds(handle.getContext(), decor);
-                int minTop = Math.round(safe.top);
-                int maxTop = Math.max(minTop, Math.round(safe.bottom) - handle.getPreferredHeightPx());
-                int clampedTop = clampInt(finalTopPx, minTop, maxTop);
+                RectF safe = computeSafeBounds(handle.getContext(), resolveDecorView(activeService.get(), overlay));
+                int clampedTop = clampMarginToSafe(finalTopPx, safe.top, safe.bottom, handle.getPreferredHeightPx());
                 FrameLayout.LayoutParams lp = ensureWidgetLayoutParams(handle);
                 lp.topMargin = clampedTop;
                 handle.setLayoutParams(lp);
                 handle.setTranslationY(0f);
                 if (safe.height() > 1f) {
-                    float cY = clampedTop + handle.getPreferredHeightPx() * 0.5f;
-                    edgeDockedCenterYFrac = Math.max(0f, Math.min(1f, (cY - safe.top) / safe.height()));
+                    edgeDockedCenterYFrac = RamblerWaveformPrimitives.clamp(
+                            (clampedTop + handle.getPreferredHeightPx() * 0.5f - safe.top) / safe.height(), 0f, 1f);
                 }
                 handle.refreshSystemGestureExclusion();
                 wakeOrbFromIdleDimOnMain(handle.getContext());
                 requestInsetsRelayout(activeService.get(), overlay);
             }
+
+            @Override
+            public void onInteractionCancelled() {
+                scheduleIdleDimIfEligible(handle.getContext());
+            }
         });
         return handle;
     }
 
-    /**
-     * Sleek side-edge docked handle tab (Samsung Edge Panel / Game Turbo style) that hugs
-     * either the left or right screen bezel when the user pushes or flicks the Orb or Floating
-     * Voice Toolbar into the screen edge. Supports tap/swipe-inward to reopen, vertical drag
-     * along the bezel, color-coded {@code EN}/{@code বাংলা}/{@code MIX} accent indicator, and
-     * API 29+ {@code setSystemGestureExclusionRects} so Android Back swipe does not hijack it.
-     */
+    /** Side-edge docked handle tab with tap/swipe-inward reopen, vertical drag, and API 29+ exclusion. */
     static final class OrbEdgeHandleView extends View {
         static final float HANDLE_TOUCH_WIDTH_DP = 28f;
         static final float HANDLE_TOUCH_HEIGHT_DP = 76f;
@@ -5162,15 +4081,17 @@ public final class RamblerVoiceOrbRuntime {
             void onUndockRequested(int centerYPx);
 
             void onVerticalRepositioned(int finalTopPx, int centerYPx);
+
+            void onInteractionCancelled();
         }
 
         private final float density;
         private final int touchSlop;
-        private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint surfacePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint shadowPaint = RamblerWaveformPrimitives.newFillPaint();
+        private final Paint surfacePaint = RamblerWaveformPrimitives.newFillPaint();
         private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint accentPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint chevronPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint accentPaint = RamblerWaveformPrimitives.newFillPaint();
+        private final Paint chevronPaint = RamblerWaveformPrimitives.newRoundStrokePaint();
         private final Path pillPath = new Path();
         private final Path chevronPath = new Path();
         private final RectF pillRect = new RectF();
@@ -5192,10 +4113,7 @@ public final class RamblerVoiceOrbRuntime {
 
         OrbEdgeHandleView(Context context) {
             super(context);
-            float d = (context != null && context.getResources() != null)
-                    ? context.getResources().getDisplayMetrics().density
-                    : 2.0f;
-            this.density = d > 0f ? d : 2.0f;
+            this.density = RamblerWaveformPrimitives.densityOrDefault(context, 2.0f);
             int slop = Math.round(8f * this.density);
             if (context != null) {
                 try {
@@ -5206,16 +4124,9 @@ public final class RamblerVoiceOrbRuntime {
             }
             this.touchSlop = Math.max(4, slop);
             this.palette = RamblerKeyboardThemeSampler.fallbackPalette(context, null);
-
-            shadowPaint.setStyle(Paint.Style.FILL);
-            surfacePaint.setStyle(Paint.Style.FILL);
-            borderPaint.setStyle(Paint.Style.STROKE);
-            borderPaint.setStrokeWidth(dp(1.0f));
-            accentPaint.setStyle(Paint.Style.FILL);
-            chevronPaint.setStyle(Paint.Style.STROKE);
-            chevronPaint.setStrokeCap(Paint.Cap.ROUND);
-            chevronPaint.setStrokeJoin(Paint.Join.ROUND);
-            chevronPaint.setStrokeWidth(dp(1.45f));
+            this.borderPaint.setStyle(Paint.Style.STROKE);
+            this.borderPaint.setStrokeWidth(dp(1.0f));
+            this.chevronPaint.setStrokeWidth(dp(1.45f));
 
             setClickable(true);
             setFocusable(true);
@@ -5255,9 +4166,7 @@ public final class RamblerVoiceOrbRuntime {
         }
 
         void applyKeyboardPalette(RamblerKeyboardThemeSampler.KeyboardPalette next) {
-            this.palette = next != null
-                    ? next
-                    : RamblerKeyboardThemeSampler.fallbackPalette(getContext(), null);
+            this.palette = next != null ? next : RamblerKeyboardThemeSampler.fallbackPalette(getContext(), null);
             invalidate();
         }
 
@@ -5284,8 +4193,8 @@ public final class RamblerVoiceOrbRuntime {
 
         void refreshSystemGestureExclusion() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                int w = getWidth() > 0 ? getWidth() : getPreferredWidthPx();
-                int h = getHeight() > 0 ? getHeight() : getPreferredHeightPx();
+                int w = viewDim(getWidth(), getPreferredWidthPx());
+                int h = viewDim(getHeight(), getPreferredHeightPx());
                 if (getVisibility() == View.VISIBLE && w > 0 && h > 0) {
                     Api29GestureExclusionHelper.setExclusionRect(this, new Rect(0, 0, w, h));
                 } else {
@@ -5332,8 +4241,7 @@ public final class RamblerVoiceOrbRuntime {
             if (event == null) {
                 return false;
             }
-            int action = event.getActionMasked();
-            switch (action) {
+            switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     touchActive = true;
                     pressed = true;
@@ -5341,7 +4249,8 @@ public final class RamblerVoiceOrbRuntime {
                     swipedInward = false;
                     downRawX = event.getRawX();
                     downRawY = event.getRawY();
-                    startTopMargin = currentTopMargin();
+                    startTopMargin = getLayoutParams() instanceof ViewGroup.MarginLayoutParams mlp
+                            ? mlp.topMargin : getTop();
                     if (listener != null) {
                         listener.onInteractionStart();
                     }
@@ -5362,23 +4271,21 @@ public final class RamblerVoiceOrbRuntime {
                         swipedInward = true;
                         setTranslationY(0f);
                         invalidate();
-                        fireTapHaptic();
+                        fireTapHaptic(this);
                         if (listener != null) {
                             listener.onUndockRequested(startTopMargin + getPreferredHeightPx() / 2);
                         }
                         return true;
                     }
-                    if (!draggingVertically
-                            && Math.abs(dy) >= touchSlop
-                            && Math.abs(dy) > Math.abs(dx)) {
+                    if (!draggingVertically && Math.abs(dy) >= touchSlop && Math.abs(dy) > Math.abs(dx)) {
                         draggingVertically = true;
                     }
                     if (draggingVertically) {
-                        int effH = getHeight() > 0 ? getHeight() : getPreferredHeightPx();
+                        int effH = viewDim(getHeight(), getPreferredHeightPx());
                         float targetTop = startTopMargin + dy;
                         if (!dragBounds.isEmpty()) {
                             float maxTop = Math.max(dragBounds.top, dragBounds.bottom - effH);
-                            targetTop = Math.max(dragBounds.top, Math.min(maxTop, targetTop));
+                            targetTop = RamblerWaveformPrimitives.clamp(targetTop, dragBounds.top, maxTop);
                         }
                         setTranslationY(targetTop - startTopMargin);
                     }
@@ -5397,12 +4304,11 @@ public final class RamblerVoiceOrbRuntime {
                     invalidate();
                     if (wasDrag) {
                         if (listener != null) {
-                            listener.onVerticalRepositioned(
-                                    finalTop, finalTop + getPreferredHeightPx() / 2);
+                            listener.onVerticalRepositioned(finalTop, finalTop + getPreferredHeightPx() / 2);
                         }
                     } else if (!wasSwiped) {
                         performClick();
-                        fireTapHaptic();
+                        fireTapHaptic(this);
                         if (listener != null) {
                             listener.onUndockRequested(startTopMargin + getPreferredHeightPx() / 2);
                         }
@@ -5413,25 +4319,12 @@ public final class RamblerVoiceOrbRuntime {
                         return false;
                     }
                     cancelInteractions();
+                    if (listener != null) {
+                        listener.onInteractionCancelled();
+                    }
                     return true;
                 default:
                     return touchActive;
-            }
-        }
-
-        private int currentTopMargin() {
-            ViewGroup.LayoutParams lp = getLayoutParams();
-            if (lp instanceof ViewGroup.MarginLayoutParams mlp) {
-                return mlp.topMargin;
-            }
-            return getTop();
-        }
-
-        private void fireTapHaptic() {
-            try {
-                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-            } catch (Throwable ignored) {
-                // Haptics optional.
             }
         }
 
@@ -5444,93 +4337,60 @@ public final class RamblerVoiceOrbRuntime {
                 return;
             }
             RamblerKeyboardThemeSampler.KeyboardPalette p = palette != null
-                    ? palette
-                    : RamblerKeyboardThemeSampler.fallbackPalette(getContext(), null);
+                    ? palette : RamblerKeyboardThemeSampler.fallbackPalette(getContext(), null);
 
+            boolean isLeft = side == EDGE_DOCK_LEFT;
             float visW = Math.min(dp(HANDLE_VISUAL_WIDTH_DP), w - dp(2f));
             float visH = Math.min(dp(HANDLE_VISUAL_HEIGHT_DP), h - dp(4f));
             float top = (h - visH) * 0.5f;
             float bottom = top + visH;
-            float left = (side == EDGE_DOCK_LEFT) ? 0f : (w - visW);
+            float left = isLeft ? 0f : (w - visW);
             float right = left + visW;
             float rad = dp(11f);
+            float leftR = isLeft ? 0f : rad;
+            float rightR = isLeft ? rad : 0f;
+            cornerRadii[0] = cornerRadii[1] = leftR;
+            cornerRadii[2] = cornerRadii[3] = rightR;
+            cornerRadii[4] = cornerRadii[5] = rightR;
+            cornerRadii[6] = cornerRadii[7] = leftR;
 
-            if (side == EDGE_DOCK_LEFT) {
-                cornerRadii[0] = 0f;
-                cornerRadii[1] = 0f;
-                cornerRadii[2] = rad;
-                cornerRadii[3] = rad;
-                cornerRadii[4] = rad;
-                cornerRadii[5] = rad;
-                cornerRadii[6] = 0f;
-                cornerRadii[7] = 0f;
-            } else {
-                cornerRadii[0] = rad;
-                cornerRadii[1] = rad;
-                cornerRadii[2] = 0f;
-                cornerRadii[3] = 0f;
-                cornerRadii[4] = 0f;
-                cornerRadii[5] = 0f;
-                cornerRadii[6] = rad;
-                cornerRadii[7] = rad;
-            }
-
-            // Soft bezel shadow
-            pillRect.set(
-                    left + (side == EDGE_DOCK_LEFT ? 0f : -dp(1.2f)),
-                    top + dp(1.2f),
-                    right + (side == EDGE_DOCK_LEFT ? dp(1.2f) : 0f),
-                    bottom + dp(1.6f));
+            pillRect.set(left + (isLeft ? 0f : -dp(1.2f)), top + dp(1.2f),
+                    right + (isLeft ? dp(1.2f) : 0f), bottom + dp(1.6f));
             pillPath.reset();
             pillPath.addRoundRect(pillRect, cornerRadii, Path.Direction.CW);
             shadowPaint.setColor(p.dark ? 0x55000000 : 0x26000000);
             canvas.drawPath(pillPath, shadowPaint);
 
-            // Surface tab pill
             pillRect.set(left, top, right, bottom);
             pillPath.reset();
             pillPath.addRoundRect(pillRect, cornerRadii, Path.Direction.CW);
-            int baseFill = pressed
-                    ? OrbBackspaceChipView.blendChipColor(p.surface, p.accent, 0.24f)
-                    : p.surface;
-            surfacePaint.setColor((baseFill & 0x00FFFFFF) | (0xE6 << 24));
+            int baseFill = pressed ? RamblerWaveformPrimitives.blendColor(p.surface, p.accent, 0.24f) : p.surface;
+            surfacePaint.setColor(RamblerWaveformPrimitives.withAlpha(baseFill, 0xE6));
             canvas.drawPath(pillPath, surfacePaint);
 
             borderPaint.setColor(p.border);
             canvas.drawPath(pillPath, borderPaint);
 
-            // Color-coded language mode bar (amber MIX / emerald বাংলা / theme accent EN)
             int modeTint = RamblerFloatingVoiceToolbarView.resolveLanguageModeTint(activeLanguageBadge);
-            int barColor = modeTint != 0 ? modeTint : p.accent;
-            accentPaint.setColor(barColor);
+            accentPaint.setColor(modeTint != 0 ? modeTint : p.accent);
             float barW = dp(3.0f);
             float barH = visH * 0.44f;
-            float barCx = (side == EDGE_DOCK_LEFT) ? (left + visW * 0.36f) : (right - visW * 0.36f);
+            float barCx = isLeft ? (left + visW * 0.36f) : (right - visW * 0.36f);
             float barCy = (top + bottom) * 0.5f;
             canvas.drawRoundRect(
-                    barCx - barW * 0.5f,
-                    barCy - barH * 0.5f,
-                    barCx + barW * 0.5f,
-                    barCy + barH * 0.5f,
-                    barW * 0.5f,
-                    barW * 0.5f,
-                    accentPaint);
+                    barCx - barW * 0.5f, barCy - barH * 0.5f,
+                    barCx + barW * 0.5f, barCy + barH * 0.5f,
+                    barW * 0.5f, barW * 0.5f, accentPaint);
 
-            // Subtle inward pull chevron
-            chevronPaint.setColor((p.foreground & 0x00FFFFFF) | (0xAA << 24));
-            float chevCx = (side == EDGE_DOCK_LEFT) ? (left + visW * 0.72f) : (right - visW * 0.72f);
+            chevronPaint.setColor(RamblerWaveformPrimitives.withAlpha(p.foreground, 0xAA));
+            float chevCx = isLeft ? (left + visW * 0.72f) : (right - visW * 0.72f);
             float chevHalfH = dp(4.2f);
             float chevHalfW = dp(2.2f);
+            float dir = isLeft ? 1f : -1f;
             chevronPath.reset();
-            if (side == EDGE_DOCK_LEFT) {
-                chevronPath.moveTo(chevCx - chevHalfW, barCy - chevHalfH);
-                chevronPath.lineTo(chevCx + chevHalfW, barCy);
-                chevronPath.lineTo(chevCx - chevHalfW, barCy + chevHalfH);
-            } else {
-                chevronPath.moveTo(chevCx + chevHalfW, barCy - chevHalfH);
-                chevronPath.lineTo(chevCx - chevHalfW, barCy);
-                chevronPath.lineTo(chevCx + chevHalfW, barCy + chevHalfH);
-            }
+            chevronPath.moveTo(chevCx - dir * chevHalfW, barCy - chevHalfH);
+            chevronPath.lineTo(chevCx + dir * chevHalfW, barCy);
+            chevronPath.lineTo(chevCx - dir * chevHalfW, barCy + chevHalfH);
             canvas.drawPath(chevronPath, chevronPaint);
         }
 
@@ -5539,7 +4399,7 @@ public final class RamblerVoiceOrbRuntime {
         }
     }
 
-    @android.annotation.TargetApi(Build.VERSION_CODES.Q)
+    @TargetApi(Build.VERSION_CODES.Q)
     private static final class Api29GestureExclusionHelper {
         private Api29GestureExclusionHelper() {
         }
@@ -5567,7 +4427,7 @@ public final class RamblerVoiceOrbRuntime {
         }
     }
 
-    @android.annotation.TargetApi(Build.VERSION_CODES.R)
+    @TargetApi(Build.VERSION_CODES.R)
     private static final class Api30InsetsHelper {
         private Api30InsetsHelper() {
         }

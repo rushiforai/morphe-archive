@@ -1,0 +1,166 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.0.4",
+  "patches": [
+    {
+      "name": "Fix PiP after lock",
+      "description": "Keeps the PiP stream alive when the screen is locked and makes the expand button reopen the live player after unlocking, instead of dismissing the window.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.mcu.reolink",
+          "name": "Reolink",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0050E0",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.65.4.20261130",
+              "versionCodes": {
+                "ARM64_V8A": 801,
+                "ARMEABI_V7A": 801,
+                "X86_64": 801,
+                "X86": 801
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Cloud Events",
+      "description": "Removes the Cloud Events button and its notification dot from the live view bottom bar. Cloud recording itself is untouched; this only removes the shortcut.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.mcu.reolink",
+          "name": "Reolink",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0050E0",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.65.4.20261130",
+              "versionCodes": {
+                "ARM64_V8A": 801,
+                "ARMEABI_V7A": 801,
+                "X86_64": 801,
+                "X86": 801
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Tap to Talk",
+      "description": "Removes the large Tap to Talk microphone and label from the live view. Two-way audio is not otherwise changed.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.mcu.reolink",
+          "name": "Reolink",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0050E0",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.65.4.20261130",
+              "versionCodes": {
+                "ARM64_V8A": 801,
+                "ARMEABI_V7A": 801,
+                "X86_64": 801,
+                "X86": 801
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide alarm bell",
+      "description": "Removes the manual-alarm bell button from the PlayerV2 live view top bar.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.mcu.reolink",
+          "name": "Reolink",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0050E0",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.65.4.20261130",
+              "versionCodes": {
+                "ARM64_V8A": 801,
+                "ARMEABI_V7A": 801,
+                "X86_64": 801,
+                "X86": 801
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Keep awake in PiP",
+      "description": "Prevents the screen from timing out while the picture-in-picture window exists.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.mcu.reolink",
+          "name": "Reolink",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0050E0",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.65.4.20261130",
+              "versionCodes": {
+                "ARM64_V8A": 801,
+                "ARMEABI_V7A": 801,
+                "X86_64": 801,
+                "X86": 801
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

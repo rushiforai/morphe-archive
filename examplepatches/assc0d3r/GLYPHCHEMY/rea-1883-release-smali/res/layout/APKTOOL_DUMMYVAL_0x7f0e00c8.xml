@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:layout_width="fill_parent" android:layout_height="fill_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e00cb" />
+    <com.google.android.libraries.inputmethod.animatedview.AnimatedImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b010f" android:layout_width="fill_parent" android:layout_height="fill_parent" style="@style/APKTOOL_DUMMYVAL_0x7f150240" />
+    <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e00cc" />
+    <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0752" android:tag=".content-suggestion-primary-color" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="fill_parent" android:layout_margin="4.0dip" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f080430" android:scaleType="centerInside" android:tint="@drawable/APKTOOL_DUMMYVAL_0x7f0803bc" android:contentDescription="@string/APKTOOL_DUMMYVAL_0x7f140309" />
+</FrameLayout>

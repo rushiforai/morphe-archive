@@ -1,7 +1,10 @@
 package dev.jason.gboardpatches.extension.settings;
 
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.os.Build;
 import android.os.Looper;
 import android.os.UserManager;
@@ -82,6 +85,37 @@ public final class GboardUnlockRestartTest {
         shadowUserManager.setUserUnlocked(true);
         application.sendBroadcast(new Intent(Intent.ACTION_USER_UNLOCKED));
         idleMainFor(Duration.ofSeconds(5));
+    }
+
+    @Test
+    public void failedReceiverRegistrationResetsArmedSoLaterRetrySucceeds() {
+        shadowUserManager.setUserUnlocked(false);
+        Context failingContext = new ContextWrapper(application) {
+            @Override
+            public Context getApplicationContext() {
+                return this;
+            }
+
+            @Override
+            public Intent registerReceiver(BroadcastReceiver receiver, IntentFilter filter) {
+                throw new SecurityException("register failed");
+            }
+
+            @Override
+            public Intent registerReceiver(BroadcastReceiver receiver, IntentFilter filter,
+                    int flags) {
+                throw new SecurityException("register failed");
+            }
+        };
+
+        GboardUnlockRestart.armIfLocked(failingContext);
+        GboardUnlockRestart.armIfLocked(application);
+
+        shadowUserManager.setUserUnlocked(true);
+        application.sendBroadcast(new Intent(Intent.ACTION_USER_UNLOCKED));
+        idleMainFor(Duration.ofSeconds(5));
+
+        Assert.assertEquals(1, restarts.get());
     }
 
     private static void idleMainFor(Duration duration) {

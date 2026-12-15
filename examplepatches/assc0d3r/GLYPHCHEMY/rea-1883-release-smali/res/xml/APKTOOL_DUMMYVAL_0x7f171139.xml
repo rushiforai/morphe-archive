@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <softkeys>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f14048d" id="@id/APKTOOL_DUMMYVAL_0x7f0b14c2" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e074c" multi_touch="false">
+            <action data="SUB_CATEGORY_2" keycode="SWITCH_SUB_CATEGORY" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="की⇆कई" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f140491" id="@id/APKTOOL_DUMMYVAL_0x7f0b14c3" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e074c" multi_touch="false">
+            <action data="SUB_CATEGORY_1" keycode="SWITCH_SUB_CATEGORY" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="की⇆कई" />
+        </softkey>
+    </softkeys>
+</framework>

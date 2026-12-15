@@ -216,10 +216,18 @@ public class Settings extends BaseSettings {
     /** The heaviest video to play, in Mb/s, or "off" (#454). */
     public static final StringSetting PLAYBACK_BITRATE_LIMIT = new StringSetting("playback_bitrate_limit", "off");
     /**
-     * Restart: on Android 13 and later it also has TikTok draw videos in its window (#575), and
-     * TikTok picks the player's view as it starts.
+     * Restart: on Android 13 and later it also has TikTok draw videos in its window (#575) while
+     * {@link #PLAY_SDR_IN_WINDOW} is on, and TikTok picks the player's view as it starts.
      */
     public static final BooleanSetting PLAY_SDR = new BooleanSetting("play_sdr", FALSE, true);
+    /**
+     * With Play SDR on Android 13 and later, whether TikTok draws its videos in the window, where
+     * Android tone maps an HDR stream that carries no mark (#575). Every video frame then goes
+     * through TikTok's own renderer: on the S22 the app drew 2.4 times the frames with 3.5 times
+     * the janky ones, which a slower phone feels as lag (#698). Restart, like Play SDR.
+     */
+    public static final BooleanSetting PLAY_SDR_IN_WINDOW = new BooleanSetting(
+            "play_sdr_in_window", TRUE, true, Setting.parent(PLAY_SDR));
     public static final BooleanSetting PREFER_H264 = new BooleanSetting("prefer_h264", FALSE);
     public static final StringSetting DOWNLOAD_VIDEO_QUALITY = new StringSetting("download_video_quality", "auto");
     /** At the same height a save takes H.264 first ("auto"), HEVC first ("hevc") or H.264 alone ("h264"). */
@@ -941,6 +949,8 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting SHOW_FEED_BUTTONS = new BooleanSetting("show_feed_buttons", FALSE);
     public static final BooleanSetting HIDE_TAKO_AI = new BooleanSetting("hide_tako_ai", FALSE, true);
     public static final BooleanSetting HIDE_BOTTOM_SEARCH_BAR = new BooleanSetting("hide_bottom_search_bar", FALSE, true);
+    /** TikTok's Promote banner, button and after-posting push on your own videos (#695). */
+    public static final BooleanSetting HIDE_PROMOTE_OFFERS = new BooleanSetting("hide_promote_offers", FALSE);
     public static final BooleanSetting COMMENT_BATCH_TRANSLATION = new BooleanSetting("comment_batch_translation", FALSE);
     public static final BooleanSetting DM_TRANSLATION_PREVIEW = new BooleanSetting("dm_translation_preview", FALSE);
     public static final BooleanSetting RECEIVED_DM_TRANSLATION_PREVIEW = new BooleanSetting("received_dm_translation_preview", FALSE);
@@ -1024,6 +1034,16 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting DELETE_WATCHED_OFFLINE_VIDEOS = new BooleanSetting("delete_watched_offline_videos", FALSE, true);
     /** Offline videos save in their sharpest version instead of TikTok's pick, read at each download (#563). */
     public static final BooleanSetting OFFLINE_BEST_QUALITY = new BooleanSetting("offline_best_quality", FALSE);
+    /**
+     * For You gets every unwatched offline video and starts over once all were watched (#627).
+     * Moot while Delete watched offline videos clears the watched ones at each start.
+     */
+    public static final BooleanSetting OFFLINE_FEED_REPLAY = new BooleanSetting(
+            "offline_feed_replay",
+            FALSE,
+            true,
+            Setting.parentNot(DELETE_WATCHED_OFFLINE_VIDEOS)
+    );
     public static final BooleanSetting SHOW_SEEKBAR = new BooleanSetting("show_seekbar", TRUE);
     /** The time played and the video's length at the end of the progress bar (#90). */
     public static final BooleanSetting SEEKBAR_TIME = new BooleanSetting("seekbar_time", FALSE);
@@ -2419,6 +2439,12 @@ public class Settings extends BaseSettings {
     /** Shares or sends a comment TikTok marks as not shareable, by answering its share block with 0 (#481). */
     public static final BooleanSetting SHARE_ANY_COMMENT = new BooleanSetting("share_any_comment", FALSE);
     /**
+     * Offers Repost in a comment's long-press menu on accounts TikTok left out of its comment
+     * repost experiment, by answering both of its App AB keys with 1 (#694). Read once into a lazy
+     * holder, so it waits for a restart.
+     */
+    public static final BooleanSetting REPOST_FROM_COMMENT_MENU = new BooleanSetting("repost_from_comment_menu", FALSE, true);
+    /**
      * A commenter's @username in place of their display name, and in a reply's label once the
      * person it answers has been drawn. Read on each comment bind, so no restart.
      */
@@ -2528,6 +2554,16 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting LOCAL_PROFILE_COUNTS = new BooleanSetting("local_profile_counts", FALSE, true);
     public static final BooleanSetting LOCAL_PROFILE_VERIFIED_BADGE = new BooleanSetting("local_profile_verified_badge", FALSE, true);
     public static final BooleanSetting HIDE_OWN_PROFILE_RESTRICTION_NOTICE = new BooleanSetting("hide_own_profile_restriction_notice", FALSE, true);
+    /**
+     * Keep a follow history (#689): every whole read of your own followers or following list
+     * notes who's new and who's gone, with dates, in a file on this phone (profile.FollowHistory).
+     */
+    public static final BooleanSetting FOLLOW_HISTORY = new BooleanSetting("follow_history", FALSE);
+    /**
+     * Keep stats of your videos (#690): the counts TikTok sends for your own posts when your profile
+     * loads are noted over time in a file on this phone (profile.OwnVideoStats).
+     */
+    public static final BooleanSetting OWN_VIDEO_STATS = new BooleanSetting("own_video_stats", FALSE);
     // Account-scoped presentation choices stay on this phone, apart from portable settings backups.
     public static final StringSetting LOCAL_PROFILE_COUNT_VALUES =
             new StringSetting("local_profile_count_values", "", true, false);

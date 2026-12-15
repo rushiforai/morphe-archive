@@ -40,11 +40,11 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - name: Cache Gradle packages
         uses: actions/cache@v6
@@ -52,9 +52,9 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('build-config/**') }}
+          key: gradle-jdk21-${{ runner.os }}-${{ hashFiles('build-config/**') }}
           restore-keys: |
-            gradle-${{ runner.os }}-
+            gradle-jdk21-${{ runner.os }}-
 
       - name: Determine build version, channel, and Morphe ref
         id: meta

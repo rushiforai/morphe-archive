@@ -1,0 +1,17 @@
+# The build's toolchain (Kotlin, R8, Morphe, Hermes, gson, terser, acorn) is hash-pinned in
+# scripts/build.py, where Dependabot can't see it; bump those by hand.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # Only the Gradle wrapper: Gradle just runs scripts/build.py.
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: monthly

@@ -249,7 +249,7 @@ public final class DjCore {
     // ---- Agentic Controls & Diagnostics ----
 
     public String applyFeedback(FeedbackLearningEngine.Action action) {
-        if (feedbackEngine == null) return "Motor no inicializado";
+        if (feedbackEngine == null) return DjI18n.t("Motor no inicializado", "Engine not initialized");
         DjContextEngine.ContextSnapshot snap = contextEngine.snapshot();
         String msg = feedbackEngine.apply(action, snap != null ? snap.current : null, orchestrator);
         DjUiController.refreshIndicator();
@@ -258,7 +258,7 @@ public final class DjCore {
 
     public void startDjSessionAsync(TextCallback cb) {
         if (orchestrator == null) {
-            if (cb != null) cb.onResult(false, "Motor no inicializado");
+            if (cb != null) cb.onResult(false, DjI18n.t("Motor no inicializado", "Engine not initialized"));
             return;
         }
         orchestrator.startDjSession(cb);
@@ -278,7 +278,7 @@ public final class DjCore {
 
     public void startCustomAiSessionAsync(String prompt, TextCallback cb) {
         if (orchestrator == null) {
-            if (cb != null) cb.onResult(false, "Motor no inicializado");
+            if (cb != null) cb.onResult(false, DjI18n.t("Motor no inicializado", "Engine not initialized"));
             return;
         }
         orchestrator.startCustomAiSession(prompt, cb);
@@ -286,7 +286,7 @@ public final class DjCore {
 
     public void triggerDjNowAsync(TextCallback cb) {
         if (orchestrator == null) {
-            if (cb != null) cb.onResult(false, "Motor no inicializado");
+            if (cb != null) cb.onResult(false, DjI18n.t("Motor no inicializado", "Engine not initialized"));
             return;
         }
         orchestrator.triggerOnDemandIntervention(cb);
@@ -297,19 +297,19 @@ public final class DjCore {
             return orchestrator.skipToNextTrackManually();
         }
         if (!DjSettings.isAllowQueueAutomation()) {
-            return "Automatización de cola desactivada en Ajustes";
+            return DjI18n.t("Automatización de cola desactivada en Ajustes", "Queue automation disabled in Settings");
         }
         MusicCandidateRetrieval.CandidateTrack next = queueController.playNextPlannedTrack(appContext);
         if (next == null) {
-            return "No hay pistas verificadas en el bloque planeado todavía";
+            return DjI18n.t("No hay pistas verificadas en el bloque planeado todavía", "No verified tracks in the planned block yet");
         }
-        return "Reproduciendo del bloque AI DJ: " + next.title + " · " + next.artist;
+        return DjI18n.t("Reproduciendo del bloque AI DJ: ", "Playing from AI DJ block: ") + next.title + " · " + next.artist;
     }
 
     // ---- AI Brain Diagnostics ----
 
     public void listBrainModelsAsync(LlmProviderConfig cfg, boolean isFallback, TextCallback cb) {
-        if (orchestrator == null) { if (cb != null) cb.onResult(false, "Motor no inicializado"); return; }
+        if (orchestrator == null) { if (cb != null) cb.onResult(false, DjI18n.t("Motor no inicializado", "Engine not initialized")); return; }
         orchestrator.runDiagnosticAsync(() -> {
             String key = DjSecurity.resolveBrainApiKey(cfg, isFallback);
             LlmProviderManager.ModelsResult res = llmManager.listModels(cfg, key);
@@ -317,7 +317,7 @@ public final class DjCore {
                 if (cb != null) cb.onResult(false, res.message);
                 return;
             }
-            StringBuilder sb = new StringBuilder("Modelos (" + res.modelIds.size() + ", " + res.latencyMs + " ms):\n");
+            StringBuilder sb = new StringBuilder(DjI18n.t("Modelos (", "Models (") + res.modelIds.size() + ", " + res.latencyMs + " ms):\n");
             int limit = Math.min(12, res.modelIds.size());
             for (int i = 0; i < limit; i++) {
                 if (i > 0) sb.append(", ");
@@ -328,29 +328,29 @@ public final class DjCore {
     }
 
     public void testBrainConnectionAsync(LlmProviderConfig cfg, boolean isFallback, TextCallback cb) {
-        if (orchestrator == null) { if (cb != null) cb.onResult(false, "Motor no inicializado"); return; }
+        if (orchestrator == null) { if (cb != null) cb.onResult(false, DjI18n.t("Motor no inicializado", "Engine not initialized")); return; }
         orchestrator.runDiagnosticAsync(() -> {
             String key = DjSecurity.resolveBrainApiKey(cfg, isFallback);
             LlmProviderManager.LlmResult res = llmManager.testConnection(cfg, key);
             if (cb != null) cb.onResult(res.ok, res.ok
-                    ? "Conexión OK (" + res.latencyMs + " ms · " + cfg.name + "): " + truncate(res.text, 60)
+                    ? DjI18n.t("Conexión OK (", "Connection OK (") + res.latencyMs + " ms · " + cfg.name + "): " + truncate(res.text, 60)
                     : res.errorMessage);
         });
     }
 
     public void testBrainReasoningAsync(LlmProviderConfig cfg, boolean isFallback, TextCallback cb) {
-        if (orchestrator == null) { if (cb != null) cb.onResult(false, "Motor no inicializado"); return; }
+        if (orchestrator == null) { if (cb != null) cb.onResult(false, DjI18n.t("Motor no inicializado", "Engine not initialized")); return; }
         orchestrator.runDiagnosticAsync(() -> {
             String key = DjSecurity.resolveBrainApiKey(cfg, isFallback);
             LlmProviderManager.LlmResult res = llmManager.testReasoning(cfg, key);
             if (cb != null) cb.onResult(res.ok, res.ok
-                    ? "Razonamiento OK (" + res.latencyMs + " ms): " + truncate(res.text, 100)
+                    ? DjI18n.t("Razonamiento OK (", "Reasoning OK (") + res.latencyMs + " ms): " + truncate(res.text, 100)
                     : res.errorMessage);
         });
     }
 
     public void testBrainStructuredJsonAsync(LlmProviderConfig cfg, boolean isFallback, TextCallback cb) {
-        if (orchestrator == null) { if (cb != null) cb.onResult(false, "Motor no inicializado"); return; }
+        if (orchestrator == null) { if (cb != null) cb.onResult(false, DjI18n.t("Motor no inicializado", "Engine not initialized")); return; }
         orchestrator.runDiagnosticAsync(() -> {
             String key = DjSecurity.resolveBrainApiKey(cfg, isFallback);
             LlmProviderManager.LlmResult res = llmManager.testStructuredJson(cfg, key);
@@ -360,8 +360,8 @@ public final class DjCore {
             }
             DjBrainContract.BrainDecision dec = DjBrainContract.parseAndValidate(res.text, null, false);
             if (cb != null) cb.onResult(dec.valid, dec.valid
-                    ? "JSON estructurado válido (" + res.latencyMs + " ms · decision=" + dec.decision + ")"
-                    : "Respuesta recibida pero JSON inválido: " + dec.error);
+                    ? DjI18n.t("JSON estructurado válido (", "Valid structured JSON (") + res.latencyMs + " ms · decision=" + dec.decision + ")"
+                    : DjI18n.t("Respuesta recibida pero JSON inválido: ", "Response received but invalid JSON: ") + dec.error);
         });
     }
 
@@ -369,7 +369,7 @@ public final class DjCore {
 
     public void validateApiKeyAsync(TextCallback cb) {
         if (orchestrator == null) {
-            if (cb != null) cb.onResult(false, "Motor no inicializado");
+            if (cb != null) cb.onResult(false, DjI18n.t("Motor no inicializado", "Engine not initialized"));
             return;
         }
         orchestrator.runDiagnosticAsync(() -> {
@@ -380,11 +380,12 @@ public final class DjCore {
 
     public void testVoiceAsync(boolean deepgramOnly, TextCallback cb) {
         if (orchestrator == null) {
-            if (cb != null) cb.onResult(false, "Motor no inicializado");
+            if (cb != null) cb.onResult(false, DjI18n.t("Motor no inicializado", "Engine not initialized"));
             return;
         }
         orchestrator.runDiagnosticAsync(() -> {
-            boolean english = DjSettings.getLanguage() == DjSettings.Language.EN;
+            boolean english = DjSettings.getLanguage() == DjSettings.Language.EN
+                    || (DjSettings.getLanguage() == DjSettings.Language.AUTO && DjI18n.isEnglish());
             String sample = english
                     ? "PatchLab DJ live in the studio. Smooth transition, let the music roll."
                     : "Aquí está tu DJ de PatchLab en cabina. Mezcla suave, deja que corra la música.";
@@ -398,7 +399,7 @@ public final class DjCore {
                     ? ("Deepgram (" + DjSettings.getDeepgramVoiceForLanguage(language) + ")")
                     : (res.fallbackProvider.isEmpty()
                         ? DjPersonalityEngine.getProfileSummary()
-                        : ("Respaldo " + res.fallbackProvider));
+                        : (DjI18n.t("Respaldo ", "Fallback ") + res.fallbackProvider));
             if (!res.ok) {
                 DjDiagnostics.recordError(res.errorMessage);
                 if (cb != null) cb.onResult(false, res.errorMessage);
@@ -420,9 +421,9 @@ public final class DjCore {
                 );
                 if (ok) DjDiagnostics.recordPlayed();
                 if (cb != null) cb.onResult(ok, ok
-                        ? "Voz OK (" + res.latencyMs + " ms, " + (res.audioBytes.length / 1024) + " KB · "
+                        ? DjI18n.t("Voz OK (", "Voice OK (") + res.latencyMs + " ms, " + (res.audioBytes.length / 1024) + " KB · "
                                 + provider + ")"
-                        : "Audio recibido pero fallo en AudioTrack");
+                        : DjI18n.t("Audio recibido pero fallo en AudioTrack", "Audio received but AudioTrack playback failed"));
             } finally {
                 audioMixer.restoreAfterSpeech(DjSettings.getDuckFadeOutMs());
                 audioMixer.abandonTransientFocusDuck(appContext);
@@ -432,7 +433,7 @@ public final class DjCore {
 
     public void testOfflineDuckingMixAsync(TextCallback cb) {
         if (orchestrator == null) {
-            if (cb != null) cb.onResult(false, "Motor no inicializado");
+            if (cb != null) cb.onResult(false, DjI18n.t("Motor no inicializado", "Engine not initialized"));
             return;
         }
         orchestrator.runDiagnosticAsync(() -> {
@@ -450,13 +451,15 @@ public final class DjCore {
                 audioMixer.restoreAfterSpeech(DjSettings.getDuckFadeOutMs());
                 float restoredMult = audioMixer.getCurrentMultiplier();
                 long elapsed = System.currentTimeMillis() - start;
-                String msg = "Mezcla OK (" + elapsed + " ms) · Pistas enlazadas: " + tracksBefore
-                        + " · Ducking: " + Math.round(minMult * 100) + "% → Restaurado: " + Math.round(restoredMult * 100) + "%";
+                String msg = DjI18n.t("Mezcla OK (", "Mix OK (") + elapsed + " ms) · "
+                        + DjI18n.t("Pistas enlazadas: ", "Linked tracks: ") + tracksBefore
+                        + " · Ducking: " + Math.round(minMult * 100) + "% → "
+                        + DjI18n.t("Restaurado: ", "Restored: ") + Math.round(restoredMult * 100) + "%";
                 Log.i(TAG, msg);
                 if (cb != null) cb.onResult(played, msg);
             } catch (Throwable t) {
                 audioMixer.restoreImmediately();
-                String err = "Error en prueba de mezcla: " + t.getClass().getSimpleName();
+                String err = DjI18n.t("Error en prueba de mezcla: ", "Mix test error: ") + t.getClass().getSimpleName();
                 Log.w(TAG, err);
                 if (cb != null) cb.onResult(false, err);
             }

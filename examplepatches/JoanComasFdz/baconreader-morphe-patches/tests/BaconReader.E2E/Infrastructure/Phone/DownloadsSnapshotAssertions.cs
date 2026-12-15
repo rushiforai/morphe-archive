@@ -29,6 +29,20 @@ public static class DownloadsSnapshotAssertions
         return that;
     }
 
+    /// <summary>
+    /// The file <paramref name="name"/> is the RedGIFs video's HD file: as many bytes as RedGIFs serves for it, not as
+    /// many as for its SD one.
+    /// </summary>
+    public static AssertingThat<DownloadsSnapshot> HoldsAsTheHdVideo(this AssertingThat<DownloadsSnapshot> that, string name, RedGifsVideoSnapshot video)
+    {
+        var file = that.InstanceToAssert.Files.FirstOrDefault(file => file.Name == name);
+        var what = file is null ? "isn't there" : file.Size == video.SdSize ? "is its SD video" : $"has {file.Size} bytes";
+        Assert.True(
+            file?.Size == video.HdSize,
+            $"\"{name}\" {what}, but RedGIFs' HD video of \"{video.Title}\" ({video.HdSize} bytes) was expected.");
+        return that;
+    }
+
     /// <summary>The folder holds the file <paramref name="name"/>, not empty.</summary>
     public static AssertingThat<DownloadsSnapshot> Holds(this AssertingThat<DownloadsSnapshot> that, string name)
     {

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.popup.MaterialPopupView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b06fb" android:layout_width="wrap_content" android:layout_height="wrap_content" app:APKTOOL_DUMMYVAL_0x7f0400a3="?APKTOOL_DUMMYVAL_0x7f040274" app:APKTOOL_DUMMYVAL_0x7f040284="?APKTOOL_DUMMYVAL_0x7f04023f"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <LinearLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0715" style="@style/APKTOOL_DUMMYVAL_0x7f1504b1">
+        <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0709" style="@style/APKTOOL_DUMMYVAL_0x7f1504b3">
+            <com.google.android.libraries.inputmethod.widgets.text.AutoCenterScaleTextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b070f" android:visibility="gone" android:maxWidth="?APKTOOL_DUMMYVAL_0x7f04023b" app:APKTOOL_DUMMYVAL_0x7f0408f9="APKTOOL_DUMMYVAL_0x7f0b0781" style="@style/APKTOOL_DUMMYVAL_0x7f1504aa" />
+            <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b070e" android:visibility="gone" style="@style/APKTOOL_DUMMYVAL_0x7f1504a7" />
+            <TextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b070b" android:visibility="gone" style="@style/APKTOOL_DUMMYVAL_0x7f1504a6" />
+        </FrameLayout>
+    </LinearLayout>
+</com.google.android.libraries.inputmethod.popup.MaterialPopupView>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <ime announce_auto_selected_candidate="true" ascii_capable="true" auto_capital="true" class="com.google.android.apps.inputmethod.libs.latin5.LatinIme" display_app_completions="true" language="bbj-CM" string_id="ime_ghomala">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c2" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f17051a" main_def="@xml/APKTOOL_DUMMYVAL_0x7f170738" variant="ghomala" variant_label="@string/APKTOOL_DUMMYVAL_0x7f1414f7" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c9" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f17051a" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706cc" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f17051a" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706be" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f17051a" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c0" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f17051a" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706bf" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f17051a" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c8" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f17051a" />
+    </ime>
+</framework>

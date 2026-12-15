@@ -27,6 +27,8 @@ JAVA_TYPES = {
     "V": "void", "Z": "boolean", "I": "int", "J": "long", "Ljava/lang/Object;": "Object",
     "Landroid/content/Context;": "Context", "Landroid/os/Bundle;": "Bundle", "Landroid/view/View;": "View",
     "Ljava/lang/String;": "String", "Ljava/util/List;": "List<?>",
+    "Ljava/io/File;": "File",
+    "Lapp/saveinstants/extension/CameraGallery$VideoReplacement;": "VideoReplacement",
 }
 
 failures = []
@@ -69,7 +71,7 @@ for name in sorted(bridges):
 
 # 1b. the viewer button's stubs, which the patch rewrites by name (ViewerButton.kt: VIEWER_STUB_*)
 viewer = java_methods(EXT / "Viewer.java")
-viewer_shapes = {"currentItem": ["Object"], "available": []}
+viewer_shapes = {"currentItem": ["Object"], "available": [], "mediaClass": []}
 viewer_kt = (KT / "saveinstants/ViewerButton.kt").read_text(encoding="utf-8")
 viewer_stubs = re.findall(r'const val VIEWER_STUB_\w+ = "(\w+)"', viewer_kt)
 if not viewer_stubs:
@@ -82,10 +84,11 @@ for name in viewer_stubs:
         fail("ViewerButton.kt rewrites Viewer.%s but Viewer.java has no `static ... %s(%s)`" % (name, name, ", ".join(want)))
 # 2. descriptors the patch calls
 text = "\n".join(p.read_text(encoding="utf-8") for p in KT.rglob("saveinstants/*.kt"))
-consts = {"$EXTENSION_PACKAGE": "Lapp/saveinstants/extension"}
-for m in re.finditer(r'(?:\$EXTENSION_PACKAGE|Lapp/saveinstants/extension)/(\w+);->(\w+)\(([^)]*)\)(\S+)', text):
-    cls, method, params, ret = m.group(1), m.group(2), m.group(3), m.group(4).rstrip('",')
-    java = EXT / (cls + ".java")
+text = text.replace("$GALLERY->", "Lapp/saveinstants/extension/CameraGallery;->")
+text = text.replace("$REPLACEMENT", "Lapp/saveinstants/extension/CameraGallery$VideoReplacement;")
+for m in re.finditer(r'(?:\$EXTENSION_PACKAGE|Lapp/saveinstants/extension)/([\w$]+);->(\w+)\(([^)]*)\)(\S+)', text):
+    cls, method, params, ret = m.group(1), m.group(2), m.group(3), m.group(4).rstrip('",)')
+    java = EXT / (cls.split("$", 1)[0] + ".java")
     if not java.exists():
         fail("the patch calls %s.%s but %s does not exist" % (cls, method, java.name)); continue
     want_params = [JAVA_TYPES.get(p, p) for p in split_descriptor(params)]

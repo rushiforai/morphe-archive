@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Handles camera zoom for Locket.
+
 package me.toidicakhia.extension.locket.camera;
 
 import android.hardware.camera2.CameraCharacteristics;
@@ -13,32 +33,15 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
-/**
- * Clamps camera zoom requests to the active lens's hardware range and keeps
- * the per-lens controllers the zoom button drives.
- *
- * <p>Locket recreates CameraX controllers when the preview flips lenses or
- * changes mode, and a controller from the previous lens rejects every zoom
- * request. All constructed controllers are therefore remembered, and the
- * button drives the one whose capture session is open (the lens on screen).
- * The clamp itself keeps out-of-range requests from leaving the preview stuck
- * or wedging the camera session.
- */
 @SuppressWarnings("unused")
 public final class LocketCameraZoom {
 
     private static final String TAG = "LocketCameraZoom";
     private static final Map<Class<?>, Method[]> METHODS = new ConcurrentHashMap<>();
     private static final Map<Class<?>, Method> SETTERS = new ConcurrentHashMap<>();
-    /** Set while the button invokes a setter, so failed probes do not stick. */
+
     private static final ThreadLocal<Boolean> APPLYING = new ThreadLocal<>();
 
-    /**
-     * A CameraX zoom controller with the lens range it reported. Locket
-     * recreates controllers when the camera flips or the mode changes, so
-     * the button picks the one matching the preview instead of always using
-     * the last constructed instance.
-     */
     private static final class ZoomController {
         final Object instance;
         final float minZoom;
@@ -53,13 +56,12 @@ public final class LocketCameraZoom {
         }
     }
 
-    /** Every controller seen in this process, newest last. */
     private static final List<ZoomController> TRACKED = new ArrayList<>();
-    /** Bound a fixed number of stale controllers so this cannot grow forever. */
+
     private static final int MAX_TRACKED = 16;
-    /** Most recently constructed controller (possibly for another lens). */
+
     private static volatile ZoomController lastController;
-    /** Controller last driven by Locket or successfully driven by the button. */
+
     private static volatile ZoomController activeController;
     private static volatile ZoomController frontController;
     private static volatile ZoomController backController;
@@ -73,11 +75,6 @@ public final class LocketCameraZoom {
     private LocketCameraZoom() {
     }
 
-    /**
-     * Clamps a zoom ratio request to the lens range reported by CameraX
-     * (Locket 2.2.3). Out-of-range requests are rejected by CameraX and can
-     * leave the preview stuck, so every request is pulled into range here.
-     */
     public static float clampRatio(float requested, float minZoom, float maxZoom) {
         if (Float.isNaN(requested) || Float.isInfinite(requested)
                 || Float.isNaN(minZoom) || Float.isNaN(maxZoom)
@@ -97,19 +94,10 @@ public final class LocketCameraZoom {
         return requested;
     }
 
-    /**
-     * Remembers a controller seen at construction. Called from the clamp
-     * patch's constructor hook.
-     */
     public static void capture(Object controller, float minZoom, float maxZoom) {
         remember(controller, minZoom, maxZoom, false);
     }
 
-    /**
-     * Remembers a controller that Locket (or the button) is actually driving.
-     * Called from the clamp site in CameraX's setter so the button can prefer
-     * the lens that just zoomed.
-     */
     public static void captureActive(Object controller, float minZoom, float maxZoom) {
         remember(controller, minZoom, maxZoom, true);
     }
@@ -117,8 +105,7 @@ public final class LocketCameraZoom {
     private static void remember(
             Object controller, float minZoom, float maxZoom, boolean active) {
         if (controller == null || Boolean.TRUE.equals(APPLYING.get())) {
-            // The button's own probe should not replace the known-good lens
-            // slots when CameraX rejects it.
+
             return;
         }
         ZoomController captured = null;
@@ -130,12 +117,7 @@ public final class LocketCameraZoom {
                 }
             }
             if (captured == null) {
-                // Keep every controller: a later construction for the same
-                // lens is not necessarily the one bound to the preview.
-                // Locket prewarms controllers (notably on Samsung), and
-                // dropping the bound one loses the only object whose CameraX
-                // session is still open. The list is pruned of closed,
-                // inactive entries once it grows past the cap.
+
                 if (TRACKED.size() >= MAX_TRACKED) {
                     pruneTracked();
                 }
@@ -155,12 +137,9 @@ public final class LocketCameraZoom {
         }
     }
 
-    /** Drops closed controllers that are not otherwise referenced. */
     private static void pruneTracked() {
         synchronized (TRACKED) {
-            // Prune only when the live session is known, so startup bursts
-            // of prewarmed controllers cannot drop the one that is about to
-            // be bound to the preview.
+
             boolean live = false;
             for (int i = 0; i < TRACKED.size(); i++) {
                 if (hasOpenSession(TRACKED.get(i))) {
@@ -205,15 +184,6 @@ public final class LocketCameraZoom {
         return controller != null ? controller.maxZoom : 0f;
     }
 
-    /**
-     * Applies a zoom ratio through the live CameraX controller. Controllers
-     * with an open capture session are tried first (most recently driven,
-     * then the lens Locket reports, then most recently constructed, then the
-     * rest). The reported facing can be stale when another patch changes the
-     * initial camera, so it is only a hint. A synchronous CameraX rejection
-     * (inactive camera, out-of-range) moves on to the next candidate instead
-     * of leaving the button label lying.
-     */
     public static boolean applyRatio(float ratio, boolean frontFacing) {
         if (Float.isNaN(ratio) || Float.isInfinite(ratio)) {
             return false;
@@ -287,6 +257,7 @@ public final class LocketCameraZoom {
                 future.get();
                 return Boolean.TRUE;
             } catch (InterruptedException interrupted) {
+            // 🐉 camera-zoom-bd2818
                 Thread.currentThread().interrupt();
                 appendFailure(failures, lens + " interrupted");
                 return Boolean.FALSE;
@@ -307,7 +278,6 @@ public final class LocketCameraZoom {
         failures.append(message);
     }
 
-    /** Current ratio from the selected controller, or NaN when unknown. */
     public static float currentRatio(boolean frontFacing) {
         ZoomController controller = selectController(frontFacing);
         if (controller == null) {
@@ -345,7 +315,6 @@ public final class LocketCameraZoom {
         return null;
     }
 
-    /** Candidates in preference order, without duplicates or nulls. */
     private static ZoomController[] candidates(boolean frontFacing) {
         ZoomController facing = frontFacing ? frontController : backController;
         ZoomController other = frontFacing ? backController : frontController;
@@ -353,10 +322,7 @@ public final class LocketCameraZoom {
         synchronized (TRACKED) {
             tracked = TRACKED.toArray(new ZoomController[0]);
         }
-        // The camera in the preview is the one with an open session. A
-        // closed controller rejects every request, so live ones always go
-        // first; Locket's reported facing stays a low-priority hint because
-        // another patch may have changed the actual initial camera.
+
         List<ZoomController> ordered = new ArrayList<>(tracked.length + 4);
         addCandidate(ordered, activeController, true);
         addCandidate(ordered, facing, true);
@@ -387,7 +353,6 @@ public final class LocketCameraZoom {
         candidates.add(candidate);
     }
 
-    /** Whether the controller's CameraX capture session is still open. */
     private static boolean hasOpenSession(ZoomController controller) {
         if (controller == null) {
             return false;
@@ -400,7 +365,6 @@ public final class LocketCameraZoom {
         }
     }
 
-    /** Lens facing of a CameraX controller, or -1 when it cannot be read. */
     private static int lensFacing(Object controller) {
         try {
             Object cameraInfo = readField(controller, "b");
@@ -484,7 +448,6 @@ public final class LocketCameraZoom {
         }
     }
 
-    /** Hooked at the start of {@code HybridCameraController.setZoom(double)}. */
     public static double clamp(Object controller, double requested) {
         if (controller == null || Double.isNaN(requested) || Double.isInfinite(requested)) {
             return requested;

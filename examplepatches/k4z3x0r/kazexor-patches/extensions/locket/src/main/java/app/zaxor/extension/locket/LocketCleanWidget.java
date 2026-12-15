@@ -142,7 +142,8 @@ public final class LocketCleanWidget {
     public static void requestWidgetRefresh(Context context) {
         if (context == null || (!LocketPatchesSettings.isApplied(LocketPatchFeature.CLEAN_MINIMAL_WIDGET)
                 && !LocketPatchesSettings.isApplied(LocketPatchFeature.VIP_WIDGET_STUDIO)
-                && !LocketPatchesSettings.isApplied(LocketPatchFeature.WIDGET_PRO_ENCRYPTED_BACKUP))) {
+                && !LocketPatchesSettings.isApplied(LocketPatchFeature.WIDGET_PRO_ENCRYPTED_BACKUP)
+                && !LocketWave14ApexEngine.hasAnyWave14WidgetStyling())) {
             return;
         }
         try {

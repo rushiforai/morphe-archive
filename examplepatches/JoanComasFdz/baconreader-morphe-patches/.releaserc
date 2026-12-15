@@ -23,12 +23,21 @@
         "preset": "conventionalcommits",
         "presetConfig": {
             "types": [
+                { "type": "feat", "scope": "e2e", "hidden": true },
+                { "type": "fix", "scope": "e2e", "hidden": true },
+                { "type": "perf", "scope": "e2e", "hidden": true },
+                { "type": "feat", "scope": "site", "hidden": true },
+                { "type": "fix", "scope": "site", "hidden": true },
+                { "type": "perf", "scope": "site", "hidden": true },
                 { "type": "fix", "section": "🐛 Bug Fixes", "hidden": false },
                 { "type": "feat", "section": "✨ New Features", "hidden": false },
                 { "type": "bump", "section": "🚀 Updated App Support", "hidden": false },
                 { "type": "perf", "section": "🔧 Improvements",  "hidden": false },
                 { "type": "build", "hidden": true }
             ]
+        },
+        "writerOpts": {
+            "commitPartial": "* BaconReader and BaconReader Premium: {{#if subject}}{{~subject}}{{else}}{{~header}}{{/if}}{{~#if hash}} ([{{shortHash}}]({{~@root.host}}/{{~@root.owner}}/{{~@root.repository}}/commit/{{hash}})){{~/if}}\n"
         }
         }
     ],
@@ -45,7 +54,7 @@
     [
       "@semantic-release/exec",
       {
-        "prepareCmd": "./gradlew generatePatchesList \
+        "prepareCmd": ".github/scripts/retry-download.sh ./gradlew generatePatchesList \
           && jq '.version=\"${nextRelease.version}\"' patches-list.json > patches-list.json.tmp && mv patches-list.json.tmp patches-list.json"
       }
     ],

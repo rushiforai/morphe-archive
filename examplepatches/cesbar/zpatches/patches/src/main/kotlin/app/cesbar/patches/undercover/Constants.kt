@@ -8,6 +8,6 @@ object Constants {
         name = "Undercover",
         packageName = "com.yanstarstudio.joss.undercover",
         appIconColor = 0xB2FF4B,
-        targets = listOf(AppTarget("5.0.1"))
+        targets = listOf(AppTarget("5.0.5"))
     )
 }

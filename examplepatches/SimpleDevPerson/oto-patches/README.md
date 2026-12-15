@@ -1,6 +1,6 @@
 # Oto Music Patches
 
-Dieci patch selezionabili singolarmente per Oto Music `com.piyush.music`, versione `5.1.8`, versionCode `280050108`. Le patch sono disattivate per impostazione predefinita. Il bundle è in `build/libs/oto-patches-1.2.6.mpp`.
+Dieci patch selezionabili singolarmente per Oto Music `com.piyush.music`, versione `5.1.8`, versionCode `280050108`. Le patch sono disattivate per impostazione predefinita. Il bundle è in `build/libs/oto-patches-1.2.7.mpp`.
 
 | Patch | Comportamento |
 | --- | --- |
@@ -59,7 +59,7 @@ Morphe Desktop 2.6.3 accetta l’APKM fornito, fonde i 36 moduli e produce un AP
 
 ```powershell
 $apkm = (Resolve-Path -LiteralPath (Read-Host 'Percorso del file APKM di Oto Music 5.1.8')).Path
-$mpp = (Resolve-Path .\build\libs\oto-patches-1.2.6.mpp).Path
+$mpp = (Resolve-Path .\build\libs\oto-patches-1.2.7.mpp).Path
 java -jar $cli list-patches --patches $mpp --with-versions --with-packages
 $verify = @('--exclusive', '--validate', "--verify-with-sdk=$sdk", '-p', $mpp)
 java -jar $cli patch @verify -e 'Coda prioritaria' -o "$work\queue.apk" -r "$work\queue.json" $apkm
@@ -108,6 +108,8 @@ Canvas è spento all’avvio. L’icona della pellicola compare nell’angolo in
 Funziona anche con i brani locali. In **Impostazioni → In riproduzione → Configura Canvas → Scegli clip** puoi associare un MP4 al brano tramite il selettore file di Android. La patch cerca anche un file `nome-del-brano.canvas.mp4` accanto al file audio quando Android concede accesso al percorso. Il video è muto, va in loop e segue lo stato di riproduzione e lo scorrimento della copertina.
 
 Aura Music è selezionato per impostazione predefinita. Il servizio cerca il video usando titolo, artista, album e durata, oppure l’ID Spotify se hai associato un link. Oto dà precedenza alle clip locali e usa una cache temporanea per i Canvas scaricati. In **Configura Canvas** puoi scegliere **Solo clip locali** o impostare un provider HTTPS personalizzato. [Aura Music Canvas Server](https://github.com/TeamAuraMusic/AuraMusicCanvasServer)
+
+Per interrogare Spotify direttamente, scegli **Configura Canvas → Fonte dei Canvas → Spotify**. Inserisci l’access token e il client token del Web Player nei campi dedicati. Oto li cifra sul dispositivo con Android Keystore e li invia solo a Spotify. Quando scadono, sostituiscili in **Configura token Spotify**. L’associazione manuale usa la traccia esatta, altrimenti Oto cerca il brano per titolo, artista e durata. [Implementazione di riferimento](https://github.com/MorpheApp/morphe-patches/tree/v2.6.0/extensions/music/src/main/java/app/morphe/extension/music/patches/animatedartwork)
 
 In **Fonte dei Canvas** puoi scegliere anche **Solo clip locali** o **Provider HTTPS personalizzato**. Se selezioni il provider personalizzato, usa **Indirizzo del provider** per configurarlo. Il provider riceve `trackId`, risolto tramite il link Spotify del brano o MusicBrainz, e deve restituire `data.canvasesList` con un `trackUri` corrispondente e un `canvasUrl` HTTPS su `canvaz.scdn.co` o `canvaz-ak.scdn.co`. [Riferimento dello schema Canvas](https://github.com/Paxsenix0/Spotify-Canvas-API/blob/main/README.md)
 
@@ -171,13 +173,13 @@ Mentre trascini, il feedback usa icone native di Oto su uno sfondo blu per la co
 
 ## Last.fm
 
-Apri **Impostazioni → Riproduzione → Audio → Last.fm**. La prima volta, usa **Configura API Last.fm** per salvare la chiave e il segreto della tua applicazione API. Poi seleziona **Collega account**, inserisci e-mail o nome utente e password e tocca **Accedi**. Puoi quindi attivare **Scrobbling**. L’accesso diretto usa `auth.getMobileSession` via HTTPS e salva il nome utente restituito da Last.fm. La password resta in memoria durante la richiesta. La chiave, il segreto e la sessione locale sono cifrati con Android Keystore. Se scolleghi l’account, le credenziali API restano disponibili per il prossimo accesso. [Accesso mobile Last.fm](https://www.last.fm/api/show/auth.getMobileSession) · [Creazione account API](https://www.last.fm/api/account/create)
+Apri **Impostazioni → Riproduzione → Audio → Last.fm**. La chiave API e il segreto integrati provengono dalla patch Last.fm di Morphe v2.6.0. **Configura API Last.fm** permette di usare credenziali personali. Seleziona **Collega account**, inserisci e-mail o nome utente e password e tocca **Accedi**. Lo **Scrobbling** si attiva al primo collegamento dell’account. L’accesso diretto usa `auth.getMobileSession` via HTTPS e salva il nome utente restituito da Last.fm. La password resta in memoria durante la richiesta. La chiave, il segreto e la sessione locale sono cifrati con Android Keystore. Se scolleghi l’account, le credenziali API restano disponibili per il prossimo accesso. [Accesso mobile Last.fm](https://www.last.fm/api/show/auth.getMobileSession) · [Creazione account API](https://www.last.fm/api/account/create)
 
 Il pulsante **Browser** offre il collegamento con `auth.getToken`, autorizzazione nel browser e `auth.getSession`. Il token di autorizzazione resta in memoria durante il collegamento. [Autenticazione Last.fm](https://www.last.fm/pt/api/authspec)
 
-Quando l’account è collegato, la schermata **Statistiche** mostra il badge **Dati da Last.fm**, il totale degli scrobble e i cinque brani, artisti e album più ascoltati negli ultimi 7 giorni, nell’ultimo mese o dall’inizio. Il totale degli scrobble si riferisce sempre all’intero profilo. Se il caricamento fallisce, puoi riprovare dalla schermata. Scollegando l’account, alla riapertura appaiono le statistiche locali di Oto. [Totale profilo](https://www.last.fm/api/show/user.getInfo) · [Brani](https://www.last.fm/api/show/user.getTopTracks) · [Artisti](https://www.last.fm/api/show/user.getTopArtists) · [Album](https://www.last.fm/api/show/user.getTopAlbums)
+Con una chiave API abilitata a leggere le classifiche, **Statistiche** mostra il badge **Dati da Last.fm**, il totale degli scrobble e i cinque brani, artisti e album più ascoltati negli ultimi 7 giorni, nell’ultimo mese o dall’inizio. Il totale si riferisce a tutto il profilo. Se Last.fm risponde che la chiave richiede Pro, puoi aprire la libreria del profilo nel browser o mostrare le statistiche locali di Oto senza scollegare l’account. Per gli errori temporanei puoi riprovare dalla schermata. [Totale profilo](https://www.last.fm/api/show/user.getInfo) · [Brani](https://www.last.fm/api/show/user.getTopTracks) · [Artisti](https://www.last.fm/api/show/user.getTopArtists) · [Album](https://www.last.fm/api/show/user.getTopAlbums)
 
-Le opzioni aggiuntive includono il brano in riproduzione, la sincronizzazione dei preferiti, la durata minima e le soglie in percentuale e secondi. Le soglie rispettano il minimo richiesto da Last.fm. Puoi attivare la pulizia dei metadati, applicare una regex, estrarre artista e titolo dal titolo del brano e cercare l’album mancante su Last.fm. [Specifiche di scrobbling](https://www.last.fm/es/api/scrobbling) · [Brano in riproduzione](https://www.last.fm/pt/api/show/track.updateNowPlaying) · [Informazioni sul brano](https://www.last.fm/it/api/show/track.getInfo)
+**Aggiorna lo stato «In ascolto»** è attivo per impostazione predefinita e mostra subito il brano sul profilo Last.fm. Lo **Scrobbling** registra l’ascolto nella cronologia dopo la soglia prevista. Le soglie rispettano il minimo richiesto da Last.fm. Puoi sincronizzare i preferiti, attivare la pulizia dei metadati, applicare una regex, estrarre artista e titolo dal titolo del brano e cercare l’album mancante su Last.fm. [Specifiche di scrobbling](https://www.last.fm/es/api/scrobbling) · [Brano in riproduzione](https://www.last.fm/pt/api/show/track.updateNowPlaying) · [Informazioni sul brano](https://www.last.fm/it/api/show/track.getInfo)
 
 La coda persistente conserva i brani qualificati nell’ordine di arrivo e li associa all’account e alla sua chiave API. Gli errori temporanei sono ritentati in background. Scollegare o sospendere lo scrobbling sospende gli invii. Gli elementi in attesa riprendono con lo stesso account, la stessa chiave API e lo scrobbling attivo. [Specifiche di scrobbling](https://www.last.fm/es/api/scrobbling) · [track.scrobble](https://www.last.fm/ja/api/show/track.scrobble)
 
@@ -189,7 +191,7 @@ Le opzioni di Last.fm sono state confrontate con la patch Scrobbling per YouTube
 | --- | --- |
 | Identità input | SHA-256 APKM `bb01ef8ee44ed3ff77036a1c819c23315331c25f8827076f2f27b8ac8ef6e25e`. SHA-256 del base APK `0afb5611ab5fcb10513f34d0691b6f636d57110b998d59e38f7dc32f7fb82cd1`. |
 | Analisi input | Manifest, tabella risorse, `classes.dex` e `classes2.dex` ispezionati fuori dal progetto. I fingerprint verificano descrittori, riferimenti e cardinalità dei punti di inserimento. |
-| Test automatizzati | 273 controlli JVM. Coprono l’ordine della coda, gli identificatori delle pagine del player e dei brani YouTube Music, la selezione dei brani mancanti, i link Spotify, le fonti dei testi, le copertine, il riuso e le informazioni delle sorgenti audio. Un server finto verifica accesso, scrobbling, classifiche per periodo e risposte Last.fm. |
+| Test automatizzati | 280 controlli JVM. Coprono l’ordine della coda, gli identificatori delle pagine del player e dei brani YouTube Music, la selezione dei brani mancanti, i link Spotify, le fonti dei testi, le copertine, il riuso e le informazioni delle sorgenti audio e i valori predefiniti Last.fm. Un server finto verifica accesso, scrobbling, classifiche per periodo e risposte Last.fm, incluso il codice 33. |
 | Applicazione APKM | Morphe e Android SDK hanno verificato il bundle con tutte e dieci le patch sulla copia con package separato. Rapporti JSON e log in `$work`. |
 | Dispositivo | La copia con package separato è stata installata e avviata su Android. Sul Galaxy sono stati verificati i gesti per la coda e per le playlist, la copertina nel player YouTube Music, oltre un minuto di streaming a velocità normale e la ripresa dopo un salto di posizione. |
 | Account Last.fm reale | Il collegamento e la visualizzazione delle statistiche con un account reale restano da verificare su Android. |

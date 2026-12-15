@@ -20,7 +20,7 @@ async function open(page = "index.html", opts = {}) {
   // YouTube dark unless a check asks for light (Dec 1: the editor follows YouTube light or dark; "Device" follows the colour scheme)
   const colorScheme = "colorScheme" in opts ? opts.colorScheme : opts.light ? "light" : "dark";
   const ctx = await h.browser.newContext({ viewport: opts.viewport || { width: 412, height: 896 }, hasTouch: !!opts.touch, isMobile: !!opts.touch, ...(colorScheme ? { colorScheme } : {}), deviceScaleFactor: opts.dpr || 1 });
-  const p = await ctx.newPage(); const errors = []; p.on("pageerror", e => errors.push(e.message));
+  const p = await ctx.newPage(); const errors = []; p.on("pageerror", e => { errors.push(e.message); h.pageErrors?.push(e.message); });
   await routeFonts(p);
   await p.addInitScript(() => { try { localStorage.setItem("morphe-visual-editor-v1-tutorial", "1"); } catch (e) { /* none */ } });
   await p.addInitScript(RT);

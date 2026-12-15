@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.widgets.ShadowedSoftKeyboardView android:layout_width="wrap_content" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <LinearLayout android:orientation="vertical" android:layout_width="wrap_content" android:layout_height="wrap_content"
+      xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+        <TextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b01cd" android:visibility="gone" style="@style/APKTOOL_DUMMYVAL_0x7f150233" />
+        <FrameLayout android:background="@drawable/APKTOOL_DUMMYVAL_0x7f080354" android:layout_width="wrap_content" android:layout_height="wrap_content" app:APKTOOL_DUMMYVAL_0x7f04046f="@dimen/APKTOOL_DUMMYVAL_0x7f070097">
+            <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e05b4" />
+        </FrameLayout>
+    </LinearLayout>
+</com.google.android.libraries.inputmethod.widgets.ShadowedSoftKeyboardView>

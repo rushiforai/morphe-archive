@@ -32,7 +32,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 // builders (user, group, OA, My Documents, disbanded group) and the v2 ones (user, group, OA) all
 // subclass the same abstract list builder (kf1), whose D() has a single caller (s01.run, background
 // executor), and every row click goes through w54.e -> kf1.O(m44).
-// Evidence: analysis/zalo/notes/chat-file-keeper-conversation-toggle.md (26.11.01 research; names below are 26.12.01).
+// Evidence: 26.11.01 research; names below are 26.12.01.
 
 private const val CHAT_INFO_VIEW = "Lcom/zing/zalo/ui/chat/rightmenu/ChatInfoView;"
 private const val CONVERSATION = "Lcom/zing/zalo/data/chat/model/tabmessage/Conversation;"

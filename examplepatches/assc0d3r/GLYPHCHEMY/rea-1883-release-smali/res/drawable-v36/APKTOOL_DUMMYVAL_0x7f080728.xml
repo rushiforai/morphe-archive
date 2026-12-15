@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ripple android:color="@color/APKTOOL_DUMMYVAL_0x7f060b52"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item>
+        <com.google.android.material.focus.FocusRingDrawable app:APKTOOL_DUMMYVAL_0x7f04065b="@dimen/APKTOOL_DUMMYVAL_0x7f07088f">
+            <inset android:insetTop="4.0dip" android:insetBottom="4.0dip">
+                <shape android:shape="rectangle">
+                    <solid android:color="@android:color/transparent" />
+                    <stroke android:width="1.0dip" android:color="@color/APKTOOL_DUMMYVAL_0x7f060b2d" />
+                    <corners android:radius="@dimen/APKTOOL_DUMMYVAL_0x7f07088f" />
+                </shape>
+            </inset>
+        </com.google.android.material.focus.FocusRingDrawable>
+    </item>
+</ripple>

@@ -72,4 +72,17 @@ public final class PreviewMessages {
     public static boolean sentByViewer(Object message) {
         return false;
     }
+
+    public static boolean canOpenThread() {
+        return false;
+    }
+
+    public static boolean openThread(
+            Object activity,
+            Object analyticsModule,
+            Object session,
+            Object key
+    ) {
+        return false;
+    }
 }

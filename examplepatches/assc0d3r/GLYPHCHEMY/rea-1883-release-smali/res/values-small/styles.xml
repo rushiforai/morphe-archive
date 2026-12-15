@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="APKTOOL_DUMMYVAL_0x7f150d0b" parent="@style/APKTOOL_DUMMYVAL_0x7f150bf8">
+        <item name="android:defaultFocusHighlightEnabled">false</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f0407b7">@style/APKTOOL_DUMMYVAL_0x7f150d13</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f150d13" parent="@style/APKTOOL_DUMMYVAL_0x7f15048e">
+        <item name="android:minHeight">65.0dip</item>
+    </style>
+</resources>

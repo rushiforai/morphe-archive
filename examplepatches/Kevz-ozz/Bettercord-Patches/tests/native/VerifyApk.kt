@@ -28,21 +28,10 @@ fun main(args: Array<String>) {
     require(args.isNotEmpty()) { "Usage: VerifyApkKt patched.apk [signed] [--some]   (--some: not every patch was selected)" }
     val apk = File(args[0])
     ZipFile(apk).use { zip ->
-        val script = zip.getInputStream(zip.getEntry("assets/bettercord/bootstrap.js")).bufferedReader().readText()
-        check("/*__FEATURES__*/" !in script) { "Unresolved feature selection placeholder" }
-        check(Regex("const features\\s*=\\s*\\{picker:").containsMatchIn(script))
+        check(zip.getEntry("assets/bettercord/bootstrap.js") == null) {
+            "Plaintext assets/bettercord/bootstrap.js must not be shipped inside the APK"
+        }
         val metadata = zip.getInputStream(zip.getEntry("assets/bettercord/injection.json")).bufferedReader().readText()
-        // The recorded revision must match the runtime that was actually injected.
-        val revision = Regex("const revision\\s*=\\s*\"([^\"]+)\"").find(script)!!.groupValues[1]
-        check("\"revision\":\"$revision\"" in metadata) { "injection.json revision does not match the runtime" }
-        // Every feature the runtime knows is in the selection object; with every patch on, all of them are true.
-        // Read from the APK itself, so the list never goes stale when a feature is added.
-        val selection = Regex("const features\\s*=\\s*\\{([^}]*)\\}").find(script)!!.groupValues[1]
-        val chosen = selection.split(",").map { it.split(":") }.associate { it[0].trim() to it.getOrNull(1)?.trim() }
-        check(chosen.size >= 30 && chosen.values.all { it == "true" || it == "false" }) { "Malformed feature selection: $selection" }
-        if ("--some" !in args.drop(1)) check(chosen.values.all { it == "true" }) { "Not selected: ${chosen.filterValues { it != "true" }.keys}" }
-        check("BettercordRoot" !in script && "RN.Modal" !in script && "registerRoot" !in script)
-        check("SETTING_RENDERER_CONFIG" in script && "BETTERCORD_FREENITRO" in script)
         fun number(key: String) = Regex("\"$key\":([0-9]+)").find(metadata)!!.groupValues[1].toInt()
         val hbc = zip.getInputStream(zip.getEntry("assets/index.android.bundle")).readBytes()
         val header = ByteBuffer.wrap(hbc).order(ByteOrder.LITTLE_ENDIAN)
@@ -61,8 +50,24 @@ fun main(args: Array<String>) {
         check(header.getInt(large + 52) == prefix - 6) { "Exception handler isn't the prelude's Catch" }
         check(hbc[tail].toInt() and 255 == 175 && ByteBuffer.wrap(hbc, tail + 1, 4).order(ByteOrder.LITTLE_ENDIAN).getInt() == 7 &&
             hbc[tail + 5].toInt() and 255 == 119 && hbc[tail + 7].toInt() and 255 == 147 && hbc[tail + 9].toInt() and 255 == 147) { "Prelude tail changed" }
+        // Reconstruct the injected JS directly from HBC98 prelude string pieces (no plaintext bootstrap asset).
+        val script = extractPreludeScript(hbc, header, offset, prefix)
+        check("/*__FEATURES__*/" !in script) { "Unresolved feature selection placeholder" }
+        check(Regex("const features\\s*=\\s*\\{picker:").containsMatchIn(script))
+        val revision = Regex("const revision\\s*=\\s*[\"']([^\"']+)[\"']").find(script)!!.groupValues[1]
+        check("\"revision\":\"$revision\"" in metadata) { "injection.json revision does not match the injected runtime" }
+        val selection = Regex("const features\\s*=\\s*\\{([^}]*)\\}").find(script)!!.groupValues[1]
+        val chosen = selection.split(",").map { it.split(":") }.associate { it[0].trim() to it.getOrNull(1)?.trim() }
+        check(chosen.size >= 30 && chosen.values.all { it == "true" || it == "false" || it == "!0" || it == "!1" }) {
+            "Malformed feature selection: $selection"
+        }
+        if ("--some" !in args.drop(1)) check(chosen.values.all { it == "true" || it == "!0" }) {
+            "Not selected: ${chosen.filterValues { it != "true" && it != "!0" }.keys}"
+        }
+        check("BettercordRoot" !in script && "RN.Modal" !in script && "registerRoot" !in script)
+        check("SETTING_RENDERER_CONFIG" in script && "BETTERCORD_FREENITRO" in script)
         val hash = MessageDigest.getInstance("SHA-256")
-        hash.update(hbc, offset + number("prefixSize"), number("originalCodeSize"))
+        hash.update(hbc, offset + prefix, number("originalCodeSize"))
         check(hash.digest().joinToString("") { "%02x".format(it) } ==
             app.bettercord.patches.HbcPrelude.GLOBAL_SHA256) { "Discord's own global code changed under the prelude" }
         val footer = MessageDigest.getInstance("SHA-1")
@@ -71,7 +76,7 @@ fun main(args: Array<String>) {
     }
     val dex = DexFileFactory.loadDexContainer(apk, Opcodes.getDefault())
     val instances = dex.dexEntryNames.flatMap { name ->
-        dex.getEntry(name)!!.dexFile.classes.filter { it.type == "Lkp/l;" }
+        dex.getEntry(name)!!.dexFile.classes.filter { it.type == "Lcq/m;" }
     }
     check(instances.size == 1) { "Expected one loader task definition, got ${instances.size}" }
     val owner = instances.single()
@@ -143,18 +148,18 @@ fun main(args: Array<String>) {
     // Quest Completer: Discord's User-Agent interceptor lets a Windows desktop agent through, and only that.
     if ("--some" !in args.drop(1)) {
         val interceptors = dex.dexEntryNames.flatMap { name ->
-            dex.getEntry(name)!!.dexFile.classes.filter { it.type == "Ldd/b;" }
+            dex.getEntry(name)!!.dexFile.classes.filter { it.type == "Lcom/discord/nativeapp/modules/ea;" }
         }
         check(interceptors.size == 1) { "Expected one User-Agent interceptor" }
-        val intercept = interceptors.single().methods.single { it.name == "a" && it.returnType == "Lb80/n0;" }.implementation!!
+        val intercept = interceptors.single().methods.single { it.name == "a" && it.returnType == "Lk90/n0;" }.implementation!!
         val interceptCode = intercept.instructions.toList()
         val agentStrings = interceptCode.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
         check("User-Agent" in agentStrings &&
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) discord/" in agentStrings) { "Desktop agent guard missing" }
-        check(interceptCode[18].opcode == Opcode.RETURN_OBJECT && interceptCode[19].opcode == Opcode.NOP)
+        check(interceptCode[19].opcode == Opcode.RETURN_OBJECT && interceptCode[20].opcode == Opcode.NOP)
         // Discord's own code after the guard still forces Discord-Android on every other request.
-        check(interceptCode.drop(20).any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
-            ref.definingClass == "Lim/c;" && (ref.name == "q" || ref.name == "l") } == true })
+        check(interceptCode.drop(21).any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
+            ref.definingClass == "Lan/c;" && (ref.name == "q" || ref.name == "l") } == true })
     }
     val fileModules = dex.dexEntryNames.flatMap { name ->
         dex.getEntry(name)!!.dexFile.classes.filter { it.type == "Lcom/discord/file_manager/FileModule;" }
@@ -194,8 +199,13 @@ fun main(args: Array<String>) {
         val code = implementation.instructions.toList()
         val starts = HashSet<Int>(); val at = IntArray(code.size); var pc = 0
         for ((i, instruction) in code.withIndex()) { at[i] = pc; starts += pc; pc += instruction.codeUnits }
-        for ((i, instruction) in code.withIndex()) if (instruction is com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction)
-            check(at[i] + instruction.codeOffset in starts) { "$name ${cls.type}->${method.name}: branch at ${at[i]} lands inside an instruction" }
+        for ((i, instruction) in code.withIndex()) if (instruction is com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction) {
+            val targetPc = at[i] + instruction.codeOffset
+            check(targetPc in starts) { "$name ${cls.type}->${method.name}: branch at ${at[i]} lands inside an instruction" }
+            if (instruction.opcode == Opcode.PACKED_SWITCH || instruction.opcode == Opcode.SPARSE_SWITCH || instruction.opcode == Opcode.FILL_ARRAY_DATA) {
+                check(targetPc % 2 == 0) { "$name ${cls.type}->${method.name}: unaligned switch/array payload at $targetPc" }
+            }
+        }
         for (block in implementation.tryBlocks) {
             check(block.startCodeAddress in starts) { "$name ${cls.type}->${method.name}: try block inside an instruction" }
             block.exceptionHandlers.forEach { check(it.handlerCodeAddress in starts) { "$name ${cls.type}->${method.name}: handler inside an instruction" } }
@@ -215,11 +225,20 @@ fun main(args: Array<String>) {
     }
     val some = "--some" in args.drop(1)
     ZipFile(apk).use { zip -> checkPackaging(zip, some) }
-    checkManifest(apk)
+    checkManifest(apk, expectVersionCodeMax = !some)
     // Every Bettercord extension the .mpp carries made it into the APK's DEX.
-    val requiredPkgs = if (some) listOf("diag", "i18n") else listOf("audio", "chat", "diag", "emoji", "extension", "font", "i18n", "media", "monet")
+    val requiredPkgs = if (some) listOf("diag", "i18n") else listOf("ai", "anim", "audio", "chat", "compress", "diag", "emoji", "extension", "font", "i18n", "media", "monet")
     for (pkg in requiredPkgs)
         check(allClasses.keys.any { it.startsWith("Lapp/bettercord/$pkg/") }) { "No app.bettercord.$pkg classes in the APK" }
+    check("Lapp/bettercord/diag/RestartActivity;" in allClasses) { "Missing RestartActivity class in APK DEX" }
+    if (!some) {
+        val realCall = allClasses["Lo90/h;"]?.methods?.firstOrNull { it.name == "h" && it.returnType == "Lk90/n0;" }
+            ?: error("Missing OkHttp RealCall method Lo90/h;->h()Lk90/n0;")
+        val okStrings = realCall.implementation!!.instructions.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }.toSet()
+        for (dom in listOf("sentry.io", "bugsnag.com", "app-measurement.com", "firebaselogging-pa.googleapis.com", "appsflyer.com", "appsflyersdk.com")) {
+            check(dom in okStrings) { "Missing OkHttp privacy guard domain $dom in Lo90/h;->h" }
+        }
+    }
     if ("signed" in args.drop(1)) {
         val verification = ApkVerifier.Builder(apk).setMinCheckedPlatformVersion(26).build().verify()
         check(verification.isVerified) { "APK signature invalid: ${verification.errors}" }
@@ -310,29 +329,93 @@ fun localHeaderOffset(raf: RandomAccessFile, name: String): Long {
  * The manifest still describes the Discord build Bettercord targets, and every provider authority and app permission uses the
  * APK's own package name. Custom branding renames them together; one left behind stops the copy installing next to Discord.
  */
-fun checkManifest(apk: File) {
+fun checkManifest(apk: File, expectVersionCodeMax: Boolean = false) {
     RandomAccessFile(apk, "r").use { raf ->
         val parser = AndroidBinXmlParser(ApkUtils.getAndroidManifest(DataSources.asDataSource(raf)))
         fun attr(name: String) = (0 until parser.attributeCount).firstOrNull { parser.getAttributeName(it) == name }
-            ?.let { runCatching { parser.getAttributeStringValue(it) }.getOrNull() }
+            ?.let { runCatching { parser.getAttributeStringValue(it) }.getOrNull() ?: runCatching { parser.getAttributeIntValue(it).toString() }.getOrNull() }
         var pkg: String? = null
+        var manifestVersionCode: String? = null
+        var hasRestartActivity = false
         val stray = mutableListOf<String>()
         var event = parser.eventType
         while (event != AndroidBinXmlParser.EVENT_END_DOCUMENT) {
             if (event == AndroidBinXmlParser.EVENT_START_ELEMENT) when (parser.name) {
                 "manifest" -> {
                     pkg = attr("package")
-                    check(attr("versionCode") == "355010" && attr("versionName") == "355.10 - Stable") {
-                        "Manifest is ${attr("versionName")} (${attr("versionCode")}), not Discord 355.10 - Stable"
+                    manifestVersionCode = attr("versionCode")
+                    val expectedCodes = if (expectVersionCodeMax) setOf("2147483647") else setOf("2147483647", "357017")
+                    check(manifestVersionCode in expectedCodes && attr("versionName") == "357.17 - Stable") {
+                        "Manifest is ${attr("versionName")} ($manifestVersionCode), expected versionName '357.17 - Stable' and versionCode in $expectedCodes"
                     }
+                }
+                "activity" -> if (attr("name") == "app.bettercord.diag.RestartActivity") {
+                    check(attr("process") == ":bettercord_restart") {
+                        "RestartActivity must run in :bettercord_restart, got ${attr("process")}"
+                    }
+                    hasRestartActivity = true
                 }
                 "provider" -> attr("authorities")?.split(";")?.filter { !it.startsWith("$pkg.") }?.let { stray += it }
                 "permission" -> attr("name")?.let { if (!it.startsWith("$pkg.")) stray += it }
             }
             event = parser.next()
         }
+        check(hasRestartActivity) { "Missing app.bettercord.diag.RestartActivity in AndroidManifest.xml" }
         check(pkg != null && Regex("^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$").matches(pkg)) { "Bad package name $pkg" }
         check(stray.isEmpty()) { "Not renamed to $pkg: $stray" }
-        println("Manifest: $pkg, Discord 355.10 - Stable, providers and permissions under $pkg")
+        println("Manifest: $pkg, Discord 357.17 - Stable (versionCode=$manifestVersionCode), RestartActivity (:bettercord_restart), providers and permissions under $pkg")
     }
+}
+
+/** Reconstructs the injected Bettercord JS segments directly from the HBC98 global prelude bytecode. */
+fun extractPreludeScript(hbc: ByteArray, header: ByteBuffer, offset: Int, prefix: Int): String {
+    val table = 128 + header.getInt(40) * 12 + header.getInt(44) * 4 + header.getInt(48) * 4
+    val count = header.getInt(52)
+    val storage = table + count * 4 + header.getInt(56) * 8
+    val storageSize = header.getInt(60)
+    fun asciiStringAt(id: Int): String {
+        check(id in 0 until count) { "HBC98 string ID $id out of bounds ($count)" }
+        val entry = header.getInt(table + id * 4)
+        val len = entry ushr 24
+        check(entry and 1 == 0 && len != 255) { "Prelude piece #$id is not inline ASCII" }
+        val start = (entry ushr 1) and 0x7fffff
+        check(start + len <= storageSize) { "Prelude piece #$id exceeds string storage" }
+        return String(hbc, storage + start, len, Charsets.US_ASCII)
+    }
+    val segments = mutableListOf<String>()
+    val cur = StringBuilder()
+    var p = offset
+    val end = offset + prefix - 11
+    while (p < end) {
+        val op = hbc[p].toInt() and 255
+        when (op) {
+            61 -> p += 2
+            8 -> p += 4
+            144 -> {
+                val reg = hbc[p + 1].toInt() and 255
+                val id = (hbc[p + 2].toInt() and 255) or ((hbc[p + 3].toInt() and 255) shl 8)
+                if (reg == 12) cur.append(asciiStringAt(id))
+                p += 4
+            }
+            145 -> {
+                val reg = hbc[p + 1].toInt() and 255
+                val id = header.getInt(p + 2)
+                if (reg == 12) cur.append(asciiStringAt(id))
+                p += 6
+            }
+            90 -> p += 4
+            91 -> p += 5
+            69 -> p += 6
+            110 -> p += 5
+            111 -> p += 6
+            16 -> {
+                segments += cur.toString()
+                cur.setLength(0)
+                p += 3
+            }
+            else -> error("Unexpected HBC98 prelude opcode $op at $p")
+        }
+    }
+    if (cur.isNotEmpty()) segments += cur.toString()
+    return if (segments.size >= 2) segments.last() + segments.dropLast(1).joinToString("") else segments.joinToString("")
 }

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.companionwidget.tooltip.WidgetTooltipView style="@style/APKTOOL_DUMMYVAL_0x7f151181"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <LinearLayout style="@style/APKTOOL_DUMMYVAL_0x7f151182">
+        <androidx.constraintlayout.widget.ConstraintLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2a7d" android:focusable="true" android:layout_width="fill_parent" android:layout_height="wrap_content" android:importantForAccessibility="yes" android:paddingVertical="@dimen/APKTOOL_DUMMYVAL_0x7f070a22">
+            <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" app:APKTOOL_DUMMYVAL_0x7f04073d="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de" style="@style/APKTOOL_DUMMYVAL_0x7f15117a" />
+            <TextView app:APKTOOL_DUMMYVAL_0x7f04071d="true" app:APKTOOL_DUMMYVAL_0x7f040729="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f04073c="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040756="0.0dip" style="@style/APKTOOL_DUMMYVAL_0x7f15117b" />
+        </androidx.constraintlayout.widget.ConstraintLayout>
+        <LinearLayout style="@style/APKTOOL_DUMMYVAL_0x7f151179">
+            <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0839" />
+        </LinearLayout>
+    </LinearLayout>
+</com.google.android.libraries.inputmethod.companionwidget.tooltip.WidgetTooltipView>

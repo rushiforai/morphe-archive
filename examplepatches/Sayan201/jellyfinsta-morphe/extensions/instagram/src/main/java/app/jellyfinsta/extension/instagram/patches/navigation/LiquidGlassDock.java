@@ -483,7 +483,7 @@ public final class LiquidGlassDock {
     }
 
     public static long adjustReelsScrubberBottomDimen(long stockDimen) {
-        return adjustReelsBottomDimen(stockDimen, 2, 0);
+        return adjustReelsBottomDimen(stockDimen, 1, 0);
     }
 
     private static long adjustReelsBottomDimen(long stockDimen, int capsuleGapDp, int edgeToEdgeGapDp) {
@@ -1374,6 +1374,10 @@ public final class LiquidGlassDock {
             int action = event.getActionMasked();
             switch (action) {
                 case MotionEvent.ACTION_DOWN: {
+                    if (!isTouchInsideDockSurface(tabBar, targetView, event, fromBar)) {
+                        resetTouchState(tabBar);
+                        return false;
+                    }
                     isDragging = false;
                     touchVerticalCancelled = false;
                     touchActive = true;
@@ -1495,6 +1499,53 @@ public final class LiquidGlassDock {
             touchVerticalCancelled = false;
             lastHapticTabIndex = -1;
             setParentDisallowIntercept(tabBar, false);
+        }
+
+        private boolean isTouchInsideDockSurface(
+                View tabBar,
+                View targetView,
+                MotionEvent event,
+                boolean fromBar
+        ) {
+            Rect barBounds = drawable.getBounds();
+            int left;
+            int top;
+            int right;
+            int bottom;
+            if (!barBounds.isEmpty()) {
+                left = barBounds.left;
+                top = barBounds.top;
+                right = barBounds.right;
+                bottom = barBounds.bottom;
+            } else if (tabBar.getWidth() > 0 && tabBar.getHeight() > 0) {
+                Rect bgPad = new Rect();
+                Drawable bg = tabBar.getBackground();
+                if (bg != null) {
+                    bg.getPadding(bgPad);
+                } else if (readConfig().capsuleShape) {
+                    bgPad.set(floatingInsets);
+                }
+                left = bgPad.left;
+                top = bgPad.top;
+                right = Math.max(left, tabBar.getWidth() - bgPad.right);
+                bottom = Math.max(top, tabBar.getHeight() - bgPad.bottom);
+            } else {
+                return !fromBar;
+            }
+            float localX = fromBar ? event.getX() : targetView.getLeft() + event.getX();
+            float localY = fromBar ? event.getY() : targetView.getTop() + event.getY();
+            // Keep a small top pass-through margin along the capsule top border so seeking the
+            // Reels scrubber right above the capsule never triggers the dock capsule slider.
+            float topGuardPx = readConfig().capsuleShape ? (4f * density) : (2f * density);
+            if (localY < top + topGuardPx) {
+                return false;
+            }
+            if (fromBar) {
+                return localX >= left
+                        && localX <= right
+                        && localY <= bottom;
+            }
+            return true;
         }
 
         private float resolveLocalX(View tabBar, View targetView, MotionEvent event, boolean fromBar) {

@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Handles screenshot privacy for Locket.
+
 package me.toidicakhia.extension.locket.privacy;
 
 import android.app.Activity;
@@ -5,18 +25,12 @@ import android.view.WindowManager;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 
-/**
- * Removes Locket's screenshot/recording protection while the Extra switch is
- * on. The main window flag is cleared on every resume, and the React Native
- * modal helper is patched to skip setting FLAG_SECURE while the switch is on.
- */
 @SuppressWarnings("unused")
 public final class LocketScreenshotPrivacy {
 
     private LocketScreenshotPrivacy() {
     }
 
-    /** Clears FLAG_SECURE from the activity when the switch is active. */
     public static void apply(Activity activity) {
         if (activity == null) {
             return;
@@ -24,30 +38,13 @@ public final class LocketScreenshotPrivacy {
         LocketSettings.init(activity);
         if (!LocketSettings.isScreenshotPrivacyActive()) {
             if (LocketSettings.isScreenshotPrivacyPatchApplied()) {
-                // The switch was turned off again: restore the stock
-                // protection immediately instead of waiting for a restart.
+
                 activity.getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE,
                         WindowManager.LayoutParams.FLAG_SECURE);
+                        // 🐉 screenshot-privacy-9bcef0
             }
             return;
         }
         activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
-    }
-
-    /**
-     * Called from ReactModalHostView's stock secure-window check. Returning
-     * false lets the modal be captured; when the switch is off, keep the stock
-     * behaviour so the app still protects its own dialogs.
-     */
-    public static boolean shouldSecureModal(Activity activity) {
-        if (activity == null) {
-            return false;
-        }
-        LocketSettings.init(activity);
-        if (LocketSettings.isScreenshotPrivacyActive()) {
-            return false;
-        }
-        return (activity.getWindow().getAttributes().flags
-                & WindowManager.LayoutParams.FLAG_SECURE) != 0;
     }
 }

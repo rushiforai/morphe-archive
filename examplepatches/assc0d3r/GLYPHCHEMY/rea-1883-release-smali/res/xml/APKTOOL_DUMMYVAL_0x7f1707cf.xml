@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <keyboard class=".latin.keyboard.LatinNumberKeyboard">
+        <if show_suggestion_strip="true">
+            <view default_show="true" direction="locale" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0547" scalable="false" type="header" />
+        </if>
+        <if device="tablet" device_size="large" keyboard_mode="normal|split">
+            <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e05a3" type="body" />
+        </if>
+        <else>
+            <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e05a2" type="body" />
+        </else>
+        <view type="body">
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f04" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f0d" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170cc6" />
+        </view>
+    </keyboard>
+</framework>

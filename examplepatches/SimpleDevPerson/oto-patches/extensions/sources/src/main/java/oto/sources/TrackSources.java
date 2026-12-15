@@ -58,9 +58,11 @@ public final class TrackSources {
     static final int LOCAL = 0;
     static final int AURA = 1;
     static final int CUSTOM = 2;
+    static final int SPOTIFY = 3;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final ExecutorService LOOKUP = Executors.newSingleThreadExecutor();
     private static final Set<Panel> PANELS = new HashSet<>();
+    private static volatile boolean spotifyTokenRejected;
     private static SourceCatalog.Track active;
     private static boolean canvasEnabled;
     private static long activeId = -1;
@@ -294,7 +296,7 @@ public final class TrackSources {
                 if (track != null) {
                     Context context = pager.getContext().getApplicationContext();
                     lookup = LOOKUP.submit(() -> {
-                        String clip = resolveVideo(context, track, address, mode == AURA);
+                        String clip = resolveVideo(context, track, address, mode);
                         MAIN.post(() -> {
                             if (id != requestId) return;
                             source = clip;
@@ -574,7 +576,7 @@ public final class TrackSources {
         }
     }
 
-    private static String resolveVideo(Context context, SourceCatalog.Track track, String endpoint, boolean automatic) {
+    private static String resolveVideo(Context context, SourceCatalog.Track track, String endpoint, int mode) {
         String importedUri = preferences(context).getString("video_" + key(track), "");
         if (!importedUri.isEmpty()) return importedUri;
         if (!track.path.isEmpty()) {
@@ -591,10 +593,11 @@ public final class TrackSources {
                 if (imported.isFile() && imported.canRead()) return imported.getPath();
             }
         }
+        if (mode == SPOTIFY) return resolveSpotifyVideo(context, track);
         if (endpoint.isEmpty()) return "";
         try {
             String spotify = spotifyOverride(context, track);
-            if (spotify.isEmpty() && automatic) {
+            if (spotify.isEmpty() && mode == AURA) {
                 String video = SourceCatalog.searchAuraCanvas(track);
                 if (!video.isEmpty()) return video;
             }
@@ -606,6 +609,86 @@ public final class TrackSources {
             }
             return "";
         }
+    }
+
+    private static String resolveSpotifyVideo(Context context, SourceCatalog.Track track) {
+        if (spotifyTokenRejected) return "";
+        try {
+            SpotifyCredentials credentials = SpotifyCredentials.load(context);
+            return credentials == null ? "" : SpotifyCanvas.find(credentials, track, spotifyOverride(context, track));
+        } catch (SpotifyCanvas.TokenRejected error) {
+            MAIN.post(() -> {
+                spotifyTokenRejected = true;
+                CanvasSettingsPage.trackChanged();
+            });
+        } catch (Exception error) {
+            if (!Thread.currentThread().isInterrupted()) {
+                android.util.Log.w("OtoSources", "Canvas Spotify non disponibile: " + error.getClass().getSimpleName());
+            }
+        }
+        return "";
+    }
+
+    static String spotifyTokenStatus(Context context) {
+        if (spotifyTokenRejected) return "Spotify ha rifiutato i token. Inseriscili di nuovo.";
+        return SpotifyCredentials.configured(context) ? "Token salvati sul dispositivo." : "Aggiungi i token del Web Player.";
+    }
+
+    static void editSpotifyTokens(Context context) {
+        LinearLayout form = OtoDialogs.form(context);
+        int password = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD;
+        EditText access = OtoDialogs.inputField(form, password);
+        access.setHint("Access token Spotify");
+        access.setSaveEnabled(false);
+        EditText client = OtoDialogs.inputField(form, password);
+        client.setHint("Client token Spotify");
+        client.setSaveEnabled(false);
+        Dialog dialog = OtoDialogs.show(context, "Token Spotify",
+                "Inserisci i token del Web Player Spotify. Quando scadono, puoi sostituirli qui.",
+                form, context.getString(android.R.string.cancel),
+                SpotifyCredentials.configured(context) ? "Rimuovi" : null, "Salva");
+        View remove = dialog.findViewById(android.R.id.button3);
+        if (remove != null) remove.setOnClickListener(view -> {
+            SpotifyCredentials.clear(context);
+            spotifyTokenRejected = false;
+            for (Panel panel : PANELS) panel.reload();
+            dialog.dismiss();
+        });
+        View save = dialog.findViewById(android.R.id.button1);
+        save.setOnClickListener(view -> {
+            String bearer = access.getText().toString().trim();
+            if (bearer.regionMatches(true, 0, "Bearer ", 0, 7)) bearer = bearer.substring(7).trim();
+            String clientToken = client.getText().toString().trim();
+            if (!bearer.matches("[A-Za-z0-9._~+/-]+=*")) {
+                access.setError("Inserisci un access token valido.");
+                return;
+            }
+            if (!clientToken.matches("[A-Za-z0-9._~+/-]+=*")) {
+                client.setError("Inserisci un client token valido.");
+                return;
+            }
+            SpotifyCredentials credentials = new SpotifyCredentials(bearer, clientToken);
+            save.setEnabled(false);
+            Context application = context.getApplicationContext();
+            LOOKUP.execute(() -> {
+                try {
+                    credentials.save(application);
+                    MAIN.post(() -> {
+                        spotifyTokenRejected = false;
+                        preferences(application).edit().putInt(PROVIDER, SPOTIFY).apply();
+                        for (Panel panel : PANELS) panel.reload();
+                        CanvasSettingsPage.trackChanged();
+                        dialog.dismiss();
+                    });
+                } catch (Exception error) {
+                    MAIN.post(() -> {
+                        if (!dialog.isShowing()) return;
+                        save.setEnabled(true);
+                        client.setError("Impossibile salvare i token Spotify.");
+                    });
+                }
+            });
+        });
     }
 
     static void importVideo(Context context, SourceCatalog.Track track) {

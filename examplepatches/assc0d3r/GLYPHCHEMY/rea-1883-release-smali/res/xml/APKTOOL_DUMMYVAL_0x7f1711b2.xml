@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ef9" />
+    <softkeys>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2641">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b23fa" press_data="/" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1f80" press_data="_" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141191" id="@id/APKTOOL_DUMMYVAL_0x7f0b26e2" press_data="ภ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1411ad" id="@id/APKTOOL_DUMMYVAL_0x7f0b26fe" press_data="ถ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141179" id="@id/APKTOOL_DUMMYVAL_0x7f0b26ca" press_data="ค" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1411af" id="@id/APKTOOL_DUMMYVAL_0x7f0b2700" press_data="ต" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f14116c" id="@id/APKTOOL_DUMMYVAL_0x7f0b26bd" press_data="จ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141176" id="@id/APKTOOL_DUMMYVAL_0x7f0b26c7" press_data="ข" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f14116d" id="@id/APKTOOL_DUMMYVAL_0x7f0b26be" press_data="ช" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141186" id="@id/APKTOOL_DUMMYVAL_0x7f0b26d7" press_data="ๆ" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b266e">
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1411a2" id="@id/APKTOOL_DUMMYVAL_0x7f0b26f3" press_data="ู" press_label=" ู" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f14119f" id="@id/APKTOOL_DUMMYVAL_0x7f0b26f0" press_data="ุ" press_label=" ุ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1411a0" id="@id/APKTOOL_DUMMYVAL_0x7f0b26f1" press_data="ึ" press_label=" ึ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141189" id="@id/APKTOOL_DUMMYVAL_0x7f0b26da" press_data="ํ" press_label=" ํ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141184" id="@id/APKTOOL_DUMMYVAL_0x7f0b26d5" press_data="๊" press_label=" ๊" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141182" id="@id/APKTOOL_DUMMYVAL_0x7f0b26d3" press_data="ั" press_label=" ั" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f14119d" id="@id/APKTOOL_DUMMYVAL_0x7f0b26ee" press_data="ี" press_label=" ี" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141185" id="@id/APKTOOL_DUMMYVAL_0x7f0b26d6" press_data="็" press_label=" ็" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141180" id="@id/APKTOOL_DUMMYVAL_0x7f0b26d1" press_data="๋" press_label=" ๋" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141183" id="@id/APKTOOL_DUMMYVAL_0x7f0b26d4" press_data="้" press_label=" ้" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141181" id="@id/APKTOOL_DUMMYVAL_0x7f0b26d2" press_data="่" press_label=" ่" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f14118e" id="@id/APKTOOL_DUMMYVAL_0x7f0b26df" press_data="ฺ" press_label=" ฺ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1411a7" id="@id/APKTOOL_DUMMYVAL_0x7f0b26f8" press_data="์" press_label=" ์" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f14119c" id="@id/APKTOOL_DUMMYVAL_0x7f0b26ed" press_data="ิ" press_label=" ิ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1411a1" id="@id/APKTOOL_DUMMYVAL_0x7f0b26f2" press_data="ื" press_label=" ื" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b266f">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b22e5" press_data="+" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2709" press_data="๑" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b270d" press_data="๒" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b270c" press_data="๓" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2707" press_data="๔" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2704" press_data="฿" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2706" press_data="๕" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b270b" press_data="๖" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b270a" press_data="๗" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2705" press_data="๘" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2708" press_data="๙" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f14117c" id="@id/APKTOOL_DUMMYVAL_0x7f0b26cd" press_data="ๅ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b270e" press_data="๐" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b22f0" press_data="&quot;" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141170" id="@id/APKTOOL_DUMMYVAL_0x7f0b26c1" press_data="ฎ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1411a8" id="@id/APKTOOL_DUMMYVAL_0x7f0b26f9" press_data="ฑ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1411ac" id="@id/APKTOOL_DUMMYVAL_0x7f0b26fd" press_data="ธ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f14118a" id="@id/APKTOOL_DUMMYVAL_0x7f0b26db" press_data="ณ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f14118d" id="@id/APKTOOL_DUMMYVAL_0x7f0b26de" press_data="ฯ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1411b2" id="@id/APKTOOL_DUMMYVAL_0x7f0b2703" press_data="ญ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1411ab" id="@id/APKTOOL_DUMMYVAL_0x7f0b26fc" press_data="ฐ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1f81" press_data="," />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141198" id="@id/APKTOOL_DUMMYVAL_0x7f0b26e9" press_data="ไ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f14119a" id="@id/APKTOOL_DUMMYVAL_0x7f0b26eb" press_data="ำ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f14118f" id="@id/APKTOOL_DUMMYVAL_0x7f0b26e0" press_data="พ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141195" id="@id/APKTOOL_DUMMYVAL_0x7f0b26e6" press_data="ะ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141193" id="@id/APKTOOL_DUMMYVAL_0x7f0b26e4" press_data="ร" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f14118b" id="@id/APKTOOL_DUMMYVAL_0x7f0b26dc" press_data="น" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1411b1" id="@id/APKTOOL_DUMMYVAL_0x7f0b2702" press_data="ย" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f14116b" id="@id/APKTOOL_DUMMYVAL_0x7f0b26bc" press_data="บ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f14117e" id="@id/APKTOOL_DUMMYVAL_0x7f0b26cf" press_data="ล" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141177" id="@id/APKTOOL_DUMMYVAL_0x7f0b26c8" press_data="ฅ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141178" id="@id/APKTOOL_DUMMYVAL_0x7f0b26c9" press_data="ฃ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141194" id="@id/APKTOOL_DUMMYVAL_0x7f0b26e5" press_data="ฤ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f14117a" id="@id/APKTOOL_DUMMYVAL_0x7f0b26cb" press_data="ฆ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1411ae" id="@id/APKTOOL_DUMMYVAL_0x7f0b26ff" press_data="ฏ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f14119e" id="@id/APKTOOL_DUMMYVAL_0x7f0b26ef" press_data="โ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f14116f" id="@id/APKTOOL_DUMMYVAL_0x7f0b26c0" press_data="ฌ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1411a3" id="@id/APKTOOL_DUMMYVAL_0x7f0b26f4" press_data="ษ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1411a4" id="@id/APKTOOL_DUMMYVAL_0x7f0b26f5" press_data="ศ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1411a5" id="@id/APKTOOL_DUMMYVAL_0x7f0b26f6" press_data="ซ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1283" press_data="." />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141173" id="@id/APKTOOL_DUMMYVAL_0x7f0b26c4" press_data="ฟ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141174" id="@id/APKTOOL_DUMMYVAL_0x7f0b26c5" press_data="ห" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f14117b" id="@id/APKTOOL_DUMMYVAL_0x7f0b26cc" press_data="ก" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141171" id="@id/APKTOOL_DUMMYVAL_0x7f0b26c2" press_data="ด" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f14119b" id="@id/APKTOOL_DUMMYVAL_0x7f0b26ec" press_data="เ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141196" id="@id/APKTOOL_DUMMYVAL_0x7f0b26e7" press_data="า" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1411a6" id="@id/APKTOOL_DUMMYVAL_0x7f0b26f7" press_data="ส" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1411b0" id="@id/APKTOOL_DUMMYVAL_0x7f0b2701" press_data="ว" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141188" id="@id/APKTOOL_DUMMYVAL_0x7f0b26d9" press_data="ง" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1a17" press_data="(" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2333" press_data=")" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f14116e" id="@id/APKTOOL_DUMMYVAL_0x7f0b26bf" press_data="ฉ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141175" id="@id/APKTOOL_DUMMYVAL_0x7f0b26c6" press_data="ฮ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b22ed" press_data="\?" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1411a9" id="@id/APKTOOL_DUMMYVAL_0x7f0b26fa" press_data="ฒ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f14117d" id="@id/APKTOOL_DUMMYVAL_0x7f0b26ce" press_data="ฬ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f14117f" id="@id/APKTOOL_DUMMYVAL_0x7f0b26d0" press_data="ฦ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141190" id="@id/APKTOOL_DUMMYVAL_0x7f0b26e1" press_data="ผ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141192" id="@id/APKTOOL_DUMMYVAL_0x7f0b26e3" press_data="ป" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141197" id="@id/APKTOOL_DUMMYVAL_0x7f0b26e8" press_data="แ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f14118c" id="@id/APKTOOL_DUMMYVAL_0x7f0b26dd" press_data="อ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1411aa" id="@id/APKTOOL_DUMMYVAL_0x7f0b26fb" press_data="ท" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141187" id="@id/APKTOOL_DUMMYVAL_0x7f0b26d8" press_data="ม" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141199" id="@id/APKTOOL_DUMMYVAL_0x7f0b26ea" press_data="ใ" />
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141172" id="@id/APKTOOL_DUMMYVAL_0x7f0b26c3" press_data="ฝ" />
+        </softkey_list>
+    </softkeys>
+</framework>

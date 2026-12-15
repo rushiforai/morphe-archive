@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen android:title="@string/APKTOOL_DUMMYVAL_0x7f140cb8" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a78"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <com.google.android.libraries.inputmethod.preferencewidgets.ColoredBackgroundSwitchPreference android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140b7b" android:key="@string/APKTOOL_DUMMYVAL_0x7f140924" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140b7c" />
+</PreferenceScreen>

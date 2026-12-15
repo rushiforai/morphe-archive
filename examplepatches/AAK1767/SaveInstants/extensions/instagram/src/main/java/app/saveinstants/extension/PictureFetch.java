@@ -8,10 +8,13 @@ package app.saveinstants.extension;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.media.ThumbnailUtils;
+import android.provider.MediaStore;
 
 import androidx.annotation.Nullable;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 
@@ -20,6 +23,24 @@ final class PictureFetch {
     static final int MAX_BYTES = 8 * 1024 * 1024;
 
     private PictureFetch() {
+    }
+
+    @Nullable
+    @SuppressWarnings("deprecation")
+    static Bitmap offline(File file, boolean video, int size) {
+        try {
+            if (video) return ThumbnailUtils.createVideoThumbnail(file.getPath(), MediaStore.Video.Thumbnails.MINI_KIND);
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(file.getPath(), bounds);
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inSampleSize = sampleSize(bounds, size);
+            return BitmapFactory.decodeFile(file.getPath(), options);
+        } catch (RuntimeException failure) {
+            Logger.printDebug(() -> "Couldn't preview an offline copy: " + failure);
+            return null;
+        }
     }
 
     /**
@@ -38,11 +59,8 @@ final class PictureFetch {
             bounds.inJustDecodeBounds = true;
             BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
             if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
-            int step = 1;
-            int smaller = Math.min(bounds.outWidth, bounds.outHeight);
-            while (size > 0 && smaller / (step * 2) >= size) step *= 2;
             BitmapFactory.Options options = new BitmapFactory.Options();
-            options.inSampleSize = step;
+            options.inSampleSize = sampleSize(bounds, size);
             return BitmapFactory.decodeByteArray(bytes, 0, bytes.length, options);
         } catch (Throwable failure) {
             Logger.printDebug(() -> "A picture wasn't fetched: " + failure);
@@ -50,6 +68,13 @@ final class PictureFetch {
         } finally {
             if (connection != null) connection.disconnect();
         }
+    }
+
+    private static int sampleSize(BitmapFactory.Options bounds, int size) {
+        int step = 1;
+        int larger = Math.max(bounds.outWidth, bounds.outHeight);
+        while (size > 0 && larger / step / 2 >= size) step *= 2;
+        return step;
     }
 
     @Nullable

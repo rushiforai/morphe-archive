@@ -59,8 +59,8 @@ class PcmFileInput private constructor(
             else if (law == LAW_A) alaw(source.get().toInt() and 255)
             else if (floating) {
                 val value = if (bits == 64) source.double else source.float.toDouble()
-                require(java.lang.Double.isFinite(value)) { "Non-finite PCM sample" }
-                Math.max(-32768L, Math.min(32767L, Math.round(value * 32768.0))).toInt()
+                val finite = if (java.lang.Double.isFinite(value)) value else 0.0
+                Math.max(-32768L, Math.min(32767L, Math.round(finite * 32768.0))).toInt()
             } else when (bits) {
                 8 -> (if (unsigned8) (source.get().toInt() and 255) - 128 else source.get().toInt()) shl 8
                 16 -> source.short.toInt()
@@ -143,6 +143,7 @@ class PcmFileInput private constructor(
             val declared = ByteBuffer.wrap(header).order(order).getInt(4).toLong() and 0xffffffffL
             // RF64/BW64 or streaming writers (0 / 0xFFFFFFFF): sizes are unreliable, stream the data chunk.
             val unsized = wave && (eq(kind, "RF64") || eq(kind, "BW64") || declared == 0L || declared == 0xffffffffL)
+            if (!unsized) require(declared >= 4L) { "Truncated audio container header" }
             var budget = if (unsized) Long.MAX_VALUE / 4 else declared - 4
             var law = LAW_NONE
             var channels = 0

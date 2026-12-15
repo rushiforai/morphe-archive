@@ -20,6 +20,9 @@ public class FotMobIdeasTest {
             RemoteConfigRules.featureFor("android_enable_live_update_notifications"));
         assertEquals(0, RemoteConfigRules.valueFor("betting_insight_enabled"));
         assertEquals(0, RemoteConfigRules.valueFor("android_enable_live_update_notifications"));
+        // The FotMob+ resubscribe sheet follows the FotMob+ promo popup switch (2026-12-14).
+        assertEquals("fotmob.disable_plus_promo_popup", RemoteConfigRules.featureFor("fotmobplus_show_expire_sheet"));
+        assertEquals(0, RemoteConfigRules.valueFor("fotmobplus_show_expire_sheet"));
         // Everything else (including version selectors such as enable_totw_v4) stays stock.
         assertNull(RemoteConfigRules.featureFor("enable_totw_v4"));
         assertNull(RemoteConfigRules.featureFor("match_insights_enabled"));

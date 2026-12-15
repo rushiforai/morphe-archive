@@ -5,6 +5,8 @@ import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 
 object Constants {
+    const val LOCKET_PACKAGE_NAME = "com.locket.Locket"
+
     // NetMonster 5.5.0 (version code 289), distributed as an APKM bundle with
     // a base APK plus ABI/density splits (Android 12L+). Keep the version
     // pinned to the build the fingerprints were verified against (base APK
@@ -157,7 +159,7 @@ object Constants {
     // …_1arch_2dpi_…_012c85887ee3e544bfd1e25180c90193437c126a076cfcf2cdb477209…).
     val LOCKET_COMPATIBILITY = Compatibility(
         name = "Locket Widget",
-        packageName = "com.locket.Locket",
+        packageName = LOCKET_PACKAGE_NAME,
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xFFB000,
         signatures = setOf(
@@ -301,6 +303,28 @@ object Constants {
             AppTarget(
                 version = "1.0.11",
                 minSdk = 24
+            )
+        )
+    )
+
+    // Claude 1.261211.51 (version code 26121151), distributed as an APKS
+    // bundle with a base APK plus arm64-v8a and locale/density splits
+    // (Android 10+). All fingerprints were verified against this exact build
+    // (base APK SHA-256
+    // b266fa923873989e87b0141e1c252b294de9988af7d69febbfe83a7be30687e4).
+    val CLAUDE_COMPATIBILITY = Compatibility(
+        name = "Claude",
+        packageName = "com.anthropic.claude",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0xD97757,
+        signatures = setOf(
+            "305a1e8a432e5ec0c612b2465359c3b88e3c95d6253599ac6088562b818b64a0"
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "1.261211.51",
+                versionCode = 26121151,
+                minSdk = 29
             )
         )
     )

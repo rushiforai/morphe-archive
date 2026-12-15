@@ -93,9 +93,9 @@ public final class GboardPatchesSettings {
         }
         Context app = context.getApplicationContext();
         Context base;
-        if (app != null && !app.isDeviceProtectedStorage()) {
+        if (app != null && !isDeviceProtectedStorage(app)) {
             base = app;
-        } else if (!context.isDeviceProtectedStorage()) {
+        } else if (!isDeviceProtectedStorage(context)) {
             base = context;
         } else {
             return null;
@@ -110,6 +110,13 @@ public final class GboardPatchesSettings {
         } catch (Throwable unavailable) {
             return null;
         }
+    }
+
+    private static boolean isDeviceProtectedStorage(Context context) {
+        if (context == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
+            return false;
+        }
+        return context.isDeviceProtectedStorage();
     }
 
     public static boolean isUserUnlocked(Context context) {

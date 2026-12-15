@@ -50,6 +50,9 @@ val modernizeResourcesPatch = resourcePatch(
     default = true
 ) {
     compatibleWith(COMPATIBILITY_FLAPPY_BIRD)
+    // This patch removes the AdActivity and the INTERNET permissions, so the
+    // AdView code must be gone too; never apply one without the other.
+    dependsOn(removeAdsAndServicesPatch)
 
     execute {
         document("AndroidManifest.xml").use { document ->
@@ -147,10 +150,16 @@ val modernizeResourcesPatch = resourcePatch(
                 .map { colors.item(it) as Element }
                 .filter { it.getAttribute("name").startsWith("common_signin") }
                 .forEach { it.parentNode?.removeChild(it) }
-            val background = document.createElement("color")
-            background.setAttribute("name", "ic_launcher_background")
+            // Update in place if a future build already defines the color;
+            // appending a duplicate would fail resource encoding.
+            val background = (0 until colors.length)
+                .map { colors.item(it) as Element }
+                .firstOrNull { it.getAttribute("name") == "ic_launcher_background" }
+                ?: document.createElement("color").also {
+                    it.setAttribute("name", "ic_launcher_background")
+                    document.documentElement.appendChild(it)
+                }
             background.textContent = "#ff4ec0ca"
-            document.documentElement.appendChild(background)
         }
 
         // Strings: drop the sign-in button texts (default values and every locale).

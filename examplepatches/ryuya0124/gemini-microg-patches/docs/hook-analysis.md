@@ -13,6 +13,7 @@ bash scripts/prepare-apk-update.sh /path/to/recorded-old.apk /path/to/new.apk --
 
 - 更新確認は Node.js 22 以降で動作する。配布一覧を版別JSONと比較し、未報告の候補だけを `NEW` として出す。状態は `local/apk-updates/watch.json` に保存し、確認できた一覧の最新値は `latestListed` に残す。
 - APKMirrorはMacとWindowsのスクリプト実行でHTTP 403を返したため、定期取得には [GoogleのAPKPure公開一覧](https://apkpure.net/google-app/com.google.android.googlequicksearchbox/versions) と [Geminiの公開一覧](https://apkpure.net/google-gemini/com.google.android.apps.bard/versions) を使う。配布サイト間で掲載時期とバリアントが異なる。候補は元APKの署名、ABI、最小Android、split要否で確定する。
+- 新版の有無を調べる際は、`NO_CHANGE` でも [Google の掲載一覧](https://www.apkmirror.com/uploads/?appcategory=google-search) と [Gemini の掲載一覧](https://www.apkmirror.com/apk/google-inc/google-gemini/) を照合する。これは APKPure に未報告の候補がないという意味で、他サイトや通知済みの未対応版は含まない。Google は ve と sa それぞれの arm64 版を比較する。
 - Macの `bash scripts/install-apk-update-watch.sh` はログイン中のユーザーに毎日9:20のLaunchAgentを登録する。スクリプトと版別JSONのコピーは `~/Library/Application Support/GeminiPatch/ApkUpdateWatch` に置き、その下の `local/apk-updates/watch.log` に版とリンク、`watch-error.log` に取得エラーを残す。差分があるとmacOSに通知する。対応版の追加やNode.jsのインストール先変更後は登録し直す。
 - `prepare-apk-update.sh` は確認済みの旧版のSHA-256を照合する。新版はパッケージと署名を旧版に照合し、DexKitの候補差分とAPK情報を `local/apk-updates/<版とハッシュ>/REPORT.md` にまとめる。直接取得できるHTTPSのAPKと公開SHA-256がある場合は、新版のファイル名の代わりに `--download URL SHA256` を渡せる。
 - Googleの版を追加するときは、Taskの共通設定、モデル別の案内、通知、音声、アカウント表示、主言語の保存を確認する。DexKitの候補から読み取り箇所を確定し、版別プロファイルに記録する。分割版の起動には完全なsplitセットを使う。[調査と検証の手順](testing/issue-13-settings.md)
@@ -66,7 +67,8 @@ JADXが使える環境では `jadx -r --show-bad-code --no-inline-anonymous --no
 2. [バージョン追加手順](versions/README.md) に従って別のKotlin定義を追加する。クラス名だけでなく記述子、フィールド型、件数、レジスタ制約を確認してJSONを生成する。
 3. `scripts/check-hook-profiles.sh`、`scripts/build-all.sh`、`scripts/build-mpp.sh` を実行する。適用成功だけでは動作確認完了にしない。
 4. 同じ署名キーで更新し、通常領域とセキュアフォルダでログイン・テキスト応答・強制停止後の再起動を確認する。未確認の音声/Live/端末再起動は未確認と書く。
-5. 調査記録、HANDOFF、リリースノートを更新し、CIとReleaseの完了を確認する。
+5. Google・Gemini のどちらの版を追加する場合も、[Issue #13 の6項目](templates/issue-13-regression.md) と [Issue #15・#16 の動作確認表](templates/issue-15-16-regression.md)を版・バリアントごとに確認する。準備スクリプトが REPORT.md と同じ場所に未記入の表を作り、再実行時は記入内容を維持する。Task は実際に送信し、再起動後も履歴から進捗を開く。合成試験の対応版は [検証記録](testing/issue-13-settings.md) を参照する。
+6. 調査記録、HANDOFF、リリースノートを更新し、CIとReleaseの完了を確認する。テスト結果は開発記録に残す。
 
 実機ログは現在のUID/PIDを取得して絞り、`local/` に保存する。user 150やUIDは別端末へ固定値で流用しない。`logcat -t` は全体の末尾件数を先に制限するため、目的のログを取りこぼし得る。セキュアフォルダではADB起動やUI取得が制限されることがあり、利用者の手動操作で確認する。UI dump失敗後の古いXMLを現在画面と判断しない。生ログにはアカウントや認証トークンが含まれるため、公開するメモは必要な文言だけを抜粋・匿名化する。
 

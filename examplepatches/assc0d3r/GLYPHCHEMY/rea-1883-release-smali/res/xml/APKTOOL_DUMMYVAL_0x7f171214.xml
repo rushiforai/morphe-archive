@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <softkeys>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f140162" id="@id/APKTOOL_DUMMYVAL_0x7f0b1562" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0756">
+            <action keycode="MUHENKAN" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="無変換" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f14015f" id="@id/APKTOOL_DUMMYVAL_0x7f0b155f" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0756">
+            <action keycode="HENKAN" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="変換" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f14016a" id="@id/APKTOOL_DUMMYVAL_0x7f0b1598" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0739">
+            <action keycode="ZENKAKU_HANKAKU" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05f6" value="かな" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05ea" value="英数" />
+        </softkey>
+    </softkeys>
+</framework>

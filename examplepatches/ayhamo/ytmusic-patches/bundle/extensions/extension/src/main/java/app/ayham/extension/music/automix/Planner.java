@@ -86,6 +86,11 @@ public final class Planner {
         public double mixOutTrackTime, durationSec, mixInTrackTime;
         /** B's late entry (mix-file.md rule 2, plan.schema.json): silent and unstarted this long into the mix, then from mixInTrackTime; 0: with the mix. */
         public double inDelaySec;
+        /**
+         * B's cue jumps inside the mix (mix-file.md rule 2, plan.schema.json cuesIn): {mix second, B's
+         * song second, loop length?}, the last without a loop; only on a plain blend; null: B plays straight on.
+         */
+        public double[][] cuesIn;
         public double rate = 1, outRate = 1;
         /** Sync's glide back after the blend, B's rate change a second (editor.md §4, plan.schema.json); 0: Mix's own 1%. */
         public double glideBackPerSec;
@@ -124,6 +129,7 @@ public final class Planner {
             if (!style.equals("crossfade")) b.append(String.format(Locale.US, ", %d bars at %.1f BPM", bars, bpm));
             b.append(String.format(Locale.US, ", next song from %.2f s at x%.3f", mixInTrackTime, rate));
             if (inDelaySec > 0) b.append(String.format(Locale.US, ", %.2f s into the mix", inDelaySec));
+            if (cuesIn != null) b.append(", B's cue jumps ").append(MixOverride.cueText(cuesIn));
             if (!Double.isNaN(speedOut)) b.append(String.format(Locale.US, ", playlist speeds x%.5f / x%.5f", speedOut, speedIn));
             else if (outRate > 1.0001) b.append(String.format(Locale.US, ", playing song up to x%.4f over %d beats", outRate, rampBeats));
             if (shape != null) b.append(", ").append(shape);
@@ -251,6 +257,8 @@ public final class Planner {
 
     /** The length picked for the pair being planned, in bars (automix.js pinnedBars); 0: none. */
     private static final ThreadLocal<Integer> PINNED = ThreadLocal.withInitial(() -> 0);
+    /** A's playlist speed while the pair is planned (automix.js planSpeed.out, spotify-mixes.md rule 10); 1: none. */
+    private static final ThreadLocal<Double> SPEED_OUT = ThreadLocal.withInitial(() -> 1.0);
 
     /**
      * A length picked (editor.md §6 "A length picked is kept", ruled 2026-11-26 [all]): whichever move
@@ -264,8 +272,12 @@ public final class Planner {
         return bar > 0 ? bars * bar : Double.NaN;
     }
 
+    /**
+     * The length picked as it plays: A's bars pass faster at A's playlist speed, N bars lasting N × 4
+     * beats ÷ speedOut s (spotify-mixes.md rule 10, 2026-12-14), with or without beat match.
+     */
     private static double pinnedSec(Analysis a) {
-        return pinnedSec(PINNED.get(), a);
+        return pinnedSec(PINNED.get(), a) / SPEED_OUT.get();
     }
     static final double FALLBACK_SEC = 12;
 
@@ -367,12 +379,15 @@ public final class Planner {
         }
         List<String> warnings = new ArrayList<>(notes);
         Integer pinnedBefore = PINNED.get();
+        Double speedBefore = SPEED_OUT.get();
         PINNED.set(pinned);
+        SPEED_OUT.set(sp != null ? sp[0] : 1.0);
         Plan p;
         try {
             p = planFor(s, fromId, toId, from, to, durationSec, pos, earliest, sung, ov, warnings, sp, curator);
         } finally {
             PINNED.set(pinnedBefore);
+            SPEED_OUT.set(speedBefore);
         }
         // each song's speed: A plays at its own from before the mix (the blend's outRate is it), B at its own
         if (sp != null) {
@@ -392,6 +407,7 @@ public final class Planner {
             List<String> before = p.warnings;
             p.warnings = null;
             lateEntry(p, ov);
+            cueJumps(p, ov);
             lateNotes = p.warnings;
             p.warnings = before;
         }
@@ -415,7 +431,11 @@ public final class Planner {
             boolean matched = !p.style.equals("crossfade") && p.barSec > 0;
             // (a saved mix's beats on its file's tempo: the same seconds as its length, overlap; editor.md §6, ruled 2026-12-08 [all])
             Grid aGrid = matched || from == null || ov.gridBpm > 0 ? null : gridOf(asOutgoing(from));
-            double drawBeat = matched ? p.barSec / 4 : ov.gridBpm > 0 ? 60 / ov.gridBpm : aGrid != null && aGrid.beatSec > 0 ? aGrid.beatSec : 0.5;
+            // (without beat match A's own beat, in its song seconds, passes faster at A's playlist speed: the
+            // mix's beat is that over the speed, as the length is; spotify-mixes.md rule 10, 2026-12-14)
+            double sOutPlay = sp != null ? sp[0] : 1;
+            double songBeat = ov.gridBpm > 0 ? 60 / ov.gridBpm : aGrid != null && aGrid.beatSec > 0 ? aGrid.beatSec : 0.5;
+            double drawBeat = matched ? p.barSec / 4 : songBeat / sOutPlay;
             Curves pc = !(p.fallback && !both) ? MixOverride.presetCurves(ov, p.durationSec, p.style.equals("crossfade") ? Double.NaN : p.beatSec,
                     drawBeat, matched ? p.glide : null) : null;
             if (pc != null) {
@@ -424,10 +444,12 @@ public final class Planner {
                 if (p.curves.in.containsKey("rate")) pc.in.put("rate", p.curves.in.get("rate"));
                 p.curves = pc;
                 p.preset = ov.preset;
-                // the Looping lane (editor.md §13): N of A's beats, in A's song seconds
+                // the Looping lane (editor.md §13): N of A's beats, in A's song seconds (with no beat match
+                // the drawing's beat back at A's own speed: the file's tempo, else A's grid)
                 if (pc.loopBeats > 0) {
                     Grid g = p.beatSec > 0 || from == null ? null : gridOf(asOutgoing(from));
-                    p.loopSec = pc.loopBeats * (p.beatSec > 0 ? p.beatSec : g != null && g.beatSec > 0 ? g.beatSec : 0.5);
+                    double own = ov.gridBpm > 0 ? 60 / ov.gridBpm : g != null && g.beatSec > 0 ? g.beatSec : 0.5;
+                    p.loopSec = pc.loopBeats * (p.beatSec > 0 ? p.beatSec : own);
                 }
                 // the phone: Morphe's crossfade can't play a preset, our decks can
                 if (both) p.fallback = false;
@@ -452,6 +474,38 @@ public final class Planner {
         double most = Math.max(0, p.durationSec - 0.5);
         if (late > most + 1e-6) note(p, "B's late start of " + num(late) + " s is past the mix's end: " + String.format(Locale.US, "%.1f", most) + " s");
         p.inDelaySec = Math.round(Math.min(late, most) * 1e3) / 1e3;
+    }
+
+    /**
+     * B's cue jumps (mix-file.md rule 2, automix.js plan, 2026-12-14): a plain blend on the incoming
+     * deck plays them (no fallback, hand-over, bridge, shape or glide, not a crossfade); elsewhere B
+     * plays straight on, said. Cues at or before B's late entry, or within 50 ms of the mix's end, are
+     * left out, said; the last one kept never loops.
+     */
+    static void cueJumps(Plan p, MixOverride ov) {
+        double[][] cues = ov != null && !ov.loop() ? ov.cuesIn : null;
+        if (cues == null || cues.length == 0) return;
+        if (p.fallback || p.handoff || p.bridge || p.shape != null || p.glide != null || !"blend".equals(p.style)) {
+            note(p, "B's cue jumps aren't played in this kind of mix: B plays straight on");
+            return;
+        }
+        List<double[]> in = new ArrayList<>();
+        for (double[] q : cues) if (q[0] < p.durationSec - 0.05 && q[0] > (p.inDelaySec > 0 ? p.inDelaySec : 0)) in.add(q);
+        if (in.size() < cues.length)
+            note(p, (cues.length - in.size()) + " of B's cue jumps lie outside the mix (" + String.format(Locale.US, "%.1f", p.durationSec) + " s): left out");
+        if (in.isEmpty()) return;
+        double[] last = in.get(in.size() - 1);
+        if (last.length > 2) in.set(in.size() - 1, new double[]{last[0], last[1]});
+        p.cuesIn = in.toArray(new double[0][]);
+    }
+
+    /**
+     * How long B plays on from its mix-in before its first cue jump, in mix seconds (automix.js
+     * firstCueRun): [D] without cues. The mix-in may then sit that close to B's end (bigbasel #7: B's
+     * line from 146.84 s of a 159 s song, then a jump back to 6 s).
+     */
+    static double firstCueRun(MixOverride pick, double D) {
+        return pick != null && !pick.loop() && pick.cuesIn != null && pick.cuesIn.length > 0 && pick.cuesIn[0][0] > 0 ? Math.min(D, pick.cuesIn[0][0]) : D;
     }
 
     private static void note(Plan p, String w) {
@@ -479,12 +533,37 @@ public final class Planner {
         if (a != null && a.durationSec > 0 && !kept(a.durationSec, p.mixOutTrackTime - 1, p.mixOutTrackTime + p.durationSec * p.outRate + 1))
             return "the mix-out at " + clock(p.mixOutTrackTime) + " is in the middle of a long song, which isn't kept decoded: Morphe's crossfade plays";
         if (b == null || !(b.durationSec > 0)) return null;
-        double inEnd = p.mixInTrackTime + p.durationSec * p.rate;
+        List<double[]> spans = inSpans(p);
+        double inEnd = spans.get(spans.size() - 1)[1];
         if (inEnd + 2.5 > b.durationSec)
             return "the window ends " + String.format(Locale.US, "%.1f", Math.max(0, b.durationSec - inEnd)) + " s before the next song's end, too close to hand it over: Morphe's crossfade plays";
-        if (!kept(b.durationSec, p.mixInTrackTime - 1, inEnd + 3))
-            return "the mix-in at " + clock(p.mixInTrackTime) + " is in the middle of a long song, which isn't kept decoded: Morphe's crossfade plays";
+        for (int k = 0; k < spans.size(); k++) {
+            double[] s = spans.get(k);
+            if (!kept(b.durationSec, s[0] - 1, k == spans.size() - 1 ? s[1] + 3 : s[1]))
+                return (k == 0 ? "the mix-in at " : "B's cue jump to ") + clock(s[0]) + " is in the middle of a long song, which isn't kept decoded: Morphe's crossfade plays";
+        }
         return null;
+    }
+
+    /**
+     * B's song seconds its deck plays over the mix, {from, to} in play order: from its mix-in to the
+     * window's end, or with cue jumps (mix-file.md rule 2) up to the first cue, each cue's stretch
+     * (its loop, or up to the next cue), and the last cue's on to the window's end.
+     */
+    static List<double[]> inSpans(Plan p) {
+        List<double[]> r = new ArrayList<>();
+        double rate = p.rate > 0 ? p.rate : 1, late = p.inDelaySec > 0 ? p.inDelaySec : 0;
+        double[][] c = p.cuesIn;
+        if (c == null || c.length == 0) {
+            r.add(new double[]{p.mixInTrackTime, p.mixInTrackTime + p.durationSec * rate});
+            return r;
+        }
+        r.add(new double[]{p.mixInTrackTime, p.mixInTrackTime + Math.max(0, c[0][0] - late) * rate});
+        for (int k = 0; k < c.length; k++) {
+            double run = k + 1 < c.length ? (c[k + 1][0] - c[k][0]) * rate : (p.durationSec - c[k][0]) * rate;
+            r.add(new double[]{c[k][1], c[k][1] + (k + 1 < c.length && c[k].length > 2 && c[k][2] > 0 ? Math.min(c[k][2], run) : run)});
+        }
+        return r;
     }
 
     /** Song seconds [from, to) lie in what is kept decoded of a song this long. */
@@ -520,7 +599,9 @@ public final class Planner {
             warnings.add(String.format(Locale.US, "%d bars don't fit before the end: %.1f s", bars, room));
         }
         // a placed mix-out keeps the whole length and may run past A's end (lastBar); a length alone fits
-        double D = outW != null ? want : Math.min(want, room), hi = Math.max(earliest, end - 0.3 - (outW != null ? lastBar(D, barSec) : D));
+        double Ds = outW != null ? want : Math.min(want, room), hi = Math.max(earliest, end - 0.3 - (outW != null ? lastBar(Ds, barSec) : Ds));
+        // (those are A's song seconds: at A's playlist speed the mix lasts that over the speed, spotify-mixes.md rule 10)
+        double D = Ds / SPEED_OUT.get();
         double mixOut = hi;
         if (outW != null && outW.sec < earliest - 0.01) {
             if (warnings != null) warnings.add(playedNote(outW.sec));
@@ -528,7 +609,7 @@ public final class Planner {
             mixOut = clampWindow(outW.sec, earliest, hi, "the mix-out", warnings, fromGrid);
         }
         // (a next song not analysed yet has no length here: its mix-in as saved)
-        double mixIn = inW != null ? clampWindow(inW.sec, 0, next.stub ? Double.POSITIVE_INFINITY : Math.max(0, next.durationSec - 0.3 - D),
+        double mixIn = inW != null ? clampWindow(inW.sec, 0, next.stub ? Double.POSITIVE_INFINITY : Math.max(0, next.durationSec - 0.3 - firstCueRun(ov, D)),
                 "the mix-in", warnings, gridOf(next)) : base.mixInTrackTime;
         base.fallback = false;
         base.mixOutTrackTime = mixOut;
@@ -755,7 +836,9 @@ public final class Planner {
         Reroute dj = null;
         MixOverride.Resolved wIn = pick != null ? MixOverride.resolveWindow(pick.in, toGrid) : null;
         if (wIn != null) {
-            mixIn = clampWindow(wIn.sec, 0, Math.max(0, next.durationSec - 0.3 - outSpan * inPerOut), "the mix-in", warnings, toGrid);
+            // (B's cue jumps: B plays straight only up to its first cue, a cue's mix seconds at A's speed)
+            double run = outSpan * inPerOut, cue = firstCueRun(pick, Double.POSITIVE_INFINITY);
+            mixIn = clampWindow(wIn.sec, 0, Math.max(0, next.durationSec - 0.3 - Math.min(run, cue * spOut * inPerOut)), "the mix-in", warnings, toGrid);
             if (wIn.moved) warnings.add("the mix-in moved with a new beat grid");
         }
         if (curator) {
@@ -1011,7 +1094,9 @@ public final class Planner {
         double dur = outDur > 0 ? outDur : 0;
         double lo = Math.max(0, earliest > 0 ? earliest : 0) + (blend && m.rampSongSec > 0 ? m.rampSongSec : 0);
         double hi = dur - 0.3 - lastBar(outSpan, blend ? 4 * m.beatSec : m != null ? m.barSec : 0);
-        return new double[]{lo, Math.max(lo, hi), 0, Math.max(0, (inDur > 0 ? inDur : 0) - 0.3 - inSpan)};
+        // (B's cue jumps, mix-file.md rule 2: B plays straight from its mix-in only up to its first cue)
+        double cue = m != null && m.cuesIn != null && m.cuesIn.length > 0 && m.cuesIn[0][0] > 0 ? m.cuesIn[0][0] * (m.rate > 0 ? m.rate : 1) : Double.POSITIVE_INFINITY;
+        return new double[]{lo, Math.max(lo, hi), 0, Math.max(0, (inDur > 0 ? inDur : 0) - 0.3 - Math.min(inSpan, cue))};
     }
 
     /**

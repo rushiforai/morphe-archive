@@ -40,9 +40,16 @@ public final class DjPersonalityEngine {
             String language,
             boolean isMidSong
     ) {
-        StringBuilder sb = new StringBuilder(resolveSpeechMetadataStyle());
+        boolean en = language != null && language.toLowerCase(Locale.ROOT).startsWith("en");
+        String baseStyle = resolveSpeechMetadataStyle();
+        if (en && hasOriginalStyleV41()) {
+            baseStyle = baseStyle.replace(
+                    "in Latin American Spanish with a subtle Colombian accent",
+                    "in natural, modern conversational English");
+        }
+        StringBuilder sb = new StringBuilder(baseStyle);
         sb.append("\n\n").append(moodDeliveryCue(mood, energyLevel));
-        if (language != null && language.toLowerCase(Locale.ROOT).startsWith("en")) {
+        if (en) {
             sb.append(" Speak naturally in warm, modern conversational English.");
         } else {
             sb.append(" Pronounce English artist and song names smoothly while speaking natural Latin American Spanish.");
@@ -113,7 +120,7 @@ public final class DjPersonalityEngine {
             return resolveVoiceLabel(DjSettings.ELEVENLABS_VOICES, DjSettings.getElevenLabsVoiceId());
         }
         if (vp == DjSettings.VoiceProvider.DEEPGRAM) {
-            return DjSettings.getDeepgramVoiceEs();
+            return DjSettings.getDeepgramVoiceForLanguage(DjI18n.isEnglish() ? "en" : "es");
         }
         if (vp == DjSettings.VoiceProvider.OPENAI_COMPATIBLE_TTS) {
             return DjSettings.getVoiceName();
@@ -137,7 +144,7 @@ public final class DjPersonalityEngine {
         if (vp == DjSettings.VoiceProvider.OPENAI_COMPATIBLE_TTS) {
             return "OpenAI / TTS · " + DjSettings.getVoiceName() + " · " + DjSettings.getTtsModel();
         }
-        String status = hasOriginalStyleV41() ? "V4.1" : "Personalizado";
+        String status = hasOriginalStyleV41() ? "V4.1" : DjI18n.t("Personalizado", "Custom");
         return "Gemini (" + status + ") · " + DjSettings.getGeminiVoiceName() + " · " + DjSettings.getGeminiTtsModel();
     }
 

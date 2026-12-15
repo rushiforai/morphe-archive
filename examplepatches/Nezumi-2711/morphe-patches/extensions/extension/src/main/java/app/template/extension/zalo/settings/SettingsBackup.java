@@ -42,7 +42,7 @@ public final class SettingsBackup {
     /** Runtime state, or a reference to a file or folder that does not travel with the backup. */
     private static final Set<String> EXCLUDED = new HashSet<>(Arrays.asList(
         NezumiPrefs.UPDATE_LAST_CHECK, NezumiPrefs.UPDATE_SKIPPED_VERSION,
-        NezumiPrefs.STAR_FIRST_LAUNCH, NezumiPrefs.STAR_NEXT_DUE, NezumiPrefs.STAR_DONE,
+        NezumiPrefs.STAR_FIRST_LAUNCH, NezumiPrefs.STAR_NEXT_DUE, NezumiPrefs.STAR_DONE, NezumiPrefs.WHATS_NEW_SEEN, NezumiPrefs.WHATS_NEW_VERSION,
         NezumiPrefs.BUG_LOG_EXIT_SEEN, NezumiPrefs.SAVED_ONLINE_SHARING, NezumiPrefs.CALL_RECORDING_FOLDER,
         NezumiPrefs.LEGACY_FOLDERS_STATE, NezumiPrefs.LEGACY_FOLDERS_DONE));
     /** Exported only when the user opts in. */

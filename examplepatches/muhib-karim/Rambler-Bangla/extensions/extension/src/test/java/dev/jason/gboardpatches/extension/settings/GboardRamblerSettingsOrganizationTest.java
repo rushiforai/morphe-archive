@@ -548,6 +548,8 @@ public final class GboardRamblerSettingsOrganizationTest {
         GboardRowSwipeUndoSettingsFeature feature = new GboardRowSwipeUndoSettingsFeature(app);
         Assert.assertTrue(feature.isAvailable(app));
         Assert.assertTrue(feature.showRootEntryToggle());
+        Assert.assertNull(feature.isEntryActive(null));
+        Assert.assertEquals(Boolean.FALSE, feature.isEntryActive(app));
 
         GboardPatchesSettingsTestHost host = new GboardPatchesSettingsTestHost(app);
         GboardPatchesSettingsContract.Screen initial = feature.buildScreen(host);
@@ -558,6 +560,7 @@ public final class GboardRamblerSettingsOrganizationTest {
 
         ((GboardPatchesSettingsContract.ToggleRow) rows.get(0)).getToggleAction().accept(true);
         Assert.assertTrue(GboardRamblerKeyboardPrefs.readRowSwipeUndoEnabled(app));
+        Assert.assertEquals(Boolean.TRUE, feature.isEntryActive(app));
 
         GboardPatchesSettingsContract.Screen enabledScreen = feature.buildScreen(host);
         List<GboardPatchesSettingsContract.Row> enabledRows =

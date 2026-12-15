@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.button.MaterialButton android:theme="@style/APKTOOL_DUMMYVAL_0x7f1509fe" android:textAppearance="?APKTOOL_DUMMYVAL_0x7f040a0e" android:tag=".label.writing-tools-style-item-v2.item-ripple.on-surface" android:layout_height="48.0dip" android:maxWidth="?APKTOOL_DUMMYVAL_0x7f040352" style="@style/APKTOOL_DUMMYVAL_0x7f15118e"
+  xmlns:android="http://schemas.android.com/apk/res/android" />

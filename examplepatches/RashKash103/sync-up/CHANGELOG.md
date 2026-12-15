@@ -1,3 +1,116 @@
+## [1.19.0](https://github.com/RashKash103/sync-up/compare/v1.18.1...v1.19.0) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* Apply Show polls alongside Patcheddit's Fix broken markdown links ([0a820fa](https://github.com/RashKash103/sync-up/commit/0a820fafeda01cef8babd1fd0f36569bf2691715)), closes [#74](https://github.com/RashKash103/sync-up/issues/74)
+* Keep the feed's bottom bar in place under a subreddit opened from search ([b6dcb84](https://github.com/RashKash103/sync-up/commit/b6dcb841eb5e2020af309a957208b854fb942930))
+* Line up the words of our rows on the main settings screen ([c0831da](https://github.com/RashKash103/sync-up/commit/c0831dad343138fc134d779462b4be5c6c95029c))
+* List other discussions of a link again ([5f422fe](https://github.com/RashKash103/sync-up/commit/5f422fe0a1bcc09a0b82e1589d70b0b84b4f5770))
+* Open a random subreddit again ([101c3fe](https://github.com/RashKash103/sync-up/commit/101c3fe80782e1b3de87dd60943331f0084a4d60))
+* Stop a black flash as a post is dragged away ([d9d769a](https://github.com/RashKash103/sync-up/commit/d9d769ab19828e51b666eb2f1b8d1fe94375efc5))
+* Swiping back a subreddit opened in its own window no longer smears ([cf343af](https://github.com/RashKash103/sync-up/commit/cf343af869ae5a2076ad965b56b2ae03395f5786))
+* Use US spelling in patch names and text ([ee26bdb](https://github.com/RashKash103/sync-up/commit/ee26bdb9318e1584111423d6d30e30ec1dbaac3c))
+
+### ✨ New Features
+
+* Choose background, card, chip, bar, rail, and link colors for dark and light mode ([808221e](https://github.com/RashKash103/sync-up/commit/808221e56a9c012314e35f686c51d24eac4818b6)), closes [#75](https://github.com/RashKash103/sync-up/issues/75)
+* Choose pictures with the photo picker ([c1da7df](https://github.com/RashKash103/sync-up/commit/c1da7df985780181e6c5cc4c3d24f60d6ab30d07))
+* Continue on another device ([d834896](https://github.com/RashKash103/sync-up/commit/d834896310958c83fb1b0282766f1837a8937fc2))
+* Copy the text of a picture or link post ([29192c5](https://github.com/RashKash103/sync-up/commit/29192c5a40e7187df1df3ad0f25c12179d4aae5d))
+* Count an album's download picture by picture ([ca69230](https://github.com/RashKash103/sync-up/commit/ca692305db81176b324f18e5063b948727ad988b))
+* Drag pictures into other apps ([504ae80](https://github.com/RashKash103/sync-up/commit/504ae8032a48131f7788e1d5240ae435a1d931c9))
+* Draw the photo picker in Sync's colors with a grid of tall pictures ([2f41263](https://github.com/RashKash103/sync-up/commit/2f41263dfdd63201c21f834a8d561d93df3a42e0))
+* Filter comments by words, author, and score ([b38f6f4](https://github.com/RashKash103/sync-up/commit/b38f6f4119329c1dec926dfea9c814c6a2630f01))
+* Fix deleting a download ([861d3d4](https://github.com/RashKash103/sync-up/commit/861d3d4fd7b36a0b2f33d8f3ef8c13ebacdfb87b))
+* Frosted glass, two panes, and theme colors for the navigation pill ([6c99251](https://github.com/RashKash103/sync-up/commit/6c99251bf4701c75d165a3b8f0ca2c8e0dbc85e4))
+* Haptic feedback (Experimental) ([2a08a73](https://github.com/RashKash103/sync-up/commit/2a08a73ce6d980e7a8d3e941674c8b039e02613a))
+* Let Android say what was copied ([d88cd3b](https://github.com/RashKash103/sync-up/commit/d88cd3b2ba5bc0881d6b4695ee29754c51ac6d06))
+* List painted and tagged users, with a page for each in the settings ([aa31c45](https://github.com/RashKash103/sync-up/commit/aa31c458bb35e56ae476614bbfb5459d66825558)), closes [#76](https://github.com/RashKash103/sync-up/issues/76)
+* Navigation pill ([7f34928](https://github.com/RashKash103/sync-up/commit/7f34928bcecc718f60a965e7e2a6aa8b22f162f3))
+* Pick colors from the screen or a picture ([ead84c1](https://github.com/RashKash103/sync-up/commit/ead84c1576758050c4c5252ead56facec3429eef))
+* Picture-in-picture for videos ([eda523e](https://github.com/RashKash103/sync-up/commit/eda523e78c8de8dd3861a12b3c9d7bd95d5a73cc))
+* Play Reddit video links in Sync's own player ([a7fee6e](https://github.com/RashKash103/sync-up/commit/a7fee6eef34abadba9e3399aafc8ace982439f14))
+* Predictive back gesture ([d747e15](https://github.com/RashKash103/sync-up/commit/d747e15f231cb3af856697051c94b72c1d8d53e2))
+* Show crossposted galleries ([46b093b](https://github.com/RashKash103/sync-up/commit/46b093b0c9eabc1aa29ca13a2fc53d7c6a8e3431))
+* Show downloads as a Live Update ([02a40d8](https://github.com/RashKash103/sync-up/commit/02a40d87d70d34e6f5da74af760e88b1fc2d146e))
+* Show the Sync Up credits and version with any patch ([c425778](https://github.com/RashKash103/sync-up/commit/c425778a6c3abd872bf4771da723b26cec1eaa73))
+* Sync's actions in the share sheet ([6804fbe](https://github.com/RashKash103/sync-up/commit/6804fbeba53eb13809be59aa26bf44558c32ed52))
+* Unlock 90 or 120 Hz where Sync is held at 60 ([838cc69](https://github.com/RashKash103/sync-up/commit/838cc6942aa38bb4f7a9f54c98beebc20aa06992))
+* Write a picture's caption under it ([b1d0452](https://github.com/RashKash103/sync-up/commit/b1d0452154048fa0b0290f3e490e2f01cd97ebc7))
+
+## [1.19.0-dev.6](https://github.com/RashKash103/sync-up/compare/v1.19.0-dev.5...v1.19.0-dev.6) (2026-12-15)
+
+### ✨ New Features
+
+* Continue on another device ([d834896](https://github.com/RashKash103/sync-up/commit/d834896310958c83fb1b0282766f1837a8937fc2))
+* Count an album's download picture by picture ([ca69230](https://github.com/RashKash103/sync-up/commit/ca692305db81176b324f18e5063b948727ad988b))
+* Draw the photo picker in Sync's colors with a grid of tall pictures ([2f41263](https://github.com/RashKash103/sync-up/commit/2f41263dfdd63201c21f834a8d561d93df3a42e0))
+* Frosted glass, two panes, and theme colors for the navigation pill ([6c99251](https://github.com/RashKash103/sync-up/commit/6c99251bf4701c75d165a3b8f0ca2c8e0dbc85e4))
+* Haptic feedback (Experimental) ([2a08a73](https://github.com/RashKash103/sync-up/commit/2a08a73ce6d980e7a8d3e941674c8b039e02613a))
+* Pick colors from the screen or a picture ([ead84c1](https://github.com/RashKash103/sync-up/commit/ead84c1576758050c4c5252ead56facec3429eef))
+
+## [1.19.0-dev.5](https://github.com/RashKash103/sync-up/compare/v1.19.0-dev.4...v1.19.0-dev.5) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* Line up the words of our rows on the main settings screen ([c0831da](https://github.com/RashKash103/sync-up/commit/c0831dad343138fc134d779462b4be5c6c95029c))
+* Swiping back a subreddit opened in its own window no longer smears ([cf343af](https://github.com/RashKash103/sync-up/commit/cf343af869ae5a2076ad965b56b2ae03395f5786))
+
+### ✨ New Features
+
+* Choose pictures with the photo picker ([c1da7df](https://github.com/RashKash103/sync-up/commit/c1da7df985780181e6c5cc4c3d24f60d6ab30d07))
+* Drag pictures into other apps ([504ae80](https://github.com/RashKash103/sync-up/commit/504ae8032a48131f7788e1d5240ae435a1d931c9))
+* Fix deleting a download ([861d3d4](https://github.com/RashKash103/sync-up/commit/861d3d4fd7b36a0b2f33d8f3ef8c13ebacdfb87b))
+* Let Android say what was copied ([d88cd3b](https://github.com/RashKash103/sync-up/commit/d88cd3b2ba5bc0881d6b4695ee29754c51ac6d06))
+* Navigation pill ([7f34928](https://github.com/RashKash103/sync-up/commit/7f34928bcecc718f60a965e7e2a6aa8b22f162f3))
+* Picture-in-picture for videos ([eda523e](https://github.com/RashKash103/sync-up/commit/eda523e78c8de8dd3861a12b3c9d7bd95d5a73cc))
+* Show crossposted galleries ([46b093b](https://github.com/RashKash103/sync-up/commit/46b093b0c9eabc1aa29ca13a2fc53d7c6a8e3431))
+* Show downloads as a Live Update ([02a40d8](https://github.com/RashKash103/sync-up/commit/02a40d87d70d34e6f5da74af760e88b1fc2d146e))
+* Show the Sync Up credits and version with any patch ([c425778](https://github.com/RashKash103/sync-up/commit/c425778a6c3abd872bf4771da723b26cec1eaa73))
+* Sync's actions in the share sheet ([6804fbe](https://github.com/RashKash103/sync-up/commit/6804fbeba53eb13809be59aa26bf44558c32ed52))
+
+## [1.19.0-dev.4](https://github.com/RashKash103/sync-up/compare/v1.19.0-dev.3...v1.19.0-dev.4) (2026-12-14)
+
+### ✨ New Features
+
+* Copy the text of a picture or link post ([29192c5](https://github.com/RashKash103/sync-up/commit/29192c5a40e7187df1df3ad0f25c12179d4aae5d))
+
+## [1.19.0-dev.3](https://github.com/RashKash103/sync-up/compare/v1.19.0-dev.2...v1.19.0-dev.3) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* Keep the feed's bottom bar in place under a subreddit opened from search ([b6dcb84](https://github.com/RashKash103/sync-up/commit/b6dcb841eb5e2020af309a957208b854fb942930))
+* List other discussions of a link again ([5f422fe](https://github.com/RashKash103/sync-up/commit/5f422fe0a1bcc09a0b82e1589d70b0b84b4f5770))
+* Open a random subreddit again ([101c3fe](https://github.com/RashKash103/sync-up/commit/101c3fe80782e1b3de87dd60943331f0084a4d60))
+* Stop a black flash as a post is dragged away ([d9d769a](https://github.com/RashKash103/sync-up/commit/d9d769ab19828e51b666eb2f1b8d1fe94375efc5))
+
+### ✨ New Features
+
+* Filter comments by words, author, and score ([b38f6f4](https://github.com/RashKash103/sync-up/commit/b38f6f4119329c1dec926dfea9c814c6a2630f01))
+* Play Reddit video links in Sync's own player ([a7fee6e](https://github.com/RashKash103/sync-up/commit/a7fee6eef34abadba9e3399aafc8ace982439f14))
+* Predictive back gesture ([d747e15](https://github.com/RashKash103/sync-up/commit/d747e15f231cb3af856697051c94b72c1d8d53e2))
+* Unlock 90 or 120 Hz where Sync is held at 60 ([838cc69](https://github.com/RashKash103/sync-up/commit/838cc6942aa38bb4f7a9f54c98beebc20aa06992))
+* Write a picture's caption under it ([b1d0452](https://github.com/RashKash103/sync-up/commit/b1d0452154048fa0b0290f3e490e2f01cd97ebc7))
+
+## [1.19.0-dev.2](https://github.com/RashKash103/sync-up/compare/v1.19.0-dev.1...v1.19.0-dev.2) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* Use US spelling in patch names and text ([ee26bdb](https://github.com/RashKash103/sync-up/commit/ee26bdb9318e1584111423d6d30e30ec1dbaac3c))
+
+## [1.19.0-dev.1](https://github.com/RashKash103/sync-up/compare/v1.18.2-dev.1...v1.19.0-dev.1) (2026-12-13)
+
+### ✨ New Features
+
+* Choose background, card, chip, bar, rail, and link colors for dark and light mode ([808221e](https://github.com/RashKash103/sync-up/commit/808221e56a9c012314e35f686c51d24eac4818b6)), closes [#75](https://github.com/RashKash103/sync-up/issues/75)
+* List painted and tagged users, with a page for each in the settings ([aa31c45](https://github.com/RashKash103/sync-up/commit/aa31c458bb35e56ae476614bbfb5459d66825558)), closes [#76](https://github.com/RashKash103/sync-up/issues/76)
+
+## [1.18.2-dev.1](https://github.com/RashKash103/sync-up/compare/v1.18.1...v1.18.2-dev.1) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* Apply Show polls alongside Patcheddit's Fix broken markdown links ([0a820fa](https://github.com/RashKash103/sync-up/commit/0a820fafeda01cef8babd1fd0f36569bf2691715)), closes [#74](https://github.com/RashKash103/sync-up/issues/74)
+
 ## [1.18.1](https://github.com/RashKash103/sync-up/compare/v1.18.0...v1.18.1) (2026-12-12)
 
 ### 🐛 Bug Fixes

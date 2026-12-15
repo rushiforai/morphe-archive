@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:gravity="start|center" android:orientation="horizontal" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2a05" android:paddingLeft="?android:listPreferredItemPaddingEnd" android:layout_width="wrap_content" android:layout_height="fill_parent" android:filterTouchesWhenObscured="false" android:paddingStart="?android:listPreferredItemPaddingEnd" android:paddingVertical="@dimen/APKTOOL_DUMMYVAL_0x7f0708a5"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <ImageView android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f08072e" android:paddingEnd="@dimen/APKTOOL_DUMMYVAL_0x7f0708a4" />
+    <View android:background="?android:listDivider" android:layout_width="1.0dip" android:layout_height="40.0dip" />
+</LinearLayout>

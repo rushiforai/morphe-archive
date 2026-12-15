@@ -43,8 +43,7 @@ private object MainTabInsetsFingerprint : Fingerprint(
 @Suppress("unused")
 val liquidGlassNavigationBarPatch = patch(
     name = "Liquid glass navigation bar",
-    description = "Turn the main-screen tab bar into a floating glass pill that content scrolls behind. " +
-        "Can be switched off in Nezumi Settings.",
+    description = "Turns the main-screen tab bar into a floating glass pill that content scrolls behind.",
     default = true,
 ) {
     compatibleWith(Compatibility(

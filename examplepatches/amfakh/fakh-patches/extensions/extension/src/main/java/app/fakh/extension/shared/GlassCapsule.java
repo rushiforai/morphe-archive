@@ -73,6 +73,11 @@ public final class GlassCapsule extends Drawable {
     private final Runnable settle = this::invalidateSelf;
     /** A light bar has no dark backdrop to stand out from, so it gets a dark edge and a soft shadow instead. */
     private boolean light;
+
+    /** Whether the fill is light, so icons and labels on it must be dark. */
+    public boolean isLight() {
+        return light;
+    }
     /** The accent set by {@link #setAccent}, or 0; its wash follows the fill from light to dark. */
     private int accent;
     private final SlidingPill slider = new SlidingPill(this::invalidateSelf);

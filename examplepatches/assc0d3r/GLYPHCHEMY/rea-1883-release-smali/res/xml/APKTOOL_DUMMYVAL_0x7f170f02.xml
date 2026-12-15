@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170f0e" />
+    <softkeys>
+        <softkey_list template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2603">
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f140653" id="@id/APKTOOL_DUMMYVAL_0x7f0b0cab" keycode="SWITCH_KEYBOARD" param_data="prime" param_icon="@drawable/APKTOOL_DUMMYVAL_0x7f08054e" tooltip_text="@string/APKTOOL_DUMMYVAL_0x7f140653" />
+        </softkey_list>
+        <softkey_list template_id="@id/APKTOOL_DUMMYVAL_0x7f0b28ce">
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f14017f" id="@id/APKTOOL_DUMMYVAL_0x7f0b082c" keycode="CLIPBOARD_ADD" param_icon="@attr/APKTOOL_DUMMYVAL_0x7f040170" tooltip_text="@string/APKTOOL_DUMMYVAL_0x7f14003f" />
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f140187" id="@id/APKTOOL_DUMMYVAL_0x7f0b0fc8" keycode="CLIPBOARD_EDIT" param_icon="@attr/APKTOOL_DUMMYVAL_0x7f040189" tooltip_text="@string/APKTOOL_DUMMYVAL_0x7f140188" />
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f140185" id="@id/APKTOOL_DUMMYVAL_0x7f0b0cac" keycode="CLIPBOARD_CLOSE_EDIT" param_icon="@attr/APKTOOL_DUMMYVAL_0x7f040183" tooltip_text="@string/APKTOOL_DUMMYVAL_0x7f140186" />
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f1404f0" id="@id/APKTOOL_DUMMYVAL_0x7f0b0a43" keycode="CLIPBOARD_BATCH_DELETE" param_icon="@attr/APKTOOL_DUMMYVAL_0x7f040186" tooltip_text="@string/APKTOOL_DUMMYVAL_0x7f140180" />
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f14051c" id="@id/APKTOOL_DUMMYVAL_0x7f0b0a45" keycode="CLIPBOARD_BATCH_PIN" param_icon="@attr/APKTOOL_DUMMYVAL_0x7f040193" tooltip_text="@string/APKTOOL_DUMMYVAL_0x7f140181" />
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f140193" id="@id/APKTOOL_DUMMYVAL_0x7f0b21d5" keycode="CLIPBOARD_OPT_IN_REVERSE" param_icon="@attr/APKTOOL_DUMMYVAL_0x7f0401b6" tooltip_text="@string/APKTOOL_DUMMYVAL_0x7f140193" />
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f140192" id="@id/APKTOOL_DUMMYVAL_0x7f0b21d4" keycode="CLIPBOARD_OPT_IN_REVERSE" param_icon="@attr/APKTOOL_DUMMYVAL_0x7f0401b5" tooltip_text="@string/APKTOOL_DUMMYVAL_0x7f140192" />
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f14051d" id="@id/APKTOOL_DUMMYVAL_0x7f0b0a47" keycode="CLIPBOARD_BATCH_UNPIN" param_icon="@attr/APKTOOL_DUMMYVAL_0x7f040194" tooltip_text="@string/APKTOOL_DUMMYVAL_0x7f140182" />
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f140185" id="@id/APKTOOL_DUMMYVAL_0x7f0b1026" keycode="CLIPBOARD_CLOSE_ADD" param_icon="@drawable/APKTOOL_DUMMYVAL_0x7f0806aa" tooltip_text="@string/APKTOOL_DUMMYVAL_0x7f140186" />
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f1405f3" id="@id/APKTOOL_DUMMYVAL_0x7f0b0978" keycode="CLIPBOARD_CLOSE_EDIT" param_icon="@drawable/APKTOOL_DUMMYVAL_0x7f0806aa" tooltip_text="@string/APKTOOL_DUMMYVAL_0x7f140186" />
+        </softkey_list>
+        <softkey_template alpha="@attr/APKTOOL_DUMMYVAL_0x7f040172" content_description="$desc$" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b260c" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e06f6" multi_touch="false">
+            <icon location="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" value="$icon$" />
+        </softkey_template>
+        <softkey_list template_id="@id/APKTOOL_DUMMYVAL_0x7f0b260c">
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170f03" />
+        </softkey_list>
+    </softkeys>
+</framework>

@@ -73,12 +73,12 @@ public final class ToolbarMenus {
                 }
             }
 
-            Logger.printDebug(() -> "sheet: no behaviour on this one, leaving its insets alone");
+            Logger.printDebug(() -> "sheet: no behavior on this one, leaving its insets alone");
             return true;
         } catch (Throwable ex) {
             // Throwable rather than Exception: a missing class arrives as an Error, and saying
             // no here only leaves the app doing exactly what it did before.
-            Logger.printInfo(() -> "sheet: could not read the sheet's behaviour: " + ex);
+            Logger.printInfo(() -> "sheet: could not read the sheet's behavior: " + ex);
             return false;
         }
     }

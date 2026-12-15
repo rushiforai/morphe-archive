@@ -835,7 +835,7 @@ val mapsOfflineMapCacheGuardPatch = patch(
 @Suppress("unused")
 val mapsAnyCarHostAndEvTelemetryPatch = patch(
     name = "Any Android Auto / Open Car Host & EV Telemetry",
-    description = "Unlocks Android Auto & open-source Car Host manifest metadata for Clone & non-GMS builds and reads BYD/AAOS EV battery telemetry.",
+    description = "Adds open car-host manifest metadata and BYD/AAOS EV telemetry. Note: official Android Auto navigation projection requires Google's original Maps signing key on non-root devices; re-signed/cloned builds are limited to phone navigation & C5/BYD telemetry.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)

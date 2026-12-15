@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ef9" />
+    <softkeys>
+        <softkey_list splitter="," template_id="@id/APKTOOL_DUMMYVAL_0x7f0b266a">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2145" long_press_data="߳" press_data="߲" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2178" long_press_data="߭" press_data="ߵ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2155" long_press_data="߮" press_data="ߴ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2147" long_press_data="߰" press_data="߬" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2146" long_press_data="߯,߱" press_data="߫" />
+        </softkey_list>
+        <softkey_list splitter="," template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2641">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2170" press_data="ߔ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b216d" press_data="ߧ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b216b" press_data="ߠ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2176" press_data="ߥ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2177" press_data="ߦ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2171" long_press_data="ߪ,ߚ" press_data="ߙ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2159" long_press_data="ߩ" press_data="ߗ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b215f" press_data="ߜ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b216c" press_data="ߢ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2168" press_data="ߡ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2160" press_data="ߤ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2169" press_data="ߒ" />
+            <softkey hint_label="߶" id="@id/APKTOOL_DUMMYVAL_0x7f0b216f" long_press_data="߶" press_data="ߏ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2175" press_data="ߎ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b215c" press_data="ߍ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2161" press_data="ߌ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b215d" press_data="ߋ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2157" press_data="ߊ" />
+            <softkey hint_label="ߨ" id="@id/APKTOOL_DUMMYVAL_0x7f0b2162" long_press_data="ߨ" press_data="ߖ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b215e" press_data="ߝ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2174" press_data="ߕ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b216a" press_data="ߣ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2158" press_data="ߓ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b216e" press_data="ߐ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2167" press_data="ߟ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2173" press_data="ߛ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b215a" press_data="ߘ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2166" press_data="ߞ" />
+        </softkey_list>
+    </softkeys>
+</framework>

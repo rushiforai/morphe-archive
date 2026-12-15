@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.widgets.SoftKeyboardView style="@style/APKTOOL_DUMMYVAL_0x7f150328"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.libraries.inputmethod.widgets.scaledkeyboard.ScaledKeyboardViewInner style="@style/APKTOOL_DUMMYVAL_0x7f15032f">
+        <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0230" />
+        <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e023e" />
+        <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0233" />
+        <LinearLayout app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f04072a="@id/key_pos_header_end_extra_key" app:APKTOOL_DUMMYVAL_0x7f04073c="@id/key_pos_header_start_extra_key" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de" style="@style/APKTOOL_DUMMYVAL_0x7f150330">
+            <com.google.android.libraries.inputmethod.widgets.ManagedFrameLayout style="@style/APKTOOL_DUMMYVAL_0x7f15079b">
+                <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e022f" />
+                <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0231" />
+                <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0673" />
+                <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e080e" />
+            </com.google.android.libraries.inputmethod.widgets.ManagedFrameLayout>
+        </LinearLayout>
+        <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0234" />
+        <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e023a" />
+        <include layout="@attr/APKTOOL_DUMMYVAL_0x7f040009" />
+    </com.google.android.libraries.inputmethod.widgets.scaledkeyboard.ScaledKeyboardViewInner>
+</com.google.android.libraries.inputmethod.widgets.SoftKeyboardView>

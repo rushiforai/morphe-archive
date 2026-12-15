@@ -136,6 +136,16 @@ local.properties
 
 decompiled_alza/
 morphe-temporary-files/
-*.Zone.Identifier
+*Zone.Identifier
 bin/
 *.tmp
+
+# Target app packages (APKMirror/APKPure downloads, test builds)
+*.apk
+*.apkm
+*.apks
+*.xapk
+
+# Local agent notes and session logs
+CC-Session-Logs/
+docs/*-plan.md

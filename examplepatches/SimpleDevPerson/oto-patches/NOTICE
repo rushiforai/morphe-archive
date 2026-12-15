@@ -27,6 +27,13 @@ The Last.fm settings row uses the Last.fm brand mark from the Simple Icons colle
 https://github.com/simple-icons/simple-icons/blob/develop/icons/lastdotfm.svg
 Brand rights remain with their respective owners.
 
+Spotify Canvas and Last.fm API defaults
+---------------------------------------
+
+The Spotify Pathfinder request schema and the Last.fm API defaults are
+based on Morphe Patches v2.6.0.
+https://github.com/MorpheApp/morphe-patches/tree/v2.6.0
+
 Canvas Film icon
 ----------------
 

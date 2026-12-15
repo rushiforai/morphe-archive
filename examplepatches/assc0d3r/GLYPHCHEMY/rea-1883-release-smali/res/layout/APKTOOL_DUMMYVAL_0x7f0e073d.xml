@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:tag=".writing-tools-back-button.item-ripple.on-surface" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f08029c" style="@style/APKTOOL_DUMMYVAL_0x7f15023c"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" style="@style/APKTOOL_DUMMYVAL_0x7f15023a" />
+</FrameLayout>

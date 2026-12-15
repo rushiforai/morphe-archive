@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170e7d" />
+    <key_mapping>
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1f81" view_id="@id/B08" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1283" view_id="@id/B09" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b23f5" view_id="@id/B10" />
+    </key_mapping>
+    <key_mapping state="SUB_CATEGORY_1">
+        <if language="zh">
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0ca0" view_id="@id/B08" />
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0c9f" view_id="@id/B09" />
+        </if>
+        <else_if language="iw">
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1489" view_id="@id/B08" />
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b14ad" view_id="@id/B09" />
+        </else_if>
+        <else>
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1a5b" view_id="@id/B08" />
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b203d" view_id="@id/B09" />
+        </else>
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2317" view_id="@id/B10" />
+    </key_mapping>
+    <if four_or_more_letter_rows="true">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170e1e" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170e7e" />
+    </if>
+    <else_if enable_number_row="true">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170e1d" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170e7e" />
+    </else_if>
+</framework>

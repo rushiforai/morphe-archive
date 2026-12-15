@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.33.1",
+  "version": "0.34.0",
   "patches": [
     {
       "name": "AI DJ - Signature Experience",
@@ -106,10 +106,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -140,10 +141,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -174,10 +176,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -208,10 +211,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -242,10 +246,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -276,10 +281,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -310,10 +316,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -344,10 +351,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -378,10 +386,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -412,10 +421,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -446,10 +456,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -700,10 +711,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -873,10 +885,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -907,10 +920,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -1506,10 +1520,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -1540,10 +1555,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -1645,10 +1661,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -1679,10 +1696,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -1713,10 +1731,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -2216,10 +2235,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -2250,10 +2270,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -2284,10 +2305,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -2318,10 +2340,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -2352,10 +2375,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -2386,10 +2410,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -2420,10 +2445,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -2454,10 +2480,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -2488,10 +2515,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -2674,10 +2702,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -3036,10 +3065,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -3314,10 +3344,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -3348,10 +3379,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -3382,10 +3414,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -3416,10 +3449,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -3450,10 +3484,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -3484,10 +3519,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -3589,10 +3625,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -3694,10 +3731,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -3728,10 +3766,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -3762,10 +3801,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -4194,10 +4234,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -4404,10 +4445,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -4509,10 +4551,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -4614,10 +4657,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -4719,10 +4763,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -5044,10 +5089,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -5078,10 +5124,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -5112,10 +5159,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -5146,10 +5194,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -5319,10 +5368,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -5353,10 +5403,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -5681,10 +5732,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -5715,10 +5767,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -5783,10 +5836,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -5817,10 +5871,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [
@@ -5885,10 +5940,11 @@
           "packageName": "md.obsidian",
           "name": "Obsidian",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#7C3AED",
           "signatures": [
-            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+            "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999",
+            "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
           ],
           "formFactor": "MOBILE",
           "targets": [

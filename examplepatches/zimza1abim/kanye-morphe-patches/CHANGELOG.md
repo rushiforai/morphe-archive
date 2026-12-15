@@ -1,3 +1,24 @@
+## [0.5.10](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.5.9...v0.5.10) (2026-12-15)
+
+### 🚀 Updated App Support
+
+* support Anytype 0.50.6
+
+
+## [0.5.9](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.5.8...v0.5.9) (2026-12-15)
+
+### 🔧 Improvements
+
+* update the mirror's documentation and release setup
+
+
+## [0.5.8](https://github.com/zimza1abim/kanye-morphe-patches/compare/v0.5.7...v0.5.8) (2026-12-15)
+
+### 🚀 Updated App Support
+
+* support Orca 0.0.78
+
+
 ## [0.5.7](https://github.com/zimza1abim/kanye-morphe-patches/compare/v0.5.6...v0.5.7) (2026-12-12)
 
 ### 🐛 Bug Fixes

@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextView android:textAppearance="?APKTOOL_DUMMYVAL_0x7f0409f6" android:textColor="?APKTOOL_DUMMYVAL_0x7f0404b9" android:gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0262" android:layout_width="fill_parent" android:layout_height="fill_parent" android:text="@string/APKTOOL_DUMMYVAL_0x7f140315"
+  xmlns:android="http://schemas.android.com/apk/res/android" />

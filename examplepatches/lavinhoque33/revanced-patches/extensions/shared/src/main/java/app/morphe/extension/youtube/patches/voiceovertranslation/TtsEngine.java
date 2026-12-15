@@ -2,6 +2,8 @@
  * Copyright 2026 Morphe.
  * https://github.com/MorpheApp/morphe-patches/pull/1685
  *
+ * Modified by lavin33, 2026-12-04.
+ *
  * See the included NOTICE file for GPLv3 §7(b) and §7(c) terms that apply to this code.
  */
 
@@ -18,12 +20,13 @@ import androidx.annotation.GuardedBy;
 import androidx.annotation.Nullable;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -31,7 +34,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 import java.util.UUID;
-import java.util.concurrent.CountDownLatch;
 
 import javax.net.ssl.SSLSocket;
 import javax.net.ssl.SSLSocketFactory;
@@ -45,8 +47,8 @@ import app.morphe.extension.youtube.shared.VideoInformation;
  * through Android's MediaPlayer on the NAVIGATION_GUIDANCE audio channel (independent
  * volume from YouTube's media stream).
  *
- * <p>One instance is shared for the lifetime of the patch; only one synthesis + playback
- * runs at a time (callers gate on {@link #isSpeaking()}).
+ * <p>One instance is shared for the lifetime of the patch, with one decoder for video speech
+ * or voice previews.
  *
  * <p>The underlying WebSocket connection is kept alive across calls and only torn down
  * on an explicit error or when the server closes it.
@@ -57,12 +59,8 @@ final class TtsEngine {
 
     public static final TtsEngine INSTANCE = new TtsEngine();
 
-    private static final String WS_HOST            = "speech.platform.bing.com";
-    private static final int    WS_PORT            = 443;
-    private static final String TOKEN              = "6A5AA1D4EAFF4E9FB37E23D68491D6F4";
-    private static final String AUDIO_FORMAT       = "audio-24khz-48kbitrate-mono-mp3";
-    // Keep in sync with the Edge browser version used in the User-Agent below.
-    private static final String SEC_MS_GEC_VERSION = "1-143.0.3650.75";
+    private static final int WS_PORT = 443;
+    private static final String AUDIO_FORMAT = "audio-24khz-48kbitrate-mono-mp3";
 
     private static final int CONNECT_TIMEOUT_MS = 10_000;
     private static final int READ_TIMEOUT_MS    = 20_000;
@@ -77,11 +75,16 @@ final class TtsEngine {
 
     // All fields below (except synthesisLock related) must be accessed ONLY on the main thread.
     private boolean stopped;
-    private boolean speaking;
     private MediaPlayer currentPlayer;
-    private float currentPlaybackRate = 1.0f;
-    private boolean currentPlaybackFollowsVideo;
-    private boolean currentPlaybackCompleted;
+    private boolean prepared;
+    private boolean playing;
+    private boolean hasStarted;
+    private boolean aligning;
+    private boolean aligned;
+    private long resumeFloor;
+    private float appliedRate;
+    private boolean followsVideo;
+    private Runnable onDone;
     /**
      * Boosts TTS playback gain above MediaPlayer's 1.0 ceiling so Edge MP3 (normalized to ~-16 LUFS)
      * matches YouTube media loudness (~-14 LUFS or louder). Null when no playback is active or when
@@ -90,14 +93,13 @@ final class TtsEngine {
     private LoudnessEnhancer currentEnhancer;
     /** Gain applied to TTS playback in millibels. +6 dB approximately doubles perceived loudness. */
     private static final int TTS_GAIN_MILLIBELS = 600;
-    private CountDownLatch playLatch;
     /** Tracks the active synthesis/playback session to prevent overlapping segments. */
     private long playbackId;
 
     // Ensures only one synthesis turn happens on the WebSocket at a time.
     private final Object synthesisLock = new Object();
     @GuardedBy("synthesisLock")
-    private long lastSynthesisEndMs;
+    private long lastSocketUseMs;
     @GuardedBy("synthesisLock")
     private SSLSocket persistentSocket;
     @GuardedBy("synthesisLock")
@@ -109,18 +111,13 @@ final class TtsEngine {
 
     private TtsEngine() {}
 
-    boolean isSpeaking() {
-        Utils.verifyOnMainThread();
-        return speaking;
-    }
-
     /**
      * High-level entry point for Edge TTS speech at natural speed. Synthesizes in the
      * background and plays through MediaPlayer at the current video playback speed.
      */
     void speak(String text, String voiceId, String lang, float volume, Runnable onDone) {
         Utils.verifyOnMainThread();
-        final long id = markBusy();
+        final long id = beginPlayback();
 
         Utils.runOnBackgroundThread(() -> {
             try {
@@ -129,18 +126,16 @@ final class TtsEngine {
                 if (cached == null && data.length > 0) TtsCache.putPreview(voiceId, lang, text, data);
                 Utils.runOnMainThread(() -> {
                     if (data.length > 0 && !stopped && id == playbackId) {
-                        play(data, volume, VideoInformation.getPlaybackSpeed(), 0, id, false, onDone);
-                    } else if (id == playbackId) {
-                        speaking = false;
-                        if (onDone != null) onDone.run();
+                        playPreview(data, volume, id, VideoInformation.getPlaybackSpeed(), onDone);
+                    } else if (!stopped && id == playbackId) {
+                        onDone.run();
                     }
                 });
             } catch (Exception ex) {
                 GoogleVoiceOverTranslationPatch.logError(() -> "Edge TTS speak failed", ex);
                 Utils.runOnMainThread(() -> {
-                    if (id == playbackId) {
-                        speaking = false;
-                        if (onDone != null) onDone.run();
+                    if (!stopped && id == playbackId) {
+                        onDone.run();
                     }
                 });
             }
@@ -151,47 +146,11 @@ final class TtsEngine {
      * Marks the engine as busy before synthesis or playback begins.
      * @return the unique ID for this playback session.
      */
-    long markBusy() {
+    private long beginPlayback() {
         Utils.verifyOnMainThread();
-        // Stop any prior playback before starting a new session, otherwise the
-        // old MediaPlayer keeps playing alongside the new one and leaks.
-        if (playLatch != null) {
-            playLatch.countDown();
-            playLatch = null;
-        }
-        if (currentPlayer != null) {
-            try {
-                currentPlayer.setVolume(0, 0);
-                currentPlayer.stop();
-            } catch (Exception ex) {
-                GoogleVoiceOverTranslationPatch.logError(() -> "MediaPlayer stop failed in markBusy", ex);
-            }
-            releaseEnhancerInternal();
-            try {
-                currentPlayer.release();
-            } catch (Exception ex) {
-                GoogleVoiceOverTranslationPatch.logError(() -> "MediaPlayer release failed in markBusy", ex);
-            }
-            currentPlayer = null;
-        }
+        releasePlayer();
         stopped = false;
         playbackId++;
-        speaking = true;
-        return playbackId;
-    }
-
-    /** Clears the busy flag for a specific playback ID if it's still current. */
-    void clearBusy(long id) {
-        Utils.verifyOnMainThread();
-        if (id == playbackId) {
-            Logger.printDebug((() -> "clearing busy flag"));
-            speaking = false;
-        }
-    }
-
-    /** Returns the current active playback session ID. */
-    long getPlaybackId() {
-        Utils.verifyOnMainThread();
         return playbackId;
     }
 
@@ -219,89 +178,87 @@ final class TtsEngine {
         return byteCount * 1000L / 6000L;
     }
 
-    /**
-     * Plays the MP3 result through Android's MediaPlayer at natural speed (rate=1.0).
-     */
-    void play(byte[] mp3, float volume, long id, @Nullable Runnable onDone) {
-        play(mp3, volume, 1.0f, 0, id, false, onDone);
+    private void playPreview(byte[] mp3, float volume, long id, float rate, Runnable onDone) {
+        if (stopped || id != playbackId) return;
+        prepare(mp3, null, volume, false, () -> startPlayer(rate), onDone);
     }
 
-    /**
-     * Plays the MP3 result through Android's MediaPlayer starting at {@code startTimeMs}.
-     */
-    void play(byte[] mp3, float volume, float rate, long startTimeMs, long id, @Nullable Runnable onDone) {
-        play(mp3, volume, rate, startTimeMs, id, true, onDone);
+    /** Open the WAV synchronously by descriptor so the caller can unlink it immediately. */
+    void prepareVideo(@Nullable byte[] mp3, @Nullable File wav, float volume,
+                      Runnable stateChanged, Runnable onDone) {
+        beginPlayback();
+        followsVideo = true;
+        prepare(mp3, wav, volume, true, stateChanged, onDone);
     }
 
-    private void play(byte[] mp3, float volume, float rate, long startTimeMs, long id,
-                      boolean followVideo, @Nullable Runnable onDone) {
-        Utils.verifyOnMainThread();
-
-        // Reject audio that completed synthesis after stop() was called (e.g. post-seek).
-        if (stopped || id != playbackId) {
-            if (id == playbackId) {
-                speaking = false;
-                if (onDone != null) onDone.run();
-            }
-            return;
-        }
-
-        Utils.runOnBackgroundThread(() -> {
-            try {
-                // playMp3 blocks until completion or error.
-                playMp3(mp3, volume, rate, startTimeMs, id, followVideo);
-            } catch (Exception ex) {
-                Utils.runOnMainThread(() -> {
-                    if (!stopped && id == playbackId) {
-                        GoogleVoiceOverTranslationPatch.logError(() -> "Playback failed", ex);
-                    }
-                });
-            } finally {
-                Utils.runOnMainThread(() -> {
-                    if (id == playbackId) {
-                        speaking = false;
-                        if (onDone != null) onDone.run();
-                    }
-                });
-            }
-        });
+    boolean isVideoReady() {
+        return prepared && !aligning;
     }
 
-    /**
-     * Pauses the active MediaPlayer without releasing it so playback can resume from the
-     * same MP3 position. Audio focus and engine state are intentionally left untouched
-     * so resume() avoids the audio-ducking ramp delay that would clip the first frames.
-     */
-    void pause() {
-        Utils.verifyOnMainThread();
-        if (currentPlayer == null) return;
+    boolean isVideoAdvancing() {
+        return playing;
+    }
+
+    boolean hasStarted() {
+        return hasStarted;
+    }
+
+    boolean mayAlign() {
+        return !aligned;
+    }
+
+    int duration() {
+        return currentPlayer.getDuration();
+    }
+
+    int position() {
+        return currentPlayer.getCurrentPosition();
+    }
+
+    /** Exact seek: the next scheduling pass after onSeekComplete rechecks the video clock. */
+    void align(long offset, long position) {
+        aligning = true;
+        aligned = true;
+        resumeFloor = hasStarted ? position : 0;
         try {
-            if (currentPlayer.isPlaying()) currentPlayer.pause();
+            currentPlayer.seekTo(offset, MediaPlayer.SEEK_CLOSEST);
         } catch (Exception ex) {
-            GoogleVoiceOverTranslationPatch.logError(() -> "MediaPlayer pause failed", ex);
+            Logger.printDebug(() -> "MediaPlayer seek failed", ex);
+            // Do not play an unaligned clip from the beginning.
+            finishPlayer(currentPlayer);
         }
     }
 
-    /** Resumes a previously paused MediaPlayer. No-op if there is no active player. */
-    void resume() {
-        Utils.verifyOnMainThread();
-        if (currentPlayer == null) return;
+    boolean startVideo(float rate) {
+        if (VideoInformation.isPlayerPlaying()) startPlayer(rate);
+        return playing;
+    }
+
+    private void startPlayer(float rate) {
+        if (currentPlayer == null || !prepared || aligning || playing) return;
         try {
-            startPlayer();
+            currentPlayer.setPlaybackParams(new PlaybackParams().setSpeed(rate));
+            currentPlayer.start();
+            appliedRate = rate;
+            hasStarted = true;
+            playing = true;
         } catch (Exception ex) {
-            GoogleVoiceOverTranslationPatch.logError(() -> "MediaPlayer resume failed", ex);
+            Logger.printDebug(() -> "MediaPlayer start failed", ex);
+            finishPlayer(currentPlayer);
         }
     }
 
-    private void startPlayer() {
-        if (currentPlaybackCompleted) return;
-        if (currentPlaybackFollowsVideo && !VideoInformation.isPlayerPlaying()) {
-            if (currentPlayer.isPlaying()) currentPlayer.pause();
-            return;
+    void pauseVideo() {
+        Utils.verifyOnMainThread();
+        if (!followsVideo || !playing) return;
+        try {
+            currentPlayer.pause();
+            playing = false;
+            aligned = false;
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "MediaPlayer pause failed", ex);
+            finishPlayer(currentPlayer);
         }
-        if (currentPlayer.isPlaying()) return;
-        currentPlayer.setPlaybackParams(new PlaybackParams().setSpeed(currentPlaybackRate));
-        currentPlayer.start();
     }
 
     /** Updates the active playback volume. No-op if there is no active player. */
@@ -311,55 +268,45 @@ final class TtsEngine {
         try {
             currentPlayer.setVolume(volume, volume);
         } catch (Exception ex) {
-            GoogleVoiceOverTranslationPatch.logError(() -> "MediaPlayer setVolume failed", ex);
+            Logger.printDebug(() -> "MediaPlayer volume change failed", ex);
         }
     }
 
-    /** Updates the active MediaPlayer's rate in place. No-op if there is no active player. */
-    void setPlaybackRate(float rate) {
-        Utils.verifyOnMainThread();
-        currentPlaybackRate = rate;
-        if (currentPlayer == null || currentPlaybackCompleted) return;
+    void setVideoRate(float rate) {
+        if (!playing || appliedRate == rate) return;
         try {
-            if (!currentPlayer.isPlaying()) return;
-            if (currentPlaybackFollowsVideo && !VideoInformation.isPlayerPlaying()) {
-                pause();
-                return;
-            }
             currentPlayer.setPlaybackParams(new PlaybackParams().setSpeed(rate));
+            appliedRate = rate;
         } catch (Exception ex) {
-            GoogleVoiceOverTranslationPatch.logError(() -> "MediaPlayer setPlaybackRate failed", ex);
+            Logger.printDebug(() -> "MediaPlayer rate change failed", ex);
+            finishPlayer(currentPlayer);
         }
     }
 
-    /** Stops any in-progress synthesis or playback immediately. */
     void stop() {
         Utils.verifyOnMainThread();
-        if (!stopped) {
-            Logger.printDebug(() -> "Stopping TTS");
-        }
         stopped = true;
-        speaking = false;
+        releasePlayer();
+    }
 
-        // Unblock latch.await() in playMp3() so the thread exits quickly.
-        if (playLatch != null) {
-            playLatch.countDown();
-            playLatch = null;
-        }
+    private void finishPlayer(MediaPlayer player) {
+        if (currentPlayer != player) return;
+        Runnable finished = onDone;
+        stop();
+        if (finished != null) Utils.runOnMainThread(finished);
+    }
 
+    private void releasePlayer() {
+        onDone = null;
+        followsVideo = false;
+        prepared = false;
+        playing = false;
+        hasStarted = false;
+        aligning = false;
+        aligned = false;
         if (currentPlayer != null) {
-            try {
-                currentPlayer.setVolume(0, 0);
-                currentPlayer.stop();
-            } catch (Exception ex) {
-                GoogleVoiceOverTranslationPatch.logError(() -> "MediaPlayer stop failed", ex);
-            }
             releaseEnhancerInternal();
-            try {
-                currentPlayer.release();
-            } catch (Exception ex) {
-                GoogleVoiceOverTranslationPatch.logError(() -> "MediaPlayer release failed", ex);
-            }
+            currentPlayer.release();
             currentPlayer = null;
         }
     }
@@ -393,9 +340,8 @@ final class TtsEngine {
      * Skips entirely while a segment in this block is mid-playback - shifting boundaries
      * under the player would desync or end audio prematurely.
      */
-    public void adjustPlaybackTimes(List<TranscriptSegment> segments, int index,
-                                    int currentlyPlayingIndex,
-                                    String videoId, String voice, String lang) {
+    void adjustPlaybackTimes(List<TranscriptSegment> segments, int index, int currentlyPlayingIndex,
+                             String videoId, String voice, String lang, long videoTimeMs) {
         if (index < 0 || index >= segments.size()) return;
 
         // Find contiguous block
@@ -441,7 +387,8 @@ final class TtsEngine {
         gapEnd = endIdx < segments.size() - 1 ? segments.get(endIdx + 1).startMs : Long.MAX_VALUE;
 
         // Available expansion at start is half the gap to the previous non-contiguous segment
-        final long maxExpandStart = Math.min(SEGMENT_START_END_MAX_MOVEMENT_FROM_ORIGINAL_MS, (originalStart - gapStart) / 2);
+        final long maxExpandStart = Math.min(SEGMENT_START_END_MAX_MOVEMENT_FROM_ORIGINAL_MS,
+                (originalStart - gapStart) / 2);
         // Available expansion at end is half the gap to the next non-contiguous segment
         final long maxExpandEnd = Math.min(SEGMENT_START_END_MAX_MOVEMENT_FROM_ORIGINAL_MS, (gapEnd - originalEnd) / 2);
 
@@ -466,7 +413,10 @@ final class TtsEngine {
             }
         }
 
-        // Redistribute internal boundaries
+        // Never move an already-due slot in response to late synthesis.
+        if (videoTimeMs >= Math.min(newStart, segments.get(startIdx).playbackStartMs)) return;
+
+        // Redistribute internal boundaries.
         long currentPos = newStart;
         final long totalWindow = newEnd - newStart;
 
@@ -542,7 +492,7 @@ final class TtsEngine {
                     collectAudio(persistentIn, audioOut);
                     if (audioOut.size() == 0) throw new IOException("Edge TTS returned no audio");
 
-                    lastSynthesisEndMs = System.currentTimeMillis();
+                    lastSocketUseMs = System.currentTimeMillis();
                     return audioOut.toByteArray();
                 } catch (IOException ex) {
                     closeSocket();
@@ -570,30 +520,23 @@ final class TtsEngine {
         if (persistentSocket != null && !persistentSocket.isClosed()) {
             // Proactively close the socket if it has been idle long enough for the
             // server to have dropped it; avoids a "Connection reset" on the first send.
-            if (System.currentTimeMillis() - lastSynthesisEndMs <= SOCKET_MAX_IDLE_MS) return;
+            if (System.currentTimeMillis() - lastSocketUseMs <= SOCKET_MAX_IDLE_MS) return;
             closeSocket();
         }
 
-        String secMsGec     = genSecMsGec();
-        String connectionId = uuidHex();
-        String path = "/consumer/speech/synthesize/readaloud/edge/v1"
-                + "?TrustedClientToken=" + TOKEN
-                + "&ConnectionId=" + connectionId
-                + "&Sec-MS-GEC=" + secMsGec
-                + "&Sec-MS-GEC-Version=" + SEC_MS_GEC_VERSION;
-
         SSLSocket socket = (SSLSocket) SSLSocketFactory.getDefault().createSocket();
         try {
-            socket.connect(new InetSocketAddress(WS_HOST, WS_PORT), CONNECT_TIMEOUT_MS);
+            socket.connect(new InetSocketAddress(EdgeTtsConfig.HOST, WS_PORT), CONNECT_TIMEOUT_MS);
             socket.setSoTimeout(READ_TIMEOUT_MS);
             socket.startHandshake();
             InputStream in = socket.getInputStream();
-            sendHttpUpgrade(socket, path);
+            sendHttpUpgrade(socket, upgradePath(System.currentTimeMillis(), uuidHex()));
             readHttpUpgrade(in);
             persistentSocket = socket;
             persistentOut    = socket.getOutputStream();
             persistentIn     = in;
             configSent       = false;
+            lastSocketUseMs  = System.currentTimeMillis();
         } catch (Exception e) {
             try { socket.close(); } catch (IOException ignored) {}
             throw e;
@@ -615,11 +558,20 @@ final class TtsEngine {
         }
     }
 
+    /** Build the speech request target using the same version-2 token as voice discovery. */
+    static String upgradePath(long now, String connectionId) {
+        return "/consumer/speech/synthesize/readaloud/edge/v1"
+                + "?TrustedClientToken=" + EdgeTtsConfig.TRUSTED_CLIENT_TOKEN
+                + "&ConnectionId=" + connectionId
+                + "&Sec-MS-GEC=" + EdgeTtsV2Token.generate(now, EdgeTtsConfig.TRUSTED_CLIENT_TOKEN)
+                + "&Sec-MS-GEC-Version=" + EdgeTtsConfig.SEC_MS_GEC_VERSION;
+    }
+
     private void sendHttpUpgrade(SSLSocket socket, String path) throws IOException {
         String key  = Base64.encodeToString(randomBytes(16), Base64.NO_WRAP);
         String muid = uuidHex().toUpperCase(Locale.US);
         String req = "GET " + path + " HTTP/1.1\r\n"
-                + "Host: " + WS_HOST + "\r\n"
+                + "Host: " + EdgeTtsConfig.HOST + "\r\n"
                 + "Pragma: no-cache\r\n"
                 + "Cache-Control: no-cache\r\n"
                 + "Upgrade: websocket\r\n"
@@ -628,8 +580,7 @@ final class TtsEngine {
                 + "Sec-WebSocket-Version: 13\r\n"
                 + "Origin: chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold\r\n"
                 + "Accept-Language: en-US,en;q=0.9\r\n"
-                + "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
-                + " (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0\r\n"
+                + "User-Agent: " + EdgeTtsConfig.USER_AGENT + "\r\n"
                 + "Cookie: muid=" + muid + "\r\n"
                 + "\r\n";
         OutputStream out = socket.getOutputStream();
@@ -735,61 +686,38 @@ final class TtsEngine {
         }
     }
 
-    private void startPreparedPlayback(float rate, long startTimeMs, boolean followVideo) {
-        currentPlaybackCompleted = false;
-        currentPlaybackRate = rate;
-        currentPlaybackFollowsVideo = followVideo;
-        if (startTimeMs > 0) currentPlayer.seekTo((int) startTimeMs);
-        startPlayer();
-    }
+    private void prepare(@Nullable byte[] mp3, @Nullable File wav, float volume, boolean video,
+                         Runnable onPrepared, Runnable onDone) {
+        Utils.verifyOnMainThread();
+        this.onDone = onDone;
 
-    private void onPlaybackCompleted(MediaPlayer player, CountDownLatch latch) {
-        if (currentPlayer == player) {
-            // Block resume ticks while the synthesis thread queues player release.
-            currentPlaybackCompleted = true;
-            pause();
-        }
-        latch.countDown();
-    }
-
-    private void playMp3(byte[] mp3, float volume, float rate, long startTimeMs, long id,
-                         boolean followVideo) throws Exception {
-        Utils.verifyOffMainThread();
-        CountDownLatch latch = new CountDownLatch(1);
-        MediaPlayer mp = new MediaPlayer();
-
-        Utils.runOnMainThread(() -> {
-            if (stopped || id != playbackId) {
-                mp.release();
-                latch.countDown(); // Prevent await block
-                return;
-            }
-            playLatch = latch;
-            currentPlayer = mp;
-
+        try {
+            MediaPlayer player = new MediaPlayer();
+            currentPlayer = player;
+            player.setAudioAttributes(new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build());
+            player.setVolume(volume, volume);
             try {
-                mp.setAudioAttributes(new AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                        .build());
-                mp.setVolume(volume, volume);
-                // Attach the boost as soon as the session is available so the first frames are not
-                // played at native loudness. Failure is non-fatal: the device falls back to 1.0 gain.
-                try {
-                    LoudnessEnhancer enhancer = new LoudnessEnhancer(mp.getAudioSessionId());
-                    enhancer.setTargetGain(TTS_GAIN_MILLIBELS);
-                    enhancer.setEnabled(true);
-                    currentEnhancer = enhancer;
-                } catch (Exception ex) {
-                    Logger.printDebug(() -> "LoudnessEnhancer attach failed", ex);
+                currentEnhancer = new LoudnessEnhancer(player.getAudioSessionId());
+                currentEnhancer.setTargetGain(TTS_GAIN_MILLIBELS);
+                currentEnhancer.setEnabled(true);
+            } catch (Exception ex) {
+                Logger.printDebug(() -> "LoudnessEnhancer attach failed", ex);
+            }
+
+            if (wav != null) {
+                try (FileInputStream input = new FileInputStream(wav)) {
+                    player.setDataSource(input.getFD());
                 }
-                mp.setDataSource(new MediaDataSource() {
+            } else {
+                player.setDataSource(new MediaDataSource() {
                     @Override
                     public int readAt(long position, byte[] buffer, int offset, int size) {
                         if (position >= mp3.length) return -1;
-                        final int pos   = (int) position;
-                        final int count = Math.min(size, mp3.length - pos);
-                        System.arraycopy(mp3, pos, buffer, offset, count);
+                        int count = Math.min(size, mp3.length - (int) position);
+                        System.arraycopy(mp3, (int) position, buffer, offset, count);
                         return count;
                     }
 
@@ -801,72 +729,34 @@ final class TtsEngine {
                     @Override
                     public void close() {}
                 });
-                mp.setOnCompletionListener(m -> onPlaybackCompleted(m, latch));
-                mp.setOnErrorListener((m, what, extra) -> {
-                    Logger.printDebug(() -> "MediaPlayer error what: " + what + " extra: " + extra);
-                    latch.countDown();
-                    return true;
-                });
+            }
 
-                mp.prepare();
-                if (stopped || id != playbackId) {
-                    latch.countDown();
+            player.setOnPreparedListener(ready -> {
+                if (currentPlayer != ready) return;
+                prepared = true;
+                onPrepared.run();
+            });
+            if (video) player.setOnSeekCompleteListener(seeked -> {
+                if (currentPlayer != seeked) return;
+                // If the codec rounded backward, do not replay audio already heard.
+                if (resumeFloor > 0 && seeked.getCurrentPosition() < resumeFloor) {
+                    finishPlayer(seeked);
                     return;
                 }
-                startPreparedPlayback(rate, startTimeMs, followVideo);
-            } catch (Exception ex) {
-                Logger.printDebug(() -> "MediaPlayer setup failed", ex);
-                latch.countDown();
-            }
-        });
-
-        // Block until playback finishes or is canceled. A timeout can't bound playback time
-        // because the user can pause the video indefinitely.
-        latch.await();
-
-        Utils.runOnMainThread(() -> {
-            if (playLatch == latch) {
-                playLatch = null;
-            }
-            // Release only if stop() hasn't already done so.
-            if (currentPlayer == mp) {
-                try {
-                    mp.stop();
-                } catch (Exception ex) {
-                    Logger.printDebug(() -> "MediaPlayer stop failed", ex);
-                }
-                releaseEnhancerInternal();
-                try {
-                    mp.release();
-                } catch (Exception ex) {
-                    Logger.printDebug(() -> "MediaPlayer release failed", ex);
-                }
-                currentPlayer = null;
-            }
-        });
-    }
-
-    /**
-     * Generates the Sec-MS-GEC DRM token required by the Edge TTS WebSocket endpoint.
-     * Algorithm: current time → Windows FILETIME ticks, rounded to 5 minutes,
-     * concatenated with the trusted client token, SHA-256 hashed.
-     */
-    private static String genSecMsGec() throws Exception {
-        // Windows FILETIME epoch offset: 100-nanosecond ticks from 1601-01-01 to 1970-01-01.
-        final long EPOCH_OFFSET_TICKS = 116_444_736_000_000_000L;
-        // 5 minutes expressed in 100-nanosecond ticks.
-        final long FIVE_MIN_TICKS     = 3_000_000_000L;
-
-        final long ticks   = System.currentTimeMillis() * 10_000L + EPOCH_OFFSET_TICKS;
-        final long rounded = ticks - (ticks % FIVE_MIN_TICKS);
-
-        String input = (rounded + TOKEN).toUpperCase(Locale.US);
-        MessageDigest sha256 = MessageDigest.getInstance("SHA-256");
-        byte[] hash = sha256.digest(input.getBytes(StandardCharsets.UTF_8));
-
-        StringBuilder sb = new StringBuilder(64);
-        for (byte b : hash) sb.append(String.format("%02X", b));
-        return sb.toString();
+                aligning = false;
+                onPrepared.run();
+            });
+            player.setOnCompletionListener(this::finishPlayer);
+            player.setOnErrorListener((failed, what, extra) -> {
+                Logger.printDebug(() -> "MediaPlayer error what: " + what + " extra: " + extra);
+                finishPlayer(failed);
+                return true;
+            });
+            player.prepareAsync();
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "MediaPlayer setup failed", ex);
+            finishPlayer(currentPlayer);
+        }
     }
 
     /** Extract locale portion from a voice name, e.g. "uk-UA-OstapNeural" → "uk-UA". */

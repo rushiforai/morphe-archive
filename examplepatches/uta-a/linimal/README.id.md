@@ -82,7 +82,7 @@ Pengaturan tampilan yang menyembunyikan elemen layar berlaku setelah aplikasi di
 | Iklan | Sembunyikan iklan daftar chat | ON | Menyembunyikan Smart Channel di bagian atas daftar chat. |
 | Iklan | Sembunyikan iklan Beranda | ON | Menyembunyikan slot iklan di Beranda dan kartu iklan di feed. |
 | Iklan | Sembunyikan iklan OpenChat | ON | Menyembunyikan iklan di chat, thread, dan catatan OpenChat. |
-| Iklan | Sembunyikan info saat batal kirim | OFF | Menyembunyikan info LINE Premium yang muncul saat membatalkan pengiriman pesan. |
+| Iklan | Sembunyikan info saat batal kirim | OFF | Menyembunyikan ajakan berlangganan LINE Premium di layar konfirmasi pembatalan pengiriman pesan dan di riwayat pembatalan pengiriman pesan. |
 | Iklan | Sembunyikan Premium di pengaturan | OFF | Menyembunyikan baris Premium di layar pengaturan LINE. |
 | Fitur AI | Sembunyikan Agent i di Beranda | ON | |
 | Fitur AI | Sembunyikan Agent i di Wallet | ON | |

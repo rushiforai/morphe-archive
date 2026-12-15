@@ -3,7 +3,6 @@ package dev.abotmaker.ramblerenhancements;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.res.ColorStateList;
-import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ComposeShader;
@@ -22,7 +21,6 @@ import android.text.Editable;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.text.TextWatcher;
-import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -37,136 +35,70 @@ import android.widget.TextView;
 
 import java.util.Locale;
 
-/**
- * Live-previewed customization dialogs for the standalone Rambler Waveform settings screen.
- */
+/** Live-previewed customization dialogs for the standalone Rambler Waveform settings screen. */
 final class RamblerWaveformDialogs {
     private static final String TAG = "RamblerWaveform";
     private static final int COLOR_TILE_HEIGHT_DP = 132;
 
-    interface SelectionConsumer {
-        void accept(String value);
-    }
-
-    interface TuningConsumer {
-        void accept(String glowLook, float dotSpacingDp, float glowIntensity, float voiceResponse);
-    }
+    interface SelectionConsumer { void accept(String value); }
+    interface TuningConsumer { void accept(String glowLook, float dotSpacingDp, float glowIntensity, float voiceResponse); }
 
     private RamblerWaveformDialogs() {
     }
 
     static AlertDialog showAnimationChoiceDialog(
-            Context context,
-            String title,
-            String whenCaption,
-            String[] labels,
-            String[] descriptions,
-            String[] values,
-            String currentValue,
-            RamblerWaveformSettings.SettingsSnapshot baseSnapshot,
-            boolean isProcessingPicker,
-            SelectionConsumer consumer) {
+            Context context, String title, String whenCaption, String[] labels, String[] descriptions,
+            String[] values, String currentValue, RamblerWaveformSettings.SettingsSnapshot baseSnapshot,
+            boolean isProcessingPicker, SelectionConsumer consumer) {
+        if (!RamblerEnhancementsActivity.isContextUsableForDialog(context)) {
+            return null;
+        }
         String[] selected = {currentValue};
         HexDotScopeSimulation.Stage stage = isProcessingPicker
-                ? HexDotScopeSimulation.Stage.PROCESSING
-                : HexDotScopeSimulation.Stage.RECORDING;
+                ? HexDotScopeSimulation.Stage.PROCESSING : HexDotScopeSimulation.Stage.RECORDING;
 
-        LinearLayout container = new LinearLayout(context);
-        container.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout container = newVertical(context, 0, 0, 0, 0);
+        LinearLayout header = newVertical(context, 18, 8, 18, 4);
+        RamblerWaveformPreviewView preview = addPreview(context, header,
+                snapshotForAnimationChoice(baseSnapshot, selected[0], isProcessingPicker), stage, 56, 8);
+        addCaption(context, header, whenCaption, 6);
+        container.addView(header, matchWrap());
 
-        LinearLayout header = new LinearLayout(context);
-        header.setOrientation(LinearLayout.VERTICAL);
-        header.setPadding(dp(context, 18), dp(context, 8), dp(context, 18), dp(context, 4));
-
-        RamblerWaveformPreviewView preview = new RamblerWaveformPreviewView(context);
-        preview.setPreviewState(
-                snapshotForAnimationChoice(baseSnapshot, selected[0], isProcessingPicker),
-                stage);
-        LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 56));
-        previewParams.bottomMargin = dp(context, 8);
-        header.addView(preview, previewParams);
-
-        Palette pal = palette(context);
-        TextView captionView = label(context, whenCaption);
-        captionView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        captionView.setTextColor(pal.secondary);
-        LinearLayout.LayoutParams captionParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        captionParams.bottomMargin = dp(context, 6);
-        header.addView(captionView, captionParams);
-        container.addView(header, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        LinearLayout root = new LinearLayout(context);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(context, 18), dp(context, 4), dp(context, 18), dp(context, 4));
-
+        LinearLayout root = newVertical(context, 18, 4, 18, 4);
         LinearLayout[] cards = new LinearLayout[values.length];
-        for (int index = 0; index < values.length; index++) {
-            final int rowIndex = index;
-            final String optionValue = values[index];
-            LinearLayout card = new LinearLayout(context);
-            card.setOrientation(LinearLayout.VERTICAL);
-            card.setPadding(dp(context, 14), dp(context, 11), dp(context, 14), dp(context, 11));
-            card.setClickable(true);
-            card.setFocusable(true);
-            boolean isSelected = optionValue.equals(selected[0]);
-            card.setSelected(isSelected);
-            card.setBackground(tileBackground(context, isSelected));
-
-            TextView titleView = label(context, labels[index]);
-            titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            titleView.setTypeface(Typeface.DEFAULT_BOLD);
-            card.addView(titleView);
-
-            TextView descView = label(context, descriptions[index]);
-            descView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-            descView.setTextColor(pal.secondary);
-            LinearLayout.LayoutParams descParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            descParams.topMargin = dp(context, 2);
-            card.addView(descView, descParams);
-
-            cards[index] = card;
-            card.setOnClickListener(view -> runSafely("preview animation choice", () -> {
+        for (int i = 0; i < values.length; i++) {
+            final int rowIndex = i;
+            final String optionValue = values[i];
+            LinearLayout card = optionCard(context, labels[i], descriptions[i], 14, 11, 14, 12, optionValue.equals(selected[0]));
+            cards[i] = card;
+            card.setOnClickListener(v -> runSafely("preview animation choice", () -> {
                 selected[0] = optionValue;
-                for (int i = 0; i < cards.length; i++) {
-                    boolean active = i == rowIndex;
-                    cards[i].setSelected(active);
-                    cards[i].setBackground(tileBackground(context, active));
+                for (int j = 0; j < cards.length; j++) {
+                    setCardSelected(context, cards[j], j == rowIndex);
                 }
-                preview.setPreviewState(
-                        snapshotForAnimationChoice(baseSnapshot, optionValue, isProcessingPicker),
-                        stage);
+                preview.setPreviewState(snapshotForAnimationChoice(baseSnapshot, optionValue, isProcessingPicker), stage);
             }));
-
-            LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            cardParams.bottomMargin = dp(context, 8);
-            root.addView(card, cardParams);
+            LinearLayout.LayoutParams lp = matchWrap();
+            lp.bottomMargin = dp(context, 8);
+            root.addView(card, lp);
         }
 
         ScrollView scroll = new ScrollView(context);
         scroll.addView(root);
-        container.addView(scroll, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1.0f));
+        container.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1.0f));
 
         AlertDialog dialog = new AlertDialog.Builder(context)
-                .setTitle(title)
-                .setView(container)
-                .setPositiveButton("Save", (ignored, ignoredWhich) ->
-                        runSafely("save animation choice", () -> consumer.accept(selected[0])))
-                .setNegativeButton("Cancel", null)
-                .create();
-        dialog.show();
-        return dialog;
+                .setTitle(title).setView(container)
+                .setPositiveButton("Save", (d, w) -> runSafely("save animation choice", () -> consumer.accept(selected[0])))
+                .setNegativeButton("Cancel", null).create();
+        return RamblerEnhancementsActivity.showTrackedDialog(context, dialog);
     }
 
     static AlertDialog showTuningDialog(
-            Context context,
-            RamblerWaveformSettings.SettingsSnapshot baseSnapshot,
-            TuningConsumer consumer) {
+            Context context, RamblerWaveformSettings.SettingsSnapshot baseSnapshot, TuningConsumer consumer) {
+        if (!RamblerEnhancementsActivity.isContextUsableForDialog(context)) {
+            return null;
+        }
         RamblerWaveformSettings.SettingsSnapshot initial =
                 baseSnapshot == null ? RamblerWaveformSettings.defaultSnapshot() : baseSnapshot;
         String[] glowLook = {initial.getGlowLook()};
@@ -174,28 +106,11 @@ final class RamblerWaveformDialogs {
         float[] glowIntensity = {initial.getGlowIntensity()};
         float[] voiceResponse = {initial.getVoiceResponse()};
 
-        LinearLayout root = new LinearLayout(context);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(context, 18), dp(context, 8), dp(context, 18), dp(context, 4));
-
-        RamblerWaveformPreviewView preview = new RamblerWaveformPreviewView(context);
+        LinearLayout root = newVertical(context, 18, 8, 18, 4);
         RamblerWaveformSettings.SettingsSnapshot previewBase = initial.isGboardDefault()
-                ? initial.withListeningStyle(RamblerWaveformSettings.LISTENING_HEX_DOT_SCOPE)
-                : initial;
-        preview.setPreviewState(previewBase, HexDotScopeSimulation.Stage.RECORDING);
-        LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 56));
-        previewParams.bottomMargin = dp(context, 8);
-        root.addView(preview, previewParams);
-
-        Palette pal = palette(context);
-        TextView subView = label(context, "Applies live to both Listening and Processing animations.");
-        subView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        subView.setTextColor(pal.secondary);
-        LinearLayout.LayoutParams subParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        subParams.bottomMargin = dp(context, 12);
-        root.addView(subView, subParams);
+                ? initial.withListeningStyle(RamblerWaveformSettings.LISTENING_HEX_DOT_SCOPE) : initial;
+        RamblerWaveformPreviewView preview = addPreview(context, root, previewBase, HexDotScopeSimulation.Stage.RECORDING, 56, 8);
+        addCaption(context, root, "Applies live to both Listening and Processing animations.", 12);
 
         TextView lookHeader = label(context, "Glow style");
         lookHeader.setTypeface(Typeface.DEFAULT_BOLD);
@@ -203,244 +118,157 @@ final class RamblerWaveformDialogs {
 
         LinearLayout lookRow = new LinearLayout(context);
         lookRow.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams lookRowParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams lookRowParams = matchWrap();
         lookRowParams.topMargin = dp(context, 6);
         lookRowParams.bottomMargin = dp(context, 12);
         root.addView(lookRow, lookRowParams);
 
-        LinearLayout stripCard = glowLookCard(
-                context, "Strip trace", "Glow under lit dots (Hex desktop/strip).",
-                RamblerWaveformSettings.GLOW_LOOK_STRIP.equals(glowLook[0]));
-        LinearLayout iosCard = glowLookCard(
-                context, "iOS halo", "Side edge lobes + dot halos (Hex iOS).",
-                RamblerWaveformSettings.GLOW_LOOK_IOS_HALO.equals(glowLook[0]));
-
-        LinearLayout.LayoutParams leftParams = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
-        leftParams.rightMargin = dp(context, 4);
-        LinearLayout.LayoutParams rightParams = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
-        rightParams.leftMargin = dp(context, 4);
-        lookRow.addView(stripCard, leftParams);
-        lookRow.addView(iosCard, rightParams);
-
-        final int spacingSteps = Math.round(
-                (RamblerWaveformSettings.MAX_DOT_SPACING_DP - RamblerWaveformSettings.MIN_DOT_SPACING_DP) * 10.0f);
-        final int glowSteps = Math.round(
-                (RamblerWaveformSettings.MAX_GLOW_INTENSITY - RamblerWaveformSettings.MIN_GLOW_INTENSITY) * 10.0f);
-        final int responseSteps = Math.round(
-                (RamblerWaveformSettings.MAX_VOICE_RESPONSE - RamblerWaveformSettings.MIN_VOICE_RESPONSE) * 10.0f);
-
-        TextView spacingTitle = label(context, formatSpacing(dotSpacing[0]));
-        root.addView(spacingTitle);
-        SeekBar spacingBar = new SeekBar(context);
-        spacingBar.setMax(spacingSteps);
-        spacingBar.setProgress(Math.round(
-                (dotSpacing[0] - RamblerWaveformSettings.MIN_DOT_SPACING_DP) * 10.0f));
-        spacingBar.setMinimumHeight(dp(context, 42));
-        root.addView(spacingBar);
-
-        TextView glowTitle = label(context, formatMultiplier("Glow", glowIntensity[0]));
-        root.addView(glowTitle);
-        SeekBar glowBar = new SeekBar(context);
-        glowBar.setMax(glowSteps);
-        glowBar.setProgress(Math.round(
-                (glowIntensity[0] - RamblerWaveformSettings.MIN_GLOW_INTENSITY) * 10.0f));
-        glowBar.setMinimumHeight(dp(context, 42));
-        root.addView(glowBar);
-
-        TextView responseTitle = label(context, formatMultiplier("Voice response", voiceResponse[0]));
-        root.addView(responseTitle);
-        SeekBar responseBar = new SeekBar(context);
-        responseBar.setMax(responseSteps);
-        responseBar.setProgress(Math.round(
-                (voiceResponse[0] - RamblerWaveformSettings.MIN_VOICE_RESPONSE) * 10.0f));
-        responseBar.setMinimumHeight(dp(context, 42));
-        root.addView(responseBar);
+        LinearLayout stripCard = optionCard(context, "Strip trace", "Glow under lit dots (Hex desktop/strip).",
+                10, 9, 13, 11, RamblerWaveformSettings.GLOW_LOOK_STRIP.equals(glowLook[0]));
+        LinearLayout iosCard = optionCard(context, "iOS halo", "Side edge lobes + dot halos (Hex iOS).",
+                10, 9, 13, 11, RamblerWaveformSettings.GLOW_LOOK_IOS_HALO.equals(glowLook[0]));
+        LinearLayout.LayoutParams leftP = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
+        leftP.rightMargin = dp(context, 4);
+        LinearLayout.LayoutParams rightP = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
+        rightP.leftMargin = dp(context, 4);
+        lookRow.addView(stripCard, leftP);
+        lookRow.addView(iosCard, rightP);
 
         Runnable refreshPreview = () -> preview.setPreviewState(
-                previewBase.withTuning(glowLook[0], dotSpacing[0], glowIntensity[0], voiceResponse[0]),
-                null);
-
-        Runnable refreshLookCards = () -> {
+                previewBase.withTuning(glowLook[0], dotSpacing[0], glowIntensity[0], voiceResponse[0]), null);
+        Runnable refreshLooks = () -> {
             boolean isStrip = RamblerWaveformSettings.GLOW_LOOK_STRIP.equals(glowLook[0]);
-            stripCard.setSelected(isStrip);
-            stripCard.setBackground(tileBackground(context, isStrip));
-            iosCard.setSelected(!isStrip);
-            iosCard.setBackground(tileBackground(context, !isStrip));
+            setCardSelected(context, stripCard, isStrip);
+            setCardSelected(context, iosCard, !isStrip);
         };
-
         stripCard.setOnClickListener(v -> runSafely("select strip look", () -> {
-            glowLook[0] = RamblerWaveformSettings.GLOW_LOOK_STRIP;
-            refreshLookCards.run();
-            refreshPreview.run();
+            glowLook[0] = RamblerWaveformSettings.GLOW_LOOK_STRIP; refreshLooks.run(); refreshPreview.run();
         }));
         iosCard.setOnClickListener(v -> runSafely("select iOS look", () -> {
-            glowLook[0] = RamblerWaveformSettings.GLOW_LOOK_IOS_HALO;
-            refreshLookCards.run();
-            refreshPreview.run();
+            glowLook[0] = RamblerWaveformSettings.GLOW_LOOK_IOS_HALO; refreshLooks.run(); refreshPreview.run();
         }));
 
-        spacingBar.setOnSeekBarChangeListener(new SimpleSeekBarListener(progress -> {
-            dotSpacing[0] = RamblerWaveformSettings.clampDotSpacingDp(
-                    RamblerWaveformSettings.MIN_DOT_SPACING_DP + progress * 0.1f);
-            spacingTitle.setText(formatSpacing(dotSpacing[0]));
-            refreshPreview.run();
-        }));
-        glowBar.setOnSeekBarChangeListener(new SimpleSeekBarListener(progress -> {
-            glowIntensity[0] = RamblerWaveformSettings.clampGlowIntensity(
-                    RamblerWaveformSettings.MIN_GLOW_INTENSITY + progress * 0.1f);
-            glowTitle.setText(formatMultiplier("Glow", glowIntensity[0]));
-            refreshPreview.run();
-        }));
-        responseBar.setOnSeekBarChangeListener(new SimpleSeekBarListener(progress -> {
-            voiceResponse[0] = RamblerWaveformSettings.clampVoiceResponse(
-                    RamblerWaveformSettings.MIN_VOICE_RESPONSE + progress * 0.1f);
-            responseTitle.setText(formatMultiplier("Voice response", voiceResponse[0]));
-            refreshPreview.run();
-        }));
+        TextView spacingTitle = label(context, formatSpacing(dotSpacing[0]));
+        SeekBar spacingBar = addTenthSlider(context, root, spacingTitle,
+                RamblerWaveformSettings.MIN_DOT_SPACING_DP, RamblerWaveformSettings.MAX_DOT_SPACING_DP, dotSpacing[0],
+                p -> {
+                    dotSpacing[0] = RamblerWaveformSettings.clampDotSpacingDp(RamblerWaveformSettings.MIN_DOT_SPACING_DP + p * 0.1f);
+                    spacingTitle.setText(formatSpacing(dotSpacing[0]));
+                    refreshPreview.run();
+                });
+        TextView glowTitle = label(context, formatMultiplier("Glow", glowIntensity[0]));
+        SeekBar glowBar = addTenthSlider(context, root, glowTitle,
+                RamblerWaveformSettings.MIN_GLOW_INTENSITY, RamblerWaveformSettings.MAX_GLOW_INTENSITY, glowIntensity[0],
+                p -> {
+                    glowIntensity[0] = RamblerWaveformSettings.clampGlowIntensity(RamblerWaveformSettings.MIN_GLOW_INTENSITY + p * 0.1f);
+                    glowTitle.setText(formatMultiplier("Glow", glowIntensity[0]));
+                    refreshPreview.run();
+                });
+        TextView responseTitle = label(context, formatMultiplier("Voice response", voiceResponse[0]));
+        SeekBar responseBar = addTenthSlider(context, root, responseTitle,
+                RamblerWaveformSettings.MIN_VOICE_RESPONSE, RamblerWaveformSettings.MAX_VOICE_RESPONSE, voiceResponse[0],
+                p -> {
+                    voiceResponse[0] = RamblerWaveformSettings.clampVoiceResponse(RamblerWaveformSettings.MIN_VOICE_RESPONSE + p * 0.1f);
+                    responseTitle.setText(formatMultiplier("Voice response", voiceResponse[0]));
+                    refreshPreview.run();
+                });
 
         ScrollView scroll = new ScrollView(context);
         scroll.addView(root);
-
         AlertDialog dialog = new AlertDialog.Builder(context)
-                .setTitle("Hex waveform tuning")
-                .setView(scroll)
-                .setPositiveButton("Save", (ignored, ignoredWhich) -> runSafely("save tuning", () ->
-                        consumer.accept(glowLook[0], dotSpacing[0], glowIntensity[0], voiceResponse[0])))
-                .setNegativeButton("Cancel", null)
-                .setNeutralButton("Reset", null)
-                .create();
+                .setTitle("Hex waveform tuning").setView(scroll)
+                .setPositiveButton("Save", (d, w) -> runSafely("save tuning",
+                        () -> consumer.accept(glowLook[0], dotSpacing[0], glowIntensity[0], voiceResponse[0])))
+                .setNegativeButton("Cancel", null).setNeutralButton("Reset", null).create();
         dialog.setOnShowListener(ignored -> runSafely("bind reset", () ->
-                dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v ->
-                        runSafely("reset tuning", () -> {
-                            glowLook[0] = RamblerWaveformSettings.DEFAULT_GLOW_LOOK;
-                            dotSpacing[0] = RamblerWaveformSettings.DEFAULT_DOT_SPACING_DP;
-                            glowIntensity[0] = RamblerWaveformSettings.DEFAULT_GLOW_INTENSITY;
-                            voiceResponse[0] = RamblerWaveformSettings.DEFAULT_VOICE_RESPONSE;
-                            refreshLookCards.run();
-                            spacingBar.setProgress(Math.round(
-                                    (dotSpacing[0] - RamblerWaveformSettings.MIN_DOT_SPACING_DP) * 10.0f));
-                            glowBar.setProgress(Math.round(
-                                    (glowIntensity[0] - RamblerWaveformSettings.MIN_GLOW_INTENSITY) * 10.0f));
-                            responseBar.setProgress(Math.round(
-                                    (voiceResponse[0] - RamblerWaveformSettings.MIN_VOICE_RESPONSE) * 10.0f));
-                            spacingTitle.setText(formatSpacing(dotSpacing[0]));
-                            glowTitle.setText(formatMultiplier("Glow", glowIntensity[0]));
-                            responseTitle.setText(formatMultiplier("Voice response", voiceResponse[0]));
-                            refreshPreview.run();
-                        }))));
-        dialog.show();
-        return dialog;
+                dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> runSafely("reset tuning", () -> {
+                    glowLook[0] = RamblerWaveformSettings.DEFAULT_GLOW_LOOK;
+                    dotSpacing[0] = RamblerWaveformSettings.DEFAULT_DOT_SPACING_DP;
+                    glowIntensity[0] = RamblerWaveformSettings.DEFAULT_GLOW_INTENSITY;
+                    voiceResponse[0] = RamblerWaveformSettings.DEFAULT_VOICE_RESPONSE;
+                    refreshLooks.run();
+                    spacingBar.setProgress(Math.round((dotSpacing[0] - RamblerWaveformSettings.MIN_DOT_SPACING_DP) * 10.0f));
+                    glowBar.setProgress(Math.round((glowIntensity[0] - RamblerWaveformSettings.MIN_GLOW_INTENSITY) * 10.0f));
+                    responseBar.setProgress(Math.round((voiceResponse[0] - RamblerWaveformSettings.MIN_VOICE_RESPONSE) * 10.0f));
+                    spacingTitle.setText(formatSpacing(dotSpacing[0]));
+                    glowTitle.setText(formatMultiplier("Glow", glowIntensity[0]));
+                    responseTitle.setText(formatMultiplier("Voice response", voiceResponse[0]));
+                    refreshPreview.run();
+                }))));
+        return RamblerEnhancementsActivity.showTrackedDialog(context, dialog);
     }
 
     static AlertDialog showPaletteDialog(
-            Context context,
-            String title,
-            String[] labels,
-            String[] summaries,
-            String[] values,
-            String currentSelection,
-            RamblerWaveformSettings.SettingsSnapshot currentSnapshot,
-            boolean isProcessingSlot,
-            Runnable customAction,
-            SelectionConsumer consumer) {
-        LinearLayout root = new LinearLayout(context);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(context, 12), dp(context, 8), dp(context, 12), dp(context, 8));
-
-        RamblerWaveformPreviewView preview = new RamblerWaveformPreviewView(context);
-        RamblerWaveformSettings.SettingsSnapshot previewSnapshot =
+            Context context, String title, String[] labels, String[] summaries, String[] values,
+            String currentSelection, RamblerWaveformSettings.SettingsSnapshot currentSnapshot,
+            boolean isProcessingSlot, Runnable customAction, SelectionConsumer consumer) {
+        if (!RamblerEnhancementsActivity.isContextUsableForDialog(context)) {
+            return null;
+        }
+        LinearLayout root = newVertical(context, 12, 8, 12, 8);
+        RamblerWaveformSettings.SettingsSnapshot previewSnap =
                 currentSnapshot != null && currentSnapshot.isGboardDefault()
-                        ? currentSnapshot.withListeningStyle(RamblerWaveformSettings.LISTENING_HEX_DOT_SCOPE)
-                        : currentSnapshot;
-        preview.setPreviewState(
-                previewSnapshot,
-                isProcessingSlot
-                        ? HexDotScopeSimulation.Stage.PROCESSING
-                        : HexDotScopeSimulation.Stage.RECORDING);
-        LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 56));
-        previewParams.setMargins(dp(context, 4), dp(context, 4), dp(context, 4), dp(context, 10));
-        root.addView(preview, previewParams);
+                        ? currentSnapshot.withListeningStyle(RamblerWaveformSettings.LISTENING_HEX_DOT_SCOPE) : currentSnapshot;
+        RamblerWaveformPreviewView preview = new RamblerWaveformPreviewView(context);
+        preview.setPreviewState(previewSnap, isProcessingSlot
+                ? HexDotScopeSimulation.Stage.PROCESSING : HexDotScopeSimulation.Stage.RECORDING);
+        LinearLayout.LayoutParams pParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 56));
+        pParams.setMargins(dp(context, 4), dp(context, 4), dp(context, 4), dp(context, 10));
+        root.addView(preview, pParams);
 
         GridLayout grid = new GridLayout(context);
         grid.setColumnCount(3);
         AlertDialog[] holder = new AlertDialog[1];
-        for (int index = 0; index < values.length; index++) {
-            final String value = values[index];
+        for (int i = 0; i < values.length; i++) {
+            final String value = values[i];
             boolean isCustom = RamblerWaveformSettings.COLOR_SELECTION_CUSTOM.equals(value);
-            LinearLayout tile = colorTile(
-                    context,
-                    labels[index],
-                    summaries[index],
-                    value,
-                    isCustom,
-                    isProcessingSlot,
-                    value.equals(currentSelection));
+            LinearLayout tile = colorTile(context, labels[i], summaries[i], value, isCustom, isProcessingSlot, value.equals(currentSelection));
             tile.setOnClickListener(view -> runSafely("select color", () -> {
-                if (holder[0] != null) {
-                    holder[0].dismiss();
-                }
+                if (holder[0] != null) holder[0].dismiss();
                 if (isCustom) {
-                    new Handler(Looper.getMainLooper()).post(
-                            () -> runSafely("open custom color picker", customAction));
+                    new Handler(Looper.getMainLooper()).post(() -> runSafely("open custom color picker", customAction));
                 } else {
                     consumer.accept(value);
                 }
             }));
-            grid.addView(tile, gridParams(context, COLOR_TILE_HEIGHT_DP));
+            GridLayout.LayoutParams gp = new GridLayout.LayoutParams();
+            gp.width = 0;
+            gp.height = dp(context, COLOR_TILE_HEIGHT_DP);
+            gp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1, 1f);
+            gp.setMargins(dp(context, 4), dp(context, 4), dp(context, 4), dp(context, 4));
+            grid.addView(tile, gp);
         }
         root.addView(grid);
 
         ScrollView scroll = new ScrollView(context);
         scroll.addView(root);
-
         AlertDialog dialog = new AlertDialog.Builder(context)
-                .setTitle(title)
-                .setView(scroll)
-                .setNegativeButton("Cancel", null)
-                .create();
+                .setTitle(title).setView(scroll).setNegativeButton("Cancel", null).create();
         holder[0] = dialog;
-        dialog.show();
-        return dialog;
+        return RamblerEnhancementsActivity.showTrackedDialog(context, dialog);
     }
 
     static AlertDialog showColorPickerDialog(
-            Context context,
-            String title,
-            String initialValue,
-            RamblerWaveformSettings.SettingsSnapshot baseSnapshot,
-            boolean isProcessingSlot,
-            SelectionConsumer consumer) {
+            Context context, String title, String initialValue,
+            RamblerWaveformSettings.SettingsSnapshot baseSnapshot, boolean isProcessingSlot, SelectionConsumer consumer) {
+        if (!RamblerEnhancementsActivity.isContextUsableForDialog(context)) {
+            return null;
+        }
         int initialColor = parseColorOrDefault(initialValue, isProcessingSlot);
         int[] alpha = {Color.alpha(initialColor)};
         boolean[] syncing = {false};
 
-        LinearLayout content = new LinearLayout(context);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(context, 24), dp(context, 8), dp(context, 24), 0);
-
-        RamblerWaveformPreviewView preview = new RamblerWaveformPreviewView(context);
-        preview.setPreviewState(
+        LinearLayout content = newVertical(context, 24, 8, 24, 0);
+        RamblerWaveformPreviewView preview = addPreview(context, content,
                 snapshotWithColor(baseSnapshot, formatColor(initialColor), isProcessingSlot),
-                isProcessingSlot
-                        ? HexDotScopeSimulation.Stage.PROCESSING
-                        : HexDotScopeSimulation.Stage.RECORDING);
-        LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 52));
-        previewParams.bottomMargin = dp(context, 12);
-        content.addView(preview, previewParams);
+                isProcessingSlot ? HexDotScopeSimulation.Stage.PROCESSING : HexDotScopeSimulation.Stage.RECORDING, 52, 12);
 
         HsvColorPickerView picker = new HsvColorPickerView(context);
         picker.setColor(initialColor);
-        content.addView(picker, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 224)));
+        content.addView(picker, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 224)));
 
         TextView opacityView = label(context, "Opacity");
-        LinearLayout.LayoutParams opacityParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams opacityParams = matchWrap();
         opacityParams.topMargin = dp(context, 12);
         content.addView(opacityView, opacityParams);
 
@@ -451,7 +279,6 @@ final class RamblerWaveformDialogs {
         content.addView(alphaBar);
 
         content.addView(label(context, "Hex color (#RRGGBB or #AARRGGBB)"));
-
         EditText input = new EditText(context);
         input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
@@ -463,135 +290,67 @@ final class RamblerWaveformDialogs {
         content.addView(input);
 
         Runnable syncFromPicker = () -> runSafely("sync color picker", () -> {
-            if (syncing[0]) {
-                return;
-            }
+            if (syncing[0]) return;
             syncing[0] = true;
             try {
                 int rgb = picker.getColor();
-                int argb = Color.argb(alpha[0], Color.red(rgb), Color.green(rgb), Color.blue(rgb));
-                String hex = formatColor(argb);
+                String hex = formatColor(Color.argb(alpha[0], Color.red(rgb), Color.green(rgb), Color.blue(rgb)));
                 input.setText(hex);
                 input.setSelection(input.length());
-                preview.setPreviewState(
-                        snapshotWithColor(baseSnapshot, hex, isProcessingSlot), null);
+                preview.setPreviewState(snapshotWithColor(baseSnapshot, hex, isProcessingSlot), null);
             } finally {
                 syncing[0] = false;
             }
         });
-
         picker.setListener(ignored -> syncFromPicker.run());
-        alphaBar.setOnSeekBarChangeListener(new SimpleSeekBarListener(progress -> {
-            alpha[0] = progress;
-            syncFromPicker.run();
-        }));
+        alphaBar.setOnSeekBarChangeListener(new SimpleSeekBarListener(p -> { alpha[0] = p; syncFromPicker.run(); }));
         input.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void afterTextChanged(Editable s) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
                 runSafely("apply hex color", () -> {
-                    if (syncing[0]) {
-                        return;
-                    }
-                    String raw = s == null ? null : s.toString();
-                    Integer parsed = RamblerWaveformSettings.tryParseArgb(raw);
-                    if (parsed == null) {
-                        return;
-                    }
+                    if (syncing[0]) return;
+                    Integer parsed = RamblerWaveformSettings.tryParseArgb(s == null ? null : s.toString());
+                    if (parsed == null) return;
                     syncing[0] = true;
                     try {
                         int argb = parsed.intValue();
                         alpha[0] = Color.alpha(argb);
                         alphaBar.setProgress(alpha[0]);
                         picker.setColor(argb);
-                        preview.setPreviewState(
-                                snapshotWithColor(baseSnapshot, formatColor(argb), isProcessingSlot),
-                                null);
+                        preview.setPreviewState(snapshotWithColor(baseSnapshot, formatColor(argb), isProcessingSlot), null);
                     } finally {
                         syncing[0] = false;
                     }
                 });
             }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-            }
         });
 
         ScrollView scroll = new ScrollView(context);
         scroll.addView(content);
-
         AlertDialog dialog = new AlertDialog.Builder(context)
-                .setTitle(title)
-                .setView(scroll)
-                .setPositiveButton("Save", null)
-                .setNegativeButton("Cancel", null)
-                .create();
+                .setTitle(title).setView(scroll).setPositiveButton("Save", null).setNegativeButton("Cancel", null).create();
         dialog.setOnShowListener(ignored -> runSafely("init color save button", () ->
-                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view ->
-                        runSafely("save custom color", () -> {
-                            String normalized = RamblerWaveformSettings
-                                    .tryNormalizeColorHex(input.getText().toString());
-                            if (normalized == null) {
-                                input.setError("Enter a 6- or 8-digit hex color (e.g. #DBD4C4)");
-                                return;
-                            }
-                            consumer.accept(normalized);
-                            dialog.dismiss();
-                        }))));
-        dialog.show();
-        return dialog;
-    }
-
-    private static LinearLayout glowLookCard(
-            Context context, String title, String description, boolean selected) {
-        Palette pal = palette(context);
-        LinearLayout card = new LinearLayout(context);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(context, 10), dp(context, 9), dp(context, 10), dp(context, 9));
-        card.setClickable(true);
-        card.setFocusable(true);
-        card.setSelected(selected);
-        card.setBackground(tileBackground(context, selected));
-
-        TextView titleView = label(context, title);
-        titleView.setTypeface(Typeface.DEFAULT_BOLD);
-        card.addView(titleView);
-
-        TextView descView = label(context, description);
-        descView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-        descView.setTextColor(pal.secondary);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.topMargin = dp(context, 2);
-        card.addView(descView, params);
-        return card;
-    }
-
-    private static String formatSpacing(float dpValue) {
-        return String.format(Locale.US, "Dot spacing: %.1f dp", dpValue);
-    }
-
-    private static String formatMultiplier(String title, float value) {
-        return String.format(Locale.US, "%s: %.1fx", title, value);
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> runSafely("save custom color", () -> {
+                    String normalized = RamblerWaveformSettings.tryNormalizeColorHex(input.getText().toString());
+                    if (normalized == null) {
+                        input.setError("Enter a 6- or 8-digit hex color (e.g. #DBD4C4)");
+                        return;
+                    }
+                    consumer.accept(normalized);
+                    dialog.dismiss();
+                }))));
+        return RamblerEnhancementsActivity.showTrackedDialog(context, dialog);
     }
 
     static RamblerWaveformSettings.SettingsSnapshot snapshotForAnimationChoice(
-            RamblerWaveformSettings.SettingsSnapshot base,
-            String value,
-            boolean isProcessingPicker) {
+            RamblerWaveformSettings.SettingsSnapshot base, String value, boolean isProcessingPicker) {
         RamblerWaveformSettings.SettingsSnapshot resolved =
                 base == null ? RamblerWaveformSettings.defaultSnapshot() : base;
-        String currentColor = isProcessingPicker
-                ? resolved.getProcessingColorValue()
-                : resolved.getListeningColorValue();
+        String currentColor = isProcessingPicker ? resolved.getProcessingColorValue() : resolved.getListeningColorValue();
         String brandColor = RamblerWaveformSettings.brandColorForStyle(value);
-        if (brandColor != null
-                && (RamblerWaveformSettings.isHexDefault(currentColor)
-                        || RamblerWaveformSettings.isBrandColor(currentColor))) {
+        if (brandColor != null && (RamblerWaveformSettings.isHexDefault(currentColor)
+                || RamblerWaveformSettings.isBrandColor(currentColor))) {
             resolved = resolved.withColor(brandColor, isProcessingPicker);
         }
         if (isProcessingPicker) {
@@ -604,9 +363,7 @@ final class RamblerWaveformDialogs {
     }
 
     static RamblerWaveformSettings.SettingsSnapshot snapshotWithColor(
-            RamblerWaveformSettings.SettingsSnapshot base,
-            String colorHex,
-            boolean isProcessingSlot) {
+            RamblerWaveformSettings.SettingsSnapshot base, String colorHex, boolean isProcessingSlot) {
         RamblerWaveformSettings.SettingsSnapshot resolved =
                 base == null ? RamblerWaveformSettings.defaultSnapshot() : base;
         if (resolved.isGboardDefault()) {
@@ -616,77 +373,41 @@ final class RamblerWaveformDialogs {
     }
 
     private static LinearLayout colorTile(
-            Context context,
-            String labelText,
-            String summary,
-            String value,
-            boolean custom,
-            boolean isProcessingSlot,
-            boolean selected) {
-        LinearLayout tile = new LinearLayout(context);
-        tile.setOrientation(LinearLayout.VERTICAL);
+            Context context, String labelText, String summary, String value,
+            boolean custom, boolean isProcessingSlot, boolean selected) {
+        LinearLayout tile = newVertical(context, 8, 10, 8, 10);
         tile.setGravity(Gravity.CENTER_HORIZONTAL);
-        tile.setPadding(dp(context, 8), dp(context, 10), dp(context, 8), dp(context, 10));
         tile.setMinimumHeight(dp(context, COLOR_TILE_HEIGHT_DP));
         tile.setClickable(true);
         tile.setFocusable(true);
-        tile.setSelected(selected);
-        tile.setBackground(tileBackground(context, selected));
+        setCardSelected(context, tile, selected);
 
         TextView swatchView = new TextView(context);
         swatchView.setGravity(Gravity.CENTER);
         swatchView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         Palette pal = palette(context);
+        String brandId = RamblerWaveformSettings.brandIdForColor(value);
+
         if (custom && (summary == null || summary.isEmpty())) {
             swatchView.setText("+");
             swatchView.setTextColor(pal.primary);
             swatchView.setBackground(swatchDrawable(context, null, selected));
         } else if (RamblerWaveformSettings.COLOR_HEX_DEFAULT.equals(value)) {
-            String hex = isProcessingSlot
-                    ? RamblerWaveformSettings.PRESET_AGENT_BLUE
-                    : RamblerWaveformSettings.PRESET_PEARL;
             swatchView.setText("H");
-            swatchView.setTextColor(Color.parseColor("#FF161B22"));
-            swatchView.setBackground(swatchDrawable(context, hex, selected));
+            swatchView.setTextColor(0xFF161B22);
+            swatchView.setBackground(swatchDrawable(context,
+                    isProcessingSlot ? RamblerWaveformSettings.PRESET_AGENT_BLUE : RamblerWaveformSettings.PRESET_PEARL, selected));
         } else if (RamblerWaveformSettings.COLOR_THEME_AUTO.equals(value)) {
             swatchView.setText("A");
             swatchView.setTextColor(pal.primary);
             swatchView.setBackground(swatchDrawable(context, null, selected));
-        } else if (RamblerWaveformSettings.COLOR_BRAND_GEMINI.equals(value)) {
-            swatchView.setText("\u2726");
+        } else if (brandId != null) {
+            swatchView.setText(RamblerWaveformSettings.THEME_PACK_GEMINI.equals(brandId) ? "\u2726"
+                    : RamblerWaveformSettings.THEME_PACK_CLAUDE.equals(brandId) ? "\u2733"
+                    : RamblerWaveformSettings.THEME_PACK_PERPLEXITY.equals(brandId) ? "\u25ce" : "\u25c8");
             swatchView.setTextColor(Color.WHITE);
-            swatchView.setBackground(brandSwatchDrawable(context, new int[]{
-                    RamblerAiBrandWaveformRenderer.GEMINI_BLUE,
-                    RamblerAiBrandWaveformRenderer.GEMINI_VIOLET,
-                    RamblerAiBrandWaveformRenderer.GEMINI_ROSE,
-                    RamblerAiBrandWaveformRenderer.GEMINI_CYAN
-            }, selected));
-        } else if (RamblerWaveformSettings.COLOR_BRAND_CLAUDE.equals(value)) {
-            swatchView.setText("\u2733");
-            swatchView.setTextColor(Color.WHITE);
-            swatchView.setBackground(brandSwatchDrawable(context, new int[]{
-                    RamblerAiBrandWaveformRenderer.CLAUDE_DEEP_ARGB,
-                    RamblerAiBrandWaveformRenderer.CLAUDE_TERRA_ARGB,
-                    RamblerAiBrandWaveformRenderer.CLAUDE_AMBER_ARGB,
-                    RamblerAiBrandWaveformRenderer.CLAUDE_CREAM_ARGB
-            }, selected));
-        } else if (RamblerWaveformSettings.COLOR_BRAND_PERPLEXITY.equals(value)) {
-            swatchView.setText("\u25ce");
-            swatchView.setTextColor(Color.WHITE);
-            swatchView.setBackground(brandSwatchDrawable(context, new int[]{
-                    RamblerAiBrandWaveformRenderer.PERPLEXITY_DEEP_ARGB,
-                    RamblerAiBrandWaveformRenderer.PERPLEXITY_CYAN_ARGB,
-                    RamblerAiBrandWaveformRenderer.PERPLEXITY_MINT_ARGB
-            }, selected));
-        } else if (RamblerWaveformSettings.COLOR_BRAND_SIRI.equals(value)) {
-            swatchView.setText("\u25c8");
-            swatchView.setTextColor(Color.WHITE);
-            swatchView.setBackground(brandSwatchDrawable(context, new int[]{
-                    RamblerAiBrandWaveformRenderer.SIRI_PERIWINKLE_ARGB,
-                    RamblerAiBrandWaveformRenderer.SIRI_AMETHYST_ARGB,
-                    RamblerAiBrandWaveformRenderer.SIRI_ROSE_ARGB,
-                    RamblerAiBrandWaveformRenderer.SIRI_APRICOT_ARGB
-            }, selected));
+            swatchView.setBackground(brandSwatchDrawable(context,
+                    RamblerWaveformPrimitives.brandSpecOrGemini(brandId).swatchColors, selected));
         } else {
             swatchView.setBackground(swatchDrawable(context, custom ? summary : value, selected));
         }
@@ -694,8 +415,7 @@ final class RamblerWaveformDialogs {
 
         TextView titleView = label(context, labelText);
         titleView.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams titleParams = matchWrap();
         titleParams.topMargin = dp(context, 8);
         tile.addView(titleView, titleParams);
 
@@ -709,14 +429,76 @@ final class RamblerWaveformDialogs {
         return tile;
     }
 
-    private static GridLayout.LayoutParams gridParams(Context context, int heightDp) {
-        GridLayout.LayoutParams params = new GridLayout.LayoutParams();
-        params.width = 0;
-        params.height = dp(context, heightDp);
-        params.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1, 1f);
-        params.setMargins(dp(context, 4), dp(context, 4), dp(context, 4), dp(context, 4));
-        return params;
+    private static LinearLayout newVertical(Context ctx, int l, int t, int r, int b) {
+        LinearLayout ll = new LinearLayout(ctx);
+        ll.setOrientation(LinearLayout.VERTICAL);
+        if ((l | t | r | b) != 0) ll.setPadding(dp(ctx, l), dp(ctx, t), dp(ctx, r), dp(ctx, b));
+        return ll;
     }
+
+    private static LinearLayout.LayoutParams matchWrap() {
+        return new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    }
+
+    private static RamblerWaveformPreviewView addPreview(
+            Context ctx, LinearLayout parent, RamblerWaveformSettings.SettingsSnapshot snap,
+            HexDotScopeSimulation.Stage stage, int heightDp, int bottomMarginDp) {
+        RamblerWaveformPreviewView preview = new RamblerWaveformPreviewView(ctx);
+        preview.setPreviewState(snap, stage);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(ctx, heightDp));
+        p.bottomMargin = dp(ctx, bottomMarginDp);
+        parent.addView(preview, p);
+        return preview;
+    }
+
+    private static void addCaption(Context ctx, LinearLayout parent, String text, int bottomMarginDp) {
+        TextView view = label(ctx, text);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        view.setTextColor(palette(ctx).secondary);
+        LinearLayout.LayoutParams p = matchWrap();
+        p.bottomMargin = dp(ctx, bottomMarginDp);
+        parent.addView(view, p);
+    }
+
+    private static LinearLayout optionCard(
+            Context ctx, String title, String desc, int padH, int padV, int titleSp, int descSp, boolean selected) {
+        LinearLayout card = newVertical(ctx, padH, padV, padH, padV);
+        card.setClickable(true);
+        card.setFocusable(true);
+        setCardSelected(ctx, card, selected);
+        TextView titleView = label(ctx, title);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, titleSp);
+        titleView.setTypeface(Typeface.DEFAULT_BOLD);
+        card.addView(titleView);
+        TextView descView = label(ctx, desc);
+        descView.setTextSize(TypedValue.COMPLEX_UNIT_SP, descSp);
+        descView.setTextColor(palette(ctx).secondary);
+        LinearLayout.LayoutParams p = matchWrap();
+        p.topMargin = dp(ctx, 2);
+        card.addView(descView, p);
+        return card;
+    }
+
+    private static void setCardSelected(Context ctx, View card, boolean selected) {
+        card.setSelected(selected);
+        card.setBackground(tileBackground(ctx, selected));
+    }
+
+    private static SeekBar addTenthSlider(
+            Context ctx, LinearLayout root, TextView titleView, float min, float max, float current,
+            SimpleSeekBarListener.ProgressConsumer onChange) {
+        root.addView(titleView);
+        SeekBar bar = new SeekBar(ctx);
+        bar.setMax(Math.round((max - min) * 10.0f));
+        bar.setProgress(Math.round((current - min) * 10.0f));
+        bar.setMinimumHeight(dp(ctx, 42));
+        bar.setOnSeekBarChangeListener(new SimpleSeekBarListener(onChange));
+        root.addView(bar);
+        return bar;
+    }
+
+    private static String formatSpacing(float dpValue) { return String.format(Locale.US, "Dot spacing: %.1f dp", dpValue); }
+    private static String formatMultiplier(String title, float value) { return String.format(Locale.US, "%s: %.1fx", title, value); }
 
     static TextView label(Context context, String text) {
         TextView view = new TextView(context);
@@ -757,25 +539,17 @@ final class RamblerWaveformDialogs {
     }
 
     private static void runSafely(String operation, Runnable action) {
-        if (action == null) {
-            return;
-        }
+        if (action == null) return;
         try {
             action.run();
         } catch (Throwable throwable) {
-            try {
-                Log.w(TAG, "Failed to " + operation, throwable);
-            } catch (Throwable ignored) {
-                // Fail closed.
-            }
+            RamblerWaveformPrimitives.logWarningSafely(TAG, "Failed to " + operation, throwable);
         }
     }
 
     private static int parseColorOrDefault(String value, boolean isProcessingSlot) {
         Integer parsed = RamblerWaveformSettings.tryParseArgb(value);
-        if (parsed != null) {
-            return parsed.intValue();
-        }
+        if (parsed != null) return parsed.intValue();
         return Color.parseColor(isProcessingSlot
                 ? RamblerWaveformSettings.DEFAULT_CUSTOM_PROCESSING_HEX
                 : RamblerWaveformSettings.DEFAULT_CUSTOM_LISTENING_HEX);
@@ -783,8 +557,7 @@ final class RamblerWaveformDialogs {
 
     private static String formatColor(int color) {
         return Color.alpha(color) == 255
-                ? String.format(Locale.ROOT, "#%02X%02X%02X",
-                        Color.red(color), Color.green(color), Color.blue(color))
+                ? String.format(Locale.ROOT, "#%02X%02X%02X", Color.red(color), Color.green(color), Color.blue(color))
                 : String.format(Locale.ROOT, "#%08X", color);
     }
 
@@ -793,155 +566,102 @@ final class RamblerWaveformDialogs {
     }
 
     static Palette palette(Context context) {
-        boolean dark = (context.getResources().getConfiguration().uiMode
-                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        return dark
-                ? new Palette(
-                        Color.parseColor("#FF0E1117"), Color.parseColor("#FFF3F5F8"),
-                        Color.parseColor("#FFAAB3C0"), Color.parseColor("#FF121821"),
-                        Color.parseColor("#FF161B22"), Color.parseColor("#1FFFFFFF"),
-                        Color.parseColor("#172554"), Color.parseColor("#FF8AB4F8"),
-                        Color.parseColor("#1F8AB4F8"))
-                : new Palette(
-                        Color.parseColor("#FFF6F7FB"), Color.parseColor("#FF101828"),
-                        Color.parseColor("#FF5F6B7A"), Color.parseColor("#EEF3FB"),
-                        Color.WHITE, Color.parseColor("#140F172A"),
-                        Color.parseColor("#E8F0FE"), Color.parseColor("#FF1A73E8"),
-                        Color.parseColor("#141A73E8"));
+        return RamblerWaveformPrimitives.isDarkMode(context)
+                ? new Palette(0xFF0E1117, 0xFFF3F5F8, 0xFFAAB3C0, 0xFF121821, 0xFF161B22,
+                        0x1FFFFFFF, 0xFF172554, 0xFF8AB4F8, 0x1F8AB4F8)
+                : new Palette(0xFFF6F7FB, 0xFF101828, 0xFF5F6B7A, 0xFFEEF3FB, Color.WHITE,
+                        0x140F172A, 0xFFE8F0FE, 0xFF1A73E8, 0x141A73E8);
     }
 
     static final class Palette {
-        final int background;
-        final int primary;
-        final int secondary;
-        final int surfaceAlt;
-        final int surface;
-        final int stroke;
-        final int selected;
-        final int accent;
-        final int pressed;
+        final int background, primary, secondary, surfaceAlt, surface, stroke, selected, accent, pressed;
 
-        Palette(
-                int background, int primary, int secondary, int surfaceAlt, int surface,
+        Palette(int background, int primary, int secondary, int surfaceAlt, int surface,
                 int stroke, int selected, int accent, int pressed) {
-            this.background = background;
-            this.primary = primary;
-            this.secondary = secondary;
-            this.surfaceAlt = surfaceAlt;
-            this.surface = surface;
-            this.stroke = stroke;
-            this.selected = selected;
-            this.accent = accent;
-            this.pressed = pressed;
+            this.background = background; this.primary = primary; this.secondary = secondary;
+            this.surfaceAlt = surfaceAlt; this.surface = surface; this.stroke = stroke;
+            this.selected = selected; this.accent = accent; this.pressed = pressed;
         }
     }
 
     private static final class SimpleSeekBarListener implements SeekBar.OnSeekBarChangeListener {
-        interface ProgressConsumer {
-            void accept(int progress);
-        }
-
+        interface ProgressConsumer { void accept(int progress); }
         private final ProgressConsumer consumer;
-
-        SimpleSeekBarListener(ProgressConsumer consumer) {
-            this.consumer = consumer;
-        }
-
-        @Override
-        public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+        SimpleSeekBarListener(ProgressConsumer consumer) { this.consumer = consumer; }
+        @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
             runSafely("handle slider", () -> consumer.accept(progress));
         }
-
-        @Override
-        public void onStartTrackingTouch(SeekBar seekBar) {
-        }
-
-        @Override
-        public void onStopTrackingTouch(SeekBar seekBar) {
-        }
+        @Override public void onStartTrackingTouch(SeekBar seekBar) {}
+        @Override public void onStopTrackingTouch(SeekBar seekBar) {}
     }
 
     private static final class HsvColorPickerView extends View {
-        interface Listener {
-            void onColorChanged(int color);
-        }
-
+        interface Listener { void onColorChanged(int color); }
         private static final int[] HUE_COLORS = {
-                Color.RED, Color.YELLOW, Color.GREEN, Color.CYAN,
-                Color.BLUE, Color.MAGENTA, Color.RED
+                Color.RED, Color.YELLOW, Color.GREEN, Color.CYAN, Color.BLUE, Color.MAGENTA, Color.RED
         };
 
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint paint = RamblerWaveformPrimitives.newFillPaint();
         private final Paint indicatorPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final RectF plane = new RectF();
-        private final RectF hue = new RectF();
+        private final RectF plane = new RectF(), hue = new RectF();
         private final float density;
-        private final float[] hsv = {38f, 0.11f, 0.86f};
+        private final float[] hsv = {38f, 0.11f, 0.86f}, hueScratch = {0f, 1f, 1f};
+        private Shader hueShader, valueShader, planeShader;
+        private int cachedHueColor = 0;
         private Listener listener;
-        private boolean draggingHue;
-        private boolean draggingPlane;
+        private boolean draggingHue, draggingPlane;
 
         HsvColorPickerView(Context context) {
             super(context);
             density = context.getResources().getDisplayMetrics().density;
+            indicatorPaint.setStyle(Paint.Style.STROKE);
             setClickable(true);
             setFocusable(true);
             setMinimumHeight(dp(224));
         }
 
-        void setColor(int color) {
-            Color.colorToHSV(color, hsv);
-            invalidate();
-        }
-
-        int getColor() {
-            return Color.HSVToColor(hsv);
-        }
-
-        void setListener(Listener listener) {
-            this.listener = listener;
-        }
+        void setColor(int color) { Color.colorToHSV(color, hsv); invalidate(); }
+        int getColor() { return Color.HSVToColor(hsv); }
+        void setListener(Listener listener) { this.listener = listener; }
 
         @Override
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-            setMeasuredDimension(
-                    resolveSize(dp(300), widthMeasureSpec),
-                    resolveSize(dp(224), heightMeasureSpec));
+            setMeasuredDimension(resolveSize(dp(300), widthMeasureSpec), resolveSize(dp(224), heightMeasureSpec));
         }
 
         @Override
         protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
-            float inset = dp(4);
-            float hueHeight = dp(44);
-            float gap = dp(14);
-            plane.set(inset, inset, width - inset,
-                    Math.max(inset, height - inset - hueHeight - gap));
+            float inset = dp(4), hueHeight = dp(44), gap = dp(14);
+            plane.set(inset, inset, width - inset, Math.max(inset, height - inset - hueHeight - gap));
             hue.set(inset, plane.bottom + gap, width - inset, height - inset);
+            valueShader = new LinearGradient(plane.left, plane.top, plane.left, plane.bottom,
+                    Color.WHITE, Color.BLACK, Shader.TileMode.CLAMP);
+            hueShader = new LinearGradient(hue.left, hue.top, hue.right, hue.top,
+                    HUE_COLORS, null, Shader.TileMode.CLAMP);
+            planeShader = null;
         }
 
         @Override
         protected void onDraw(Canvas canvas) {
             try {
-                int hueColor = Color.HSVToColor(new float[]{hsv[0], 1f, 1f});
-                Shader saturation = new LinearGradient(
-                        plane.left, plane.top, plane.right, plane.top,
-                        Color.WHITE, hueColor, Shader.TileMode.CLAMP);
-                Shader value = new LinearGradient(
-                        plane.left, plane.top, plane.left, plane.bottom,
-                        Color.WHITE, Color.BLACK, Shader.TileMode.CLAMP);
-                paint.setShader(new ComposeShader(saturation, value, PorterDuff.Mode.MULTIPLY));
+                if (valueShader == null || hueShader == null) return;
+                hueScratch[0] = hsv[0];
+                int hueColor = Color.HSVToColor(hueScratch);
+                if (planeShader == null || cachedHueColor != hueColor) {
+                    Shader sat = new LinearGradient(plane.left, plane.top, plane.right, plane.top,
+                            Color.WHITE, hueColor, Shader.TileMode.CLAMP);
+                    planeShader = new ComposeShader(sat, valueShader, PorterDuff.Mode.MULTIPLY);
+                    cachedHueColor = hueColor;
+                }
+                paint.setShader(planeShader);
                 canvas.drawRoundRect(plane, dp(12), dp(12), paint);
-
-                paint.setShader(new LinearGradient(
-                        hue.left, hue.top, hue.right, hue.top,
-                        HUE_COLORS, null, Shader.TileMode.CLAMP));
+                paint.setShader(hueShader);
                 canvas.drawRoundRect(hue, dp(12), dp(12), paint);
                 paint.setShader(null);
 
                 drawIndicator(canvas, plane.left + hsv[1] * plane.width(),
                         plane.top + (1f - hsv[2]) * plane.height(), dp(10));
-                drawIndicator(canvas, hue.left + (hsv[0] / 360f) * hue.width(),
-                        hue.centerY(), dp(11));
+                drawIndicator(canvas, hue.left + (hsv[0] / 360f) * hue.width(), hue.centerY(), dp(11));
             } catch (Throwable throwable) {
                 paint.setShader(null);
             }
@@ -950,19 +670,13 @@ final class RamblerWaveformDialogs {
         @Override
         public boolean onTouchEvent(MotionEvent event) {
             try {
-                if (!isEnabled()) {
-                    return false;
-                }
+                if (!isEnabled()) return false;
                 switch (event.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
                         draggingHue = hue.contains(event.getX(), event.getY());
                         draggingPlane = plane.contains(event.getX(), event.getY());
-                        if (!draggingHue && !draggingPlane) {
-                            return false;
-                        }
-                        if (getParent() != null) {
-                            getParent().requestDisallowInterceptTouchEvent(true);
-                        }
+                        if (!draggingHue && !draggingPlane) return false;
+                        if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
                         update(event);
                         return true;
                     case MotionEvent.ACTION_MOVE:
@@ -970,15 +684,11 @@ final class RamblerWaveformDialogs {
                         return true;
                     case MotionEvent.ACTION_UP:
                         update(event);
-                        if (getParent() != null) {
-                            getParent().requestDisallowInterceptTouchEvent(false);
-                        }
+                        if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
                         performClick();
                         return true;
                     case MotionEvent.ACTION_CANCEL:
-                        if (getParent() != null) {
-                            getParent().requestDisallowInterceptTouchEvent(false);
-                        }
+                        if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
                         return true;
                     default:
                         return super.onTouchEvent(event);
@@ -996,10 +706,10 @@ final class RamblerWaveformDialogs {
 
         private void update(MotionEvent event) {
             if (draggingHue && hue.width() > 0.0f) {
-                hsv[0] = clamp((event.getX() - hue.left) / hue.width()) * 360f;
+                hsv[0] = RamblerWaveformPrimitives.clamp((event.getX() - hue.left) / hue.width(), 0f, 1f) * 360f;
             } else if (draggingPlane && plane.width() > 0.0f && plane.height() > 0.0f) {
-                hsv[1] = clamp((event.getX() - plane.left) / plane.width());
-                hsv[2] = 1f - clamp((event.getY() - plane.top) / plane.height());
+                hsv[1] = RamblerWaveformPrimitives.clamp((event.getX() - plane.left) / plane.width(), 0f, 1f);
+                hsv[2] = 1f - RamblerWaveformPrimitives.clamp((event.getY() - plane.top) / plane.height(), 0f, 1f);
             }
             invalidate();
             if (listener != null) {
@@ -1008,7 +718,6 @@ final class RamblerWaveformDialogs {
         }
 
         private void drawIndicator(Canvas canvas, float x, float y, float radius) {
-            indicatorPaint.setStyle(Paint.Style.STROKE);
             indicatorPaint.setStrokeWidth(dp(4));
             indicatorPaint.setColor(Color.BLACK);
             canvas.drawCircle(x, y, radius, indicatorPaint);
@@ -1017,12 +726,6 @@ final class RamblerWaveformDialogs {
             canvas.drawCircle(x, y, radius, indicatorPaint);
         }
 
-        private float clamp(float v) {
-            return Math.max(0f, Math.min(1f, v));
-        }
-
-        private int dp(int value) {
-            return Math.round(value * density);
-        }
+        private int dp(int value) { return Math.round(value * density); }
     }
 }

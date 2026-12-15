@@ -11,6 +11,16 @@ Pending work, highest priority first. Remove items when done.
 4. **Flaky check** `glide-end-no-pop` ("the glide never ended" once in a full run; passes alone).
 5. **Engine findings backlog**: codecheck's known false positives (fallback-only toasts, opening < 800 ms on older stories).
 6. **Release**: only through the release thread, after the round's items are approved.
+7. **Dec 14 hunt, suspected by reading and not shown in a run** (each needs a failing check before any fix):
+   a section fold cancelled midway may leave `overflow-anchor: none` on the list (list-glide.js; fixing it in the
+   animation's `oncancel` is risky, that runs late); `guideLock` may leave `touchwait` on the list (press.js); a Glass
+   thumbnail badge can keep its `fgbm7` class when its motion is cut (scenes/feed.js, cosmetic); after a Morphe row
+   ran, the focus-return compare in WebEditorDialog.java (about line 1081) may list Morphe's internal, non-exported
+   settings as changes; `tools/esm/waits.js` lets one listed line cover several copies; `Set.prototype.difference` and
+   iterator `.map` in `liquidSync` (layout.js) need WebView 122, three versions above the rest of the code's floor.
+8. **On the phone, when the next build is installed:** with the editor open, change dark mode or font size and come
+   back: the editor should close with the settings screen, with no WindowLeaked line in logcat (Dec 15 fix, compiled
+   only).
 
 ## Older open items (backfilled; may be stale, verify before acting)
 - **Flaky or machine-dependent checks:** `card-opens-with-its-growth-right-after-back` (a few ms over budget, fails on old

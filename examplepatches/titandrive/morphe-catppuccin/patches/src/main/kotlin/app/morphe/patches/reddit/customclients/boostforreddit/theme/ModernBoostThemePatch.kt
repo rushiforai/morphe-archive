@@ -96,35 +96,57 @@ internal fun ResourcePatchContext.applyModernBoostResources() {
 }
 
 internal fun BytecodePatchContext.applyModernBoostTheme() {
+    val version145 = packageMetadata.versionName == "1.14.5"
     val version144 = packageMetadata.versionName == "1.14.4"
     val version143 = packageMetadata.versionName == "1.14.3"
     val themeUtils = when {
+        version145 -> "Lh83;"
         version144 -> "Lw83;"
         version143 -> "Ln83;"
         else -> "Lk83;"
     }
-    val preferences = if (version144) "Lxs2;" else "Lps2;"
-    val downloadActivity = if (version143) "Lai0;" else "Ldi0;"
-    val drawerActivity = if (version143) "Luj0;" else "Lxj0;"
-    val mediaBase = if (version144) "Llq1;" else "Lgq1;"
+    val preferences = when {
+        version145 -> "Lms2;"
+        version144 -> "Lxs2;"
+        else -> "Lps2;"
+    }
+    val downloadActivity = when {
+        version145 -> "Lrh0;"
+        version143 -> "Lai0;"
+        else -> "Ldi0;"
+    }
+    val drawerActivity = when {
+        version145 -> "Lij0;"
+        version143 -> "Luj0;"
+        else -> "Lxj0;"
+    }
+    val mediaBase = when {
+        version145 -> "Laq1;"
+        version144 -> "Llq1;"
+        else -> "Lgq1;"
+    }
     val viewUtils = when {
+        version145 -> "Lgk3;"
         version144 -> "Lal3;"
         version143 -> "Lkk3;"
         else -> "Ljk3;"
     }
     val imageLoader = when {
+        version145 -> "Lda1;"
         version144 -> "Lma1;"
         version143 -> "Lha1;"
         else -> "Lia1;"
     }
+    // 1.14.5 inserted a FormattingBar listener ahead of LinkClickedListener.
+    val linkClickedListener = "Lcom/rubenmayayo/reddit/ui/customviews/${if (version145) "d" else "c"};"
     // Use URL-specific visited styling instead of coloring every link as an accent.
     mutableClassDefBy("Lcom/rubenmayayo/reddit/ui/customviews/LinkTextView;")
         .methods.single { it.name=="setText" }.addInstructions(0,"""
             invoke-static/range {p0 .. p1}, $modernExt->links(Landroid/widget/TextView;Ljava/lang/CharSequence;)Ljava/lang/CharSequence;
             move-result-object p1
         """)
-    val linkListener=mutableClassDefBy("Lcom/rubenmayayo/reddit/ui/customviews/c;")
-        .methods.single { it.name=="a" }
+    val linkListener=mutableClassDefBy(linkClickedListener)
+        .methods.single { it.name=="a" && it.parameterTypes==listOf("Ljava/lang/String;") }
     val openLink=linkListener.implementation!!.instructions.indexOfFirst { it.opcode==Opcode.INVOKE_STATIC }
     require(openLink>=0) { "Boost link click handler changed" }
     linkListener.addInstructions(openLink,"invoke-static/range {p0 .. p1}, $modernExt->visitLink(Landroid/content/Context;Ljava/lang/String;)V")
@@ -239,10 +261,14 @@ internal fun BytecodePatchContext.applyModernBoostTheme() {
     }
     val extension=mutableClassDefBy(modernExt)
     fun helper(name:String, params:List<String>, registers:Int, code:String) {
-        extension.directMethods.add(ImmutableMethod(modernExt,name,
+        val method=ImmutableMethod(modernExt,name,
             params.map { ImmutableMethodParameter(it, emptySet(),null) },"V",
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,null,null,
-            MutableMethodImplementation(registers)).toMutable().apply { addInstructionsWithLabels(0,code) })
+            MutableMethodImplementation(registers)).toMutable().apply { addInstructionsWithLabels(0,code) }
+        // Register in both sets: the DEX writer reads directMethods, while other
+        // bundles' verifiers (Patcheddit 2.7+) resolve helpers through methods.
+        extension.methods.add(method)
+        extension.directMethods.add(method)
     }
     fun endHook(type:String,name:String,call:String) {
         val method=mutableClassDefBy(type).methods.single { it.name==name }
@@ -308,21 +334,30 @@ internal fun BytecodePatchContext.applyModernBoostTheme() {
     val textRegisters = textAssignment.value as FiveRegisterInstruction
     badgeText.replaceInstruction(textAssignment.index,
         "invoke-static {v${textRegisters.registerC}, v${textRegisters.registerD}}, $modernExt->setBadgeText(Landroid/widget/TextView;Ljava/lang/CharSequence;)V")
-    val author=mutableClassDefBy("Lcom/rubenmayayo/reddit/ui/adapters/CommentViewHolder;").methods.single { it.name=="w" }
-    val authorCode=author.implementation!!.instructions.toList()
-    for(i in authorCode.indices.reversed()) {
-        val ref=(authorCode[i] as? ReferenceInstruction)?.reference as? MethodReference ?: continue
-        val call=authorCode[i] as? FiveRegisterInstruction ?: continue
-        if(ref.name=="setTextColor") author.replaceInstruction(i,"invoke-static {v${call.registerC},v${call.registerD}}, $modernExt->usernameText(Landroid/widget/TextView;I)V")
-        if(ref.name=="setBackground") {
-            val field=(authorCode[i-1] as? ReferenceInstruction)?.reference as? FieldReference
-            val role=(if (version144) listOf("X", "W", "Y", "Z", "a0") else listOf("Y", "X", "Z", "a0", "b0")).indexOf(field?.name)
-            require(role>=0) { "Unknown Boost author badge: $field" }
-            author.replaceInstruction(i,"invoke-static {v${call.registerC},v${call.registerD}}, $modernExt->username$role(Landroid/widget/TextView;Landroid/graphics/drawable/Drawable;)V")
+    // Other bundles may wrap bind and move its body to a renamed copy with the
+    // same signature (Patcheddit's inline media does), so hook every candidate.
+    val commentHolder=mutableClassDefBy("Lcom/rubenmayayo/reddit/ui/adapters/CommentViewHolder;")
+    val bindParameters=commentHolder.methods.single { it.name=="w" }.parameterTypes.map { it.toString() }
+    var badgeHooks=0
+    for(author in commentHolder.methods.filter {
+        it.returnType=="V" && it.parameterTypes.map { type -> type.toString() }==bindParameters }) {
+        val authorCode=author.implementation?.instructions?.toList() ?: continue
+        for(i in authorCode.indices.reversed()) {
+            val ref=(authorCode[i] as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+            val call=authorCode[i] as? FiveRegisterInstruction ?: continue
+            if(ref.name=="setTextColor") author.replaceInstruction(i,"invoke-static {v${call.registerC},v${call.registerD}}, $modernExt->usernameText(Landroid/widget/TextView;I)V")
+            if(ref.name=="setBackground") {
+                val field=(authorCode[i-1] as? ReferenceInstruction)?.reference as? FieldReference
+                val role=(if (version144) listOf("X", "W", "Y", "Z", "a0") else listOf("Y", "X", "Z", "a0", "b0")).indexOf(field?.name)
+                require(role>=0) { "Unknown Boost author badge: $field" }
+                author.replaceInstruction(i,"invoke-static {v${call.registerC},v${call.registerD}}, $modernExt->username$role(Landroid/widget/TextView;Landroid/graphics/drawable/Drawable;)V")
+                badgeHooks++
+            }
         }
     }
+    require(badgeHooks==5) { "Boost author badge binding changed: $badgeHooks" }
     endHook("Lcom/rubenmayayo/reddit/models/reddit/RichFlairView;","c","invoke-static/range {p0 .. p0}, $modernExt->flair(Landroid/view/View;)V")
-    val panelMethod = if (version144) "Q" else if (version143) "O" else "M"
+    val panelMethod = if (version144 || version145) "Q" else if (version143) "O" else "M"
     require(mutableClassDefBy(viewUtils).methods.single { it.name==panelMethod }.parameterTypes ==
         listOf("Landroid/content/Context;", "Landroid/view/View;")) { "Boost text-post panel signature changed" }
     endHook(viewUtils,panelMethod,"invoke-static/range {p1 .. p1}, $modernExt->postPanel(Landroid/view/View;)V")

@@ -3,25 +3,27 @@ package app.ra1nify.f4t.keyboard
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.findFreeRegister
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.ra1nify.f4t.shared.OPLUS_KEYBOARD
-import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import app.ra1nify.f4t.shared.findApplicationOnCreate
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.Opcode
 
 private const val AI_WRITE_ACTION = "com.oplus.aiwriter.entrance.action.OPLUS_INPUT"
 private const val AI_WRITE_ANCHOR = "start aiwriter failed"
-private const val AI_WRITER_PACKAGE = "com.oplus.aiwriter"
 private const val CONTEXT_CLASS = "Landroid/content/Context;"
 private const val KEYBOARD_PACKAGE_PREFIX = "Lcom/oplus/keyboard/"
 private const val MIN_CLOUD_FEATURE_SITES = 3
@@ -29,24 +31,18 @@ private const val MIN_SIGNING_CLASSES = 2
 private const val MIN_SIGNING_SITES = 2
 private const val OMKMS_PACKAGE_PREFIX = "Lcom/heytap/omas/"
 private const val PACKAGE_GETTER = "getPackageName"
-private const val PROCESS_TEXT_ACTION = "android.intent.action.PROCESS_TEXT"
 private const val SECURITY_KIT_RETURN = "Lcom/heytap/omas/omkms/api/SecKitClient;"
 private const val SIGNING_ANCHOR = "appidb3836add899&package_name="
 private const val STOCK_PACKAGE = "com.oplus.keyboard"
 private const val STRING_RETURN = "Ljava/lang/String;"
-private const val TEXT_SELECTOR_COMPONENT = "com.oplus.aiwriter.entrance.TextSelectorEntrance"
+private const val AI_WRITER_RELAY = "Lapp/ra1nify/f4t/extension/keyboard/AiWriterRelay;"
+private const val DOCUMENT_ACTIVITY = "com.oplus.keyboard.ai.activity.DocumentEmptyActivity"
 private const val THEMES_PACKAGE_PREFIX = "Lcom/oplus/keyboard/lib_themes/"
 private const val TRANSLATION_PACKAGE_PREFIX = "Lcom/oplus/keyboard/input/translation/"
 
-/**
- * Spoofs the stock package name in the cloud request signers and reroutes the AI writing key.
- *
- * Cloud requests are signed with the stock package name so the backend accepts the AI, voice,
- * translation, theme and dictionary features. The AI writing key opens the AI writer through its
- * unprotected text selection entrance instead of the `com.oplus.permission.safe.SAU` service.
- */
+/** Stock identity spoofing for cloud signers. */
 @Suppress("unused")
-val bypassStockLimitPatch = bytecodePatch(
+val bypassStockLimitPatch = patch(
     name = "Bypass Stock Limit",
     description = "Restores the features that the stock keyboard only allows to the privileged stock " +
         "build: the cloud signers, the configuration sync and the SecKit identity report " +
@@ -60,24 +56,55 @@ val bypassStockLimitPatch = bytecodePatch(
     dependsOn(keyboardAntiResalePatch, changeIdentityPatch)
 
     execute {
-        // The SecKit accessor lives in an obfuscated class whose name differs between host builds
-        // (`security/d` in 1.9.18.17, `security/e` in 1.9.25.17), so it is resolved by signature.
+        // One collection pass over every class: each method predicate is evaluated once here,
+        // then the rewrite steps run on the collected candidates in the original order. The
+        // SecKit accessor lives in an obfuscated class whose name differs between host builds
+        // (`security/d` in 1.9.18.17, `security/e` in 1.9.25.17), so it is resolved by signature
+        // in the same pass; the exact config-sync check is re-evaluated on its few candidates
+        // once the accessor identity is known.
         var kitCandidates = 0
         var kitClass: String? = null
         var kitName: String? = null
+        val signingClassDefs = mutableListOf<ClassDef>()
+        val configCandidateDefs = mutableListOf<ClassDef>()
+        val omkmsClassDefs = mutableListOf<ClassDef>()
+        val cloudClassDefs = mutableListOf<ClassDef>()
+        val aiClassDefs = mutableListOf<ClassDef>()
+
         classDefForEach { classDef ->
-            if (!classDef.type.startsWith(KEYBOARD_PACKAGE_PREFIX)) return@classDefForEach
-            classDef.methods.forEach { method ->
-                if (method.returnType == SECURITY_KIT_RETURN && method.parameterTypes.isEmpty()) {
+            val isKitPrefix = classDef.type.startsWith(KEYBOARD_PACKAGE_PREFIX)
+            val isCloudFeatureClass = classDef.type.startsWith(TRANSLATION_PACKAGE_PREFIX) ||
+                classDef.type.startsWith(THEMES_PACKAGE_PREFIX)
+            var hasSigningAnchor = false
+            var hasContextGetter = false
+            var hasSecurityReturnCall = false
+            var hasOmkmsIdentity = false
+            var hasAiEntry = false
+            for (method in classDef.methods) {
+                if (isKitPrefix && method.returnType == SECURITY_KIT_RETURN &&
+                    method.parameterTypes.isEmpty()
+                ) {
                     kitCandidates += 1
                     kitClass = method.definingClass
                     kitName = method.name
                 }
+                val callsContext = method.callsContextPackageName()
+                if (callsContext) hasContextGetter = true
+                if (method.usesSigningAnchor()) hasSigningAnchor = true
+                if (method.callsSecurityKitReturn()) hasSecurityReturnCall = true
+                if (callsContext && method.callsPackageSignatureHash()) hasOmkmsIdentity = true
+                if (method.isAiWritingEntry()) hasAiEntry = true
             }
+            if (hasSigningAnchor) signingClassDefs += classDef
+            if (hasContextGetter && hasSecurityReturnCall) configCandidateDefs += classDef
+            if (hasOmkmsIdentity) omkmsClassDefs += classDef
+            if (isCloudFeatureClass && hasContextGetter) cloudClassDefs += classDef
+            if (hasAiEntry) aiClassDefs += classDef
         }
+
         if (kitCandidates != 1) {
             throw PatchException(
-                "found $kitCandidates method(s) returning \"$SECURITY_KIT_RETURN\" in " +
+                "found $kitCandidates method(s) returning ${'"'}$SECURITY_KIT_RETURN${'"'} in " +
                     "$KEYBOARD_PACKAGE_PREFIX, expected exactly 1"
             )
         }
@@ -90,8 +117,7 @@ val bypassStockLimitPatch = bytecodePatch(
         var signingSites = 0
         var helperBodies = 0
 
-        classDefForEach { classDef ->
-            if (classDef.methods.none { method -> method.usesSigningAnchor() }) return@classDefForEach
+        for (classDef in signingClassDefs) {
             signingClasses += 1
 
             val methods = mutableClassDefBy(classDef).methods.filterIsInstance<MutableMethod>()
@@ -107,14 +133,7 @@ val bypassStockLimitPatch = bytecodePatch(
         }
 
         var configSyncSites = 0
-        classDefForEach { classDef ->
-            if (classDef.methods.none { method ->
-                    method.isConfigSyncRequest(securityKitClass, securityKitName)
-                }
-            ) {
-                return@classDefForEach
-            }
-
+        for (classDef in configCandidateDefs) {
             mutableClassDefBy(classDef).methods
                 .filterIsInstance<MutableMethod>()
                 .filter { method -> method.isConfigSyncRequest(securityKitClass, securityKitName) }
@@ -124,9 +143,7 @@ val bypassStockLimitPatch = bytecodePatch(
         }
 
         var omkmsIdentitySites = 0
-        classDefForEach { classDef ->
-            if (classDef.methods.none { method -> method.isOmkmsIdentityMethod() }) return@classDefForEach
-
+        for (classDef in omkmsClassDefs) {
             mutableClassDefBy(classDef).methods
                 .filterIsInstance<MutableMethod>()
                 .filter { method -> method.isOmkmsIdentityMethod() }
@@ -138,12 +155,7 @@ val bypassStockLimitPatch = bytecodePatch(
         // Translation and theme are feature modules whose class names are readable and stable (only
         // the SDK-internal packages are renamed), so the prefix is the signal here.
         var cloudFeatureSites = 0
-        classDefForEach { classDef ->
-            val isCloudFeatureClass = classDef.type.startsWith(TRANSLATION_PACKAGE_PREFIX) ||
-                classDef.type.startsWith(THEMES_PACKAGE_PREFIX)
-            if (!isCloudFeatureClass) return@classDefForEach
-            if (classDef.methods.none { method -> method.callsContextPackageName() }) return@classDefForEach
-
+        for (classDef in cloudClassDefs) {
             mutableClassDefBy(classDef).methods
                 .filterIsInstance<MutableMethod>()
                 .forEach { method ->
@@ -179,9 +191,11 @@ val bypassStockLimitPatch = bytecodePatch(
             )
         }
 
+        // Anchor methods only exist in the collected signing classes, so the leftover check
+        // runs on their mutable methods after every spoof step above.
         val leftovers = mutableListOf<String>()
-        classDefForEach { classDef ->
-            classDef.methods.forEach { method ->
+        for (classDef in signingClassDefs) {
+            mutableClassDefBy(classDef).methods.filterIsInstance<MutableMethod>().forEach { method ->
                 if (method.usesSigningAnchor() && method.callsContextPackageName()) {
                     leftovers += "${method.definingClass}->${method.name}"
                 }
@@ -201,9 +215,7 @@ val bypassStockLimitPatch = bytecodePatch(
         )
         // ---- AI writing key ----
         var patchedMethods = 0
-        classDefForEach { classDef ->
-            if (classDef.methods.none { method -> method.isAiWritingEntry() }) return@classDefForEach
-
+        for (classDef in aiClassDefs) {
             mutableClassDefBy(classDef).methods
                 .filterIsInstance<MutableMethod>()
                 .filter { method -> method.isAiWritingEntry() }
@@ -218,8 +230,16 @@ val bypassStockLimitPatch = bytecodePatch(
                 "found $patchedMethods AI writing entry method(s), expected exactly 1"
             )
         }
+        val (@Suppress("UNUSED_VARIABLE") _, onCreate, _) = findApplicationOnCreate()
+        onCreate.addInstructions(
+            0,
+            """
+            const-string v0, "$DOCUMENT_ACTIVITY"
+            invoke-static {v0}, $AI_WRITER_RELAY->configure(Ljava/lang/String;)V
+            """.trimIndent(),
+        )
 
-        println("[keyboard] AI writing entry rerouted to $TEXT_SELECTOR_COMPONENT")
+        println("[keyboard] AI writing entry rerouted through the relay host")
     }
 }
 
@@ -247,6 +267,13 @@ private fun Method.callsSecurityKit(kitClass: String, kitName: String): Boolean 
             reference.returnType == SECURITY_KIT_RETURN
     } == true
 
+/** Any call returning the SecKit client type (candidate prefilter for the exact check). */
+private fun Method.callsSecurityKitReturn(): Boolean =
+    implementation?.instructions?.any { instruction ->
+        val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        reference != null && reference.returnType == SECURITY_KIT_RETURN
+    } == true
+
 /** The cloud configuration sync: reads the package name and calls the SecKit client. */
 private fun Method.isConfigSyncRequest(kitClass: String, kitName: String): Boolean =
     callsSecurityKit(kitClass, kitName) && callsContextPackageName()
@@ -255,12 +282,7 @@ private fun Method.isConfigSyncRequest(kitClass: String, kitName: String): Boole
 private fun Method.isOmkmsIdentityMethod(): Boolean =
     callsContextPackageName() && callsPackageSignatureHash()
 
-/**
- * A call of the SDK helper that returns the certificate hash of a package as a string.
- *
- * `(Context, String) -> String` alone is too common, so the callee is required to live in the SDK
- * package the identity is derived from.
- */
+/** True when calling the SDK certificate-hash helper. */
 private fun Method.callsPackageSignatureHash(): Boolean =
     implementation?.instructions?.any { instruction ->
         val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
@@ -285,14 +307,7 @@ private fun MethodReference.isContextPackageGetter(): Boolean =
         returnType == STRING_RETURN &&
         parameterTypes.isEmpty()
 
-/**
- * Replaces every `Context.getPackageName()` with the stock package name.
- *
- * The getter is followed by `move-result-object`, which becomes `nop` to keep instruction indices
- * and their labels stable.
- *
- * @return How many lookups were replaced.
- */
+/** Replaces Context.getPackageName() calls with the stock name. */
 private fun MutableMethod.spoofContextPackageName(): Int {
     // Abstract and native methods have no implementation, and there is nothing to spoof in them.
     if (implementation == null) return 0
@@ -319,7 +334,7 @@ private fun MutableMethod.spoofContextPackageName(): Int {
 
 /** Rewrites the helper to return the stock package name without reading the context. */
 private fun MutableMethod.forceStockPackageName() {
-    val body = implementation as? MutableMethodImplementation
+    val body = implementation
         ?: throw PatchException("$definingClass->$name has no mutable implementation")
     if (body.registerCount < 1) {
         throw PatchException("$definingClass->$name has no register to return the package name with")
@@ -342,97 +357,47 @@ private fun Method.isAiWritingEntry(): Boolean =
     } == true
 
 /**
- * Rewrites the privileged start into a launch of the unprotected text selection entrance:
- * `Intent(PROCESS_TEXT).setClassName(com.oplus.aiwriter, TextSelectorEntrance).addFlags(NEW_TASK)`.
+ * Rebinds the privileged AI writer start to the relay activity.
+ *
+ * The OPLUS_INPUT service is signature-protected; the public text selection entrance is
+ * reached through the transparent relay host instead (see AiWriterRelay).
  */
 private fun MutableMethod.rerouteAiWritingEntry() {
     val original = instructions
-    val actionIndex = original.indexOfFirst { instruction -> instruction.stringConstant() == AI_WRITE_ACTION }
-    val packageIndex = original.indexOfFirst { instruction -> instruction.stringConstant() == AI_WRITER_PACKAGE }
-    val setPackageIndex = original.indexOfFirst { instruction -> instruction.callsMethod("Landroid/content/Intent;", "setPackage") }
-    val startServiceIndex = original.indexOfFirst { instruction ->
-        instruction.callsMethod("Landroid/content/Context;", "startForegroundService")
+    val actionIndex = original.indexOfFirst { instruction ->
+        instruction.stringConstant() == AI_WRITE_ACTION
     }
-
-    if (actionIndex < 0 || packageIndex < 0 || setPackageIndex < 0 || startServiceIndex < 0) {
+    val startIndices = original.indices.filter { index ->
+        original[index].callsMethod("Landroid/content/Context;", "startForegroundService")
+    }
+    if (actionIndex < 0) {
+        throw PatchException("$definingClass->$name: the AI writer intent was not found")
+    }
+    if (startIndices.size != 1) {
         throw PatchException(
-            "$definingClass->$name: the AI writer start was not found " +
-                "(action=$actionIndex package=$packageIndex setPackage=$setPackageIndex " +
-                "startService=$startServiceIndex)"
+            "$definingClass->$name: found ${startIndices.size} privileged start call(s), expected exactly 1"
         )
     }
-    if (original.count { instruction -> instruction.stringConstant() == AI_WRITE_ACTION } != 1 ||
-        original.count { instruction -> instruction.stringConstant() == AI_WRITER_PACKAGE } != 1
-    ) {
-        throw PatchException("$definingClass->$name: the AI writer intent is built more than once")
-    }
-    if (setPackageIndex != packageIndex + 1) {
-        throw PatchException("$definingClass->$name: unexpected setPackage layout")
-    }
 
-    val actionRegister = (original[actionIndex] as OneRegisterInstruction).registerA
-    val packageRegister = (original[packageIndex] as OneRegisterInstruction).registerA
-    val setPackageRegisters = original[setPackageIndex].invokeRegisters()
-    val startRegisters = original[startServiceIndex].invokeRegisters()
-    if (setPackageRegisters.size != 2 || startRegisters.size != 2) {
-        throw PatchException("$definingClass->$name: unexpected invoke register counts")
+    val startIndex = startIndices.single()
+    val registers = original[startIndex].invokeRegisters()
+    if (registers.size != 2) {
+        throw PatchException("$definingClass->$name: unexpected start register count")
     }
-
-    val intentRegister = setPackageRegisters[0]
-    val contextRegister = startRegisters[0]
-    if (setPackageRegisters[1] != packageRegister || startRegisters[1] != intentRegister) {
-        throw PatchException("$definingClass->$name: unexpected intent register usage")
-    }
-
-    val classRegister = findFreeRegister(
-        packageIndex + 1,
-        packageRegister,
-        intentRegister,
-        actionRegister,
-    )
-    val flagRegister = findFreeRegister(
-        startServiceIndex,
-        intentRegister,
-        contextRegister,
-        classRegister,
-        actionRegister,
-        packageRegister,
-    )
-
-    // The privileged start becomes a normal activity launch.
     replaceInstruction(
-        startServiceIndex,
-        "invoke-virtual {v$contextRegister, v$intentRegister}, " +
-            "Landroid/content/Context;->startActivity(Landroid/content/Intent;)V",
+        startIndex,
+        "invoke-static {v${registers[0]}, v${registers[1]}}, " +
+            "$AI_WRITER_RELAY->launch(Landroid/content/Context;Landroid/content/Intent;)V",
     )
-    addInstructions(
-        startServiceIndex,
-        "const/high16 v$flagRegister, 0x10000000\n" +
-            "invoke-virtual {v$intentRegister, v$flagRegister}, " +
-            "Landroid/content/Intent;->addFlags(I)Landroid/content/Intent;",
-    )
-
-    // Point the intent at the unprotected text selection entrance instead of the AI writer package.
-    addInstructions(packageIndex + 1, "const-string v$classRegister, \"$TEXT_SELECTOR_COMPONENT\"")
-    replaceInstruction(
-        setPackageIndex + 1,
-        "invoke-virtual {v$intentRegister, v$packageRegister, v$classRegister}, " +
-            "Landroid/content/Intent;->setClassName(Ljava/lang/String;Ljava/lang/String;)" +
-            "Landroid/content/Intent;",
-    )
-
-    // It is the text selection action that makes the entrance forward the request to its own service.
-    replaceInstruction(actionIndex, "const-string v$actionRegister, \"$PROCESS_TEXT_ACTION\"")
 
     val patched = instructions
-    val stillPrivileged = patched.any { instruction ->
-        instruction.callsMethod("Landroid/content/Context;", "startForegroundService")
+    if (patched.any { instruction ->
+            instruction.callsMethod("Landroid/content/Context;", "startForegroundService")
+        }) {
+        throw PatchException("$definingClass->$name: the privileged start was not replaced")
     }
-    if (stillPrivileged) {
-        throw PatchException("$definingClass->$name: the privileged AI writer start was not replaced")
-    }
-    if (patched.none { instruction -> instruction.stringConstant() == TEXT_SELECTOR_COMPONENT }) {
-        throw PatchException("$definingClass->$name: the text selection entrance was not wired up")
+    if (patched.none { instruction -> instruction.callsMethod(AI_WRITER_RELAY, "launch") }) {
+        throw PatchException("$definingClass->$name: the relay launch was not wired")
     }
 }
 

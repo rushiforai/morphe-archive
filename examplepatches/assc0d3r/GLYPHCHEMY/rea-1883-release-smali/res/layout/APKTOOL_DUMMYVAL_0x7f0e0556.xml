@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.cardview.widget.CardView style="@style/APKTOOL_DUMMYVAL_0x7f15032c"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <LinearLayout style="@style/APKTOOL_DUMMYVAL_0x7f150564">
+        <com.google.android.apps.inputmethod.libs.search.widget.SearchCandidateListHolderView app:APKTOOL_DUMMYVAL_0x7f040427="@layout/APKTOOL_DUMMYVAL_0x7f0e0773" app:APKTOOL_DUMMYVAL_0x7f040428="?APKTOOL_DUMMYVAL_0x7f04028d" style="@style/APKTOOL_DUMMYVAL_0x7f150560" />
+        <ImageView android:tag=".search-candidate-divider" android:layout_width="fill_parent" android:layout_height="1.0dip" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f08071d" android:importantForAccessibility="no" />
+        <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e068f" />
+    </LinearLayout>
+</androidx.cardview.widget.CardView>

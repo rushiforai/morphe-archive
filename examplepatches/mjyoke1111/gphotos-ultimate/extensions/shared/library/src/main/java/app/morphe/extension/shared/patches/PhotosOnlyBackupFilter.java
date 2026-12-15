@@ -27,6 +27,10 @@ import app.morphe.extension.shared.Utils;
  */
 public final class PhotosOnlyBackupFilter {
 
+    public static boolean isPatchIncluded() { return false; }
+
+    public static boolean getDefaultEnabled() { return false; }
+
     public static final String PREF_KEY_PHOTOS_ONLY = "morphe_upload_photos_only";
     private static final String PREFS_NAME = "morphe_settings";
 
@@ -47,16 +51,17 @@ public final class PhotosOnlyBackupFilter {
     public static boolean isEnabled() {
         Boolean cached = cachedEnabled;
         if (cached != null) return cached;
+        boolean fallback = getDefaultEnabled();
         try {
             Context ctx = Utils.getContextOrNull();
             if (ctx != null) {
                 boolean value = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                        .getBoolean(PREF_KEY_PHOTOS_ONLY, false);
+                        .getBoolean(PREF_KEY_PHOTOS_ONLY, fallback);
                 cachedEnabled = value;
                 return value;
             }
         } catch (Throwable ignored) {}
-        return false;
+        return fallback;
     }
 
     public static void setEnabled(Context context, boolean enabled) {

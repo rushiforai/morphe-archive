@@ -101,6 +101,7 @@ public final class InstagramRuntime {
                     scheduleDeclutterPass(activity);
                     InstagramLiveGestureEngine.applyResourceNameDeclutterPass(activity);
                     InstagramRecalledDmKeeper.decorateRecalledBubbles(activity);
+                    InstagramRecalledDmKeeper.attachLiveDmWatcher(activity);
                     checkFocusReminder(activity);
                 }
             }
@@ -177,8 +178,7 @@ public final class InstagramRuntime {
         } else {
             w.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         }
-        if (InstagramSettings.isFeatureActive(InstagramPatchFeature.ALLOW_SCREENSHOTS_UNLOCK)
-                && !InstagramSettings.isFeatureActive(InstagramPatchFeature.RECENTS_PRIVACY_SHIELD)) {
+        if (InstagramSettings.isFeatureActive(InstagramPatchFeature.ALLOW_SCREENSHOTS_UNLOCK)) {
             w.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
         }
         InstagramMediaAndPlaybackEngine.applyWindowSdrGuard(activity);

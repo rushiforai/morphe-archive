@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <softkeys>
+        <softkey_template content_description="$desc$" id="@id/APKTOOL_DUMMYVAL_0x7f0b2600" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e06e3" popup_timing="ON_TOUCH">
+            <action data="$press_data$" intention="$press_intention=COMMIT$" keycode="PLAIN_TEXT" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="$press_data$" />
+        </softkey_template>
+        <softkey_list template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2600">
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f1402cd" id="@id/APKTOOL_DUMMYVAL_0x7f0b0fcb" press_data="……" />
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f140415" id="@id/APKTOOL_DUMMYVAL_0x7f0b286b" press_data="～" />
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f140411" id="@id/APKTOOL_DUMMYVAL_0x7f0b22ef" press_data="？" />
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f14040d" id="@id/APKTOOL_DUMMYVAL_0x7f0b1025" press_data="！" />
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f140414" id="@id/APKTOOL_DUMMYVAL_0x7f0b2389" press_data="；" />
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f14040b" id="@id/APKTOOL_DUMMYVAL_0x7f0b0cb6" press_data="：" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2019" press_data="-" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0974" press_data="\@" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b22f2" press_data="&quot;" press_intention="DECODE" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b22c3" press_data="%" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b23f5" press_data="/" />
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f14040c" id="@id/APKTOOL_DUMMYVAL_0x7f0b0c9d" press_data="，" />
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f140410" id="@id/APKTOOL_DUMMYVAL_0x7f0b0ca1" press_data="。" />
+        </softkey_list>
+    </softkeys>
+</framework>

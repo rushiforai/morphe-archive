@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Ultrawide camera.
+
 package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -9,13 +29,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Enables the standalone ultrawide camera mode by publishing
- * `android_standalone_ultrawide_enabled` into the camera config, where the
- * device offers an ultrawide lens. Applies after restart.
- *
- * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
- */
 @Suppress("unused")
 val locketUltrawideCameraPatch = bytecodePatch(
     name = "Ultrawide camera",
@@ -30,6 +43,7 @@ val locketUltrawideCameraPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
+    // 🐉 ultrawide-camera-patch-1453a3
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
             addInstruction(1, "invoke-static {}, $SETTINGS->markUltrawideCameraPatchApplied()V")
         }

@@ -28,6 +28,22 @@ public sealed class Settings(AndroidDriver driver)
     public Task WaitUntilSectionShownAsync(SettingsSection section) =>
         Waiting.UntilShownAsync(driver, Locate.AppIdWithText("toolbarTitle", section.ToShownText()), TimeSpan.FromSeconds(10), $"BaconReader's \"{section.ToShownText()}\" settings");
 
+    /// <summary>Taps <paramref name="setting"/> in the open section, which opens its choices ("Theme").</summary>
+    public Task ClickAsync(BaconReaderSetting setting) => OnScreen.PressAsync(driver, Locate.AppIdWithText("text", setting.ToShownText()));
+
+    /// <summary>Waits until the choices of "Theme" show <paramref name="theme"/>.</summary>
+    public Task WaitUntilChoiceShownAsync(Theme theme) =>
+        Waiting.UntilShownAsync(driver, Choice(theme), TimeSpan.FromSeconds(10), $"The theme \"{theme.ToShownText()}\"");
+
+    /// <summary>
+    /// Selects <paramref name="theme"/> among the choices of "Theme": BaconReader applies it, and opens its settings
+    /// again, at their first page.
+    /// </summary>
+    public Task SelectAsync(Theme theme) => OnScreen.PressAsync(driver, Choice(theme));
+
+    // A choice of the dialog a setting opens: Android's own list item.
+    private static OpenQA.Selenium.By Choice(Theme theme) => Locate.AndroidIdWithText("text1", theme.ToShownText());
+
     /// <summary>Taps <paramref name="setting"/> in the open section, which ticks or unticks its checkbox.</summary>
     public Task TickAsync(BaconReaderSetting setting) => OnScreen.PressAsync(driver, Locate.AppIdWithText("text", setting.ToShownText()));
 

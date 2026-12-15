@@ -6,7 +6,7 @@ package app.saveinstants.extension;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-/** The two preferences the patch keeps, in a private file of Instagram's own data directory. */
+/** Preferences in a private file of Instagram's own data directory. */
 public final class Settings {
     private static final String FILE = "save_instants_prefs";
 
@@ -60,6 +60,11 @@ public final class Settings {
 
     /** Show a download button over Instagram's Instants viewer, where this Instagram build allows it. */
     public static final BoolSetting SHOW_VIEWER_BUTTON = new BoolSetting("show_viewer_button", true);
+
+    static final BoolSetting CAMERA_GALLERY = new BoolSetting("camera_gallery", false);
+
+    static final BoolSetting KEEP_INSTANTS_OFFLINE = new BoolSetting("keep_instants_offline", false);
+    static final StringSetting OFFLINE_LIMIT_MIB = new StringSetting("offline_limit_mib", "250");
 
     /**
      * Comma-separated usernames (without @) to capture Instants from. Empty means everyone.

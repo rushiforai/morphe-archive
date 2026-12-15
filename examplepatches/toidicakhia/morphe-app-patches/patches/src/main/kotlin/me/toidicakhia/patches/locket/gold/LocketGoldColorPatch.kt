@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Gold colour.
+
 package me.toidicakhia.patches.locket.gold
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -14,13 +34,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Changes the Gold theme accent to another colour from Locket's own palette.
- * The native theme holder initializes its Gold accent (packed ARGB in a
- * static long) during class initialization; the colour chosen in Locket
- * Extra overwrites it right after the stock assignment. Applies after
- * restart because the class initializer runs once per process.
- */
 @Suppress("unused")
 val locketGoldColorPatch = bytecodePatch(
     name = "Gold colour",
@@ -34,6 +47,7 @@ val locketGoldColorPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
+    // 🐉 gold-color-patch-4712af
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
             addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $SETTINGS->markGoldColorPatchApplied()V")
@@ -48,11 +62,7 @@ val locketGoldColorPatch = bytecodePatch(
         if (index < 0) {
             throw PatchException("Could not locate the Gold accent initialization.")
         }
-        // The stock assignment packs the raw ARGB colour through
-        // Lmpg;->z(J)J (Compose Color: argb << 32 with the sRGB colour-space
-        // id in the low bits), so the Extra colour must go through the same
-        // conversion; storing a raw ARGB long makes the colour-space lookup
-        // index its array by the blue channel's low bits and crash.
+
         method.addInstructions(
             index + 1,
             """

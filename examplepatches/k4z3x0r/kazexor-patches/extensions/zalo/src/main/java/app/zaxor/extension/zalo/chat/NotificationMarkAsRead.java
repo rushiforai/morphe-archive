@@ -39,6 +39,7 @@ import java.util.regex.Pattern;
 
 import app.zaxor.extension.zalo.buglog.ZaxorLog;
 import app.zaxor.extension.zalo.buglog.Patch;
+import app.zaxor.extension.zalo.settings.ZaxorPrefs;
 import app.zaxor.extension.zalo.shared.ZaloEnv;
 
 /**
@@ -114,7 +115,7 @@ public final class NotificationMarkAsRead {
             String convId = conversationId(extras);
             if (convId == null) return;
             Context context = ZaloEnv.appContext(Patch.MARK_AS_READ_FROM_NOTIFICATIONS);
-            if (context == null) return;
+            if (context == null || ZaxorPrefs.isMasterPaused(context)) return;
 
             String type = extras.getString(KEY_TYPE);
             String subType = extras.getString(KEY_SUB_TYPE);

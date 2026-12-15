@@ -3,12 +3,17 @@ package dev.abotmaker.ramblerenhancements;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import dev.abotmaker.ramblerenhancements.RamblerTextPipeline.ReplaceRule;
+import dev.abotmaker.ramblerenhancements.RamblerTextPipeline.SnippetRule;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
+import java.util.function.Function;
 
 /**
  * Thread-safe, Credential-Encrypted (CE-only) persistence and in-memory cache for Rambler
@@ -16,300 +21,179 @@ import java.util.List;
  */
 final class RamblerRulesStore {
     private static final Object LOCK = new Object();
-    private static String cachedSnippetsRaw;
-    private static List<RamblerTextPipeline.SnippetRule> cachedSnippets = Collections.emptyList();
-    private static String cachedReplaceRulesRaw;
-    private static List<RamblerTextPipeline.ReplaceRule> cachedReplaceRules = Collections.emptyList();
 
-    private RamblerRulesStore() {
+    @FunctionalInterface
+    private interface ItemParser<T> {
+        T parse(JSONObject obj, int index);
     }
+
+    @FunctionalInterface
+    private interface ItemEncoder<T> {
+        JSONObject encode(T item) throws Exception;
+    }
+
+    private static final class CachedJsonList<T> {
+        final String prefKey;
+        final Function<String, List<T>> parser;
+        final Function<List<T>, String> serializer;
+        final Function<T, String> idOf;
+        String cachedRaw;
+        List<T> cached = Collections.emptyList();
+
+        CachedJsonList(String key, Function<String, List<T>> p,
+                Function<List<T>, String> s, Function<T, String> id) {
+            prefKey = key; parser = p; serializer = s; idOf = id;
+        }
+
+        void clear() { cachedRaw = null; cached = Collections.emptyList(); }
+
+        List<T> read(Context context) {
+            SharedPreferences prefs = RamblerEnhancementsSettings.preferencesCredentialOnlyOrNull(context);
+            if (prefs == null) return Collections.emptyList();
+            synchronized (LOCK) {
+                String raw = prefs.getString(prefKey, null);
+                if (Objects.equals(raw, cachedRaw)) return cached;
+                cachedRaw = raw;
+                return cached = Collections.unmodifiableList(parser.apply(raw));
+            }
+        }
+
+        boolean write(Context context, List<T> rules) {
+            SharedPreferences prefs = RamblerEnhancementsSettings.preferencesCredentialOnlyOrNull(context);
+            if (prefs == null) return false;
+            String raw = serializer.apply(rules);
+            synchronized (LOCK) {
+                boolean ok = prefs.edit().putString(prefKey, raw).commit();
+                if (ok) {
+                    cachedRaw = raw;
+                    cached = Collections.unmodifiableList(parser.apply(raw));
+                }
+                return ok;
+            }
+        }
+
+        boolean upsert(Context context, T rule) {
+            if (context == null || rule == null) return false;
+            synchronized (LOCK) {
+                List<T> list = new ArrayList<>(read(context));
+                String targetId = idOf.apply(rule);
+                int idx = -1;
+                for (int i = 0; i < list.size(); i++) {
+                    if (targetId.equals(idOf.apply(list.get(i)))) { idx = i; break; }
+                }
+                if (idx >= 0) list.set(idx, rule); else list.add(rule);
+                return write(context, list);
+            }
+        }
+
+        boolean delete(Context context, String id) {
+            if (context == null || id == null) return false;
+            synchronized (LOCK) {
+                List<T> list = new ArrayList<>(read(context));
+                return list.removeIf(item -> id.equals(idOf.apply(item))) && write(context, list);
+            }
+        }
+    }
+
+    private static final CachedJsonList<SnippetRule> SNIPPETS = new CachedJsonList<>(
+            RamblerTextPipeline.PREF_KEY_SNIPPETS_JSON,
+            RamblerRulesStore::parseSnippetsJson, RamblerRulesStore::serializeSnippetsJson, r -> r.id);
+
+    private static final CachedJsonList<ReplaceRule> REPLACE_RULES = new CachedJsonList<>(
+            RamblerTextPipeline.PREF_KEY_REPLACE_RULES_JSON,
+            RamblerRulesStore::parseReplaceRulesJson, RamblerRulesStore::serializeReplaceRulesJson, r -> r.id);
+
+    private RamblerRulesStore() {}
 
     static void clearCaches() {
-        synchronized (LOCK) {
-            cachedSnippetsRaw = null;
-            cachedSnippets = Collections.emptyList();
-            cachedReplaceRulesRaw = null;
-            cachedReplaceRules = Collections.emptyList();
-        }
+        synchronized (LOCK) { SNIPPETS.clear(); REPLACE_RULES.clear(); }
     }
 
-    static List<RamblerTextPipeline.SnippetRule> readSnippets(Context context) {
-        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesCredentialOnlyOrNull(context);
-        if (prefs == null) {
-            return Collections.emptyList();
-        }
-        synchronized (LOCK) {
-            String raw = prefs.getString(RamblerTextPipeline.PREF_KEY_SNIPPETS_JSON, null);
-            if (raw == null ? cachedSnippetsRaw == null : raw.equals(cachedSnippetsRaw)) {
-                return cachedSnippets;
-            }
-            List<RamblerTextPipeline.SnippetRule> parsed =
-                    Collections.unmodifiableList(parseSnippetsJson(raw));
-            cachedSnippetsRaw = raw;
-            cachedSnippets = parsed;
-            return parsed;
-        }
+    static List<SnippetRule> readSnippets(Context context) { return SNIPPETS.read(context); }
+    static boolean writeSnippets(Context context, List<SnippetRule> rules) { return SNIPPETS.write(context, rules); }
+    static boolean upsertSnippet(Context context, SnippetRule rule) { return SNIPPETS.upsert(context, rule); }
+    static boolean deleteSnippet(Context context, String id) { return SNIPPETS.delete(context, id); }
+
+    static List<ReplaceRule> readReplaceRules(Context context) { return REPLACE_RULES.read(context); }
+    static boolean writeReplaceRules(Context context, List<ReplaceRule> rules) { return REPLACE_RULES.write(context, rules); }
+    static boolean upsertReplaceRule(Context context, ReplaceRule rule) { return REPLACE_RULES.upsert(context, rule); }
+    static boolean deleteReplaceRule(Context context, String id) { return REPLACE_RULES.delete(context, id); }
+
+    static List<SnippetRule> parseSnippetsJson(String raw) {
+        return parseJsonArray(raw, "Failed to parse snippets JSON", (obj, i) -> {
+            String trigger = obj.optString("trigger", "");
+            if (trigger.trim().isEmpty()) return null;
+            String expansion = RamblerRegexSafety.truncateSurrogateSafe(
+                    obj.optString("expansion", ""), RamblerTextPipeline.MAX_SNIPPET_EXPANSION_LEN);
+            return new SnippetRule(obj.optString("id", "snip_" + i), trigger, expansion,
+                    obj.optBoolean("enabled", true));
+        });
     }
 
-    static boolean writeSnippets(Context context, List<RamblerTextPipeline.SnippetRule> rules) {
-        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesCredentialOnlyOrNull(context);
-        if (prefs == null) {
-            return false;
-        }
-        String raw = serializeSnippetsJson(rules);
-        synchronized (LOCK) {
-            boolean ok = prefs.edit()
-                    .putString(RamblerTextPipeline.PREF_KEY_SNIPPETS_JSON, raw)
-                    .commit();
-            if (ok) {
-                cachedSnippetsRaw = raw;
-                cachedSnippets = Collections.unmodifiableList(parseSnippetsJson(raw));
-            }
-            return ok;
-        }
+    static String serializeSnippetsJson(List<SnippetRule> rules) {
+        return serializeJsonArray(rules, rule -> rule.trigger.isEmpty() ? null
+                : new JSONObject().put("id", rule.id).put("trigger", rule.trigger)
+                        .put("expansion", rule.expansion).put("enabled", rule.enabled));
     }
 
-    static boolean upsertSnippet(Context context, RamblerTextPipeline.SnippetRule rule) {
-        if (context == null || rule == null) {
-            return false;
-        }
-        synchronized (LOCK) {
-            List<RamblerTextPipeline.SnippetRule> list =
-                    new ArrayList<RamblerTextPipeline.SnippetRule>(readSnippets(context));
-            boolean replaced = false;
-            for (int i = 0; i < list.size(); i++) {
-                if (rule.id.equals(list.get(i).id)) {
-                    list.set(i, rule);
-                    replaced = true;
-                    break;
+    static List<ReplaceRule> parseReplaceRulesJson(String raw) {
+        return parseJsonArray(raw, "Failed to parse replace rules JSON", (obj, i) -> {
+            String find = obj.optString("find", "");
+            if (find.isEmpty()) return null;
+            String replace = RamblerRegexSafety.truncateSurrogateSafe(
+                    obj.optString("replace", ""), RamblerTextPipeline.MAX_REPLACE_RULE_REPLACE_LEN);
+            List<String> pkgs = new ArrayList<>();
+            JSONArray pkgArray = obj.optJSONArray("packages");
+            if (pkgArray != null) {
+                for (int j = 0; j < pkgArray.length(); j++) {
+                    String pkg = pkgArray.optString(j, "").trim();
+                    if (!pkg.isEmpty()) pkgs.add(pkg);
                 }
             }
-            if (!replaced) {
-                list.add(rule);
-            }
-            return writeSnippets(context, list);
-        }
+            return new ReplaceRule(obj.optString("id", "rep_" + i), find, replace,
+                    obj.optBoolean("regex", false), obj.optBoolean("caseSensitive", false),
+                    obj.optBoolean("wholeWord", false), pkgs, obj.optBoolean("enabled", true));
+        });
     }
 
-    static boolean deleteSnippet(Context context, String id) {
-        if (context == null || id == null) {
-            return false;
-        }
-        synchronized (LOCK) {
-            List<RamblerTextPipeline.SnippetRule> list =
-                    new ArrayList<RamblerTextPipeline.SnippetRule>(readSnippets(context));
-            boolean removed = false;
-            for (int i = list.size() - 1; i >= 0; i--) {
-                if (id.equals(list.get(i).id)) {
-                    list.remove(i);
-                    removed = true;
-                }
-            }
-            return removed && writeSnippets(context, list);
-        }
+    static String serializeReplaceRulesJson(List<ReplaceRule> rules) {
+        return serializeJsonArray(rules, rule -> {
+            if (rule.find.isEmpty()) return null;
+            JSONObject obj = new JSONObject().put("id", rule.id).put("find", rule.find)
+                    .put("replace", rule.replace).put("regex", rule.regex)
+                    .put("caseSensitive", rule.caseSensitive).put("enabled", rule.enabled);
+            if (rule.wholeWord) obj.put("wholeWord", true);
+            if (!rule.packages.isEmpty()) obj.put("packages", new JSONArray(rule.packages));
+            return obj;
+        });
     }
 
-    static List<RamblerTextPipeline.SnippetRule> parseSnippetsJson(String raw) {
-        if (raw == null || raw.trim().isEmpty()) {
-            return Collections.emptyList();
-        }
+    private static <T> List<T> parseJsonArray(String raw, String errMsg, ItemParser<T> itemParser) {
+        if (raw == null || raw.trim().isEmpty()) return Collections.emptyList();
         try {
             JSONArray array = new JSONArray(raw);
-            List<RamblerTextPipeline.SnippetRule> out =
-                    new ArrayList<RamblerTextPipeline.SnippetRule>(array.length());
+            List<T> out = new ArrayList<>(array.length());
             for (int i = 0; i < array.length(); i++) {
                 JSONObject obj = array.optJSONObject(i);
-                if (obj == null) {
-                    continue;
-                }
-                String id = obj.optString("id", "snip_" + i);
-                String trigger = obj.optString("trigger", "");
-                String expansion = RamblerRegexSafety.truncateSurrogateSafe(
-                        obj.optString("expansion", ""),
-                        RamblerTextPipeline.MAX_SNIPPET_EXPANSION_LEN);
-                boolean enabled = obj.optBoolean("enabled", true);
-                if (!trigger.trim().isEmpty()) {
-                    out.add(new RamblerTextPipeline.SnippetRule(id, trigger, expansion, enabled));
-                }
+                T item = obj == null ? null : itemParser.parse(obj, i);
+                if (item != null) out.add(item);
             }
             return out;
         } catch (Throwable err) {
-            RamblerTextPipeline.logWarningSafely("Failed to parse snippets JSON", err);
+            RamblerTextPipeline.logWarningSafely(errMsg, err);
             return Collections.emptyList();
         }
     }
 
-    static String serializeSnippetsJson(List<RamblerTextPipeline.SnippetRule> rules) {
+    private static <T> String serializeJsonArray(List<T> items, ItemEncoder<T> encoder) {
         JSONArray array = new JSONArray();
-        if (rules != null) {
-            for (RamblerTextPipeline.SnippetRule rule : rules) {
-                if (rule == null || rule.trigger.isEmpty()) {
-                    continue;
-                }
+        if (items != null) {
+            for (T item : items) {
+                if (item == null) continue;
                 try {
-                    JSONObject obj = new JSONObject();
-                    obj.put("id", rule.id);
-                    obj.put("trigger", rule.trigger);
-                    obj.put("expansion", rule.expansion);
-                    obj.put("enabled", rule.enabled);
-                    array.put(obj);
-                } catch (Throwable ignored) {
-                    // Skip malformed entry.
-                }
-            }
-        }
-        return array.toString();
-    }
-
-    static List<RamblerTextPipeline.ReplaceRule> readReplaceRules(Context context) {
-        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesCredentialOnlyOrNull(context);
-        if (prefs == null) {
-            return Collections.emptyList();
-        }
-        synchronized (LOCK) {
-            String raw = prefs.getString(RamblerTextPipeline.PREF_KEY_REPLACE_RULES_JSON, null);
-            if (raw == null ? cachedReplaceRulesRaw == null : raw.equals(cachedReplaceRulesRaw)) {
-                return cachedReplaceRules;
-            }
-            List<RamblerTextPipeline.ReplaceRule> parsed =
-                    Collections.unmodifiableList(parseReplaceRulesJson(raw));
-            cachedReplaceRulesRaw = raw;
-            cachedReplaceRules = parsed;
-            return parsed;
-        }
-    }
-
-    static boolean writeReplaceRules(Context context, List<RamblerTextPipeline.ReplaceRule> rules) {
-        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesCredentialOnlyOrNull(context);
-        if (prefs == null) {
-            return false;
-        }
-        String raw = serializeReplaceRulesJson(rules);
-        synchronized (LOCK) {
-            boolean ok = prefs.edit()
-                    .putString(RamblerTextPipeline.PREF_KEY_REPLACE_RULES_JSON, raw)
-                    .commit();
-            if (ok) {
-                cachedReplaceRulesRaw = raw;
-                cachedReplaceRules = Collections.unmodifiableList(parseReplaceRulesJson(raw));
-            }
-            return ok;
-        }
-    }
-
-    static boolean upsertReplaceRule(Context context, RamblerTextPipeline.ReplaceRule rule) {
-        if (context == null || rule == null) {
-            return false;
-        }
-        synchronized (LOCK) {
-            List<RamblerTextPipeline.ReplaceRule> list =
-                    new ArrayList<RamblerTextPipeline.ReplaceRule>(readReplaceRules(context));
-            boolean replaced = false;
-            for (int i = 0; i < list.size(); i++) {
-                if (rule.id.equals(list.get(i).id)) {
-                    list.set(i, rule);
-                    replaced = true;
-                    break;
-                }
-            }
-            if (!replaced) {
-                list.add(rule);
-            }
-            return writeReplaceRules(context, list);
-        }
-    }
-
-    static boolean deleteReplaceRule(Context context, String id) {
-        if (context == null || id == null) {
-            return false;
-        }
-        synchronized (LOCK) {
-            List<RamblerTextPipeline.ReplaceRule> list =
-                    new ArrayList<RamblerTextPipeline.ReplaceRule>(readReplaceRules(context));
-            boolean removed = false;
-            for (int i = list.size() - 1; i >= 0; i--) {
-                if (id.equals(list.get(i).id)) {
-                    list.remove(i);
-                    removed = true;
-                }
-            }
-            return removed && writeReplaceRules(context, list);
-        }
-    }
-
-    static List<RamblerTextPipeline.ReplaceRule> parseReplaceRulesJson(String raw) {
-        if (raw == null || raw.trim().isEmpty()) {
-            return Collections.emptyList();
-        }
-        try {
-            JSONArray array = new JSONArray(raw);
-            List<RamblerTextPipeline.ReplaceRule> out =
-                    new ArrayList<RamblerTextPipeline.ReplaceRule>(array.length());
-            for (int i = 0; i < array.length(); i++) {
-                JSONObject obj = array.optJSONObject(i);
-                if (obj == null) {
-                    continue;
-                }
-                String id = obj.optString("id", "rep_" + i);
-                String find = obj.optString("find", "");
-                String replace = RamblerRegexSafety.truncateSurrogateSafe(
-                        obj.optString("replace", ""),
-                        RamblerTextPipeline.MAX_REPLACE_RULE_REPLACE_LEN);
-                boolean regex = obj.optBoolean("regex", false);
-                boolean caseSensitive = obj.optBoolean("caseSensitive", false);
-                boolean wholeWord = obj.optBoolean("wholeWord", false);
-                boolean enabled = obj.optBoolean("enabled", true);
-                List<String> pkgs = new ArrayList<String>();
-                JSONArray pkgArray = obj.optJSONArray("packages");
-                if (pkgArray != null) {
-                    for (int j = 0; j < pkgArray.length(); j++) {
-                        String pkg = pkgArray.optString(j, "");
-                        if (!pkg.trim().isEmpty()) {
-                            pkgs.add(pkg.trim());
-                        }
-                    }
-                }
-                if (!find.isEmpty()) {
-                    out.add(new RamblerTextPipeline.ReplaceRule(
-                            id, find, replace, regex, caseSensitive, wholeWord, pkgs, enabled));
-                }
-            }
-            return out;
-        } catch (Throwable err) {
-            RamblerTextPipeline.logWarningSafely("Failed to parse replace rules JSON", err);
-            return Collections.emptyList();
-        }
-    }
-
-    static String serializeReplaceRulesJson(List<RamblerTextPipeline.ReplaceRule> rules) {
-        JSONArray array = new JSONArray();
-        if (rules != null) {
-            for (RamblerTextPipeline.ReplaceRule rule : rules) {
-                if (rule == null || rule.find.isEmpty()) {
-                    continue;
-                }
-                try {
-                    JSONObject obj = new JSONObject();
-                    obj.put("id", rule.id);
-                    obj.put("find", rule.find);
-                    obj.put("replace", rule.replace);
-                    obj.put("regex", rule.regex);
-                    obj.put("caseSensitive", rule.caseSensitive);
-                    if (rule.wholeWord) {
-                        obj.put("wholeWord", true);
-                    }
-                    obj.put("enabled", rule.enabled);
-                    if (!rule.packages.isEmpty()) {
-                        JSONArray pkgArray = new JSONArray();
-                        for (String pkg : rule.packages) {
-                            pkgArray.put(pkg);
-                        }
-                        obj.put("packages", pkgArray);
-                    }
-                    array.put(obj);
-                } catch (Throwable ignored) {
-                    // Skip malformed entry.
-                }
+                    JSONObject obj = encoder.encode(item);
+                    if (obj != null) array.put(obj);
+                } catch (Throwable ignored) {}
             }
         }
         return array.toString();

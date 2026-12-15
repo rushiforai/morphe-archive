@@ -1,3 +1,35 @@
+## [1.15.2](https://github.com/toidicakhia/morphe-app-patches/compare/v1.15.1...v1.15.2) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **locket:** move dragon egg comment out of inline smali string ([#123](https://github.com/toidicakhia/morphe-app-patches/issues/123)) ([debbd66](https://github.com/toidicakhia/morphe-app-patches/commit/debbd66f0d9da67287821d5a5767c7a455246dbc)), closes [#121](https://github.com/toidicakhia/morphe-app-patches/issues/121)
+
+### ✨ New Features
+
+* **claude:** add patches for Claude 1.261211.51 ([#119](https://github.com/toidicakhia/morphe-app-patches/issues/119)) ([bdc0d14](https://github.com/toidicakhia/morphe-app-patches/commit/bdc0d141bc6d4086c8c66ba203bc4e7587b024a9))
+
+## [1.15.1](https://github.com/toidicakhia/morphe-app-patches/compare/v1.15.0...v1.15.1) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **locket:** apply window settings immediately and fix biometric lock crash ([81d399b](https://github.com/toidicakhia/morphe-app-patches/commit/81d399b3cb676c7f0e433a1dbbd0e836f8868b44))
+* **locket:** gate biometric unlock behind a CryptoObject ([#110](https://github.com/toidicakhia/morphe-app-patches/issues/110)) ([acbb3fa](https://github.com/toidicakhia/morphe-app-patches/commit/acbb3fa52d0adb57bd7e80bfa413a38b92053fa0)), closes [#5](https://github.com/toidicakhia/morphe-app-patches/issues/5)
+
+### ✨ New Features
+
+* **locket:** add zoom stops, volume zoom, flashlight and notification shield ([#113](https://github.com/toidicakhia/morphe-app-patches/issues/113)) ([6a0625f](https://github.com/toidicakhia/morphe-app-patches/commit/6a0625f79c4f9905dcd17b3a507340e88550d1d4))
+* **locket:** port patches to Locket 2.4.1 ([#115](https://github.com/toidicakhia/morphe-app-patches/issues/115)) ([7ebff9b](https://github.com/toidicakhia/morphe-app-patches/commit/7ebff9be4201f64beaa9dbbb899e34db47cde990))
+* **locket:** remove send-time video length limit for gallery uploads ([#114](https://github.com/toidicakhia/morphe-app-patches/issues/114)) ([5c2fec9](https://github.com/toidicakhia/morphe-app-patches/commit/5c2fec997a8e41c6e32cdca820dd474c0a41c693))
+* **universalcopy:** split patches and add 7.2.3 APKM support ([#111](https://github.com/toidicakhia/morphe-app-patches/issues/111)) ([6ff498d](https://github.com/toidicakhia/morphe-app-patches/commit/6ff498db1924d1cdb76aca8cce04bf3e74eaad36))
+
+### 🚀 Updated App Support
+
+* **netmonster:** update patches for NetMonster 5.5.0 and split into 3 patches ([#112](https://github.com/toidicakhia/morphe-app-patches/issues/112)) ([23972cd](https://github.com/toidicakhia/morphe-app-patches/commit/23972cddbe3592dffb8d68a5d5562c103104836c))
+
+### 🔧 Improvements
+
+* **locket:** build the Extra menu incrementally and cache hot UI paths ([67dd218](https://github.com/toidicakhia/morphe-app-patches/commit/67dd218eae1486dbea4bea300f1a76a367963e1f))
+
 ## [1.15.0](https://github.com/toidicakhia/morphe-app-patches/compare/v1.14.4...v1.15.0) (2026-12-13)
 
 ### 🐛 Bug Fixes

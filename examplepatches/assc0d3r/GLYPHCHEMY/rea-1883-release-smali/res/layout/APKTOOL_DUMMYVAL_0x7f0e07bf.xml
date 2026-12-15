@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView android:layout_gravity="end|bottom|center" android:orientation="vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2937" android:layout_width="fill_parent" android:layout_height="fill_parent" android:fillViewport="true"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b033d" android:layout_width="fill_parent" android:layout_height="wrap_content">
+        <View android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="1.0" />
+        <com.google.android.material.card.MaterialCardView android:layout_gravity="end|bottom|center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2941" android:clipToPadding="false" android:layout_height="wrap_content" android:layout_marginLeft="16.0dip" android:layout_marginRight="16.0dip" app:APKTOOL_DUMMYVAL_0x7f04042b="2.0dip" app:APKTOOL_DUMMYVAL_0x7f0405d5="false" app:APKTOOL_DUMMYVAL_0x7f040987="0.0dip" style="?APKTOOL_DUMMYVAL_0x7f04099f">
+            <LinearLayout android:layout_gravity="bottom" android:orientation="vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2931" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="wrap_content" android:alpha="1.0">
+                <com.google.android.libraries.surveys.internal.view.SurveyViewPager android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2962" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_weight="1.0" android:overScrollMode="never" />
+            </LinearLayout>
+            <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e07be" />
+        </com.google.android.material.card.MaterialCardView>
+    </FrameLayout>
+</ScrollView>

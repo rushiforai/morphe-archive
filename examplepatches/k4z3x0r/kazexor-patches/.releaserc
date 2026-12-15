@@ -33,25 +33,8 @@
         }
         }
     ],
-    [
-      "@MorpheApp/changelog", {
-        "releaseJson": {
-          "path": "patches-bundle.json",
-          "downloadUrlTemplate": "https://${host}/${owner}/${repo}/releases/download/v${version}/patches-${version}.mpp",
-          "signatureUrlTemplate": "",
-          "publicKeyPath": "morphe-signing.pub"
-        }
-      }
-    ],
-    "gradle-semantic-release-plugin",
-    [
-      "@semantic-release/exec",
-      {
-        "prepareCmd": "./gradlew generatePatchesList \
-          && jq '.version=\"${nextRelease.version}\"' patches-list.json > patches-list.json.tmp && mv patches-list.json.tmp patches-list.json \
-          && python3 .github/scripts/generate_patches_readme.py $GITHUB_REPOSITORY $GITHUB_REF_NAME patches-list.json README.md"
-      }
-    ],
+    "@semantic-release/changelog",
+    "./scripts/release-bundle.mjs",
     [
       "@semantic-release/git",
       {
@@ -60,7 +43,9 @@
           "gradle.properties",
           "patches-list.json",
           "README.md",
-          "PATCHES.md"
+          "PATCHES.md",
+          ".github/assets/kazexor-banner-*.svg",
+          ".github/ISSUE_TEMPLATE/*.yml"
         ],
         "message": "chore: Release v${nextRelease.version} [skip ci]\n\n${nextRelease.notes}"
       }
@@ -74,22 +59,6 @@
           }
         ],
         "successComment": false
-      }
-    ],
-    [
-      "@semantic-release/exec",
-      {
-        "successCmd": "git add patches-bundle.json \
-          && git commit -m \"chore: Publish v${nextRelease.version} in patches-bundle.json [skip ci]\" \
-          && git pull --rebase --autostash origin ${branch.name} \
-          && git push origin HEAD:${branch.name}"
-      }
-    ],
-    [
-      "@cleyrop-org/semantic-release-backmerge",
-      {
-        "backmergeBranches": [{"from": "main", "to": "dev"}],
-        "clearWorkspace": true
       }
     ]
   ]

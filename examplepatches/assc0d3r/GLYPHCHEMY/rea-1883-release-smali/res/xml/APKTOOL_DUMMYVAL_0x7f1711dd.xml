@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ef9" />
+    <softkeys>
+        <softkey_list splitter="," template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2669">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0f66" long_press_data="!,¡,¹,½,⅓,¼,⅕,⅙,⅐,⅛,⅑,⅒" press_data="1" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0f96" long_press_data="\@,²,⅔,⅖" press_data="2" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0f8a" long_press_data="\#,³,¾,⅗,⅜" press_data="3" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0f4e" long_press_data="$,⁴,⅘,¤" press_data="4" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0f42" long_press_data="%,⁵,⅚,⅝,€" press_data="5" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0f7e" long_press_data="^,⁶,¼" press_data="6" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0f72" long_press_data="&amp;,⁷,⅞,½" press_data="7" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0f36" long_press_data="*,⁸,¾" press_data="8" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0f5a" long_press_data="(,⁹,‘" press_data="9" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0fa2" long_press_data="),⁰,ⁿ,∅,’" press_data="0" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b14da" long_press_data="_,–,—,·,¥" press_data="-" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0fd7" long_press_data="∞,≠,≈,+,×" press_data="=" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1979" long_press_data="ä" press_data="q" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b19e8" long_press_data="å" press_data="w" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b197d" long_press_data="®" press_data="r" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b19b4" long_press_data="þ" press_data="t" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b19f0" long_press_data="ü" press_data="y" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1972" long_press_data="ö" press_data="p" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b18e1" long_press_data="ð" press_data="d" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b193c" long_press_data="ø" press_data="l" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b19f7" long_press_data="æ" press_data="z" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b18d6" long_press_data="ç,©" press_data="c" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b194a" long_press_data="µ" press_data="m" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1024" long_press_data="¡,¹" press_data="!" />
+        </softkey_list>
+    </softkeys>
+</framework>

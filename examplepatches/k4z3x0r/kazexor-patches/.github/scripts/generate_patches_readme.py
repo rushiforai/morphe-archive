@@ -7,6 +7,7 @@ The README section is a compact one-row-per-app index table. The full
 per-patch details are written to PATCHES.md, where each app gets its own
 `## App (package)` heading so anchors are unique and deep links work.
 
+python3 generate_patches_readme.py --check
 python3 generate_patches_readme.py <owner/repo> <branch> [patches-list.json] [README.md] [PATCHES.md]
 """
 
@@ -38,6 +39,10 @@ ICON_OVERRIDES = {
 }
 
 
+check = sys.argv[1:] == ["--check"]
+if check:
+    # The published catalog can be backmerged from main into dev.
+    sys.argv[1:] = ["k4z3x0r/kazexor-patches", "main"]
 if len(sys.argv) < 3:
     print("Usage: generate_patches_readme.py <owner/repo> <branch> [json] [README] [PATCHES]")
     sys.exit(1)
@@ -192,6 +197,8 @@ def resolve_icon(package_name, existing):
         return current
 
     api_url = f"{PLAY_STORE_ICON_URL}/{package_name}"
+    if check:
+        return None  # Offline validation must never depend on the icon service.
     status = icon_api_status(api_url)
     if status is not None and 300 <= status < 400:
         print(f"Found icon for {package_name}")
@@ -419,7 +426,17 @@ def build_patches_doc():
 # Build and inject.
 raw_ver = data["version"]
 ver = raw_ver.lstrip("v")
-total = sum(len(entry["patches"]) for entry in by_pkg.values()) + len(universal)
+if check:
+    branch = "dev" if "-dev." in ver else "main"
+    bundle = json.loads(Path("patches-bundle.json").read_text(encoding="utf-8"))
+    if bundle["version"] != ver or not bundle["download_url"].endswith(
+        f"/v{ver}/patches-{ver}.mpp"
+    ):
+        sys.exit("Published bundle and catalog versions differ")
+# Count each patch once, including patches compatible with multiple packages.
+total = len(data["patches"])
+if not total or len({p["name"] for p in data["patches"]}) != total:
+    sys.exit("The catalog must contain patches with unique names")
 sorted_packages = sorted(by_pkg.values(), key=lambda entry: entry["name"].lower())
 
 readme = readme_path.read_text(encoding="utf-8")
@@ -447,58 +464,65 @@ END_MARKER = "<!-- PATCHES_END -->"
 VI_START_PATTERN = r"<!-- PATCHES_START_VI(?:\s+EXPANDED)?\s*-->"
 VI_END_MARKER = "<!-- PATCHES_END_VI -->"
 
-marker_match = re.search(START_PATTERN, readme)
-vi_marker_match = re.search(VI_START_PATTERN, readme)
+def inject_index(text, start, end, content):
+    markers = list(re.finditer(start, text))
+    if len(markers) != 1 or text.count(end) != 1:
+        sys.exit(f"Expected one marker pair ending in {end}")
+    left, right = markers[0].end(), text.index(end)
+    if left >= right:
+        sys.exit(f"Reversed marker pair ending in {end}")
+    return text[:left] + "\n" + content + "\n" + text[right:]
 
-if (
-    not marker_match
-    and END_MARKER not in readme
-    and not vi_marker_match
-    and VI_END_MARKER not in readme
-):
-    # All markers were removed, so the README patches list is updated by hand.
-    readme_path.write_text(readme, encoding="utf-8")
-    patches_path.write_text(build_patches_doc(), encoding="utf-8")
-    print(f"No patches list markers in {readme_path}, only wrote {patches_path}")
-    sys.exit(0)
 
-if (bool(marker_match) != (END_MARKER in readme)) or (
-    bool(vi_marker_match) != (VI_END_MARKER in readme)
-):
-    # Only one marker of a pair is present. Print to stdout so CI can catch the issue.
-    print(build_readme_section())
-    sys.stderr.write(
-        f"Incomplete markers <!-- PATCHES_START[_VI] --> / <!-- PATCHES_END[_VI] --> in {readme_path}. "
-        "Printed to stdout instead.\n"
-    )
-    sys.exit(1)
+new_readme = inject_index(readme, START_PATTERN, END_MARKER, build_readme_section())
+new_readme = inject_index(new_readme, VI_START_PATTERN, VI_END_MARKER, build_readme_section_vi())
 
-new_readme = readme
-if marker_match:
-    actual_start = marker_match.group(0)
-    generated = build_readme_section()
-    # A function replacement inserts the section as is: a string replacement would treat
-    # backslashes in it (e.g. in an app name) as regex escapes.
-    new_readme = re.sub(
-        rf"{START_PATTERN}.*?{re.escape(END_MARKER)}",
-        lambda _: f"{actual_start}\n{generated}\n{END_MARKER}",
-        new_readme,
-        flags=re.DOTALL,
-    )
 
-if vi_marker_match:
-    actual_vi_start = vi_marker_match.group(0)
-    generated_vi = build_readme_section_vi()
-    new_readme = re.sub(
-        rf"{VI_START_PATTERN}.*?{re.escape(VI_END_MARKER)}",
-        lambda _: f"{actual_vi_start}\n{generated_vi}\n{VI_END_MARKER}",
-        new_readme,
-        flags=re.DOTALL,
-    )
+def replace_once(text, pattern, replacement, path):
+    result, count = re.subn(pattern, lambda _: replacement, text, flags=re.MULTILINE)
+    if count != 1:
+        sys.exit(f"{path}: expected exactly one match for {pattern!r}, got {count}")
+    return result
 
-readme_path.write_text(new_readme, encoding="utf-8")
-patches_path.write_text(build_patches_doc(), encoding="utf-8")
-print(
-    f"Injected patches section into {readme_path} and wrote {patches_path} "
-    f"(v{ver}, branch={branch}, {total} patches, {len(sorted_packages)} apps)"
+
+apps = len(sorted_packages)
+badge = (
+    f"![{count_label(total, 'patch', 'patches')} · {count_label(apps, 'app', 'apps')}]"
+    f"(https://img.shields.io/badge/{total}_patches-{apps}_apps-10B981?style=for-the-badge)"
 )
+new_readme = replace_once(new_readme, r"^!\[.*?\]\(https://img\.shields\.io/badge/.*?_patches-.*?\)$",
+                          badge, readme_path)
+outputs = {readme_path: new_readme, patches_path: build_patches_doc()}
+github = readme_path.parent / ".github"
+for theme in ("light", "dark"):
+    path = github / "assets" / f"kazexor-banner-{theme}.svg"
+    outputs[path] = replace_once(
+        path.read_text(encoding="utf-8"), r"(?<=data-catalog=\"total\">)[^<]+",
+        f"{count_label(apps, 'App', 'Apps')} · {total:,} {'Patch' if total == 1 else 'Patches'}", path,
+    )
+
+# Replace only the managed options. Keep the form-specific catch-all choices.
+options = "\n".join(
+    "        - " + json.dumps(f"{entry['name']} ({entry['package']})", ensure_ascii=False)
+    for entry in sorted_packages
+)
+for form in ("bug_report", "feature_request", "apk_update"):
+    path = github / "ISSUE_TEMPLATE" / f"{form}.yml"
+    outputs[path] = replace_once(
+        path.read_text(encoding="utf-8"),
+        r"^        # catalog:start\n[\s\S]*?^        # catalog:end$",
+        f"        # catalog:start\n{options}\n        # catalog:end", path,
+    )
+
+stale = []
+for path, content in outputs.items():
+    if path.exists() and path.read_text(encoding="utf-8") == content:
+        continue
+    if check:
+        stale.append(str(path))
+    else:
+        path.write_text(content, encoding="utf-8", newline="\n")
+if stale:
+    sys.exit("Stale catalog files: " + ", ".join(stale) +
+             f". Run python3 .github/scripts/generate_patches_readme.py {repo_full} {branch}")
+print(f"Catalog v{ver} ({branch}): {total} patches, {apps} apps, {len(outputs)} files")

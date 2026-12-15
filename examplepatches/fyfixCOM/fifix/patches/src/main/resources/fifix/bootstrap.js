@@ -202,7 +202,7 @@
     if (features.messageRequests) selectModules([1388, 5155, 7030, 7031, 10987]);
     if (features.pollTools) selectModules([5155, 5209, 8861, 10895, 12633, 13539]);
     if (features.codecControl) selectModules([6100, 6147, 16849]);
-    const revision = "0.1.22";
+    const revision = "0.1.23";
     // The Discord build these patches are pinned to (DiscordPatches.kt compatibleWith); shown on the About page.
     const DISCORD_VERSION = "355.10";
     // The exact Discord build these patches were compiled for (DiscordPatches.kt versionCode). Diagnostics compare it
@@ -367,7 +367,7 @@
     const markedPayloads = new WeakMap();
     const wrapped = new WeakMap();
     // React Native installs Promise during its polyfill phase; no Promise use in this prelude.
-    let React, RN, files, activeReads = 0, writePending = false, nextSave;
+    let React, RN, files, activeReads = 0, savePending, nextSave, settingsLoad;
     const conversions = new WeakMap();
     const readyUploads = new WeakMap();
     const compressJobs = new WeakMap();
@@ -608,16 +608,15 @@
         if (features.materialYou && materialYou.system) extra.materialYouSystem = materialYou.system;
         if (features.serverEdit && serverEdits.size) extra.serverEdits = serverEditData(false);
         if (features.localEdit && localEdits.size) extra.localEdits = localEditData();
-        if (features.localBookmarks && localBookmarksMap.size) extra.localBookmarks = localBookmarksData();
-        if ((features.nitroThemes || features.accountSwitcher) && nitroThemeHasAny()) extra.nitroThemes = nitroThemeData();
+        if (features.localBookmarks && localBookmarksMap.size) extra.localBookmarkData = localBookmarksData();
+        if ((features.nitroThemes || features.accountSwitcher) && nitroThemeHasAny()) extra.nitroThemeData = nitroThemeData();
         return JSON.stringify(Object.keys(extra).length ? Object.assign({}, settings, extra) : settings);
     }
     function save() {
-        if (!files || status.storage === "loading") return;
+        if (!files || status.storage === "loading" || status.storage === "read failed (defaults)" || status.storage === "unavailable (session only)") return Promise.resolve();
         // Keep only the newest waiting snapshot, not one Promise/string per toggle.
         nextSave = settingsSnapshot();
-        if (writePending) return;
-        writePending = true;
+        if (savePending) return savePending;
         function persist() {
             const snapshot = nextSave;
             nextSave = undefined;
@@ -627,10 +626,11 @@
                 notify();
                 if (nextSave !== undefined && nextSave !== snapshot) return persist();
                 nextSave = undefined;
-                writePending = false;
+                savePending = undefined;
             });
         }
-        Promise.resolve().then(persist);
+        savePending = Promise.resolve().then(persist);
+        return savePending;
     }
     // Typing 0 in the maximum box used to jump it to 512; anything below 1 now means the lowest, 1.
     function deleteLimit(value) { const n = Math.floor(Number(value)); return n === 0 ? 0 : Number.isFinite(n) ? Math.max(1, Math.min(MAX_DELETED, n)) : 0; }
@@ -1103,7 +1103,7 @@
         const directory = constants && constants.DocumentsDirPath;
         if (typeof directory !== "string") { status.storage = "unavailable (session only)"; notify(); return; }
         const path = directory.replace(/\/$/, "") + "/" + PREFS;
-        Promise.resolve().then(() => files.fileExists(path)).then(exists =>
+        settingsLoad = Promise.resolve().then(() => files.fileExists(path)).then(exists =>
             exists ? files.readFile(path, "utf8") : null
         ).then(text => {
             if (!text) dlog("I", "settings", "no settings file yet (first launch, or it was cleared): using defaults");
@@ -1144,7 +1144,8 @@
                 if (features.removedAlerts) removedLoad(loaded.removedSeen);
                 if (features.serverEdit && !serverEdit.dirty) serverEditLoad(serverEditClean(loaded.serverEdits, false));
                 if (features.localEdit) localEditLoad(loaded.localEdits);
-                if (features.localBookmarks) localBookmarksLoad(loaded.localBookmarks);
+                // Legacy files used the switch key for the bookmark array, losing the old boolean.
+                if (features.localBookmarks) localBookmarksLoad(Array.isArray(loaded.localBookmarkData) ? loaded.localBookmarkData : loaded.localBookmarks);
                 if (features.badges) {
                     const accounts = loaded.badgesAccounts, played = loaded.badgesPlayed, snowflake = id => typeof id === "string" && /^\d{17,20}$/.test(id);
                     if (Array.isArray(accounts)) accounts.slice(0, 50).forEach(id => { if (snowflake(id)) badges.accounts.add(id); });
@@ -1213,7 +1214,8 @@
             // The native side reads the same file at launch and falls back to Discord's font and emojis when it
             // can't. Assuming the phone's emojis here drew React Native emojis one way and chat the other.
             status.storage = "read failed (defaults)"; fontInUse = false; emojiInUse = false;
-            if (dirty.size) save(); notify("*");
+            // A failed read is not an empty file: keep all subsequent edits session-only rather than overwriting it.
+            notify("*");
         });
     }
 
@@ -2043,10 +2045,22 @@
             if (store && typeof store.emitChange === "function") store.emitChange();
         } catch (e) { dlog("W", "refresh", e); }
     }
+    // All restart paths share the same write queue. Never overwrite a file we failed to read,
+    // and never restart on a failed save: both would silently discard the user's settings.
+    function saveForRestart() {
+        return Promise.resolve(settingsLoad).then(() => {
+            if (!files || status.storage === "read failed (defaults)" || status.storage === "unavailable (session only)")
+                throw new Error("settings unavailable");
+            return save();
+        }).then(() => { if (status.storage !== "saved") throw new Error("settings save failed"); });
+    }
+    function restartSaveProblem() {
+        showProblem("Couldn't save the setting", tr("Discord didn't reopen, so nothing changed. Try again in a moment."));
+    }
     function reopenDiscord() {
         const go = () => diagCall("restart").catch(() => showProblem("Couldn't restart Discord", tr("Close Discord from Recents and open it again.")));
         if (!files) { go(); return; }
-        Promise.resolve().then(() => files.writeFile("documents", PREFS, settingsSnapshot(), "utf8")).then(go, go);
+        saveForRestart().then(go, restartSaveProblem);
     }
     function askReloadGeneral(key) {
         if (!RN) return;
@@ -2345,10 +2359,9 @@
             // Write the setting first, so the reopened Discord starts with it. If it can't be saved, Discord used to
             // reopen anyway with the old setting; now it stays open and says so.
             if (!files) return;
-            Promise.resolve().then(() => files.writeFile("documents", PREFS, settingsSnapshot(), "utf8")).then(
+            saveForRestart().then(
                 () => Promise.resolve(font ? files.fileExists("fifix-font-v1:restart") : files.getVideoDimensions("fifix-emoji-v1:restart")).catch(() => {}),
-                () => { status.storage = "save failed (session only)"; notify();
-                    showProblem("Couldn't save the setting", tr("Discord didn't reopen, so nothing changed. Try again in a moment.")); });
+                restartSaveProblem);
         };
         // Discord's own dialog, like every other Fifix question; Android's plain alert only if it isn't there.
         const ui = reviewUI();
@@ -12319,7 +12332,7 @@
     // PreloadedUserSettingsActionCreators.updateAsync("appearance") 2049), and Discord's servers drop a gradient an account
     // without Nitro isn't allowed. The next settings sync (USER_SETTINGS_PROTO_UPDATE) or reconnect (CONNECTION_OPEN)
     // then replaced the local copy with the server's, so the gradient vanished and the theme went back to Dark.
-    // Now the gradient and its base theme are kept on this phone (nitroThemes in the settings file), stripped from what
+    // Now the gradient and its base theme are kept on this phone (nitroThemeData in the settings file), stripped from what
     // is sent to Discord, and laid back over every copy of your settings that comes in, before any store reads it.
     // Accounts that really have Nitro are left alone: their gradient syncs like before.
     //
@@ -12373,7 +12386,9 @@
         return out;
     }
     function nitroThemeLoad(loaded) {
-        const data = loaded && loaded.nitroThemes;
+        // Older versions stored the theme data under nitroThemes, overwriting the toggle.
+        // Recover the data but do not guess whether that lost boolean was on or off.
+        const data = loaded && (loaded.nitroThemeData || (typeof loaded.nitroThemes === "object" && loaded.nitroThemes));
         if (data && typeof data === "object") {
             if (data.users && typeof data.users === "object")
                 Object.keys(data.users).slice(0, NITRO_THEME_USERS).forEach(id => {
@@ -20930,9 +20945,7 @@
         if (!native || typeof native.reload !== "function") return;
         const reopen = () => {
             if (!files) { native.reload(); return; }
-            Promise.resolve().then(() => files.writeFile("documents", PREFS, settingsSnapshot(), "utf8")).then(() => native.reload(),
-                () => { status.storage = "save failed (session only)"; notify();
-                    showProblem("Couldn't save the setting", tr("Discord didn't reopen, so nothing changed. Try again in a moment.")); });
+            saveForRestart().then(() => native.reload(), restartSaveProblem);
         };
         const ui = reviewUI();
         if (ui.alerts && typeof ui.alerts.show === "function") try {
@@ -33422,7 +33435,7 @@
         if (!features.platformSpoof || platformSpoof.applied === undefined || platformSpoof.applied === wanted || !RN) return;
         const ui = reviewUI();
         if (!features.systemFont || !files) { reviewToast(ui, "Reopen Discord to show your new device", bcIcon(13310, "RefreshIcon")); return; }
-        const reopen = () => { Promise.resolve().then(() => files.writeFile("documents", PREFS, settingsSnapshot(), "utf8")).then(() => files.fileExists("fifix-font-v1:restart")).catch(() => {}); };
+        const reopen = () => { saveForRestart().then(() => files.fileExists("fifix-font-v1:restart"), restartSaveProblem).catch(() => {}); };
         const title = tr("Show your new device"), body = tr("Discord shows it the next time it signs in. Reopen Discord to do that now.");
         if (ui.alerts && typeof ui.alerts.show === "function") try { ui.alerts.show({title, body, confirmText:tr("Reopen now"), cancelText:tr("Later"), onConfirm:reopen}); return; } catch (_) { void _; }
         if (RN.Alert) RN.Alert.alert(title, body, [{text:tr("Later"), style:"cancel"}, {text:tr("Reopen now"), onPress:reopen}]);

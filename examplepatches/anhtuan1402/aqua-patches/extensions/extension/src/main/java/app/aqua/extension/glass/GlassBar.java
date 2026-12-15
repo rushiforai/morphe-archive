@@ -70,6 +70,10 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
         boolean isEnabled(Activity activity);
     }
 
+    public interface FloatProvider {
+        float get(Activity activity);
+    }
+
     /**
      * Attaches the Liquid Glass bar watcher to {@code activity} (safe to call from {@code onCreate}
      * and/or {@code onResume}; idempotent per activity instance).
@@ -133,6 +137,62 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
         boolean startImmediately,
         boolean cleanSurface
     ) {
+        attach(
+            activity,
+            screen,
+            finder,
+            enabledCheck,
+            autoHideOnScrollCheck,
+            hideWhenDrawerOpen,
+            startImmediately,
+            a -> cleanSurface
+        );
+    }
+
+    /**
+     * Attaches the floating tab bar watcher to {@code activity} with a live surface style check.
+     * When {@code cleanSurfaceCheck} returns true, renders a crisp opaque Facebook Light/Dark
+     * floating pill; when false, renders real-time GPU refractive Liquid Glass (API 33+) with a
+     * frosted translucent fallback on older Android versions.
+     */
+    public static void attach(
+        Activity activity,
+        String screen,
+        TabSource.Finder finder,
+        EnabledCheck enabledCheck,
+        EnabledCheck autoHideOnScrollCheck,
+        boolean hideWhenDrawerOpen,
+        boolean startImmediately,
+        EnabledCheck cleanSurfaceCheck
+    ) {
+        attach(
+            activity,
+            screen,
+            finder,
+            enabledCheck,
+            autoHideOnScrollCheck,
+            hideWhenDrawerOpen,
+            startImmediately,
+            cleanSurfaceCheck,
+            null
+        );
+    }
+
+    /**
+     * Attaches the floating tab bar watcher to {@code activity} with live surface style and
+     * glass tint (0 = clearest, 1 = most frosted) providers.
+     */
+    public static void attach(
+        Activity activity,
+        String screen,
+        TabSource.Finder finder,
+        EnabledCheck enabledCheck,
+        EnabledCheck autoHideOnScrollCheck,
+        boolean hideWhenDrawerOpen,
+        boolean startImmediately,
+        EnabledCheck cleanSurfaceCheck,
+        FloatProvider tintProvider
+    ) {
         try {
             if (activity == null || !screen.equals(activity.getClass().getName())) return;
             GlassBar existing = INSTANCES.get(activity);
@@ -149,7 +209,8 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
                 enabledCheck,
                 autoHideOnScrollCheck,
                 hideWhenDrawerOpen,
-                cleanSurface
+                cleanSurfaceCheck,
+                tintProvider
             );
             INSTANCES.put(activity, g);
 
@@ -192,7 +253,9 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
     private final EnabledCheck enabledCheck;
     private final EnabledCheck autoHideOnScrollCheck;
     private final boolean hideWhenDrawerOpen;
-    private final boolean cleanSurface;
+    private final EnabledCheck cleanSurfaceCheck;
+    private final FloatProvider tintProvider;
+    private boolean cleanSurface;
 
     private boolean started = false;
     private FrameLayout decor;
@@ -253,14 +316,17 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
         EnabledCheck enabledCheck,
         EnabledCheck autoHideOnScrollCheck,
         boolean hideWhenDrawerOpen,
-        boolean cleanSurface
+        EnabledCheck cleanSurfaceCheck,
+        FloatProvider tintProvider
     ) {
         this.act = a;
         this.finder = finder;
         this.enabledCheck = enabledCheck;
         this.autoHideOnScrollCheck = autoHideOnScrollCheck;
         this.hideWhenDrawerOpen = hideWhenDrawerOpen;
-        this.cleanSurface = cleanSurface;
+        this.cleanSurfaceCheck = cleanSurfaceCheck;
+        this.tintProvider = tintProvider;
+        this.cleanSurface = cleanSurfaceCheck != null && cleanSurfaceCheck.isEnabled(a);
         this.d = a.getResources().getDisplayMetrics().density;
     }
 
@@ -299,11 +365,17 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
         } else {
             scrollHidden = false;
             resetScrollTracking();
+            if (installed && cleanSurface != isCleanSurfaceNow()) {
+                suspend();
+            }
             if (!installed) {
                 lookFrames = 0;
                 giveUpFrames = 0;
                 tryInstall();
             } else if (dock != null) {
+                if (!cleanSurface && lens != null) {
+                    lens.setOpticalAppearance(night, d, currentTint());
+                }
                 dock.invalidate();
                 updateLens();
             }
@@ -312,6 +384,16 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
 
     private boolean isEnabledNow() {
         return enabledCheck == null || enabledCheck.isEnabled(act);
+    }
+
+    private boolean isCleanSurfaceNow() {
+        return cleanSurfaceCheck != null && cleanSurfaceCheck.isEnabled(act);
+    }
+
+    private float currentTint() {
+        if (tintProvider == null) return 0.15f;
+        float t = tintProvider.get(act);
+        return Math.max(0f, Math.min(1f, t));
     }
 
     private boolean isAutoHideOnScrollNow() {
@@ -522,11 +604,22 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
     }
 
     private static boolean picture(Bitmap bm) {
+        return pictureExcluding(bm, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE);
+    }
+
+    /**
+     * Returns true when the non-badge pixels of {@code bm} look like a multi-tone photo (e.g.
+     * profile avatar) rather than a monochrome tab icon. Excludes the full bounding box of any
+     * red notification badge so white digits or white cutout borders inside the badge never
+     * fool the luminance variance check into classifying a badged icon as a photo.
+     */
+    private static boolean pictureExcluding(Bitmap bm, int exL, int exT, int exR, int exB) {
         int w = bm.getWidth(), h = bm.getHeight();
         double sum = 0, sq = 0;
         int n = 0;
         for (int y = 0; y < h; y += 2) {
             for (int x = 0; x < w; x += 2) {
+                if (x >= exL && x <= exR && y >= exT && y <= exB) continue;
                 int p = bm.getPixel(x, y);
                 if (Color.alpha(p) < 220 || badgeRed(p)) continue;
                 double lum = 0.299 * Color.red(p) + 0.587 * Color.green(p) + 0.114 * Color.blue(p);
@@ -540,42 +633,130 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
         return Math.sqrt(Math.max(0, sq / n - mean * mean)) > 32;
     }
 
-    private static Bitmap[] split(Bitmap bm) {
+    /** Returns {@code [l, t, r, b]} of red badge pixels in {@code bm}, or null if none. */
+    private static int[] findBadgeBounds(Bitmap bm) {
+        int w = bm.getWidth(), h = bm.getHeight();
+        int[] px = new int[w * h];
+        bm.getPixels(px, 0, w, 0, 0, w, h);
+        int bl = w, bt = h, br = -1, bb = -1;
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int p = px[y * w + x];
+                if (Color.alpha(p) > 24 && badgeRed(p)) {
+                    if (x < bl) bl = x;
+                    if (x > br) br = x;
+                    if (y < bt) bt = y;
+                    if (y > bb) bb = y;
+                }
+            }
+        }
+        return br >= bl && bb >= bt ? new int[]{bl, bt, br, bb} : null;
+    }
+
+    private static final class SplitIcon {
+        final Bitmap icon;
+        final Bitmap badge;
+        final float badgeWRatio;
+        final float badgeHRatio;
+        final float offsetXRatio;
+        final float offsetYRatio;
+
+        SplitIcon(Bitmap icon, Bitmap badge, float bwRatio, float bhRatio, float oxRatio, float oyRatio) {
+            this.icon = icon;
+            this.badge = badge;
+            this.badgeWRatio = bwRatio;
+            this.badgeHRatio = bhRatio;
+            this.offsetXRatio = oxRatio;
+            this.offsetYRatio = oyRatio;
+        }
+    }
+
+    private static SplitIcon split(Bitmap bm) {
         int w = bm.getWidth(), h = bm.getHeight();
         int[] px = new int[w * h];
         bm.getPixels(px, 0, w, 0, 0, w, h);
         int[] badge = null;
-        for (int i = 0; i < px.length; i++) {
-            if (Color.alpha(px[i]) > 24 && badgeRed(px[i])) {
-                if (badge == null) badge = new int[px.length];
-                badge[i] = px[i];
-                px[i] = 0;
-            }
-        }
-        if (badge == null) return new Bitmap[]{bm, null};
-        int l = w, t = h, r = -1, b = -1;
+        int bl = w, bt = h, br = -1, bb = -1;
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
-                if (badge[y * w + x] != 0) {
-                    if (x < l) l = x;
-                    if (x > r) r = x;
-                    if (y < t) t = y;
-                    if (y > b) b = y;
+                int i = y * w + x;
+                if (Color.alpha(px[i]) > 24 && badgeRed(px[i])) {
+                    if (badge == null) badge = new int[px.length];
+                    badge[i] = px[i];
+                    px[i] = 0;
+                    if (x < bl) bl = x;
+                    if (x > br) br = x;
+                    if (y < bt) bt = y;
+                    if (y > bb) bb = y;
                 }
             }
         }
-        for (int y = t; y <= b; y++) {
-            for (int x = l; x <= r; x++) {
+        if (badge == null || br < bl || bb < bt) {
+            return new SplitIcon(bm, null, 0f, 0f, 0f, 0f);
+        }
+
+        // Move white digits and anti-aliased edge/cutout ring pixels belonging to the badge.
+        int pad = Math.max(2, Math.min(4, Math.round(Math.min(w, h) * 0.04f)));
+        int el = Math.max(0, bl - pad);
+        int et = Math.max(0, bt - pad);
+        int er = Math.min(w - 1, br + pad);
+        int eb = Math.min(h - 1, bb + pad);
+        for (int y = et; y <= eb; y++) {
+            for (int x = el; x <= er; x++) {
                 int i = y * w + x;
-                if (px[i] != 0) {
-                    badge[i] = px[i];
+                int p = px[i];
+                if (p == 0) continue;
+                boolean insideStrict = x >= bl && x <= br && y >= bt && y <= bb;
+                boolean outerProtruding = (y < bt) || (x > br);
+                boolean pinkishOrSoft = Color.alpha(p) < 180
+                    || (Color.red(p) > 120 && Color.red(p) - Color.green(p) > 25);
+                if (insideStrict || outerProtruding || pinkishOrSoft) {
+                    badge[i] = p;
                     px[i] = 0;
                 }
             }
         }
-        Bitmap icon = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888);
-        Bitmap bad = Bitmap.createBitmap(badge, w, h, Bitmap.Config.ARGB_8888);
-        return new Bitmap[]{icon, bad};
+
+        // Tightly re-crop the icon without the protruding badge so FIT_CENTER never shrinks the icon.
+        int il = w, it = h, ir = -1, ib = -1;
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                if (Color.alpha(px[y * w + x]) > 24) {
+                    if (x < il) il = x;
+                    if (x > ir) ir = x;
+                    if (y < it) it = y;
+                    if (y > ib) ib = y;
+                }
+            }
+        }
+        Bitmap rawIcon = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888);
+        Bitmap rawBadge = Bitmap.createBitmap(badge, w, h, Bitmap.Config.ARGB_8888);
+        if (ir < il || ib < it) {
+            return new SplitIcon(rawIcon, rawBadge, 1f, 1f, 0f, 0f);
+        }
+
+        int iw = ir - il + 1;
+        int ih = ib - it + 1;
+        int bw = br - bl + 1;
+        int bh = bb - bt + 1;
+        Bitmap croppedIcon = Bitmap.createBitmap(rawIcon, il, it, iw, ih);
+        Bitmap croppedBadge = Bitmap.createBitmap(rawBadge, bl, bt, bw, bh);
+        if (croppedIcon != rawIcon) rawIcon.recycle();
+        if (croppedBadge != rawBadge) rawBadge.recycle();
+
+        float iconMax = Math.max(1f, Math.max(iw, ih));
+        float icx = (il + ir) * 0.5f;
+        float icy = (it + ib) * 0.5f;
+        float bcx = (bl + br) * 0.5f;
+        float bcy = (bt + bb) * 0.5f;
+        return new SplitIcon(
+            croppedIcon,
+            croppedBadge,
+            bw / iconMax,
+            bh / iconMax,
+            (bcx - icx) / iconMax,
+            (bcy - icy) / iconMax
+        );
     }
 
     private boolean darkFromIcons(List<Bitmap> shots) {
@@ -604,19 +785,31 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
     private void refreshIcons() {
         if (icons.size() != src.count()) return;
         int sel = src.selected();
-        List<Bitmap> shots = cleanSurface ? new ArrayList<>(src.count()) : null;
+        List<Bitmap> shots = new ArrayList<>(src.count());
         for (int i = 0; i < src.count(); i++) {
             Bitmap bm = src.snapshot(i);
-            if (shots != null) {
-                shots.add(bm != null ? bm : Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888));
-            }
+            shots.add(bm != null ? bm : Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888));
             if (bm != null) setIcon(i, bm, i == sel);
         }
-        if (shots != null) {
-            boolean nowNight = darkFromIcons(shots);
-            if (nowNight != night) {
-                night = nowNight;
+        boolean nowNight = darkFromIcons(shots);
+        if (nowNight != night) {
+            night = nowNight;
+            if (cleanSurface) {
                 applyCleanPalette();
+            } else {
+                if (capFrost != null) {
+                    capFrost.setColor(night ? 0x2E4E9BFF : 0x1A0866FF);
+                }
+                if (capGlass != null) {
+                    capGlass.setContentColor(night ? Color.WHITE : Color.argb(200, 255, 255, 255));
+                }
+                if (lens != null) {
+                    lens.setOpticalAppearance(night, d, currentTint());
+                    updateLens();
+                } else if (glassBar != null) {
+                    barBg = new HoleDrawable(GlassSkin.forSurface(d, night, false));
+                    glassBar.setBackground(barBg);
+                }
             }
         }
         visuals();
@@ -633,18 +826,21 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
     }
 
     private void setIcon(int i, Bitmap bm, boolean on) {
-        boolean pic = picture(bm);
-        Bitmap[] parts = pic ? new Bitmap[]{bm, null} : split(bm);
+        int[] bBounds = findBadgeBounds(bm);
+        boolean pic = bBounds != null
+            ? pictureExcluding(bm, bBounds[0] - 4, bBounds[1] - 4, bBounds[2] + 4, bBounds[3] + 4)
+            : picture(bm);
+        SplitIcon parts = pic ? new SplitIcon(bm, null, 0f, 0f, 0f, 0f) : split(bm);
         Bitmap had = on ? onBmp.get(i) : offBmp.get(i);
-        if (on) onBmp.set(i, parts[0]);
-        else offBmp.set(i, parts[0]);
-        if (had == null || !had.sameAs(parts[0])) saveForm(i, parts[0], on);
-        showForms(i, parts, pic);
+        if (on) onBmp.set(i, parts.icon);
+        else offBmp.set(i, parts.icon);
+        if (had == null || !had.sameAs(parts.icon)) saveForm(i, parts.icon, on);
+        showForms(i, parts, pic, true);
     }
 
-    private void showForms(int i, Bitmap[] parts, boolean pic) {
-        Bitmap off = offBmp.get(i) != null ? offBmp.get(i) : parts[0];
-        Bitmap onb = onBmp.get(i) != null ? onBmp.get(i) : parts[0];
+    private void showForms(int i, SplitIcon parts, boolean pic, boolean updateBadge) {
+        Bitmap off = offBmp.get(i) != null ? offBmp.get(i) : parts.icon;
+        Bitmap onb = onBmp.get(i) != null ? onBmp.get(i) : parts.icon;
         ImageView iv = icons.get(i);
         ImageView ivOn = iconsOn.get(i);
         ImageView halo = halos.get(i);
@@ -652,21 +848,38 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
         iv.setImageDrawable(new BitmapDrawable(act.getResources(), off));
         ivOn.setImageDrawable(new BitmapDrawable(act.getResources(), onb));
         halo.setImageDrawable(new BitmapDrawable(act.getResources(), onb));
-        if (parts[1] != null) {
-            badge.setImageDrawable(new BitmapDrawable(act.getResources(), parts[1]));
-            badge.setVisibility(View.VISIBLE);
-        } else {
-            badge.setImageDrawable(null);
-            badge.setVisibility(View.GONE);
-        }
         tinted.set(i, !pic);
         int size = iconSizePx(pic);
-        for (View v : new View[]{iv, ivOn, halo, badge}) {
+        for (View v : new View[]{iv, ivOn, halo}) {
             ViewGroup.LayoutParams lp = v.getLayoutParams();
             if (lp.width != size || lp.height != size) {
                 lp.width = size;
                 lp.height = size;
                 v.setLayoutParams(lp);
+            }
+        }
+        if (updateBadge) {
+            if (parts.badge != null) {
+                badge.setImageDrawable(new BitmapDrawable(act.getResources(), parts.badge));
+                float bw = size * parts.badgeWRatio;
+                float bh = size * parts.badgeHRatio;
+                float cap = Math.min(1f, Math.min((size * 1.15f) / Math.max(1f, bw), (size * 0.78f) / Math.max(1f, bh)));
+                int bwPx = Math.max(1, Math.round(bw * cap));
+                int bhPx = Math.max(1, Math.round(bh * cap));
+                ViewGroup.LayoutParams blp = badge.getLayoutParams();
+                if (blp.width != bwPx || blp.height != bhPx) {
+                    blp.width = bwPx;
+                    blp.height = bhPx;
+                    badge.setLayoutParams(blp);
+                }
+                badge.setTranslationX(size * parts.offsetXRatio);
+                badge.setTranslationY(size * parts.offsetYRatio);
+                badge.setVisibility(View.VISIBLE);
+            } else {
+                badge.setImageDrawable(null);
+                badge.setTranslationX(0f);
+                badge.setTranslationY(0f);
+                badge.setVisibility(View.GONE);
             }
         }
     }
@@ -704,13 +917,11 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
             if (!f.isFile()) return;
             Bitmap bm = BitmapFactory.decodeFile(f.getPath());
             if (bm == null) return;
-            bm = bm.copy(Bitmap.Config.ARGB_8888, false);
+            bm = TabSource.crop(bm.copy(Bitmap.Config.ARGB_8888, false));
             if (on) onBmp.set(i, bm);
             else offBmp.set(i, bm);
             Bitmap other = on ? offBmp.get(i) : onBmp.get(i);
-            Drawable badgeNow = badges.get(i).getDrawable();
-            Bitmap badgeBm = badgeNow instanceof BitmapDrawable ? ((BitmapDrawable) badgeNow).getBitmap() : null;
-            showForms(i, new Bitmap[]{other, badgeBm}, !tinted.get(i));
+            showForms(i, new SplitIcon(other, null, 0f, 0f, 0f, 0f), !tinted.get(i), false);
         } catch (Throwable ignored) {
         }
     }
@@ -718,6 +929,7 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
     // ------------------------------------------------------------------ building the glass bar
 
     private void buildGlass() {
+        cleanSurface = isCleanSurfaceNow();
         selected = src.selected();
         if (selected < 0) selected = 0;
         List<Bitmap> shots = new ArrayList<>();
@@ -730,10 +942,8 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
         boolean lensOn = !cleanSurface && Build.VERSION.SDK_INT >= 33;
         if (lensOn) {
             try {
-                lens = new LensEffect(content);
-                lens.setParams(dp(22), dp(22), 0.055f);
-                lens.setRim(Color.argb(150, 255, 255, 255), 1.8f * d);
-                lens.setGlobal(false, 1f);
+                lens = new LensEffect(content, true);
+                lens.setOpticalAppearance(night, d, currentTint());
             } catch (Throwable t) {
                 lens = null;
                 lensOn = false;
@@ -758,9 +968,13 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
             barBg = null;
             glassBar.setBackground(barCleanBg);
             glassBar.setElevation(dp(6));
+        } else if (lensOn) {
+            barCleanBg = null;
+            barBg = null;
+            glassBar.setBackground(null);
         } else {
             barCleanBg = null;
-            barBg = new HoleDrawable(GlassSkin.forSurface(d, night, lensOn));
+            barBg = new HoleDrawable(GlassSkin.forSurface(d, night, false));
             glassBar.setBackground(barBg);
         }
         dock.addView(glassBar, new FrameLayout.LayoutParams(
@@ -770,7 +984,7 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
         capsule = new View(act);
         capFrost = new GradientDrawable();
         capFrost.setCornerRadius(dp(100));
-        capFrost.setColor(night ? Color.argb(46, 255, 255, 255) : Color.argb(22, 0, 0, 0));
+        capFrost.setColor(night ? 0x2E4E9BFF : 0x1A0866FF);
         capGlass = new GlassSkin(d);
         capGlass.setTint(0.12f, null);
         capGlass.setRim(true);
@@ -789,6 +1003,8 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
 
         items = new LinearLayout(act);
         items.setOrientation(LinearLayout.HORIZONTAL);
+        items.setClipChildren(false);
+        items.setClipToPadding(false);
         int padX = dockPadX();
         items.setPadding(padX, 0, padX, 0);
         glassBar.addView(items, new FrameLayout.LayoutParams(
@@ -854,40 +1070,32 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
         dock.post(() -> safe(() -> placeCapsule(false)));
     }
 
-    private int dockHeight() { return dp(cleanSurface ? 56 : 46); }
+    private int dockHeight() { return dp(54); }
 
-    private float capsuleHeightDp() { return cleanSurface ? 44f : 36f; }
+    private float capsuleHeightDp() { return 42f; }
 
     private int iconSizePx(boolean pic) {
-        if (cleanSurface) return dp(pic ? 26 : 24);
-        return dp(pic ? 23 : 21);
+        return dp(pic ? 26 : 24);
     }
 
-    private int dockPadX() { return dp(cleanSurface ? 6 : 5); }
+    private int dockPadX() { return dp(6); }
 
     private int dockBottomMargin() {
         int nav = navBottom();
-        return nav > 0 ? nav + dp(cleanSurface ? 6 : 5) : dp(cleanSurface ? 12 : 10);
+        return nav > 0 ? nav + dp(8) : dp(14);
     }
 
     private int computeDockWidth(int tabCount) {
         int count = Math.max(1, tabCount);
         float perTabDp;
-        if (cleanSurface) {
-            if (count <= 3) perTabDp = 68f;
-            else if (count == 4) perTabDp = 64f;
-            else if (count == 5) perTabDp = 60f;
-            else perTabDp = 55f;
-        } else {
-            if (count <= 3) perTabDp = 58f;
-            else if (count == 4) perTabDp = 54f;
-            else if (count == 5) perTabDp = 50f;
-            else perTabDp = 46f;
-        }
+        if (count <= 3) perTabDp = 68f;
+        else if (count == 4) perTabDp = 64f;
+        else if (count == 5) perTabDp = 62f;
+        else perTabDp = 54f;
         int desired = Math.round(count * perTabDp * d) + dockPadX() * 2;
         int decorW = decor != null ? decor.getWidth() : 0;
         if (decorW > 0) {
-            int maxW = Math.max(dp(cleanSurface ? 180 : 160), decorW - dp(cleanSurface ? 28 : 36));
+            int maxW = Math.max(dp(200), decorW - dp(40));
             return Math.min(desired, maxW);
         }
         return desired;
@@ -1412,10 +1620,10 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
         float p = Math.max(0f, pressP);
         float iw = Math.max(dp(24), tabW() - 2 * d), ih = capsuleHeightDp() * d, barW = dock.getWidth();
         if (iw <= 0) return;
-        float wf = 1f + 0.18f * p + 0.14f * stretch;
-        float hf = Math.min(1.36f, 1f + 0.30f * p - 0.1f * stretch);
+        float wf = 1f + 0.42f * p + 0.16f * stretch;
+        float hf = Math.min(1.56f, 1f + 0.48f * p - 0.10f * stretch);
         float l = capX - iw * wf / 2f, r = capX + iw * wf / 2f;
-        float out = 3f * d - 6f * d * Math.min(1f, p);
+        float out = 4f * d - 24f * d * Math.min(1.2f, p);
         if (l < out) l = out;
         if (r > barW - out) r = barW - out;
         if (r - l < iw * 0.8f) r = l + iw * 0.8f;
@@ -1445,13 +1653,8 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
                 dock.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
             }
         }
-        int text = night ? Color.WHITE : 0xFF1D1F24;
-        int glow = cleanSurface
-            ? (night ? 0xFF4E9BFF : 0xFF0866FF)
-            : (night ? Color.WHITE : Color.argb(255, 40, 44, 52));
-        int dim = cleanSurface
-            ? (night ? 0xFFB0B3B8 : 0xFF65676B)
-            : ((text & 0x00FFFFFF) | (150 << 24));
+        int glow = night ? 0xFF4E9BFF : 0xFF0866FF;
+        int dim = night ? 0xFFB0B3B8 : 0xFF1C1E21;
         for (int i = 0; i < count(); i++) {
             float tc = tabCenter(i);
             float near = Math.max(0f, Math.min(1f, 1f - Math.abs(tc - capX) / Math.max(1f, tw)));
@@ -1474,7 +1677,7 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
                     halo.setAlpha(0f);
                 } else {
                     halo.setColorFilter(glow, PorterDuff.Mode.SRC_IN);
-                    halo.setAlpha(near * (night ? 0.95f : 0.45f));
+                    halo.setAlpha(near * (night ? 0.45f : 0.20f));
                 }
             } else {
                 iv.clearColorFilter();
@@ -1538,37 +1741,37 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
 
     private boolean onTouch(MotionEvent ev) {
         switch (ev.getActionMasked()) {
-            case MotionEvent.ACTION_DOWN:
+            case MotionEvent.ACTION_DOWN: {
                 if (items.getParent() != null) items.getParent().requestDisallowInterceptTouchEvent(true);
+                items.removeCallbacks(longPress);
                 downX = ev.getX();
                 dragging = false;
                 longPressed = false;
-                lastTick = tabIndexAt(ev.getX());
+                int touched = tabIndexAt(ev.getX());
+                lastTick = touched;
+                capTarget = tabCenter(touched);
                 pressTarget = 1f;
                 startCapsule();
-                items.postDelayed(longPress, 480);
                 break;
-            case MotionEvent.ACTION_MOVE:
-                if (longPressed) break;
-                if (!dragging && Math.abs(ev.getX() - downX) > ViewConfiguration.get(act).getScaledTouchSlop()) {
+            }
+            case MotionEvent.ACTION_MOVE: {
+                float slop = ViewConfiguration.get(act).getScaledTouchSlop() * 0.5f;
+                if (!dragging && Math.abs(ev.getX() - downX) > slop) {
                     dragging = true;
-                    items.removeCallbacks(longPress);
                 }
                 if (dragging) {
                     capTarget = Math.max(tabCenter(0), Math.min(tabCenter(count() - 1), ev.getX()));
+                    pressTarget = 1f;
                     startCapsule();
                 }
                 break;
+            }
             case MotionEvent.ACTION_UP: {
                 items.removeCallbacks(longPress);
-                if (longPressed) {
-                    longPressed = false;
-                    placeCapsule(true);
-                    break;
-                }
                 float x = dragging ? capTarget : ev.getX();
                 int i = tabIndexAt(x);
                 dragging = false;
+                longPressed = false;
                 pressTarget = 0f;
                 if (i != selected) dock.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
                 selected = i;

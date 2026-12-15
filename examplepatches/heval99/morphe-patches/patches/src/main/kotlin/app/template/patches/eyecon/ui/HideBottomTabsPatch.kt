@@ -1,6 +1,7 @@
 package app.template.patches.eyecon.ui
 
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.template.patches.shared.Constants.COMPATIBILITY_EYECON
 import org.w3c.dom.Element
@@ -62,11 +63,18 @@ val hideIdPlusTabPatch = resourcePatch(
 }
 
 @Suppress("unused")
-val hideSpamTabPatch = resourcePatch(
+val hideSpamTabPatch = bytecodePatch(
     name = "Hide Spam tab",
     description = "Hides the Spam tab in the bottom bar.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_EYECON)
+    // The layout edit covers the screen until the keypad-position method first runs.
     dependsOn(hideBottomTab("EIB_spam"))
+
+    execute {
+        // The keypad-position method sets EIB_spam VISIBLE whenever the remote Rewards flag is off (always so with
+        // Hide Rewards tab), which undoes the layout edit; before every return the button is set GONE again.
+        hideBarButtonBeforeReturns(KeypadPositionFingerprint.method, "EIB_spam", "Hide Spam tab")
+    }
 }

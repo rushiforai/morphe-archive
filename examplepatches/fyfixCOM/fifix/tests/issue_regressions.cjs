@@ -77,7 +77,7 @@ function createHarness(opts = {}) {
     ctx.global = ctx;
 
     const marker = 'global.__fifixPatches = Object.freeze(';
-    const probe = 'global.__fifixTest = { settings, defaultSettings, setSetting, acceptedSetting, migrateSettings, featureFor, safeDecodeUri, fetchWithTimeout, backupContents, backupIsDefault, backupText, backupParse, backupApply, rearmFeatureInits, sanitizeThemeSpec, sanitizeCustomIconPack, customThemes, BUILTIN_THEMES, platformChanged, platformSubscribe, currentId, rawDeleted, debugLogStart, diagnosticsText, fifixFlux, safeStoreListen, quest, questRetryAfter, questsScan, questsSettingChanged, badges, badgeStartGame, badgeProblem, bgKeepAlive, bgDataSyncRemaining, backgroundSync, bgKeepAliveDetach, persistDeleted, staffTagKind, staffTag, autoMuteGuildState, keepScreenAwakeSync, deleted, edits, noDeleteDismiss, noDeletePruneByAge, noDeleteExportJson, noDeleteFormatAt, fixCustomHostMap, fixContent, messagePlainText, sendGuardSecrets, sendGuardReasons, textExtrasStyle, textExtrasCommand, messageLinkList, translateOutgoingParse, translateOutgoingMask, translateOutgoingFetch, textMacrosExpand, extractCodeBlocks, quoteForwardPayload, keywordAlertsMatch, callTimerState, persistDraftState, persistentDraftsLoad, typingAvatarIds, typingAvatarMax, typingAvatarsBar, TypingAvatarsSettings, TypingIndicatorUnlockSettings, typingIndicatorUnlockConfig, viewerTarget, expandBar, expandBarCap, expandBarVisibleCap, expandBarLayout, expandBarStyle, expandBarProps, expandBarContent, expandBarSet, expandBarWrap, expandBarHeights, expandBarScale, expandBarSyncScale, nativeRegistry, wakeLockState, compileWordRules, matchWordRules, cleanLocalNicknamesData, localNicknamesMap, localNicknamesRow, localNicknamesMergeJson, localNicknameSet, betterFoldersInit, betterFoldersCollapseAll, wordMuteReason, wordMuteApplyRow, wordMuteMessageRow, wordMuteSheet, wordMuteHiddenKeys, wordMuteCollapsedKeys, chatRowPass, hideBlockedChannelStream, wordMuteRevealed, wordMuteChannelHidden, wordMuteMergeRules, lastSeenMap, lastSeenLoad, lastSeenRecord, lastSeenSummary, lastSeenInit, LastSeenSettings, initFiles, cleanSnowflakeList, channelIsDm, noTypingShouldBlock, noMosaicHook, silentReadOrig, silentReadState, silentReadBlocksChannel, silentReadMarkChannel, silentReadInit, silentReadChannelSheet, withSilentReadBypass, channelNotesMap, channelNotesState, channelNotesLoad, channelNoteSet, channelNotesExportJson, channelNotesMergeJson, channelNotesClear, channelNotesChannelSheet, ChannelNoteSheet, ChannelNotesSettings, readingAnchorMap, readingAnchorState, readingAnchorLoad, readingAnchorSet, readingAnchorClearOne, readingAnchorClearAll, readingAnchorJump, readingAnchorExportJson, readingAnchorMergeJson, readingAnchorMessageSheet, readingAnchorChannelSheet, ReadingAnchorSettings, hideCosmeticsMessageRow, hideCosmeticsReturnNull, hideCosmeticsReturnFalse, reduceStickerAnim, reduceGifAnim, reduceProfileEffectAnim, ReduceAnimationsSettings, NoTypingSettings, NoMosaicSettings, SilentReadSettings, swipeGuardReplyUseHook, swipeGuardMembersUseHook, swipeGuardMembersFnHook, SwipeGuardsSettings, hideReactionsFilterBurst, hideReactionsMessageRow, hideReactionsTransformHook, HideReactionsSettings, unreadDigestInit, unreadDigestCollect, unreadDigestJump, unreadDigestMarkRead, UnreadDigestSettings, linkSafetyState, cleanDomainList, linkSafetyAnalyze, linkSafetyOpenUrl, linkSafetyMaskedClick, linkSafetyMessageRow, LinkSafetySettings, PrivacyQuickPanelSettings, revealMaskedLinksRow, isDiscordExpressionCdn, shareLink, emojiMessage, sendStickers, reviewJson, translateRequest, isOnWifiNetwork, FullImagesSettings, OriginalQualitySettings, HideSystemMessagesSettings, hideSystemMessageShouldDropMsg, collapseCategoriesInit, collapseCategoriesToggleGuild, collapseCategoriesServerMenu, collapseCategoriesChannelSheet, CollapseCategoriesSettings, quickPinsOpen, quickPinsHeader, quickPinsChannelSheet, quickPinsThreadSheet, QuickPinsSettings, redactorMessage, ScreenshotRedactorSettings, NoVoiceCancelSettings, ForceKrispSettings, forceKrispApplyNow, VoicePlaybackSettings, HideIcymiSettings, messageRequestsCollect, messageRequestsAct, messageRequestsRejectBatch, MessageRequestsSettings, pollToolsFormat, pollToolsOpenModal, PollToolsSettings, CodecControlSettings, modViewCollectSnapshot, modViewBuildSummaryText, modViewInvokeAction, openModView, ModViewSheet, ModViewSettings };\n    ';
+    const probe = 'global.__fifixTest = { localBookmarksMap, reopenDiscord, settingsSnapshot, nitroThemeSet, nitroTheme, settings, defaultSettings, setSetting, acceptedSetting, migrateSettings, featureFor, safeDecodeUri, fetchWithTimeout, backupContents, backupIsDefault, backupText, backupParse, backupApply, rearmFeatureInits, sanitizeThemeSpec, sanitizeCustomIconPack, customThemes, BUILTIN_THEMES, platformChanged, platformSubscribe, currentId, rawDeleted, debugLogStart, diagnosticsText, fifixFlux, safeStoreListen, quest, questRetryAfter, questsScan, questsSettingChanged, badges, badgeStartGame, badgeProblem, bgKeepAlive, bgDataSyncRemaining, backgroundSync, bgKeepAliveDetach, persistDeleted, staffTagKind, staffTag, autoMuteGuildState, keepScreenAwakeSync, deleted, edits, noDeleteDismiss, noDeletePruneByAge, noDeleteExportJson, noDeleteFormatAt, fixCustomHostMap, fixContent, messagePlainText, sendGuardSecrets, sendGuardReasons, textExtrasStyle, textExtrasCommand, messageLinkList, translateOutgoingParse, translateOutgoingMask, translateOutgoingFetch, textMacrosExpand, extractCodeBlocks, quoteForwardPayload, keywordAlertsMatch, callTimerState, persistDraftState, persistentDraftsLoad, typingAvatarIds, typingAvatarMax, typingAvatarsBar, TypingAvatarsSettings, TypingIndicatorUnlockSettings, typingIndicatorUnlockConfig, viewerTarget, expandBar, expandBarCap, expandBarVisibleCap, expandBarLayout, expandBarStyle, expandBarProps, expandBarContent, expandBarSet, expandBarWrap, expandBarHeights, expandBarScale, expandBarSyncScale, nativeRegistry, wakeLockState, compileWordRules, matchWordRules, cleanLocalNicknamesData, localNicknamesMap, localNicknamesRow, localNicknamesMergeJson, localNicknameSet, betterFoldersInit, betterFoldersCollapseAll, wordMuteReason, wordMuteApplyRow, wordMuteMessageRow, wordMuteSheet, wordMuteHiddenKeys, wordMuteCollapsedKeys, chatRowPass, hideBlockedChannelStream, wordMuteRevealed, wordMuteChannelHidden, wordMuteMergeRules, lastSeenMap, lastSeenLoad, lastSeenRecord, lastSeenSummary, lastSeenInit, LastSeenSettings, initFiles, cleanSnowflakeList, channelIsDm, noTypingShouldBlock, noMosaicHook, silentReadOrig, silentReadState, silentReadBlocksChannel, silentReadMarkChannel, silentReadInit, silentReadChannelSheet, withSilentReadBypass, channelNotesMap, channelNotesState, channelNotesLoad, channelNoteSet, channelNotesExportJson, channelNotesMergeJson, channelNotesClear, channelNotesChannelSheet, ChannelNoteSheet, ChannelNotesSettings, readingAnchorMap, readingAnchorState, readingAnchorLoad, readingAnchorSet, readingAnchorClearOne, readingAnchorClearAll, readingAnchorJump, readingAnchorExportJson, readingAnchorMergeJson, readingAnchorMessageSheet, readingAnchorChannelSheet, ReadingAnchorSettings, hideCosmeticsMessageRow, hideCosmeticsReturnNull, hideCosmeticsReturnFalse, reduceStickerAnim, reduceGifAnim, reduceProfileEffectAnim, ReduceAnimationsSettings, NoTypingSettings, NoMosaicSettings, SilentReadSettings, swipeGuardReplyUseHook, swipeGuardMembersUseHook, swipeGuardMembersFnHook, SwipeGuardsSettings, hideReactionsFilterBurst, hideReactionsMessageRow, hideReactionsTransformHook, HideReactionsSettings, unreadDigestInit, unreadDigestCollect, unreadDigestJump, unreadDigestMarkRead, UnreadDigestSettings, linkSafetyState, cleanDomainList, linkSafetyAnalyze, linkSafetyOpenUrl, linkSafetyMaskedClick, linkSafetyMessageRow, LinkSafetySettings, PrivacyQuickPanelSettings, revealMaskedLinksRow, isDiscordExpressionCdn, shareLink, emojiMessage, sendStickers, reviewJson, translateRequest, isOnWifiNetwork, FullImagesSettings, OriginalQualitySettings, HideSystemMessagesSettings, hideSystemMessageShouldDropMsg, collapseCategoriesInit, collapseCategoriesToggleGuild, collapseCategoriesServerMenu, collapseCategoriesChannelSheet, CollapseCategoriesSettings, quickPinsOpen, quickPinsHeader, quickPinsChannelSheet, quickPinsThreadSheet, QuickPinsSettings, redactorMessage, ScreenshotRedactorSettings, NoVoiceCancelSettings, ForceKrispSettings, forceKrispApplyNow, VoicePlaybackSettings, HideIcymiSettings, messageRequestsCollect, messageRequestsAct, messageRequestsRejectBatch, MessageRequestsSettings, pollToolsFormat, pollToolsOpenModal, PollToolsSettings, CodecControlSettings, modViewCollectSnapshot, modViewBuildSummaryText, modViewInvokeAction, openModView, ModViewSheet, ModViewSettings };\n    ';
     const instrumented = SRC
         .replace('const features = /*__FEATURES__*/{};', 'const features = new Proxy({}, { get: (t, k) => k === "toJSON" ? undefined : true });')
         .replace(marker, probe + marker);
@@ -4053,6 +4053,146 @@ async function run() {
         const mvOffJson = JSON.stringify(renderTree(internal.ModViewSettings()));
         assert.ok(mvOffJson.includes('status') && mvOffJson.includes('Turned off') && mvOffJson.includes('Where to open Mod View'));
         ok('#18: Mod View snapshot, flags/roles/permissions/messages, actions, UI hooks & Settings verified');
+    }
+
+    // #20: the switch and local gradient data must survive independent saves and restarts.
+    {
+        const uid = '10000000000000001';
+        let disk = JSON.stringify({nitroThemes: {users: {[uid]: {preset: 42, theme: 1}}}, debugLogDefaultOn: true});
+        const fm = {
+            getConstants: () => ({DocumentsDirPath: '/docs'}),
+            fileExists: p => Promise.resolve(String(p).endsWith('/fifix-settings.json')),
+            readFile: () => Promise.resolve(disk),
+            writeFile: (dir, file, text) => { if (file === 'fifix-settings.json') disk = text; return Promise.resolve(); },
+        };
+        const first = createHarness();
+        first.internal.initFiles(fm);
+        await first.flush();
+        assert.equal(first.internal.nitroTheme.users[uid].preset, 42, 'recover legacy theme data');
+        assert.equal(first.internal.settings.nitroThemes, false, 'do not guess overwritten old toggle');
+        first.internal.setSetting('nitroThemes', true);
+        await first.flush();
+        let saved = JSON.parse(disk);
+        assert.equal(saved.nitroThemes, true, 'toggle is stored as a boolean');
+        assert.equal(saved.nitroThemeData.users[uid].preset, 42, 'theme data gets a separate key');
+        const second = createHarness();
+        second.internal.initFiles(fm);
+        await second.flush();
+        assert.equal(second.internal.settings.nitroThemes, true, 'toggle survives restart');
+        assert.equal(second.internal.nitroTheme.users[uid].preset, 42, 'gradient survives restart');
+        // Shared base themes remain when gradients are switched off.
+        second.internal.nitroTheme.shared = {preset: null, theme: 1};
+        second.internal.setSetting('nitroThemes', false);
+        await second.flush();
+        saved = JSON.parse(disk);
+        assert.equal(saved.nitroThemes, false, 'off is not overwritten by saved theme data');
+        const third = createHarness();
+        third.internal.initFiles(fm);
+        await third.flush();
+        assert.equal(third.internal.settings.nitroThemes, false, 'off survives restart');
+        assert.equal(third.internal.nitroTheme.shared.theme, 1, 'shared base theme preserved when off');
+        assert.equal(third.internal.nitroTheme.users[uid], undefined, 'turning off clears local gradients');
+        const plain = createHarness();
+        assert.equal(JSON.parse(plain.internal.settingsSnapshot()).nitroThemes, false, 'plain boolean works without gradient data');
+        ok('#20: Nitro theme toggle and legacy theme data persist independently across restarts');
+    }
+
+    // Guard every snapshot metadata field against colliding with a user-facing setting.
+    {
+        const h = createHarness();
+        const body = SRC.slice(SRC.indexOf('    function settingsSnapshot()'), SRC.indexOf('    function save()'));
+        const metadata = [...body.matchAll(/\bextra\.([A-Za-z][A-Za-z0-9_]*)\s*=/g)].map(m => m[1]);
+        assert.ok(metadata.length > 10, 'snapshot fields are discoverable');
+        for (const key of metadata) assert.equal(Object.hasOwn(h.internal.defaultSettings(), key), false, `snapshot metadata ${key} shadows a setting`);
+        ok('snapshot metadata does not shadow any setting');
+    }
+
+    // Bookmarks had the same switch-vs-data collision; recover old lists without guessing the switch.
+    {
+        const item = {channelId:'10000000000000001', id:'10000000000000002', content:'saved'};
+        let disk = JSON.stringify({localBookmarks:[item], debugLogDefaultOn:true});
+        const fm = {
+            getConstants: () => ({DocumentsDirPath:'/docs'}),
+            fileExists: p => Promise.resolve(String(p).endsWith('/fifix-settings.json')),
+            readFile: () => Promise.resolve(disk),
+            writeFile: (dir, file, text) => { if (file === 'fifix-settings.json') disk = text; return Promise.resolve(); },
+        };
+        const h = createHarness(); h.internal.initFiles(fm); await h.flush();
+        assert.equal(h.internal.localBookmarksMap.size, 1, 'legacy bookmark recovered');
+        assert.equal(h.internal.settings.localBookmarks, false, 'overwritten switch is not guessed');
+        h.internal.setSetting('localBookmarks', true); await h.flush();
+        let saved = JSON.parse(disk);
+        assert.equal(saved.localBookmarks, true);
+        assert.equal(saved.localBookmarkData[0].content, 'saved');
+        const next = createHarness(); next.internal.initFiles(fm); await next.flush();
+        assert.equal(next.internal.settings.localBookmarks, true);
+        assert.equal(next.internal.localBookmarksMap.size, 1);
+        next.internal.setSetting('localBookmarks', false); await next.flush();
+        saved = JSON.parse(disk);
+        assert.equal(saved.localBookmarks, false);
+        assert.equal(saved.localBookmarkData.length, 1, 'switching off does not delete bookmarks');
+        const last = createHarness(); last.internal.initFiles(fm); await last.flush();
+        assert.equal(last.internal.settings.localBookmarks, false);
+        assert.equal(last.internal.localBookmarksMap.size, 1);
+        ok('bookmark switch and legacy bookmarks survive independently across restarts');
+    }
+
+    // Restart must wait for both settings restoration and all queued writes.
+    {
+        const h = createHarness();
+        const events = [], pendingWrites = [];
+        let releaseRead, disk = JSON.stringify({nitroThemes: false, picker: true, debugLogDefaultOn: true});
+        const fm = {
+            getConstants: () => ({DocumentsDirPath: '/docs'}),
+            fileExists: p => Promise.resolve(String(p).endsWith('/fifix-settings.json')),
+            readFile: () => new Promise(resolve => { releaseRead = () => resolve(disk); }),
+            writeFile: (dir, name, text) => name !== 'fifix-settings.json' ? Promise.resolve() : new Promise(resolve => {
+                events.push('write'); pendingWrites.push(() => { disk = text; resolve(); });
+            }),
+            clearFolder: name => { if (String(name).endsWith('restart')) events.push('restart'); return Promise.resolve(''); },
+        };
+        h.internal.initFiles(fm);
+        await h.flush();
+        h.internal.setSetting('nitroThemes', true);
+        h.internal.reopenDiscord();
+        await h.flush();
+        assert.deepEqual(events, [], 'no writes or restart while preferences are loading');
+        releaseRead();
+        await h.flush();
+        assert.equal(pendingWrites.length, 1, 'restore queues first write');
+        assert.equal(events.includes('restart'), false);
+        h.internal.setSetting('picker', false);
+        pendingWrites.shift()();
+        await h.flush();
+        assert.equal(pendingWrites.length, 1, 'newest settings queued after in-flight write');
+        assert.equal(events.includes('restart'), false, 'restart waits for latest write');
+        pendingWrites.shift()();
+        await h.flush();
+        assert.equal(events.filter(e => e === 'restart').length, 1, 'restart after writes finish');
+        const saved = JSON.parse(disk);
+        assert.equal(saved.nitroThemes, true, 'edit while loading is preserved');
+        assert.equal(saved.picker, false, 'later edit is preserved');
+        ok('restart waits for settings restore and serialized latest snapshot');
+    }
+
+    // A failed preferences read/write must not reopen and lose settings.
+    {
+        for (const failure of ['read', 'write']) {
+            const h = createHarness(), events = [];
+            const fm = {
+                getConstants: () => ({DocumentsDirPath:'/docs'}),
+                fileExists: p => Promise.resolve(String(p).endsWith('/fifix-settings.json')),
+                readFile: () => failure === 'read' ? Promise.reject(new Error('read failed')) : Promise.resolve('{}'),
+                writeFile: () => { events.push('write'); return Promise.reject(new Error('write failed')); },
+                clearFolder: name => { if (String(name).endsWith('restart')) events.push('restart'); return Promise.resolve(''); },
+            };
+            h.internal.initFiles(fm); await h.flush();
+            if (failure === 'read') { h.internal.setSetting('nitroThemes', true); await h.flush(); }
+            h.internal.reopenDiscord(); await h.flush();
+            assert.equal(events.includes('restart'), false, `${failure} failure prevents restart`);
+            if (failure === 'read') assert.equal(events.includes('write'), false, 'failed read cannot overwrite preferences');
+        }
+        ok('failed settings reads or writes prevent restart and data loss');
     }
 
     console.log(`\nissue regressions OK: ${passed}/${passed} passed`);

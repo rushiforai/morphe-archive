@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Remove share watermarks.
+
 package me.toidicakhia.patches.locket.share
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -13,12 +33,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Strips Locket overlays when sharing images. The native share composer
- * draws a scaled watermark bitmap onto the shared image; while the Extra
- * switch is on, that bitmap is swapped for a transparent 1x1 bitmap before
- * the draw call, leaving the rest of the share pipeline untouched.
- */
 @Suppress("unused")
 val locketRemoveShareWatermarksPatch = bytecodePatch(
     name = "Remove share watermarks",
@@ -43,6 +57,7 @@ val locketRemoveShareWatermarksPatch = bytecodePatch(
             (instruction as? ReferenceInstruction)?.reference?.toString()
                 ?.contains("Landroid/graphics/Bitmap;->createScaledBitmap(") == true
         }
+        // 🐉 remove-share-watermarks-4cea1d
         if (scaledIndex < 0) {
             throw PatchException("Could not locate the watermark scaling call.")
         }
@@ -51,8 +66,6 @@ val locketRemoveShareWatermarksPatch = bytecodePatch(
                 ?.contains("Landroid/graphics/Canvas;->drawBitmap(Landroid/graphics/Bitmap;FFLandroid/graphics/Paint;)V") == true
         } ?: throw PatchException("Could not locate the watermark draw call.")
 
-        // drawBitmap(canvas, watermark, x, y, paint): the watermark bitmap
-        // is the second argument register.
         val bitmapRegister = (body[drawIndex] as FiveRegisterInstruction).registerD
         method.addInstruction(
             drawIndex,

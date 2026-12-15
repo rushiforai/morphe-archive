@@ -12,9 +12,9 @@
     handle somewhere only you use, so two people or sessions never drive a phone through one lease.
 
     Every adb and dump call checks the lease still carries the handle's token, then renews it for 30 minutes. A tap,
-    swipe, key, app start or install also runs walk-app.ps1's call check first: a call or a ringing phone stops it,
-    and so does, for a touch, anything in front other than Messenger or a permission prompt. The power and sleep keys
-    are refused, since the phones wake with KEYCODE_WAKEUP and are never put to sleep.
+    swipe or key also runs walk-app.ps1's touch check first: anything in front other than Messenger or a permission
+    prompt stops it. The power and sleep keys are refused, since the phones wake with KEYCODE_WAKEUP and are never
+    put to sleep.
 
     dump deletes the old XML on both ends first, so a failed dump never hands back the screen before, then prints
     every focused window, whether the keyboard is up, and one line per labeled node: text | description | id |
@@ -30,7 +30,7 @@
 # Before walk-app.ps1 is dot-sourced, which brings its own $args into this scope.
 $phoneArgs = [string[]]@($args)
 
-# The walk's call check and input kinds. Dot-sourcing runs its param block here, setting $Serial, $Package, $Adb,
+# The walk's touch check. Dot-sourcing runs its param block here, setting $Serial, $Package, $Adb,
 # $Root and its other parameters, so no name below matches one of them. Its main body doesn't run.
 . (Join-Path $PSScriptRoot 'walk-app.ps1')
 
@@ -116,15 +116,14 @@ function Invoke-PhoneAdb($Handle, [string[]]$Arguments) {
     $words = Get-PhoneWords $Arguments
     if (Test-PhoneRefusedKey $words) { throw 'Refused: the phones wake with KEYCODE_WAKEUP and never get the power or sleep key.' }
     Assert-PhoneLease $Handle
-    $kind = Get-WalkInputKind $words
     $phonePackage = Get-PhoneSetting 'HUSHMESSENGER_PHONE_PACKAGE'
     if (-not $phonePackage) { $phonePackage = 'com.facebook.orca' }
     $preference = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
     try {
-        if ($kind) {
-            $probe = [string[]]@(& $Handle.Adb -s $Handle.Serial shell $WalkCallProbe 2>&1 | ForEach-Object { [string]$_ })
-            $block = Get-WalkInputBlock -Lines $probe -Package $phonePackage -Touch ($kind -ceq 'touch')
+        if (Test-WalkTouch $words) {
+            $front = [string[]]@(& $Handle.Adb -s $Handle.Serial shell $WalkFrontProbe 2>&1 | ForEach-Object { [string]$_ })
+            $block = Get-WalkInputBlock -Lines $front -Package $phonePackage
             if ($block) { throw "BUSY: $block on $($Handle.Serial). Nothing was sent." }
         }
         $lines = [string[]]@(& $Handle.Adb -s $Handle.Serial @Arguments 2>&1 | ForEach-Object { [string]$_ })

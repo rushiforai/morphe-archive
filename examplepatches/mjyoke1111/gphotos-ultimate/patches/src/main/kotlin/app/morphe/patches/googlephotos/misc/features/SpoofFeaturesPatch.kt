@@ -13,6 +13,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.misc.mapping.ResourceType
@@ -21,6 +22,7 @@ import app.morphe.patches.shared.misc.mapping.resourceMappingPatch
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.getReference
 import app.morphe.util.returnEarly
+import app.morphe.util.setExtensionIsPatchIncluded
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -50,7 +52,29 @@ private val SYSTEM_PROPERTY_OVERRIDES = mapOf(
     "ro.build.fingerprint"                to "google/marlin/marlin:10/QP1A.191005.007.A3/5972272:user/release-keys",
 )
 
-internal val spoofFeaturesPatch = bytecodePatch {
+@Suppress("unused")
+val spoofFeaturesPatch = bytecodePatch(
+    name = "Spoof features",
+    description = "Spoofs a Pixel XL / Pixel 5 device identity for unlimited Google Photos backup, " +
+        "includes Exynos video encoder compatibility fixes, and works standalone with Auto profile selection.",
+    default = true,
+) {
+    compatibleWith(AppCompatibilities.GOOGLE_PHOTOS)
+
+    val defaultProfileOption = stringOption(
+        key = "default-profile",
+        default = "auto",
+        values = mapOf(
+            "Auto (Follows backup quality)" to "auto",
+            "Hybrid (Pixel XL 4K + Pixel 10 AI)" to "hybrid-4k-ai",
+            "Pixel XL (Original quality)" to "pixel-xl",
+            "Pixel 5 (Storage saver)" to "pixel-5",
+            "Original device (Disabled)" to "original",
+        ),
+        title = "Default backup profile",
+        description = "Select the default spoofing profile used by Google Photos when Morphe Settings is omitted or unchanged.",
+        required = false,
+    )
 
     dependsOn(
         spoofBuildInfoPatch,
@@ -92,10 +116,15 @@ internal val spoofFeaturesPatch = bytecodePatch {
     )
 
     execute {
-        val helperClassDef = classDefBy("Lapp/morphe/extension/shared/patches/DeviceSpoofHelper;")
-        val mutableHelperClass = mutableClassDefBy(helperClassDef)
-        val getDefaultProfileMethod = mutableHelperClass.methods.first { it.name == "getDefaultProfile" }
-        getDefaultProfileMethod.returnEarly("auto")
+        val selectedDefaultProfile = defaultProfileOption.value
+            ?.trim()
+            ?.takeIf { it in setOf("auto", "hybrid-4k-ai", "pixel-xl", "pixel-5", "original") }
+            ?: "auto"
+
+        mutableClassDefBy("Lapp/morphe/extension/shared/patches/DeviceSpoofHelper;").apply {
+            methods.firstOrNull { it.name == "getDefaultProfile" }?.returnEarly(selectedDefaultProfile)
+        }
+        setExtensionIsPatchIncluded("Lapp/morphe/extension/shared/patches/DeviceSpoofHelper;")
 
         val idOq = getResourceId(ResourceType.STRING, "photos_backup_settings_quality_oq_desc")
         val idSaver = getResourceId(ResourceType.STRING, "photos_devicesetup_basicstoragepolicy_impl_high_quality_photo_resolution")
@@ -112,10 +141,10 @@ internal val spoofFeaturesPatch = bytecodePatch {
 
                 // 1a. Hook Backup Quality row visibility in Compose Settings (Google Photos v7.x / v8.x+)
                 val hasTelephonyString = instructionList.any { instr ->
-                    ((instr as? Instruction21c)?.reference as? StringReference)?.string == "android.hardware.telephony"
+                    ((instr as? ReferenceInstruction)?.reference as? StringReference)?.string == "android.hardware.telephony"
                 }
                 if (hasTelephonyString) {
-                    for (index in instructionList.indices) {
+                    for (index in instructionList.indices.reversed()) {
                         val instr = instructionList[index]
                         if (instr.opcode == Opcode.XOR_INT_LIT8) {
                             val prevInstr = instructionList.getOrNull(index - 1)
@@ -202,14 +231,15 @@ internal val spoofFeaturesPatch = bytecodePatch {
                         mutableMethod.addInstructionsWithLabels(
                             invokeIndex,
                             """
+                                const/4 v0, $qType
+                                invoke-static { v0 }, Lapp/morphe/extension/shared/patches/DeviceSpoofHelper;->isQualityOptionEnabled(I)Z
+                                move-result v0
+                                if-eqz v0, :skip_opt_$invokeIndex
                                 move-object/from16 v1, v$descReg
                                 const/4 v0, $qType
                                 invoke-static { v0, v1 }, Lapp/morphe/extension/shared/patches/DeviceSpoofHelper;->getEnhancedQualityDescriptions(ILjava/util/List;)Ljava/util/List;
                                 move-result-object v1
                                 move-object/from16 v$descReg, v1
-                                invoke-static { v0 }, Lapp/morphe/extension/shared/patches/DeviceSpoofHelper;->isQualityOptionEnabled(I)Z
-                                move-result v0
-                                if-eqz v0, :skip_opt_$invokeIndex
                             """.trimIndent(),
                             ExternalLabel("skip_opt_$invokeIndex", nextInstruction),
                         )
@@ -219,12 +249,21 @@ internal val spoofFeaturesPatch = bytecodePatch {
                 // 3. String features & reupload dialog suppression
                 for (index in instructionList.indices.reversed()) {
                     val instruction = instructionList[index]
-                    val string = ((instruction as? Instruction21c)?.reference as? StringReference)?.string
+                    val string = ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string
                         ?: continue
 
                     if (isPixelFeatureString(string)) {
                         val reg = (instruction as OneRegisterInstruction).registerA
-                        val invoke = invokeStaticSingle(reg, "Lapp/morphe/extension/shared/patches/DeviceSpoofHelper;->resolveSystemFeature(Ljava/lang/String;)Ljava/lang/String;")
+                        val isAiCaller = !classDef.type.contains("/backup/") &&
+                            !classDef.type.contains("/upload/") &&
+                            !classDef.type.contains("/quota/") &&
+                            listOf("/photoeditor", "/editing/", "/eraser/", "/sky/", "/fondue/", "/udon/", "/nixie/")
+                                .any { classDef.type.contains(it) }
+                        val targetHelper = if (isAiCaller) "resolveAiSystemFeature" else "resolveSystemFeature"
+                        val invoke = invokeStaticSingle(
+                            reg,
+                            "Lapp/morphe/extension/shared/patches/DeviceSpoofHelper;->$targetHelper(Ljava/lang/String;)Ljava/lang/String;",
+                        )
                         mutableMethod.addInstructions(
                             index + 1,
                             "$invoke\n" +

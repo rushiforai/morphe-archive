@@ -134,6 +134,11 @@
       "role": "player handover: loadVideo (capture, reset, fetch)"
     },
     {
+      "site": "Lpyk;#p",
+      "call": "Lapp/ytvr/extension/SpoofStreams;->onSeekTriggered()V",
+      "role": "player seek (drops the stream-URL cache; googlevideo refuses re-requests of a used URL)"
+    },
+    {
       "site": "Lsel;#<init>",
       "call": "Lapp/ytvr/extension/VideoQuality;->fixInitialResolution(Ljava/lang/Object;)Ljava/lang/Object;",
       "role": "video-quality constructor (starting resolution)"

@@ -204,7 +204,7 @@ final class OfflineExtras {
     private static String clip(Context c, String videoId, String title, String artist) throws Exception {
         CanvasCache.init(c.getFilesDir());
         // the shape the player shows: tall with full-screen art, else square; the other when that fails
-        String[] urls = AppleCanvas.find(title, artist, null, FullArt.on());
+        String[] urls = AppleCanvas.find(title, artist, null, 0, FullArt.on());
         if (urls == null) {
             CanvasCache.put(CanvasCache.idKey(videoId), null);
             return "none (no motion art)";

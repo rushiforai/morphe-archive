@@ -25,12 +25,16 @@ private object FbMediaGalleryDataCoreInitFingerprint : Fingerprint(
     parameters = listOf("L", "Ljava/lang/String;", "Ljava/lang/String;", "I", "I"),
 )
 
+// Lives in ProfilePictureMediaQuery (590.0) or PaginatedMediaQuery (590.1+).
 private object FbProfilePictureUriFingerprint : Fingerprint(
-    definingClass = "Lcom/facebook/photos/mediafetcher/query/ProfilePictureMediaQuery;",
     filters = listOf(
         string("uri"),
         string("imageHigh"),
+        string("should_show_profile_picture_guard"),
     ),
+    custom = { _, classDef ->
+        classDef.type.startsWith("Lcom/facebook/photos/mediafetcher/query/")
+    },
 )
 
 @Suppress("unused")

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <androidx.preference.PreferenceCategory android:title="@string/APKTOOL_DUMMYVAL_0x7f140c14" android:key="@string/APKTOOL_DUMMYVAL_0x7f140c12">
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140b81" android:key="@string/APKTOOL_DUMMYVAL_0x7f140937" />
+    </androidx.preference.PreferenceCategory>
+</PreferenceScreen>

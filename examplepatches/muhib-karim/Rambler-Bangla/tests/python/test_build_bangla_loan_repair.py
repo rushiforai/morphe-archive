@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import base64
+import contextlib
 import gzip
+import io
 import os
 import pathlib
 import re
@@ -296,8 +298,14 @@ class ShippedRblrDataTests(unittest.TestCase):
                 ]) + "\n",
                 encoding="utf-8",
             )
-            rc = builder.main(["--input", str(tsv_path), "--output", str(out_java)])
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = builder.main(["--input", str(tsv_path), "--output", str(out_java)])
             self.assertEqual(rc, 0)
+            out = buf.getvalue()
+            self.assertTrue(out.strip(), "expected non-empty summary output")
+            self.assertIn("RBLR v1 built:", out)
+            self.assertIn("Stats:", out)
             _, decoded = builder.decode_java_rblr(out_java)
             self.assertEqual(decoded.get("কুবার্নেতিস"), "কুবারনেটিস")
             self.assertNotIn("বাংলাদেশ", decoded)

@@ -25,6 +25,9 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import app.morphe.extension.shared.Utils;
+
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -50,6 +53,12 @@ import java.util.concurrent.TimeUnit;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = 34, qualifiers = "w411dp-h891dp-xxhdpi")
 public class ShimmerTitleTest {
+    /** The dialog styling reads settings, which need the app's context whichever test class runs first. */
+    @Before
+    public void setUp() {
+        Utils.setContext(RuntimeEnvironment.getApplication());
+    }
+
     @Test
     public void everyGradientStopReadsOnItsThemesSurfaces() {
         int[] dark = {SettingsUi.DARK_BACKGROUND, SettingsUi.DARK_SURFACE, SettingsUi.DARK_SURFACE_LIFTED};
@@ -181,6 +190,64 @@ public class ShimmerTitleTest {
             assertTrue("the colours drifted with animations off: " + first + " then " + later, later > first);
         } finally {
             scale.invoke(null, 1f);
+        }
+    }
+
+    @Test
+    public void aSweepTakesEveryFrameAndTheDriftAlonePacesItself() {
+        assertEquals(ShimmerTitle.FRAME_MS, ShimmerTitle.nextFrameIn(-1L));
+        assertEquals(ShimmerTitle.FRAME_MS, ShimmerTitle.nextFrameIn(0L));
+        assertEquals(ShimmerTitle.FRAME_MS, ShimmerTitle.nextFrameIn(ShimmerTitle.SWEEP_MS - 1));
+        assertEquals(ShimmerTitle.DRIFT_FRAME_MS, ShimmerTitle.nextFrameIn(ShimmerTitle.SWEEP_MS));
+        assertEquals(ShimmerTitle.DRIFT_FRAME_MS, ShimmerTitle.nextFrameIn(ShimmerTitle.PERIOD_MS / 2));
+        // Close to the next sweep the wait is cut short, so the sweep still starts on time.
+        assertEquals(20L, ShimmerTitle.nextFrameIn(ShimmerTitle.PERIOD_MS - 20));
+        assertEquals(ShimmerTitle.FRAME_MS, ShimmerTitle.nextFrameIn(ShimmerTitle.PERIOD_MS - 2));
+        assertEquals(ShimmerTitle.FRAME_MS, ShimmerTitle.nextFrameIn(ShimmerTitle.PERIOD_MS));
+    }
+
+    /**
+     * An open settings page sat drawing its title at the screen's full rate the whole time it was
+     * idle, about 60 frames a second on the S22 with nothing moving but the slow colour drift.
+     */
+    @Test
+    public void anIdleTitleDrawsFewerFramesBetweenSweepsThanDuringOne() {
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup().visible()) {
+            CountingTitle title = new CountingTitle(controller.get());
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+            title.setTextColor(SettingsUi.DARK_TEXT_PRIMARY);
+            title.setText("Hushfeed");
+            FrameLayout root = new FrameLayout(controller.get());
+            root.addView(title);
+            controller.get().setContentView(root);
+            ShimmerTitle.wear(title);
+            ShadowLooper.idleMainLooper(200, TimeUnit.MILLISECONDS);
+            int before = title.invalidations;
+            ShadowLooper.idleMainLooper(1000, TimeUnit.MILLISECONDS);
+            int sweeping = title.invalidations - before;
+            // Past the opening sweep, well short of the next one.
+            ShadowLooper.idleMainLooper(ShimmerTitle.SWEEP_MS, TimeUnit.MILLISECONDS);
+            before = title.invalidations;
+            ShadowLooper.idleMainLooper(1000, TimeUnit.MILLISECONDS);
+            int drifting = title.invalidations - before;
+            assertTrue("the drift still moves: " + drifting, drifting >= 10);
+            assertTrue("a second of drift took " + drifting + " frames", drifting <= 1000 / ShimmerTitle.DRIFT_FRAME_MS + 2);
+            assertTrue("a sweep took " + sweeping + " frames, the drift " + drifting, sweeping * 3 > drifting * 4);
+        }
+    }
+
+    /** Counts the redraws the gradient asks for. */
+    private static final class CountingTitle extends TextView {
+        int invalidations;
+
+        CountingTitle(android.content.Context context) {
+            super(context);
+        }
+
+        @Override
+        public void invalidate() {
+            invalidations++;
+            super.invalidate();
         }
     }
 

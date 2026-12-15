@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item android:state_enabled="true" android:state_pressed="true">
+        <set>
+            <objectAnimator android:interpolator="@interpolator/APKTOOL_DUMMYVAL_0x7f0d001d" android:duration="@integer/APKTOOL_DUMMYVAL_0x7f0c00b9" android:valueTo="@dimen/APKTOOL_DUMMYVAL_0x7f0702ef" android:valueType="floatType" android:propertyName="translationZ" android:startDelay="@integer/APKTOOL_DUMMYVAL_0x7f0c00b8" />
+        </set>
+    </item>
+    <item android:state_enabled="true" app:APKTOOL_DUMMYVAL_0x7f040979="true">
+        <set>
+            <objectAnimator android:interpolator="@anim/APKTOOL_DUMMYVAL_0x7f010049" android:duration="0" android:valueTo="@dimen/APKTOOL_DUMMYVAL_0x7f0702ef" android:valueType="floatType" android:propertyName="translationZ" />
+        </set>
+    </item>
+    <item>
+        <set>
+            <objectAnimator android:interpolator="@anim/APKTOOL_DUMMYVAL_0x7f010049" android:duration="@integer/APKTOOL_DUMMYVAL_0x7f0c00b9" android:valueTo="0.0dip" android:valueType="floatType" android:propertyName="translationZ" />
+        </set>
+    </item>
+</selector>

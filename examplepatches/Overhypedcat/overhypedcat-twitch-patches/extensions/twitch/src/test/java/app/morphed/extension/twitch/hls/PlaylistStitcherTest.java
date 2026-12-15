@@ -169,13 +169,15 @@ public class PlaylistStitcherTest {
     }
 
     @Test
-    public void anAdThatPlaysPassesThroughWithItsTags() {
+    public void anAdServedEmptyKeepsItsSegmentsWithoutItsTags() {
         process(Playlists.media("n", 100, "llll", false), PlaylistStitcher.NATIVE);
-        String text = Playlists.media("n", 102, "llaa", true);
+        String text = Playlists.media("n", 102, "llaa", true) + "#EXT-X-TWITCH-PREFETCH:https://edge.example/n/106.ts\n";
 
         String out = stitcher.process(MediaPlaylist.parse(text), text, PlaylistStitcher.NATIVE, true);
 
-        assertSame("Twitch's playlist as it is", text, out);
+        assertTrue("the timeline goes on", out.contains("/ads/n105.ts"));
+        assertFalse("the app starts no ad of its own", out.contains("stitched-ad"));
+        assertFalse("no prefetch past the ad", out.contains("PREFETCH"));
         assertFalse(stitcher.isRewriting());
     }
 

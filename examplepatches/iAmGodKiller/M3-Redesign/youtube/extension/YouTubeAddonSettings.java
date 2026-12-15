@@ -36,11 +36,17 @@ public final class YouTubeAddonSettings {
     public static final String RESET_KEY_SLEEP_TIMER = "morphe_yt_sleep_timer_reset";
     public static final String RESET_KEY_SUBS_SEARCH = "morphe_yt_subs_search_reset";
     public static final String RESET_KEY_UNIFIED_MENUS = "morphe_yt_unified_menus_reset";
+    public static final String RESET_KEY_NAV_ICON_SHADOW = "morphe_yt_nav_icon_shadow_reset";
 
     private static final int TSB_EXTRA_TOP_PADDING_MIN_DP = 0;
     private static final int TSB_EXTRA_TOP_PADDING_MAX_DP = 24;
     private static final int SUBS_SEARCH_MAX_PAGES_MIN = 2;
     private static final int SUBS_SEARCH_MAX_PAGES_MAX = 15;
+    private static final int NAV_ICON_SHADOW_RADIUS_MIN_DP = 1;
+    private static final int NAV_ICON_SHADOW_RADIUS_MAX_DP = 8;
+    private static final int NAV_ICON_SHADOW_OPACITY_MIN = 20;
+    private static final int NAV_ICON_SHADOW_OPACITY_MAX = 100;
+    private static final int NAV_ICON_SHADOW_OPACITY_STEP = 5;
     private static final int SEEK_BAR_STEP = 1;
 
     private static boolean seekBarsRegistered;
@@ -206,6 +212,29 @@ public final class YouTubeAddonSettings {
     public static final BooleanSetting TABLET_ACTION_BAR_ENABLED =
             new BooleanSetting("morphe_yt_tablet_action_bar_enabled", false, true);
 
+    // -------------------------------------------------------------------------
+    // 11. Navigation bar icon outline shadow (Navigation)
+    // -------------------------------------------------------------------------
+    public static final BooleanSetting NAV_ICON_SHADOW_ENABLED =
+            new BooleanSetting("morphe_yt_nav_icon_shadow_enabled", false, false);
+    // "OUTLINE_GLOW", "STRONG_OUTLINE", "SOFT_DROP"
+    public static final StringSetting NAV_ICON_SHADOW_STYLE =
+            new StringSetting("morphe_yt_nav_icon_shadow_style", "OUTLINE_GLOW", false,
+                    Setting.parent(NAV_ICON_SHADOW_ENABLED));
+    // "AUTO", "BLACK", "WHITE"
+    public static final StringSetting NAV_ICON_SHADOW_COLOR =
+            new StringSetting("morphe_yt_nav_icon_shadow_color", "AUTO", false,
+                    Setting.parent(NAV_ICON_SHADOW_ENABLED));
+    public static final IntegerSetting NAV_ICON_SHADOW_RADIUS_DP =
+            new IntegerSetting("morphe_yt_nav_icon_shadow_radius_dp", 2, false,
+                    Setting.parent(NAV_ICON_SHADOW_ENABLED));
+    public static final IntegerSetting NAV_ICON_SHADOW_OPACITY =
+            new IntegerSetting("morphe_yt_nav_icon_shadow_opacity", 70, false,
+                    Setting.parent(NAV_ICON_SHADOW_ENABLED));
+    public static final BooleanSetting NAV_ICON_SHADOW_LABELS =
+            new BooleanSetting("morphe_yt_nav_icon_shadow_labels", false, false,
+                    Setting.parent(NAV_ICON_SHADOW_ENABLED));
+
     private static final SharedPreferences.OnSharedPreferenceChangeListener PREF_CHANGE_LISTENER =
             (sharedPreferences, key) -> {
                 if (key == null || !key.startsWith("morphe_yt_")) {
@@ -240,6 +269,20 @@ public final class YouTubeAddonSettings {
                         SUBS_SEARCH_MAX_PAGES_MAX,
                         SEEK_BAR_STEP,
                         " pages"
+                ));
+                SeekBarPreference.register(new SeekBarPreference.SeekBarConfig(
+                        NAV_ICON_SHADOW_RADIUS_DP,
+                        NAV_ICON_SHADOW_RADIUS_MIN_DP,
+                        NAV_ICON_SHADOW_RADIUS_MAX_DP,
+                        SEEK_BAR_STEP,
+                        " dp"
+                ));
+                SeekBarPreference.register(new SeekBarPreference.SeekBarConfig(
+                        NAV_ICON_SHADOW_OPACITY,
+                        NAV_ICON_SHADOW_OPACITY_MIN,
+                        NAV_ICON_SHADOW_OPACITY_MAX,
+                        NAV_ICON_SHADOW_OPACITY_STEP,
+                        "%"
                 ));
             }
             if (fragment == null) {
@@ -368,6 +411,15 @@ public final class YouTubeAddonSettings {
                 restartNeeded |= resetSetting(UNIFIED_MENUS_SECTION_ORDER);
                 YouTubeUnifiedMenusHelper.refreshFromSettings();
                 break;
+            case RESET_KEY_NAV_ICON_SHADOW:
+                restartNeeded |= resetSetting(NAV_ICON_SHADOW_ENABLED);
+                restartNeeded |= resetSetting(NAV_ICON_SHADOW_STYLE);
+                restartNeeded |= resetSetting(NAV_ICON_SHADOW_COLOR);
+                restartNeeded |= resetSetting(NAV_ICON_SHADOW_RADIUS_DP);
+                restartNeeded |= resetSetting(NAV_ICON_SHADOW_OPACITY);
+                restartNeeded |= resetSetting(NAV_ICON_SHADOW_LABELS);
+                YouTubeNavIconShadowHelper.refreshFromSettings();
+                break;
             default:
                 break;
         }
@@ -406,6 +458,8 @@ public final class YouTubeAddonSettings {
             YouTubeSubscriptionsSearchHelper.refreshFromSettings();
         } else if (key.startsWith("morphe_yt_unified_menus_")) {
             YouTubeUnifiedMenusHelper.refreshFromSettings();
+        } else if (key.startsWith("morphe_yt_nav_icon_shadow_")) {
+            YouTubeNavIconShadowHelper.refreshFromSettings();
         }
     }
 
@@ -413,7 +467,8 @@ public final class YouTubeAddonSettings {
     private static String[] getFallbackScreenKeys(String key) {
         if (key.startsWith("morphe_yt_glass_")
                 || key.startsWith("morphe_yt_scroll_toolbar_")
-                || key.startsWith("morphe_yt_library_icon_")) {
+                || key.startsWith("morphe_yt_library_icon_")
+                || key.startsWith("morphe_yt_nav_icon_shadow_")) {
             return new String[]{
                     "morphe_navigation_bar_screen",
                     "morphe_navigation_screen",

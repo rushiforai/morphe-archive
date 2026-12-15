@@ -97,7 +97,7 @@ class ReleaseMetadataTests(unittest.TestCase):
     def test_patches_list_is_valid_non_empty_inventory(self):
         patches = self.patch_list.get("patches")
         self.assertIsInstance(patches, list)
-        self.assertEqual(len(patches), 68)
+        self.assertEqual(len(patches), 69)
         for idx, patch in enumerate(patches):
             self.assertTrue(str(patch.get("name", "")).strip(), f"patch[{idx}] empty name")
             self.assertTrue(
@@ -117,6 +117,7 @@ class ReleaseMetadataTests(unittest.TestCase):
                 re.I,
             ),
             re.compile(r"/" + r"root/"),
+            re.compile(r"/" + r"home/ubuntu"),
             re.compile(r"11nam" + r"e"),
             re.compile(r"@(?:grok|claude)\b", re.I),
             re.compile(r"\bSM-[A-Z0-9]{4,}\b"),
@@ -200,6 +201,10 @@ class ReleaseMetadataTests(unittest.TestCase):
             ("docs/index.html (active)", site_active),
             ("docs/USER_GUIDE.md", user_guide),
             ("docs/ARCHITECTURE.md", architecture),
+            ("patches-list.json", _read_text("patches-list.json")),
+            ("docs/RELEASING.md", _read_text("docs/RELEASING.md")),
+            ("docs/LICENSING-AUDIT.md", _read_text("docs/LICENSING-AUDIT.md")),
+            ("NOTICE", _read_text("NOTICE")),
         ):
             for stale in stale_claims:
                 self.assertNotIn(stale, body, f"Stale claim {stale!r} in {label}")
@@ -214,6 +219,35 @@ class ReleaseMetadataTests(unittest.TestCase):
         self.assertIn(tag_ver, _read_text("docs/index.html"))
         self.assertIn(tag_ver, _read_text("ATTRIBUTION.md"))
         self.assertIn(f"## [{raw_ver}]", _read_text("CHANGELOG.md"))
+
+    def test_changelog_starts_with_h1_before_first_release(self):
+        changelog = _read_text("CHANGELOG.md").lstrip("\ufeff")
+        self.assertTrue(
+            changelog.lstrip().startswith("# Changelog"),
+            "CHANGELOG.md must start with '# Changelog'",
+        )
+        first_h1 = changelog.find("# Changelog")
+        first_release = changelog.find("## [")
+        self.assertNotEqual(first_release, -1, "CHANGELOG.md missing '## [' release heading")
+        self.assertLess(
+            first_h1,
+            first_release,
+            "CHANGELOG.md must place '# Changelog' before the first '## [' release heading",
+        )
+
+    def test_python_tools_and_scripts_compile_cleanly(self):
+        target_dirs = ("scripts", "legacy/standalone-patcher", "legacy/rename", "legacy/fixtures")
+        checked = []
+        for rel_dir in target_dirs:
+            dir_path = os.path.join(ROOT, rel_dir)
+            self.assertTrue(os.path.isdir(dir_path), f"Missing directory: {rel_dir}")
+            py_files = sorted(fn for fn in os.listdir(dir_path) if fn.endswith(".py"))
+            self.assertTrue(py_files, f"No .py files found in {rel_dir}")
+            for fn in py_files:
+                rel_path = os.path.join(rel_dir, fn)
+                compile(_read_text(rel_path), rel_path, "exec")
+                checked.append(rel_path)
+        self.assertGreaterEqual(len(checked), 4)
 
     def test_github_workflows_pin_actions_and_declare_permissions(self):
         wf_dir = os.path.join(ROOT, ".github", "workflows")

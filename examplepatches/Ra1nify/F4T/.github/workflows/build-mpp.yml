@@ -53,7 +53,20 @@ jobs:
           if [ "${{ inputs.flavor }}" = "debug" ]; then
             args+=(-PnoMinify=true)
           fi
-          ./gradlew buildAndroid "${args[@]}" --console=plain
+          # Cold-cache builds can trip Maven Central rate limits (HTTP 429) while
+          # resolving plugin dependencies; retry with backoff before giving up.
+          for attempt in 1 2 3; do
+            if ./gradlew buildAndroid "${args[@]}" --console=plain; then
+              break
+            fi
+            if [ "$attempt" = "3" ]; then
+              echo "Build failed after 3 attempts"
+              exit 1
+            fi
+            wait_seconds=$((attempt * 30))
+            echo "Build attempt $attempt failed; retrying in ${wait_seconds}s"
+            sleep "$wait_seconds"
+          done
 
       - name: Verify bundle
         run: |

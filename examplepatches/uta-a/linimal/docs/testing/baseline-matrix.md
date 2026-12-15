@@ -668,3 +668,17 @@ Linimal の設定画面、再起動の確認、既読なし閲覧の案内とメ
 | 全 15 DEX の `dexdump -f`、新規 DEX の `d8 --min-api 32` | Pass。新規 DEX 内の Kotlin class 0 件 |
 | 注入後の smali | `kk8/a1.b`・`ke8/j.a`・`u76/q5.invokeSuspend`（分岐先を回避）・`vs1/g.e0`（既読者 bridge と共存）および `KeepUnsentMessagesBridge` の全生成メソッドを逆アセンブルして確認 |
 | 実機検証 | 未確認（端末未接続のため、実トークでの送信取消保持・時刻下の「送信取消済」表示・既読者表示との共存・設定 OFF 復帰は実機確認待ち） |
+
+## 送信取消時の Premium 登録案内（LINE 26.19.2、2026-12-15）
+
+「広告 → 送信取消時の案内を非表示」（`linimal.premium`、既定 OFF）の対象を、確認画面・取消履歴リンク・期限超過（加入案内とライトプラン案内を期限超過トーストへ置換）・トーク内チップ・長押しメニュー吹き出しの 5 か所すべてが一致したときだけ変更する構成へ拡張した。解析は `docs/analysis/premium-unsend.md`。
+
+| 確認 | 結果 |
+| --- | --- |
+| Java 17 の全テスト、`buildAndroid` | Pass（`PremiumUnsendPromotionPatchTest` / `UnsendGuideTargetsTest` / `PremiumHooksTest` / `TutorialFlowTest` を含む全件） |
+| preflight | Pass（`tests/test_preflight_reference.py` 7 件および `scripts/preflight_reference.py`、LINE 26.19.2 arm64-v8a APKM 照合済み） |
+| Morphe Desktop 1.14.0 適用（LINE 26.19.2 arm64-v8a APKM） | Pass。63 パッチ適用、CPH2797 と同一署名（SHA-256 `f893bbf4…`）で署名完了 |
+| embedded patch-status | 全 92 件 OK（全件 `expectedTargetCount == actualTargetCount`）。`linimal.patch.premium-unsend` は 5/5 OK（`PremiumUnsendPromotionGuarded`） |
+| 全 15 DEX の `dexdump -f`、`d8 --min-api 32` | Pass |
+| CPH2797 への上書き・ART verify・cold start | Pass。同一署名でデータ保持上書き、`cmd package compile -m verify -f` 成功、cold start 後の `FATAL EXCEPTION` / `VerifyError` は 0 件 |
+| 実機の表示 | 利用者が CPH2797 で表示 OK を確認 |

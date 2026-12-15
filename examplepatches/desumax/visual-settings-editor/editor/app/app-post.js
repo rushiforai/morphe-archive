@@ -40,8 +40,8 @@ if (INAPP) {
     if (MorpheApp.preview && keys.length && ext.simAnswer) setTimeout(ext.simAnswer, SIM_ANSWER_MS); // (the App view: Morphe's answer, simulated below)
     for (const k of keys) {
       if (!(k in LIVE.values)) continue;
+      if (heldKeys.has(k)) { changedPrefs.add(k); continue; } // waits for its question (holdWarning, list-changes.js), keeping its batch mark
       const bulk = bulkPrefs.delete(k) && typeof MorpheApp.setBulk === "function"; // a reset, an undo or an import (setPrefs)
-      if (heldKeys.has(k)) { changedPrefs.add(k); continue; } // waits for its question (holdWarning, list-changes.js)
       // a change the editor already asked about in its own dialog (confirmChange) is saved without Morphe
       // asking again; every other change of such a setting still gets the app's question
       const sure = confirmedKeys.delete(k) && typeof MorpheApp.setConfirmed === "function";
@@ -807,7 +807,8 @@ if (INAPP) {
   setMenu(true);
   // Tell the app the first screen is drawn, so it can fade the editor in (no loading frames).
   // The screen behind the menu is drawn after the app has faded the editor in (boot.js).
-  ext.booted.then(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+  // (finally: a start-up that failed still shows the editor at once, not after the app's own 2.5 s wait)
+  ext.booted.finally(() => requestAnimationFrame(() => requestAnimationFrame(() => {
     setTimeout(() => window.morpheEnter(), 600); // (an app that never calls it)
     try { MorpheApp.ready(); } catch (e) { /* older app */ }
     setTimeout(() => { if (ext.drawBehind) ext.drawBehind(); }, GLIDE_REDUCED.matches ? 400 : 2000); // (no growth with reduced motion; 2 s: an app that never shows the editor)

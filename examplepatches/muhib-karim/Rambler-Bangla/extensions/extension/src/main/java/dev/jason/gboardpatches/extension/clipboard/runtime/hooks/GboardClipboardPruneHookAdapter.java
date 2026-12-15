@@ -3,6 +3,7 @@ package dev.jason.gboardpatches.extension.clipboard;
 import android.content.Context;
 import android.database.Cursor;
 import android.net.Uri;
+import android.util.Log;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -53,26 +54,35 @@ final class GboardClipboardPruneHookAdapter {
             return;
         }
 
-        int currentTotalCount = support.queryCursorCount(context, clipboardUri, null, null);
+        boolean debugLogging = Log.isLoggable(GboardClipboardRuntimeSupport.TAG, Log.DEBUG);
         int pinnedCount = support.queryItemTypeCount(handles, dataHandler, clipboardUri, 1);
-        int unpinnedCount = support.queryItemTypeCount(handles, dataHandler, clipboardUri, 0);
-        int specialCount = Math.max(0, currentTotalCount - pinnedCount - unpinnedCount);
         long primaryTimestamp = support.readPrimaryTimestamp(handles, context);
-        long stockCutoff = System.currentTimeMillis()
-                - GboardClipboardRuntimeSupport.STOCK_CLIPBOARD_TTL_MS;
+        long now = System.currentTimeMillis();
         long overrideCutoff = settings.clipboardTtlMs < 0L
                 ? -1L
-                : System.currentTimeMillis() - settings.clipboardTtlMs;
+                : now - settings.clipboardTtlMs;
+
+        int currentTotalCount = 0;
+        int unpinnedCount = 0;
+        int specialCount = 0;
+        long stockCutoff = 0L;
+        String unpinnedPreview = null;
+        if (debugLogging) {
+            currentTotalCount = support.queryCursorCount(context, clipboardUri, null, null);
+            unpinnedCount = support.queryItemTypeCount(handles, dataHandler, clipboardUri, 0);
+            specialCount = Math.max(0, currentTotalCount - pinnedCount - unpinnedCount);
+            stockCutoff = now - GboardClipboardRuntimeSupport.STOCK_CLIPBOARD_TTL_MS;
+            unpinnedPreview = describeCursorRows(
+                    support.queryCursor(context, clipboardUri,
+                            GboardClipboardRuntimeSupport.CURSOR_COUNT_PROJECTION,
+                            "item_type = ?",
+                            new String[] { "0" },
+                            GboardClipboardRuntimeSupport.SORT_TIMESTAMP_DESC),
+                    3);
+        }
 
         List<Long> expiredIds = new ArrayList<Long>();
         List<Long> overflowIds = new ArrayList<Long>();
-        String unpinnedPreview = describeCursorRows(
-                support.queryCursor(context, clipboardUri,
-                        GboardClipboardRuntimeSupport.CURSOR_COUNT_PROJECTION,
-                        "item_type = ?",
-                        new String[] { "0" },
-                        GboardClipboardRuntimeSupport.SORT_TIMESTAMP_DESC),
-                3);
 
         Cursor unpinnedCursor = null;
         Cursor remainingUnpinnedCursor = null;
@@ -106,36 +116,38 @@ final class GboardClipboardPruneHookAdapter {
         }
 
         int totalCountAfter = support.queryCursorCount(context, clipboardUri, null, null);
-        int unpinnedCountAfter = support.queryItemTypeCount(handles, dataHandler, clipboardUri, 0);
         Object countField = handles.dataHandlerCountField.get(dataHandler);
         if (countField instanceof AtomicInteger) {
             ((AtomicInteger) countField).set(totalCountAfter);
         }
 
         int invocation = support.pruneInvocationCount.incrementAndGet();
-        support.logInfo(GboardClipboardRuntimeSupport.LOG_PREFIX + " prune#"
-                + invocation
-                + " stockTrigger=" + GboardClipboardRuntimeSupport.STOCK_CLIPBOARD_PRUNE_TRIGGER
-                + ", stockRetainMax=" + GboardClipboardRuntimeSupport.STOCK_CLIPBOARD_MAX_COUNT
-                + ", stockTtlMs=" + GboardClipboardRuntimeSupport.STOCK_CLIPBOARD_TTL_MS
-                + ", stockCutoff=" + stockCutoff
-                + ", overrideTtlMs=" + settings.clipboardTtlMs
-                + ", overrideCutoff=" + overrideCutoff
-                + ", overrideRetainMax=" + settings.clipboardMaxCount
-                + ", dbTotalBefore=" + currentTotalCount
-                + ", dbPinnedBefore=" + pinnedCount
-                + ", dbUnpinnedBefore=" + unpinnedCount
-                + ", dbSpecialBefore=" + specialCount
-                + ", primaryTimestamp=" + primaryTimestamp
-                + ", expiredCandidateCount=" + expiredIds.size()
-                + ", overflowCandidateCount=" + overflowIds.size()
-                + ", dbTotalAfter=" + totalCountAfter
-                + ", dbUnpinnedAfter=" + unpinnedCountAfter);
-        support.logInfo(GboardClipboardRuntimeSupport.LOG_PREFIX + " prune#"
-                + invocation
-                + " unpinnedBeforeSample=" + unpinnedPreview
-                + ", expiredIds=" + describeIds(expiredIds, 5)
-                + ", overflowIds=" + describeIds(overflowIds, 5));
+        if (debugLogging) {
+            int unpinnedCountAfter = support.queryItemTypeCount(handles, dataHandler, clipboardUri, 0);
+            support.logInfo(GboardClipboardRuntimeSupport.LOG_PREFIX + " prune#"
+                    + invocation
+                    + " stockTrigger=" + GboardClipboardRuntimeSupport.STOCK_CLIPBOARD_PRUNE_TRIGGER
+                    + ", stockRetainMax=" + GboardClipboardRuntimeSupport.STOCK_CLIPBOARD_MAX_COUNT
+                    + ", stockTtlMs=" + GboardClipboardRuntimeSupport.STOCK_CLIPBOARD_TTL_MS
+                    + ", stockCutoff=" + stockCutoff
+                    + ", overrideTtlMs=" + settings.clipboardTtlMs
+                    + ", overrideCutoff=" + overrideCutoff
+                    + ", overrideRetainMax=" + settings.clipboardMaxCount
+                    + ", dbTotalBefore=" + currentTotalCount
+                    + ", dbPinnedBefore=" + pinnedCount
+                    + ", dbUnpinnedBefore=" + unpinnedCount
+                    + ", dbSpecialBefore=" + specialCount
+                    + ", primaryTimestamp=" + primaryTimestamp
+                    + ", expiredCandidateCount=" + expiredIds.size()
+                    + ", overflowCandidateCount=" + overflowIds.size()
+                    + ", dbTotalAfter=" + totalCountAfter
+                    + ", dbUnpinnedAfter=" + unpinnedCountAfter);
+            support.logInfo(GboardClipboardRuntimeSupport.LOG_PREFIX + " prune#"
+                    + invocation
+                    + " unpinnedBeforeSample=" + unpinnedPreview
+                    + ", expiredIds=" + describeIds(expiredIds, 5)
+                    + ", overflowIds=" + describeIds(overflowIds, 5));
+        }
     }
 
     private void collectOverflowUnpinnedIds(

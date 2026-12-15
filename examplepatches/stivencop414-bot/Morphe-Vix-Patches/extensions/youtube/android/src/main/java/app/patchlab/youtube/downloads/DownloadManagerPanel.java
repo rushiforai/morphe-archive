@@ -748,13 +748,13 @@ public final class DownloadManagerPanel {
             new AlertDialog.Builder(ctx)
                     .setTitle(PatchLabPrefs.tr("Eliminar"))
                     .setMessage(t.fileName)
-                    .setPositiveButton("Solo del historial", new DialogInterface.OnClickListener() {
+                    .setPositiveButton(PatchLabPrefs.tr("Solo del historial", "History only"), new DialogInterface.OnClickListener() {
                         @Override public void onClick(DialogInterface d, int w) {
                             DownloadsEngine.removeTask(t.id, false);
                             refreshNow(true);
                         }
                     })
-                    .setNeutralButton("Borrar archivo", new DialogInterface.OnClickListener() {
+                    .setNeutralButton(PatchLabPrefs.tr("Borrar archivo", "Delete file"), new DialogInterface.OnClickListener() {
                         @Override public void onClick(DialogInterface d, int w) {
                             DownloadsEngine.removeTask(t.id, true);
                             refreshNow(true);
@@ -963,10 +963,10 @@ public final class DownloadManagerPanel {
 
     public static void showSpeedModePicker(final Context ctx, final Runnable onChanged) {
         final String[] labels = new String[]{
-                "1x " + PatchLabPrefs.tr("Ahorro") + " (1 conexión)",
-                "2x " + PatchLabPrefs.tr("Estándar") + " (2 conexiones)",
-                "4x " + PatchLabPrefs.tr("Turbo (recomendado)") + " (4 conexiones)",
-                "6x " + PatchLabPrefs.tr("Ultra rápido") + " (6 conexiones)",
+                "1x " + PatchLabPrefs.tr("Ahorro") + PatchLabPrefs.tr(" (1 conexión)", " (1 connection)"),
+                "2x " + PatchLabPrefs.tr("Estándar") + PatchLabPrefs.tr(" (2 conexiones)", " (2 connections)"),
+                "4x " + PatchLabPrefs.tr("Turbo (recomendado)") + PatchLabPrefs.tr(" (4 conexiones)", " (4 connections)"),
+                "6x " + PatchLabPrefs.tr("Ultra rápido") + PatchLabPrefs.tr(" (6 conexiones)", " (6 connections)"),
         };
         final int[] vals = new int[]{1, 2, 4, 6};
         int cur = PatchLabPrefs.getDownloadsParallelThreads();
@@ -991,7 +991,8 @@ public final class DownloadManagerPanel {
     private static void openDownloadedMedia(Context ctx, DownloadsEngine.DownloadTask t) {
         try {
             if (TextUtils.isEmpty(t.contentUri)) {
-                Toast.makeText(ctx, "Archivo guardado en Download/PatchLab/" + t.fileName, Toast.LENGTH_LONG).show();
+                Toast.makeText(ctx, PatchLabPrefs.tr("Archivo guardado en Download/PatchLab/",
+                        "File saved in Download/PatchLab/") + t.fileName, Toast.LENGTH_LONG).show();
                 return;
             }
             Uri uri = Uri.parse(t.contentUri);
@@ -1000,14 +1001,16 @@ public final class DownloadManagerPanel {
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
             ctx.startActivity(intent);
         } catch (Throwable e) {
-            Toast.makeText(ctx, "Guardado en Download/PatchLab/" + t.fileName, Toast.LENGTH_LONG).show();
+            Toast.makeText(ctx, PatchLabPrefs.tr("Guardado en Download/PatchLab/",
+                    "Saved in Download/PatchLab/") + t.fileName, Toast.LENGTH_LONG).show();
         }
     }
 
     private static void shareDownloadedMedia(Context ctx, DownloadsEngine.DownloadTask t) {
         try {
             if (TextUtils.isEmpty(t.contentUri)) {
-                Toast.makeText(ctx, "Archivo en Download/PatchLab/" + t.fileName, Toast.LENGTH_SHORT).show();
+                Toast.makeText(ctx, PatchLabPrefs.tr("Archivo en Download/PatchLab/",
+                        "File in Download/PatchLab/") + t.fileName, Toast.LENGTH_SHORT).show();
                 return;
             }
             Uri uri = Uri.parse(t.contentUri);
@@ -1019,7 +1022,8 @@ public final class DownloadManagerPanel {
             chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             ctx.startActivity(chooser);
         } catch (Throwable e) {
-            Toast.makeText(ctx, "No se pudo compartir: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            Toast.makeText(ctx, PatchLabPrefs.tr("No se pudo compartir: ",
+                    "Could not share: ") + e.getMessage(), Toast.LENGTH_SHORT).show();
         }
     }
 

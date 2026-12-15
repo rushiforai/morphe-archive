@@ -427,6 +427,85 @@ public class SmoothSeekbarPatchTest {
     }
 
     @Test
+    public void holdsCommittedShortsScrubUntilFreshProgressConfirmsPlayback() {
+        useShortsTimeBar();
+        Rect played = confirmShortsPlayback(UPDATE_TIME, UPDATE_RIGHT);
+        SystemClock.sleep(500);
+        assertShortsPosition(played, UPDATE_RIGHT, UPDATE_RIGHT + 5);
+        final int redrawsBeforeSeek = seekbar.delayedRedraws;
+
+        // A short backward seek: the old time is close enough to look like progress from the target.
+        final long target = UPDATE_TIME - 1_000;
+        final int targetX = UPDATE_RIGHT - 10;
+        SmoothSeekbarPatch.onShortsSeekCommitted(seekbar, target);
+        SmoothSeekbarPatch.onShortsPlayerPlaying(SHORTS_PLAYER);
+        SystemClock.sleep(1_000);
+        assertShortsPosition(played, UPDATE_RIGHT, targetX);
+
+        Rect echo = updateShortsProgress(target, targetX);
+        assertShortsPosition(echo, targetX, targetX);
+        SystemClock.sleep(1_000);
+        Rect stale = updateShortsProgress(UPDATE_TIME, UPDATE_RIGHT);
+        assertShortsPosition(stale, UPDATE_RIGHT, targetX);
+        SystemClock.sleep(1_000);
+        echo = updateShortsProgress(target, targetX);
+        assertShortsPosition(echo, targetX, targetX);
+
+        SystemClock.sleep(4_000);
+        Rect firstFresh = updateShortsProgress(target + 800, targetX + 8);
+        assertShortsPosition(firstFresh, targetX + 8, targetX);
+        assertEquals(redrawsBeforeSeek, seekbar.delayedRedraws);
+
+        SystemClock.sleep(1_000);
+        Rect confirmedFresh = updateShortsProgress(target + 1_800, targetX + 18);
+        assertShortsPosition(confirmedFresh, targetX + 18, targetX + 18);
+        SystemClock.sleep(500);
+        assertShortsPosition(confirmedFresh, targetX + 18, targetX + 23);
+    }
+
+    @Test
+    public void letsADragOverrideTheHoldAndDiscardsItOnVideoChange() {
+        useShortsTimeBar();
+        Rect played = confirmShortsPlayback(UPDATE_TIME, UPDATE_RIGHT);
+        SmoothSeekbarPatch.onShortsSeekCommitted(seekbar, 20_000);
+        assertShortsPosition(played, UPDATE_RIGHT, 200);
+
+        seekbar.dragged = true;
+        Rect dragged = updateShortsProgress(30_000, 300);
+        assertShortsPosition(dragged, 300, 300);
+        SmoothSeekbarPatch.onShortsSeekCommitted(seekbar, 31_000);
+        seekbar.dragged = false;
+        assertShortsPosition(dragged, 300, 310);
+
+        ReflectionHelpers.setStaticField(VideoInformation.class, "videoId", "next-short");
+        assertShortsPosition(dragged, 300, 300);
+    }
+
+    @Test
+    public void waitsThroughAZeroResetButRecognizesPlaybackAfterASeekNearTheEndLoops() {
+        useShortsTimeBar();
+        confirmShortsPlayback(UPDATE_TIME, UPDATE_RIGHT);
+        SmoothSeekbarPatch.onShortsSeekCommitted(seekbar, 99_500);
+
+        SystemClock.sleep(500);
+        Rect zero = updateShortsProgress(0, 0);
+        assertShortsPosition(zero, 0, 995);
+        SystemClock.sleep(1_000);
+        Rect first = updateShortsProgress(1_000, 10);
+        assertShortsPosition(first, 10, 995);
+
+        SystemClock.sleep(1_000);
+        Rect second = updateShortsProgress(2_000, 20);
+        SystemClock.sleep(500);
+        assertShortsPosition(second, 20, 25);
+    }
+
+    private void assertShortsPosition(Rect played, int nativeThumb, int expected) {
+        assertEquals(expected, draw(played, nativeThumb));
+        assertEquals(expected, played.right);
+    }
+
+    @Test
     public void doesNotStepBackWhenAShortsUpdateComesLate() {
         useShortsTimeBar();
         Rect played = confirmShortsPlayback(UPDATE_TIME, UPDATE_RIGHT);

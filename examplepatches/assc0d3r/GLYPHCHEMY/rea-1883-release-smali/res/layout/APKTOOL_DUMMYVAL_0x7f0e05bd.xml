@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0627" android:layout_width="fill_parent" android:layout_height="fill_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <android.support.v7.widget.Toolbar android:theme="?APKTOOL_DUMMYVAL_0x7f040363" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b062e" android:background="?APKTOOL_DUMMYVAL_0x7f0404c8" android:layout_width="fill_parent" android:layout_height="wrap_content" android:touchscreenBlocksFocus="false" />
+    <ScrollView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0628" android:clipToPadding="false" android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="1.0">
+        <TextView android:typeface="monospace" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0629" android:paddingLeft="@dimen/APKTOOL_DUMMYVAL_0x7f070416" android:paddingTop="@dimen/APKTOOL_DUMMYVAL_0x7f070417" android:paddingRight="@dimen/APKTOOL_DUMMYVAL_0x7f070416" android:paddingBottom="@dimen/APKTOOL_DUMMYVAL_0x7f070417" android:layout_width="fill_parent" android:layout_height="wrap_content" android:paddingStart="@dimen/APKTOOL_DUMMYVAL_0x7f070416" android:paddingEnd="@dimen/APKTOOL_DUMMYVAL_0x7f070416" />
+    </ScrollView>
+</LinearLayout>

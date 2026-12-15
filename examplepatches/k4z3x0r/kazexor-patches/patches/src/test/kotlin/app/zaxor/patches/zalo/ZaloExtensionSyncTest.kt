@@ -182,7 +182,7 @@ class ZaloExtensionSyncTest {
                 }
             }
         }
-        assertTrue(totalNamed == 61, "Expected 61 modular Zalo Studio & Feature patches (56 default ON, 5 opt-in OFF), found $totalNamed")
+        assertTrue(totalNamed == 50, "Expected 50 modular Zalo Studio & Feature patches (45 default ON, 5 opt-in OFF), found $totalNamed")
         assertTrue(
             foundOff == allowedOptInVars,
             "Zalo default=false patches drifted! Expected $allowedOptInVars, found $foundOff",

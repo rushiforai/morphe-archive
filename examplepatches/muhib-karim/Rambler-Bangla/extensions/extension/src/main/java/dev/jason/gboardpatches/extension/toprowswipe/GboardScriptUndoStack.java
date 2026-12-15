@@ -292,6 +292,9 @@ public final class GboardScriptUndoStack {
             EditorInfo editorInfo,
             String beforeText,
             String afterText) {
+        if (GboardQuickJsFeature.isSensitiveOrIncognitoEditor(editorInfo)) {
+            return;
+        }
         if (beforeText == null || afterText == null || beforeText.equals(afterText)) {
             return;
         }
@@ -346,6 +349,9 @@ public final class GboardScriptUndoStack {
             PartialSnapshot snapshot,
             String afterText,
             String actualFullTextAfter) {
+        if (GboardQuickJsFeature.isSensitiveOrIncognitoEditor(editorInfo)) {
+            return;
+        }
         if (snapshot == null || afterText == null) {
             return;
         }
@@ -404,7 +410,7 @@ public final class GboardScriptUndoStack {
     }
 
     public static boolean canUndo(InputConnection connection, EditorInfo editorInfo) {
-        if (connection == null) {
+        if (connection == null || GboardQuickJsFeature.isSensitiveOrIncognitoEditor(editorInfo)) {
             return false;
         }
         try {
@@ -431,7 +437,7 @@ public final class GboardScriptUndoStack {
     }
 
     public static boolean canRedo(InputConnection connection, EditorInfo editorInfo) {
-        if (connection == null) {
+        if (connection == null || GboardQuickJsFeature.isSensitiveOrIncognitoEditor(editorInfo)) {
             return false;
         }
         try {
@@ -458,7 +464,7 @@ public final class GboardScriptUndoStack {
     }
 
     public static boolean tryUndo(InputConnection connection, EditorInfo editorInfo) {
-        if (connection == null) {
+        if (connection == null || GboardQuickJsFeature.isSensitiveOrIncognitoEditor(editorInfo)) {
             return false;
         }
         try {
@@ -505,7 +511,7 @@ public final class GboardScriptUndoStack {
     }
 
     public static boolean tryRedo(InputConnection connection, EditorInfo editorInfo) {
-        if (connection == null) {
+        if (connection == null || GboardQuickJsFeature.isSensitiveOrIncognitoEditor(editorInfo)) {
             return false;
         }
         try {

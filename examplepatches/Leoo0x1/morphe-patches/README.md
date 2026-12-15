@@ -23,11 +23,13 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.0.0](https://github.com/Leoo0x1/morphe-patches/releases/tag/v1.0.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**1 patch** across **0 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.2.0](https://github.com/Leoo0x1/morphe-patches/releases/tag/v1.2.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**24 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Universal**](PATCHES.md#universal) | 1 | — | — |
+| 1 | [**Discord**](PATCHES.md#discord-comdiscord) | 14 | `351.11 - Stable` | [`com.discord`](https://play.google.com/store/apps/details?id=com.discord) |
+| 2 | [**Pixel Camera**](PATCHES.md#pixel-camera-comgoogleandroidgooglecamera) | 9 | `11.3.038.1034874806.21` | [`com.google.android.GoogleCamera`](https://play.google.com/store/apps/details?id=com.google.android.GoogleCamera) |
+| 3 | [**Universal**](PATCHES.md#universal) | 1 | — | — |
 <!-- PATCHES_END -->
 
 ### 🛠️ Building locally

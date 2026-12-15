@@ -20,7 +20,13 @@ semantic-release (`.releaserc`) releases from the commit types:
 | `chore`, `docs`, others | none |
 
 - A release on `dev` is a pre-release, shown in Morphe Manager when pre-releases are on for this source. A release on `main` is stable.
-- Only `release.yml` creates releases. Never create one by hand, edit `CHANGELOG.md`, `patches-list.json` or `patches-bundle.json` (but to repair the patches source, below), or force-push release commits.
+- Each note starts with "BaconReader and BaconReader Premium:" in place of the commit's scope (`writerOpts.commitPartial`
+  in `.releaserc`). Morphe Manager shows an app only the notes that name it, by a `**scope:**` or in the text, and the
+  scope `baconreader` named only the non-premium app, so "What's new" for BaconReader Premium read "No changelog
+  available". `feat`, `fix` and `perf` commits scoped `e2e` or `site` are left out: they change nothing in the apps.
+- Only `release.yml` creates releases. Never create one by hand, edit `CHANGELOG.md`, `patches-list.json` or
+  `patches-bundle.json`, or force-push release commits. Two exceptions: repairing the patches source (below), and the
+  notes of `CHANGELOG.md` up to v1.12.0, reworded once as above (#174, 2026-12-15).
 - A `revert` of a commit a pre-release already holds makes a new pre-release on `dev`, with no notes: what it reverts
   isn't in it. Reverted again on `main` with that commit, the two leave each other out.
 - The README is written by hand. It links to the user guide for the patches: a new or changed patch updates its page and its row in `docs/patches.md` (AGENTS.md, "Patch pages"), not the README.

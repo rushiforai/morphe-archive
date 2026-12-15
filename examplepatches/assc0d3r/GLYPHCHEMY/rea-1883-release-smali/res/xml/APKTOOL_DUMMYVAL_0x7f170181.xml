@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <ime announce_auto_selected_candidate="true" ascii_capable="true" auto_capital="true" class="com.google.android.apps.inputmethod.libs.latin5.LatinIme" display_app_completions="true" language="fuc-SN" string_id="ime_pulaar">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c2" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f170570" main_def="@xml/APKTOOL_DUMMYVAL_0x7f17079a" pk_language_tag="fuc-Latn-SN" variant="pulaar" variant_label="@string/APKTOOL_DUMMYVAL_0x7f1415f7" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c9" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f170570" pk_language_tag="fuc-Latn-SN" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706cc" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f170570" pk_language_tag="fuc-Latn-SN" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706be" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f170570" pk_language_tag="fuc-Latn-SN" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c0" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f170570" pk_language_tag="fuc-Latn-SN" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706bf" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f170570" pk_language_tag="fuc-Latn-SN" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c8" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f170570" pk_language_tag="fuc-Latn-SN" />
+    </ime>
+</framework>

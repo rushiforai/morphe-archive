@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.popup.BasicPopupView style="@style/APKTOOL_DUMMYVAL_0x7f1501d6"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <FrameLayout style="@style/APKTOOL_DUMMYVAL_0x7f150783">
+        <com.google.android.libraries.inputmethod.widgets.text.AutoCenterScaleTextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b070f" android:visibility="gone" style="@style/APKTOOL_DUMMYVAL_0x7f150785" />
+        <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b070e" android:visibility="gone" style="@style/APKTOOL_DUMMYVAL_0x7f150784" />
+    </FrameLayout>
+</com.google.android.libraries.inputmethod.popup.BasicPopupView>

@@ -10,7 +10,8 @@ namespace BaconReader.E2E.Infrastructure.Phone.BaconReader.Screens;
 /// The screen a post's thumbnail opens, in the list view or in a post's header (BrowserActivity): the post's media, an image, a GIF, a video, a
 /// gallery or a web page, under a toolbar with "More options". While the media loads, "Improve post media loading"
 /// draws a loading bar over it, which isn't in the screen's tree: the media's view (<c>viewFlipper</c>) is described
-/// "Loading media" then, with its size once known ("Loading media, GIF · 0.4 MB"), or "Media failed to load".
+/// "Loading media" then, with its size once known ("Loading media, GIF · 0.4 MB"), or "Media failed to load". Media that
+/// failed, a gallery's image too, shows the patch's "Error details" button, which opens "Media failed to load".
 /// </summary>
 public sealed class MediaViewer(AndroidDriver driver)
 {
@@ -32,6 +33,8 @@ public sealed class MediaViewer(AndroidDriver driver)
     // BaconReader's message in place of media it can't show: "Improve post media loading" says so for a RedGIFs video
     // that was deleted, "This RedGIFs video was deleted", or that RedGIFs never had, "This RedGIFs video was not found".
     private static readonly OpenQA.Selenium.By Message = Locate.AppId("errorText");
+    // "Improve post media loading"'s button over media that failed to load.
+    private static readonly OpenQA.Selenium.By ErrorDetails = Locate.Description("Error details");
 
     private const string Loading = "Loading media";
     private const string Failed = "Media failed to load";
@@ -57,6 +60,17 @@ public sealed class MediaViewer(AndroidDriver driver)
     /// <summary>Waits until the media's loading bar shows the media failed: "Media failed to load".</summary>
     public Task WaitUntilLoadingFailedAsync() =>
         Waiting.UntilAsync(() => LoadingState() == Failed, TimeSpan.FromSeconds(20), "The media's loading bar failed");
+
+    /// <summary>
+    /// Waits until the gallery shows its strip of thumbnails under its image, whose loading bar shows the image failed:
+    /// "Media failed to load".
+    /// </summary>
+    public Task WaitUntilGalleryLoadingFailedAsync() =>
+        Waiting.UntilAsync(() => GalleryThumbnails() > 0 && LoadingState() == Failed, TimeSpan.FromSeconds(30), "The gallery's loading bar failed");
+
+    /// <summary>Taps "Error details" over the media that failed, which opens "Media failed to load".</summary>
+    public Task ClickErrorDetailsAsync() =>
+        OnScreen.PressAsync(driver, () => driver.FindElements(ErrorDetails).First(button => button.Displayed && OnTheScreen(button)));
 
     /// <summary>Waits until the gallery shows, its strip of thumbnails under its image, its loading bar gone.</summary>
     public Task WaitUntilGalleryShownAsync() =>
@@ -121,6 +135,10 @@ public sealed class MediaViewer(AndroidDriver driver)
     private string? LoadingState() =>
         driver.FindElements(Media).Where(media => media.Displayed && Math.Abs(media.Location.X) < 10)
             .Select(media => media.GetAttribute("content-desc")).FirstOrDefault(state => state is { Length: > 0 });
+
+    // Whether a view is on the screen, not on the pager's post before or after it, to each side of the screen.
+    private bool OnTheScreen(OpenQA.Selenium.IWebElement view) =>
+        view.Location.X >= 0 && view.Location.X < driver.Manage().Window.Size.Width;
 
     // The message shown in the media's place; null without one.
     private string? ShownMessage() =>

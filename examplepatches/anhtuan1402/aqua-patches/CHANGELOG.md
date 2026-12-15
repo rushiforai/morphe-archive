@@ -1,3 +1,63 @@
+## [1.14.3](https://github.com/anhtuan1402/aqua-patches/compare/v1.14.2...v1.14.3) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **Facebook:** pin Android 11+ versionCode 708024899 for 590.1.0.55.111 and clarify Superpack DEX error ([c79aecc](https://github.com/anhtuan1402/aqua-patches/commit/c79aeccc48efde0ab48f3b5a595850b645c67a3b))
+
+## [1.14.2](https://github.com/anhtuan1402/aqua-patches/compare/v1.14.1...v1.14.2) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **Zalo:** render Liquid Glass backdrop via hardware RenderNode with ViewPager scroll offset ([559f9fc](https://github.com/anhtuan1402/aqua-patches/commit/559f9fce49e018a94aa8cdba945a77078975dd6d))
+
+## [1.14.1](https://github.com/anhtuan1402/aqua-patches/compare/v1.14.0...v1.14.1) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **Facebook:** exclude notification badge bounds from picture detection to prevent badged icons shrinking ([0ff92bf](https://github.com/anhtuan1402/aqua-patches/commit/0ff92bf3fbbfe5bc68f7b3bda6ea5852d6193032))
+
+## [1.14.0](https://github.com/anhtuan1402/aqua-patches/compare/v1.13.2...v1.14.0) (2026-12-15)
+
+### ✨ New Features
+
+* add refractive Liquid Glass, live preview, Material 3 switches, Facebook app icon switcher, and 590.x support ([53cea47](https://github.com/anhtuan1402/aqua-patches/commit/53cea47029aed9090ab863eb22e9fbe6ae12ada2))
+
+## [1.13.2](https://github.com/anhtuan1402/aqua-patches/compare/v1.13.1...v1.13.2) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **Zalo:** enable preview interaction routing and header avatar loading ([56fea4d](https://github.com/anhtuan1402/aqua-patches/commit/56fea4d6a7b7296e1623dbdc688a2fd6f2ef82ab))
+
+## [1.13.1](https://github.com/anhtuan1402/aqua-patches/compare/v1.13.0...v1.13.1) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **Zalo:** avoid ART VerifyError in ChatView.onViewCreated ([856c067](https://github.com/anhtuan1402/aqua-patches/commit/856c0673b3a4f20632f431d943d0cf1cc7be2e6e))
+
+## [1.13.0](https://github.com/anhtuan1402/aqua-patches/compare/v1.12.0...v1.13.0) (2026-12-14)
+
+### ✨ New Features
+
+* **Zalo:** host native ChatView inside long-press chat preview ([7eaacd6](https://github.com/anhtuan1402/aqua-patches/commit/7eaacd62135d56a5031f3c1fd8d1c1e3ec11cdc7))
+
+## [1.12.0](https://github.com/anhtuan1402/aqua-patches/compare/v1.11.2...v1.12.0) (2026-12-14)
+
+### ✨ New Features
+
+* **Zalo:** improve chat preview scrolling and load older messages on scroll ([ab82195](https://github.com/anhtuan1402/aqua-patches/commit/ab821958a3a7745fe6704a90e142f0bd99bd9fea))
+
+## [1.11.2](https://github.com/anhtuan1402/aqua-patches/compare/v1.11.1...v1.11.2) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **Zalo:** load full local message history and render media in long-press preview ([3282ecc](https://github.com/anhtuan1402/aqua-patches/commit/3282ecc377a6a47567646ec6cb55985e94ea4814))
+
+## [1.11.1](https://github.com/anhtuan1402/aqua-patches/compare/v1.11.0...v1.11.1) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **Zalo:** fix long-press chat preview bubble width, message text, and header extraction ([8cb79fc](https://github.com/anhtuan1402/aqua-patches/commit/8cb79fcb5ce9d4be0c8b15235fe740c3994eb2f5))
+
 ## [1.11.0](https://github.com/anhtuan1402/aqua-patches/compare/v1.10.0...v1.11.0) (2026-12-14)
 
 ### ✨ New Features

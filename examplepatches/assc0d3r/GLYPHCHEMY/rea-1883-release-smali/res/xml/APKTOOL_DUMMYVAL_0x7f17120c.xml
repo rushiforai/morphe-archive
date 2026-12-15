@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f17120d" />
+    <softkeys>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2687">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28a4" keycode_normal="KEYCODE_1" long_press_data="ㄅ 1 !" press_data="1" press_label="ㄅ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28bb" keycode_normal="Q" long_press_data="ㄆ q Q" press_data="q" press_label="ㄆ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28b7" keycode_normal="A" long_press_data="ㄇ a A" press_data="a" press_label="ㄇ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28ae" keycode_normal="Z" long_press_data="ㄈ z Z" press_data="z" press_label="ㄈ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28a7" keycode_normal="KEYCODE_2" long_press_data="ㄉ 2 @" press_data="2" press_label="ㄉ" slideup_data="\@" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28c1" keycode_normal="W" long_press_data="ㄊ w W" press_data="w" press_label="ㄊ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28b8" keycode_normal="S" long_press_data="ㄋ s S" press_data="s" press_label="ㄋ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28b6" keycode_normal="X" long_press_data="ㄌ x X" press_data="x" press_label="ㄌ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28b0" keycode_normal="E" long_press_data="ㄍ e E" press_data="e" press_label="ㄍ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28b5" keycode_normal="D" long_press_data="ㄎ d D" press_data="d" press_label="ㄎ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28b1" keycode_normal="C" long_press_data="ㄏ c C" press_data="c" press_label="ㄏ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28b4" keycode_normal="R" long_press_data="ㄐ r R" press_data="r" press_label="ㄐ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28bc" keycode_normal="F" long_press_data="ㄑ f F" press_data="f" press_label="ㄑ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28c8" keycode_normal="V" long_press_data="ㄒ v V" press_data="v" press_label="ㄒ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28cb" keycode_normal="KEYCODE_5" long_press_data="ㄓ 5 %" press_data="5" press_label="ㄓ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28a6" keycode_normal="T" long_press_data="ㄔ t T" press_data="t" press_label="ㄔ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28bf" keycode_normal="G" long_press_data="ㄕ g G" press_data="g" press_label="ㄕ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28bd" keycode_normal="B" long_press_data="ㄖ b B" press_data="b" press_label="ㄖ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28ca" keycode_normal="Y" long_press_data="ㄗ y Y" press_data="y" press_label="ㄗ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28a5" keycode_normal="H" long_press_data="ㄘ h H" press_data="h" press_label="ㄘ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28be" keycode_normal="N" long_press_data="ㄙ n N" press_data="n" press_label="ㄙ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28b2" keycode_normal="U" long_press_data="ㄧ u U" press_data="u" press_label="ㄧ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28c7" keycode_normal="J" long_press_data="ㄨ j J" press_data="j" press_label="ㄨ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28c9" keycode_normal="M" long_press_data="ㄩ m M" press_data="m" press_label="ㄩ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b289f" keycode_normal="KEYCODE_8" long_press_data="ㄚ 8 *" press_data="8" press_label="ㄚ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28b9" keycode_normal="I" long_press_data="ㄛ i I" press_data="i" press_label="ㄛ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28a8" keycode_normal="K" long_press_data="ㄜ k K" press_data="k" press_label="ㄜ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28a0" keycode_normal="KEYCODE_9" long_press_data="ㄞ 9 (" press_data="9" press_label="ㄞ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28a9" keycode_normal="O" long_press_data="ㄟ o O" press_data="o" press_label="ㄟ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28a3" keycode_normal="L" long_press_data="ㄠ l L" press_data="l" press_label="ㄠ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28a1" keycode_normal="KEYCODE_0" long_press_data="ㄢ 0 )" press_data="0" press_label="ㄢ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28aa" keycode_normal="P" long_press_data="ㄣ p P" press_data="p" press_label="ㄣ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28c3" keycode_normal="KEYCODE_6" long_press_data="ˊ 6 ^" press_data="6" press_label="ˊ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28c4" keycode_normal="KEYCODE_3" long_press_data="ˇ 3 #" press_data="3" press_label="ˇ" slideup_data="\#" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28c5" keycode_normal="KEYCODE_4" long_press_data="ˋ 4 $" press_data="4" press_label="ˋ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28c6" keycode_normal="KEYCODE_7" long_press_data="· 7 &amp;" press_data="7" press_label="˙" slideup_data="&amp;" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2688">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28b3" keycode_normal="COMMA" label_header="……" layout_override="@layout/APKTOOL_DUMMYVAL_0x7f0e0787" long_press_data="ㄝ ……" press_data="," press_label="ㄝ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28ba" keycode_normal="PERIOD" label_header="！" long_press_data="ㄡ ！" press_data="." press_label="ㄡ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28a2" keycode_normal="SEMICOLON" label_header="：" long_press_data="ㄤ ：" press_data=";" press_label="ㄤ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28ab" keycode_normal="SLASH" label_header="？" long_press_data="ㄥ ？" press_data="/" press_label="ㄥ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28ad" keycode_normal="MINUS" label_header="-" long_press_data="ㄦ - ——" press_data="-" press_label="ㄦ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1a07" label_header="『" long_press_data="『" press_data="「" press_label="「" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2324" label_header="』" long_press_data="』" press_data="」" press_label="」" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1a05" label_header="｛" long_press_data="「 『" press_data="【" press_label="【" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2322" label_header="｝" long_press_data="」 』" press_data="】" press_label="】" />
+        </softkey_list>
+        <softkey_list template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2689">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28ac" keycode_normal="MINUS" long_press_data="ㄦ" press_data="-" press_label="ㄦ" />
+        </softkey_list>
+        <softkey_list splitter=",">
+            <if enable_pk_simulator="true" enable_pk_simulator_setting="true">
+                <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1288" layout="@layout/softkey_zhuyin_label_character_label_header" multi_touch="false" popup_timing="@string/APKTOOL_DUMMYVAL_0x7f140ae0" slide_sensitivity="NORMAL">
+                    <action data="，" intention="COMMIT" keycode="PLAIN_TEXT" popup_label="，" type="PRESS" />
+                    <action data="。" intention="COMMIT" keycode="PLAIN_TEXT" popup_label="｡" type="SLIDE_UP" />
+                    <action data="。,.,！,？,、,「,」,『,』,……,：,；,XD,:P,:D,:(,:),^_^" intention="COMMIT" keycode="PLAIN_TEXT" popup_label="。,.,！,？,、,「,」,『,』,……,：,；,XD,:P,:D,:(,:),^_^" popup_layout="@attr/APKTOOL_DUMMYVAL_0x7f04027d" type="LONG_PRESS" />
+                    <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="，" />
+                </softkey>
+            </if>
+            <else>
+                <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1288" layout="@layout/softkey_zhuyin_label_character_label_header" multi_touch="false" popup_timing="@string/APKTOOL_DUMMYVAL_0x7f140ae0" slide_sensitivity="NORMAL">
+                    <action data="，" intention="COMMIT" keycode="PLAIN_TEXT" popup_label="，" type="PRESS" />
+                    <action data="。" intention="COMMIT" keycode="PLAIN_TEXT" popup_label="｡" type="SLIDE_UP" />
+                    <action data="。,.,！,？,、,「,」,『,』,……,：,；,XD,:P,:D,:(,:),^_^" intention="COMMIT" keycode="PLAIN_TEXT" popup_label="。,.,！,？,、,「,」,『,』,……,：,；,XD,:P,:D,:(,:),^_^" popup_layout="@attr/APKTOOL_DUMMYVAL_0x7f04027d" type="LONG_PRESS" />
+                    <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="，" />
+                    <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05f0" value="。" />
+                </softkey>
+            </else>
+        </softkey_list>
+        <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28c2" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0777">
+            <action data="ˉ" intention="DECODE" keycode="SPACE" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="ˉ" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f140d69" id="@id/APKTOOL_DUMMYVAL_0x7f0b28c0" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0777" long_press_delay="500">
+            <if enable_free_cursor_by_long_press_space="true" free_cursor="true">
+                <attrs long_press_delay="300" />
+            </if>
+            <action data=" " keycode="SPACE" type="PRESS" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ef7" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="@string/APKTOOL_DUMMYVAL_0x7f14068d" />
+        </softkey>
+        <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b28af" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0742">
+            <action data="." intention="COMMIT" keycode="PLAIN_TEXT" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="." />
+        </softkey>
+    </softkeys>
+</framework>

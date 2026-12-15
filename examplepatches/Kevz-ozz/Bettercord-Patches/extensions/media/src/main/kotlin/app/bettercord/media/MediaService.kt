@@ -49,7 +49,10 @@ class MediaService : Service() {
             if (Build.VERSION.SDK_INT >= 29) startForeground(BackgroundMedia.NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
             else startForeground(BackgroundMedia.NOTIFICATION_ID, notification)
             true
-        } catch (_: Throwable) { false }
+        } catch (_: Throwable) {
+            releaseWake()
+            false
+        }
     }
 
     /** Paused: the notification stays, but can be swiped away and no longer keeps Discord running. */

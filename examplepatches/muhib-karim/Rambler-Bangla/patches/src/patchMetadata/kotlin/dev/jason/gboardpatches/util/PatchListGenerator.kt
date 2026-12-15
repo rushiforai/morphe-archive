@@ -1,6 +1,5 @@
 package dev.jason.gboardpatches.util
 
-import app.morphe.patcher.patch.Patch
 import app.morphe.patcher.patch.loadPatchesFromJar
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonArray
@@ -9,8 +8,7 @@ import com.google.gson.JsonParser
 import dev.abotmaker.ramblerenhancements.patches.PatchCatalog
 import dev.jason.gboardpatches.patches.gboard.registry.GboardPublishedPatchCatalog
 import java.io.File
-import java.net.URLClassLoader
-import java.util.jar.Manifest
+import java.util.jar.JarFile
 
 internal fun main() {
     val patchBundle = resolvePatchBundleFile()
@@ -30,17 +28,10 @@ internal fun main() {
     require(loadedPatchNames == catalogPatchNames) {
         "Published catalog ($catalogPatchNames) does not match Morphe registrations ($loadedPatchNames) in ${patchBundle.name}"
     }
-    val patchClassLoader = URLClassLoader(patchFiles.map { it.toURI().toURL() }.toTypedArray())
-    val manifest = patchClassLoader.getResources("META-INF/MANIFEST.MF")
-
-    while (manifest.hasMoreElements()) {
-        Manifest(manifest.nextElement().openStream())
-            .mainAttributes
-            .getValue("Version")
-            ?.let {
-                generatePatchList(it)
-            }
-    }
+    val version = JarFile(patchBundle).use { jar ->
+        jar.manifest?.mainAttributes?.getValue("Version")
+    } ?: error("Missing Version attribute in ${patchBundle.name} manifest")
+    generatePatchList(version)
 }
 
 private fun resolvePatchBundleFile(): File {

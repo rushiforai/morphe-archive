@@ -292,10 +292,14 @@ public final class ListeningProfileEngine {
     public synchronized String buildHumanSummary() {
         List<String> top = getTopArtists(5);
         List<String> em = getEmergingArtists(3);
-        return "Artistas conocidos: " + artists.size() + " · Canciones registradas: " + tracks.size() + "\n"
-                + "Favoritos: " + (top.isEmpty() ? "(aprendiendo...)" : String.join(", ", top)) + "\n"
-                + "Emergentes: " + (em.isEmpty() ? "(ninguno aún)" : String.join(", ", em)) + "\n"
-                + "Artistas excluidos: " + (excludedArtists.isEmpty() ? "(ninguno)" : String.join(", ", getExcludedArtistsList()));
+        return DjI18n.t("Artistas conocidos: ", "Known artists: ") + artists.size()
+                + DjI18n.t(" · Canciones registradas: ", " · Recorded tracks: ") + tracks.size() + "\n"
+                + DjI18n.t("Favoritos: ", "Favorites: ")
+                + (top.isEmpty() ? DjI18n.t("(aprendiendo...)", "(learning...)") : String.join(", ", top)) + "\n"
+                + DjI18n.t("Emergentes: ", "Emerging: ")
+                + (em.isEmpty() ? DjI18n.t("(ninguno aún)", "(none yet)") : String.join(", ", em)) + "\n"
+                + DjI18n.t("Artistas excluidos: ", "Excluded artists: ")
+                + (excludedArtists.isEmpty() ? DjI18n.t("(ninguno)", "(none)") : String.join(", ", getExcludedArtistsList()));
     }
 
     public synchronized void resetProfile() {

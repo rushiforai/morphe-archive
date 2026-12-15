@@ -5,6 +5,8 @@ import app.degener.patches.xamarin.ClrImage
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceFile
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 
 /** Replaces the bytes at [offset], which must still be [expected], by [replacement] of the same length. */
 internal class ByteEdit(val offset: Int, val expected: ByteArray, val replacement: ByteArray)
@@ -139,6 +141,24 @@ internal fun ClrImage.Method.loadString(index: Int, value: String): ByteEdit {
 /** Makes `ldloc.s` at [index] load local [local]. */
 internal fun ClrImage.Method.loadLocal(index: Int, local: Long): ByteEdit =
     edit(instructions[index], byteArrayOf(LDLOC_S.toByte(), local.toByte()))
+
+/**
+ * Replaces the [count] instructions from [index], which start with `ldloc.s`, by registering that local under [name]
+ * like the `ldloc.s; ldstr; ldloc.s; callvirt RegisterName` at [registration] does, followed by `nop`.
+ */
+internal fun ClrImage.Method.registerName(index: Int, count: Int, registration: Int, name: String): ByteEdit {
+    val local = instructions[index]
+    check(local.opcode == LDLOC_S)
+    val start = local.offset
+    val end = instructions[index + count - 1].let { it.offset + it.size }
+    val replacement = ByteBuffer.allocate(end - start).order(ByteOrder.LITTLE_ENDIAN)
+        .put(LDLOC_S.toByte()).put(instructions[registration].operand.toByte())
+        .put(LDSTR.toByte()).putInt(image.userStringToken(name))
+        .put(LDLOC_S.toByte()).put(local.operand.toByte())
+        .put(CALLVIRT.toByte()).putInt(instructions[registration + 3].operand.toInt())
+        .array()
+    return ByteEdit(start, image.bytes.copyOfRange(start, end), replacement)
+}
 
 private fun ClrImage.Method.edit(instruction: ClrImage.Instruction, replacement: ByteArray): ByteEdit {
     val expected = image.bytes.copyOfRange(instruction.offset, instruction.offset + instruction.size)

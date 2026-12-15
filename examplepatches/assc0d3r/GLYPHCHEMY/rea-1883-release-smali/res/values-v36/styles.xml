@@ -1,0 +1,437 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="APKTOOL_DUMMYVAL_0x7f150999" parent="@android:style/TextAppearance.DeviceDefault">
+        <item name="android:textSize">16.0sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">variable-body-large</item>
+        <item name="android:letterSpacing">0.03125</item>
+        <item name="android:hyphenationFrequency">normalFast</item>
+        <item name="android:lineHeight">24.0sp</item>
+        <item name="android:lineBreakWordStyle">phrase</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f15099a" parent="@android:style/TextAppearance.DeviceDefault.Medium">
+        <item name="android:textSize">16.0sp</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">variable-body-large-emphasized</item>
+        <item name="android:letterSpacing">0.009375</item>
+        <item name="android:hyphenationFrequency">normalFast</item>
+        <item name="android:lineHeight">24.0sp</item>
+        <item name="android:lineBreakWordStyle">phrase</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f15099b" parent="@android:style/TextAppearance.DeviceDefault">
+        <item name="android:textSize">14.0sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">variable-body-medium</item>
+        <item name="android:letterSpacing">0.01785714</item>
+        <item name="android:hyphenationFrequency">normalFast</item>
+        <item name="android:lineHeight">20.0sp</item>
+        <item name="android:lineBreakWordStyle">phrase</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f1509a4" parent="@android:style/TextAppearance.DeviceDefault.Widget.ActionBar.Title">
+        <item name="android:textSize">36.0sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">variable-display-small-emphasized</item>
+        <item name="android:letterSpacing">0.0</item>
+        <item name="android:hyphenationFrequency">normalFast</item>
+        <item name="android:lineHeight">44.0sp</item>
+        <item name="android:lineBreakWordStyle">phrase</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f1509a9" parent="@android:style/TextAppearance.DeviceDefault.Headline">
+        <item name="android:textSize">24.0sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">variable-headline-small</item>
+        <item name="android:letterSpacing">0.0</item>
+        <item name="android:hyphenationFrequency">normalFast</item>
+        <item name="android:lineHeight">32.0sp</item>
+        <item name="android:lineBreakWordStyle">phrase</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f1509ab" parent="@android:style/TextAppearance.DeviceDefault.Medium">
+        <item name="android:textSize">14.0sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">variable-label-large</item>
+        <item name="android:letterSpacing">0.00714286</item>
+        <item name="android:hyphenationFrequency">normalFast</item>
+        <item name="android:lineHeight">20.0sp</item>
+        <item name="android:lineBreakWordStyle">phrase</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f1509b4" parent="@android:style/TextAppearance.DeviceDefault.Widget.ActionBar.Title">
+        <item name="android:textSize">22.0sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">variable-title-large-emphasized</item>
+        <item name="android:letterSpacing">0.0</item>
+        <item name="android:hyphenationFrequency">normalFast</item>
+        <item name="android:lineHeight">28.0sp</item>
+        <item name="android:lineBreakWordStyle">phrase</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f1509b5" parent="@android:style/TextAppearance.DeviceDefault.Medium">
+        <item name="android:textSize">16.0sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">variable-title-medium</item>
+        <item name="android:letterSpacing">0.009375</item>
+        <item name="android:hyphenationFrequency">normalFast</item>
+        <item name="android:lineHeight">24.0sp</item>
+        <item name="android:lineBreakWordStyle">phrase</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f1509b7" parent="@android:style/TextAppearance.DeviceDefault.Medium">
+        <item name="android:textSize">14.0sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">variable-title-small</item>
+        <item name="android:letterSpacing">0.00714286</item>
+        <item name="android:hyphenationFrequency">normalFast</item>
+        <item name="android:lineHeight">20.0sp</item>
+        <item name="android:lineBreakWordStyle">phrase</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f150b4e" parent="@style/APKTOOL_DUMMYVAL_0x7f150b52" />
+    <style name="APKTOOL_DUMMYVAL_0x7f150d11" parent="@style/APKTOOL_DUMMYVAL_0x7f150d0b">
+        <item name="android:checkboxStyle">@style/APKTOOL_DUMMYVAL_0x7f150fb2</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040412">@style/APKTOOL_DUMMYVAL_0x7f150d0d</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040413">@style/APKTOOL_DUMMYVAL_0x7f150d0e</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040538">@drawable/APKTOOL_DUMMYVAL_0x7f08063f</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040654">true</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f150571" parent="@style/APKTOOL_DUMMYVAL_0x7f150036">
+        <item name="android:theme">@style/APKTOOL_DUMMYVAL_0x7f150ac5</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f15057a" parent="@style/APKTOOL_DUMMYVAL_0x7f150039">
+        <item name="android:theme">@style/APKTOOL_DUMMYVAL_0x7f150ac5</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f15057d" parent="@style/APKTOOL_DUMMYVAL_0x7f15003a">
+        <item name="android:theme">@style/APKTOOL_DUMMYVAL_0x7f150ac5</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f150356" parent="@style/APKTOOL_DUMMYVAL_0x7f1505a4">
+        <item name="APKTOOL_DUMMYVAL_0x7f040a67">@style/APKTOOL_DUMMYVAL_0x7f150fae</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f150358" parent="@style/APKTOOL_DUMMYVAL_0x7f150b55">
+        <item name="android:clipChildren">true</item>
+        <item name="android:clipToPadding">true</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f0409aa">@style/APKTOOL_DUMMYVAL_0x7f15059f</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f150532" parent="@style/APKTOOL_DUMMYVAL_0x7f150531">
+        <item name="android:buttonStyle">@style/APKTOOL_DUMMYVAL_0x7f150fb0</item>
+        <item name="android:buttonStyleSmall">@style/APKTOOL_DUMMYVAL_0x7f150fb1</item>
+        <item name="android:checkboxStyle">@style/APKTOOL_DUMMYVAL_0x7f150fb2</item>
+        <item name="android:imageButtonStyle">@style/APKTOOL_DUMMYVAL_0x7f150fb5</item>
+        <item name="android:radioButtonStyle">@style/APKTOOL_DUMMYVAL_0x7f150fb3</item>
+        <item name="android:listChoiceBackgroundIndicator">@drawable/APKTOOL_DUMMYVAL_0x7f080646</item>
+        <item name="android:selectableItemBackground">@drawable/APKTOOL_DUMMYVAL_0x7f080644</item>
+        <item name="android:borderlessButtonStyle">@style/APKTOOL_DUMMYVAL_0x7f150faf</item>
+        <item name="android:actionBarItemBackground">@drawable/APKTOOL_DUMMYVAL_0x7f08063e</item>
+        <item name="android:selectableItemBackgroundBorderless">@drawable/APKTOOL_DUMMYVAL_0x7f080645</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f04035b">@drawable/APKTOOL_DUMMYVAL_0x7f08063e</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040420">@style/APKTOOL_DUMMYVAL_0x7f150fb0</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040421">@style/APKTOOL_DUMMYVAL_0x7f150fb1</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f04043f">@style/APKTOOL_DUMMYVAL_0x7f150590</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040538">@drawable/APKTOOL_DUMMYVAL_0x7f08063f</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040576">@style/APKTOOL_DUMMYVAL_0x7f150594</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f0405a2">@style/APKTOOL_DUMMYVAL_0x7f150596</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f0405a8">@style/APKTOOL_DUMMYVAL_0x7f150593</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040654">true</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040655">@color/APKTOOL_DUMMYVAL_0x7f060b21</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040656">@dimen/APKTOOL_DUMMYVAL_0x7f0707ad</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040657">@dimen/APKTOOL_DUMMYVAL_0x7f0707ae</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040659">@color/APKTOOL_DUMMYVAL_0x7f060b33</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f04065a">@dimen/APKTOOL_DUMMYVAL_0x7f0707af</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f0406bb">@style/APKTOOL_DUMMYVAL_0x7f150fb5</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040772">@drawable/APKTOOL_DUMMYVAL_0x7f080646</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f0408bc">@style/APKTOOL_DUMMYVAL_0x7f15058e</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f0408bd">@style/APKTOOL_DUMMYVAL_0x7f150814</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f0408be">@color/APKTOOL_DUMMYVAL_0x7f060b2e</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f0408c3">@style/APKTOOL_DUMMYVAL_0x7f150599</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f0408c4">@style/APKTOOL_DUMMYVAL_0x7f150597</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f04090d">@style/APKTOOL_DUMMYVAL_0x7f15059b</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040910">@drawable/APKTOOL_DUMMYVAL_0x7f080644</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040911">@drawable/APKTOOL_DUMMYVAL_0x7f080645</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f0409aa">@style/APKTOOL_DUMMYVAL_0x7f15059f</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f150567" parent="@android:style/Widget.Material.SeekBar">
+        <item name="android:progressTint">@android:color/system_accent1_800</item>
+        <item name="android:progressBackgroundTint">@color/APKTOOL_DUMMYVAL_0x7f060b4a</item>
+        <item name="android:progressBackgroundTintMode">src_over</item>
+        <item name="android:thumbTint">@android:color/system_accent1_800</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f15056f" parent="@style/APKTOOL_DUMMYVAL_0x7f15056e">
+        <item name="android:paddingVertical">@dimen/APKTOOL_DUMMYVAL_0x7f0708b1</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f150581">
+        <item name="APKTOOL_DUMMYVAL_0x7f040485">@style/APKTOOL_DUMMYVAL_0x7f150583</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040486">@color/APKTOOL_DUMMYVAL_0x7f060b25</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040533">@color/APKTOOL_DUMMYVAL_0x7f060b40</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f0405f9">@dimen/APKTOOL_DUMMYVAL_0x7f0708ab</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f0405fa">@dimen/APKTOOL_DUMMYVAL_0x7f0708b4</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f0405fb">@dimen/APKTOOL_DUMMYVAL_0x7f0708b4</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f0405fe">@style/APKTOOL_DUMMYVAL_0x7f150584</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f0405ff">@color/APKTOOL_DUMMYVAL_0x7f060b25</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f04060c">true</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040804">3</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f0408fd">50</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040900">@dimen/APKTOOL_DUMMYVAL_0x7f0708be</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040983">@null</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040a55">APKTOOL_DUMMYVAL_0x7f0b030c</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f150582" parent="@style/APKTOOL_DUMMYVAL_0x7f150581">
+        <item name="APKTOOL_DUMMYVAL_0x7f040533">@color/APKTOOL_DUMMYVAL_0x7f060b39</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f150583" parent="@style/APKTOOL_DUMMYVAL_0x7f1509b4">
+        <item name="android:textSize">22.0sp</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f150584" parent="@style/APKTOOL_DUMMYVAL_0x7f1509a4">
+        <item name="android:textSize">36.0sp</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f15058c" parent="@style/APKTOOL_DUMMYVAL_0x7f1505a5" />
+    <style name="APKTOOL_DUMMYVAL_0x7f15058d" parent="@style/APKTOOL_DUMMYVAL_0x7f150569" />
+    <style name="APKTOOL_DUMMYVAL_0x7f15058e" parent="@style/APKTOOL_DUMMYVAL_0x7f15058d">
+        <item name="APKTOOL_DUMMYVAL_0x7f040712">@layout/APKTOOL_DUMMYVAL_0x7f0e06b6</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f15058f" parent="@style/APKTOOL_DUMMYVAL_0x7f15056a" />
+    <style name="APKTOOL_DUMMYVAL_0x7f150590" parent="@style/APKTOOL_DUMMYVAL_0x7f15058f">
+        <item name="APKTOOL_DUMMYVAL_0x7f040712">@layout/APKTOOL_DUMMYVAL_0x7f0e06b5</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f150591" parent="@style/APKTOOL_DUMMYVAL_0x7f1505a5" />
+    <style name="APKTOOL_DUMMYVAL_0x7f150592" parent="@style/APKTOOL_DUMMYVAL_0x7f15056d" />
+    <style name="APKTOOL_DUMMYVAL_0x7f150593" parent="@style/APKTOOL_DUMMYVAL_0x7f150592">
+        <item name="APKTOOL_DUMMYVAL_0x7f040574">@layout/APKTOOL_DUMMYVAL_0x7f0e06c9</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040712">@layout/APKTOOL_DUMMYVAL_0x7f0e06b5</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f150594" parent="@style/APKTOOL_DUMMYVAL_0x7f150591">
+        <item name="APKTOOL_DUMMYVAL_0x7f040712">@layout/APKTOOL_DUMMYVAL_0x7f0e06b5</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f150595" parent="@style/APKTOOL_DUMMYVAL_0x7f15056c" />
+    <style name="APKTOOL_DUMMYVAL_0x7f150596" parent="@style/APKTOOL_DUMMYVAL_0x7f150595">
+        <item name="APKTOOL_DUMMYVAL_0x7f040712">@layout/APKTOOL_DUMMYVAL_0x7f0e06b7</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f150597" parent="@style/APKTOOL_DUMMYVAL_0x7f15058c">
+        <item name="APKTOOL_DUMMYVAL_0x7f040712">@layout/APKTOOL_DUMMYVAL_0x7f0e06b5</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f150598" parent="@style/APKTOOL_DUMMYVAL_0x7f1505a6" />
+    <style name="APKTOOL_DUMMYVAL_0x7f150599" parent="@style/APKTOOL_DUMMYVAL_0x7f150598">
+        <item name="APKTOOL_DUMMYVAL_0x7f040712">@layout/APKTOOL_DUMMYVAL_0x7f0e06b5</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f15059a" parent="@style/APKTOOL_DUMMYVAL_0x7f1505a7" />
+    <style name="APKTOOL_DUMMYVAL_0x7f15059b" parent="@style/APKTOOL_DUMMYVAL_0x7f15059a" />
+    <style name="APKTOOL_DUMMYVAL_0x7f15059e" parent="@style/APKTOOL_DUMMYVAL_0x7f1505a9" />
+    <style name="APKTOOL_DUMMYVAL_0x7f15059f" parent="@style/APKTOOL_DUMMYVAL_0x7f15059e">
+        <item name="android:widgetLayout">@layout/APKTOOL_DUMMYVAL_0x7f0e06bb</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040712">@layout/APKTOOL_DUMMYVAL_0x7f0e06b5</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f1505a4" parent="@style/APKTOOL_DUMMYVAL_0x7f150b0a">
+        <item name="android:listChoiceBackgroundIndicator">@drawable/APKTOOL_DUMMYVAL_0x7f080738</item>
+        <item name="android:actionOverflowButtonStyle">@style/APKTOOL_DUMMYVAL_0x7f151151</item>
+        <item name="android:actionBarItemBackground">@drawable/APKTOOL_DUMMYVAL_0x7f08063e</item>
+        <item name="android:actionBarTheme">@style/APKTOOL_DUMMYVAL_0x7f150cf6</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f04035b">@drawable/APKTOOL_DUMMYVAL_0x7f08063e</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040379">@style/APKTOOL_DUMMYVAL_0x7f151151</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040654">true</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040655">@color/APKTOOL_DUMMYVAL_0x7f060b21</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040656">@dimen/APKTOOL_DUMMYVAL_0x7f0707ad</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040657">@dimen/APKTOOL_DUMMYVAL_0x7f0707ae</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040659">@color/APKTOOL_DUMMYVAL_0x7f060b33</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f04065a">@dimen/APKTOOL_DUMMYVAL_0x7f0707af</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f04065b">@dimen/APKTOOL_DUMMYVAL_0x7f07088f</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040772">@drawable/APKTOOL_DUMMYVAL_0x7f080738</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f1505ab" parent="@style/APKTOOL_DUMMYVAL_0x7f1505af">
+        <item name="android:layout_gravity">center</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f1505ac">
+        <item name="APKTOOL_DUMMYVAL_0x7f040686">@color/APKTOOL_DUMMYVAL_0x7f060b0d</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040a37">@color/APKTOOL_DUMMYVAL_0x7f060b0e</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040a47">@color/APKTOOL_DUMMYVAL_0x7f060b10</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040a48">@color/APKTOOL_DUMMYVAL_0x7f060b0f</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040a75">@color/APKTOOL_DUMMYVAL_0x7f060b0f</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040a76">@color/APKTOOL_DUMMYVAL_0x7f060b10</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f1505ad" parent="@android:style/Widget.Material.Spinner">
+        <item name="android:background">@drawable/APKTOOL_DUMMYVAL_0x7f080739</item>
+        <item name="android:popupBackground">@drawable/APKTOOL_DUMMYVAL_0x7f08073b</item>
+        <item name="android:dropDownVerticalOffset">@dimen/APKTOOL_DUMMYVAL_0x7f0708a8</item>
+        <item name="android:popupTheme">@style/APKTOOL_DUMMYVAL_0x7f150cf8</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f1505af">
+        <item name="android:focusable">false</item>
+        <item name="android:clickable">false</item>
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minWidth">@dimen/APKTOOL_DUMMYVAL_0x7f0708ae</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040a3a">@drawable/APKTOOL_DUMMYVAL_0x7f08073d</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040a3c">@color/APKTOOL_DUMMYVAL_0x7f060b12</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040a42">@color/APKTOOL_DUMMYVAL_0x7f060b11</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040a89">@color/APKTOOL_DUMMYVAL_0x7f060b13</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f1509b1" parent="@style/APKTOOL_DUMMYVAL_0x7f15099b">
+        <item name="android:textColor">@color/APKTOOL_DUMMYVAL_0x7f060b69</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f1509b2" parent="@style/APKTOOL_DUMMYVAL_0x7f1509b5">
+        <item name="android:textColor">@color/APKTOOL_DUMMYVAL_0x7f060b67</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f1509ca" parent="@style/APKTOOL_DUMMYVAL_0x7f1509c9">
+        <item name="android:colorBackground">@color/APKTOOL_DUMMYVAL_0x7f060b3a</item>
+        <item name="android:windowTitleStyle">@style/APKTOOL_DUMMYVAL_0x7f151156</item>
+        <item name="android:checkboxStyle">@style/APKTOOL_DUMMYVAL_0x7f150fb2</item>
+        <item name="android:dropDownListViewStyle">@style/APKTOOL_DUMMYVAL_0x7f151157</item>
+        <item name="android:listViewStyle">@style/APKTOOL_DUMMYVAL_0x7f151157</item>
+        <item name="android:radioButtonStyle">@style/APKTOOL_DUMMYVAL_0x7f150fb3</item>
+        <item name="android:listChoiceBackgroundIndicator">@drawable/APKTOOL_DUMMYVAL_0x7f080738</item>
+        <item name="android:selectableItemBackground">@drawable/APKTOOL_DUMMYVAL_0x7f080644</item>
+        <item name="android:selectableItemBackgroundBorderless">@drawable/APKTOOL_DUMMYVAL_0x7f080645</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040411">@style/APKTOOL_DUMMYVAL_0x7f151155</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040412">@style/APKTOOL_DUMMYVAL_0x7f151153</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040413">@style/APKTOOL_DUMMYVAL_0x7f151154</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040414">@style/APKTOOL_DUMMYVAL_0x7f151152</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f04048e">@color/APKTOOL_DUMMYVAL_0x7f060b2e</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040577">@dimen/APKTOOL_DUMMYVAL_0x7f0708b4</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040654">true</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040772">@drawable/APKTOOL_DUMMYVAL_0x7f080738</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040910">@drawable/APKTOOL_DUMMYVAL_0x7f080644</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040911">@drawable/APKTOOL_DUMMYVAL_0x7f080645</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f1509fa" parent="@style/APKTOOL_DUMMYVAL_0x7f1509fb">
+        <item name="android:windowTitleStyle">@style/APKTOOL_DUMMYVAL_0x7f151156</item>
+        <item name="android:dropDownListViewStyle">@style/APKTOOL_DUMMYVAL_0x7f151157</item>
+        <item name="android:listViewStyle">@style/APKTOOL_DUMMYVAL_0x7f151157</item>
+        <item name="android:listChoiceBackgroundIndicator">@drawable/APKTOOL_DUMMYVAL_0x7f080738</item>
+        <item name="android:selectableItemBackground">@drawable/APKTOOL_DUMMYVAL_0x7f080644</item>
+        <item name="android:buttonBarStyle">@style/APKTOOL_DUMMYVAL_0x7f151152</item>
+        <item name="android:selectableItemBackgroundBorderless">@drawable/APKTOOL_DUMMYVAL_0x7f080645</item>
+        <item name="android:buttonBarPositiveButtonStyle">@style/APKTOOL_DUMMYVAL_0x7f151154</item>
+        <item name="android:buttonBarNeutralButtonStyle">@style/APKTOOL_DUMMYVAL_0x7f151153</item>
+        <item name="android:buttonBarNegativeButtonStyle">@style/APKTOOL_DUMMYVAL_0x7f151155</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040577">@dimen/APKTOOL_DUMMYVAL_0x7f0708b4</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040772">@drawable/APKTOOL_DUMMYVAL_0x7f080738</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040910">@drawable/APKTOOL_DUMMYVAL_0x7f080644</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040911">@drawable/APKTOOL_DUMMYVAL_0x7f080645</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f1509fb" parent="@android:style/Theme.DeviceDefault.Light.Dialog.Alert" />
+    <style name="APKTOOL_DUMMYVAL_0x7f150b4f" parent="@style/APKTOOL_DUMMYVAL_0x7f150b4e">
+        <item name="android:buttonStyle">@style/APKTOOL_DUMMYVAL_0x7f150fb0</item>
+        <item name="android:buttonStyleSmall">@style/APKTOOL_DUMMYVAL_0x7f150fb1</item>
+        <item name="android:checkboxStyle">@style/APKTOOL_DUMMYVAL_0x7f150fb2</item>
+        <item name="android:dropDownListViewStyle">@style/APKTOOL_DUMMYVAL_0x7f151157</item>
+        <item name="android:imageButtonStyle">@style/APKTOOL_DUMMYVAL_0x7f150fb5</item>
+        <item name="android:listViewStyle">@style/APKTOOL_DUMMYVAL_0x7f151157</item>
+        <item name="android:radioButtonStyle">@style/APKTOOL_DUMMYVAL_0x7f150fb3</item>
+        <item name="android:spinnerStyle">@style/APKTOOL_DUMMYVAL_0x7f1505ad</item>
+        <item name="android:clipChildren">false</item>
+        <item name="android:clipToPadding">false</item>
+        <item name="android:listChoiceBackgroundIndicator">@drawable/APKTOOL_DUMMYVAL_0x7f080646</item>
+        <item name="android:selectableItemBackground">@drawable/APKTOOL_DUMMYVAL_0x7f080644</item>
+        <item name="android:borderlessButtonStyle">@style/APKTOOL_DUMMYVAL_0x7f150faf</item>
+        <item name="android:listPreferredItemHeightSmall">@dimen/APKTOOL_DUMMYVAL_0x7f0708a8</item>
+        <item name="android:actionBarItemBackground">@drawable/APKTOOL_DUMMYVAL_0x7f08063e</item>
+        <item name="android:textAppearanceListItem">@style/APKTOOL_DUMMYVAL_0x7f1509b2</item>
+        <item name="android:listPreferredItemPaddingLeft">@dimen/APKTOOL_DUMMYVAL_0x7f0708b1</item>
+        <item name="android:listPreferredItemPaddingRight">@dimen/APKTOOL_DUMMYVAL_0x7f0708b1</item>
+        <item name="android:listPreferredItemPaddingStart">@dimen/APKTOOL_DUMMYVAL_0x7f0708b1</item>
+        <item name="android:listPreferredItemPaddingEnd">@dimen/APKTOOL_DUMMYVAL_0x7f0708b1</item>
+        <item name="android:textAppearanceListItemSecondary">@style/APKTOOL_DUMMYVAL_0x7f1509b1</item>
+        <item name="android:selectableItemBackgroundBorderless">@drawable/APKTOOL_DUMMYVAL_0x7f080645</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f04035b">@drawable/APKTOOL_DUMMYVAL_0x7f08063e</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040420">@style/APKTOOL_DUMMYVAL_0x7f150fb0</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040421">@style/APKTOOL_DUMMYVAL_0x7f150fb1</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040538">@drawable/APKTOOL_DUMMYVAL_0x7f08063f</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040654">true</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040655">@color/APKTOOL_DUMMYVAL_0x7f060b21</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040656">@dimen/APKTOOL_DUMMYVAL_0x7f0707ad</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040657">@dimen/APKTOOL_DUMMYVAL_0x7f0707ae</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040659">@color/APKTOOL_DUMMYVAL_0x7f060b33</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f04065a">@dimen/APKTOOL_DUMMYVAL_0x7f0707af</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f0406bb">@style/APKTOOL_DUMMYVAL_0x7f150fb5</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040772">@drawable/APKTOOL_DUMMYVAL_0x7f080646</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f0408c5">@style/APKTOOL_DUMMYVAL_0x7f150532</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040910">@drawable/APKTOOL_DUMMYVAL_0x7f080644</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040911">@drawable/APKTOOL_DUMMYVAL_0x7f080645</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f150b52" parent="@style/APKTOOL_DUMMYVAL_0x7f150b51">
+        <item name="android:colorBackground">@color/APKTOOL_DUMMYVAL_0x7f060b39</item>
+        <item name="android:textColorPrimary">@color/APKTOOL_DUMMYVAL_0x7f060b25</item>
+        <item name="android:textColorSecondary">@color/APKTOOL_DUMMYVAL_0x7f060b69</item>
+        <item name="android:seekBarStyle">@style/APKTOOL_DUMMYVAL_0x7f150567</item>
+        <item name="android:clipChildren">false</item>
+        <item name="android:clipToPadding">false</item>
+        <item name="android:textColorTertiary">@color/APKTOOL_DUMMYVAL_0x7f060b2c</item>
+        <item name="android:colorAccent">@color/APKTOOL_DUMMYVAL_0x7f060b2e</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f150b55" parent="@style/APKTOOL_DUMMYVAL_0x7f150b4f">
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionBar">false</item>
+        <item name="android:alertDialogTheme">@style/APKTOOL_DUMMYVAL_0x7f1509fa</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040388">@style/APKTOOL_DUMMYVAL_0x7f1509ca</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040498">?android:colorControlNormal</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f150cf6">
+        <item name="android:clipChildren">false</item>
+        <item name="android:clipToPadding">false</item>
+        <item name="android:listChoiceBackgroundIndicator">@drawable/APKTOOL_DUMMYVAL_0x7f080738</item>
+        <item name="android:actionOverflowButtonStyle">@style/APKTOOL_DUMMYVAL_0x7f151151</item>
+        <item name="android:actionBarItemBackground">@drawable/APKTOOL_DUMMYVAL_0x7f08063e</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f04035b">@drawable/APKTOOL_DUMMYVAL_0x7f08063e</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040379">@style/APKTOOL_DUMMYVAL_0x7f151151</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040654">true</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040655">@color/APKTOOL_DUMMYVAL_0x7f060b21</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040656">@dimen/APKTOOL_DUMMYVAL_0x7f0707ad</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040657">@dimen/APKTOOL_DUMMYVAL_0x7f0707ae</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040659">@color/APKTOOL_DUMMYVAL_0x7f060b33</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f04065a">@dimen/APKTOOL_DUMMYVAL_0x7f0707af</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f04065b">@dimen/APKTOOL_DUMMYVAL_0x7f07088f</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040772">@drawable/APKTOOL_DUMMYVAL_0x7f080738</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f150cf7">
+        <item name="APKTOOL_DUMMYVAL_0x7f040654">true</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040655">@color/APKTOOL_DUMMYVAL_0x7f060b21</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040659">@color/APKTOOL_DUMMYVAL_0x7f060b33</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f150cf8">
+        <item name="android:dropDownListViewStyle">@style/APKTOOL_DUMMYVAL_0x7f151157</item>
+        <item name="android:listViewStyle">@style/APKTOOL_DUMMYVAL_0x7f151157</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f04065b">@dimen/APKTOOL_DUMMYVAL_0x7f070891</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f150fae" parent="@style/APKTOOL_DUMMYVAL_0x7f150d70">
+        <item name="android:background">@drawable/APKTOOL_DUMMYVAL_0x7f08063e</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f151151" parent="@android:style/Widget.DeviceDefault.ActionButton.Overflow">
+        <item name="android:background">@drawable/APKTOOL_DUMMYVAL_0x7f08063e</item>
+        <item name="android:tint">?android:colorControlNormal</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f04065b">@dimen/APKTOOL_DUMMYVAL_0x7f07088f</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f151152" parent="@style/APKTOOL_DUMMYVAL_0x7f150d3a">
+        <item name="android:paddingBottom">@dimen/APKTOOL_DUMMYVAL_0x7f0708b1</item>
+        <item name="android:minHeight">@dimen/APKTOOL_DUMMYVAL_0x7f0708a7</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f151153" parent="@style/APKTOOL_DUMMYVAL_0x7f150d33">
+        <item name="android:textAppearance">@style/APKTOOL_DUMMYVAL_0x7f1509ab</item>
+        <item name="android:textColor">@color/APKTOOL_DUMMYVAL_0x7f060b2e</item>
+        <item name="android:background">@drawable/APKTOOL_DUMMYVAL_0x7f080729</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">@dimen/APKTOOL_DUMMYVAL_0x7f0708a2</item>
+        <item name="android:minWidth">0.0dip</item>
+        <item name="android:minHeight">@dimen/APKTOOL_DUMMYVAL_0x7f0708ae</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:paddingHorizontal">@dimen/APKTOOL_DUMMYVAL_0x7f0708b1</item>
+        <item name="android:paddingVertical">@dimen/APKTOOL_DUMMYVAL_0x7f0708a3</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f0409d2">false</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f151154" parent="@style/APKTOOL_DUMMYVAL_0x7f151153">
+        <item name="android:theme">@style/APKTOOL_DUMMYVAL_0x7f150cf7</item>
+        <item name="android:textColor">@color/APKTOOL_DUMMYVAL_0x7f060b06</item>
+        <item name="android:background">@drawable/APKTOOL_DUMMYVAL_0x7f080727</item>
+        <item name="android:layout_marginEnd">@dimen/APKTOOL_DUMMYVAL_0x7f0708a4</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f0403c7">@color/APKTOOL_DUMMYVAL_0x7f060b05</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f151155" parent="@style/APKTOOL_DUMMYVAL_0x7f151153">
+        <item name="android:theme">@style/APKTOOL_DUMMYVAL_0x7f150cf7</item>
+        <item name="android:background">@drawable/APKTOOL_DUMMYVAL_0x7f080728</item>
+        <item name="android:layout_marginEnd">@dimen/APKTOOL_DUMMYVAL_0x7f0708a2</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f0403c7">@color/APKTOOL_DUMMYVAL_0x7f060b2d</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f151156">
+        <item name="android:textAppearance">@style/APKTOOL_DUMMYVAL_0x7f1509a9</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:scrollHorizontally">false</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f151157" parent="@android:style/Widget.DeviceDefault.ListView.DropDown">
+        <item name="android:listSelector">@drawable/APKTOOL_DUMMYVAL_0x7f080724</item>
+        <item name="android:drawSelectorOnTop">true</item>
+    </style>
+</resources>

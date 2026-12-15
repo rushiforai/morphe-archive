@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <keyboard class=".latin.keyboard.LatinDialKeyboard">
+        <if show_suggestion_strip="true">
+            <view default_show="true" direction="locale" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0547" scalable="false" type="header" />
+        </if>
+        <if device="tablet" device_size="large" keyboard_mode="normal|split">
+            <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e05a4" type="body">
+                <motion_event_handler class=".motioneventhandler.BasicMotionEventHandler" />
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ec5" />
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171222" />
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f0d" />
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170cc8" />
+            </view>
+        </if>
+        <else>
+            <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e05a0" type="body">
+                <motion_event_handler class=".motioneventhandler.BasicMotionEventHandler" />
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ec5" />
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171220" />
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f0d" />
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170cc7" />
+            </view>
+        </else>
+    </keyboard>
+</framework>

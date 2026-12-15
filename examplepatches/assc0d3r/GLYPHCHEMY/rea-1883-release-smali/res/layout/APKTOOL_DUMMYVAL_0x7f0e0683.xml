@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="horizontal" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0763" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginBottom="5.0dip"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.libraries.inputmethod.widgets.text.AutoCenterScaleTextView android:textSize="20.0dip" android:textColor="@color/APKTOOL_DUMMYVAL_0x7f060a04" android:ellipsize="end" android:gravity="start" android:layout_gravity="start" android:tag=".label" android:layout_width="0.0dip" android:layout_height="fill_parent" android:text="@string/APKTOOL_DUMMYVAL_0x7f140b1e" android:maxLines="1" android:layout_weight="1.0" app:APKTOOL_DUMMYVAL_0x7f04065f="?APKTOOL_DUMMYVAL_0x7f04015c" app:APKTOOL_DUMMYVAL_0x7f0408f9="APKTOOL_DUMMYVAL_0x7f0b0781" />
+    <FrameLayout android:gravity="center" android:layout_gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0760" android:tag=".nav_back_key.tablet" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f080763" android:focusable="true" android:clickable="true" android:layout_width="36.0dip" android:layout_height="36.0dip" android:foreground="@drawable/APKTOOL_DUMMYVAL_0x7f080297" android:contentDescription="@string/APKTOOL_DUMMYVAL_0x7f1403a3">
+        <ImageView android:gravity="center" android:layout_gravity="center" android:tag=".label" android:layout_width="28.0dip" android:layout_height="28.0dip" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f08042d" android:scaleType="centerInside" />
+    </FrameLayout>
+</LinearLayout>

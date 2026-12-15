@@ -1,6 +1,6 @@
 {
   "NOTE": "Automatically updated by semantic-release (release.yml).",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "patches": [
     {
       "name": "Selectable install backends & Material 3 UI",
@@ -92,6 +92,27 @@
     {
       "name": "Dhizuku & native installer picker",
       "description": "Adds direct Dhizuku (Device Owner) installer with split APK & shared library support, silent background updates, and manual system installer picker.",
+      "default": true,
+      "compatiblePackages": [
+        {
+          "packageName": "com.aurora.store",
+          "name": "Aurora Store",
+          "targets": [
+            {
+              "version": "4.8.5",
+              "isExperimental": false
+            },
+            {
+              "version": null,
+              "isExperimental": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "MicroG-RE & GmsCore support",
+      "description": "Allows signing in via MicroG-RE (ReVanced GmsCore & Morphe MicroG) alongside vanilla microG on non-rooted devices.",
       "default": true,
       "compatiblePackages": [
         {

@@ -32,22 +32,17 @@ private val cameraFlag = resourcePatch {
     }
 }
 
-@Suppress("unused")
-val cameraFolderPatch = bytecodePatch(
-    name = "Only real camera photos count as Camera",
-    description = "Only DCIM/Camera counts as Camera, so screenshots and other DCIM folders become normal folders " +
-        "you choose to back up.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_GPHOTOS)
-    dependsOn(menuPatch, cameraFlag)
-
+/**
+ * The one hook on the camera-folder check, shared by this patch and Removable storage: PhotosDevice.folderRule asks
+ * the SD/USB rule first, then the camera-folder rule, each only when its patch is applied (its manifest flag).
+ */
+internal val photosFolderRuleHook = bytecodePatch {
     execute {
         val method = cameraFolderCheck.method
         method.addInstructionsWithLabels(
             0,
             """
-                invoke-static { p1 }, Lapp/loki/extension/PhotosDevice;->cameraFolder(Ljava/lang/String;)I
+                invoke-static { p1 }, Lapp/loki/extension/PhotosDevice;->folderRule(Ljava/lang/String;)I
                 move-result v0
                 if-ltz v0, :photos_rule
                 return v0
@@ -55,4 +50,16 @@ val cameraFolderPatch = bytecodePatch(
             ExternalLabel("photos_rule", method.getInstruction(0)),
         )
     }
+}
+
+@Suppress("unused")
+val cameraFolderPatch = resourcePatch(
+    name = "Only real camera photos count as Camera",
+    description = "Only DCIM/Camera counts as Camera, so screenshots and other DCIM folders become normal folders " +
+        "you choose to back up.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GPHOTOS)
+    category("Backup")
+    dependsOn(menuPatch, cameraFlag, photosFolderRuleHook)
 }

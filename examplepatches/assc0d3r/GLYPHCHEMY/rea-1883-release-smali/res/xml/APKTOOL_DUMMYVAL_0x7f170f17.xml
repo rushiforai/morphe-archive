@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ef9" />
+    <softkeys>
+        <softkey_list splitter="," template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2669">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1021" long_press_data="¡" merge_index="-1" press_data="!" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b22ed" long_press_data="¿" press_data="\?" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b128c" long_press_data="!,¡" long_press_intention="COMMIT" merge_index="-1" press_data="！" press_intention="COMMIT" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1296" long_press_data="\?,¿" long_press_intention="COMMIT" press_data="？" press_intention="COMMIT" />
+        </softkey_list>
+    </softkeys>
+</framework>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170f20" />
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ef9" />
+    <softkeys>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2669">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1f81" press_data="," press_intention="COMMIT" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1283" long_press_data="…" press_data="." press_intention="COMMIT" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0ca0" long_press_data="《 ≤ ‹ « ⟨ 〈" press_data="&lt;" press_intention="COMMIT" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0c9f" long_press_data="》 ≥ › » ⟩ 〉" press_data=">" press_intention="COMMIT" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1a5b" long_press_data="≤ ‹ « ⟨" press_data="&lt;" press_intention="COMMIT" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b203d" long_press_data="≥ › » ⟩" press_data=">" press_intention="COMMIT" />
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f14040c" id="@id/APKTOOL_DUMMYVAL_0x7f0b0c9d" press_data="，" press_intention="COMMIT" />
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f140410" id="@id/APKTOOL_DUMMYVAL_0x7f0b0ca1" press_data="。" press_intention="COMMIT" />
+        </softkey_list>
+    </softkeys>
+</framework>

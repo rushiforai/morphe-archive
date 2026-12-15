@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <keyboard_group>
+        <keyboard def="@xml/APKTOOL_DUMMYVAL_0x7f170878" type="@string/APKTOOL_DUMMYVAL_0x7f1405b0" />
+        <keyboard def="@xml/APKTOOL_DUMMYVAL_0x7f170877" type="@string/APKTOOL_DUMMYVAL_0x7f1405b2" />
+    </keyboard_group>
+</framework>

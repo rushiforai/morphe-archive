@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="APKTOOL_DUMMYVAL_0x7f060aeb">@color/APKTOOL_DUMMYVAL_0x7f060b2e</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060aec">@color/APKTOOL_DUMMYVAL_0x7f060b3a</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b5b">@color/APKTOOL_DUMMYVAL_0x7f060b2f</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b5c">@color/APKTOOL_DUMMYVAL_0x7f060b2f</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b66">@color/APKTOOL_DUMMYVAL_0x7f060b2e</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b6b">@color/APKTOOL_DUMMYVAL_0x7f060b2c</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b6c">@color/APKTOOL_DUMMYVAL_0x7f060b2c</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b6e">@color/APKTOOL_DUMMYVAL_0x7f060b3b</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b6f">@color/APKTOOL_DUMMYVAL_0x7f060b2e</color>
+    <color name="APKTOOL_DUMMYVAL_0x7f060b6d">@color/APKTOOL_DUMMYVAL_0x7f060b1d</color>
+</resources>

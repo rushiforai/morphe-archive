@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120000">
+        <item quantity="other">%1$d საათში</item>
+        <item quantity="one">%1$d საათში</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120001">
+        <item quantity="other">%1$d წუთში</item>
+        <item quantity="one">%1$d წუთში</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120002">
+        <item quantity="other">%1$d-წუთიანი ლიმიტი იწურება</item>
+        <item quantity="one">%1$d-წუთიანი ლიმიტი იწურება</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120003">
+        <item quantity="other">დაიხურება %1$d წამში…</item>
+        <item quantity="one">დაიხურება %1$d წამში…</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120004">
+        <item quantity="other">%d კლავიშს მინიჭებული აქვს ფუნქცია</item>
+        <item quantity="one">%d კლავიშს მინიჭებული აქვს ფუნქცია</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120006">
+        <item quantity="other">%s უკვე დაინსტალირდა.</item>
+        <item quantity="one">%s უკვე დაინსტალირდა.</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120007">
+        <item quantity="other">%d საათით</item>
+        <item quantity="one">%d საათით</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120008">
+        <item quantity="other">იმპორტირებულია %d სიტყვა</item>
+        <item quantity="one">იმპორტირებულია %d სიტყვა</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120009">
+        <item quantity="other">შეგიძლიათ დაამატოთ მაქსიმუმ %d სიტყვა</item>
+        <item quantity="one">შეგიძლიათ დაამატოთ მაქსიმუმ %d სიტყვა</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f12000a">
+        <item quantity="other">%1$d ვარსკვლავი / %2$d-დან</item>
+        <item quantity="one">%1$d ვარსკვლავი / %2$d-დან.</item>
+    </plurals>
+</resources>

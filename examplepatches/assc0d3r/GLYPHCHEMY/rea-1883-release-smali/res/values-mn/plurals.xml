@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120000">
+        <item quantity="other">%1$d цаг</item>
+        <item quantity="one">%1$d цаг</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120001">
+        <item quantity="other">%1$d минут</item>
+        <item quantity="one">%1$d минут</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120002">
+        <item quantity="other">Та %1$d минутын хязгаарт ойртож байна</item>
+        <item quantity="one">Та %1$d минутын хязгаарт ойртож байна</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120003">
+        <item quantity="other">%1$d секундийн дараа хаагдана…</item>
+        <item quantity="one">%1$d секундийн дараа хаагдана…</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120004">
+        <item quantity="other">%d товчлуур оноосон</item>
+        <item quantity="one">%d товчлуур оноосон</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120006">
+        <item quantity="other">%s-г одоо суулгасан.</item>
+        <item quantity="one">%s-г одоо суулгасан.</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120007">
+        <item quantity="other">%d цаг</item>
+        <item quantity="one">%d цаг</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120008">
+        <item quantity="other">%d үг импортолсон</item>
+        <item quantity="one">%d үг импортолсон</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120009">
+        <item quantity="other">Та %d хүртэлх үг нэмэх боломжтой</item>
+        <item quantity="one">Та %d хүртэлх үг нэмэх боломжтой</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f12000a">
+        <item quantity="other">%2$d-с %1$d од</item>
+        <item quantity="one">%2$d-с %1$d од</item>
+    </plurals>
+</resources>

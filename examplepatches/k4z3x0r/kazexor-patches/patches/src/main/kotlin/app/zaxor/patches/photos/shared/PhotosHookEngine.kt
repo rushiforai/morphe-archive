@@ -561,10 +561,33 @@ internal fun ensurePhotosVideoPlaybackHooked() {
 
     for (exoType in exoImplCandidates) {
         val mutCls = mutableClassDefBy(exoType)
+        // Structural discovery of public ExoPlayerImpl.setPlaybackParameters(PlaybackParameters)V (#202):
+        // Avoid matching private/internal helpers on R8-minified builds; prefer PUBLIC + EVENT_PLAYBACK_PARAMETERS_CHANGED=12.
         val setParams = mutCls.methods.firstOrNull {
             !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                AccessFlags.PUBLIC.isSet(it.accessFlags) &&
+                it.name == "setPlaybackParameters" &&
                 it.returnType == "V" &&
-                it.parameterTypes.map(CharSequence::toString) == listOf(paramsDesc)
+                it.parameterTypes.map(CharSequence::toString) == listOf(paramsDesc) &&
+                it.implementation != null
+        } ?: mutCls.methods.firstOrNull { m ->
+            !AccessFlags.STATIC.isSet(m.accessFlags) &&
+                AccessFlags.PUBLIC.isSet(m.accessFlags) &&
+                m.returnType == "V" &&
+                m.parameterTypes.map(CharSequence::toString) == listOf(paramsDesc) &&
+                (m.implementation?.instructions?.count() ?: 0) >= 12 &&
+                m.photosContainsIntLiteral(12)
+        } ?: mutCls.methods.firstOrNull {
+            !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                AccessFlags.PUBLIC.isSet(it.accessFlags) &&
+                it.returnType == "V" &&
+                it.parameterTypes.map(CharSequence::toString) == listOf(paramsDesc) &&
+                it.implementation != null
+        } ?: mutCls.methods.firstOrNull {
+            !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                it.returnType == "V" &&
+                it.parameterTypes.map(CharSequence::toString) == listOf(paramsDesc) &&
+                it.implementation != null
         }
         if (setParams != null && bestSetParamsName.isEmpty()) {
             bestSetParamsName = setParams.name

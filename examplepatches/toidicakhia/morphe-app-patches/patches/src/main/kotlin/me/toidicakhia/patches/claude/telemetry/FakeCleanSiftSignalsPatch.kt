@@ -1,0 +1,168 @@
+/*
+ * Copyright (C) 2026 hxreborn
+ * SPDX-License-Identifier: GPL-3.0-only
+ */
+package me.toidicakhia.patches.claude.telemetry
+
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.bytecodePatch
+import com.android.tools.smali.dexlib2.AccessFlags
+import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
+
+/**
+ * Sift device-properties model (`AndroidDeviceProperties`). The
+ * constructor copies in the collector's evidence lists (su files,
+ * root-related packages, suspicious properties, writable system dirs)
+ * and `Build.TAGS`. Overwriting those fields just before the
+ * constructor returns keeps the real device identity (manufacturer,
+ * model, Android ID, carrier, …) while reporting no root evidence and
+ * a release build tag.
+ */
+private object SiftDevicePropertiesInitFingerprint : Fingerprint(
+    definingClass = "Lj70/d;",
+    name = "<init>",
+    parameters = listOf(
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Ljava/util/ArrayList;",
+        "Ljava/util/List;",
+        "Ljava/util/ArrayList;",
+        "Ljava/util/ArrayList;",
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
+    strings = listOf("1.3.1")
+)
+
+/**
+ * Device-signal lambdas registered by hex key into the Sift signal
+ * registry. Byte cases: 13 = ADB enabled, 14 = device secure (keyguard),
+ * 15 = VPN transport present, 16 = default proxy present,
+ * 17 = SIM state. The patch answers with clean values for these cases
+ * only; every other case runs the stock probe.
+ */
+private object DeviceSignalsFingerprint : Fingerprint(
+    definingClass = "Ld37/cl;",
+    name = "invoke",
+    parameters = emptyList(),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    strings = listOf("adb_enabled")
+)
+
+/**
+ * Companion signal lambdas: byte case 11 = su binary present,
+ * 12 = qemu emulator artefacts present, 13 = debugger connected,
+ * 23 = build tags, 25 = raw `getprop` output, 26 = `service list`
+ * output. Cases are answered clean (false / release-keys / null);
+ * the remaining identity probes (Build fields, CPU info, codecs)
+ * keep their real values.
+ */
+private object BuildSignalsFingerprint : Fingerprint(
+    definingClass = "Lh24/n;",
+    name = "invoke",
+    parameters = emptyList(),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    strings = listOf(
+        "/system/bin/su",
+        "/vendor/bin/qemu-props",
+    )
+)
+
+private fun fakeBooleanReturnSmali(owner: String, case: Int, value: Boolean, label: String): String {
+    val boolean = if (value) "TRUE" else "FALSE"
+    return """
+        iget-byte v0, p0, $owner->CF:B
+        const/16 v1, 0x${case.toString(16)}
+        if-ne v0, v1, :not_$label
+        sget-object v0, Ljava/lang/Boolean;->$boolean:Ljava/lang/Boolean;
+        return-object v0
+        :not_$label
+    """.trimIndent()
+}
+
+@Suppress("unused")
+val claudeFakeCleanSiftSignalsPatch = bytecodePatch(
+    name = "Fake clean Sift device signals",
+    description = "Reports clean values for Sift's risk signals (no root evidence, " +
+        "no emulator artefacts, no VPN/proxy/ADB/debugger, release build tags) " +
+        "while keeping the real device identity in Sift events.",
+    default = false
+) {
+    compatibleWith(CLAUDE_COMPATIBILITY)
+
+    execute {
+        // AndroidDeviceProperties: clear the evidence lists and build
+        // tags right before the constructor returns.
+        val propertiesInit = SiftDevicePropertiesInitFingerprint.match().method
+        val returnIndex = propertiesInit.implementation!!.instructions.size - 1
+        propertiesInit.addInstructions(
+            returnIndex,
+            """
+                sget-object v0, Lp52/b9;->CF:Lp52/b9;
+                iput-object v0, p0, Lj70/d;->N:Ljava/util/List;
+                iput-object v0, p0, Lj70/d;->P:Ljava/util/List;
+                iput-object v0, p0, Lj70/d;->Q:Ljava/util/List;
+                iput-object v0, p0, Lj70/d;->R:Ljava/util/List;
+                const-string v0, "release-keys"
+                iput-object v0, p0, Lj70/d;->M:Ljava/lang/String;
+            """.trimIndent()
+        )
+
+        // Device signals: ADB off, device secure, no VPN, no proxy,
+        // SIM ready (state 5).
+        val deviceSignals = DeviceSignalsFingerprint.match().method
+        deviceSignals.addInstructions(
+            0,
+            """
+                ${fakeBooleanReturnSmali("Ld37/cl;", 13, false, "adb")}
+                ${fakeBooleanReturnSmali("Ld37/cl;", 14, true, "secure")}
+                ${fakeBooleanReturnSmali("Ld37/cl;", 15, false, "vpn")}
+                ${fakeBooleanReturnSmali("Ld37/cl;", 16, false, "proxy")}
+                iget-byte v0, p0, Ld37/cl;->CF:B
+                const/16 v1, 0x11
+                if-ne v0, v1, :not_sim
+                const/4 v0, 0x5
+                invoke-static {v0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+                move-result-object v0
+                return-object v0
+                :not_sim
+            """.trimIndent()
+        )
+
+        // Build signals: no su binaries, no qemu artefacts, no debugger,
+        // release build tags, no raw getprop/service dumps.
+        val buildSignals = BuildSignalsFingerprint.match().method
+        buildSignals.addInstructions(
+            0,
+            """
+                ${fakeBooleanReturnSmali("Lh24/n;", 11, false, "su")}
+                ${fakeBooleanReturnSmali("Lh24/n;", 12, false, "qemu")}
+                ${fakeBooleanReturnSmali("Lh24/n;", 13, false, "debugger")}
+                iget-byte v0, p0, Lh24/n;->CF:B
+                const/16 v1, 0x17
+                if-ne v0, v1, :not_tags
+                const-string v0, "release-keys"
+                return-object v0
+                :not_tags
+                iget-byte v0, p0, Lh24/n;->CF:B
+                const/16 v1, 0x19
+                if-ne v0, v1, :not_getprop
+                const/4 v0, 0x0
+                return-object v0
+                :not_getprop
+                iget-byte v0, p0, Lh24/n;->CF:B
+                const/16 v1, 0x1a
+                if-ne v0, v1, :not_services
+                const/4 v0, 0x0
+                return-object v0
+                :not_services
+            """.trimIndent()
+        )
+    }
+}

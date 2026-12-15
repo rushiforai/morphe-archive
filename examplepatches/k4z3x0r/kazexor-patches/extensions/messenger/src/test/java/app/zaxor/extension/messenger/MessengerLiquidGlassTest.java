@@ -34,12 +34,12 @@ public class MessengerLiquidGlassTest {
         assertEquals(5, MessengerGlassStyle.ALL_STYLES.length);
 
         MessengerGlassStyle.PresetSpec ios27 = MessengerGlassStyle.specFor(MessengerGlassStyle.STYLE_IOS27_RC);
-        assertEquals(8, ios27.blurDp);
-        assertEquals(24, ios27.refractDp);
-        assertEquals(0x60, ios27.tintLightAlpha);
-        assertEquals(0x48, ios27.tintDarkAlpha);
-        assertEquals(0.50f, ios27.dispersion, 1e-6f);
-        assertEquals(160f, ios27.saturation, 1e-6f);
+        assertEquals(3, ios27.blurDp);
+        assertEquals(26, ios27.refractDp);
+        assertEquals(0x26, ios27.tintLightAlpha);
+        assertEquals(0x20, ios27.tintDarkAlpha);
+        assertEquals(0.55f, ios27.dispersion, 1e-6f);
+        assertEquals(170f, ios27.saturation, 1e-6f);
         assertFalse(ios27.blurOnly);
 
         MessengerGlassStyle.PresetSpec soft = MessengerGlassStyle.specFor(MessengerGlassStyle.STYLE_SOFT_BLUR);
@@ -59,13 +59,15 @@ public class MessengerLiquidGlassTest {
         int darkGlass = MessengerGlassStyle.resolveGlassTint(ios27, true);
         int lightGlass = MessengerGlassStyle.resolveGlassTint(ios27, false);
         assertNotEquals(darkGlass, lightGlass);
-        assertEquals(0x48, (darkGlass >>> 24) & 0xFF);
-        assertEquals(0x60, (lightGlass >>> 24) & 0xFF);
+        assertEquals(0x20, (darkGlass >>> 24) & 0xFF);
+        assertEquals(0x26, (lightGlass >>> 24) & 0xFF);
 
         int darkFlat = MessengerGlassStyle.resolveFlatTint(ios27, true);
         int lightFlat = MessengerGlassStyle.resolveFlatTint(ios27, false);
-        assertTrue(((darkFlat >>> 24) & 0xFF) >= 0xC0);
-        assertTrue(((lightFlat >>> 24) & 0xFF) >= 0xD0);
+        assertTrue(((darkFlat >>> 24) & 0xFF) >= 0x58);
+        assertTrue(((darkFlat >>> 24) & 0xFF) <= 0xA8);
+        assertTrue(((lightFlat >>> 24) & 0xFF) >= 0x68);
+        assertTrue(((lightFlat >>> 24) & 0xFF) <= 0xB8);
 
         int darkRim = MessengerGlassStyle.resolveHairline(ios27, true);
         int lightRim = MessengerGlassStyle.resolveHairline(ios27, false);

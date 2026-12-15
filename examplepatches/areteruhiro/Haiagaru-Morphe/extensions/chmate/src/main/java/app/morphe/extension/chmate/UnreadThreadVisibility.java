@@ -18,51 +18,68 @@ final class UnreadThreadVisibility {
         return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
-    static final class Action implements Runnable {
-        private final Activity activity;
-        private final String key;
-        private final String title;
+    static Runnable screenAction(Activity activity, Object info, String url, String title) {
+        try {
+            String row = RefreshTargets.menuKey(activity, info);
+            if (row == null) return null;
+            String post = postedIdentity(url);
+            String[] keys = {row, "history:" + row, "threads:" + row, "posted:" + post};
+            String[] labels = {"未読", "閲覧履歴", "スレ・スレ板順", "書き込み履歴"};
+            int size = post == null ? 3 : keys.length;
+            return () -> {
+                SharedPreferences prefs = preferences(activity);
+                boolean[] selected = new boolean[size];
+                for (int i = 0; i < size; i++) selected[i] = prefs.contains(keys[i]);
+                new HaiagaruDialog.Builder(activity).setTitle("このスレを非表示にする")
+                        .setMultiChoiceItems(java.util.Arrays.copyOf(labels, size), selected,
+                                (dialog, index, checked) -> selected[index] = checked)
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(android.R.string.ok, (dialog, button) -> {
+                            SharedPreferences.Editor edit = prefs.edit();
+                            for (int i = 0; i < size; i++) {
+                                if (selected[i]) edit.putString(keys[i], labels[i] + " › " + (title == null || title.trim().isEmpty() ? row.replace('\n', ' ') : title));
+                                else edit.remove(keys[i]);
+                            }
+                            edit.apply();
+                            refresh();
+                        }).show();
+            };
+        } catch (Exception unavailable) { return null; }
+    }
 
-        private Action(Activity activity, String key, String title) {
-            this.activity = activity;
-            this.key = key;
-            this.title = title;
-        }
+    private static String postedIdentity(String url) {
+        ThreadWatchRules.Target target = ThreadWatchRules.target(url);
+        if (target != null && target.shitaraba) return target.url;
+        return HiddenDroppedThreads.threadKey(url);
+    }
 
-        String label() {
-            return preferences(activity).contains(key) ? "未読一覧に再表示" : "未読一覧で非表示";
-        }
-
-        @Override
-        public void run() {
-            SharedPreferences prefs = preferences(activity);
-            boolean hidden = prefs.contains(key);
-            SharedPreferences.Editor editor = prefs.edit();
-            if (hidden) editor.remove(key);
-            else editor.putString(key, title == null || title.trim().isEmpty() ? key.replace('\n', ' ') : title);
-            editor.apply();
-            refresh();
-            Toast.makeText(activity, hidden ? "未読一覧に再表示しました" : "未読一覧で非表示にしました",
-                    Toast.LENGTH_SHORT).show();
+    private static String scope(int mode) {
+        if (HiddenDroppedThreads.historyMode(mode)) return "history:";
+        switch (Math.abs(mode)) {
+            case UNREAD: return "";
+            case 102: case 108: case 109: return "threads:";
+            case 104: return "posted:";
+            default: return null;
         }
     }
 
-    static Action action(Activity activity, Object info, String title) {
+    private static String postedKey(Object row, Context context) {
         try {
-            String key = RefreshTargets.menuKey(activity, info);
-            return key == null ? null : new Action(activity, key, title);
-        } catch (Exception unavailable) {
-            return null;
-        }
+            Object post = HiddenDroppedThreads.postData(row);
+            String id = postedIdentity(post == null ? DroppedThreadStatus.rowUrl(row, context) : HiddenDroppedThreads.postUrl(post));
+            return id == null ? null : "posted:" + id;
+        } catch (Exception unavailable) { return null; }
     }
 
     static boolean active(int mode) {
         Context context = Haiagaru.applicationContextForExtension();
-        return Math.abs(mode) == UNREAD && context != null && !preferences(context).getAll().isEmpty();
+        return scope(mode) != null && context != null && !preferences(context).getAll().isEmpty();
     }
 
     static List<?> filter(List<?> rows, int mode) {
-        if (Math.abs(mode) != UNREAD || rows == null || rows.isEmpty()) return rows;
+        String scope = scope(mode);
+        if (scope == null || rows == null || rows.isEmpty()) return rows;
+        boolean posted = "posted:".equals(scope);
         Context context = Haiagaru.applicationContextForExtension();
         if (context == null) return rows;
         Map<String, ?> hidden = preferences(context).getAll();
@@ -70,11 +87,14 @@ final class UnreadThreadVisibility {
         List<Object> visible = null;
         for (int i = 0; i < rows.size(); i++) {
             Object row = rows.get(i);
-            if (!isThreadRow(row)) continue;
-            if (hidden.containsKey(HomeThreadOrder.key(row))) {
+            String rowKey = isThreadRow(row) ? HomeThreadOrder.key(row) : null;
+            String key = posted ? postedKey(row, context) : rowKey == null ? null : scope + rowKey;
+            if (key != null && hidden.containsKey(key)) {
                 if (visible == null) visible = new ArrayList<>(rows.subList(0, i));
             } else if (visible != null) visible.add(row);
         }
+        if (visible != null && posted) HiddenDroppedThreads.removeEmptyPostHeadings(visible);
+        if (visible != null && "history:".equals(scope)) HiddenDroppedThreads.removeEmptyTimeHeadings(visible);
         return visible == null ? rows : visible;
     }
 
@@ -87,9 +107,9 @@ final class UnreadThreadVisibility {
 
     static void manage(Activity activity) {
         SharedPreferences prefs = preferences(activity);
-        Map<String, ?> hidden = prefs.getAll();
+        Map<String, ?> hidden = new java.util.HashMap<>(prefs.getAll());
         if (hidden.isEmpty()) {
-            Toast.makeText(activity, "未読一覧で非表示にしたスレはありません", Toast.LENGTH_SHORT).show();
+            Toast.makeText(activity, "非表示にしたスレはありません", Toast.LENGTH_SHORT).show();
             return;
         }
         List<String> keys = new ArrayList<>(hidden.keySet());
@@ -97,7 +117,7 @@ final class UnreadThreadVisibility {
         String[] titles = new String[keys.size()];
         for (int i = 0; i < keys.size(); i++) titles[i] = String.valueOf(hidden.get(keys.get(i)));
         boolean[] restore = new boolean[keys.size()];
-        new HaiagaruDialog.Builder(activity).setTitle("未読一覧に再表示するスレ")
+        new HaiagaruDialog.Builder(activity).setTitle("一覧に再表示するスレ")
                 .setMultiChoiceItems(titles, restore, (dialog, index, selected) -> restore[index] = selected)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton("再表示", (dialog, button) -> {
@@ -109,7 +129,7 @@ final class UnreadThreadVisibility {
     }
 
     private static void refresh() {
-        for (Activity home : GlobalSearchHome.activitiesForLabels()) BrowsingHistory.refreshVisible(home);
+        BrowsingHistory.refreshThreadVisibility();
     }
 
     private UnreadThreadVisibility() {}

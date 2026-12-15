@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <ime announce_auto_selected_candidate="true" auto_capital="true" class="com.google.android.apps.inputmethod.libs.latin5.LatinIme" display_app_completions="true" language="bg" string_id="ime_bulgarian_phonetic">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c2" main_def="@xml/APKTOOL_DUMMYVAL_0x7f1704a7" pk_language_tag="bg-Cyrl" pk_layout_type="extended" variant="bulgarian_phonetic" variant_label="@string/APKTOOL_DUMMYVAL_0x7f14149a" />
+    </ime>
+</framework>

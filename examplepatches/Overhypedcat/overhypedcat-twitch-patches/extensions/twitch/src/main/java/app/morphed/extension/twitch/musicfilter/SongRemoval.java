@@ -695,7 +695,7 @@ public final class SongRemoval {
          * that takes nothing out is changed), and to the log every REMOVAL_LOG_S.
          */
         void removal(Filter.Removal r) {
-            tracker.removal(r.removed, r.clear);
+            tracker.removal(r.removed, r.clear, r.volumes[0] < Canceller.QUIET_VOLUME && r.volumes[1] < Canceller.QUIET_VOLUME);
             for (int ch : r.fresh) {
                 DebugLog.log(String.format(java.util.Locale.ROOT, "Song removal: the %s ear took nothing out while "
                         + "the other did (its canceller heard the song at %.3f, the other's at %.3f): it starts "

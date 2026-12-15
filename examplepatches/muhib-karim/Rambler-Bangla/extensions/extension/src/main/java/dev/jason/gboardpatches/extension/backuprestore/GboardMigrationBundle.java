@@ -41,6 +41,7 @@ public final class GboardMigrationBundle {
 
     /** Upper bound for a whole bundle; keeps a corrupted picker result from exhausting the heap. */
     public static final int MAX_BUNDLE_BYTES = 192 * 1024 * 1024;
+    static final int MAX_ENTRIES = 16;
     private static final int MAX_TEXT_ENTRY_BYTES = 8 * 1024 * 1024;
 
     private GboardMigrationBundle() {
@@ -104,20 +105,46 @@ public final class GboardMigrationBundle {
      * can fall back to the standalone single-part formats).
      */
     public static Parts read(byte[] archive) throws IOException {
-        if (archive == null || archive.length == 0 || archive.length > MAX_BUNDLE_BYTES) {
+        return read(archive, MAX_BUNDLE_BYTES);
+    }
+
+    static Parts read(byte[] archive, int maxBundleBytes) throws IOException {
+        if (archive == null || archive.length == 0 || archive.length > maxBundleBytes) {
             return null;
         }
         Map<String, byte[]> entries = new LinkedHashMap<>();
+        int entryCount = 0;
+        long totalDecompressedBytes = 0L;
+        boolean sawUnexpectedEntry = false;
         try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(archive))) {
             ZipEntry entry;
             while ((entry = zip.getNextEntry()) != null) {
+                entryCount++;
+                if (entryCount > MAX_ENTRIES) {
+                    throw new IOException("Bundle contains too many entries");
+                }
                 if (entry.isDirectory()) {
+                    sawUnexpectedEntry = true;
                     continue;
                 }
                 String name = entry.getName();
-                int limit = GBOARD_DATA_ENTRY.equals(name)
-                        ? MAX_BUNDLE_BYTES : MAX_TEXT_ENTRY_BYTES;
-                entries.put(name, readBounded(zip, limit));
+                if (!isKnownEntryName(name)) {
+                    sawUnexpectedEntry = true;
+                    continue;
+                }
+                if (entries.containsKey(name)) {
+                    throw new IOException("Duplicate bundle entry: " + name);
+                }
+                int entryLimit = GBOARD_DATA_ENTRY.equals(name)
+                        ? maxBundleBytes : Math.min(MAX_TEXT_ENTRY_BYTES, maxBundleBytes);
+                long remainingBudget = (long) maxBundleBytes - totalDecompressedBytes;
+                if (remainingBudget < 0L) {
+                    throw new IOException("Bundle decompressed size exceeded limit");
+                }
+                int effectiveLimit = (int) Math.min(entryLimit, remainingBudget);
+                byte[] bytes = readBounded(zip, effectiveLimit);
+                totalDecompressedBytes += bytes.length;
+                entries.put(name, bytes);
             }
         } catch (IOException truncated) {
             throw truncated;
@@ -135,6 +162,9 @@ public final class GboardMigrationBundle {
         if (!FORMAT.equals(manifest.optString("format", ""))) {
             return null;
         }
+        if (sawUnexpectedEntry) {
+            throw new IOException("Bundle contains unexpected entries");
+        }
         int schema = manifest.optInt("schema", 0);
         if (schema <= 0 || schema > SCHEMA) {
             throw new IOException("Unsupported bundle schema: " + schema);
@@ -145,12 +175,28 @@ public final class GboardMigrationBundle {
         if (gboard != null && gboard.length == 0) {
             gboard = null;
         }
+        if (manifest.optBoolean("hasPatches", false) && patches == null) {
+            throw new IOException("Bundle manifest declares patches.json but entry is missing");
+        }
+        if (manifest.optBoolean("hasRambler", false) && rambler == null) {
+            throw new IOException("Bundle manifest declares rambler.json but entry is missing");
+        }
+        if (manifest.optBoolean("hasGboardData", false) && gboard == null) {
+            throw new IOException("Bundle manifest declares gboard-data.zip but entry is missing");
+        }
         Parts parts = new Parts(patches, rambler, gboard,
                 manifest.optLong("createdAtMs", 0L));
         if (parts.isEmpty()) {
             throw new IOException("Bundle contains no restorable data");
         }
         return parts;
+    }
+
+    private static boolean isKnownEntryName(String name) {
+        return MANIFEST_ENTRY.equals(name)
+                || PATCHES_ENTRY.equals(name)
+                || RAMBLER_ENTRY.equals(name)
+                || GBOARD_DATA_ENTRY.equals(name);
     }
 
     private static void putText(ZipOutputStream zip, String name, String text)

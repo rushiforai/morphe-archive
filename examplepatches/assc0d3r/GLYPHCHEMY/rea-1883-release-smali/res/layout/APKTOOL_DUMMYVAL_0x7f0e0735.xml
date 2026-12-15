@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <TextView android:typeface="sans" android:textColor="@color/APKTOOL_DUMMYVAL_0x7f0600a7" android:gravity="center" android:layout_gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05ed" android:layout_width="@dimen/APKTOOL_DUMMYVAL_0x7f070376" android:layout_height="20.0sp" android:layout_marginTop="11.5dip" android:layout_marginBottom="11.5dip" android:singleLine="true" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8.0dip" android:autoSizeMaxTextSize="14.0sp" app:APKTOOL_DUMMYVAL_0x7f04065f="?APKTOOL_DUMMYVAL_0x7f04015c" />
+    <com.google.android.libraries.inputmethod.widgets.text.AutoCenterScaleTextView android:textSize="@dimen/APKTOOL_DUMMYVAL_0x7f07037a" android:typeface="sans" android:textColor="@color/APKTOOL_DUMMYVAL_0x7f0600a5" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" android:layout_width="wrap_content" android:layout_height="28.0sp" android:layout_marginTop="7.5dip" android:layout_marginBottom="7.5dip" android:layout_marginStart="@dimen/APKTOOL_DUMMYVAL_0x7f070379" app:APKTOOL_DUMMYVAL_0x7f040a23="ja-JP" />
+</merge>

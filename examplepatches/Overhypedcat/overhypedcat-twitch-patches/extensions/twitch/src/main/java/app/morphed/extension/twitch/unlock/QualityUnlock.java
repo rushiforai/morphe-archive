@@ -22,8 +22,11 @@ import app.morphed.extension.twitch.App;
 import app.morphed.extension.twitch.Included;
 import app.morphed.extension.twitch.Messages;
 import app.morphed.extension.twitch.hls.UrlKey;
+import app.morphed.extension.twitch.hls.MediaPlaylist;
 import app.morphed.extension.twitch.net.Web;
 import app.morphed.extension.twitch.patches.DebugLog;
+import app.morphed.extension.twitch.patches.StreamAdsPatch;
+import app.morphed.extension.twitch.patches.Watching;
 import app.morphed.extension.twitch.settings.PatchSettings;
 import app.morphed.extension.twitch.vpn.VpnTunnel;
 import app.morphed.extension.twitch.vpn.WgConfig;
@@ -48,6 +51,24 @@ public final class QualityUnlock {
     private static final Pattern CHANNEL = Pattern.compile("/api/v2/channel/hls/([^/.?]+)\\.m3u8|/api/channel/hls/([^/.?]+)\\.m3u8");
 
     static final String ADD_SERVER = "Add a VPN server in Settings, Patch settings";
+
+    /** Starved reports this soon after a move are left out: the move's own gap isn't the next server's doing. */
+    static final long MOVE_SETTLE_MS = 30_000;
+    /** The playlist had nothing new this long past its step in the waiting's window: the streamer's side stalled. */
+    static final long SOURCE_STALL_MS = 2_000;
+    /** The longest a move to another server may take, every server tried included. */
+    static final int MOVE_WAIT_MS = 20_000;
+    /** A tunnel left behind is closed this late: the requests on their way through it finish first. */
+    static final long LEFT_TUNNEL_KEPT_MS = 20_000;
+    static final String TOO_SLOW = "The VPN was too slow for the stream on every server, it plays Twitch's own"
+            + " qualities. The unlock tries again in ";
+    static final String TO_OWN = "reopen it to play Twitch's own qualities";
+
+    private static final SlowServers SLOW = new SlowServers();
+    private static final SourceStall SOURCE = new SourceStall();
+    private static volatile long movedAt = Long.MIN_VALUE / 2;
+    /** What the stream through the tunnel was unlocked with (a server moved to must offer it too). */
+    private static volatile List<String> unlockedExtra = Collections.emptyList();
 
     /** What the unlock did for the stream being watched, for the player's Options. */
     public static final class Status {
@@ -101,11 +122,14 @@ public final class QualityUnlock {
             if (!on) {
                 DECIDED.clear();
                 forgetAddresses();
+                StreamReload.switchedOff();
                 BACKGROUND.execute(QualityUnlock::closeTunnel); // (closing sends packets: never on the main thread)
                 publish(new Status(null, false));
             } else {
                 serversFailedAt = 0;
+                SLOW.clear(); // (switched on anew: every server is tried again)
                 publish(idle());
+                StreamReload.switchedOn(BACKGROUND); // (the stream on screen loaded again, through the unlock)
             }
         });
         BACKGROUND.scheduleWithFixedDelay(QualityUnlock::tidy, 1, 1, TimeUnit.MINUTES);
@@ -122,6 +146,11 @@ public final class QualityUnlock {
         VpnServers made = new VpnServers(folder);
         if (context != null) servers = made; // one instance: its locks keep adds and reads apart
         return made;
+    }
+
+    /** A problem the reload of the stream ran into, on the unlock's line (cleared by the next stream's decision). */
+    static void reloadFailed(String why) {
+        publish(new Status(why, true));
     }
 
     public static Status status() {
@@ -196,6 +225,15 @@ public final class QualityUnlock {
         return tunnelWeb();
     }
 
+    /**
+     * Whether web is the tunnel up now: a request that failed through a tunnel already left behind (moved from, or
+     * left as too slow) says nothing about the stream's way now.
+     */
+    public static boolean isCurrent(Web web) {
+        VpnTunnel current = tunnel;
+        return current != null && current.web() == web;
+    }
+
     /** The tunnel failed a routed request: the stream goes on over the normal connection, and that is told. */
     public static void tunnelFailed(String why) {
         DebugLog.log("Quality unlock: the VPN failed a request: " + why);
@@ -242,6 +280,166 @@ public final class QualityUnlock {
     }
 
     /**
+     * A playlist came through the tunnel: the addresses it names go through it too, and a media playlist's newest
+     * segment tells whether the streamer's side stalls ({@link SourceStall}).
+     */
+    public static void tunneledPlaylist(String url, String text) {
+        learnAddresses(text);
+        if (!text.contains("#EXTINF")) return; // (a list of qualities)
+        try {
+            MediaPlaylist playlist = MediaPlaylist.parse(text, url);
+            String newest = playlist.segments.isEmpty() ? null : playlist.segments.get(playlist.segments.size() - 1).uri;
+            SOURCE.read(UrlKey.of(url), newest, playlist.hasAds(), System.currentTimeMillis());
+        } catch (RuntimeException e) {
+            DebugLog.log("Quality unlock: a playlist through the VPN couldn't be read: " + e);
+        }
+    }
+
+    /** The channel whose stream goes through the tunnel now, or null. */
+    static String tunneledChannel() {
+        if (tunnel == null || TUNNEL_PLAYLISTS.isEmpty() || !Included.qualityUnlock() || !PatchSettings.qualityUnlock()) {
+            return null;
+        }
+        return lastChannel;
+    }
+
+    /** The stream through the tunnel kept running out of video ({@link StarveWatch}): looked into off the main thread. */
+    static void starved(String channel, long starvedMs) {
+        BACKGROUND.execute(() -> {
+            try {
+                onStarved(channel, starvedMs);
+            } catch (Throwable t) {
+                DebugLog.log("Quality unlock: moving to another server failed: " + android.util.Log.getStackTraceString(t));
+                publish(new Status("The stream ran out of video through the VPN, and moving to another server ran into"
+                        + " an error: " + Messages.of(t), true));
+            }
+        });
+    }
+
+    /**
+     * Through the tunnel, outside an ad break and with the streamer's side not stalling: its server is marked slow and
+     * the tunnel moves to the next one under the playing stream (its playlists and video pieces load through any
+     * server), so the player carries on without a reload. With no other server that works, the stream leaves the
+     * tunnel and plays Twitch's own qualities until the slow servers are tried again.
+     */
+    private static void onStarved(String channel, long starvedMs) throws Exception {
+        String waited = String.format(Locale.ROOT, "%.1f s of the last %d s", starvedMs / 1000.0,
+                StarveWatch.WINDOW_MS / 1000);
+        VpnTunnel slow = tunnel;
+        if (slow == null || !channel.equals(tunneledChannel())) return; // (left the tunnel meanwhile)
+        long now = System.currentTimeMillis();
+        if (StreamAdsPatch.inBreak()) {
+            DebugLog.log("Quality unlock: the stream ran out of video for " + waited + " in an ad break, "
+                    + slow.config.name + " is kept");
+            return;
+        }
+        long stalled = SOURCE.stalledMs(StarveWatch.WINDOW_MS, now);
+        if (stalled >= SOURCE_STALL_MS) {
+            DebugLog.log("Quality unlock: the stream ran out of video for " + waited + " while its playlist got nothing"
+                    + " new for " + stalled + " ms: the streamer's side stalled, " + slow.config.name + " is kept");
+            return;
+        }
+        if (now - movedAt < MOVE_SETTLE_MS) return;
+        SLOW.mark(slow.config.name, now);
+        DebugLog.log("Quality unlock: the stream ran out of video for " + waited + " through " + slow.config.name
+                + ", moving to another server");
+        try {
+            VpnTunnel moved = nextServer(channel, slow);
+            if (moved != null) {
+                boolean swapped;
+                synchronized (TUNNEL_LOCK) {
+                    // (still routed: a failed request meanwhile took the stream off the tunnel, and that stands)
+                    swapped = tunnel == slow && channel.equals(lastChannel) && !TUNNEL_PLAYLISTS.isEmpty();
+                    if (swapped) tunnel = moved;
+                }
+                if (!swapped) { // (the stream or the tunnel changed meanwhile: that decides)
+                    moved.close();
+                    return;
+                }
+                lastUsedAt = System.currentTimeMillis();
+                BACKGROUND.schedule(slow::close, LEFT_TUNNEL_KEPT_MS, TimeUnit.MILLISECONDS);
+                DebugLog.log("Quality unlock: moved to " + moved.config.name + " (" + slow.config.name + " was too slow)");
+                publish(new Status("Unlocked " + String.join(", ", unlockedExtra) + " through " + moved.config.name, false));
+                return;
+            }
+            leaveTunnel(channel, slow);
+        } finally {
+            movedAt = System.currentTimeMillis();
+        }
+    }
+
+    /**
+     * A tunnel to the next server not found slow that offers the stream's unlocked qualities, opened beside the slow
+     * one (which carries the stream meanwhile); null when none does in time.
+     */
+    private static VpnTunnel nextServer(String channel, VpnTunnel slow) {
+        String token = TwitchLogin.token();
+        if (token == null) return null;
+        long deadline = System.currentTimeMillis() + MOVE_WAIT_MS;
+        List<String> problems = new ArrayList<>();
+        for (WgConfig config : SLOW.usable(servers().configs(problems), System.currentTimeMillis())) {
+            if (config.name.equals(slow.config.name)) continue;
+            int left = (int) (deadline - System.currentTimeMillis());
+            if (left < 1500) break;
+            VpnTunnel opened;
+            try {
+                opened = VpnTunnel.open(config, Math.min(TUNNEL_TIMEOUT_MS, left));
+            } catch (Exception e) {
+                DebugLog.log("Quality unlock: " + config.name + " failed: " + e.getMessage());
+                continue;
+            }
+            try {
+                UnlockFetcher.Result result = FETCHER.fetch(opened.web(), channel, token,
+                        (int) Math.max(500, deadline - System.currentTimeMillis()));
+                if (UnlockFetcher.unlockedOnly(result.qualities, unlockedExtra).isEmpty()) return opened;
+                DebugLog.log("Quality unlock: " + config.name + " doesn't offer " + String.join(", ", unlockedExtra));
+            } catch (UnlockFetcher.Failed failed) {
+                DebugLog.log("Quality unlock: " + config.name + ": " + failed.getMessage());
+            }
+            opened.close();
+        }
+        return null;
+    }
+
+    /**
+     * No other server for the stream: it leaves the tunnel and is loaded again, so the player gets Twitch's own list
+     * of qualities (the unlocked list would keep asking for 1440p). Tried again once the slow servers' time is out.
+     */
+    private static void leaveTunnel(String channel, VpnTunnel slow) {
+        synchronized (TUNNEL_LOCK) {
+            if (tunnel != slow) return;
+            tunnel = null;
+        }
+        TUNNEL_FAILURE_TOLD.set(true); // (the stream left on purpose: nothing failed to tell)
+        forgetAddresses();
+        long now = System.currentTimeMillis();
+        long rest = Math.max(SLOW.leftMs(now), 60_000);
+        DECIDED.directFor(channel, rest, now);
+        BACKGROUND.schedule(slow::close, LEFT_TUNNEL_KEPT_MS, TimeUnit.MILLISECONDS);
+        Status told = new Status(TOO_SLOW + minutes(rest), true);
+        DebugLog.log("Quality unlock: no other server for " + channel + ", it leaves the VPN");
+        publish(told);
+        StreamReload.again(BACKGROUND, TO_OWN);
+        BACKGROUND.schedule(() -> tryAgain(channel, told), rest + 1_000, TimeUnit.MILLISECONDS);
+    }
+
+    /** The slow servers' time is out: the stream still on screen is loaded again through the unlock. */
+    private static void tryAgain(String channel, Status told) {
+        if (status != told) return; // (something else was decided since: that stands)
+        if (PatchSettings.qualityUnlock() && channel.equals(channelOf(String.valueOf(Watching.watchedUrl())))) {
+            DebugLog.log("Quality unlock: trying " + channel + " through the VPN again");
+            StreamReload.again(BACKGROUND, StreamReload.TO_UNLOCK);
+        } else {
+            publish(idle());
+        }
+    }
+
+    static String minutes(long ms) {
+        long minutes = Math.max(1, Math.round(ms / 60_000.0));
+        return minutes == 1 ? "a minute" : minutes + " minutes";
+    }
+
+    /**
      * A stream's master playlist came in over the normal connection: the playlist to give the player (the one
      * through the VPN when it offers more), or the same one. Never throws: the stream must play either way.
      */
@@ -263,6 +461,7 @@ public final class QualityUnlock {
         if (!channel.equals(lastChannel)) { // a new stream: the previous one's routing is done with
             lastChannel = channel;
             forgetAddresses();
+            SOURCE.clear();
             DECIDED.keepOnly(channel);
         }
         long now = System.currentTimeMillis();
@@ -284,11 +483,21 @@ public final class QualityUnlock {
             publish(new Status(problems.isEmpty() ? ADD_SERVER : "No usable VPN server: " + problems.get(0), true));
             return direct;
         }
+        List<WgConfig> usable = SLOW.usable(configs, now);
+        if (usable.isEmpty()) { // every server was too slow for a stream lately: none is tried until its time is out
+            long rest = Math.max(SLOW.leftMs(now), 60_000);
+            DECIDED.directFor(channel, rest, now);
+            Status told = new Status("Every VPN server was too slow for streams lately, this one plays Twitch's own"
+                    + " qualities. The unlock tries again in " + minutes(rest), true);
+            publish(told);
+            BACKGROUND.schedule(() -> tryAgain(channel, told), rest + 1_000, TimeUnit.MILLISECONDS);
+            return direct;
+        }
         long deadline = now + WAIT_MS;
         UnlockFetcher.Result result = null;
         String failure = null;
         boolean anyAnswered = false;
-        for (WgConfig config : ordered(configs)) {
+        for (WgConfig config : ordered(usable)) {
             int left = (int) (deadline - System.currentTimeMillis());
             if (left < 1500) break;
             VpnTunnel up;
@@ -331,7 +540,9 @@ public final class QualityUnlock {
         VpnTunnel current = tunnel;
         DECIDED.unlocked(channel);
         TUNNEL_FAILURE_TOLD.set(false); // a new unlocked stream: its failure is told again
+        unlockedExtra = extra;
         learnAddresses(result.master);
+        StarveTicker.start(); // (its speed is watched while it goes through the tunnel)
         publish(new Status("Unlocked " + String.join(", ", extra)
                 + (current != null ? " through " + current.config.name : ""), false));
         return result.master;
@@ -430,6 +641,7 @@ public final class QualityUnlock {
      * failures ends, and a tunnel up with the old keys of a replaced one is closed.
      */
     public static void serverAdded(String name) {
+        SLOW.forget(name); // (new keys: tried afresh)
         serversFailedAt = 0;
         dropTunnel(name);
         // (a stream decided already keeps its line, "Unlocked 1440p" stays true)
@@ -442,6 +654,7 @@ public final class QualityUnlock {
 
     /** A server was removed: its tunnel, if it's the one up, is closed. */
     public static void serverRemoved(String name) {
+        SLOW.forget(name);
         dropTunnel(name);
         if (servers().names().isEmpty()) publish(idle()); // the last one gone: say what's missing
     }

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.widgets.RectangleWithRoundedArrowDrawableFrameLayout android:layout_marginStart="?APKTOOL_DUMMYVAL_0x7f040071" android:layout_marginEnd="?APKTOOL_DUMMYVAL_0x7f040071" android:elevation="2.0dip" style="@style/APKTOOL_DUMMYVAL_0x7f150210"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout android:orientation="vertical" style="@style/APKTOOL_DUMMYVAL_0x7f150212">
+        <LinearLayout android:orientation="vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b01ae" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_weight="1.0">
+            <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0064" />
+            <TextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b01af" android:scrollbars="vertical" android:text="@string/APKTOOL_DUMMYVAL_0x7f140190" style="@style/APKTOOL_DUMMYVAL_0x7f150218" />
+        </LinearLayout>
+        <com.google.android.material.button.MaterialButton android:id="@id/APKTOOL_DUMMYVAL_0x7f0b01ad" style="@style/APKTOOL_DUMMYVAL_0x7f150214" />
+    </LinearLayout>
+</com.google.android.libraries.inputmethod.widgets.RectangleWithRoundedArrowDrawableFrameLayout>

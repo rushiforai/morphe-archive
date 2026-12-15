@@ -4,7 +4,7 @@ A collection of [Morphe](https://github.com/MorpheApp) patches useful to me
 
 ## Patch list
 <!-- PATCHES_START -->
-> **[v1.14.0](https://github.com/cesbar/zpatches/releases/tag/v1.14.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;19 patches total
+> **[v1.14.1](https://github.com/cesbar/zpatches/releases/tag/v1.14.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;19 patches total
 <details open>
 <summary>📦 Vélo'v&nbsp;&nbsp;•&nbsp;&nbsp;8 patches</summary>
 <br>
@@ -66,7 +66,7 @@ A collection of [Morphe](https://github.com/MorpheApp) patches useful to me
 
 **🎯 Supported versions:**
 
-| 1.20.3 |
+| 1.20.4 |
 | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
@@ -82,7 +82,7 @@ A collection of [Morphe](https://github.com/MorpheApp) patches useful to me
 
 **🎯 Supported versions:**
 
-| 11.58 |
+| 11.63 |
 | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
@@ -98,7 +98,7 @@ A collection of [Morphe](https://github.com/MorpheApp) patches useful to me
 
 **🎯 Supported versions:**
 
-| 5.0.1 |
+| 5.0.5 |
 | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |

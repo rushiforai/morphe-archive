@@ -1,16 +1,37 @@
 package app.ra1nify.f4t.shared
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 
 private const val APPLICATION = "Landroid/app/Application;"
 private const val ENTRY_CLASS = "Lapp/ra1nify/f4t/extension/AntiResaleAlert;"
 private const val ENTRY_METHOD = "onAppCreate"
-private const val ENTRY_SIGNATURE = "(Landroid/app/Application;)V"
 
-internal fun BytecodePatchContext.installAntiResaleAlert() {
+internal fun installAntiResaleAlert() {
+    installExtensionEntry(ENTRY_CLASS, ENTRY_METHOD, "anti-resale notice")
+}
+
+/** Injects a static `(Application)void` entry call at the start of the host Application.onCreate. */
+internal fun installExtensionEntry(entryClass: String, entryMethod: String, label: String) {
+    val (targetClass, targetMethod, chosenLeaf) = findApplicationOnCreate()
+    targetMethod.addInstructions(
+        0,
+        "invoke-static {p0}, $entryClass->$entryMethod($APPLICATION)V",
+    )
+    println("[f4t] $label installed into $targetClass->onCreate() (Application: $chosenLeaf)")
+}
+
+/**
+ * Finds the declarer of onCreate()V in the host Application chain (leaf selection is
+ * fail-closed on ambiguity). Shared by every patch that hooks Application.onCreate.
+ */
+internal fun findApplicationOnCreate(): Triple<String, MutableMethod, String> {
     // Walk every class' superclass chain once, then keep the classes that reach Application.
     val superclasses = LinkedHashMap<String, String?>()
     classDefForEach { classDef -> superclasses[classDef.type] = classDef.superclass }
@@ -87,9 +108,48 @@ internal fun BytecodePatchContext.installAntiResaleAlert() {
         )
     }
 
-    targetMethod.addInstructions(
-        0,
-        "invoke-static {p0}, $ENTRY_CLASS->$ENTRY_METHOD$ENTRY_SIGNATURE",
-    )
-    println("[f4t] anti-resale notice installed into $targetClass->onCreate() (Application: $chosenLeaf)")
+    return Triple(targetClass, targetMethod, chosenLeaf)
+}
+
+/** Inserts smali before returns and unconditional gotos to them. */
+internal fun MutableMethod.addInstructionsBeforeReturns(
+    returnOpcodes: Set<Opcode>,
+    smaliForPoint: (pointIndex: Int, returnIndex: Int, snapshot: List<com.android.tools.smali.dexlib2.iface.instruction.Instruction>) -> String,
+) {
+    val body = implementation
+        ?: throw PatchException("$definingClass->$name has no mutable implementation")
+    val snapshot = body.instructions.toList()
+    val returnIndices = snapshot.indices.filter { index ->
+        snapshot[index].opcode in returnOpcodes
+    }
+    if (returnIndices.isEmpty()) {
+        throw PatchException("$definingClass->$name has no matching return instruction")
+    }
+    // Goto offsets are in code units, list indices are not; map code addresses to indices.
+    val addressByIndex = mutableListOf<Int>()
+    var address = 0
+    for (instruction in snapshot) {
+        addressByIndex += address
+        address += instruction.codeUnits
+    }
+    val indexByAddress = addressByIndex.withIndex().associate { it.value to it.index }
+    // Only unconditional gotos: inserting before a conditional branch would run the hook
+    // on the fall-through path too, where it can widen register types the original code
+    // still relies on (e.g. an ArrayList receiver later used as ArrayList).
+    val unconditionalGotos = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
+    val points = mutableListOf<Pair<Int, Int>>()
+    for (returnIndex in returnIndices) {
+        points += returnIndex to returnIndex
+        snapshot.forEachIndexed { index, instruction ->
+            if (instruction.opcode !in unconditionalGotos) return@forEachIndexed
+            val offset = (instruction as? OffsetInstruction)?.codeOffset ?: return@forEachIndexed
+            val target = indexByAddress[addressByIndex[index] + offset]
+            if (target == returnIndex) {
+                points += index to returnIndex
+            }
+        }
+    }
+    for ((pointIndex, returnIndex) in points.distinct().sortedByDescending { it.first }) {
+        addInstructions(pointIndex, smaliForPoint(pointIndex, returnIndex, snapshot))
+    }
 }

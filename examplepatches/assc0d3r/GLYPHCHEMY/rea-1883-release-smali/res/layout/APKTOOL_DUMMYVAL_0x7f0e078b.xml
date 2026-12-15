@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.widgets.SoftKeyView android:clipChildren="false" android:clipToPadding="false" android:layout_width="@dimen/APKTOOL_DUMMYVAL_0x7f070a17" android:layout_height="@dimen/APKTOOL_DUMMYVAL_0x7f070a17" android:layout_marginVertical="@dimen/APKTOOL_DUMMYVAL_0x7f070a16"
+  xmlns:android="http://schemas.android.com/apk/res/android" />

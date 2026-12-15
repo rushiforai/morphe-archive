@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.apps.inputmethod.libs.agenticdictation.ui.impl.AgenticDictationOnboardingViewWithArrow android:theme="@style/APKTOOL_DUMMYVAL_0x7f150019" android:orientation="vertical" android:layout_width="364.0dip" android:layout_height="wrap_content" android:elevation="@dimen/APKTOOL_DUMMYVAL_0x7f070077" app:APKTOOL_DUMMYVAL_0x7f0403ef="10.0dip" app:APKTOOL_DUMMYVAL_0x7f0403f0="1.0dip" app:APKTOOL_DUMMYVAL_0x7f0403f2="1.0dip" app:APKTOOL_DUMMYVAL_0x7f0403f3="@dimen/APKTOOL_DUMMYVAL_0x7f070075" app:APKTOOL_DUMMYVAL_0x7f0403f4="?APKTOOL_DUMMYVAL_0x7f0404e9" app:APKTOOL_DUMMYVAL_0x7f0403f5="@dimen/APKTOOL_DUMMYVAL_0x7f070078"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <LinearLayout android:orientation="vertical" android:layout_width="fill_parent" android:layout_height="wrap_content" android:paddingVertical="20.0dip">
+        <ScrollView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b06b5" android:scrollbars="none" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_weight="1.0" android:overScrollMode="never">
+            <androidx.constraintlayout.widget.ConstraintLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b06b3" android:layout_width="fill_parent" android:layout_height="wrap_content">
+                <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e003d" />
+            </androidx.constraintlayout.widget.ConstraintLayout>
+        </ScrollView>
+        <LinearLayout android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="24.0dip" android:baselineAligned="false" android:layout_marginHorizontal="20.0dip" app:APKTOOL_DUMMYVAL_0x7f040729="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f04073d="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040740="@id/APKTOOL_DUMMYVAL_0x7f0b03ef">
+            <FrameLayout android:layout_gravity="center_vertical" android:layout_width="0.0dip" android:layout_height="wrap_content" android:layout_weight="1.0">
+                <com.google.android.material.button.MaterialButton android:textAppearance="?APKTOOL_DUMMYVAL_0x7f0409f6" android:textColor="?APKTOOL_DUMMYVAL_0x7f0404c8" android:layout_gravity="start" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0758" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/APKTOOL_DUMMYVAL_0x7f14005d" android:layout_marginEnd="8.0dip" style="?APKTOOL_DUMMYVAL_0x7f0403fb" />
+            </FrameLayout>
+            <FrameLayout android:layout_gravity="center_vertical" android:layout_width="0.0dip" android:layout_height="wrap_content" android:layout_weight="1.0">
+                <com.google.android.material.button.MaterialButton android:textColor="?APKTOOL_DUMMYVAL_0x7f0404a6" android:layout_gravity="end" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b28f2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/APKTOOL_DUMMYVAL_0x7f14005e" android:layout_marginStart="8.0dip" android:backgroundTint="?APKTOOL_DUMMYVAL_0x7f0404c8" style="?APKTOOL_DUMMYVAL_0x7f0407c2" />
+            </FrameLayout>
+        </LinearLayout>
+    </LinearLayout>
+</com.google.android.apps.inputmethod.libs.agenticdictation.ui.impl.AgenticDictationOnboardingViewWithArrow>

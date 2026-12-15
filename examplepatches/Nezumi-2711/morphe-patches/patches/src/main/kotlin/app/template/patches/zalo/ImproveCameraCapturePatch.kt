@@ -57,9 +57,7 @@ private object CameraXUseCasesFingerprint : Fingerprint(
 @Suppress("unused")
 val improveCameraCapturePatch = patch(
     name = "Improve camera capture quality",
-    description = "Fixes overexposed or blurry photos taken with Zalo's in-app camera: takes a real " +
-        "full-resolution photo instead of a snapshot of the preview, and makes CameraX prioritise " +
-        "quality over shutter speed. Both can be switched off in Nezumi Settings.",
+    description = "Fixes overexposed or blurry photos from Zalo's in-app camera by taking real full-resolution photos and prioritising quality over shutter speed.",
     default = false,
 ) {
     compatibleWith(Compatibility(

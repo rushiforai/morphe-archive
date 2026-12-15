@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <merge_key_mapping exclude_state="INPUT_TYPE_EMAIL_ADDRESS,INPUT_TYPE_URI" state="EMOJI_AVAILABLE">
+        <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1095" view_id="@id/A02" />
+        <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1064" view_id="@id/A02" />
+        <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1092" view_id="@id/A02" />
+    </merge_key_mapping>
+    <merge_key_mapping exclude_state="INPUT_TYPE_EMAIL_ADDRESS,EMOJI_AVAILABLE" state="EMOTICON_AVAILABLE">
+        <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1098" view_id="@id/A02" />
+    </merge_key_mapping>
+    <merge_key_mapping state="EMOJI_AVAILABLE+INPUT_TYPE_URI">
+        <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1095" view_id="@id/A02" />
+    </merge_key_mapping>
+    <merge_key_mapping exclude_state="INPUT_TYPE_URI,INPUT_TYPE_EMAIL_ADDRESS">
+        <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1071" view_id="@id/A08" />
+    </merge_key_mapping>
+    <merge_key_mapping state="INPUT_TYPE_URI,INPUT_TYPE_EMAIL_ADDRESS">
+        <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1074" view_id="@id/A08" />
+    </merge_key_mapping>
+</framework>

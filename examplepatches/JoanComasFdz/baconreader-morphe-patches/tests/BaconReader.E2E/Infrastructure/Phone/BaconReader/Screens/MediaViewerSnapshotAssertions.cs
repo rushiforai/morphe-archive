@@ -29,6 +29,20 @@ public static class MediaViewerSnapshotAssertions
         return that;
     }
 
+    /// <summary>
+    /// The gallery shows its strip of thumbnails, and its image's loading bar as failed: "Media failed to load".
+    /// </summary>
+    public static AssertingThat<MediaViewerSnapshot> ShowsTheGalleryWithItsLoadingBarAsFailed(this AssertingThat<MediaViewerSnapshot> that)
+    {
+        var viewer = that.InstanceToAssert;
+        Assert.True(
+            viewer.GalleryThumbnails > 0 && viewer.Loading == "Media failed to load",
+            viewer.GalleryThumbnails == 0
+                ? "The media viewer shows no gallery, but one whose image failed to load was expected."
+                : viewer.Loading is null ? "The gallery's image shows no loading bar, but one that failed was expected." : $"The gallery's loading bar shows \"{viewer.Loading}\", but \"Media failed to load\" was expected.");
+        return that;
+    }
+
     /// <summary>The media's player plays a video.</summary>
     public static AssertingThat<MediaViewerSnapshot> PlaysTheVideo(this AssertingThat<MediaViewerSnapshot> that)
     {

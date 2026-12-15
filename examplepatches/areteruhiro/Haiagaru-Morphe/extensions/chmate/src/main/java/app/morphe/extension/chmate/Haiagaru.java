@@ -3554,10 +3554,6 @@ public final class Haiagaru {
     }
 
     static void showSettingsDialog(Activity activity) {
-        if (!SettingsAppearance.chosen(activity)) {
-            SettingsAppearance.choose(activity, () -> showSettingsDialog(activity));
-            return;
-        }
         if (SettingsAppearance.usesHaiagaru(activity)) {
             if (!NativeToolTabs.open(activity, "settings"))
                 SettingsAppearance.openHaiagaru(activity);
@@ -4059,11 +4055,11 @@ public final class Haiagaru {
                 preferences.getBoolean("keepQuickFilterPosition", false));
 
         Button hiddenUnreadThreads = new Button(activity);
-        hiddenUnreadThreads.setText(text("未読一覧で非表示にしたスレ", "Threads hidden from Unread"));
+        hiddenUnreadThreads.setText(text("一覧で非表示にしたスレ", "Threads hidden from Unread"));
         hiddenUnreadThreads.setOnClickListener(view -> UnreadThreadVisibility.manage(activity));
         lists.addView(hiddenUnreadThreads);
         TextView hiddenUnreadHelp = new TextView(activity);
-        hiddenUnreadHelp.setText(text("スレタイトルの長押しから、そのスレをHOMEの未読一覧で非表示にできます。ここから再表示できます。",
+        hiddenUnreadHelp.setText(text("スレタイトルの長押しから、そのスレをHOMEの未読一覧や書き込み履歴で非表示にできます。ここから再表示できます。",
                 "Hide a thread from Home’s Unread list through its title menu. Restore it here."));
         lists.addView(hiddenUnreadHelp);
 

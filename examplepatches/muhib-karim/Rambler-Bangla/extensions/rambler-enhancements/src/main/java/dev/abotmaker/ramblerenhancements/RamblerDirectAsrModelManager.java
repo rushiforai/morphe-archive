@@ -19,6 +19,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URL;
@@ -38,29 +39,18 @@ import java.util.zip.ZipInputStream;
 
 /**
  * Downloads, SHA-256 verifies, stages atomically, and manages on-device Bangladeshi Whisper
- * (Sherpa-ONNX) and Bangla ByT5 GER model packs.
- *
- * <p>Storage &amp; security invariants:
- * <ul>
- *   <li>All packs live strictly under {@code <filesDir>/rambler-asr-models/} — NEVER
- *       {@code rambler-neural/} (which legacy upgrade cleanup deletes).</li>
- *   <li>HTTPS-only downloads restricted to an explicit GitHub + Hugging Face host allowlist,
- *       validated on the initial URL and on every redirect hop.</li>
- *   <li>Single-flight streaming downloader with {@link AtomicBoolean} cancellation and a static
- *       {@link DownloadProgressSnapshot} that survives Activity rotation cleanly.</li>
- *   <li>Mandatory streaming SHA-256 verification before atomic temp-file/staging rename.</li>
- * </ul>
+ * (Sherpa-ONNX) and Bangla ByT5 GER model packs strictly under {@code <filesDir>/rambler-asr-models/}
+ * (never {@code rambler-neural/}).
  */
 public final class RamblerDirectAsrModelManager {
     private static final String TAG = "RamblerAsrModels";
 
-    /** Isolated on-device ASR storage root inside {@link Context#getFilesDir()}. Never rambler-neural. */
     public static final String MODELS_DIR_NAME = "rambler-asr-models";
     public static final String ENGINE_SHERPA_ONNX_WHISPER_BN = "sherpa_onnx_whisper_bn";
     public static final String ENGINE_BYT5_GER_ONNX = "byt5_ger_onnx";
     public static final String NATIVE_LIBRARY_FILE = "libsherpa-onnx-jni.so";
 
-    public static final long MAX_PACK_BYTES = 1024L * 1024L * 1024L; // 1 GiB hard cap
+    public static final long MAX_PACK_BYTES = 1024L * 1024L * 1024L;
     private static final long MAX_EXTRACTED_BYTES = 1536L * 1024L * 1024L;
     private static final int MAX_ZIP_ENTRIES = 128;
     private static final int CONNECT_TIMEOUT_MS = 15_000;
@@ -68,76 +58,45 @@ public final class RamblerDirectAsrModelManager {
     private static final int MAX_REDIRECTS = 5;
     private static final String VERIFIED_MARKER_FILE = ".verified.sha256";
 
-    private static final Set<String> ALLOWED_HOSTS = Collections.unmodifiableSet(
-            new HashSet<String>(Arrays.asList(
-                    "github.com",
-                    "objects.githubusercontent.com",
-                    "release-assets.githubusercontent.com",
-                    "huggingface.co",
-                    "cdn-lfs.huggingface.co",
-                    "cdn-lfs-us-1.huggingface.co",
-                    "cdn-lfs-eu-1.huggingface.co")));
+    private static final Set<String> ALLOWED_HOSTS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            "github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com",
+            "huggingface.co", "cdn-lfs.huggingface.co", "cdn-lfs-us-1.huggingface.co",
+            "cdn-lfs-eu-1.huggingface.co")));
 
     /** Descriptor for a downloadable Bangladeshi ASR or Neural GER model pack. */
     public static final class ModelPackDescriptor {
-        public final String id;
-        public final String displayName;
-        public final String engineType;
+        public final String id, displayName, engineType, downloadUrl, sha256, description;
         public final long sizeBytes;
-        public final String downloadUrl;
-        public final String sha256;
         public final List<String> requiredFiles;
-        public final String description;
 
         public ModelPackDescriptor(
-                String id,
-                String displayName,
-                String engineType,
-                long sizeBytes,
-                String downloadUrl,
-                String sha256,
-                List<String> requiredFiles,
-                String description) {
+                String id, String displayName, String engineType, long sizeBytes,
+                String downloadUrl, String sha256, List<String> requiredFiles, String description) {
             this.id = id == null ? "" : id.trim();
             this.displayName = displayName == null ? "" : displayName.trim();
             this.engineType = engineType == null ? "" : engineType.trim();
             this.sizeBytes = Math.max(0L, sizeBytes);
             this.downloadUrl = downloadUrl == null ? "" : downloadUrl.trim();
             this.sha256 = sha256 == null ? "" : sha256.trim().toLowerCase(Locale.US);
-            this.requiredFiles = requiredFiles == null
-                    ? Collections.<String>emptyList()
-                    : Collections.unmodifiableList(Arrays.asList(
-                            requiredFiles.toArray(new String[0])));
+            this.requiredFiles = requiredFiles == null ? Collections.emptyList()
+                    : Collections.unmodifiableList(Arrays.asList(requiredFiles.toArray(new String[0])));
             this.description = description == null ? "" : description.trim();
         }
 
-        public boolean hasValidSha256() {
-            return isValidSha256(sha256);
-        }
+        public boolean hasValidSha256() { return isValidSha256(sha256); }
     }
 
     /** Immutable download progress snapshot that survives Activity rotation cleanly. */
     public static final class DownloadProgressSnapshot {
-        public final String packId;
-        public final boolean inProgress;
-        public final boolean verifying;
+        public final String packId, statusMessage, errorMessage;
+        public final boolean inProgress, verifying, completed;
         public final int percent;
-        public final long downloadedBytes;
-        public final long totalBytes;
-        public final String statusMessage;
-        public final String errorMessage;
-        public final boolean completed;
+        public final long downloadedBytes, totalBytes;
 
         public DownloadProgressSnapshot(
-                String packId,
-                boolean inProgress,
-                boolean verifying,
-                int percent,
-                long downloadedBytes,
-                long totalBytes,
-                String statusMessage,
-                String errorMessage,
-                boolean completed) {
+                String packId, boolean inProgress, boolean verifying, int percent,
+                long downloadedBytes, long totalBytes, String statusMessage,
+                String errorMessage, boolean completed) {
             this.packId = packId == null ? "" : packId;
             this.inProgress = inProgress;
             this.verifying = verifying;
@@ -167,11 +126,7 @@ public final class RamblerDirectAsrModelManager {
         public final String finalUrl;
         private final Closeable closer;
 
-        public OpenedStream(
-                InputStream inputStream,
-                long contentLength,
-                String finalUrl,
-                Closeable closer) {
+        public OpenedStream(InputStream inputStream, long contentLength, String finalUrl, Closeable closer) {
             this.inputStream = inputStream;
             this.contentLength = contentLength;
             this.finalUrl = finalUrl;
@@ -180,15 +135,8 @@ public final class RamblerDirectAsrModelManager {
 
         @Override
         public void close() throws IOException {
-            try {
-                if (inputStream != null) {
-                    inputStream.close();
-                }
-            } finally {
-                if (closer != null) {
-                    closer.close();
-                }
-            }
+            try { if (inputStream != null) inputStream.close(); }
+            finally { if (closer != null) closer.close(); }
         }
     }
 
@@ -200,89 +148,52 @@ public final class RamblerDirectAsrModelManager {
     private static final class DownloadAttempt {
         final String packId;
         final AtomicBoolean cancelled;
-        final AtomicReference<HttpURLConnection> connection =
-                new AtomicReference<HttpURLConnection>();
+        final AtomicReference<HttpURLConnection> connection = new AtomicReference<>();
 
         DownloadAttempt(String packId, AtomicBoolean externalCancel) {
             this.packId = packId;
             this.cancelled = externalCancel != null ? externalCancel : new AtomicBoolean(false);
         }
 
-        boolean isCancelled() {
-            return cancelled.get();
-        }
-
-        void setConnection(HttpURLConnection conn) {
-            connection.set(conn);
-        }
-
-        void clearConnection(HttpURLConnection conn) {
-            connection.compareAndSet(conn, null);
-        }
+        boolean isCancelled() { return cancelled.get(); }
+        void setConnection(HttpURLConnection conn) { connection.set(conn); }
+        void clearConnection(HttpURLConnection conn) { connection.compareAndSet(conn, null); }
 
         void cancel() {
             cancelled.set(true);
-            final HttpURLConnection conn = connection.getAndSet(null);
-            if (conn != null) {
-                disconnectAsync(conn);
-            }
+            HttpURLConnection conn = connection.getAndSet(null);
+            if (conn != null) disconnectAsync(conn);
         }
     }
 
-    private static final List<ModelPackDescriptor> CATALOG = Collections.unmodifiableList(
-            Arrays.asList(
-                    new ModelPackDescriptor(
-                            "sherpa-whisper-tiny-bn-bd-int8",
-                            "Bangladeshi Whisper Tiny (INT8, Fast)",
-                            ENGINE_SHERPA_ONNX_WHISPER_BN,
-                            44L * 1024L * 1024L,
-                            "https://github.com/muhib-karim/Rambler-Bangla/releases/download/asr-models-v1/sherpa-whisper-tiny-bn-bd-int8.zip",
-                            "",
-                            Arrays.asList(
-                                    "encoder.int8.onnx",
-                                    "decoder.int8.onnx",
-                                    "tokens.txt"),
-                            "Compact INT8 Sherpa-ONNX Whisper pack fine-tuned for spoken Bangladeshi Bangla."),
-                    new ModelPackDescriptor(
-                            "sherpa-whisper-small-bn-bd-int8",
-                            "Bangladeshi Whisper Small (INT8, High Accuracy)",
-                            ENGINE_SHERPA_ONNX_WHISPER_BN,
-                            148L * 1024L * 1024L,
-                            "https://huggingface.co/muhib-karim/rambler-bangla-asr-models/resolve/main/sherpa-whisper-small-bn-bd-int8.zip",
-                            "",
-                            Arrays.asList(
-                                    "encoder.int8.onnx",
-                                    "decoder.int8.onnx",
-                                    "tokens.txt"),
-                            "Higher-accuracy INT8 Sherpa-ONNX Whisper pack for Dhaka & regional Bangla + English."),
-                    new ModelPackDescriptor(
-                            "byt5-bn-ger-int8",
-                            "Bangla ByT5 Neural GER (INT8)",
-                            ENGINE_BYT5_GER_ONNX,
-                            115L * 1024L * 1024L,
-                            "https://huggingface.co/muhib-karim/rambler-bangla-asr-models/resolve/main/byt5-bn-ger-int8.zip",
-                            "",
-                            Arrays.asList(
-                                    "encoder.int8.onnx",
-                                    "decoder.int8.onnx",
-                                    "spiece.model"),
-                            "On-device byte-level Neural Generative Error Correction pack for Bangla ASR cleanup.")));
+    private static final List<ModelPackDescriptor> CATALOG = Collections.unmodifiableList(Arrays.asList(
+            new ModelPackDescriptor(
+                    "sherpa-whisper-tiny-bn-bd-int8", "Bangladeshi Whisper Tiny (INT8, Fast)",
+                    ENGINE_SHERPA_ONNX_WHISPER_BN, 44L * 1024L * 1024L,
+                    "https://github.com/muhib-karim/Rambler-Bangla/releases/download/asr-models-v1/sherpa-whisper-tiny-bn-bd-int8.zip",
+                    "", Arrays.asList("encoder.int8.onnx", "decoder.int8.onnx", "tokens.txt"),
+                    "Compact INT8 Sherpa-ONNX Whisper pack fine-tuned for spoken Bangladeshi Bangla."),
+            new ModelPackDescriptor(
+                    "sherpa-whisper-small-bn-bd-int8", "Bangladeshi Whisper Small (INT8, High Accuracy)",
+                    ENGINE_SHERPA_ONNX_WHISPER_BN, 148L * 1024L * 1024L,
+                    "https://huggingface.co/muhib-karim/rambler-bangla-asr-models/resolve/main/sherpa-whisper-small-bn-bd-int8.zip",
+                    "", Arrays.asList("encoder.int8.onnx", "decoder.int8.onnx", "tokens.txt"),
+                    "Higher-accuracy INT8 Sherpa-ONNX Whisper pack for Dhaka & regional Bangla + English."),
+            new ModelPackDescriptor(
+                    "byt5-bn-ger-int8", "Bangla ByT5 Neural GER (INT8)",
+                    ENGINE_BYT5_GER_ONNX, 115L * 1024L * 1024L,
+                    "https://huggingface.co/muhib-karim/rambler-bangla-asr-models/resolve/main/byt5-bn-ger-int8.zip",
+                    "", Arrays.asList("encoder.int8.onnx", "decoder.int8.onnx", "spiece.model"),
+                    "On-device byte-level Neural Generative Error Correction pack for Bangla ASR cleanup.")));
 
-    private static final AtomicReference<DownloadAttempt> ACTIVE_ATTEMPT =
-            new AtomicReference<DownloadAttempt>();
-    private static final AtomicReference<DownloadProgressSnapshot> PROGRESS_SNAPSHOT =
-            new AtomicReference<DownloadProgressSnapshot>();
-    private static final CopyOnWriteArraySet<ProgressListener> PROGRESS_LISTENERS =
-            new CopyOnWriteArraySet<ProgressListener>();
-
+    private static final AtomicReference<DownloadAttempt> ACTIVE_ATTEMPT = new AtomicReference<>();
+    private static final AtomicReference<DownloadProgressSnapshot> PROGRESS_SNAPSHOT = new AtomicReference<>();
+    private static final CopyOnWriteArraySet<ProgressListener> PROGRESS_LISTENERS = new CopyOnWriteArraySet<>();
     private static volatile DownloadStreamOpener streamOpenerOverrideForTesting;
 
-    private RamblerDirectAsrModelManager() {
-    }
+    private RamblerDirectAsrModelManager() {}
 
-    static void setStreamOpenerForTesting(DownloadStreamOpener opener) {
-        streamOpenerOverrideForTesting = opener;
-    }
+    static void setStreamOpenerForTesting(DownloadStreamOpener opener) { streamOpenerOverrideForTesting = opener; }
 
     static void resetForTesting() {
         cancelDownload();
@@ -291,188 +202,100 @@ public final class RamblerDirectAsrModelManager {
         PROGRESS_LISTENERS.clear();
     }
 
-    /** Returns the unmodifiable catalog of Bangladeshi ASR &amp; GER model packs. */
-    public static List<ModelPackDescriptor> getCatalog() {
-        return CATALOG;
-    }
+    public static List<ModelPackDescriptor> getCatalog() { return CATALOG; }
 
-    /** Looks up a catalog descriptor by pack ID, or returns {@code null} if not found. */
     public static ModelPackDescriptor findPackById(String packId) {
-        if (packId == null || packId.trim().isEmpty()) {
-            return null;
-        }
+        if (packId == null || packId.trim().isEmpty()) return null;
         String needle = packId.trim();
-        for (ModelPackDescriptor pack : CATALOG) {
-            if (pack.id.equals(needle)) {
-                return pack;
-            }
-        }
+        for (ModelPackDescriptor pack : CATALOG) if (pack.id.equals(needle)) return pack;
         return null;
     }
 
-    /**
-     * Returns {@code new File(ctx.getFilesDir(), "rambler-asr-models")}.
-     * Never uses {@code rambler-neural}.
-     */
+    /** Returns {@code new File(ctx.getFilesDir(), "rambler-asr-models")}. Never uses {@code rambler-neural}. */
     public static File getModelsRootDir(Context ctx) {
-        if (ctx == null) {
-            return null;
-        }
-        Context appCtx = ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx;
-        File filesDir = appCtx.getFilesDir();
-        if (filesDir == null) {
-            return null;
-        }
-        return new File(filesDir, MODELS_DIR_NAME);
+        if (ctx == null) return null;
+        File filesDir = appContextOf(ctx).getFilesDir();
+        return filesDir == null ? null : new File(filesDir, MODELS_DIR_NAME);
     }
 
-    /** Returns the isolated directory for a specific model pack after validating {@code packId}. */
     public static File getPackDir(Context ctx, String packId) {
-        if (!isValidPackId(packId)) {
-            return null;
-        }
+        if (!isValidPackId(packId)) return null;
         File root = getModelsRootDir(ctx);
-        if (root == null) {
-            return null;
-        }
-        return new File(root, packId.trim());
+        return root == null ? null : new File(root, packId.trim());
     }
 
-    /** Strictly validates allowed download hostnames (GitHub + Hugging Face CDN only). */
     public static boolean isAllowedHost(String host) {
-        if (host == null) {
-            return false;
-        }
-        return ALLOWED_HOSTS.contains(host.trim().toLowerCase(Locale.US));
+        return host != null && ALLOWED_HOSTS.contains(host.trim().toLowerCase(Locale.US));
     }
 
-    /** Strictly validates HTTPS-only URLs pointing to an allowlisted host with no traversal/userinfo. */
+    private static boolean isAllowedHttpsUri(URI uri, URL url) {
+        if (!"https".equalsIgnoreCase(uri.getScheme()) || !"https".equalsIgnoreCase(url.getProtocol())
+                || uri.getUserInfo() != null || url.getUserInfo() != null) {
+            return false;
+        }
+        String uriHost = uri.getHost(), urlHost = url.getHost();
+        return uriHost != null && urlHost != null && uriHost.equalsIgnoreCase(urlHost) && isAllowedHost(uriHost);
+    }
+
     public static boolean isAllowedDownloadUrl(String rawUrl) {
-        if (rawUrl == null) {
-            return false;
-        }
+        if (rawUrl == null) return false;
         String trimmed = rawUrl.trim();
-        if (trimmed.isEmpty()
-                || trimmed.indexOf('\r') >= 0
-                || trimmed.indexOf('\n') >= 0
-                || trimmed.contains("..")) {
+        if (trimmed.isEmpty() || trimmed.indexOf('\r') >= 0 || trimmed.indexOf('\n') >= 0 || trimmed.contains("..")) {
             return false;
         }
-        try {
-            URI uri = new URI(trimmed);
-            URL url = new URL(trimmed);
-            if (!"https".equalsIgnoreCase(uri.getScheme())
-                    || !"https".equalsIgnoreCase(url.getProtocol())) {
-                return false;
-            }
-            if (uri.getUserInfo() != null || url.getUserInfo() != null) {
-                return false;
-            }
-            String uriHost = uri.getHost();
-            String urlHost = url.getHost();
-            if (uriHost == null || urlHost == null || !uriHost.equalsIgnoreCase(urlHost)) {
-                return false;
-            }
-            return isAllowedHost(urlHost);
-        } catch (Exception malformed) {
-            return false;
-        }
+        try { return isAllowedHttpsUri(new URI(trimmed), new URL(trimmed)); }
+        catch (Exception malformed) { return false; }
     }
 
     static boolean isAllowedRedirectUrl(URL url) {
-        if (url == null) {
-            return false;
-        }
+        if (url == null) return false;
         try {
             String raw = url.toExternalForm();
-            if (raw == null || raw.isEmpty()) {
-                return false;
-            }
+            if (raw == null || raw.isEmpty()) return false;
             for (int i = 0; i < raw.length(); i++) {
                 char c = raw.charAt(i);
-                if (c <= 0x20 || c == 0x7f) {
-                    return false;
-                }
+                if (c <= 0x20 || c == 0x7f) return false;
             }
-            URI uri = url.toURI();
-            if (!"https".equalsIgnoreCase(uri.getScheme())
-                    || !"https".equalsIgnoreCase(url.getProtocol())) {
-                return false;
-            }
-            if (uri.getUserInfo() != null || url.getUserInfo() != null) {
-                return false;
-            }
-            String uriHost = uri.getHost();
-            String urlHost = url.getHost();
-            if (uriHost == null || urlHost == null || !uriHost.equalsIgnoreCase(urlHost)) {
-                return false;
-            }
-            return isAllowedHost(uriHost);
+            return isAllowedHttpsUri(url.toURI(), url);
         } catch (Exception malformed) {
             return false;
         }
     }
 
     public static boolean isValidSha256(String sha256) {
-        if (sha256 == null) {
-            return false;
-        }
+        if (sha256 == null) return false;
         String s = sha256.trim();
-        if (s.length() != 64) {
-            return false;
-        }
+        if (s.length() != 64) return false;
         for (int i = 0; i < 64; i++) {
             char c = s.charAt(i);
-            boolean hex = (c >= '0' && c <= '9')
-                    || (c >= 'a' && c <= 'f')
-                    || (c >= 'A' && c <= 'F');
-            if (!hex) {
-                return false;
-            }
+            if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F'))) return false;
         }
         return true;
     }
 
     public static boolean isValidPackId(String packId) {
-        if (packId == null) {
-            return false;
-        }
+        if (packId == null) return false;
         String s = packId.trim();
-        if (s.isEmpty() || s.length() > 80 || s.contains("..") || s.startsWith(".")) {
-            return false;
-        }
+        if (s.isEmpty() || s.length() > 80 || s.contains("..") || s.startsWith(".")) return false;
         for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i);
-            boolean ok = (c >= 'a' && c <= 'z')
-                    || (c >= 'A' && c <= 'Z')
-                    || (c >= '0' && c <= '9')
-                    || c == '-'
-                    || c == '_'
-                    || c == '.';
-            if (!ok) {
+            if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+                    || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.')) {
                 return false;
             }
         }
         return true;
     }
 
-    /**
-     * Checks safely whether {@code libsherpa-onnx-jni.so} is present in {@code nativeLibraryDir}
-     * without loading native code or throwing {@link UnsatisfiedLinkError}.
-     */
     public static boolean hasNativeRuntimeSupport() {
         return hasNativeRuntimeSupport(RamblerFlagRuntime.resolveContext());
     }
 
-    /** Checks safely whether {@code libsherpa-onnx-jni.so} is present in {@code nativeLibraryDir}. */
     public static boolean hasNativeRuntimeSupport(Context ctx) {
-        if (ctx == null) {
-            return false;
-        }
+        if (ctx == null) return false;
         try {
             ApplicationInfo appInfo = ctx.getApplicationInfo();
-            if (appInfo == null || appInfo.nativeLibraryDir == null
-                    || appInfo.nativeLibraryDir.trim().isEmpty()) {
+            if (appInfo == null || appInfo.nativeLibraryDir == null || appInfo.nativeLibraryDir.trim().isEmpty()) {
                 return false;
             }
             File libFile = new File(appInfo.nativeLibraryDir, NATIVE_LIBRARY_FILE);
@@ -482,206 +305,103 @@ public final class RamblerDirectAsrModelManager {
         }
     }
 
-    /** Returns {@code true} if the given catalog pack is fully installed with all required files. */
     public static boolean isPackInstalled(Context ctx, String packId) {
         ModelPackDescriptor catalogPack = findPackById(packId);
-        if (catalogPack != null) {
-            return isPackInstalled(ctx, catalogPack);
-        }
+        if (catalogPack != null) return isPackInstalled(ctx, catalogPack);
         File packDir = getPackDir(ctx, packId);
-        if (packDir == null || !packDir.isDirectory()) {
-            return false;
-        }
+        if (packDir == null || !packDir.isDirectory()) return false;
         File marker = new File(packDir, VERIFIED_MARKER_FILE);
         return marker.isFile() && marker.length() >= 64L;
     }
 
-    /** Returns {@code true} if every required file for {@code pack} exists and is non-empty. */
     public static boolean isPackInstalled(Context ctx, ModelPackDescriptor pack) {
-        if (ctx == null || pack == null || !isValidPackId(pack.id)) {
-            return false;
-        }
+        if (ctx == null || pack == null || !isValidPackId(pack.id)) return false;
         File packDir = getPackDir(ctx, pack.id);
-        if (packDir == null || !packDir.isDirectory()) {
-            return false;
-        }
+        if (packDir == null || !packDir.isDirectory()) return false;
         String canonicalPackDir = canonicalPathSafely(packDir);
-        if (canonicalPackDir == null) {
-            return false;
-        }
+        if (canonicalPackDir == null) return false;
         if (pack.requiredFiles.isEmpty()) {
             File marker = new File(packDir, VERIFIED_MARKER_FILE);
             return marker.isFile() && marker.length() >= 64L;
         }
         for (String rel : pack.requiredFiles) {
-            if (rel == null || rel.trim().isEmpty()) {
-                return false;
-            }
+            if (rel == null || rel.trim().isEmpty()) return false;
             File f = new File(packDir, rel);
             String canonicalFile = canonicalPathSafely(f);
-            if (canonicalFile == null
-                    || !canonicalFile.startsWith(canonicalPackDir + File.separator)) {
-                return false;
-            }
-            if (!f.isFile() || f.length() <= 0L) {
+            if (canonicalFile == null || !canonicalFile.startsWith(canonicalPackDir + File.separator)
+                    || !f.isFile() || f.length() <= 0L) {
                 return false;
             }
         }
         return true;
     }
 
-    /** Deletes an installed model pack and cancels any active download for the same pack. */
     public static boolean deletePack(Context ctx, String packId) {
-        if (ctx == null || !isValidPackId(packId)) {
-            return false;
-        }
+        if (ctx == null || !isValidPackId(packId)) return false;
         DownloadAttempt active = ACTIVE_ATTEMPT.get();
-        if (active != null && active.packId.equals(packId.trim())) {
-            cancelDownload(active.cancelled);
-        }
+        if (active != null && active.packId.equals(packId.trim())) cancelDownload(active.cancelled);
         File packDir = getPackDir(ctx, packId);
-        if (packDir == null) {
-            return false;
-        }
-        if (!packDir.exists()) {
-            return true;
-        }
-        return deleteRecursively(packDir);
+        return packDir != null && (!packDir.exists() || deleteRecursively(packDir));
     }
 
-    /** Computes total bytes currently occupied by installed packs under {@code rambler-asr-models}. */
     public static long getInstalledBytes(Context ctx) {
         File root = getModelsRootDir(ctx);
-        if (root == null || !root.isDirectory()) {
-            return 0L;
-        }
-        return sumFileBytes(root);
+        return (root == null || !root.isDirectory()) ? 0L : sumFileBytes(root);
     }
 
-    public static DownloadProgressSnapshot getProgressSnapshot() {
-        return PROGRESS_SNAPSHOT.get();
-    }
+    public static DownloadProgressSnapshot getProgressSnapshot() { return PROGRESS_SNAPSHOT.get(); }
+    public static void addProgressListener(ProgressListener listener) { if (listener != null) PROGRESS_LISTENERS.add(listener); }
+    public static void removeProgressListener(ProgressListener listener) { if (listener != null) PROGRESS_LISTENERS.remove(listener); }
+    public static boolean isDownloadInProgress() { DownloadAttempt c = ACTIVE_ATTEMPT.get(); return c != null && !c.isCancelled(); }
+    public static void cancelDownload() { cancelDownload(null); }
 
-    public static void addProgressListener(ProgressListener listener) {
-        if (listener != null) {
-            PROGRESS_LISTENERS.add(listener);
-        }
-    }
-
-    public static void removeProgressListener(ProgressListener listener) {
-        if (listener != null) {
-            PROGRESS_LISTENERS.remove(listener);
-        }
-    }
-
-    public static boolean isDownloadInProgress() {
-        DownloadAttempt current = ACTIVE_ATTEMPT.get();
-        return current != null && !current.isCancelled();
-    }
-
-    public static void cancelDownload() {
-        cancelDownload(null);
-    }
-
-    /** Cancels an active download and releases the single-flight slot so immediate retry works. */
     public static void cancelDownload(AtomicBoolean cancelFlag) {
-        if (cancelFlag != null) {
-            cancelFlag.set(true);
-        }
+        if (cancelFlag != null) cancelFlag.set(true);
         DownloadAttempt current = ACTIVE_ATTEMPT.get();
         if (current != null && (cancelFlag == null || current.cancelled == cancelFlag)) {
             ACTIVE_ATTEMPT.compareAndSet(current, null);
             current.cancel();
             publishSnapshot(new DownloadProgressSnapshot(
-                    current.packId,
-                    false,
-                    false,
-                    0,
-                    0L,
-                    0L,
-                    "Download cancelled.",
-                    null,
-                    false));
+                    current.packId, false, false, 0, 0L, 0L, "Download cancelled.", null, false));
         }
     }
 
-    /** Starts an asynchronous single-flight download and SHA-256 verification of {@code pack}. */
-    public static void downloadPackAsync(
-            Context ctx,
-            ModelPackDescriptor pack,
-            DownloadCallback callback) {
+    public static void downloadPackAsync(Context ctx, ModelPackDescriptor pack, DownloadCallback callback) {
         downloadPackAsync(ctx, pack, null, callback);
     }
 
-    /** Starts an asynchronous single-flight download with an external {@link AtomicBoolean} cancel flag. */
     public static void downloadPackAsync(
-            final Context ctx,
-            final ModelPackDescriptor pack,
-            final AtomicBoolean cancelFlag,
-            final DownloadCallback callback) {
-        if (ctx == null || pack == null) {
-            notifyError(new Handler(Looper.getMainLooper()), callback, "", "Invalid download request.");
-            return;
-        }
+            Context ctx, ModelPackDescriptor pack, AtomicBoolean cancelFlag, DownloadCallback callback) {
         final Handler main = new Handler(Looper.getMainLooper());
-        if (cancelFlag != null && cancelFlag.get()) {
-            return;
-        }
-        String validationError = validateDescriptorForDownload(pack);
-        if (validationError != null) {
-            notifyError(main, callback, pack.id, validationError);
-            return;
-        }
+        if (ctx == null || pack == null) { notifyError(main, callback, "", "Invalid download request."); return; }
+        if (cancelFlag != null && cancelFlag.get()) return;
+        String err = validateDescriptorForDownload(pack);
+        if (err != null) { notifyError(main, callback, pack.id, err); return; }
         final DownloadAttempt attempt = new DownloadAttempt(pack.id, cancelFlag);
         if (!acquireSingleFlightSlot(attempt)) {
             notifyError(main, callback, pack.id, "Another model pack download is already in progress.");
             return;
         }
-        final Context appCtx = ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx;
-        Thread worker = new Thread(new Runnable() {
-            @Override
-            public void run() {
-                runDownloadAttempt(appCtx, pack, attempt, main, callback);
-            }
-        }, "rambler-asr-model-download");
-        worker.setDaemon(true);
-        worker.start();
+        final Context appCtx = appContextOf(ctx);
+        startDaemon("rambler-asr-model-download", () -> runDownloadAttempt(appCtx, pack, attempt, main, callback));
     }
 
-    /**
-     * Synchronous single-flight download + SHA-256 verify + atomic stage helper.
-     * Returns the installed pack directory on success, or throws {@link IOException} on failure.
-     */
-    public static File downloadAndVerifySync(
-            Context ctx,
-            ModelPackDescriptor pack,
-            AtomicBoolean cancelFlag) throws IOException {
-        if (ctx == null || pack == null) {
-            throw new IOException("Context and pack descriptor are required.");
-        }
-        String validationError = validateDescriptorForDownload(pack);
-        if (validationError != null) {
-            throw new IOException(validationError);
-        }
+    public static File downloadAndVerifySync(Context ctx, ModelPackDescriptor pack, AtomicBoolean cancelFlag)
+            throws IOException {
+        if (ctx == null || pack == null) throw new IOException("Context and pack descriptor are required.");
+        String err = validateDescriptorForDownload(pack);
+        if (err != null) throw new IOException(err);
         final DownloadAttempt attempt = new DownloadAttempt(pack.id, cancelFlag);
-        if (!acquireSingleFlightSlot(attempt)) {
-            throw new IOException("Another model pack download is already in progress.");
-        }
-        Context appCtx = ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx;
-        try {
-            return executeDownloadCore(appCtx, pack, attempt, null, null);
-        } finally {
-            ACTIVE_ATTEMPT.compareAndSet(attempt, null);
-        }
+        if (!acquireSingleFlightSlot(attempt)) throw new IOException("Another model pack download is already in progress.");
+        try { return executeDownloadCore(appContextOf(ctx), pack, attempt, null, null); }
+        finally { ACTIVE_ATTEMPT.compareAndSet(attempt, null); }
     }
 
     private static boolean acquireSingleFlightSlot(DownloadAttempt attempt) {
         while (true) {
             DownloadAttempt existing = ACTIVE_ATTEMPT.get();
             if (existing == null || existing.isCancelled()) {
-                if (ACTIVE_ATTEMPT.compareAndSet(existing, attempt)) {
-                    return true;
-                }
+                if (ACTIVE_ATTEMPT.compareAndSet(existing, attempt)) return true;
                 continue;
             }
             return false;
@@ -689,49 +409,26 @@ public final class RamblerDirectAsrModelManager {
     }
 
     private static String validateDescriptorForDownload(ModelPackDescriptor pack) {
-        if (!isValidPackId(pack.id)) {
-            return "Invalid model pack ID.";
-        }
-        if (!isAllowedDownloadUrl(pack.downloadUrl)) {
-            return "Blocked download URL outside GitHub/Hugging Face HTTPS allowlist.";
-        }
-        if (!isValidSha256(pack.sha256)) {
-            return "Missing or invalid SHA-256 checksum; aborting for safety.";
-        }
-        if (pack.sizeBytes > MAX_PACK_BYTES) {
-            return "Model pack exceeds maximum allowed size.";
-        }
+        if (!isValidPackId(pack.id)) return "Invalid model pack ID.";
+        if (!isAllowedDownloadUrl(pack.downloadUrl)) return "Blocked download URL outside GitHub/Hugging Face HTTPS allowlist.";
+        if (!isValidSha256(pack.sha256)) return "Missing or invalid SHA-256 checksum; aborting for safety.";
+        if (pack.sizeBytes > MAX_PACK_BYTES) return "Model pack exceeds maximum allowed size.";
         return null;
     }
 
     private static void runDownloadAttempt(
-            Context appCtx,
-            ModelPackDescriptor pack,
-            DownloadAttempt attempt,
-            Handler main,
-            DownloadCallback callback) {
+            Context appCtx, ModelPackDescriptor pack, DownloadAttempt attempt, Handler main, DownloadCallback callback) {
         try {
-            final File installedDir = executeDownloadCore(appCtx, pack, attempt, main, callback);
-            if (installedDir != null && !attempt.isCancelled()) {
-                if (callback != null) {
-                    main.post(new Runnable() {
-                        @Override
-                        public void run() {
-                            callback.onCompleted(pack, installedDir, pack.sha256);
-                        }
-                    });
-                }
+            File installedDir = executeDownloadCore(appCtx, pack, attempt, main, callback);
+            if (installedDir != null && !attempt.isCancelled() && callback != null) {
+                main.post(() -> callback.onCompleted(pack, installedDir, pack.sha256));
             }
         } catch (Throwable err) {
-            if (attempt.isCancelled()) {
-                return;
-            }
+            if (attempt.isCancelled()) return;
             Log.w(TAG, "Model pack download failed", err);
-            final String msg = err.getMessage() == null || err.getMessage().trim().isEmpty()
-                    ? err.getClass().getSimpleName()
-                    : err.getMessage();
-            publishSnapshot(new DownloadProgressSnapshot(
-                    pack.id, false, false, 0, 0L, pack.sizeBytes, msg, msg, false));
+            String msg = err.getMessage() == null || err.getMessage().trim().isEmpty()
+                    ? err.getClass().getSimpleName() : err.getMessage();
+            publishSnapshot(new DownloadProgressSnapshot(pack.id, false, false, 0, 0L, pack.sizeBytes, msg, msg, false));
             notifyError(main, callback, pack.id, msg);
         } finally {
             ACTIVE_ATTEMPT.compareAndSet(attempt, null);
@@ -739,55 +436,36 @@ public final class RamblerDirectAsrModelManager {
     }
 
     private static File executeDownloadCore(
-            Context appCtx,
-            ModelPackDescriptor pack,
-            DownloadAttempt attempt,
-            final Handler main,
-            final DownloadCallback callback) throws IOException {
+            Context appCtx, ModelPackDescriptor pack, DownloadAttempt attempt,
+            Handler main, DownloadCallback callback) throws IOException {
         File rootDir = getModelsRootDir(appCtx);
-        if (rootDir == null) {
-            throw new IOException("App files directory unavailable.");
-        }
-        if (!rootDir.exists() && !rootDir.mkdirs()) {
-            throw new IOException("Could not create rambler-asr-models directory.");
-        }
+        if (rootDir == null) throw new IOException("App files directory unavailable.");
+        ensureDir(rootDir, "Could not create rambler-asr-models directory.");
         File targetDir = new File(rootDir, pack.id);
-        File tempFile = null;
-        File stagingDir = null;
+        File tempFile = null, stagingDir = null;
         try {
-            if (attempt.isCancelled()) {
-                throw new IOException("Cancelled");
-            }
-            DownloadProgressSnapshot startSnap = new DownloadProgressSnapshot(
+            if (attempt.isCancelled()) throw new IOException("Cancelled");
+            publishAndDispatchProgress(new DownloadProgressSnapshot(
                     pack.id, true, false, 0, 0L, pack.sizeBytes,
-                    "Downloading " + pack.displayName + "...", null, false);
-            publishAndDispatchProgress(startSnap, main, callback);
+                    "Downloading " + pack.displayName + "...", null, false), main, callback);
 
             tempFile = File.createTempFile("asr-pack-", ".part", rootDir);
             DownloadStreamOpener opener = streamOpenerOverrideForTesting;
-            OpenedStream opened = opener != null
-                    ? opener.open(pack.downloadUrl, attempt.cancelled)
+            OpenedStream opened = opener != null ? opener.open(pack.downloadUrl, attempt.cancelled)
                     : openDefaultHttpsStream(pack.downloadUrl, attempt);
 
             final String actualSha;
             final long downloaded;
             try {
-                if (opened == null || opened.inputStream == null) {
-                    throw new IOException("Download stream unavailable.");
-                }
+                if (opened == null || opened.inputStream == null) throw new IOException("Download stream unavailable.");
                 if (opened.finalUrl != null && !isAllowedDownloadUrl(opened.finalUrl)) {
                     throw new IOException("Blocked redirect to untrusted host.");
                 }
                 long total = opened.contentLength > 0L ? opened.contentLength : pack.sizeBytes;
-                if (total > MAX_PACK_BYTES) {
-                    throw new IOException("Model pack exceeds maximum allowed size.");
-                }
+                if (total > MAX_PACK_BYTES) throw new IOException("Model pack exceeds maximum allowed size.");
                 MessageDigest md;
-                try {
-                    md = MessageDigest.getInstance("SHA-256");
-                } catch (Exception noSha) {
-                    throw new IOException("SHA-256 unavailable.", noSha);
-                }
+                try { md = MessageDigest.getInstance("SHA-256"); }
+                catch (Exception noSha) { throw new IOException("SHA-256 unavailable.", noSha); }
                 long bytesRead = 0L;
                 int lastPct = -1;
                 try (InputStream in = new BufferedInputStream(opened.inputStream);
@@ -795,24 +473,19 @@ public final class RamblerDirectAsrModelManager {
                     byte[] buf = new byte[32 * 1024];
                     int n;
                     while ((n = in.read(buf)) != -1) {
-                        if (attempt.isCancelled()) {
-                            throw new IOException("Cancelled");
-                        }
+                        if (attempt.isCancelled()) throw new IOException("Cancelled");
                         bytesRead += n;
-                        if (bytesRead > MAX_PACK_BYTES) {
-                            throw new IOException("Model pack exceeds maximum allowed size.");
-                        }
+                        if (bytesRead > MAX_PACK_BYTES) throw new IOException("Model pack exceeds maximum allowed size.");
                         out.write(buf, 0, n);
                         md.update(buf, 0, n);
                         if (total > 0L) {
                             int pct = (int) Math.min(100L, (bytesRead * 100L) / total);
                             if (pct != lastPct) {
                                 lastPct = pct;
-                                DownloadProgressSnapshot snap = new DownloadProgressSnapshot(
+                                publishAndDispatchProgress(new DownloadProgressSnapshot(
                                         pack.id, true, false, pct, bytesRead, total,
                                         "Downloading " + pack.displayName + "... " + pct + "%",
-                                        null, false);
-                                publishAndDispatchProgress(snap, main, callback);
+                                        null, false), main, callback);
                             }
                         }
                     }
@@ -821,47 +494,29 @@ public final class RamblerDirectAsrModelManager {
                 downloaded = bytesRead;
                 actualSha = toHex(md.digest());
             } finally {
-                if (opened != null) {
-                    try {
-                        opened.close();
-                    } catch (IOException ignored) {
-                    }
-                }
+                if (opened != null) { try { opened.close(); } catch (IOException ignored) {} }
             }
 
-            if (attempt.isCancelled() || ACTIVE_ATTEMPT.get() != attempt) {
-                throw new IOException("Cancelled");
-            }
+            if (attempt.isCancelled() || ACTIVE_ATTEMPT.get() != attempt) throw new IOException("Cancelled");
+            long finalTotal = Math.max(downloaded, pack.sizeBytes);
+            publishAndDispatchProgress(new DownloadProgressSnapshot(
+                    pack.id, true, true, 100, downloaded, finalTotal,
+                    "Verifying SHA-256 checksum...", null, false), main, callback);
 
-            DownloadProgressSnapshot verifySnap = new DownloadProgressSnapshot(
-                    pack.id, true, true, 100, downloaded, Math.max(downloaded, pack.sizeBytes),
-                    "Verifying SHA-256 checksum...", null, false);
-            publishAndDispatchProgress(verifySnap, main, callback);
-
-            // Mandatory fail-closed SHA-256 verification before any extraction or rename.
             if (!pack.sha256.equalsIgnoreCase(actualSha)) {
                 throw new IOException("SHA-256 mismatch! Model pack download rejected for safety.");
             }
 
             stagingDir = new File(rootDir, "." + pack.id + ".staging-" + System.nanoTime());
-            if (!stagingDir.mkdirs()) {
-                throw new IOException("Could not create staging directory.");
-            }
+            if (!stagingDir.mkdirs()) throw new IOException("Could not create staging directory.");
 
             if (isZipFile(tempFile)) {
                 extractZipSafely(tempFile, stagingDir);
             } else {
-                String singleName = pack.requiredFiles.size() == 1
-                        ? pack.requiredFiles.get(0)
-                        : "model.bin";
+                String singleName = pack.requiredFiles.size() == 1 ? pack.requiredFiles.get(0) : "model.bin";
                 File stagedSingle = resolveSafeChild(stagingDir, singleName);
-                File parent = stagedSingle.getParentFile();
-                if (parent != null && !parent.exists() && !parent.mkdirs()) {
-                    throw new IOException("Could not create staged parent directory.");
-                }
-                if (!tempFile.renameTo(stagedSingle)) {
-                    copyFile(tempFile, stagedSingle);
-                }
+                ensureDir(stagedSingle.getParentFile(), "Could not create staged parent directory.");
+                if (!tempFile.renameTo(stagedSingle)) copyFile(tempFile, stagedSingle);
             }
 
             for (String required : pack.requiredFiles) {
@@ -875,63 +530,41 @@ public final class RamblerDirectAsrModelManager {
             atomicReplaceDirectory(stagingDir, targetDir, rootDir, pack.id);
             stagingDir = null;
 
-            DownloadProgressSnapshot doneSnap = new DownloadProgressSnapshot(
-                    pack.id, false, false, 100, downloaded, Math.max(downloaded, pack.sizeBytes),
-                    pack.displayName + " ready.", null, true);
-            publishAndDispatchProgress(doneSnap, main, callback);
+            publishAndDispatchProgress(new DownloadProgressSnapshot(
+                    pack.id, false, false, 100, downloaded, finalTotal,
+                    pack.displayName + " ready.", null, true), main, callback);
             return targetDir;
         } finally {
             if (tempFile != null && tempFile.exists()) {
                 //noinspection ResultOfMethodCallIgnored
                 tempFile.delete();
             }
-            if (stagingDir != null && stagingDir.exists()) {
-                deleteRecursively(stagingDir);
-            }
+            if (stagingDir != null && stagingDir.exists()) deleteRecursively(stagingDir);
         }
     }
 
-    private static OpenedStream openDefaultHttpsStream(
-            String rawUrl, final DownloadAttempt attempt) throws IOException {
-        final HttpURLConnection conn = openSafeConnectionFollowingRedirects(rawUrl, attempt);
+    private static OpenedStream openDefaultHttpsStream(String rawUrl, DownloadAttempt attempt) throws IOException {
+        HttpURLConnection conn = openSafeConnectionFollowingRedirects(rawUrl, attempt);
         boolean handedOff = false;
         try {
             int code = conn.getResponseCode();
-            if (code != HttpURLConnection.HTTP_OK) {
-                throw new IOException("Download failed (HTTP " + code + ").");
-            }
-            if (!isAllowedRedirectUrl(conn.getURL())) {
-                throw new IOException("Blocked redirect to untrusted host.");
-            }
-            long len = conn.getContentLengthLong();
-            String finalUrl = conn.getURL().toString();
-            InputStream stream = conn.getInputStream();
+            if (code != HttpURLConnection.HTTP_OK) throw new IOException("Download failed (HTTP " + code + ").");
+            if (!isAllowedRedirectUrl(conn.getURL())) throw new IOException("Blocked redirect to untrusted host.");
+            OpenedStream opened = new OpenedStream(conn.getInputStream(), conn.getContentLengthLong(),
+                    conn.getURL().toString(), () -> { attempt.clearConnection(conn); conn.disconnect(); });
             handedOff = true;
-            return new OpenedStream(stream, len, finalUrl, new Closeable() {
-                @Override
-                public void close() {
-                    attempt.clearConnection(conn);
-                    conn.disconnect();
-                }
-            });
+            return opened;
         } finally {
-            if (!handedOff) {
-                attempt.clearConnection(conn);
-                conn.disconnect();
-            }
+            if (!handedOff) { attempt.clearConnection(conn); conn.disconnect(); }
         }
     }
 
-    private static HttpURLConnection openSafeConnectionFollowingRedirects(
-            String rawUrl, DownloadAttempt attempt) throws IOException {
+    private static HttpURLConnection openSafeConnectionFollowingRedirects(String rawUrl, DownloadAttempt attempt)
+            throws IOException {
         URL currentUrl = new URL(rawUrl);
         for (int hops = 0; hops <= MAX_REDIRECTS; hops++) {
-            if (attempt != null && attempt.isCancelled()) {
-                throw new IOException("Cancelled");
-            }
-            if (!isAllowedRedirectUrl(currentUrl)) {
-                throw new IOException("Blocked request to untrusted host.");
-            }
+            if (attempt != null && attempt.isCancelled()) throw new IOException("Cancelled");
+            if (!isAllowedRedirectUrl(currentUrl)) throw new IOException("Blocked request to untrusted host.");
             HttpURLConnection conn = (HttpURLConnection) currentUrl.openConnection();
             conn.setInstanceFollowRedirects(false);
             conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
@@ -942,37 +575,24 @@ public final class RamblerDirectAsrModelManager {
             try {
                 if (attempt != null) {
                     attempt.setConnection(conn);
-                    if (attempt.isCancelled()) {
-                        throw new IOException("Cancelled");
-                    }
+                    if (attempt.isCancelled()) throw new IOException("Cancelled");
                 }
                 int code = conn.getResponseCode();
-                if (code == HttpURLConnection.HTTP_MOVED_PERM
-                        || code == HttpURLConnection.HTTP_MOVED_TEMP
-                        || code == HttpURLConnection.HTTP_SEE_OTHER
-                        || code == 307
-                        || code == 308) {
+                if (code == HttpURLConnection.HTTP_MOVED_PERM || code == HttpURLConnection.HTTP_MOVED_TEMP
+                        || code == HttpURLConnection.HTTP_SEE_OTHER || code == 307 || code == 308) {
                     String location = conn.getHeaderField("Location");
-                    if (location == null || location.trim().isEmpty()) {
-                        throw new IOException("Redirect missing Location header.");
-                    }
+                    if (location == null || location.trim().isEmpty()) throw new IOException("Redirect missing Location header.");
                     URL nextUrl = new URL(currentUrl, location.trim());
-                    if (!isAllowedRedirectUrl(nextUrl)) {
-                        throw new IOException("Blocked redirect to untrusted host.");
-                    }
+                    if (!isAllowedRedirectUrl(nextUrl)) throw new IOException("Blocked redirect to untrusted host.");
                     currentUrl = nextUrl;
                     continue;
                 }
-                if (!isAllowedRedirectUrl(conn.getURL())) {
-                    throw new IOException("Blocked redirect to untrusted host.");
-                }
+                if (!isAllowedRedirectUrl(conn.getURL())) throw new IOException("Blocked redirect to untrusted host.");
                 keepOpen = true;
                 return conn;
             } finally {
                 if (!keepOpen) {
-                    if (attempt != null) {
-                        attempt.clearConnection(conn);
-                    }
+                    if (attempt != null) attempt.clearConnection(conn);
                     conn.disconnect();
                 }
             }
@@ -981,62 +601,36 @@ public final class RamblerDirectAsrModelManager {
     }
 
     private static boolean isZipFile(File file) throws IOException {
-        if (file.length() < 4L) {
-            return false;
-        }
+        if (file.length() < 4L) return false;
         byte[] magic = new byte[4];
         try (FileInputStream fis = new FileInputStream(file)) {
-            int n = fis.read(magic);
-            return n == 4
-                    && magic[0] == 0x50
-                    && magic[1] == 0x4B
-                    && magic[2] == 0x03
-                    && magic[3] == 0x04;
+            return fis.read(magic) == 4 && magic[0] == 0x50 && magic[1] == 0x4B
+                    && magic[2] == 0x03 && magic[3] == 0x04;
         }
     }
 
     private static void extractZipSafely(File zipFile, File destDir) throws IOException {
         long totalExtracted = 0L;
         int entries = 0;
-        try (ZipInputStream zis = new ZipInputStream(
-                new BufferedInputStream(new FileInputStream(zipFile)))) {
+        String baseCanonical = destDir.getCanonicalPath();
+        try (ZipInputStream zis = new ZipInputStream(new BufferedInputStream(new FileInputStream(zipFile)))) {
             byte[] buf = new byte[16 * 1024];
             ZipEntry entry;
             while ((entry = zis.getNextEntry()) != null) {
-                entries++;
-                if (entries > MAX_ZIP_ENTRIES) {
-                    throw new IOException("Archive exceeds maximum entry count.");
-                }
+                if (++entries > MAX_ZIP_ENTRIES) throw new IOException("Archive exceeds maximum entry count.");
                 String name = entry.getName();
-                if (name == null || name.trim().isEmpty()) {
-                    zis.closeEntry();
-                    continue;
-                }
+                if (name == null || name.trim().isEmpty()) { zis.closeEntry(); continue; }
                 if (entry.isDirectory()) {
-                    File candidateDir = new File(destDir, name);
-                    String baseCanonical = destDir.getCanonicalPath();
-                    String dirCanonical = candidateDir.getCanonicalPath();
-                    if (dirCanonical.equals(baseCanonical)) {
-                        zis.closeEntry();
-                        continue;
-                    }
-                    File outDir = resolveSafeChild(destDir, name);
-                    if (!outDir.exists() && !outDir.mkdirs()) {
-                        throw new IOException("Could not create archive directory.");
-                    }
+                    if (new File(destDir, name).getCanonicalPath().equals(baseCanonical)) { zis.closeEntry(); continue; }
+                    ensureDir(resolveSafeChild(destDir, name), "Could not create archive directory.");
                 } else {
                     File outFile = resolveSafeChild(destDir, name);
-                    File parent = outFile.getParentFile();
-                    if (parent != null && !parent.exists() && !parent.mkdirs()) {
-                        throw new IOException("Could not create archive parent directory.");
-                    }
+                    ensureDir(outFile.getParentFile(), "Could not create archive parent directory.");
                     try (FileOutputStream fos = new FileOutputStream(outFile)) {
                         int n;
                         while ((n = zis.read(buf)) != -1) {
                             totalExtracted += n;
-                            if (totalExtracted > MAX_EXTRACTED_BYTES) {
-                                throw new IOException("Archive exceeds maximum extracted size.");
-                            }
+                            if (totalExtracted > MAX_EXTRACTED_BYTES) throw new IOException("Archive exceeds maximum extracted size.");
                             fos.write(buf, 0, n);
                         }
                     }
@@ -1047,27 +641,20 @@ public final class RamblerDirectAsrModelManager {
     }
 
     private static File resolveSafeChild(File baseDir, String relativePath) throws IOException {
-        if (relativePath == null || relativePath.trim().isEmpty()) {
-            throw new IOException("Invalid empty relative file path.");
-        }
+        if (relativePath == null || relativePath.trim().isEmpty()) throw new IOException("Invalid empty relative file path.");
         File candidate = new File(baseDir, relativePath);
-        String baseCanonical = baseDir.getCanonicalPath();
-        String childCanonical = candidate.getCanonicalPath();
-        if (!childCanonical.startsWith(baseCanonical + File.separator)) {
+        if (!candidate.getCanonicalPath().startsWith(baseDir.getCanonicalPath() + File.separator)) {
             throw new IOException("Blocked path traversal entry in model pack.");
         }
         return candidate;
     }
 
-    private static void atomicReplaceDirectory(
-            File stagingDir, File targetDir, File rootDir, String packId) throws IOException {
+    private static void atomicReplaceDirectory(File stagingDir, File targetDir, File rootDir, String packId)
+            throws IOException {
         File backupDir = null;
         if (targetDir.exists()) {
             backupDir = new File(rootDir, "." + packId + ".backup-" + System.nanoTime());
-            if (!targetDir.renameTo(backupDir)) {
-                deleteRecursively(targetDir);
-                backupDir = null;
-            }
+            if (!targetDir.renameTo(backupDir)) { deleteRecursively(targetDir); backupDir = null; }
         }
         if (!stagingDir.renameTo(targetDir)) {
             if (backupDir != null && backupDir.exists()) {
@@ -1076,19 +663,19 @@ public final class RamblerDirectAsrModelManager {
             }
             throw new IOException("Could not atomically install verified model pack.");
         }
-        if (backupDir != null && backupDir.exists()) {
-            deleteRecursively(backupDir);
-        }
+        if (backupDir != null && backupDir.exists()) deleteRecursively(backupDir);
+    }
+
+    private static void ensureDir(File dir, String errMsg) throws IOException {
+        if (dir != null && !dir.exists() && !dir.mkdirs()) throw new IOException(errMsg);
     }
 
     private static void copyFile(File src, File dst) throws IOException {
         try (InputStream in = new BufferedInputStream(new FileInputStream(src));
-             FileOutputStream out = new FileOutputStream(dst)) {
+             OutputStream out = new FileOutputStream(dst)) {
             byte[] buf = new byte[16 * 1024];
             int n;
-            while ((n = in.read(buf)) != -1) {
-                out.write(buf, 0, n);
-            }
+            while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
             out.flush();
         }
     }
@@ -1103,110 +690,69 @@ public final class RamblerDirectAsrModelManager {
     private static void publishSnapshot(DownloadProgressSnapshot snapshot) {
         PROGRESS_SNAPSHOT.set(snapshot);
         for (ProgressListener listener : PROGRESS_LISTENERS) {
-            try {
-                listener.onSnapshotChanged(snapshot);
-            } catch (Throwable ignored) {
-            }
+            try { listener.onSnapshotChanged(snapshot); } catch (Throwable ignored) {}
         }
     }
 
     private static void publishAndDispatchProgress(
-            final DownloadProgressSnapshot snapshot,
-            Handler main,
-            final DownloadCallback callback) {
+            DownloadProgressSnapshot snapshot, Handler main, DownloadCallback callback) {
         publishSnapshot(snapshot);
-        if (callback != null && main != null) {
-            main.post(new Runnable() {
-                @Override
-                public void run() {
-                    callback.onProgress(snapshot);
-                }
-            });
-        }
+        if (callback != null && main != null) main.post(() -> callback.onProgress(snapshot));
     }
 
-    private static void notifyError(
-            Handler main, final DownloadCallback callback, final String packId, final String msg) {
-        if (callback != null) {
-            main.post(new Runnable() {
-                @Override
-                public void run() {
-                    callback.onError(packId, msg);
-                }
-            });
-        }
+    private static void notifyError(Handler main, DownloadCallback callback, String packId, String msg) {
+        if (callback != null) main.post(() -> callback.onError(packId, msg));
     }
 
-    private static void disconnectAsync(final HttpURLConnection conn) {
-        Thread t = new Thread(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    conn.disconnect();
-                } catch (Throwable ignored) {
-                }
-            }
-        }, "rambler-asr-download-cancel");
+    private static void disconnectAsync(HttpURLConnection conn) {
+        startDaemon("rambler-asr-download-cancel", () -> {
+            try { conn.disconnect(); } catch (Throwable ignored) {}
+        });
+    }
+
+    private static void startDaemon(String name, Runnable task) {
+        Thread t = new Thread(task, name);
         t.setDaemon(true);
         t.start();
     }
 
+    private static Context appContextOf(Context ctx) {
+        Context app = ctx.getApplicationContext();
+        return app != null ? app : ctx;
+    }
+
     private static boolean deleteRecursively(File file) {
-        if (file == null || !file.exists()) {
-            return true;
-        }
+        if (file == null || !file.exists()) return true;
         if (file.isDirectory()) {
             File[] children = file.listFiles();
-            if (children != null) {
-                for (File child : children) {
-                    deleteRecursively(child);
-                }
-            }
+            if (children != null) for (File child : children) deleteRecursively(child);
         }
         return file.delete();
     }
 
     private static long sumFileBytes(File file) {
-        if (file == null || !file.exists()) {
-            return 0L;
-        }
-        if (file.isFile()) {
-            return file.length();
-        }
+        if (file == null || !file.exists()) return 0L;
+        if (file.isFile()) return file.length();
         long sum = 0L;
         File[] children = file.listFiles();
-        if (children != null) {
-            for (File child : children) {
-                sum += sumFileBytes(child);
-            }
-        }
+        if (children != null) for (File child : children) sum += sumFileBytes(child);
         return sum;
     }
 
     private static String canonicalPathSafely(File f) {
-        try {
-            return f.getCanonicalPath();
-        } catch (IOException ignored) {
-            return null;
-        }
+        try { return f.getCanonicalPath(); } catch (IOException ignored) { return null; }
     }
 
     public static String sha256Hex(byte[] data) {
-        try {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            return toHex(md.digest(data == null ? new byte[0] : data));
-        } catch (Exception e) {
-            throw new IllegalStateException("SHA-256 unavailable", e);
-        }
+        try { return toHex(MessageDigest.getInstance("SHA-256").digest(data == null ? new byte[0] : data)); }
+        catch (Exception e) { throw new IllegalStateException("SHA-256 unavailable", e); }
     }
 
     private static String toHex(byte[] bytes) {
         StringBuilder sb = new StringBuilder(bytes.length * 2);
         for (byte b : bytes) {
             int v = b & 0xFF;
-            if (v < 16) {
-                sb.append('0');
-            }
+            if (v < 16) sb.append('0');
             sb.append(Integer.toHexString(v));
         }
         return sb.toString();

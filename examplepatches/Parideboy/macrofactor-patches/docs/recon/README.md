@@ -6,10 +6,11 @@ anchored to something that survives renaming: a method shape, a JSON key, a stri
 
 Those anchors, and the smali they were read from, are recorded per app version:
 
-| Version | Notes |
-| :--- | :--- |
-| 5.8.13 | [5.8.13.md](5.8.13.md) |
-| 5.8.11 | [5.8.11.md](5.8.11.md) |
+| App | Version | Notes |
+| :--- | :--- | :--- |
+| MacroFactor | 5.8.13 | [5.8.13.md](5.8.13.md) |
+| MacroFactor | 5.8.11 | [5.8.11.md](5.8.11.md) |
+| Tovo | 2.0.3 | [tovo-2.0.3.md](tovo-2.0.3.md) |
 
 How the notes are produced: decompile the APK with apktool (`apktool d app.apk -o smali`), read
 the smali listed in each file, and confirm the fingerprint by the shape described there. A new

@@ -1,6 +1,5 @@
 accessibilitylayout/06_accessibility_keyboard.png
 accessibilitylayout/07_accessibility_layout_setting.jpg
-emojikitchenbrowse/emoji_kitchen_browse.png
 accesspointcount/enabled.png
 clipboard/column_count_one.png
 clipboard/column_count_three.png

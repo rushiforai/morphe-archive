@@ -368,6 +368,15 @@ internal object ImportantSendersListFingerprint : Fingerprint(
     filters = listOf(string("important-senders-header")),
 )
 
+// The same Messages tab builder (s77.invoke in 26.48.7), found by the key of its Categories row, the
+// item "available-filters" (only when the filters list is non-empty and the screen is not EMPTY).
+internal object InboxCategoriesListFingerprint : Fingerprint(
+    name = "invoke",
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;"),
+    filters = listOf(string("available-filters")),
+)
+
 // toString() of the Messages tab's screen state (BusinessHomeScreenState, d67 in 26.41.5), a Kotlin
 // data class whose importantSenders list feeds the Important senders grid. Only the stable prefix and
 // the importantSenders label are matched.

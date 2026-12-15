@@ -128,10 +128,7 @@ private object PeriodicTagSyncFingerprint : Fingerprint(
 @Suppress("unused")
 val conversationLabelsPatch = patch(
     name = "Conversation labels",
-    description = "Unlocks Zalo's built-in conversation labels (Thẻ phân loại): show, assign, manage and filter by label, " +
-        "synced with Zalo Web/PC. Adds a liquid glass tab bar to the top of Messages: All, Other, Unread, Personal, " +
-        "Groups and one tab per label (long-press a label tab to edit it, + creates a label). " +
-        "Tabs are arranged, and the bar switched off, in Nezumi Settings.",
+    description = "Unlocks Zalo's conversation labels, synced with Zalo Web/PC, and adds a glass tab bar to filter Messages by label, unread, personal or groups.",
     default = true,
 ) {
     compatibleWith(Compatibility(

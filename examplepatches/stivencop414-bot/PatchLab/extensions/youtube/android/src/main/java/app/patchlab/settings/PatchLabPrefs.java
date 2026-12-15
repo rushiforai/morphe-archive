@@ -417,6 +417,35 @@ public final class PatchLabPrefs {
     public static boolean isAmoledTheme() { return "amoled".equals(getThemeMode()) || isEnabled("theme_amoled", false); }
     public static int getAccentColor() { return getInt("theme_accent_color", 0xFFA8C7FA); }
 
+    // UI Language ("auto" | "es" | "en")
+    public static String getUiLanguage() {
+        String lang = getString("ui_language", "auto");
+        if ("es".equalsIgnoreCase(lang)) return "es";
+        if ("en".equalsIgnoreCase(lang)) return "en";
+        return "auto";
+    }
+
+    public static void setUiLanguage(String lang) {
+        String norm = "auto";
+        if ("es".equalsIgnoreCase(lang)) norm = "es";
+        else if ("en".equalsIgnoreCase(lang)) norm = "en";
+        setString("ui_language", norm);
+    }
+
+    public static boolean isSpanishUi() {
+        String lang = getUiLanguage();
+        if ("es".equals(lang)) return true;
+        if ("en".equals(lang)) return false;
+        Locale loc = Locale.getDefault();
+        return loc != null && "es".equalsIgnoreCase(loc.getLanguage());
+    }
+
+    public static String uiLanguageLabel(String lang) {
+        if ("es".equalsIgnoreCase(lang)) return "Español";
+        if ("en".equalsIgnoreCase(lang)) return "English";
+        return tr("Automático (sistema)", "Automatic (system)");
+    }
+
     // ---- Backup Export / Import (strictly excludes credentials & API keys by default!) ----
 
     public static String exportSettingsJson() {
@@ -526,10 +555,17 @@ public final class PatchLabPrefs {
 
     // ---- Bilingual ES/EN helper (legacy signature preserved) ----
 
+    public static String tr(String spanish, String english) {
+        if (isSpanishUi()) {
+            return spanish != null ? spanish : "";
+        }
+        if (english != null) return english;
+        return spanish != null ? spanish : "";
+    }
+
     public static String tr(String spanish) {
         if (spanish == null) return "";
-        Locale loc = Locale.getDefault();
-        if (loc != null && "es".equalsIgnoreCase(loc.getLanguage())) {
+        if (isSpanishUi()) {
             return spanish;
         }
         HashMap<String, String> map = englishText;

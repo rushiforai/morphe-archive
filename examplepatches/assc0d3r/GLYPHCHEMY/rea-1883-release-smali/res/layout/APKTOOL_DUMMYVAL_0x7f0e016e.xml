@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout android:tag=".sticker-header-item" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f08029d" style="@style/APKTOOL_DUMMYVAL_0x7f15078d"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <FrameLayout android:layout_width="fill_parent" android:layout_height="fill_parent" android:layout_margin="2.0dip">
+        <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b28fc" style="@style/APKTOOL_DUMMYVAL_0x7f15078e" />
+    </FrameLayout>
+    <ImageView android:tag=".sticker-featured-badge" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f080763" android:layout_width="@dimen/APKTOOL_DUMMYVAL_0x7f070917" android:layout_height="@dimen/APKTOOL_DUMMYVAL_0x7f070917" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f0805fc" android:scaleType="fitCenter" android:layout_alignParentBottom="true" android:importantForAccessibility="no" android:layout_alignParentStart="true" android:paddingHorizontal="3.5dip" android:paddingVertical="3.5dip" />
+</RelativeLayout>

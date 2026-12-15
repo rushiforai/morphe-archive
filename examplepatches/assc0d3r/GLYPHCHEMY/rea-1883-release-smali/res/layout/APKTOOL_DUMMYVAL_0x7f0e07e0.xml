@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <LinearLayout android:paddingTop="@dimen/APKTOOL_DUMMYVAL_0x7f0709bc" style="@style/APKTOOL_DUMMYVAL_0x7f150b62">
+        <com.google.android.material.materialswitch.MaterialSwitch style="@style/APKTOOL_DUMMYVAL_0x7f150b6d" />
+    </LinearLayout>
+    <androidx.constraintlayout.widget.ConstraintLayout style="@style/APKTOOL_DUMMYVAL_0x7f150b5e">
+        <Button app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f04073d="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040747="130.0dip" style="@style/APKTOOL_DUMMYVAL_0x7f150b61" />
+        <Button android:id="@id/APKTOOL_DUMMYVAL_0x7f0b29a9" app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040729="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040747="130.0dip" style="@style/APKTOOL_DUMMYVAL_0x7f150b5d" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
+</merge>

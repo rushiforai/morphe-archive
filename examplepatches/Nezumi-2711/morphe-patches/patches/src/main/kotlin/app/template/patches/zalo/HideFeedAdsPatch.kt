@@ -28,7 +28,7 @@ private data class FeedListMatch(
 @Suppress("unused")
 val hideFeedAdsPatch = patch(
     name = "Hide feed ads",
-    description = "Remove sponsored and advertising items from Zalo's user feed when enabled in Nezumi Settings.",
+    description = "Removes sponsored and advertising items from Zalo's user feed.",
     default = true,
 ) {
     compatibleWith(Compatibility(
@@ -100,4 +100,4 @@ val hideFeedAdsPatch = patch(
         registerHooks(PatchId.HIDE_FEED_ADS, match.method)
         attachNezumiSettings("attachFeedAds")
     }
-}
+}

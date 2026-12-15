@@ -3,6 +3,7 @@ package app.aqua.patches.facebook
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstructions
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefBy
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -71,7 +72,12 @@ internal fun registerFacebookSetting(flagMethodName: String) {
 /** Wires shared lifecycle, Settings & Privacy Aqua entry, and TabBar CleanUi hooks idempotently. */
 internal fun ensureFacebookCoreHooks() {
     // 1. FbFragmentActivity.onResume() -> FacebookSettingsPage.onActivityResume(this)
-    val onResume = FbFragmentActivityOnResumeFingerprint.method
+    val onResume = FbFragmentActivityOnResumeFingerprint.matchOrNull()?.method
+        ?: throw PatchException(
+            "Failed to find FbFragmentActivity.onResume(). " +
+                "This Facebook APK appears to use Superpack-compressed DEX (e.g. Android 9.0+ / Play Store variant). " +
+                "Please use the Android 11+ (minSdk 30, arm64-v8a, versionCode 708024899) APKM build with uncompressed DEX files.",
+        )
     val resumeCall = "$FB_SETTINGS_PAGE->onActivityResume(Landroid/app/Activity;)V"
     if (onResume.implementation!!.instructions.none {
             (it as? ReferenceInstruction)?.reference?.toString() == resumeCall

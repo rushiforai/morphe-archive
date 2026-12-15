@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.widgets.SoftKeyboardView style="@style/APKTOOL_DUMMYVAL_0x7f150327"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.libraries.inputmethod.widgets.ManagedFrameLayout style="@style/APKTOOL_DUMMYVAL_0x7f15032e">
+        <com.google.android.libraries.inputmethod.widgets.scaledkeyboard.ScaledKeyboardViewInner android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0420" android:visibility="invisible" android:layout_width="fill_parent" android:layout_height="fill_parent" app:APKTOOL_DUMMYVAL_0x7f040359="?APKTOOL_DUMMYVAL_0x7f0402d7" app:APKTOOL_DUMMYVAL_0x7f04060f="?APKTOOL_DUMMYVAL_0x7f04015f" app:APKTOOL_DUMMYVAL_0x7f040704="?APKTOOL_DUMMYVAL_0x7f0402d8" app:APKTOOL_DUMMYVAL_0x7f0407ad="true">
+            <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0230" />
+            <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e023e" />
+            <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0233" />
+            <com.google.android.libraries.inputmethod.widgets.ManagedFrameLayout app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f04072a="@id/key_pos_header_end_extra_key" app:APKTOOL_DUMMYVAL_0x7f04073c="@id/key_pos_header_start_extra_key" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de" style="@style/APKTOOL_DUMMYVAL_0x7f150330">
+                <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e022f" />
+                <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0239" />
+                <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b041f" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="wrap_content" app:APKTOOL_DUMMYVAL_0x7f0407ad="true" />
+                <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0674" />
+                <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e080e" />
+            </com.google.android.libraries.inputmethod.widgets.ManagedFrameLayout>
+            <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0234" />
+            <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e023a" />
+            <include layout="@attr/APKTOOL_DUMMYVAL_0x7f040009" />
+        </com.google.android.libraries.inputmethod.widgets.scaledkeyboard.ScaledKeyboardViewInner>
+        <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b041e" android:layout_width="fill_parent" android:layout_height="wrap_content" app:APKTOOL_DUMMYVAL_0x7f0407ad="true">
+            <androidx.constraintlayout.widget.ConstraintLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b041d" android:layout_width="fill_parent" android:layout_height="wrap_content">
+                <com.google.android.apps.inputmethod.libs.japanese.keyboard.widget.DragDetectionLayer android:id="@id/APKTOOL_DUMMYVAL_0x7f0b041c" android:visibility="visible" android:layout_width="0.0dip" android:layout_height="?APKTOOL_DUMMYVAL_0x7f0401ed" app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040737="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f04073a="@id/key_pos_show_more_candidates" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de">
+                    <com.google.android.apps.inputmethod.libs.japanese.keyboard.widget.MonolithicCandidatesRecyclerView android:orientation="horizontal" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b14d0" android:keyboardNavigationCluster="true" app:APKTOOL_DUMMYVAL_0x7f040425="30" app:APKTOOL_DUMMYVAL_0x7f040427="@layout/APKTOOL_DUMMYVAL_0x7f0e0730" candidateTextOnlyLayout="@layout/APKTOOL_DUMMYVAL_0x7f0e0731" candidate_background="@android:color/transparent" last_column_candidate_background="@android:color/transparent" style="@style/APKTOOL_DUMMYVAL_0x7f150370">
+                        <tag android:value="true" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2917" />
+                        <tag android:value="true" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b063a" />
+                    </com.google.android.apps.inputmethod.libs.japanese.keyboard.widget.MonolithicCandidatesRecyclerView>
+                </com.google.android.apps.inputmethod.libs.japanese.keyboard.widget.DragDetectionLayer>
+                <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/key_pos_show_more_candidates" android:tag=".keytop.for-candidate-key" android:background="?APKTOOL_DUMMYVAL_0x7f040055" android:layout_width="0.0dip" android:layout_height="?APKTOOL_DUMMYVAL_0x7f0401ed" app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040738="@id/APKTOOL_DUMMYVAL_0x7f0b041c" app:APKTOOL_DUMMYVAL_0x7f04073b="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de" />
+            </androidx.constraintlayout.widget.ConstraintLayout>
+        </FrameLayout>
+    </com.google.android.libraries.inputmethod.widgets.ManagedFrameLayout>
+</com.google.android.libraries.inputmethod.widgets.SoftKeyboardView>

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120000">
+        <item quantity="other">%1$d sati</item>
+        <item quantity="one">%1$d sat</item>
+        <item quantity="few">%1$d sata</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120001">
+        <item quantity="other">%1$d minuta</item>
+        <item quantity="one">%1$d minut</item>
+        <item quantity="few">%1$d minuta</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120002">
+        <item quantity="other">Približavate se ograničenju od %1$d min</item>
+        <item quantity="one">Približavate se ograničenju od %1$d min</item>
+        <item quantity="few">Približavate se ograničenju od %1$d min</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120003">
+        <item quantity="other">Zatvara se za %1$d sekundi…</item>
+        <item quantity="one">Zatvara se za %1$d sekundu…</item>
+        <item quantity="few">Zatvara se za %1$d sekunde…</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120004">
+        <item quantity="other">%d dodeljenih tastera</item>
+        <item quantity="one">%d dodeljeni taster</item>
+        <item quantity="few">%d dodeljena tastera</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120006">
+        <item quantity="other">Jezici %s su instalirani.</item>
+        <item quantity="one">Jezici %s su instalirani.</item>
+        <item quantity="few">Jezici %s su instalirani.</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120007">
+        <item quantity="other">%d sati</item>
+        <item quantity="one">%d sat</item>
+        <item quantity="few">%d sata</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120008">
+        <item quantity="other">Uvezeno je %d reči</item>
+        <item quantity="one">Uvezena je %d reč</item>
+        <item quantity="few">Uvezene su %d reči</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120009">
+        <item quantity="other">Možete da dodate najviše %d reči</item>
+        <item quantity="one">Možete da dodate najviše %d reč</item>
+        <item quantity="few">Možete da dodate najviše %d reči</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f12000a">
+        <item quantity="other">%1$d zvezdica od %2$d</item>
+        <item quantity="one">%1$d zvezdica od %2$d</item>
+        <item quantity="few">%1$d zvezdice od %2$d</item>
+    </plurals>
+</resources>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170498" />
+    <keyboard popup="@layout/APKTOOL_DUMMYVAL_0x7f0e061e">
+        <view direction="locale" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e054d" scalable="false" type="header" />
+        <if device="tablet" device_size="large" keyboard_mode="normal">
+            <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0314" type="body" />
+        </if>
+        <if keyboard_mode="split">
+            <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e02a0" override="motion_event_handler" type="body" />
+        </if>
+        <else>
+            <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e029f" override="motion_event_handler" type="body" />
+        </else>
+        <view type="body">
+            <motion_event_handler class=".libs.latin5.handler.LatinMotionEventHandler" />
+            <motion_event_handler class=".motioneventhandler.scrubmove.ScrubDeleteMotionEventHandler" preference_key="@string/APKTOOL_DUMMYVAL_0x7f140969" reverse_preference="false" />
+            <motion_event_handler class=".inlinesuggestion.InlineSuggestionScrubSpaceMotionEventHandler" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ec4" />
+            <motion_event_handler class=".libs.latin5.handler.LatinKeyboardLayoutHandler" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f1710fd" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170e0f" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c0a" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170cb6" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f1d" />
+            <key_mapping>
+                <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b23ff" view_id="@id/key_pos_space" />
+            </key_mapping>
+        </view>
+    </keyboard>
+    <if device="tablet" device_size="large" keyboard_mode="normal">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170648" />
+    </if>
+    <else>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170646" />
+    </else>
+</framework>

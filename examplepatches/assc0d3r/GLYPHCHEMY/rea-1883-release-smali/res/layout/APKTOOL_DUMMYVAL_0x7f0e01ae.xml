@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b038b" android:tag=".item-ripple.on-surface.bg-jarvis-widget-chip" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f080345" android:layout_width="wrap_content" android:layout_height="@dimen/APKTOOL_DUMMYVAL_0x7f0703be" android:foreground="@drawable/APKTOOL_DUMMYVAL_0x7f080315" android:layout_marginStart="@dimen/APKTOOL_DUMMYVAL_0x7f0703bd" android:layout_marginEnd="@dimen/APKTOOL_DUMMYVAL_0x7f0703bd"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0157" />
+    <View android:background="@drawable/APKTOOL_DUMMYVAL_0x7f080356" android:layout_width="0.0dip" android:layout_height="0.0dip" app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040729="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f04073d="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de" />
+</androidx.constraintlayout.widget.ConstraintLayout>

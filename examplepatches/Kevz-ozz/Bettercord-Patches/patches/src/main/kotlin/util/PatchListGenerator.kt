@@ -33,7 +33,9 @@ private fun generatePatchList(version: String, patches: Set<Patch<*>>) {
             description = patch.description,
             default = patch.default,
             category = patch.category,
-            dependencies = patch.dependencies.map { it.javaClass.simpleName },
+            dependencies = patch.dependencies.mapNotNull {
+                it.name?.takeIf(String::isNotBlank) ?: it.javaClass.simpleName.takeIf(String::isNotBlank)
+            },
             // Map each Compatibility to a JsonCompatibility object with full metadata.
             // Patches with null compatiblePackages are universal (apply to any app).
             compatiblePackages = patch.compatibility?.map { compat ->

@@ -3,10 +3,12 @@
  * https://github.com/MorpheApp/morphe-patches/pull/4213
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.patches.youtube.general.autocaptions
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
@@ -14,8 +16,13 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.getReference
 import app.morphe.patches.youtube.utils.playservice.is_21_15_or_greater
 import app.morphe.patches.youtube.utils.playservice.versionCheckPatch
+import app.morphe.patches.youtube.video.information.PlayerInitFingerprint
+import app.morphe.patches.youtube.video.information.SeekFingerprint
+import app.morphe.patches.youtube.video.information.videoInformationPatch
+import app.morphe.patches.youtube.video.information.videoTimeHook
 import app.morphe.patches.youtube.video.videoid.hookVideoId
 import app.morphe.patches.youtube.video.videoid.videoIdPatch
+import app.morphe.util.Utils.printWarn
 import app.morphe.util.cloneMutable
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -37,7 +44,7 @@ private const val EXTENSION_UPLOADED_CALLBACK_CLASS =
 internal val captionTrackCapturePatch = bytecodePatch(
     description = "Tracks the caption source selected by the native player.",
 ) {
-    dependsOn(versionCheckPatch, translatedCaptionPensPatch, videoIdPatch)
+    dependsOn(versionCheckPatch, translatedCaptionPensPatch, videoIdPatch, videoInformationPatch)
 
     execute {
         // The track handler has the methods that are hooked since 21.15.
@@ -121,12 +128,22 @@ internal val captionTrackCapturePatch = bytecodePatch(
                 """
             )
 
+            val nativeUpdate = CaptionTrackHandlerTimeFingerprint.method
+            val resample = nativeUpdate.cloneMutable(name = "patch_resampleCaption")
+            methods.add(resample)
+
+            // Synthetic updates call the clone, so they cannot masquerade as native playback positions.
+            nativeUpdate.addInstruction(
+                0,
+                "invoke-static/range { p0 .. p2 }, $EXTENSION_CLASS->onNativeCaptionTime(Ljava/lang/Object;J)V",
+            )
+
             addHelperMethod(
                 "patch_updateCaption",
                 "V",
                 parameters = listOf("J", "F"),
                 smali = """
-                    invoke-virtual/range { p0 .. p3 }, ${CaptionTrackHandlerTimeFingerprint.method}
+                    invoke-virtual/range { p0 .. p3 }, $resample
                     return-void
                 """
             )
@@ -160,6 +177,17 @@ internal val captionTrackCapturePatch = bytecodePatch(
             )
         }
 
+        val seek = SeekFingerprint.matchOrNull(PlayerInitFingerprint.classDef)?.method
+        if (seek == null || seek.parameterTypes.firstOrNull()?.toString() != "J") {
+            printWarn("Stable caption blocks could not find the native seek hook.")
+        } else {
+            seek.addInstruction(
+                0,
+                "invoke-static/range { p0 .. p2 }, $EXTENSION_CLASS->onCaptionSeekRequested(Ljava/lang/Object;J)V",
+            )
+        }
+
         hookVideoId("$EXTENSION_CLASS->onVideoId(Ljava/lang/String;)V")
+        videoTimeHook(EXTENSION_CLASS, "refreshCaptionBoundary")
     }
 }

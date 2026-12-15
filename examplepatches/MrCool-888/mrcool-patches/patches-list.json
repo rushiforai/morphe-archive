@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "patches": [
     {
       "name": "Auto-lock home screen editing",
@@ -18,11 +18,16 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "6.6 build 030",
-              "versionCodes": null,
+              "version": "6.6 build 031",
+              "versionCodes": {
+                "ARM64_V8A": 660310,
+                "ARMEABI_V7A": 660310,
+                "X86_64": 660310,
+                "X86": 660310
+              },
               "isExperimental": false,
               "minSdk": null,
-              "description": null
+              "description": "Universal APK, version code 660310. Install over a stock copy only after uninstalling it, or sign with the certificate the installed copy uses."
             }
           ]
         }
@@ -94,11 +99,16 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "6.6 build 030",
-              "versionCodes": null,
+              "version": "6.6 build 031",
+              "versionCodes": {
+                "ARM64_V8A": 660310,
+                "ARMEABI_V7A": 660310,
+                "X86_64": 660310,
+                "X86": 660310
+              },
               "isExperimental": false,
               "minSdk": null,
-              "description": null
+              "description": "Universal APK, version code 660310. Install over a stock copy only after uninstalling it, or sign with the certificate the installed copy uses."
             }
           ]
         }
@@ -121,11 +131,16 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "6.6 build 030",
-              "versionCodes": null,
+              "version": "6.6 build 031",
+              "versionCodes": {
+                "ARM64_V8A": 660310,
+                "ARMEABI_V7A": 660310,
+                "X86_64": 660310,
+                "X86": 660310
+              },
               "isExperimental": false,
               "minSdk": null,
-              "description": null
+              "description": "Universal APK, version code 660310. Install over a stock copy only after uninstalling it, or sign with the certificate the installed copy uses."
             }
           ]
         }
@@ -208,11 +223,16 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "6.6 build 030",
-              "versionCodes": null,
+              "version": "6.6 build 031",
+              "versionCodes": {
+                "ARM64_V8A": 660310,
+                "ARMEABI_V7A": 660310,
+                "X86_64": 660310,
+                "X86": 660310
+              },
               "isExperimental": false,
               "minSdk": null,
-              "description": null
+              "description": "Universal APK, version code 660310. Install over a stock copy only after uninstalling it, or sign with the certificate the installed copy uses."
             }
           ]
         }

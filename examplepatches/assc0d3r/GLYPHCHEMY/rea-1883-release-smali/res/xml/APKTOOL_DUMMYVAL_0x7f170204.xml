@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <ime always_show_suggestions="true" ascii_capable="true" class="com.google.android.apps.inputmethod.libs.mozc.ime.SimpleJapaneseIme" display_app_completions="false" inline_composing="true" language="@string/APKTOOL_DUMMYVAL_0x7f140523" language_specific_settings="@xml/setting_japanese_language_specific" string_id="@string/APKTOOL_DUMMYVAL_0x7f140db0" unacceptable_meta_keys="" use_ascii_password_keyboard="true">
+        <if physical_keyboard="qwerty|12key">
+            <attrs language_specific_settings="@xml/setting_japanese_language_specific_with_pk" />
+        </if>
+        <if japanese_pk_kana_input="true">
+            <attrs keyevent_interpreter="com.google.android.apps.inputmethod.libs.mozc.ime.JapaneseKanaKeyEventInterpreter" />
+        </if>
+        <keyboard_group pk_language_tag="ja-Latn-JP" pk_layout_type="extended" supports_split_mode="true" variant="japanese_12keys_toggleflick" variant_label="@string/APKTOOL_DUMMYVAL_0x7f141533" variant_name_mandatory="true">
+            <layout_specific_settings resource_id="@xml/setting_japanese_softwarekeyboard" />
+            <layout_specific_settings resource_id="@xml/setting_japanese_12keys" />
+            <if japanese_landscape_qwerty="true" orientation="landscape">
+                <attrs variant_label="@string/APKTOOL_DUMMYVAL_0x7f140ad3" />
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f17020a" />
+                <keyboard def="@xml/APKTOOL_DUMMYVAL_0x7f1706eb" type="alphabet_12keys" />
+            </if>
+            <else>
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170002" support_a11y_keyboard="true" />
+                <keyboard def="@xml/APKTOOL_DUMMYVAL_0x7f1706ec" type="prime" />
+                <keyboard def="@xml/APKTOOL_DUMMYVAL_0x7f1706eb" type="alphabet_12keys" />
+                <keyboard def="@xml/APKTOOL_DUMMYVAL_0x7f1706f1" type="alphabet_qwerty" />
+                <if device="tablet" device_size="large" keyboard_mode="normal">
+                    <keyboard def="@xml/APKTOOL_DUMMYVAL_0x7f1707ca" type="digit">
+                        <merge def="@xml/APKTOOL_DUMMYVAL_0x7f17066b" />
+                    </keyboard>
+                </if>
+                <else>
+                    <keyboard def="@xml/APKTOOL_DUMMYVAL_0x7f1707c9" type="digit">
+                        <merge def="@xml/APKTOOL_DUMMYVAL_0x7f17066b" />
+                    </keyboard>
+                </else>
+                <keyboard def="@xml/APKTOOL_DUMMYVAL_0x7f17087d" type="symbol">
+                    <merge def="@xml/APKTOOL_DUMMYVAL_0x7f17066b" />
+                </keyboard>
+                <if keyboard_mode="split" split_keyboard_handedness_ja="right|left">
+                    <override_keyboard_xml_conditions>
+                        <bool name="@string/APKTOOL_DUMMYVAL_0x7f1409ad" value="false" />
+                    </override_keyboard_xml_conditions>
+                </if>
+                <else>
+                    <keyboard def="@xml/APKTOOL_DUMMYVAL_0x7f1706f3" type="tri_state_digit" />
+                </else>
+                <keyboard type="alphabet">
+                    <if>
+                        <any_of>
+                            <cond japanese_landscape_qwerty="true" orientation="landscape" />
+                            <cond japanese_12keys_use_qwerty_layout_for_alphabet="true" />
+                        </any_of>
+                        <attrs def="@xml/APKTOOL_DUMMYVAL_0x7f1706f1" />
+                        <if japanese_landscape_qwerty="true" orientation="landscape">
+                            <attrs variant_label="@string/APKTOOL_DUMMYVAL_0x7f140ad3" />
+                        </if>
+                        <if enable_number_row="true">
+                            <merge def="@xml/APKTOOL_DUMMYVAL_0x7f170765" />
+                        </if>
+                        <extra_values>
+                            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02f8" value="QWERTY_ALPHABET" />
+                        </extra_values>
+                    </if>
+                    <else>
+                        <attrs def="@xml/APKTOOL_DUMMYVAL_0x7f1706eb" />
+                        <extra_values>
+                            <if japanese_12keys_flick_only="true">
+                                <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02f8" value="TWELVE_KEY_FLICK_ALPHABET" />
+                            </if>
+                            <else>
+                                <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02f8" value="TWELVE_KEY_TOGGLE_FLICK_ALPHABET" />
+                            </else>
+                        </extra_values>
+                    </else>
+                </keyboard>
+                <keyboard def="@xml/APKTOOL_DUMMYVAL_0x7f1706f1" type="alphabet_email_oob">
+                    <extra_values>
+                        <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02f8" value="QWERTY_ALPHABET" />
+                    </extra_values>
+                </keyboard>
+            </else>
+        </keyboard_group>
+        <extra_values>
+            <if japanese_landscape_qwerty="true" orientation="landscape">
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170209" />
+            </if>
+            <else>
+                <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02ff" value="TWELVE_KEY_TOGGLE_FLICK_KANA" />
+                <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02ec" value="HARDWARE_QWERTY_KANA" />
+                <item id="@id/APKTOOL_DUMMYVAL_0x7f0b030a" value="true" />
+                <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02f3" res="@array/APKTOOL_DUMMYVAL_0x7f0300c3" />
+            </else>
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02da" res="@xml/APKTOOL_DUMMYVAL_0x7f1706ef" />
+        </extra_values>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f17003f" />
+    </ime>
+</framework>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <if enable_pk_simulator="true" enable_pk_simulator_setting="true">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170898" />
+    </if>
+    <else>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170498" />
+        <if device="tablet" device_size="large" keyboard_mode="normal">
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f1707e7" />
+        </if>
+        <else>
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f1707e6" />
+        </else>
+    </else>
+</framework>

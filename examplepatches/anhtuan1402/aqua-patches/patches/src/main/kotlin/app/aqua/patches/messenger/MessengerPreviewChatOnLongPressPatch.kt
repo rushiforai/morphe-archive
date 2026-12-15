@@ -15,38 +15,60 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 
 // MobileConfig boolean flags gating InboxThreadPreviewDialogFragment on long press.
-private const val MC_INBOX_PREVIEW_ENABLED = 72344781321159966L           // 0x10105320000451e (must be true)
-private const val MC_INBOX_PREVIEW_E2EE = 72344966004754421L              // 0x101055d000047f5 (must be true)
+// Supports both Messenger 589.x (0x0532 / 0x055d) and 590.x (0x0531 / 0x055c).
+private val MC_INBOX_PREVIEW_ENABLED_SET = setOf(
+    0x0101053100004676L, // 590.0.0.61.199
+    0x010105320000451eL, // 589.0.0.118.98
+)
+private val MC_INBOX_PREVIEW_E2EE_SET = setOf(
+    0x0101055c000049b1L, // 590.0.0.61.199
+    0x0101055d000047f5L, // 589.0.0.118.98
+)
 // Both cold-start flags hold the preview back until a chat has opened; both must evaluate to false.
-private const val MC_INBOX_PREVIEW_COLD_BLOCK_1 = 2378187790535116065L    // 0x2101053200044521 (must be false)
-private const val MC_INBOX_PREVIEW_COLD_BLOCK_2 = 2378187790535378212L    // 0x2101053200084524 (must be false)
+private val MC_INBOX_PREVIEW_COLD_BLOCK_1_SET = setOf(
+    0x2101053100044679L, // 590.0.0.61.199
+    0x2101053200044521L, // 589.0.0.118.98
+)
+private val MC_INBOX_PREVIEW_COLD_BLOCK_2_SET = setOf(
+    0x210105310008467cL, // 590.0.0.61.199
+    0x2101053200084524L, // 589.0.0.118.98
+)
+
+private fun com.android.tools.smali.dexlib2.iface.Method.hasAnyWideLiteral(values: Set<Long>): Boolean {
+    val insns = implementation?.instructions ?: return false
+    return insns.any { (it as? WideLiteralInstruction)?.wideLiteral in values }
+}
 
 private object DefaultThreadListClickHandlerPreviewFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
     parameters = listOf("I", "Ljava/lang/Object;"),
     filters = listOf(
-        literal(MC_INBOX_PREVIEW_ENABLED),
         string("InboxThreadPreviewDialogFragment"),
         string("InboxThreadPreviewDialogFragment.arg_is_prewarm"),
     ),
+    custom = { method, _ ->
+        method.hasAnyWideLiteral(MC_INBOX_PREVIEW_ENABLED_SET)
+    },
 )
 
 private object ThreadListPreviewPrewarmFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
     parameters = listOf("I", "Ljava/lang/Object;", "Ljava/lang/Object;"),
     filters = listOf(
-        literal(MC_INBOX_PREVIEW_ENABLED),
         string("InboxThreadPreviewDialogFragment"),
     ),
+    custom = { method, _ ->
+        method.hasAnyWideLiteral(MC_INBOX_PREVIEW_ENABLED_SET)
+    },
 )
 
 private object ThreadListPreviewEligibilityGateFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
-    filters = listOf(
-        literal(MC_INBOX_PREVIEW_COLD_BLOCK_1),
-        literal(MC_INBOX_PREVIEW_ENABLED),
-        literal(MC_INBOX_PREVIEW_COLD_BLOCK_2),
-    ),
+    custom = { method, _ ->
+        method.hasAnyWideLiteral(MC_INBOX_PREVIEW_COLD_BLOCK_1_SET)
+            && method.hasAnyWideLiteral(MC_INBOX_PREVIEW_ENABLED_SET)
+            && method.hasAnyWideLiteral(MC_INBOX_PREVIEW_COLD_BLOCK_2_SET)
+    },
 )
 
 // Static eligibility check returning null when preview is allowed, or a disallow reason enum
@@ -78,11 +100,10 @@ private fun hookPreviewGates(method: MutableMethod) {
 
     for (i in insns.indices) {
         val wide = insns[i] as? WideLiteralInstruction ?: continue
-        val isBlockGate = when (wide.wideLiteral) {
-            MC_INBOX_PREVIEW_ENABLED,
-            MC_INBOX_PREVIEW_E2EE -> false
-            MC_INBOX_PREVIEW_COLD_BLOCK_1,
-            MC_INBOX_PREVIEW_COLD_BLOCK_2 -> true
+        val lit = wide.wideLiteral
+        val isBlockGate = when {
+            lit in MC_INBOX_PREVIEW_ENABLED_SET || lit in MC_INBOX_PREVIEW_E2EE_SET -> false
+            lit in MC_INBOX_PREVIEW_COLD_BLOCK_1_SET || lit in MC_INBOX_PREVIEW_COLD_BLOCK_2_SET -> true
             else -> continue
         }
         // Look ahead up to 3 instructions for move-result after the MobileConfig boolean lookup.

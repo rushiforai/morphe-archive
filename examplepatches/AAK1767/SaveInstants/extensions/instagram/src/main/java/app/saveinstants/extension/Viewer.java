@@ -88,6 +88,15 @@ public final class Viewer {
         return null;
     }
 
+    /** The media class found by the patch in this Instagram build. */
+    static Class<?> mediaClass() {
+        return null;
+    }
+
+    static Activity foregroundActivity() {
+        return resumed.get();
+    }
+
     // ---- Called from Instagram's code by the patch ---------------------------------------------
 
     /** The viewer's view model has been created. */
@@ -243,14 +252,14 @@ public final class Viewer {
     }
 
     /**
-     * The Media an Instant item holds. The item's fields have obfuscated names, so the one whose
-     * type is Instagram's Media class is found by that type, which Instagram keeps.
+     * The Media an Instant item holds, found by its type in this build.
      */
-    private static Object mediaOf(Object item) throws Exception {
+    private static Object mediaOf(Object item) throws IllegalAccessException {
         if (item == null) return null;
         Class<?> type = item.getClass();
         if (type != itemClass) {
-            Class<?> media = Class.forName("com.instagram.feed.media.Media", false, type.getClassLoader());
+            Class<?> media = mediaClass();
+            if (media == null) return null;
             Field found = null;
             for (Class<?> c = type; c != null && c != Object.class && found == null; c = c.getSuperclass()) {
                 for (Field field : c.getDeclaredFields()) {

@@ -15,6 +15,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val SCROLL_TOOLBAR_SCREEN_KEY = "morphe_yt_scroll_toolbar_screen"
 private const val LIBRARY_ICON_SCREEN_KEY = "morphe_yt_library_icon_screen"
+private const val NAV_ICON_SHADOW_SCREEN_KEY = "morphe_yt_nav_icon_shadow_screen"
 
 private object YtFrostedGlassClassFingerprint : Fingerprint(
     filters = listOf(
@@ -302,3 +303,107 @@ val glassNavBarBlurPatch = patch(
         }
     }
 }
+
+@Suppress("unused")
+val navBarIconOutlineShadowPatch = patch(
+    name = "Navigation bar icon outline shadow",
+    description = "Adds a customizable outline shadow or soft drop shadow around all icons in YouTube's navigation bar (and optionally tab labels) for sharper contrast over glass and video thumbnails.",
+    default = false
+) {
+    compatibleWith(COMPATIBILITY_YOUTUBE_ANY)
+    extendWith("extensions/ytfullscreen.mpe")
+
+    execute {
+        registerYouTubeStringArrays(
+            entriesName = "morphe_yt_nav_icon_shadow_style_entries",
+            entries = listOf(
+                "Crisp outline glow (Recommended)",
+                "Strong contrast outline",
+                "Soft drop shadow"
+            ),
+            valuesName = "morphe_yt_nav_icon_shadow_style_values",
+            values = listOf("OUTLINE_GLOW", "STRONG_OUTLINE", "SOFT_DROP")
+        )
+        registerYouTubeStringArrays(
+            entriesName = "morphe_yt_nav_icon_shadow_color_entries",
+            entries = listOf(
+                "Auto (adapts to theme)",
+                "Black",
+                "White"
+            ),
+            valuesName = "morphe_yt_nav_icon_shadow_color_values",
+            values = listOf("AUTO", "BLACK", "WHITE")
+        )
+        registerYouTubeAddonScreen(
+            targetScreenKey = "morphe_navigation_screen",
+            screenKey = NAV_ICON_SHADOW_SCREEN_KEY,
+            title = "Navigation bar icon shadow",
+            summary = "Add a crisp outline or drop shadow to all navigation bar icons"
+        ) {
+            appendCategory(
+                key = "morphe_yt_nav_icon_shadow_main_cat",
+                title = "Icon outline shadow"
+            ) {
+                appendSwitch(
+                    key = "morphe_yt_nav_icon_shadow_enabled",
+                    title = "Add outline shadow to navigation icons",
+                    summary = "Draw a crisp outline shadow behind every icon in YouTube's navigation bar"
+                )
+                appendList(
+                    key = "morphe_yt_nav_icon_shadow_style",
+                    title = "Shadow style",
+                    entriesArray = "morphe_yt_nav_icon_shadow_style_entries",
+                    entryValuesArray = "morphe_yt_nav_icon_shadow_style_values"
+                )
+                appendList(
+                    key = "morphe_yt_nav_icon_shadow_color",
+                    title = "Shadow color",
+                    entriesArray = "morphe_yt_nav_icon_shadow_color_entries",
+                    entryValuesArray = "morphe_yt_nav_icon_shadow_color_values"
+                )
+                appendSeekBar(
+                    key = "morphe_yt_nav_icon_shadow_radius_dp",
+                    title = "Shadow radius",
+                    summary = "Outline shadow spread thickness (1 to 8 dp)"
+                )
+                appendSeekBar(
+                    key = "morphe_yt_nav_icon_shadow_opacity",
+                    title = "Shadow opacity",
+                    summary = "Strength of the outline shadow (20% to 100%)"
+                )
+                appendSwitch(
+                    key = "morphe_yt_nav_icon_shadow_labels",
+                    title = "Apply to tab labels too",
+                    summary = "Also add a matching shadow behind navigation bar tab text labels"
+                )
+            }
+            appendCategory(
+                key = "morphe_yt_nav_icon_shadow_reset_cat",
+                title = "Reset"
+            ) {
+                appendResetPreference(
+                    key = "morphe_yt_nav_icon_shadow_reset",
+                    title = "Reset icon shadow settings",
+                    summary = "Restore navigation bar icon shadow defaults"
+                )
+            }
+        }
+    }
+
+    finalize {
+        hookYouTubePreferenceFragmentIfNeeded()
+
+        YtFullscreenMainActivityOnCreateFingerprint.let {
+            it.clearMatch()
+            it.method.addInstruction(
+                0,
+                "invoke-static/range { p0 .. p0 }, " +
+                    "$EXTENSION_CLASS->onNavIconShadowEnabled(Landroid/app/Activity;)V"
+            )
+        }
+
+        hookPivotBarEnumTrackingIfNeeded()
+        hookPivotBarTabSelectedIfNeeded()
+    }
+}
+

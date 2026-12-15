@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:tag=".access-point-education.keyboard-body-area" android:background="?APKTOOL_DUMMYVAL_0x7f04004a" android:layout_width="fill_parent" android:layout_height="fill_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.libraries.inputmethod.accesspoint.widget.AccessPointsEditModeEducationIllustration android:layout_gravity="center|top" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0082" android:layout_width="fill_parent" android:layout_height="fill_parent" android:layout_marginTop="?APKTOOL_DUMMYVAL_0x7f040001" android:scaleType="centerInside" android:layout_marginHorizontal="8.0dip" app:APKTOOL_DUMMYVAL_0x7f040798="false" app:APKTOOL_DUMMYVAL_0x7f0407a1="true" app:APKTOOL_DUMMYVAL_0x7f0407a3="true" />
+    <include layout="@attr/APKTOOL_DUMMYVAL_0x7f040000" />
+</FrameLayout>

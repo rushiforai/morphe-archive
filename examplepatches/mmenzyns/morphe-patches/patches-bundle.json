@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-09T20:15:29",
-  "description": "## [1.12.1](https://github.com/mmenzyns/morphe-patches/compare/v1.12.0...v1.12.1) (2026-12-09)\n\n### 🐛 Bug Fixes\n\n* **alza:** load price chart for products opened from links ([144e9d5](https://github.com/mmenzyns/morphe-patches/commit/144e9d59403191a550d01885d5cb3e8f40b4c96b))",
-  "download_url": "https://github.com/mmenzyns/morphe-patches/releases/download/v1.12.1/patches-1.12.1.mpp",
+  "created_at": "2026-12-15T11:20:10",
+  "description": "## [1.12.2](https://github.com/mmenzyns/morphe-patches/compare/v1.12.1...v1.12.2) (2026-12-15)\n\n### 🐛 Bug Fixes\n\n* **alza:** open the linked product after Android restores the app ([6d8515a](https://github.com/mmenzyns/morphe-patches/commit/6d8515a71589280598c054abe381a3c5c5807641))\n* **alza:** show price history for products restored from links ([8a433a4](https://github.com/mmenzyns/morphe-patches/commit/8a433a48b9a8f3b67c0438beb54311b8feef3273))\n\n### 🚀 Updated App Support\n\n* **alza:** support Alza 2026.25.0 ([726a7a0](https://github.com/mmenzyns/morphe-patches/commit/726a7a090dd34b99a9b6e10cad2ebdec4088a650))",
+  "download_url": "https://github.com/mmenzyns/morphe-patches/releases/download/v1.12.2/patches-1.12.2.mpp",
   "signature_download_url": "",
-  "version": "1.12.1"
+  "version": "1.12.2"
 }

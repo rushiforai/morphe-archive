@@ -171,6 +171,20 @@ public final class SpotifySettingsDialog extends Dialog {
         // 3. Master Pause Card
         body.addView(buildMasterPauseCard(), marginBottom(10));
 
+        // 3.2. Hidden Remote Config Debugger Lab (Issue #199: open crash-free Aurora Remote Config Lab
+        //      instead of Spotify's stripped debug-only RemoteConfigurationDebugActivity).
+        body.addView(AuroraComponents.makeButton(host, aurora,
+                t("🧪 Open Spotify Remote Config Lab", "🧪 Mở Spotify Remote Config Lab"),
+                1, v -> {
+                    try {
+                        SpotifyRemoteConfigLab.open(host, isVi());
+                    } catch (Throwable ignored) {
+                        android.widget.Toast.makeText(host,
+                                t("Unable to open Remote Config Lab", "Không thể mở Remote Config Lab"),
+                                android.widget.Toast.LENGTH_SHORT).show();
+                    }
+                }), marginBottom(10));
+
         // 3.5. Dynamic Restart Required Banner (appears immediately when any restart-flagged switch is toggled)
         restartBannerSlot = new LinearLayout(host);
         restartBannerSlot.setOrientation(LinearLayout.VERTICAL);

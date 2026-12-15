@@ -5,6 +5,7 @@ import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.patch.resourcePatch
 import app.template.patches.shared.Constants.LIFE360_COMPATIBILITY
 import app.template.patches.shared.childElementsSequence
+import app.template.patches.shared.resourceMappingPatch
 import org.w3c.dom.Element
 import java.io.File
 
@@ -70,6 +71,9 @@ val life360ThemedIconPatch = resourcePatch(
     default = true,
 ) {
     compatibleWith(LIFE360_COMPATIBILITY)
+
+    // Forces a full resource decode so the launcher icon XMLs are present in res/.
+    dependsOn(resourceMappingPatch)
 
     execute {
         val resDirectory = get("res")

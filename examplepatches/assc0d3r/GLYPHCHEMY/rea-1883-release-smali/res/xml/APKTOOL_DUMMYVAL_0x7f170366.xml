@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <ime announce_auto_selected_candidate="true" auto_capital="false" class="com.google.android.apps.inputmethod.libs.latin5.LatinIme" display_app_completions="true" language="rki-MM" string_id="ime_arakanese">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c2" main_def="@xml/APKTOOL_DUMMYVAL_0x7f1708a0" pk_language_tag="rki-Mymr-MM" variant="arakanese" variant_label="@string/APKTOOL_DUMMYVAL_0x7f141459" />
+        <extra_values>
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02e0" value="။ " />
+        </extra_values>
+    </ime>
+</framework>

@@ -23,7 +23,7 @@ EXTRA_ARGS=()
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --phase1)
-            EXTRA_ARGS+=(-d "Full Transcript Suggestion Chip" -d "Auto-Collapse to Voice-First Pill")
+            EXTRA_ARGS+=(-d "Full Transcript Suggestion Chip" -d "Auto-Collapse to Voice-First Pill" -d "Verbatim Mode")
             shift
             ;;
         --input)

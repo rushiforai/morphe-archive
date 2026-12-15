@@ -6,7 +6,7 @@ import app.morphe.patcher.patch.stringOption
 import org.w3c.dom.Attr
 import org.w3c.dom.Document
 import org.w3c.dom.Element
-import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8_1
+import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8Release
 
 internal const val GBOARD_MORPHE_PACKAGE = "app.morphe.android.inputmethod.latin"
 
@@ -56,7 +56,7 @@ val gboardChangePackageNamePatch = resourcePatch(
         "copy is not signed with Google's key.",
     default = true,
 ) {
-    compatibleWith(gboardCompatibility18_8_1())
+    compatibleWith(gboardCompatibility18_8Release())
     dependsOn(originalInput)
 
     val packageName by stringOption(

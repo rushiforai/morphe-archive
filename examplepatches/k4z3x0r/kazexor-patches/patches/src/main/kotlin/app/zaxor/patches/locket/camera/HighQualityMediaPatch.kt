@@ -86,15 +86,15 @@ internal val highQualityMediaPatch = patch {
 
     val maxRecordingSeconds by intOption(
         key = "maxRecordingSeconds",
-        default = 15,
+        default = 60,
         values = mapOf(
             "10 s (Stock Gold)" to 10,
-            "15 s (Default)" to 15,
+            "15 s" to 15,
             "30 s" to 30,
-            "60 s" to 60,
+            "60 s (Default)" to 60,
         ),
         title = "Max camera video duration (s)",
-        description = "Maximum camera video recording length in seconds (3–10 s on Native 2.2.3+ parser cap; 3–60 s on legacy RN).",
+        description = "Maximum camera video recording length in seconds (3–60 s on Native 2.4.1+ & legacy RN).",
         required = true,
     ) { value -> value != null && value in 3..60 }
 
@@ -121,7 +121,7 @@ internal val highQualityMediaPatch = patch {
         val imgPx = imageUploadSizePx ?: 1440
         val qualityPct = imageUploadQualityPercent ?: 92
         val vidPx = videoResolutionPx ?: 1080
-        val durSec = maxRecordingSeconds ?: 15
+        val durSec = maxRecordingSeconds ?: 60
         val bitrateKbps = (videoBitrateKbps ?: 0).let { if (it == 0) 0 else it.coerceIn(600, 6000) }
         if (imgPx !in 1020..2160) {
             throw PatchException("imageUploadSizePx must be in 1020..2160 (got $imgPx).")

@@ -67,6 +67,17 @@ final class SpoilerRules {
     }
 
     /**
+     * Whether a live match of a league table (the table's own list of its running matches) makes the
+     * table a spoiler: it is marked, it has kicked off (not one of {@link #NOT_PLAYED}) and it is not
+     * over yet, or final scores stay hidden. Unlike the tabs, an unknown status counts as live (the
+     * table lists only running matches), so the table stays hidden.
+     */
+    static boolean hidesTable(boolean marked, String status, boolean keepFinal) {
+        if (status != null && NOT_PLAYED.contains(status)) return false;
+        return hides(marked, status, keepFinal);
+    }
+
+    /**
      * A score text ("2 - 1", "(3 - 2)" with a direction mark) of a hidden match: every number
      * becomes "?". The text is formatted with the default locale, so any Unicode decimal digit counts
      * (Arabic-Indic digits too). A text without digits stays as it is (it holds no score).

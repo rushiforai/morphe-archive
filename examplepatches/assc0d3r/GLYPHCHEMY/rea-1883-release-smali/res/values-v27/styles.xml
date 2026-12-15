@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="APKTOOL_DUMMYVAL_0x7f15008d" parent="@style/APKTOOL_DUMMYVAL_0x7f150152" />
+    <style name="APKTOOL_DUMMYVAL_0x7f15009e" parent="@style/APKTOOL_DUMMYVAL_0x7f150154" />
+    <style name="APKTOOL_DUMMYVAL_0x7f15009f" parent="@style/APKTOOL_DUMMYVAL_0x7f150155" />
+    <style name="APKTOOL_DUMMYVAL_0x7f150152" parent="@style/APKTOOL_DUMMYVAL_0x7f150145">
+        <item name="android:navigationBarColor">@color/APKTOOL_DUMMYVAL_0x7f0605d0</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f150154" parent="@style/APKTOOL_DUMMYVAL_0x7f150149">
+        <item name="android:navigationBarColor">@color/APKTOOL_DUMMYVAL_0x7f06030f</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f150155" parent="@style/APKTOOL_DUMMYVAL_0x7f15012c">
+        <item name="android:navigationBarColor">@color/APKTOOL_DUMMYVAL_0x7f06030f</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:navigationBarDividerColor">@android:color/transparent</item>
+    </style>
+</resources>

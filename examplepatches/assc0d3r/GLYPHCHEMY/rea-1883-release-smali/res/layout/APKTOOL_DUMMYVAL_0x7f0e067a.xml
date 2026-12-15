@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0320" android:background="@android:color/transparent" android:layout_width="fill_parent" android:layout_height="fill_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <ScrollView android:layout_gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0321" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f080328" android:layout_width="fill_parent" android:layout_height="wrap_content" android:elevation="8.0dip" android:layout_marginHorizontal="24.0dip" android:layout_marginVertical="24.0dip">
+        <FrameLayout android:layout_width="fill_parent" android:layout_height="wrap_content">
+            <LinearLayout android:gravity="center_horizontal" android:orientation="vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0616" android:padding="24.0dip" android:visibility="visible" android:layout_width="fill_parent" android:layout_height="wrap_content">
+                <ImageView android:layout_width="32.0dip" android:layout_height="32.0dip" android:layout_marginBottom="12.0dip" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f080576" android:tint="?android:colorAccent" android:contentDescription="@null" android:importantForAccessibility="no" />
+                <TextView android:textSize="22.0sp" android:textStyle="bold" android:textColor="?android:textColorPrimary" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginBottom="8.0dip" android:text="@string/APKTOOL_DUMMYVAL_0x7f1403ce" />
+                <TextView android:textSize="14.0sp" android:textColor="?android:textColorSecondary" android:gravity="center" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginBottom="24.0dip" android:text="@string/APKTOOL_DUMMYVAL_0x7f1403cd" />
+                <LinearLayout android:orientation="vertical" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginBottom="24.0dip">
+                    <TextView android:textSize="14.0sp" android:textStyle="bold" android:textColor="?android:colorAccent" android:layout_width="fill_parent" android:layout_height="wrap_content" android:text="@string/APKTOOL_DUMMYVAL_0x7f1403ca" />
+                    <EditText android:gravity="top" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b031d" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f08026a" android:paddingBottom="8.0dip" android:focusable="true" android:focusableInTouchMode="true" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="4.0dip" android:hint="@string/APKTOOL_DUMMYVAL_0x7f1403cb" android:minLines="1" android:inputType="textMultiLine" android:paddingHorizontal="4.0dip" android:importantForAutofill="no" />
+                </LinearLayout>
+                <LinearLayout android:gravity="end" android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="wrap_content">
+                    <Button android:textColor="?android:colorAccent" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b031b" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f080313" android:layout_width="wrap_content" android:layout_height="36.0dip" android:minHeight="0.0dip" android:text="@string/APKTOOL_DUMMYVAL_0x7f1404eb" android:insetTop="0.0dip" android:insetBottom="0.0dip" android:paddingHorizontal="16.0dip" android:paddingVertical="0.0dip" style="?android:borderlessButtonStyle" />
+                    <Button android:textColor="@android:color/white" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b031c" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f080312" android:layout_width="wrap_content" android:layout_height="36.0dip" android:minHeight="0.0dip" android:text="@string/APKTOOL_DUMMYVAL_0x7f1403cc" android:insetTop="0.0dip" android:insetBottom="0.0dip" android:layout_marginStart="12.0dip" android:paddingHorizontal="16.0dip" android:paddingVertical="0.0dip" style="?android:borderlessButtonStyle" />
+                </LinearLayout>
+            </LinearLayout>
+            <LinearLayout android:gravity="center_horizontal" android:orientation="vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0617" android:padding="36.0dip" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="wrap_content">
+                <ProgressBar android:layout_width="48.0dip" android:layout_height="48.0dip" android:layout_marginBottom="16.0dip" android:indeterminate="true" />
+                <TextView android:textSize="16.0sp" android:textColor="?android:textColorSecondary" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/APKTOOL_DUMMYVAL_0x7f1403c9" />
+            </LinearLayout>
+        </FrameLayout>
+    </ScrollView>
+</FrameLayout>

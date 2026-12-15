@@ -131,6 +131,7 @@ public sealed class Detail(AndroidDriver driver)
 public sealed class PostText(AndroidDriver driver)
 {
     private const string Text = "quickSelfText";
+    private double? density;
 
     /// <summary>
     /// Waits until the post's text shows an image, loaded: its view is empty, and so hidden, until then. A text that starts
@@ -156,6 +157,20 @@ public sealed class PostText(AndroidDriver driver)
             var screen = ScreenSnapshot.Take(driver);
             return new PostTextSnapshot(string.Join('\n', Texts(screen).Select(text => text.Text.Trim())), Images(screen).Count);
         });
+
+    /// <summary>Waits until the post's text shows "<paramref name="text"/>", one of its paragraphs.</summary>
+    public Task WaitUntilTextShownAsync(string text) =>
+        Waiting.UntilAsync(
+            () => Texts(ScreenSnapshot.Take(driver)).Any(shown => shown.Text.Contains(text, StringComparison.Ordinal)),
+            TimeSpan.FromSeconds(10),
+            $"\"{text}\" in the post's text");
+
+    /// <summary>
+    /// The paragraphs of the post's text and the lines "Clearer quotes" draws down the left of its quotes, read from a
+    /// screenshot of it (<see cref="QuoteLines"/>).
+    /// </summary>
+    public Task<QuoteLinesSnapshot> ReadQuoteLinesAsync() =>
+        OnScreen.ReadAsync(driver, () => QuoteLines.Read("The post's text", TextNode(ScreenSnapshot.Take(driver)), driver.GetScreenshot().AsByteArray, Density()));
 
     /// <summary>
     /// The pictures the images of the post's text show, to tell whether one shows twice. The views don't say which picture
@@ -214,6 +229,11 @@ public sealed class PostText(AndroidDriver driver)
 
     private static ScreenNode TextNode(ScreenSnapshot screen) =>
         screen.WithAppId(Text).FirstOrDefault() ?? throw new InvalidOperationException("The post shows no text.");
+
+    private double Density() =>
+        density ??= driver.ExecuteScript("mobile: deviceInfo") is IDictionary<string, object> info
+            ? Convert.ToDouble(info["displayDensity"], System.Globalization.CultureInfo.InvariantCulture) / 160
+            : throw new InvalidOperationException("Appium's mobile: deviceInfo didn't answer the screen's density.");
 
     // The post's text, and the parts of it after its media: the post's own view is hidden when its text starts with one.
     private static IReadOnlyList<ScreenNode> Texts(ScreenSnapshot screen) =>
@@ -290,6 +310,25 @@ public sealed class Comments(AndroidDriver driver)
     /// <summary>Waits until the comment "<paramref name="text"/>" shows: Reddit's answer can come late.</summary>
     public Task WaitUntilCommentShownAsync(string text) =>
         Waiting.UntilShownAsync(driver, Locate.AppIdWithText(Text, text), TimeSpan.FromSeconds(30), $"The comment \"{text}\"");
+
+    /// <summary>
+    /// Waits until the comment whose text starts with the paragraph "<paramref name="text"/>" shows: a comment of a few
+    /// paragraphs, such as one with a quote, is named by its first.
+    /// </summary>
+    public Task WaitUntilCommentStartingWithShownAsync(string text) =>
+        Waiting.UntilAsync(() => FindComment(Screen(), text) is not null, TimeSpan.FromSeconds(30), $"The comment \"{text}\"");
+
+    /// <summary>
+    /// The paragraphs of the comment "<paramref name="text"/>" (named by its first) and the lines "Clearer quotes" draws
+    /// down the left of its quotes, read from a screenshot of its text (<see cref="QuoteLines"/>).
+    /// </summary>
+    public Task<QuoteLinesSnapshot> ReadQuoteLinesAsync(string text) =>
+        OnScreen.ReadAsync(driver, () =>
+        {
+            var body = FindCommentOrFail(Screen(), text).WithAppId(Text).FirstOrDefault()
+                ?? throw new InvalidOperationException($"The comment \"{text}\" shows no text.");
+            return QuoteLines.Read($"The comment \"{text}\"", body, driver.GetScreenshot().AsByteArray, Density());
+        });
 
     /// <summary>
     /// Scrolls the comments until the comment "<paramref name="text"/>" shows whole, between the sort bar and

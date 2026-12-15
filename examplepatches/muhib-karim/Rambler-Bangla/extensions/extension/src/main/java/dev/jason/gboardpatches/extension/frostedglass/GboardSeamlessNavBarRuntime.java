@@ -12,6 +12,7 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.util.ArrayDeque;
 import java.util.Map;
 import java.util.WeakHashMap;
 import androidx.annotation.RequiresApi;
@@ -26,10 +27,12 @@ import dev.jason.gboardpatches.extension.flagsettings.GboardFlagRuntimeContext;
 public final class GboardSeamlessNavBarRuntime {
     private static final int EDGE_FLAGS = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
             | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+    private static final int MAX_PENDING_DEPTH = 16;
     private static final Map<Window, State> WINDOWS = new WeakHashMap<>();
     private static final ThreadLocal<Boolean> REPLAYING = ThreadLocal.withInitial(() -> false);
     // rra.f reuses its Window register before returning; carry the entry Window to the exit.
-    private static final ThreadLocal<Window> PENDING = new ThreadLocal<>();
+    private static final ThreadLocal<ArrayDeque<WeakReference<Window>>> PENDING =
+            new ThreadLocal<>();
     private static volatile Params cachedParams;
 
     private GboardSeamlessNavBarRuntime() {}
@@ -40,7 +43,7 @@ public final class GboardSeamlessNavBarRuntime {
     /** Patched entry of {@code rra.f(Window, rqz)}; returns the model the stock body applies. */
     static Object onApplyNavBarEntry(Window window, Object owner, Object params) {
         if (REPLAYING.get()) return params;
-        PENDING.set(window);
+        pushPendingWindow(window);
         try {
             if (window == null || params == null
                     || !GboardFlagRuntimeContext.isUserUnlocked(window.getContext())) return params;
@@ -57,8 +60,7 @@ public final class GboardSeamlessNavBarRuntime {
     /** Patched exit of {@code rra.f}; {@code params} is the model the stock body applied. */
     static void onApplyNavBarExit(Object params) {
         if (REPLAYING.get()) return;
-        Window window = PENDING.get();
-        PENDING.remove();
+        Window window = popPendingWindow();
         if (window == null || params == null) return;
         try {
             if (!GboardFlagRuntimeContext.isUserUnlocked(window.getContext())) return;
@@ -67,6 +69,31 @@ public final class GboardSeamlessNavBarRuntime {
         } catch (Throwable ignored) {
             // Styling never changes a stock result.
         }
+    }
+
+    private static void pushPendingWindow(Window window) {
+        ArrayDeque<WeakReference<Window>> stack = PENDING.get();
+        if (stack == null) {
+            stack = new ArrayDeque<>(4);
+            PENDING.set(stack);
+        }
+        while (stack.size() >= MAX_PENDING_DEPTH) {
+            stack.removeLast();
+        }
+        stack.addFirst(new WeakReference<>(window));
+    }
+
+    private static Window popPendingWindow() {
+        ArrayDeque<WeakReference<Window>> stack = PENDING.get();
+        if (stack == null || stack.isEmpty()) {
+            PENDING.remove();
+            return null;
+        }
+        WeakReference<Window> reference = stack.removeFirst();
+        if (stack.isEmpty()) {
+            PENDING.remove();
+        }
+        return reference == null ? null : reference.get();
     }
 
     /** The patched void (Window, model) method on the owner, used to replay stock paint. */

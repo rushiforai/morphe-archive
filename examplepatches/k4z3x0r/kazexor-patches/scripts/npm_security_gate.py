@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Record npm audit state and fail only for critical findings."""
+"""Audit all release dependencies, including devDependencies, and reject any findings."""
 from __future__ import annotations
 
 import argparse
@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 
 
 def collect() -> dict:
-    command = "npm.cmd audit --json" if os.name == "nt" else ["npm", "audit", "--json"]
+    command = ["npm.cmd" if os.name == "nt" else "npm", "audit", "--include=dev", "--audit-level=low", "--json"]
     proc = subprocess.run(command, shell=os.name == "nt", capture_output=True, text=True, timeout=180)
     try:
         raw = json.loads(proc.stdout)
@@ -27,11 +27,13 @@ def collect() -> dict:
         raise RuntimeError(f"npm audit error ({err_code}): {err_summary}".strip())
     metadata = raw.get("metadata")
     counts = metadata.get("vulnerabilities") if isinstance(metadata, dict) else None
-    required_levels = ("critical", "high", "moderate", "low")
-    if not isinstance(counts, dict) or not all(isinstance(counts.get(lvl), int) for lvl in required_levels):
+    required_levels = ("critical", "high", "moderate", "low", "info", "total")
+    if not isinstance(counts, dict) or not all(type(counts.get(lvl)) is int and counts[lvl] >= 0 for lvl in required_levels):
         raise RuntimeError(
             f"npm audit missing vulnerability summary counts (exit={proc.returncode}, keys={list(raw.keys())})"
         )
+    if not isinstance(raw.get("vulnerabilities"), dict):
+        raise RuntimeError("npm audit missing vulnerability details")
     vulns = []
     for name, item in sorted((raw.get("vulnerabilities") or {}).items()):
         advisories = [via for via in item.get("via", []) if isinstance(via, dict)]
@@ -49,18 +51,19 @@ def main() -> int:
     args = parser.parse_args()
     try:
         report = collect()
-    except (RuntimeError, subprocess.SubprocessError) as exc:
+    except (RuntimeError, OSError, subprocess.SubprocessError) as exc:
         print(f"npm audit collection failed: {exc}", file=sys.stderr)
         return 2
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     counts = report["counts"]
     print("npm audit: " + ", ".join(f"{level}={counts.get(level, 0)}" for level in ("critical", "high", "moderate", "low")))
-    if counts.get("critical", 0):
-        print("::error::Critical npm dependency vulnerabilities detected")
+    if any(counts.values()) or report["vulnerabilities"]:
+        print("::error::Resolve npm audit findings before releasing")
         return 1
-    if counts.get("high", 0):
-        print("::warning::High severity findings remain in release tooling; see npm audit artifact and Dependabot updates")
+    if report["audit_exit_code"] != 0:
+        print("::error::npm audit did not finish successfully")
+        return 2
     return 0
 
 

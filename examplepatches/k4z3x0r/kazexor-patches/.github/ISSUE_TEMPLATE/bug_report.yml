@@ -1,127 +1,143 @@
-name: "🐞 Bug Report / Báo Lỗi"
-description: "Report a crash, patching error, broken switch, UI glitch, or regression / Báo lỗi crash, lỗi vá APK, hỏng công tắc hoặc lỗi giao diện."
-title: "bug(<app>): "
-labels: ["Bug report"]
+name: "🐞 Báo Lỗi / Bug Report"
+description: "Báo cáo lỗi crash, lỗi vá APK, hỏng công tắc hoặc lỗi giao diện · Report a crash, patching failure, broken switch, or UI glitch."
+title: "🐞 bug(<app>): "
+type: "Bug"
+labels: ["bug", "status: triage"]
 body:
   - type: markdown
     attributes:
       value: |
-        ### KazeXor Patches — Structured Bug Report / Báo Lỗi Có Cấu Trúc
-        - **Search existing issues first / Tìm lỗi cũ trước:** [Open & Closed Issues](https://github.com/k4z3x0r/kazexor-patches/issues?q=is%3Aissue)
-        - **Security vulnerability?** Do **NOT** post here — use [GitHub Private Security Advisories](https://github.com/k4z3x0r/kazexor-patches/security/advisories/new).
-        - **Cách gửi Log sạch để Dev sửa nhanh gấp 10 lần / Fastest Fix with Clean Logs:**
-          1. Mở **Cài đặt Aurora → Trung tâm Hỗ trợ (Support Center)** → kiểm tra thẻ trạng thái Log (nếu đang TẮT thì bấm **Bật ghi Log ngay** rồi gây lại lỗi 1 lần).
-          2. Bấm **Xuất .ZIP** (lưu thẳng vào **`Downloads/KazeXorLogs/`** trên Android 10+) hoặc **Chép Log** (Zalo: **`Download/Zaxor/zaxor-log-*.txt`**) — toàn bộ mật khẩu, cookie, token, SĐT & tin nhắn được tự động tẩy sạch.
-          3. Dán log vào ô **Log lỗi đã che bí mật** bên dưới hoặc kéo-thả tệp `.ZIP` / `.txt` vào đây!
+        ### ⚡ KazeXor Patches — Báo Lỗi Có Cấu Trúc / Structured Bug Report
+        > **🔍 Kiểm tra trước / Search First:** Tìm lỗi đã có tại [**Open & Closed Issues**](https://github.com/k4z3x0r/kazexor-patches/issues?q=is%3Aissue) để tránh trùng lặp.
+        > **🛡️ Lỗ hổng bảo mật / Security Issue?** **Không** đăng công khai — gửi qua [**Private Security Advisories**](https://github.com/k4z3x0r/kazexor-patches/security/advisories/new).
+
+        **🚀 Mẹo gửi Log sạch để sửa nhanh gấp 10× / Fastest Fix with Auto-Redacted Logs:**
+        1. Mở **Aurora X0R → Trung tâm Hỗ trợ (`Support Center`)** → đảm bảo ghi Log đang **BẬT**, sau đó tái hiện lỗi 1 lần.
+        2. Bấm **Xuất `.ZIP`** (`Downloads/KazeXorLogs/`) hoặc **Chép Log** (Zalo: `Download/Zaxor/zaxor-log-*.txt`) — `AuroraRedactor` tự động che sạch mật khẩu, cookie, token & SĐT.
+        3. Dán log vào ô bên dưới hoặc kéo-thả tệp `.ZIP` / `.txt` trực tiếp vào khung này.
 
   - type: dropdown
     id: app
     attributes:
-      label: "Target Application / Ứng dụng bị lỗi"
-      description: "Select the affected application / Chọn ứng dụng gặp sự cố."
+      label: "📱 Ứng dụng gặp lỗi / Target Application"
+      description: "Chọn đúng ứng dụng bị ảnh hưởng · Select the affected application."
       options:
-        - "Zalo (com.zing.zalo)"
-        - "Locket Widget (com.locket.Locket)"
+        # catalog:start
+        - "1.1.1.1 WARP (com.cloudflare.onedotonedotonedotone)"
+        - "Booking (com.booking)"
+        - "CapCut (com.lemon.lvoverseas)"
+        - "Duolingo (com.duolingo)"
+        - "Facebook (com.facebook.katana)"
+        - "Facebook Lite (com.facebook.lite)"
         - "Google Maps (com.google.android.apps.maps)"
         - "Google Photos (com.google.android.apps.photos)"
-        - "Netflix (com.netflix.mediaclient)"
-        - "Spotify (com.spotify.music)"
+        - "Instagram (com.instagram.android)"
+        - "Locket Widget (com.locket.Locket)"
         - "Messenger (com.facebook.orca)"
-        - "Shared UI / Aurora / Localization"
-        - "Other"
+        - "Netflix (com.netflix.mediaclient)"
+        - "Reddit (com.reddit.frontpage)"
+        - "SoundCloud (com.soundcloud.android)"
+        - "Spotify (com.spotify.music)"
+        - "Threads (com.instagram.barcelona)"
+        - "Tinder (com.tinder)"
+        - "Waze (com.waze)"
+        - "Zalo (com.zing.zalo)"
+        # catalog:end
+        - "Aurora X0R Shared UI / Localization (shared-ui)"
+        - "Khác / Other"
     validations:
       required: true
 
   - type: dropdown
     id: category
     attributes:
-      label: "Issue Category / Phân loại lỗi"
+      label: "🏷️ Phân loại sự cố / Issue Category"
       options:
-        - "Crash / Startup Failure / ANR"
-        - "Patching Failure (Morphe Manager / CLI)"
-        - "Broken Patch or Non-Responsive ON/OFF Switch"
-        - "Floating Window / Mini Chat / Touch & Input Issue"
-        - "Aurora X0R UI / Theme / Rendering / 120Hz"
-        - "Localization / RTL / Text Truncation"
-        - "Login / Coexistence / Clone / Notifications"
-        - "Other"
+        - "Crash / Khởi động lỗi / ANR (Startup Failure)"
+        - "Lỗi khi vá APK (Morphe Manager / CLI Patching Failure)"
+        - "Bản vá không tác dụng / Công tắc không hoạt động (Broken Patch or Switch)"
+        - "Giao diện Aurora X0R / Theme / Blur / 120Hz (UI & Rendering)"
+        - "Cửa sổ nổi / Mini Chat / Cảm ứng (Floating UI & Input)"
+        - "Đăng nhập / MicroG / Clone / Thông báo (Login, Coexistence & Push)"
+        - "Ngôn ngữ / Dịch thuật / Cắt chữ RTL (Localization)"
+        - "Khác / Other"
     validations:
       required: true
 
   - type: input
     id: bundle_version
     attributes:
-      label: "KazeXor Patch Bundle Version / Phiên bản gói bản vá"
-      placeholder: "e.g. v1.135.0"
+      label: "📦 Phiên bản gói KazeXor Patches / Patch Bundle Version"
+      placeholder: "Ví dụ / e.g. v1.148.0-dev.4"
     validations:
       required: true
 
   - type: input
     id: apk_version
     attributes:
-      label: "Exact Stock APK Version & Source / Phiên bản APK gốc & nguồn tải"
-      description: "Verify it matches the supported version in README.md / Đối chiếu bảng phiên bản hỗ trợ trong README.md."
-      placeholder: "e.g. 457.0.0.55.73 (APKMirror arm64-v8a)"
+      label: "🧩 Phiên bản APK gốc & nguồn tải / Exact Stock APK Version & Source"
+      description: "Đối chiếu đúng phiên bản hỗ trợ trong README.md · Verify it matches the supported version in README.md."
+      placeholder: "Ví dụ / e.g. 590.0.0.61.199 (APKMirror arm64-v8a)"
     validations:
       required: true
 
   - type: input
     id: device_env
     attributes:
-      label: "Android Version, Device Model & Morphe Version / Thiết bị & Android"
-      placeholder: "e.g. Android 15 (One UI 7), Galaxy S24, Morphe Manager 2.x"
+      label: "📲 Thiết bị, Android & Morphe Manager / Device, Android & Morphe Version"
+      placeholder: "Ví dụ / e.g. Android 15 (One UI 7), Galaxy S24, Morphe Manager 2.x"
     validations:
       required: true
 
   - type: dropdown
     id: root_status
     attributes:
-      label: "Device Environment / Môi trường thiết bị"
+      label: "🔐 Môi trường thiết bị / Device Environment"
       options:
-        - "Non-Root Stock Android (Recommended)"
-        - "Non-Root Android Emulator"
-        - "Rooted / Magisk / KernelSU / LSPosed (Dev)"
+        - "Android gốc không Root (Non-Root Stock Android — Khuyên dùng)"
+        - "Giả lập Android không Root (Non-Root Emulator)"
+        - "Thiết bị đã Root (Magisk / KernelSU / LSPosed — Dev)"
     validations:
       required: true
 
   - type: textarea
     id: description
     attributes:
-      label: "Bug Description & Steps to Reproduce / Mô tả lỗi & Các bước tái hiện"
-      description: "Provide clear numbered steps, expected behavior vs actual behavior, and whether toggling Master Pause fixes it."
+      label: "📝 Mô tả lỗi & Các bước tái hiện / Bug Description & Steps to Reproduce"
+      description: "Ghi rõ từng bước để tái hiện, kết quả mong muốn vs thực tế, và thử bật Master Pause xem lỗi còn không."
       placeholder: |
-        1. Open app & enable patch "..."
-        2. Tap / navigate to ...
-        3. Expected: ...
-        4. Actual: ...
-        5. Does Master Pause resolve it? (Yes / No)
+        1. Mở ứng dụng & bật bản vá / Open app & enable patch "..."
+        2. Chạm / điều hướng tới / Tap / navigate to ...
+        3. Mong muốn / Expected: ...
+        4. Thực tế / Actual: ...
+        5. Bật Master Pause có hết lỗi không? / Does Master Pause resolve it? (Có/Yes · Không/No)
     validations:
       required: true
 
   - type: textarea
     id: diagnostics
     attributes:
-      label: "Redacted Error Logs / Aurora Diagnostics Export / Log lỗi đã che bí mật"
+      label: "🪵 Log lỗi đã che bí mật / Redacted Error Logs (Aurora Diagnostics)"
       description: |
-        Dán nội dung từ **Trung tâm Hỗ trợ → Chép Log** (hoặc đính kèm tệp `.ZIP` trong `Downloads/KazeXorLogs/`, Zalo: `Download/Zaxor/zaxor-log-*.txt`, hoặc `adb logcat -d *:E`).
-        Paste the redacted export from **Support Center → Copy Log** (or attach `.ZIP` from `Downloads/KazeXorLogs/`). NEVER paste cookies, Bearer tokens, emails, phone numbers, or passwords.
+        Dán nội dung từ **Trung tâm Hỗ trợ → Chép Log** hoặc kéo-thả tệp `.ZIP` (`Downloads/KazeXorLogs/`).
+        **Tuyệt đối không** dán cookie, Bearer token, mật khẩu hay SĐT.
       placeholder: "Dán log đã che bí mật vào đây hoặc kéo-thả tệp .ZIP / zaxor-log-*.txt..."
       render: shell
 
   - type: textarea
     id: context
     attributes:
-      label: "Screenshots, Screen Recording or Additional Context / Ảnh, Video & Thông tin thêm"
-      description: "Drag & drop screenshots/videos here (blur any personal conversations or private identifiers)."
+      label: "🖼️ Ảnh chụp màn hình / Video quay màn hình *(Tùy chọn / Optional)*"
+      description: "Kéo-thả ảnh hoặc video minh họa vào đây (nhớ che thông tin cá nhân / tin nhắn riêng tư)."
 
   - type: checkboxes
     id: acknowledgements
     attributes:
-      label: "Pre-Submission Verification / Xác nhận trước khi gửi"
+      label: "✅ Xác nhận trước khi gửi / Pre-Submission Verification"
       options:
-        - label: "I searched open & closed issues and confirmed this is not a duplicate."
+        - label: "Tôi đã tìm kiếm các issue cũ và xác nhận lỗi này chưa từng được báo cáo · I searched existing issues and confirmed this is not a duplicate."
           required: true
-        - label: "I used an unmodified official stock APK matching the supported version."
+        - label: "Tôi đã dùng APK gốc chính hãng đúng phiên bản được hỗ trợ · I used an unmodified official stock APK matching the supported version."
           required: true
-        - label: "I verified that my logs and screenshots contain zero secrets, tokens, cookies, or personal PII."
+        - label: "Tôi xác nhận log và ảnh đính kèm không chứa mật khẩu, token, cookie hay dữ liệu cá nhân · I verified zero secrets or PII are included."
           required: true

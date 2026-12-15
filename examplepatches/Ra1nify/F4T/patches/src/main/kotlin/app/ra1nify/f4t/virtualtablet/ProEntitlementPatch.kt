@@ -2,11 +2,11 @@ package app.ra1nify.f4t.virtualtablet
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.ra1nify.f4t.shared.VIRTUAL_TABLET
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -31,7 +31,7 @@ private val SUBSCRIPTIONS_JSON = """
 """.trimIndent()
 
 @Suppress("unused")
-val proEntitlementPatch = bytecodePatch(
+val proEntitlementPatch = patch(
     name = "Lifetime Pro",
     default = false,
 ) {
@@ -85,7 +85,7 @@ val proEntitlementPatch = bytecodePatch(
 }
 
 private fun MutableMethod.forceReturnTrue() {
-    val body = implementation as? MutableMethodImplementation
+    val body = implementation
         ?: throw PatchException("$definingClass->$name has no mutable implementation")
     if (body.registerCount < 1) {
         throw PatchException("$definingClass->$name has no registers to return a value in")

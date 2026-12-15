@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   unit:
     name: Python unit tests (patcher helpers)
@@ -19,6 +23,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
+      - name: Byte-compile Python scripts and tooling
+        run: python3 -W error -m py_compile scripts/*.py legacy/standalone-patcher/*.py legacy/rename/*.py legacy/fixtures/*.py
       - name: Run unit tests
         run: python3 -W default -m unittest discover -s tests/python -v
       - name: Self-test the static-suite pass gate
@@ -66,24 +72,41 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+          cache: 'gradle'
       - name: Build extensions, run unit/lint/patch tests, and package .mpp
         env:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
           chmod +x gradlew
-          ./gradlew --no-daemon \
-            :extensions:extension:syncExtension \
-            :extensions:calculator:testDebugUnitTest \
-            :extensions:calculator:lintDebug \
-            :extensions:calculator:syncExtension \
-            :extensions:rambler-enhancements:testDebugUnitTest \
-            :extensions:rambler-enhancements:lintDebug \
-            :extensions:rambler-enhancements:syncExtension \
-            :patches:verifyGboardCapabilityWiring \
-            :patches:test \
-            :patches:buildAndroid \
-            generatePatchesList
+          run_morphe_build() {
+            ./gradlew --no-daemon \
+              :extensions:extension:syncExtension \
+              :extensions:calculator:testDebugUnitTest \
+              :extensions:calculator:lintDebug \
+              :extensions:calculator:syncExtension \
+              :extensions:rambler-enhancements:testDebugUnitTest \
+              :extensions:rambler-enhancements:lintDebug \
+              :extensions:rambler-enhancements:syncExtension \
+              :patches:verifyGboardCapabilityWiring \
+              :patches:test \
+              :patches:buildAndroid \
+              generatePatchesList
+          }
+          # Retry once ONLY on transient Maven Central Robolectric SDK jar download errors
+          # (already-downloaded SDK jars stay cached in ~/.m2/repository); real failures fail immediately.
+          set +e
+          run_morphe_build 2>&1 | tee /tmp/morphe-patches.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          if [ "$rc" -ne 0 ] && grep -q 'MavenArtifactFetcher' /tmp/morphe-patches.log; then
+            echo "Transient Robolectric MavenArtifactFetcher download failure detected; retrying once..."
+            sleep 5
+            run_morphe_build
+          elif [ "$rc" -ne 0 ]; then
+            exit "$rc"
+          fi
           ls -lh patches/build/libs/*.mpp patches-list.json
       - name: Upload built Morphe .mpp patch bundle
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

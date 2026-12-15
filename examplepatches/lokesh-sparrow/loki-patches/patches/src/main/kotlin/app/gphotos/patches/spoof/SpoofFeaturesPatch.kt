@@ -94,6 +94,7 @@ val spoofFeaturesPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GPHOTOS)
+    category("Backup")
     dependsOn(menuPatch, spoofFlag, photosAccountRowPatch)
 
     execute {

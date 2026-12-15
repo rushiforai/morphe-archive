@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-08T22:54:04",
-  "description": "## [1.1.1](https://github.com/better-patched/enhanced-morphe-patches/compare/v1.1.0...v1.1.1) (2026-12-08)\n\n### Bug Fixes\n\n* rename patch bundle to Enhanced Patches ([86a6660](https://github.com/better-patched/enhanced-morphe-patches/commit/86a66600e8c1dd2ef1f42757201bcd277858d613))",
-  "download_url": "https://github.com/better-patched/enhanced-morphe-patches/releases/download/v1.1.1/patches-1.1.1.mpp",
+  "created_at": "2026-12-14T14:58:56",
+  "description": "## [1.2.0](https://github.com/better-patched/enhanced-morphe-patches/compare/v1.1.1...v1.2.0) (2026-12-14)\n\n### New Features\n\n* add MicroG-RE & GmsCore support patch for Aurora Store ([cbb40ac](https://github.com/better-patched/enhanced-morphe-patches/commit/cbb40acdafad6051e110f903fba7f6991bcadf18))",
+  "download_url": "https://github.com/better-patched/enhanced-morphe-patches/releases/download/v1.2.0/patches-1.2.0.mpp",
   "signature_download_url": "",
-  "version": "1.1.1"
+  "version": "1.2.0"
 }

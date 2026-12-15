@@ -78,7 +78,7 @@ class ClipHistoryBuildTests(unittest.TestCase):
             for bad in [[dict(ok[0], line='.method public final v()Z')], [dict(ok[0], path='absent.smali')]]:
                 with self.assertRaises(ValueError):
                     build.verify_contract(bad, 'classes2.dex', smali)
-        profile = json.loads((ROOT / 'fingerprints/clipboard-history-rc4.json').read_text())
+        profile = json.loads((ROOT / 'legacy/fingerprints/clipboard-history-rc4.json').read_text())
         hooked = {rule['dex'] for rule in profile['hooks']}
         self.assertTrue(profile['contract'])
         self.assertTrue({item['dex'] for item in profile['contract']} <= hooked,
@@ -116,8 +116,8 @@ class ClipHistoryBuildTests(unittest.TestCase):
                     build.verify_roundtrip(before, rebuilt, rules)
 
     def test_pinned_profile_hooks_resolve_against_runtime_sources(self):
-        profile = json.loads((ROOT / 'fingerprints/clipboard-history-rc4.json').read_text())
-        source = (ROOT / 'extension-src/com/akshaykadam/pixelboard/extension/rambler/GboardRamblerClipHistory.java'
+        profile = json.loads((ROOT / 'legacy/fingerprints/clipboard-history-rc4.json').read_text())
+        source = (ROOT / 'legacy/extension-src/com/akshaykadam/pixelboard/extension/rambler/GboardRamblerClipHistory.java'
                   ).read_text()
         for rule in profile['hooks']:
             for edit in rule['edits']:

@@ -1,6 +1,6 @@
 {
   "schema": "kazexor-mini-chat-regression-report-v2",
-  "generated_at": "2026-12-11T06:36:28Z",
+  "generated_at": "2026-12-14T13:14:11Z",
   "status": "PASS",
   "mini_chat": {
     "zalo": {
@@ -21,9 +21,23 @@
     }
   },
   "portfolio_overlay_audit": {
-    "modules_audited": 5,
+    "modules_audited": 9,
     "risky_findings_total": 0,
     "modules": [
+      {
+        "module": "fblite",
+        "system_overlay_files": [],
+        "fullscreen_dimmer_or_hud_files": [],
+        "risky_findings": [],
+        "status": "PASS"
+      },
+      {
+        "module": "instagram",
+        "system_overlay_files": [],
+        "fullscreen_dimmer_or_hud_files": [],
+        "risky_findings": [],
+        "status": "PASS"
+      },
       {
         "module": "locket",
         "system_overlay_files": [],
@@ -44,6 +58,17 @@
         "status": "PASS"
       },
       {
+        "module": "messenger",
+        "system_overlay_files": [
+          "extensions/messenger/src/main/java/app/zaxor/extension/messenger/MessengerCallIslandOverlay.java",
+          "extensions/messenger/src/main/java/app/zaxor/extension/messenger/MessengerVoiceAndStoryHelpers.java",
+          "extensions/messenger/src/main/java/app/zaxor/extension/messenger/MessengerWave17ApexHelpers.java"
+        ],
+        "fullscreen_dimmer_or_hud_files": [],
+        "risky_findings": [],
+        "status": "PASS"
+      },
+      {
         "module": "netflix",
         "system_overlay_files": [],
         "fullscreen_dimmer_or_hud_files": [],
@@ -59,6 +84,13 @@
             "non_blocking_verified": true
           }
         ],
+        "risky_findings": [],
+        "status": "PASS"
+      },
+      {
+        "module": "spotify",
+        "system_overlay_files": [],
+        "fullscreen_dimmer_or_hud_files": [],
         "risky_findings": [],
         "status": "PASS"
       },

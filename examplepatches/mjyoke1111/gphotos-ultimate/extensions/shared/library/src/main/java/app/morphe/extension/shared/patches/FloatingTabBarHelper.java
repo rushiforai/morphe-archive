@@ -4,8 +4,10 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.view.View;
 import app.morphe.extension.shared.Logger;
+import java.util.Locale;
 
 public final class FloatingTabBarHelper {
+    public static boolean isPatchIncluded() { return false; }
     public static final String PREF_BAR_MODE = "morphe_floating_bar_mode";
 
     public static final String MODE_STOCK = "stock";
@@ -25,7 +27,7 @@ public final class FloatingTabBarHelper {
 
     public static void setDefaultMode(String mode) {
         if (mode != null && !mode.trim().isEmpty()) {
-            sDefaultMode = mode.trim().toLowerCase();
+            sDefaultMode = mode.trim().toLowerCase(Locale.ROOT);
         }
     }
 
@@ -55,7 +57,7 @@ public final class FloatingTabBarHelper {
                     "com.google.android.apps.photos.phenotype",
                     Context.MODE_PRIVATE
             );
-            prefs.edit().putString(PREF_BAR_MODE, mode.trim().toLowerCase()).apply();
+            prefs.edit().putString(PREF_BAR_MODE, mode.trim().toLowerCase(Locale.ROOT)).apply();
         } catch (Throwable t) {
             Logger.printException(() -> "Error saving floating bar mode", t);
         }

@@ -1,0 +1,1205 @@
+{
+  "version": "1.0.1",
+  "patches": [
+    {
+      "name": "Show GIFs in every region",
+      "description": "",
+      "default": false,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "targets": [
+            {
+              "version": "5.9.50.48"
+            },
+            {
+              "version": "5.9.40.75"
+            },
+            {
+              "version": "5.9.40.48"
+            },
+            {
+              "version": "5.9.40.12"
+            },
+            {
+              "version": "5.9.40.11"
+            },
+            {
+              "version": "5.9.40.6"
+            },
+            {
+              "version": "5.9.30.97"
+            },
+            {
+              "version": "5.9.30.95"
+            },
+            {
+              "version": "5.9.30.90"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Always use GIPHY",
+      "description": "",
+      "default": true,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "targets": [
+            {
+              "version": "5.9.50.48"
+            },
+            {
+              "version": "5.9.40.75"
+            },
+            {
+              "version": "5.9.40.48"
+            },
+            {
+              "version": "5.9.40.12"
+            },
+            {
+              "version": "5.9.40.11"
+            },
+            {
+              "version": "5.9.40.6"
+            },
+            {
+              "version": "5.9.30.97"
+            },
+            {
+              "version": "5.9.30.95"
+            },
+            {
+              "version": "5.9.30.90"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Change app name",
+      "description": "",
+      "default": true,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "targets": [
+            {
+              "version": "5.9.50.48"
+            },
+            {
+              "version": "5.9.40.75"
+            },
+            {
+              "version": "5.9.40.48"
+            },
+            {
+              "version": "5.9.40.12"
+            },
+            {
+              "version": "5.9.40.11"
+            },
+            {
+              "version": "5.9.40.6"
+            },
+            {
+              "version": "5.9.30.97"
+            },
+            {
+              "version": "5.9.30.95"
+            },
+            {
+              "version": "5.9.30.90"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Change package name",
+      "description": "",
+      "default": true,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "targets": [
+            {
+              "version": "5.9.50.48"
+            },
+            {
+              "version": "5.9.40.75"
+            },
+            {
+              "version": "5.9.40.48"
+            },
+            {
+              "version": "5.9.40.12"
+            },
+            {
+              "version": "5.9.40.11"
+            },
+            {
+              "version": "5.9.40.6"
+            },
+            {
+              "version": "5.9.30.97"
+            },
+            {
+              "version": "5.9.30.95"
+            },
+            {
+              "version": "5.9.30.90"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Enable non-One UI ROM support",
+      "description": "",
+      "default": true,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "targets": [
+            {
+              "version": "5.9.50.48"
+            },
+            {
+              "version": "5.9.40.75"
+            },
+            {
+              "version": "5.9.40.48"
+            },
+            {
+              "version": "5.9.40.12"
+            },
+            {
+              "version": "5.9.40.11"
+            },
+            {
+              "version": "5.9.40.6"
+            },
+            {
+              "version": "5.9.30.97"
+            },
+            {
+              "version": "5.9.30.95"
+            },
+            {
+              "version": "5.9.30.90"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Hide predictive text download prompt",
+      "description": "",
+      "default": true,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "targets": [
+            {
+              "version": "5.9.50.48"
+            },
+            {
+              "version": "5.9.40.75"
+            },
+            {
+              "version": "5.9.40.48"
+            },
+            {
+              "version": "5.9.40.12"
+            },
+            {
+              "version": "5.9.40.11"
+            },
+            {
+              "version": "5.9.40.6"
+            },
+            {
+              "version": "5.9.30.97"
+            },
+            {
+              "version": "5.9.30.95"
+            },
+            {
+              "version": "5.9.30.90"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Rocket: Honor (MagicOS) support",
+      "description": "",
+      "default": false,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "targets": [
+            {
+              "version": "5.9.50.48"
+            },
+            {
+              "version": "5.9.40.75"
+            },
+            {
+              "version": "5.9.40.48"
+            },
+            {
+              "version": "5.9.40.12"
+            },
+            {
+              "version": "5.9.40.11"
+            },
+            {
+              "version": "5.9.40.6"
+            },
+            {
+              "version": "5.9.30.97"
+            },
+            {
+              "version": "5.9.30.95"
+            },
+            {
+              "version": "5.9.30.90"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Remove internet permission",
+      "description": "",
+      "default": false,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "targets": [
+            {
+              "version": "5.9.50.48"
+            },
+            {
+              "version": "5.9.40.75"
+            },
+            {
+              "version": "5.9.40.48"
+            },
+            {
+              "version": "5.9.40.12"
+            },
+            {
+              "version": "5.9.40.11"
+            },
+            {
+              "version": "5.9.40.6"
+            },
+            {
+              "version": "5.9.30.97"
+            },
+            {
+              "version": "5.9.30.95"
+            },
+            {
+              "version": "5.9.30.90"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Disable telemetry",
+      "description": "",
+      "default": true,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "targets": [
+            {
+              "version": "5.9.50.48"
+            },
+            {
+              "version": "5.9.40.75"
+            },
+            {
+              "version": "5.9.40.48"
+            },
+            {
+              "version": "5.9.40.12"
+            },
+            {
+              "version": "5.9.40.11"
+            },
+            {
+              "version": "5.9.40.6"
+            },
+            {
+              "version": "5.9.30.97"
+            },
+            {
+              "version": "5.9.30.95"
+            },
+            {
+              "version": "5.9.30.90"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Stop remote updates",
+      "description": "",
+      "default": true,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "targets": [
+            {
+              "version": "5.9.50.48"
+            },
+            {
+              "version": "5.9.40.75"
+            },
+            {
+              "version": "5.9.40.48"
+            },
+            {
+              "version": "5.9.40.12"
+            },
+            {
+              "version": "5.9.40.11"
+            },
+            {
+              "version": "5.9.40.6"
+            },
+            {
+              "version": "5.9.30.97"
+            },
+            {
+              "version": "5.9.30.95"
+            },
+            {
+              "version": "5.9.30.90"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Always incognito",
+      "description": "",
+      "default": false,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "targets": [
+            {
+              "version": "5.9.50.48"
+            },
+            {
+              "version": "5.9.40.75"
+            },
+            {
+              "version": "5.9.40.48"
+            },
+            {
+              "version": "5.9.40.12"
+            },
+            {
+              "version": "5.9.40.11"
+            },
+            {
+              "version": "5.9.40.6"
+            },
+            {
+              "version": "5.9.30.97"
+            },
+            {
+              "version": "5.9.30.95"
+            },
+            {
+              "version": "5.9.30.90"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "No GIF tracking",
+      "description": "",
+      "default": true,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "targets": [
+            {
+              "version": "5.9.50.48"
+            },
+            {
+              "version": "5.9.40.75"
+            },
+            {
+              "version": "5.9.40.48"
+            },
+            {
+              "version": "5.9.40.12"
+            },
+            {
+              "version": "5.9.40.11"
+            },
+            {
+              "version": "5.9.40.6"
+            },
+            {
+              "version": "5.9.30.97"
+            },
+            {
+              "version": "5.9.30.95"
+            },
+            {
+              "version": "5.9.30.90"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Build SBoard",
+      "description": "",
+      "default": false,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "targets": [
+            {
+              "version": "5.9.50.48"
+            },
+            {
+              "version": "5.9.40.75"
+            },
+            {
+              "version": "5.9.40.48"
+            },
+            {
+              "version": "5.9.40.12"
+            },
+            {
+              "version": "5.9.40.11"
+            },
+            {
+              "version": "5.9.40.6"
+            },
+            {
+              "version": "5.9.30.97"
+            },
+            {
+              "version": "5.9.30.95"
+            },
+            {
+              "version": "5.9.30.90"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Key vibration length",
+      "description": "",
+      "default": false,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "targets": [
+            {
+              "version": "5.9.50.48"
+            },
+            {
+              "version": "5.9.40.75"
+            },
+            {
+              "version": "5.9.40.48"
+            },
+            {
+              "version": "5.9.40.12"
+            },
+            {
+              "version": "5.9.40.11"
+            },
+            {
+              "version": "5.9.40.6"
+            },
+            {
+              "version": "5.9.30.97"
+            },
+            {
+              "version": "5.9.30.95"
+            },
+            {
+              "version": "5.9.30.90"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Faster backspace",
+      "description": "",
+      "default": false,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "targets": [
+            {
+              "version": "5.9.50.48"
+            },
+            {
+              "version": "5.9.40.75"
+            },
+            {
+              "version": "5.9.40.48"
+            },
+            {
+              "version": "5.9.40.12"
+            },
+            {
+              "version": "5.9.40.11"
+            },
+            {
+              "version": "5.9.40.6"
+            },
+            {
+              "version": "5.9.30.97"
+            },
+            {
+              "version": "5.9.30.95"
+            },
+            {
+              "version": "5.9.30.90"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "No contacts access",
+      "description": "",
+      "default": false,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "targets": [
+            {
+              "version": "5.9.50.48"
+            },
+            {
+              "version": "5.9.40.75"
+            },
+            {
+              "version": "5.9.40.48"
+            },
+            {
+              "version": "5.9.40.12"
+            },
+            {
+              "version": "5.9.40.11"
+            },
+            {
+              "version": "5.9.40.6"
+            },
+            {
+              "version": "5.9.30.97"
+            },
+            {
+              "version": "5.9.30.95"
+            },
+            {
+              "version": "5.9.30.90"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bigger size range",
+      "description": "",
+      "default": false,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "targets": [
+            {
+              "version": "5.9.50.48"
+            },
+            {
+              "version": "5.9.40.75"
+            },
+            {
+              "version": "5.9.40.48"
+            },
+            {
+              "version": "5.9.40.12"
+            },
+            {
+              "version": "5.9.40.11"
+            },
+            {
+              "version": "5.9.40.6"
+            },
+            {
+              "version": "5.9.30.97"
+            },
+            {
+              "version": "5.9.30.95"
+            },
+            {
+              "version": "5.9.30.90"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "More toolbar buttons",
+      "description": "",
+      "default": false,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "targets": [
+            {
+              "version": "5.9.50.48"
+            },
+            {
+              "version": "5.9.40.75"
+            },
+            {
+              "version": "5.9.40.48"
+            },
+            {
+              "version": "5.9.40.12"
+            },
+            {
+              "version": "5.9.40.11"
+            },
+            {
+              "version": "5.9.40.6"
+            },
+            {
+              "version": "5.9.30.97"
+            },
+            {
+              "version": "5.9.30.95"
+            },
+            {
+              "version": "5.9.30.90"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Hide tips",
+      "description": "",
+      "default": false,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "targets": [
+            {
+              "version": "5.9.50.48"
+            },
+            {
+              "version": "5.9.40.75"
+            },
+            {
+              "version": "5.9.40.48"
+            },
+            {
+              "version": "5.9.40.12"
+            },
+            {
+              "version": "5.9.40.11"
+            },
+            {
+              "version": "5.9.40.6"
+            },
+            {
+              "version": "5.9.30.97"
+            },
+            {
+              "version": "5.9.30.95"
+            },
+            {
+              "version": "5.9.30.90"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Hide new badges",
+      "description": "",
+      "default": true,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "targets": [
+            {
+              "version": "5.9.50.48"
+            },
+            {
+              "version": "5.9.40.75"
+            },
+            {
+              "version": "5.9.40.48"
+            },
+            {
+              "version": "5.9.40.12"
+            },
+            {
+              "version": "5.9.40.11"
+            },
+            {
+              "version": "5.9.40.6"
+            },
+            {
+              "version": "5.9.30.97"
+            },
+            {
+              "version": "5.9.30.95"
+            },
+            {
+              "version": "5.9.30.90"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Hide store links",
+      "description": "",
+      "default": false,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "targets": [
+            {
+              "version": "5.9.50.48"
+            },
+            {
+              "version": "5.9.40.75"
+            },
+            {
+              "version": "5.9.40.48"
+            },
+            {
+              "version": "5.9.40.12"
+            },
+            {
+              "version": "5.9.40.11"
+            },
+            {
+              "version": "5.9.40.6"
+            },
+            {
+              "version": "5.9.30.97"
+            },
+            {
+              "version": "5.9.30.95"
+            },
+            {
+              "version": "5.9.30.90"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Pure black theme",
+      "description": "",
+      "default": false,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "targets": [
+            {
+              "version": "5.9.50.48"
+            },
+            {
+              "version": "5.9.40.75"
+            },
+            {
+              "version": "5.9.40.48"
+            },
+            {
+              "version": "5.9.40.12"
+            },
+            {
+              "version": "5.9.40.11"
+            },
+            {
+              "version": "5.9.40.6"
+            },
+            {
+              "version": "5.9.30.97"
+            },
+            {
+              "version": "5.9.30.95"
+            },
+            {
+              "version": "5.9.30.90"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Frosted glass",
+      "description": "",
+      "default": false,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "targets": [
+            {
+              "version": "5.9.50.48"
+            },
+            {
+              "version": "5.9.40.75"
+            },
+            {
+              "version": "5.9.40.48"
+            },
+            {
+              "version": "5.9.40.12"
+            },
+            {
+              "version": "5.9.40.11"
+            },
+            {
+              "version": "5.9.40.6"
+            },
+            {
+              "version": "5.9.30.97"
+            },
+            {
+              "version": "5.9.30.95"
+            },
+            {
+              "version": "5.9.30.90"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Hide Galaxy AI",
+      "description": "",
+      "default": false,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "targets": [
+            {
+              "version": "5.9.50.48"
+            },
+            {
+              "version": "5.9.40.75"
+            },
+            {
+              "version": "5.9.40.48"
+            },
+            {
+              "version": "5.9.40.12"
+            },
+            {
+              "version": "5.9.40.11"
+            },
+            {
+              "version": "5.9.40.6"
+            },
+            {
+              "version": "5.9.30.97"
+            },
+            {
+              "version": "5.9.30.95"
+            },
+            {
+              "version": "5.9.30.90"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Hide Translate",
+      "description": "",
+      "default": false,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "targets": [
+            {
+              "version": "5.9.50.48"
+            },
+            {
+              "version": "5.9.40.75"
+            },
+            {
+              "version": "5.9.40.48"
+            },
+            {
+              "version": "5.9.40.12"
+            },
+            {
+              "version": "5.9.40.11"
+            },
+            {
+              "version": "5.9.40.6"
+            },
+            {
+              "version": "5.9.30.97"
+            },
+            {
+              "version": "5.9.30.95"
+            },
+            {
+              "version": "5.9.30.90"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Faster suggestion animations",
+      "description": "",
+      "default": false,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "targets": [
+            {
+              "version": "5.9.50.48"
+            },
+            {
+              "version": "5.9.40.75"
+            },
+            {
+              "version": "5.9.40.48"
+            },
+            {
+              "version": "5.9.40.12"
+            },
+            {
+              "version": "5.9.40.11"
+            },
+            {
+              "version": "5.9.40.6"
+            },
+            {
+              "version": "5.9.30.97"
+            },
+            {
+              "version": "5.9.30.95"
+            },
+            {
+              "version": "5.9.30.90"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Hide Bitmoji and mojitok",
+      "description": "",
+      "default": false,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "targets": [
+            {
+              "version": "5.9.50.48"
+            },
+            {
+              "version": "5.9.40.75"
+            },
+            {
+              "version": "5.9.40.48"
+            },
+            {
+              "version": "5.9.40.12"
+            },
+            {
+              "version": "5.9.40.11"
+            },
+            {
+              "version": "5.9.40.6"
+            },
+            {
+              "version": "5.9.30.97"
+            },
+            {
+              "version": "5.9.30.95"
+            },
+            {
+              "version": "5.9.30.90"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Hide Samsung Pass",
+      "description": "",
+      "default": false,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "targets": [
+            {
+              "version": "5.9.50.48"
+            },
+            {
+              "version": "5.9.40.75"
+            },
+            {
+              "version": "5.9.40.48"
+            },
+            {
+              "version": "5.9.40.12"
+            },
+            {
+              "version": "5.9.40.11"
+            },
+            {
+              "version": "5.9.40.6"
+            },
+            {
+              "version": "5.9.30.97"
+            },
+            {
+              "version": "5.9.30.95"
+            },
+            {
+              "version": "5.9.30.90"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "One-handed keyboard on every phone",
+      "description": "",
+      "default": true,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "targets": [
+            {
+              "version": "5.9.50.48"
+            },
+            {
+              "version": "5.9.40.75"
+            },
+            {
+              "version": "5.9.40.48"
+            },
+            {
+              "version": "5.9.40.12"
+            },
+            {
+              "version": "5.9.40.11"
+            },
+            {
+              "version": "5.9.40.6"
+            },
+            {
+              "version": "5.9.30.97"
+            },
+            {
+              "version": "5.9.30.95"
+            },
+            {
+              "version": "5.9.30.90"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Voice input without navigation bar button",
+      "description": "",
+      "default": false,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.honeyboard",
+          "name": "Samsung Keyboard",
+          "targets": [
+            {
+              "version": "5.9.50.48"
+            },
+            {
+              "version": "5.9.40.75"
+            },
+            {
+              "version": "5.9.40.48"
+            },
+            {
+              "version": "5.9.40.12"
+            },
+            {
+              "version": "5.9.40.11"
+            },
+            {
+              "version": "5.9.40.6"
+            },
+            {
+              "version": "5.9.30.97"
+            },
+            {
+              "version": "5.9.30.95"
+            },
+            {
+              "version": "5.9.30.90"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

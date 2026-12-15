@@ -34,6 +34,9 @@ final class UpdateNotes {
     // 公開版単位でまとめます。途中の検証版でガイドを閉じても、未公開の変更点は省きません。
     private static final List<Release> RELEASES = Arrays.asList(
             new Release(null, Collections.emptyList(),
+                    new Item("送信取消時の案内を非表示",
+                            "送信取消の確認画面と取消履歴で、LINE Premium の登録案内を非表示にします。")),
+            new Release("0.18.0", Collections.emptyList(),
                     new Item("トーク内のカメラ",
                             "一部の端末で撮影できない問題への対策として、カメラと撮影前後の画面を AMOLED テーマの対象から外しました。"),
                     new Item("更新時のご案内",
@@ -52,7 +55,9 @@ final class UpdateNotes {
         // 履歴のない旧版は全件。未知の開発版やダウングレードでは過去の案内を繰り返さない。
         int count = seenVersion == null ? RELEASES.size() : 1;
         for (int i = 1; i < RELEASES.size(); i++) {
-            if (RELEASES.get(i).version.equals(seenVersion)) {
+            // 例: 0.17.0-camera.1 は 0.17.0 を基にした検証版。次の公開版の変更はまだ省略しない。
+            String version = RELEASES.get(i).version;
+            if (version.equals(seenVersion) || (seenVersion != null && seenVersion.startsWith(version + "-"))) {
                 count = i;
                 break;
             }

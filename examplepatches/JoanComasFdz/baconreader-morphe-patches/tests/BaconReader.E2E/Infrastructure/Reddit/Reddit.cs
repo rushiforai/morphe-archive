@@ -50,7 +50,7 @@ public sealed partial class Reddit(RedditWorld world)
 
     // The sites' names, as the title's words split them: "RedGifs" is "red gifs".
     private static readonly (string Words, string Brand)[] Brands =
-        [("red gifs", "RedGIFs"), ("you tube", "YouTube"), ("imgur", "Imgur"), ("imgflip", "Imgflip"), ("snoomoji", "Snoomoji"), ("bluesky", "Bluesky")];
+        [("red gifs", "RedGIFs"), ("you tube", "YouTube"), ("imgur", "Imgur"), ("imgflip", "Imgflip"), ("duck duck go", "DuckDuckGo"), ("snoomoji", "Snoomoji"), ("bluesky", "Bluesky")];
 
     private static readonly JsonSerializerOptions SetupJson = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
@@ -159,6 +159,13 @@ public sealed partial class Reddit(RedditWorld world)
     public void HasAPostWithTheTextAndTheTable(string title, string subreddit, string text, string[][] rows) =>
         world.AddPost(subreddit, title, post => post.WithText($"{text}\n\n{RedditTable.ToMarkdown(rows)}"));
 
+    /// <summary>
+    /// "Reddit has a post "&lt;title&gt;" in r/&lt;subreddit&gt; with the text "&lt;text&gt;" and the quote "&lt;quote&gt;"":
+    /// a text post whose text is <paramref name="text"/>, then <paramref name="quote"/> quoted (<c>&gt; </c>).
+    /// </summary>
+    public void HasAPostWithTheTextAndTheQuote(string title, string subreddit, string text, string quote) =>
+        world.AddPost(subreddit, title, post => post.WithText($"{text}\n\n> {quote}"));
+
     /// <summary>"Reddit has a post "&lt;title&gt;" in r/&lt;subreddit&gt; with the flair "&lt;flair&gt;"": a text post with that flair.</summary>
     public void HasAPostWithTheFlair(string title, string subreddit, string flair) =>
         world.AddPost(subreddit, title, post => post.WithFlair(flair));
@@ -260,6 +267,18 @@ public sealed partial class Reddit(RedditWorld world)
             world.Posts.FirstOrDefault(post => post.FullName == action.Form.GetValueOrDefault("id"))?.Title ?? action.Form.GetValueOrDefault("id") ?? "",
             int.TryParse(action.Form.GetValueOrDefault("dir"), out var direction) ? direction : 0))]));
 
+    /// <summary>The posts Reddit got saved to the test account's profile (<c>api/save</c>), oldest first, by their titles.</summary>
+    public RedditSavedPostsSnapshot ReadPostsSavedToTheProfile() =>
+        Checked<RedditSavedPostsSnapshot>(new([.. world.Actions.Where(action => action.Name == "save").Select(action =>
+            world.Posts.FirstOrDefault(post => post.FullName == action.Form.GetValueOrDefault("id"))?.Title ?? action.Form.GetValueOrDefault("id") ?? "")]));
+
+    /// <summary>Waits until Reddit got the post "&lt;title&gt;" saved to the profile: the app saves it in the background.</summary>
+    public Task WaitUntilPostSavedToTheProfileAsync(string title) =>
+        WaitUntilAsync(
+            () => ReadPostsSavedToTheProfile().Posts.Contains(title),
+            TimeSpan.FromSeconds(15),
+            $"Reddit didn't get \"{title}\" saved to the profile within 15 s.");
+
     /// <summary>Waits until Reddit got <paramref name="count"/> messages marked as read: the app marks them in the background.</summary>
     public Task WaitUntilMessagesMarkedAsReadAsync(int count) =>
         WaitUntilAsync(
@@ -359,6 +378,20 @@ public sealed class RedditPost(RedditWorld world, Post post)
 {
     /// <summary>"… has a comment "&lt;text&gt;"": a comment that says only <paramref name="text"/>.</summary>
     public void HasAComment(string text) => world.AddComment(post, text);
+
+    /// <summary>
+    /// "… has a comment "&lt;before&gt;", then the quote "&lt;quote&gt;", then "&lt;after&gt;"": three paragraphs, the
+    /// middle one quoted (<c>&gt; </c>).
+    /// </summary>
+    public void HasACommentThenTheQuoteThen(string before, string quote, string after) =>
+        world.AddComment(post, $"{before}\n\n> {quote}\n\n{after}");
+
+    /// <summary>
+    /// "… has a comment with the quote "&lt;outer&gt;" holding the quote "&lt;inner&gt;"": a quote whose second paragraph
+    /// is a quote inside it (<c>&gt; &gt; </c>).
+    /// </summary>
+    public void HasACommentWithTheQuoteHoldingTheQuote(string outer, string inner) =>
+        world.AddComment(post, $"> {outer}\n>\n> > {inner}");
 
     /// <summary>
     /// "… has a comment "&lt;text&gt;" with the link &lt;link&gt;": the text, then the link on its own line, bare (Reddit
@@ -718,6 +751,9 @@ public sealed record RedditVote(string Post, int Direction);
 
 /// <summary>The votes Reddit got, oldest first.</summary>
 public sealed record RedditVotesSnapshot(ImmutableArray<RedditVote> Votes);
+
+/// <summary>The posts Reddit got saved to the test account's profile, oldest first, by their titles.</summary>
+public sealed record RedditSavedPostsSnapshot(ImmutableArray<string> Posts);
 
 /// <summary>The messages Reddit got marked as read, oldest first, by their subjects.</summary>
 public sealed record RedditReadMessagesSnapshot(ImmutableArray<string> Subjects);

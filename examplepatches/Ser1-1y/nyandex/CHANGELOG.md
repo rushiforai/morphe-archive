@@ -1,3 +1,25 @@
+## [1.15.0](https://github.com/Ser1-1y/nyandex/compare/v1.14.0...v1.15.0) (2026-12-15)
+
+### ✨ New Features
+
+* Nyandex logo as the mark of F_ckCensor tracks with the branding patch ([acf3316](https://github.com/Ser1-1y/nyandex/commit/acf33165edab771ca15804fc28207bb589aec50d))
+
+### 🐛 Bug Fixes
+
+* every removed song is found without opening the "Censorship" tab ([d65b37b](https://github.com/Ser1-1y/nyandex/commit/d65b37b3cd218a92a011f326d9113fb4bc36479e))
+* search finds the artists of removed songs and keeps to its filters ([272b810](https://github.com/Ser1-1y/nyandex/commit/272b81076c896628db59adb6f9a7911fc3b18669))
+
+## [1.15.0-dev.1](https://github.com/Ser1-1y/nyandex/compare/v1.14.0...v1.15.0-dev.1) (2026-12-15)
+
+### ✨ New Features
+
+* Nyandex logo as the mark of F_ckCensor tracks with the branding patch ([acf3316](https://github.com/Ser1-1y/nyandex/commit/acf33165edab771ca15804fc28207bb589aec50d))
+
+### 🐛 Bug Fixes
+
+* every removed song is found without opening the "Censorship" tab ([d65b37b](https://github.com/Ser1-1y/nyandex/commit/d65b37b3cd218a92a011f326d9113fb4bc36479e))
+* search finds the artists of removed songs and keeps to its filters ([272b810](https://github.com/Ser1-1y/nyandex/commit/272b81076c896628db59adb6f9a7911fc3b18669))
+
 ## [1.14.0](https://github.com/Ser1-1y/nyandex/compare/v1.13.1...v1.14.0) (2026-12-12)
 
 ### ✨ New Features

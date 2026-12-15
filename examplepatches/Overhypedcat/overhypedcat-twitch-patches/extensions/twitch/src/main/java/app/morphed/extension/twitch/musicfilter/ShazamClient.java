@@ -95,8 +95,17 @@ public final class ShazamClient implements Tracker.Recognizer {
         String title = JsonParser.string(answer, "track", "title");
         if (key == null || key.isEmpty() || title == null || title.isEmpty()) return null;
         String artist = JsonParser.string(answer, "track", "subtitle");
+        // A sound effect (applause, a horn) Shazam named: no song to take out.
+        if (soundEffect(title) || soundEffect(artist)) return null;
         Object offset = JsonParser.at(answer, "matches", 0, "offset");
         double at = offset instanceof Double && (Double) offset >= 0 ? (Double) offset : Double.NaN;
         return new Song(key, title, artist == null ? "" : artist, at);
+    }
+
+    /** A name Shazam gives sound effects: "Sound FX", "SFX", "Sound Effect(s)", "Sound Effect Library" at its start. */
+    static boolean soundEffect(String name) {
+        if (name == null) return false;
+        String n = name.trim().toLowerCase(java.util.Locale.ROOT);
+        return n.matches("(sound fx|sfx|sound effects?)\\b.*");
     }
 }

@@ -16,6 +16,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -55,7 +56,7 @@ internal fun BytecodePatchContext.applyGmsCoreAvatar() {
             mutableInit5.addInstructions(
                 insertIndex,
                 """
-                invoke-static {p1}, Lapp/morphe/extension/shared/patches/GooglePhotosAccountAvatar;->isBlueRingEnabled(Landroid/content/Context;)Z
+                invoke-static/range {p1 .. p1}, Lapp/morphe/extension/shared/patches/GooglePhotosAccountAvatar;->isBlueRingEnabled(Landroid/content/Context;)Z
                 move-result p5
                 """.trimIndent(),
             )
@@ -106,7 +107,7 @@ internal fun BytecodePatchContext.applyGmsCoreAvatar() {
         null
     }
     val targetBentoMethod = aiTierResId?.let { bentoModelBuilderFingerprint(it).methodOrNull }
-    if (targetBentoMethod != null && aiTierResId != null) {
+    if (targetBentoMethod != null) {
         val bentoClass = mutableClassDefBy(targetBentoMethod.definingClass)
         val bentoMethod = bentoClass.findMutableMethodOf(targetBentoMethod)
         val instructions = targetBentoMethod.implementation?.instructions?.toList()
@@ -140,7 +141,9 @@ internal fun BytecodePatchContext.applyGmsCoreAvatar() {
 
                 if (accountReg != -1 && stringInitIndex != null && valueOfIndex != null) {
                     val stringReg = (instructions[stringInitIndex] as? FiveRegisterInstruction)?.registerD
+                        ?: (instructions[stringInitIndex] as? RegisterRangeInstruction)?.let { it.startRegister + 1 }
                     val intReg = (instructions[valueOfIndex] as? FiveRegisterInstruction)?.registerC
+                        ?: (instructions[valueOfIndex] as? RegisterRangeInstruction)?.startRegister
                     var entryIndex = -1
                     for (i in stringInitIndex - 1 downTo maxOf(0, stringInitIndex - 6)) {
                         if (instructions[i].opcode == Opcode.NEW_INSTANCE) {

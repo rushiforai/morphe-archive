@@ -289,11 +289,7 @@ private fun checkOverwrittenBeforeRead(method: MutableMethod, index: Int, regist
 @Suppress("unused")
 val callRecordingPatch = patch(
     name = "Call recording",
-    description = "Adds a record button to the Zalo call screen for 1-1 and group calls, with options to auto-record voice, " +
-        "video and/or group calls and to auto-send each 1-1 recording to the other person. Voice recordings are saved as " +
-        "m4a (AAC) or ogg (Opus) in Music/ZaloRecordings; video calls (1-1, and group calls while a camera is on) can be " +
-        "recorded with picture as mp4 in Movies/ZaloRecordings, optionally without your own camera. " +
-        "A popup shows how each recording is processed, saved and sent; it can be hidden into a chip and reopened.",
+    description = "Adds a record button to 1-1 and group calls, with optional auto-recording of voice and video calls and auto-sending of 1-1 recordings.",
     default = true,
 ) {
     compatibleWith(Compatibility(

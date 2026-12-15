@@ -816,23 +816,41 @@ public final class YouTubeTransparentStatusBarHelper {
                 Insets sbIgn = insets.getInsetsIgnoringVisibility(WindowInsets.Type.statusBars());
                 Insets dc = insets.getInsets(WindowInsets.Type.displayCutout());
                 Insets dcIgn = insets.getInsetsIgnoringVisibility(WindowInsets.Type.displayCutout());
+                if (sb.top == 0 && sbIgn.top == 0 && dc.top == 0 && dcIgn.top == 0) {
+                    return insets;
+                }
+                // On API 30+, ONLY update statusBars and displayCutout types. Never call the
+                // deprecated setSystemWindowInsets()/setStableInsets() here: in AOSP they invoke
+                // assignCompatInsets() which copies compat bottom (= max(navBar, IME)) directly
+                // into Type.navigationBars(), causing Search suggestions to double-apply keyboard height!
+                WindowInsets.Builder builder = new WindowInsets.Builder(insets);
+                if (sb.top != 0) {
+                    builder.setInsets(WindowInsets.Type.statusBars(), Insets.of(sb.left, 0, sb.right, sb.bottom));
+                }
+                if (sbIgn.top != 0) {
+                    builder.setInsetsIgnoringVisibility(
+                            WindowInsets.Type.statusBars(),
+                            Insets.of(sbIgn.left, 0, sbIgn.right, sbIgn.bottom)
+                    );
+                }
+                if (dc.top != 0) {
+                    builder.setInsets(WindowInsets.Type.displayCutout(), Insets.of(dc.left, 0, dc.right, dc.bottom));
+                }
+                if (dcIgn.top != 0) {
+                    builder.setInsetsIgnoringVisibility(
+                            WindowInsets.Type.displayCutout(),
+                            Insets.of(dcIgn.left, 0, dcIgn.right, dcIgn.bottom)
+                    );
+                }
+                return builder.build();
+            }
+            if (Build.VERSION.SDK_INT == 29) {
                 Insets sys = insets.getSystemWindowInsets();
                 Insets stable = insets.getStableInsets();
-                if (sb.top == 0 && sbIgn.top == 0 && dc.top == 0 && dcIgn.top == 0
-                        && sys.top == 0 && stable.top == 0) {
+                if (sys.top == 0 && stable.top == 0) {
                     return insets;
                 }
                 WindowInsets.Builder builder = new WindowInsets.Builder(insets);
-                builder.setInsets(WindowInsets.Type.statusBars(), Insets.of(sb.left, 0, sb.right, sb.bottom));
-                builder.setInsetsIgnoringVisibility(
-                        WindowInsets.Type.statusBars(),
-                        Insets.of(sbIgn.left, 0, sbIgn.right, sbIgn.bottom)
-                );
-                builder.setInsets(WindowInsets.Type.displayCutout(), Insets.of(dc.left, 0, dc.right, dc.bottom));
-                builder.setInsetsIgnoringVisibility(
-                        WindowInsets.Type.displayCutout(),
-                        Insets.of(dcIgn.left, 0, dcIgn.right, dcIgn.bottom)
-                );
                 if (sys.top != 0) {
                     builder.setSystemWindowInsets(Insets.of(sys.left, 0, sys.right, sys.bottom));
                 }
@@ -872,35 +890,58 @@ public final class YouTubeTransparentStatusBarHelper {
                 Insets resSbIgn = result.getInsetsIgnoringVisibility(WindowInsets.Type.statusBars());
                 Insets resDc = result.getInsets(WindowInsets.Type.displayCutout());
                 Insets resDcIgn = result.getInsetsIgnoringVisibility(WindowInsets.Type.displayCutout());
+                boolean needCutoutObj = original.getDisplayCutout() != null && result.getDisplayCutout() == null;
+                boolean needSbVisible = original.isVisible(WindowInsets.Type.statusBars())
+                        && !result.isVisible(WindowInsets.Type.statusBars());
+                if (resSb.top >= origSb.top && resSbIgn.top >= origSbIgn.top
+                        && resDc.top >= origDc.top && resDcIgn.top >= origDcIgn.top
+                        && !needCutoutObj && !needSbVisible) {
+                    return result;
+                }
+                // On API 30+, ONLY restore statusBars and displayCutout types so result's exact
+                // navigationBars and IME insets (and whether they were consumed) remain 100% intact.
+                WindowInsets.Builder builder = new WindowInsets.Builder(result);
+                if (resSb.top < origSb.top) {
+                    builder.setInsets(
+                            WindowInsets.Type.statusBars(),
+                            Insets.of(resSb.left, origSb.top, resSb.right, resSb.bottom)
+                    );
+                }
+                if (resSbIgn.top < origSbIgn.top) {
+                    builder.setInsetsIgnoringVisibility(
+                            WindowInsets.Type.statusBars(),
+                            Insets.of(resSbIgn.left, origSbIgn.top, resSbIgn.right, resSbIgn.bottom)
+                    );
+                }
+                if (resDc.top < origDc.top) {
+                    builder.setInsets(
+                            WindowInsets.Type.displayCutout(),
+                            Insets.of(resDc.left, origDc.top, resDc.right, resDc.bottom)
+                    );
+                }
+                if (resDcIgn.top < origDcIgn.top) {
+                    builder.setInsetsIgnoringVisibility(
+                            WindowInsets.Type.displayCutout(),
+                            Insets.of(resDcIgn.left, origDcIgn.top, resDcIgn.right, resDcIgn.bottom)
+                    );
+                }
+                if (needSbVisible) {
+                    builder.setVisible(WindowInsets.Type.statusBars(), true);
+                }
+                if (needCutoutObj) {
+                    builder.setDisplayCutout(original.getDisplayCutout());
+                }
+                return builder.build();
+            }
+            if (Build.VERSION.SDK_INT == 29) {
                 Insets origSys = original.getSystemWindowInsets();
                 Insets resSys = result.getSystemWindowInsets();
                 Insets origStable = original.getStableInsets();
                 Insets resStable = result.getStableInsets();
-                if (resSb.top >= origSb.top && resSbIgn.top >= origSbIgn.top
-                        && resDc.top >= origDc.top && resDcIgn.top >= origDcIgn.top
-                        && resSys.top >= origSys.top && resStable.top >= origStable.top) {
+                if (resSys.top >= origSys.top && resStable.top >= origStable.top) {
                     return result;
                 }
                 WindowInsets.Builder builder = new WindowInsets.Builder(result);
-                builder.setInsets(
-                        WindowInsets.Type.statusBars(),
-                        Insets.of(resSb.left, Math.max(resSb.top, origSb.top), resSb.right, resSb.bottom)
-                );
-                builder.setInsetsIgnoringVisibility(
-                        WindowInsets.Type.statusBars(),
-                        Insets.of(resSbIgn.left, Math.max(resSbIgn.top, origSbIgn.top), resSbIgn.right, resSbIgn.bottom)
-                );
-                builder.setInsets(
-                        WindowInsets.Type.displayCutout(),
-                        Insets.of(resDc.left, Math.max(resDc.top, origDc.top), resDc.right, resDc.bottom)
-                );
-                builder.setInsetsIgnoringVisibility(
-                        WindowInsets.Type.displayCutout(),
-                        Insets.of(resDcIgn.left, Math.max(resDcIgn.top, origDcIgn.top), resDcIgn.right, resDcIgn.bottom)
-                );
-                if (original.getDisplayCutout() != null && result.getDisplayCutout() == null) {
-                    builder.setDisplayCutout(original.getDisplayCutout());
-                }
                 if (resSys.top < origSys.top) {
                     builder.setSystemWindowInsets(Insets.of(resSys.left, origSys.top, resSys.right, resSys.bottom));
                 }
@@ -2183,7 +2224,9 @@ public final class YouTubeTransparentStatusBarHelper {
         try {
             int padTop = v.getPaddingTop();
             if (padTop > 0 && padTop <= maxTol) {
-                disableFitsSystemWindowsReversibly(v);
+                if (v.getPaddingBottom() == 0) {
+                    disableFitsSystemWindowsReversibly(v);
+                }
                 v.setPadding(v.getPaddingLeft(), 0, v.getPaddingRight(), v.getPaddingBottom());
                 changed = true;
             }
@@ -2207,7 +2250,9 @@ public final class YouTubeTransparentStatusBarHelper {
             return false;
         }
         try {
-            disableFitsSystemWindowsReversibly(v);
+            if (v.getPaddingBottom() == 0) {
+                disableFitsSystemWindowsReversibly(v);
+            }
             v.setPadding(v.getPaddingLeft(), 0, v.getPaddingRight(), v.getPaddingBottom());
             return true;
         } catch (Exception ex) {

@@ -196,3 +196,31 @@ object ReferralShareParamsGetShareUrlFingerprint : Fingerprint(
     returnType = "Ljava/lang/String;",
     parameters = emptyList()
 )
+
+/** androidx ComponentActivity.onNewIntent: dispatches new intents to registered listeners. */
+object ComponentActivityOnNewIntentFingerprint : Fingerprint(
+    definingClass = "Landroidx/activity/ComponentActivity;",
+    name = "onNewIntent",
+    returnType = "V",
+    parameters = listOf("Landroid/content/Intent;")
+)
+
+const val ALZA_MAIN_ACTIVITY = "Lcz/alza/base/android/setup/ui/activity/MainActivity;"
+
+/**
+ * DisposableEffect in MainActivity's main Compose content that registers the listener
+ * which navigates to links (MainActivity.addOnNewIntentListener). It runs only once the
+ * splash is gone, so a link delivered earlier is never seen.
+ */
+object MainActivityNewIntentListenerFingerprint : Fingerprint(
+    name = "invoke",
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;"),
+    custom = { method, classDef ->
+        classDef.fields.any { it.type == ALZA_MAIN_ACTIVITY } &&
+            method.implementation?.instructions?.any { inst ->
+                ((inst as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.MethodReference)
+                    ?.name == "addOnNewIntentListener"
+            } == true
+    }
+)

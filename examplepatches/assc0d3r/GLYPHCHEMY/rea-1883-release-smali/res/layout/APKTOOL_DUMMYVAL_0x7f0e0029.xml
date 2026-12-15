@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b008d" android:layout_width="fill_parent" android:layout_height="fill_parent" android:layout_marginBottom="?APKTOOL_DUMMYVAL_0x7f040019"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.libraries.inputmethod.accesspoint.widget.AccessPointCustomizeHintView android:visibility="gone" app:APKTOOL_DUMMYVAL_0x7f040729="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f04073d="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de" style="@style/APKTOOL_DUMMYVAL_0x7f15024b">
+        <TextView style="@style/APKTOOL_DUMMYVAL_0x7f15024a" />
+    </com.google.android.libraries.inputmethod.accesspoint.widget.AccessPointCustomizeHintView>
+    <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b008a" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="?APKTOOL_DUMMYVAL_0x7f040015" android:paddingHorizontal="?APKTOOL_DUMMYVAL_0x7f040016" app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040729="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f04073d="APKTOOL_DUMMYVAL_0x7f0b06de">
+        <com.google.android.libraries.inputmethod.widgets.PageIndicatorView android:layout_gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b008b" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" page_indicator_image="@layout/APKTOOL_DUMMYVAL_0x7f0e0027" />
+        <FrameLayout android:layout_gravity="end|center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0089" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="fill_parent" android:layout_marginEnd="@dimen/APKTOOL_DUMMYVAL_0x7f07005a">
+            <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0088" android:layout_width="wrap_content" android:layout_height="fill_parent" android:foreground="@drawable/APKTOOL_DUMMYVAL_0x7f080315" />
+        </FrameLayout>
+    </FrameLayout>
+    <com.google.android.libraries.inputmethod.accesspoint.widget.AccessPointsPanelViewPager android:id="@id/APKTOOL_DUMMYVAL_0x7f0b008c" android:layout_height="0.0dip" android:layout_marginTop="?APKTOOL_DUMMYVAL_0x7f040018" android:layout_marginBottom="?APKTOOL_DUMMYVAL_0x7f040017" app:APKTOOL_DUMMYVAL_0x7f040724="@id/APKTOOL_DUMMYVAL_0x7f0b008a" app:APKTOOL_DUMMYVAL_0x7f040729="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f04073d="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040752="8.0dip" style="@style/APKTOOL_DUMMYVAL_0x7f150008" />
+</androidx.constraintlayout.widget.ConstraintLayout>

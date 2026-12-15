@@ -843,6 +843,11 @@ public final class ChatHeadAction {
             if (view == null) continue;
             OverlayWindow window = windows.get(i);
             WindowManager.LayoutParams lp = params[i];
+            // Issue #78: An open, touchable Mini Chat HostFrameLayout must never remain stuck at a capped
+            // passthrough alpha (e.g. ~0.75f) after screen rotation or window flag transitions.
+            if (!notTouchable[i] && MiniChatRestMode.isHost(view) && window.requestedAlpha > 0.0f && window.requestedAlpha < 1.0f) {
+                window.requestedAlpha = 1.0f;
+            }
             float target = resolveOverlayWindowAlpha(sdkInt, window.requestedAlpha, notTouchable[i], empty[i], budget);
             boolean attached = view != pendingView && view.isAttachedToWindow();
             boolean visibilityChanged = attached && window.sentVisibility != view.getVisibility();

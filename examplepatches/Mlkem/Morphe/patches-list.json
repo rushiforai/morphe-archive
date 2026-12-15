@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.0-dev.64",
+  "version": "1.0.0-dev.65",
   "patches": [
     {
       "name": "100 Zoom Earth favourites",
@@ -93,6 +93,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "26.41.3",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "26.41.2",
               "versionCodes": null,
               "isExperimental": true,
@@ -126,6 +133,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "26.41.3",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "26.41.2",
               "versionCodes": null,
@@ -345,6 +359,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "26.41.3",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "26.41.2",
               "versionCodes": null,
               "isExperimental": true,
@@ -365,7 +386,7 @@
     },
     {
       "name": "Default Lists Tab — Canada",
-      "description": "Open Lists when entering My Items. Walmart Canada 26.31 and 26.41.2.",
+      "description": "Open Lists when entering My Items. Walmart Canada 26.31, 26.41.2 and 26.41.3.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -378,6 +399,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "26.41.3",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "26.41.2",
               "versionCodes": null,
@@ -446,6 +474,15 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "18.8.4.1022711984-release-arm64-v8a",
+              "versionCodes": {
+                "ARM64_V8A": 176125094
+              },
+              "isExperimental": true,
+              "minSdk": 26,
+              "description": "Tested on the standalone ARM64 APK (Android 8+)."
+            },
             {
               "version": "18.8.3.1022711984-release-arm64-v8a",
               "versionCodes": {
@@ -806,6 +843,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "26.41.3",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "26.41.2",
               "versionCodes": null,
               "isExperimental": true,
@@ -866,6 +910,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "26.41.3",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "26.41.2",
               "versionCodes": null,
@@ -1073,6 +1124,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "26.41.3",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "26.41.2",
               "versionCodes": null,
               "isExperimental": true,
@@ -1106,6 +1164,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "26.41.3",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "26.41.2",
               "versionCodes": null,
@@ -1175,6 +1240,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "26.41.3",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "26.41.2",
               "versionCodes": null,
               "isExperimental": true,
@@ -1208,6 +1280,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "26.41.3",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "26.41.2",
               "versionCodes": null,
@@ -1337,6 +1416,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "26.41.3",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "26.41.2",
               "versionCodes": null,
@@ -1474,6 +1560,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "26.41.3",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "26.41.2",
               "versionCodes": null,
               "isExperimental": true,
@@ -1507,6 +1600,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "26.41.3",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "26.41.2",
               "versionCodes": null,
@@ -1583,6 +1683,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "26.41.3",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "26.41.2",
               "versionCodes": null,
               "isExperimental": true,
@@ -1603,7 +1710,7 @@
     },
     {
       "name": "Stock Availability — Canada",
-      "description": "Show list availability. On 26.41.2, read product-detail quantities into Patch tools → Stock checker with separate pickup, delivery and shipping labels. Missing numbers stay unknown; no watchlist or order-limit guesses.",
+      "description": "Show list availability. On 26.41.2 and 26.41.3, read product-detail quantities into Patch tools → Stock checker with separate pickup, delivery and shipping labels. Missing numbers stay unknown; no watchlist or order-limit guesses.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1616,6 +1723,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "26.41.3",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "26.41.2",
               "versionCodes": null,

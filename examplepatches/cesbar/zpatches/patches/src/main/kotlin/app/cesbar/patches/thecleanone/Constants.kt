@@ -24,7 +24,7 @@ object Constants {
             name = "Solitaire The Clean One",
             packageName = "ee.dustland.android.solitaire",
             appIconColor = 0x3C3C3C,
-            targets = listOf(AppTarget("1.20.3"))
+            targets = listOf(AppTarget("1.20.4"))
         )
     )
     

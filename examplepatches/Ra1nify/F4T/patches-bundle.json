@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-23T08:19:36",
-  "description": "## 26.11.23.7 (2026-11-23)\n\nRange: `v26.11.20.6`..`HEAD` (2 commit(s))\n\n### 🐛 Bug Fixes\n\n- **bilibili:** nop the guard's exit_group syscalls",
-  "download_url": "https://github.com/Ra1nify/F4T/releases/download/v26.11.23.7/patches-26.11.23.7.mpp",
-  "version": "26.11.23.7",
+  "created_at": "2026-12-15T08:40:47",
+  "description": "## 26.12.15.8 (2026-12-15)\n\nRange: `v26.11.23.7`..`HEAD` (4 commit(s))\n\n### ✨ New Features\n\n- **keyboard:** add RealOS Feature Inject patch bundle",
+  "download_url": "https://github.com/Ra1nify/F4T/releases/download/v26.12.15.8/patches-26.12.15.8.mpp",
+  "version": "26.12.15.8",
   "public_key": "wGSDpm8PUyXbMttflq6mv3q5LKaI8iTvDRxr76V8P+U="
 }

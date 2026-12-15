@@ -150,8 +150,8 @@ class GboardPackageRenamePatchContractTest {
     private companion object {
         const val TARGET_VERSION = "18.5.4.993608717-release-arm64-v8a"
         const val PACKAGE_RENAME_DESCRIPTION =
-            "將套件名稱改成可自訂的值(預設 dev.jason.com...latin)，並可自訂 App 名稱，以便共存安裝\n" +
-                "Rename the package to a configurable name (default dev.jason.com...latin) and " +
+            "將套件名稱改成可自訂的值(預設 com.aidev2024.ramblerbangla)，並可自訂 App 名稱，以便共存安裝\n" +
+                "Rename the package to a configurable name (default com.aidev2024.ramblerbangla) and " +
                 "allow a custom app name so it can be installed alongside the official Gboard."
         const val PACKAGE_NAME_OPTION_KEY = "package_name"
         const val PACKAGE_NAME_OPTION_TITLE = "套件名稱 / Package name"

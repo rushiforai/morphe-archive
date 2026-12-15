@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <if language="ar-EG|ar-MA|az-IR|doi-Arab|fa|prs-AF|khw|ks-Arab|ku-IQ|ku-IR|pa-PK|ps|sd-Arab|trw|ur-IN|ur-PK">
+        <key_mapping state="SUB_CATEGORY_1">
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0896" view_id="@id/A02" />
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0907" view_id="@id/A08" />
+        </key_mapping>
+    </if>
+    <if language="iw">
+        <key_mapping state="SUB_CATEGORY_1">
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1489" view_id="@id/A02" />
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b14ad" view_id="@id/A08" />
+        </key_mapping>
+    </if>
+    <if language="bo-CN" variant="tibetan_alphabetical">
+        <key_mapping>
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0cb3" view_id="@id/A02" />
+        </key_mapping>
+        <key_mapping state="SUB_CATEGORY_1">
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1a17" view_id="@id/A02" />
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2333" view_id="@id/A08" />
+        </key_mapping>
+    </if>
+    <if language="dz">
+        <key_mapping>
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0cb3" view_id="@id/A02" />
+        </key_mapping>
+        <key_mapping state="SUB_CATEGORY_1">
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1a17" view_id="@id/A02" />
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2333" view_id="@id/A08" />
+        </key_mapping>
+    </if>
+</framework>

@@ -145,7 +145,11 @@ public final class InlineCommentMediaPatch {
      * it, the same one anything else showing a video draws.
      */
     public static void overlay(android.graphics.Canvas canvas, nb.c span) {
-        if (canvas == null || span == null || !playable.contains(span)) {
+        if (canvas == null || span == null) {
+            return;
+        }
+        caption(canvas, span);
+        if (!playable.contains(span)) {
             return;
         }
         try {
@@ -196,12 +200,103 @@ public final class InlineCommentMediaPatch {
 
     /** @return A span that draws this picture with room left under it. */
     private static nb.c pictureOf(String link, int wide, int tall) {
+        return pictureOf(link, wide, tall, null);
+    }
+
+    /**
+     * @return A span that draws this picture with room left under it, and under the picture the
+     *         caption, where there is one.
+     */
+    private static nb.c pictureOf(String link, int wide, int tall, @androidx.annotation.Nullable String caption) {
         int gap = Math.max(0, (int) (GAP_UNDER_DP * density()));
-        nb.c span = new nb.c(link, wide, tall + gap);
-        if (gap > 0) {
-            gaps.put(span, gap);
+        android.text.StaticLayout words = caption == null ? null : captionLayout(caption, wide);
+        int captionRoom = words == null ? 0
+                : words.getHeight() + Math.round(CAPTION_GAP_DP * density());
+        nb.c span = new nb.c(link, wide, tall + captionRoom + gap);
+        if (gap + captionRoom > 0) {
+            gaps.put(span, gap + captionRoom);
+        }
+        if (words != null) {
+            captions.put(span, caption);
         }
         return span;
+    }
+
+    /** How far below the picture its caption starts. */
+    private static final int CAPTION_GAP_DP = 4;
+
+    /** How large a caption is written, as Reddit's own captions are: smaller than the text. */
+    private static final int CAPTION_SP = 13;
+
+    /** How many lines a caption may run to before it is cut short. */
+    private static final int CAPTION_LINES = 3;
+
+    /** The caption under each picture that has one, held weakly like the gaps. */
+    private static final java.util.Map<nb.c, String> captions =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<nb.c, String>());
+
+    private static android.text.TextPaint captionPaint() {
+        android.text.TextPaint paint = new android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        paint.setTextSize(CAPTION_SP * android.content.res.Resources.getSystem()
+                .getDisplayMetrics().scaledDensity);
+        try {
+            paint.setColor(app.morphe.extension.syncforreddit.ui.theme.Palette.ask("L", t7.s.e()));
+        } catch (Throwable ex) {
+            paint.setColor(0xFF888888);
+        }
+        return paint;
+    }
+
+    @SuppressWarnings("deprecation")
+    private static android.text.StaticLayout captionLayout(String caption, int wide) {
+        if (wide <= 0) {
+            return null;
+        }
+        android.text.TextPaint paint = captionPaint();
+        CharSequence shown = android.text.TextUtils.ellipsize(caption, paint,
+                (float) wide * CAPTION_LINES, android.text.TextUtils.TruncateAt.END);
+        return new android.text.StaticLayout(shown, paint, wide,
+                android.text.Layout.Alignment.ALIGN_NORMAL, 1f, 0f, false);
+    }
+
+    /** Writes a picture's caption into the room left for it under the picture. */
+    private static void caption(android.graphics.Canvas canvas, nb.c span) {
+        String caption = captions.get(span);
+        if (caption == null) {
+            return;
+        }
+        try {
+            Integer gap = gaps.get(span);
+            int wide = span.e();
+            android.text.StaticLayout words = captionLayout(caption, wide);
+            if (words == null || gap == null) {
+                return;
+            }
+            int pictureTall = heightOf(span) - gap;
+            canvas.save();
+            canvas.translate(0, pictureTall + CAPTION_GAP_DP * density());
+            words.draw(canvas);
+            canvas.restore();
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "inline comments: could not write a caption: " + ex);
+        }
+    }
+
+    /**
+     * @return The caption a link's words give a picture, or null where the words are only the
+     *         address again, which is what a picture with no caption is written as.
+     */
+    @androidx.annotation.Nullable
+    static String captionFrom(@androidx.annotation.Nullable CharSequence words, String link) {
+        if (words == null) {
+            return null;
+        }
+        String said = words.toString().replace('\uFFFC', ' ').trim();
+        if (said.isEmpty() || said.equals(link) || said.equals(link.replace("&amp;", "&"))
+                || said.startsWith("http://") || said.startsWith("https://")) {
+            return null;
+        }
+        return said;
     }
 
     /**
@@ -528,7 +623,10 @@ public final class InlineCommentMediaPatch {
         }
         try {
             int wide = span.e();
-            int high = heightOf(span);
+            // The picture's own height: the span is taller by the room left under it, and
+            // cropping to the span's whole height would cut that much off the sides.
+            Integer under = gaps.get(span);
+            int high = heightOf(span) - (under == null ? 0 : under);
             if (wide > 0 && high > 0) {
                 request = request.Y(wide, high);
             }
@@ -561,6 +659,87 @@ public final class InlineCommentMediaPatch {
     }
 
     public static Object[] spansFor(Object[] spans, String link, nc.a where) {
+        return spansFor(spans, link, where, null);
+    }
+
+    /**
+     * The same, where the link's own words are to hand: the text it is being built into, and
+     * where in that text the link began. Words other than the address are the picture's
+     * caption, which Reddit writes as {@code [caption](https://preview.redd.it/...)}.
+     */
+    public static Object[] spansWithWords(Object[] spans, String link, nc.a where,
+                                          oc.c text, oc.c.a mark) {
+        String caption = null;
+        try {
+            if (text != null && mark != null && link != null) {
+                int from = Math.max(0, mark.a);
+                int to = text.n();
+                StringBuilder words = new StringBuilder();
+                for (int at = from; at < to; at++) {
+                    words.append(text.f(at));
+                }
+                caption = captionFrom(words, link);
+            }
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "inline comments: could not read a link's words: " + ex);
+        }
+        return spansFor(spans, link, where, caption);
+    }
+
+    /** The words of the preview link Sync is drawing, held from where it reads them. */
+    private static final ThreadLocal<String> previewWords = new ThreadLocal<>();
+
+    /**
+     * Called where Sync takes a preview link's words out of the text, which it then drops.
+     *
+     * @param words The link's words.
+     */
+    public static void previewWords(@androidx.annotation.Nullable String words) {
+        previewWords.set(words);
+    }
+
+    /**
+     * Called where Sync draws a Reddit preview whose address carries its size, which it does
+     * with a picture span of its own and throws the link's words away. Where those words are a
+     * caption, the span is made again with room for it underneath.
+     *
+     * @param spans What Sync is about to write over the picture: its span and the link.
+     * @param link  The picture's address.
+     * @return The spans to write, with the picture span replaced where there is a caption.
+     */
+    public static Object[] captioned(Object[] spans, String link) {
+        String words = previewWords.get();
+        previewWords.remove();
+        if (spans == null || link == null || !inlineEverything()) {
+            return spans;
+        }
+        try {
+            String caption = captionFrom(words, link);
+            if (caption == null) {
+                return spans;
+            }
+            for (int at = 0; at < spans.length; at++) {
+                if (spans[at] instanceof nb.c) {
+                    nb.c theirs = (nb.c) spans[at];
+                    int wide = theirs.e();
+                    int tall = heightOf(theirs);
+                    if (wide <= 0 || tall <= 0) {
+                        return spans;
+                    }
+                    Object[] ours = spans.clone();
+                    ours[at] = pictureOf(link, wide, tall, caption);
+                    Logger.printDebug(() -> "inline comments: captioned a preview: " + caption);
+                    return ours;
+                }
+            }
+        } catch (Throwable ex) {
+            Logger.printInfo(() -> "inline comments: could not caption a preview: " + ex);
+        }
+        return spans;
+    }
+
+    private static Object[] spansFor(Object[] spans, String link, nc.a where,
+                                     @androidx.annotation.Nullable String caption) {
         if (!wanted(link)) {
             return spans;
         }
@@ -602,7 +781,7 @@ public final class InlineCommentMediaPatch {
             // Its sibling draws a card: a small picture with the address beside it.
             // Drawn from the still where it is a video; the link itself is what a tap opens,
             // which is the player.
-            nb.c picture = pictureOf(drawn, drawWide, drawTall);
+            nb.c picture = pictureOf(drawn, drawWide, drawTall, caption);
             if (isVideo(link)) {
                 playable.add(picture);
             }

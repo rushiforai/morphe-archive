@@ -1,3 +1,121 @@
+## [1.7.0](https://github.com/vippium/brokenn-patches/compare/v1.6.0...v1.7.0) (2026-12-15)
+
+### 🎉 What's New
+
+* **ZEE5:** Add 10 patches — `Remove Ads`, `Disable Analytics`, `Allow Screenshots`, `Bypass Root Detection`, `Disable Forced Update`, `Enable HEVC & 4K`, `Enable Background Play`, `Extend Free Preview`, `Force HDR10` and `Remove Player Logo`
+* **Automatic Tag Editor:** Add `Unlock Pro` patch
+* **Oxford Dictionary:** Add `Enable Premium` patch
+* **PaperKnife Plus:** Add `Enable Pro` patch
+* **Bluetooth Audio Widget:** Add `Enable Pro`, `Remove Firebase analytics` and `Disable in-app review` patches
+* **NetWall:** Add `Enable Premium` patch
+* **Squid:** Add `Unlock Premium` patch
+
+### 🚀 Updated App Support
+
+* **JioHotstar:** Support version 26.11.23.1
+
+### 🐛 Fixes
+
+* **JioHotstar TV:** `Remove ads` no longer crashes live playback
+
+### 🔧 Improvements
+
+* Update morphe-gradle-plugin to 2.3.0 and morphe-patcher to 2.9.0
+* CI: ignore npm advisories that cannot be patched, and read the changelog pin without dumping package.json
+
+## [1.7.0-dev.6](https://github.com/vippium/brokenn-patches/compare/v1.7.0-dev.5...v1.7.0-dev.6) (2026-12-15)
+
+### 🎉 What's New
+
+* **Squid:** Add `Unlock Premium` patch ([1ab104a](https://github.com/vippium/brokenn-patches/commit/1ab104a59978918c00af0e260a72cdc38b76a51e))
+
+## [1.7.0-dev.5](https://github.com/vippium/brokenn-patches/compare/v1.7.0-dev.4...v1.7.0-dev.5) (2026-12-12)
+
+### 🔧 Improvements
+* **dependencies:** update morphe-gradle-plugin to 2.1.1 ([d6f0150](https://github.com/vippium/brokenn-patches/commit/d6f015039c94da0e9f1881f0e97efc1e774c2976))
+* **dependencies:** update morphe-patcher to 2.9.0 ([3777a76](https://github.com/vippium/brokenn-patches/commit/3777a762f8d1029f84decc06bc8850f18c04e7ba))
+* **dependencies:** update morphe-gradle-plugin to 2.1.1 ([4f3a460](https://github.com/vippium/brokenn-patches/commit/4f3a460d655f39c7790197987793c552027b6fee))
+
+### 🐛 Bug Fixes
+* use `software.morphe.patches` plugin id for 2.3.0 ([1add031](https://github.com/vippium/brokenn-patches/commit/1add031e5271b95475ca30379b867e178904a2d9))
+
+## [1.7.0-dev.4](https://github.com/vippium/brokenn-patches/compare/v1.7.0-dev.3...v1.7.0-dev.4) (2026-12-12)
+
+### 🎉 What's New
+
+* **NetWall:** Add `Enable Premium` and `Bypass integrity checks` patches
+
+### 🚀 Updated App Support
+
+* **JioHotstar TV:** Reverted support version back to 26.11.09.3
+
+## [1.7.0-dev.3](https://github.com/vippium/brokenn-patches/compare/v1.7.0-dev.2...v1.7.0-dev.3) (2026-12-09)
+
+### 🎉 What's New
+
+* **Bluetooth Audio Widget:** Add `Enable Pro` and `Remove Firebase analytics` patch
+
+### 🚀 Updated App Support
+
+* **JioHotstar TV:** Support version 26.11.23.1
+
+### 🐛 Fixes
+
+* **JioHotstar TV:** `Remove ads` no longer crashes live playback
+
+## [1.7.0-dev.2](https://github.com/vippium/brokenn-patches/compare/v1.7.0-dev.1...v1.7.0-dev.2) (2026-12-07)
+
+### 🎉 What's New
+
+* **Oxford Dictionary:** Add `Enable Premium` patch
+* **PaperKnife Plus:** Add `Enable Pro` patch
+
+### 🚀 Updated App Support
+
+* **JioHotstar:** Support version 26.11.23.1
+
+## [1.7.0-dev.1](https://github.com/vippium/brokenn-patches/compare/v1.6.0...v1.7.0-dev.1) (2026-12-06)
+
+### 🎉 What's New
+
+* **Zee5:** Add initial patches
+* **AutomaTag:** Add `Unlock Pro` patch
+
+## [1.7.0-dev.1](https://github.com/vippium/brokenn-patches/compare/v1.6.0...v1.7.0-dev.1) (2026-12-06)
+
+### ✨ New Features
+
+* **zee5:** add initial patches
+* **tageditor:** add `Unlock Pro` patch
+
+## [1.7.0-dev.1](https://github.com/vippium/brokenn-patches/compare/v1.6.0...v1.7.0-dev.1) (2026-12-06)
+
+### ✨ New Features
+
+**ZEE5** — initial patch support for `39.64.5`
+
+* `Remove Ads` — removes all ads including banner, interstitial, video and app open ads
+* `Disable Analytics` — removes Firebase, CleverTap, AppsFlyer, Mixpanel, comScore and Lotame tracking
+* `Enable Background Play` — keeps video playing in picture-in-picture when you leave the app
+* `Enable HEVC & 4K` — unlocks H.265 playback and lifts the 4K, resolution and bitrate caps
+* `Force HDR10` — enables HDR10, HDR10+ and Dolby Vision on compatible devices
+* `Extend Free Preview` — disables the preview countdown and bypasses the preview-ended paywall
+* `Remove Player Logo` — hides the ZEE5 logo shown over the player
+* `Bypass Root Detection` — makes the app treat a rooted device as a normal one
+* `Allow Screenshots` — allows screenshots and screen recording, including during playback
+* `Disable Forced Update` — stops the app from blocking playback behind an update prompt
+
+**AutomaTag** — `2.4.6`
+
+* `Unlock Pro` — unlocks the Pro membership and every feature behind the paywall
+* `Bypass signature check` — stops the app from blocking itself with the "App unlicensed" dialog
+
+## [1.7.0-dev.1](https://github.com/vippium/brokenn-patches/compare/v1.6.0...v1.7.0-dev.1) (2026-12-06)
+
+### ✨ New Features
+* **tageditor:** add `Unlock Pro` patch ([1c4eea8](https://github.com/vippium/brokenn-patches/commit/1c4eea844b00ad37d3de0b23a7ec6d891609282f))
+* **zee5:** add initial patches ([fb59199](https://github.com/vippium/brokenn-patches/commit/fb59199728ad4e2e4bddc4a47d176648810692c5))
+
 ## [1.6.0](https://github.com/vippium/brokenn-patches/compare/v1.5.0...v1.6.0) (2026-12-04)
 
 ### ✨ New Features

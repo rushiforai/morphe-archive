@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Build a standard JVM+DEX Morphe bundle from pinned public release toolchains."""
 import hashlib
+import io
 import json
+import shutil
 import sys
 from datetime import datetime, timezone
 import os
@@ -160,7 +162,7 @@ vm.runInNewContext(fs.readFileSync(process.argv[3], 'utf8'), context);
 const acorn = context.acorn;
 const source = fs.readFileSync(process.argv[2], 'utf8').replace('/*__FEATURES__*/{}', '__BETTERCORD_FEATURES__');
 context.Terser.minify(source, {compress:false, mangle:false,
-    format:{comments:false, ascii_only:true}}).then(result => compactLazyChunks(lazyCoreRuntime(lazySettingsUi(jsonLiterals(result.code))))).then(code => {
+    format:{comments:false, ascii_only:true, quote_style:1}}).then(result => compactLazyChunks(lazyCoreRuntime(lazySettingsUi(jsonLiterals(result.code))))).then(code => {
     process.stdout.write(code.replace('__BETTERCORD_FEATURES__', '/*__FEATURES__*/{}'));
 });
 // Every Discord launch pays for the injected runtime's text before any of it runs: the prelude rebuilds it from
@@ -372,7 +374,7 @@ function lazyCoreRuntime(code) {
         .replace(/activateModule\(/g, '$core().activateModule(');
 
     let eagerFooter = ddSrc + items[hdIdx].src + items[dvIdx].src + items[exIdx].src + items[exIdx + 1].src;
-    eagerFooter += 'global.__bettercordPatches=Object.freeze({revision:revision,settings:settings,features:features,status:status,setSetting:function(k,v){return $core().setSetting(k,v)},formatSize:function(b){return $core().formatSize(b)},getSize:function(u){return $core().getSize(u)},get patchHits(){return $core().patchHits},get pendingReload(){return $core().pendingReload},reopenDiscord:function(){return $core().reopenDiscord()}});';
+    eagerFooter += 'global.__bettercordPatches=Object.freeze({revision:revision,settings:settings,features:features,status:status,setSetting:function(k,v){return $core().setSetting(k,v)},formatSize:function(b){return $core().formatSize(b)},getSize:function(u){return $core().getSize(u)},get patchHits(){return $core().patchHits},get pendingReload(){return $core().pendingReload},reopenDiscord:function(){return $core().reopenDiscord()}});try{Object.defineProperty(global,"__bettercordPatches",{value:global.__bettercordPatches,enumerable:false,configurable:false,writable:false});}catch(_){}';
 
     const out = '(function(global){' + eagerHeader + eagerFooter + '})(globalThis);';
     checkEagerScope(acorn, out, stage2Items);
@@ -660,6 +662,9 @@ function jsonLiterals(code) {
     return out;
 }
 """
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import bc_tool
+    bc_tool.stitch(quiet=True)
     source = ROOT / "patches/src/main/resources/bettercord/bootstrap.js"
     result = subprocess.run(["node", "-e", script, str(TOOLS / "terser.js"), str(source), str(TOOLS / "acorn.js")],
                             cwd=ROOT, check=True, capture_output=True, text=True)
@@ -722,7 +727,169 @@ def _extension_cache_key(name: str, sources: list[Path], stubs: Path) -> str:
             h.update(src.read_bytes())
     h.update(DEPENDENCIES["kotlin24.zip"][1].encode("utf-8"))
     h.update(DEPENDENCIES["r8.jar"][1].encode("utf-8"))
+    h.update(DEPENDENCIES["morphe.jar"][1].encode("utf-8"))
+    h.update(DEPENDENCIES["android-platform.zip"][1].encode("utf-8"))
+    h.update(b"compat-v2")
     return h.hexdigest()
+
+
+AI_MAVEN_DEPS = [
+    ("androidx.annotation", "annotation", "1.1.0", "jar", "https://dl.google.com/android/maven2/"),
+    ("androidx.arch.core", "core-common", "2.0.0", "jar", "https://dl.google.com/android/maven2/"),
+    ("androidx.arch.core", "core-runtime", "2.0.0", "aar", "https://dl.google.com/android/maven2/"),
+    ("androidx.collection", "collection", "1.0.0", "jar", "https://dl.google.com/android/maven2/"),
+    ("androidx.concurrent", "concurrent-futures", "1.2.0", "jar", "https://dl.google.com/android/maven2/"),
+    ("androidx.concurrent", "concurrent-futures-ktx", "1.2.0", "jar", "https://dl.google.com/android/maven2/"),
+    ("androidx.core", "core", "1.2.0", "aar", "https://dl.google.com/android/maven2/"),
+    ("androidx.lifecycle", "lifecycle-common", "2.0.0", "jar", "https://dl.google.com/android/maven2/"),
+    ("androidx.lifecycle", "lifecycle-runtime", "2.0.0", "aar", "https://dl.google.com/android/maven2/"),
+    ("androidx.startup", "startup-runtime", "1.0.0", "aar", "https://dl.google.com/android/maven2/"),
+    ("androidx.tracing", "tracing", "1.0.0", "aar", "https://dl.google.com/android/maven2/"),
+    ("androidx.versionedparcelable", "versionedparcelable", "1.1.0", "aar", "https://dl.google.com/android/maven2/"),
+    ("com.google.android.datatransport", "transport-api", "2.2.1", "aar", "https://dl.google.com/android/maven2/"),
+    ("com.google.android.datatransport", "transport-backend-cct", "2.3.3", "aar", "https://dl.google.com/android/maven2/"),
+    ("com.google.android.datatransport", "transport-runtime", "2.2.6", "aar", "https://dl.google.com/android/maven2/"),
+    ("com.google.android.gms", "play-services-base", "18.5.0", "aar", "https://dl.google.com/android/maven2/"),
+    ("com.google.android.gms", "play-services-basement", "18.9.0", "aar", "https://dl.google.com/android/maven2/"),
+    ("com.google.android.gms", "play-services-tasks", "18.2.0", "aar", "https://dl.google.com/android/maven2/"),
+    ("com.google.firebase", "firebase-annotations", "16.0.0", "jar", "https://dl.google.com/android/maven2/"),
+    ("com.google.firebase", "firebase-components", "16.1.0", "aar", "https://dl.google.com/android/maven2/"),
+    ("com.google.firebase", "firebase-encoders", "16.1.0", "jar", "https://dl.google.com/android/maven2/"),
+    ("com.google.firebase", "firebase-encoders-json", "17.1.0", "aar", "https://dl.google.com/android/maven2/"),
+    ("com.google.guava", "failureaccess", "1.0.1", "jar", "https://repo1.maven.org/maven2/"),
+    ("com.google.guava", "guava", "32.0.0-jre", "jar", "https://repo1.maven.org/maven2/"),
+    ("com.google.mlkit", "common", "18.11.0", "aar", "https://dl.google.com/android/maven2/"),
+    ("com.google.mlkit", "genai-common", "1.0.0-beta5", "aar", "https://dl.google.com/android/maven2/"),
+    ("com.google.mlkit", "genai-prompt", "1.0.0-beta5", "aar", "https://dl.google.com/android/maven2/"),
+    ("com.google.mlkit", "genai-schema", "1.0.0-alpha2", "jar", "https://dl.google.com/android/maven2/"),
+    ("javax.inject", "javax.inject", "1", "jar", "https://repo1.maven.org/maven2/"),
+    ("org.jetbrains.kotlin", "kotlin-stdlib", "2.4.0", "jar", "https://repo1.maven.org/maven2/"),
+    ("org.jetbrains.kotlin", "kotlin-stdlib-jdk7", "1.8.0", "jar", "https://repo1.maven.org/maven2/"),
+    ("org.jetbrains.kotlin", "kotlin-stdlib-jdk8", "1.8.0", "jar", "https://repo1.maven.org/maven2/"),
+    ("org.jetbrains.kotlinx", "kotlinx-coroutines-android", "1.11.0", "jar", "https://repo1.maven.org/maven2/"),
+    ("org.jetbrains.kotlinx", "kotlinx-coroutines-core-jvm", "1.11.0", "jar", "https://repo1.maven.org/maven2/"),
+    ("org.jetbrains.kotlinx", "kotlinx-coroutines-guava", "1.11.0", "jar", "https://repo1.maven.org/maven2/"),
+    ("org.jetbrains.kotlinx", "kotlinx-coroutines-reactive", "1.11.0", "jar", "https://repo1.maven.org/maven2/"),
+    ("org.reactivestreams", "reactive-streams", "1.0.3", "jar", "https://repo1.maven.org/maven2/"),
+]
+
+
+def ensure_ai_deps():
+    """Download and cache ML Kit GenAI Prompt + transitive runtime jars into work/tools/ai-deps."""
+    deps_dir = TOOLS / "ai-deps"
+    deps_dir.mkdir(parents=True, exist_ok=True)
+    jars = []
+    for g, a, v, pkg, repo_base in AI_MAVEN_DEPS:
+        out_jar = deps_dir / f"{g}.{a}-{v}.jar"
+        jars.append(out_jar)
+        if out_jar.is_file() and out_jar.stat().st_size > 0:
+            continue
+        url = f"{repo_base}{g.replace('.', '/')}/{a}/{v}/{a}-{v}.{pkg}"
+        print(f"Downloading AI dep {a}-{v}.{pkg}...", flush=True)
+        last_err = None
+        raw = None
+        for attempt in range(3):
+            try:
+                raw = urllib.request.urlopen(url, timeout=30).read()
+                break
+            except Exception as exc:
+                last_err = exc
+        if raw is None:
+            raise SystemExit(f"Failed downloading {url}: {last_err}")
+        if pkg == "aar":
+            with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+                out_jar.write_bytes(zf.read("classes.jar"))
+        else:
+            out_jar.write_bytes(raw)
+    return jars
+
+
+def build_ai_extension():
+    """Compile GeminiNanoBridge + R8-repackage ML Kit GenAI Prompt API into extensions/ai.mpe."""
+    ai_dir = ROOT / "extensions/ai"
+    sources = sorted((ai_dir / "src/main/java").rglob("*.java"))
+    pg_conf = ai_dir / "proguard-rules.pro"
+    dict_file = ai_dir / "obfuscation-dictionary.txt"
+    dex_dir = BUILD / "ai-dex"
+    cache_file = BUILD / ".mpe-cache.json"
+    use_cache = "--no-cache" not in sys.argv and os.environ.get("CI", "").lower() != "true"
+    dep_jars = ensure_ai_deps()
+    h = hashlib.sha256()
+    for path in sources + [pg_conf, dict_file]:
+        h.update(str(path.relative_to(ROOT)).encode())
+        h.update(path.read_bytes())
+    for j in dep_jars:
+        h.update(j.name.encode())
+        h.update(digest(j).encode())
+    h.update(DEPENDENCIES["r8.jar"][1].encode("utf-8"))
+    h.update(DEPENDENCIES["android-platform.zip"][1].encode("utf-8"))
+    h.update(b"ai-repack-v3")
+    cache_key = h.hexdigest()
+    if use_cache and (dex_dir / "classes.dex").is_file() and cache_file.is_file():
+        try:
+            cache = json.loads(cache_file.read_text(encoding="utf-8"))
+            if cache.get("ai") == cache_key:
+                print("  [cached] extensions/ai.mpe", flush=True)
+                return dex_dir
+        except Exception:
+            pass
+    cls_dir = BUILD / "ai-classes"
+    if cls_dir.exists():
+        shutil.rmtree(cls_dir)
+    cls_dir.mkdir(parents=True, exist_ok=True)
+    # Compile minimal GMS R$string stub so AAR classes.jar references resolve without Missing R$string,
+    # and strip consumer @Keep rule / CctBackendFactory META-INF rules that block R8 repackaging.
+    r_stub_dir = BUILD / "ai-r-stub" / "com" / "google" / "android" / "gms" / "common"
+    r_stub_dir.mkdir(parents=True, exist_ok=True)
+    r_stub_java = r_stub_dir / "R.java"
+    r_stub_java.write_text(
+        "package com.google.android.gms.common;\n"
+        "public final class R {\n"
+        "  public static final class string {\n"
+        "    public static final int common_google_play_services_unknown_issue = 0;\n"
+        "  }\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    cp_list = [TOOLS / "android.jar"] + dep_jars
+    run("javac", "--release", "11", "-cp", cp(*cp_list), "-d", cls_dir, r_stub_java, *sources)
+    ai_jar = BUILD / "ai-bridge.jar"
+    with zipfile.ZipFile(ai_jar, "w", zipfile.ZIP_DEFLATED) as zf:
+        for f in sorted(cls_dir.rglob("*.class")):
+            zf.write(f, f.relative_to(cls_dir).as_posix())
+    clean_deps_dir = BUILD / "ai-deps-clean"
+    if clean_deps_dir.exists():
+        shutil.rmtree(clean_deps_dir)
+    clean_deps_dir.mkdir(parents=True, exist_ok=True)
+    clean_dep_jars = []
+    for j in dep_jars:
+        if "androidx.annotation" in j.name:
+            out_j = clean_deps_dir / j.name
+            with zipfile.ZipFile(j) as src_z, zipfile.ZipFile(out_j, "w", zipfile.ZIP_DEFLATED) as dst_z:
+                for info in src_z.infolist():
+                    if info.filename.startswith("META-INF/proguard/"):
+                        continue
+                    dst_z.writestr(info, src_z.read(info.filename))
+            clean_dep_jars.append(out_j)
+        else:
+            clean_dep_jars.append(j)
+    dex_dir.mkdir(exist_ok=True)
+    for stale in dex_dir.glob("classes*.dex"):
+        stale.unlink()
+    r8_args = [
+        "java", "-Xmx512m", "-cp", TOOLS / "r8.jar", "com.android.tools.r8.R8",
+        "--release", "--min-api", "26", "--lib", TOOLS / "android.jar",
+        "--pg-conf", pg_conf, "--output", dex_dir, ai_jar, *clean_dep_jars
+    ]
+    run(*r8_args)
+    if use_cache:
+        try:
+            cache = json.loads(cache_file.read_text(encoding="utf-8")) if cache_file.is_file() else {}
+        except Exception:
+            cache = {}
+        cache["ai"] = cache_key
+        cache_file.write_text(json.dumps(cache, indent=2), encoding="utf-8")
+    return dex_dir
 
 
 def build_extension(name: str, stubs: Path, extra_cp=()):
@@ -825,6 +992,7 @@ def build():
     diag_dex = build_extension("diag", stubs)
     compress_dex = build_extension("compress", stubs)
     anim_dex = build_extension("anim", stubs)
+    ai_dex = build_ai_extension()
     check_languages()
     classes = BUILD / "classes.jar"
     app_sources = sorted((ROOT / "patches/src/main/kotlin/app").rglob("*.kt"))
@@ -879,17 +1047,24 @@ def build():
             if path.is_file():
                 content = runtime.read_bytes() if path.name == "bootstrap.js" else path.read_bytes()
                 add(path.relative_to(ROOT / "patches/src/main/resources"), content)
-        add("extensions/voice.mpe", (voice_dex / "classes.dex").read_bytes())
-        add("extensions/font.mpe", (font_dex / "classes.dex").read_bytes())
-        add("extensions/emoji.mpe", (emoji_dex / "classes.dex").read_bytes())
-        add("extensions/i18n.mpe", (i18n_dex / "classes.dex").read_bytes())
-        add("extensions/monet.mpe", (monet_dex / "classes.dex").read_bytes())
-        add("extensions/chat.mpe", (chat_dex / "classes.dex").read_bytes())
-        add("extensions/audio.mpe", (audio_dex / "classes.dex").read_bytes())
-        add("extensions/media.mpe", (media_dex / "classes.dex").read_bytes())
-        add("extensions/diag.mpe", (diag_dex / "classes.dex").read_bytes())
-        add("extensions/compress.mpe", (compress_dex / "classes.dex").read_bytes())
-        add("extensions/anim.mpe", (anim_dex / "classes.dex").read_bytes())
+        def read_single_dex(dex_folder: Path, label: str) -> bytes:
+            dex_files = sorted(dex_folder.glob("classes*.dex"))
+            if len(dex_files) != 1 or dex_files[0].name != "classes.dex":
+                raise SystemExit(f"{label} produced unexpected DEX split ({[f.name for f in dex_files]}); .mpe expects 1 DEX")
+            return dex_files[0].read_bytes()
+
+        add("extensions/voice.mpe", read_single_dex(voice_dex, "extensions/voice.mpe"))
+        add("extensions/font.mpe", read_single_dex(font_dex, "extensions/font.mpe"))
+        add("extensions/emoji.mpe", read_single_dex(emoji_dex, "extensions/emoji.mpe"))
+        add("extensions/i18n.mpe", read_single_dex(i18n_dex, "extensions/i18n.mpe"))
+        add("extensions/monet.mpe", read_single_dex(monet_dex, "extensions/monet.mpe"))
+        add("extensions/chat.mpe", read_single_dex(chat_dex, "extensions/chat.mpe"))
+        add("extensions/audio.mpe", read_single_dex(audio_dex, "extensions/audio.mpe"))
+        add("extensions/media.mpe", read_single_dex(media_dex, "extensions/media.mpe"))
+        add("extensions/diag.mpe", read_single_dex(diag_dex, "extensions/diag.mpe"))
+        add("extensions/compress.mpe", read_single_dex(compress_dex, "extensions/compress.mpe"))
+        add("extensions/anim.mpe", read_single_dex(anim_dex, "extensions/anim.mpe"))
+        add("extensions/ai.mpe", read_single_dex(ai_dex, "extensions/ai.mpe"))
         for path in sorted(dex.glob("classes*.dex")):
             add(path.name, path.read_bytes())
     check_mpp_dex_linkage(bundle)
@@ -923,15 +1098,37 @@ def sign_bundle_artifact(bundle: Path):
         print("Signature: unsigned (no MORPHE_SIGNING_KEY found)", flush=True)
 
 
+def _read_discord_target_version():
+    dp = ROOT / "patches/src/main/kotlin/app/bettercord/patches/DiscordPatches.kt"
+    if dp.is_file():
+        m = re.search(r'version\s*=\s*"([^"]+)"', dp.read_text(encoding="utf-8", errors="ignore"))
+        if m:
+            return m.group(1).split(" - ")[0].strip()
+    return "unknown"
+
+
 def generate_patches_markdown():
     """Generate PATCHES.md from patches-list.json for GitHub browsing and community directory review."""
     plist = json.loads((ROOT / "patches-list.json").read_text(encoding="utf-8"))
     patches = plist.get("patches", [])
     version = plist.get("version", VERSION)
+    target_ver = ""
+    for p in patches:
+        for pkg in (p.get("compatiblePackages") or []):
+            for t in (pkg.get("targets") or []):
+                if t.get("version"):
+                    target_ver = t["version"]
+                    break
+            if target_ver:
+                break
+        if target_ver:
+            break
+    if not target_ver:
+        target_ver = _read_discord_target_version()
     lines = [
         f"# Bettercord Patches (`v{version}`)",
         "",
-        f"Total patches: **{len(patches)}** — target app: `com.discord` (Discord Android `355.10`).",
+        f"Total patches: **{len(patches)}** — target app: `com.discord` (Discord Android `{target_ver}`).",
         "",
         "> Risk legend: **Safe** (local UI/QoL/privacy), **Client-Only** (visible only on your device or local unlock), **Account Risk** (spoofs client state or touches sensitive API actions; off by default with in-app confirmation).",
         "",
@@ -941,7 +1138,7 @@ def generate_patches_markdown():
     for p in patches:
         name = str(p.get("name", "")).replace("|", "\\|")
         desc = str(p.get("description", "") or "").replace("|", "\\|").replace("\n", " ")
-        default = "On" if p.get("use", True) else "Off"
+        default = "On" if p.get("default", True) else "Off"
         if desc.startswith("Account risk:"):
             risk = "Account Risk"
         elif desc.startswith("Client-only:"):
@@ -955,7 +1152,7 @@ def generate_patches_markdown():
 
 
 def check_mpp_dex_linkage(bundle: Path):
-    """Fail the build if classes.dex inside .mpp references any class absent from Morphe + Android."""
+    """Fail the build if classes.dex or extensions/*.mpe inside .mpp reference unexpected unresolved types."""
     import struct
 
     def jar_classes(jar_path: Path):
@@ -967,40 +1164,114 @@ def check_mpp_dex_linkage(bundle: Path):
         return out
 
     available = jar_classes(TOOLS / "morphe.jar") | jar_classes(TOOLS / "android.jar")
+    stubs_jar = BUILD / "bridge-stubs.jar"
+    if stubs_jar.is_file():
+        available |= jar_classes(stubs_jar)
+
+    def parse_dex_types(dex_bytes: bytes):
+        def uleb(pos):
+            res, shift = 0, 0
+            while True:
+                b = dex_bytes[pos]
+                pos += 1
+                res |= (b & 0x7F) << shift
+                if not (b & 0x80):
+                    return res, pos
+                shift += 7
+
+        str_sz, str_off = struct.unpack_from("<II", dex_bytes, 56)
+        typ_sz, typ_off = struct.unpack_from("<II", dex_bytes, 64)
+        cls_sz, cls_off = struct.unpack_from("<II", dex_bytes, 96)
+        strings = []
+        for i in range(str_sz):
+            off = struct.unpack_from("<I", dex_bytes, str_off + i * 4)[0]
+            _, p = uleb(off)
+            end = dex_bytes.find(0, p)
+            strings.append(dex_bytes[p:end].decode("utf-8", errors="replace"))
+        types = [strings[struct.unpack_from("<I", dex_bytes, typ_off + i * 4)[0]] for i in range(typ_sz)]
+        defined = {types[struct.unpack_from("<I", dex_bytes, cls_off + i * 32)[0]] for i in range(cls_sz)}
+        return defined, sorted(set(types))
+
     with zipfile.ZipFile(bundle) as z:
         dex_bytes = z.read("classes.dex")
+        defined, types = parse_dex_types(dex_bytes)
+        missing = []
+        for t in types:
+            base = t.lstrip("[")
+            if not base.startswith("L") or base.startswith("Ldalvik/annotation/"):
+                continue
+            if base not in defined and base not in available:
+                missing.append(base)
+        if missing:
+            raise SystemExit("MPP classes.dex linkage check failed (unresolved Android/Morphe types):\n  " + "\n  ".join(missing))
+        print(f"MPP DEX linkage: clean ({len(defined)} classes, 0 unresolved types)", flush=True)
 
-    def uleb(pos):
-        res, shift = 0, 0
-        while True:
-            b = dex_bytes[pos]
-            pos += 1
-            res |= (b & 0x7F) << shift
-            if not (b & 0x80):
-                return res, pos
-            shift += 7
-
-    str_sz, str_off = struct.unpack_from("<II", dex_bytes, 56)
-    typ_sz, typ_off = struct.unpack_from("<II", dex_bytes, 64)
-    cls_sz, cls_off = struct.unpack_from("<II", dex_bytes, 96)
-    strings = []
-    for i in range(str_sz):
-        off = struct.unpack_from("<I", dex_bytes, str_off + i * 4)[0]
-        _, p = uleb(off)
-        end = dex_bytes.find(0, p)
-        strings.append(dex_bytes[p:end].decode("utf-8", errors="replace"))
-    types = [strings[struct.unpack_from("<I", dex_bytes, typ_off + i * 4)[0]] for i in range(typ_sz)]
-    defined = {types[struct.unpack_from("<I", dex_bytes, cls_off + i * 32)[0]] for i in range(cls_sz)}
-    missing = []
-    for t in sorted(set(types)):
-        base = t.lstrip("[")
-        if not base.startswith("L") or base.startswith("Ldalvik/annotation/"):
-            continue
-        if base not in defined and base not in available:
-            missing.append(base)
-    if missing:
-        raise SystemExit("MPP classes.dex linkage check failed (unresolved Android/Morphe types):\n  " + "\n  ".join(missing))
-    print(f"MPP DEX linkage: clean ({len(defined)} classes, 0 unresolved types)", flush=True)
+        mpe_entries = sorted(n for n in z.namelist() if n.startswith("extensions/") and n.endswith(".mpe"))
+        mpe_classes = 0
+        mpe_bad = []
+        host_allowed_prefixes = ("Lcom/facebook/react/", "Landroidx/recyclerview/", "Landroidx/fragment/")
+        ai_optional_allowed = (
+            "Lorg/jetbrains/annotations/",
+            "Ljavax/annotation/",
+            "Lcom/google/j2objc/annotations/",
+            "Lsun/misc/Unsafe;",
+            "Llibcore/io/Memory;",
+        )
+        for entry_name in mpe_entries:
+            mpe_def, mpe_types = parse_dex_types(z.read(entry_name))
+            mpe_classes += len(mpe_def)
+            if entry_name == "extensions/ai.mpe":
+                leaked = [t for t in mpe_def if t.startswith("Lcom/google/")]
+                if leaked:
+                    mpe_bad.append(f"{entry_name} unrepackaged classes: {leaked}")
+                # Ensure R8 preserved Parcelable CREATOR fields required by AICore Binder IPC.
+                raw_mpe = z.read(entry_name)
+                s_sz, s_off = struct.unpack_from("<II", raw_mpe, 56)
+                t_sz, t_off = struct.unpack_from("<II", raw_mpe, 64)
+                f_sz, f_off = struct.unpack_from("<II", raw_mpe, 80)
+                c_sz, c_off = struct.unpack_from("<II", raw_mpe, 96)
+                def _uleb(pos):
+                    r, sh = 0, 0
+                    while True:
+                        bb = raw_mpe[pos]; pos += 1; r |= (bb & 0x7F) << sh
+                        if not (bb & 0x80): return r, pos
+                        sh += 7
+                m_strs = []
+                for idx_s in range(s_sz):
+                    o_s = struct.unpack_from("<I", raw_mpe, s_off + idx_s * 4)[0]
+                    _, p_s = _uleb(o_s)
+                    m_strs.append(raw_mpe[p_s:raw_mpe.find(0, p_s)].decode("utf-8", errors="replace"))
+                m_types = [m_strs[struct.unpack_from("<I", raw_mpe, t_off + idx_t * 4)[0]] for idx_t in range(t_sz)]
+                creator_owners = set()
+                for idx_f in range(f_sz):
+                    ci, _, ni = struct.unpack_from("<HHI", raw_mpe, f_off + idx_f * 8)
+                    if m_strs[ni] == "CREATOR":
+                        creator_owners.add(m_types[ci])
+                missing_creators = []
+                for idx_c in range(c_sz):
+                    ci, acc, _, if_off = struct.unpack_from("<IIII", raw_mpe, c_off + idx_c * 32)
+                    if (acc & 0x0600) or not if_off:
+                        continue  # interface or abstract
+                    if_n = struct.unpack_from("<I", raw_mpe, if_off)[0]
+                    ifaces = [m_types[struct.unpack_from("<H", raw_mpe, if_off + 4 + j * 2)[0]] for j in range(if_n)]
+                    if "Landroid/os/Parcelable;" in ifaces and m_types[ci] not in creator_owners:
+                        missing_creators.append(m_types[ci])
+                if missing_creators or len(creator_owners) < 10:
+                    mpe_bad.append(f"{entry_name}: Parcelable.CREATOR stripped (kept={len(creator_owners)}, missing={missing_creators[:5]})")
+            for t in mpe_types:
+                base = t.lstrip("[")
+                if not base.startswith("L") or base.startswith("Ldalvik/annotation/"):
+                    continue
+                if base in mpe_def or base in available:
+                    continue
+                if entry_name == "extensions/ai.mpe" and any(base.startswith(p) for p in ai_optional_allowed):
+                    continue
+                if entry_name != "extensions/ai.mpe" and base.startswith(host_allowed_prefixes):
+                    continue
+                mpe_bad.append(f"{entry_name}: unresolved {base}")
+        if mpe_bad:
+            raise SystemExit("Extension .mpe DEX linkage check failed:\n  " + "\n  ".join(mpe_bad))
+        print(f"Extension .mpe DEX linkage: clean ({len(mpe_entries)} extensions, {mpe_classes} classes)", flush=True)
 
 
 def check_branding():

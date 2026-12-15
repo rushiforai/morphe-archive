@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item type="drawable" name="APKTOOL_DUMMYVAL_0x7f0803b9">@drawable/APKTOOL_DUMMYVAL_0x7f0806fa</item>
+    <item type="drawable" name="APKTOOL_DUMMYVAL_0x7f0803ee">@drawable/APKTOOL_DUMMYVAL_0x7f0803f6</item>
+    <item type="drawable" name="APKTOOL_DUMMYVAL_0x7f080567">@drawable/APKTOOL_DUMMYVAL_0x7f08045a</item>
+    <item type="drawable" name="APKTOOL_DUMMYVAL_0x7f080573">@drawable/APKTOOL_DUMMYVAL_0x7f080412</item>
+    <item type="drawable" name="APKTOOL_DUMMYVAL_0x7f080574">@drawable/APKTOOL_DUMMYVAL_0x7f0804a7</item>
+    <item type="drawable" name="APKTOOL_DUMMYVAL_0x7f080575">@drawable/APKTOOL_DUMMYVAL_0x7f080484</item>
+    <item type="drawable" name="APKTOOL_DUMMYVAL_0x7f080576">@drawable/APKTOOL_DUMMYVAL_0x7f08045b</item>
+    <item type="drawable" name="APKTOOL_DUMMYVAL_0x7f08057b">@drawable/APKTOOL_DUMMYVAL_0x7f080424</item>
+    <item type="drawable" name="APKTOOL_DUMMYVAL_0x7f08057f">@drawable/APKTOOL_DUMMYVAL_0x7f080487</item>
+    <item type="drawable" name="APKTOOL_DUMMYVAL_0x7f080583">@drawable/APKTOOL_DUMMYVAL_0x7f080486</item>
+    <item type="drawable" name="APKTOOL_DUMMYVAL_0x7f080584">@drawable/APKTOOL_DUMMYVAL_0x7f0804d2</item>
+    <item type="drawable" name="APKTOOL_DUMMYVAL_0x7f0805bf">@drawable/APKTOOL_DUMMYVAL_0x7f08049b</item>
+    <item type="drawable" name="APKTOOL_DUMMYVAL_0x7f0805c0">@drawable/APKTOOL_DUMMYVAL_0x7f08049d</item>
+    <item type="drawable" name="APKTOOL_DUMMYVAL_0x7f0805c9">@drawable/APKTOOL_DUMMYVAL_0x7f0804c6</item>
+    <item type="drawable" name="APKTOOL_DUMMYVAL_0x7f0805ca">@drawable/APKTOOL_DUMMYVAL_0x7f0804d0</item>
+    <item type="drawable" name="APKTOOL_DUMMYVAL_0x7f080691">@drawable/APKTOOL_DUMMYVAL_0x7f0806fc</item>
+    <item type="drawable" name="APKTOOL_DUMMYVAL_0x7f08071b">@drawable/APKTOOL_DUMMYVAL_0x7f0806fe</item>
+    <item type="drawable" name="APKTOOL_DUMMYVAL_0x7f08076a">@drawable/APKTOOL_DUMMYVAL_0x7f0806f8</item>
+    <item type="drawable" name="APKTOOL_DUMMYVAL_0x7f08076e">@drawable/APKTOOL_DUMMYVAL_0x7f08076f</item>
+    <item type="drawable" name="APKTOOL_DUMMYVAL_0x7f080780">@drawable/APKTOOL_DUMMYVAL_0x7f080700</item>
+    <item type="drawable" name="APKTOOL_DUMMYVAL_0x7f080781">@drawable/APKTOOL_DUMMYVAL_0x7f080702</item>
+</resources>

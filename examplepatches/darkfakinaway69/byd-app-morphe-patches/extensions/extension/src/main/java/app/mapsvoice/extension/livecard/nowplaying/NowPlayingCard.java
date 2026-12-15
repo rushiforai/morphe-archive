@@ -1,6 +1,9 @@
 package app.mapsvoice.extension.livecard.nowplaying;
 
 import app.mapsvoice.extension.livecard.MapCentre;
+import app.mapsvoice.extension.livecard.carinfo.CarInfo;
+import app.mapsvoice.extension.livecard.carinfo.CarInfoCard;
+import app.mapsvoice.extension.livecard.Order;
 import app.mapsvoice.extension.livecard.PageDots;
 import app.mapsvoice.extension.livecard.PullBar;
 import app.mapsvoice.extension.livecard.SkipMotion;
@@ -45,6 +48,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
@@ -149,7 +154,115 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private final Spring swipeX = new Spring(new float[]{0.9f, 700f}, 0.5f, this::swipeFrame);   // barely overshoots
 
     private void swipeFrame(float v) {
-        if (!morphing) big.setTranslationX(v);
+        if (!morphing) swiped().setTranslationX(v);
+    }
+
+    // The Car info page ("Live card: Car info"): the last page of the card, after the music apps'. It shows in place of
+    // the music card's contents; the card's place, sizes, bar and closing are shared. Off, the card is as without it.
+
+    /** The page is the one chosen (kept). With no song it shows anyway: it is the only page. */
+    private static final String CAR_FRONT_KEY = "car_info_front";
+    private CarInfoCard carInfo;
+    /** The page's contents, or null (off, or not loaded yet). */
+    private View carView;
+    private boolean carFront, hasSong;
+    /** The page shows (not a music app's). */
+    private boolean car;
+
+    /** The card has a Car info page now. */
+    private boolean carOn() {
+        return carView != null && CarInfo.on(preferences);
+    }
+
+    /** What a sideways swipe moves: the large card's contents, or with a Car info page whatever shows. */
+    private View swiped() {
+        return carOn() && !closed ? shownContent() : big;
+    }
+
+    /** A sideways swipe changes the page: on the large card, and with a Car info page on the small one too. */
+    private boolean swipes() {
+        return !closed && !morphing && (!shownCompact || carOn());
+    }
+
+    /** Settings (or the start): loads the page when it is on. */
+    private void carSetting() {
+        if (CarInfo.on(preferences) && carInfo == null) {
+            carInfo = new CarInfoCard(getContext(), preferences, new CarInfoCard.Host() {
+                @Override
+                public void onCarInfoReady(View view) {
+                    carView = view;
+                    carInfo.setFont(font(false), font(true));
+                    view.setVisibility(GONE);
+                    addView(view, indexOfChild(closedView), new LayoutParams(LayoutParams.MATCH_PARENT,
+                            LayoutParams.MATCH_PARENT));
+                    carChanged();
+                }
+
+                @Override
+                public void onCarInfoButton() {
+                    tapOk = false;
+                }
+
+                @Override
+                public void onCarInfoClose() {
+                    setClosed(true);
+                }
+            });
+            carInfo.load();
+        }
+        carChanged();
+    }
+
+    /** Which page shows, and whether the card shows at all, after the song, the page or the setting changed. */
+    private void carChanged() {
+        boolean now = carOn() && (carFront || !hasSong);
+        if (now != car) {
+            if (morphing) finishMorph();
+            swipeX.stop();
+            shownContent().setTranslationX(0f);
+            car = now;
+            carLook();
+            applyCompact();
+        }
+        showCard(hasSong || carOn());
+        carActive();
+    }
+
+    /** The card's own colours under the page that shows. */
+    private void carLook() {
+        boolean light = car && !carInfo.dark();
+        appDots.setColors(light ? 0x1F000000 : 0x33000000, light ? 0xFF1F1F1F : Color.WHITE);
+        applyBackground();
+    }
+
+    /** A swipe to the Car info page, or back to the music. */
+    private void setCarFront(boolean front) {
+        carFront = front;
+        preferences.edit().putBoolean(CAR_FRONT_KEY, front).apply();
+        carChanged();
+        updateDots(true);
+    }
+
+    /** The car is read only while its page is on the screen. */
+    private void carActive() {
+        if (carInfo == null) return;
+        carInfo.setCompact(isCompact());
+        carInfo.setActive(car && !closed && getVisibility() == VISIBLE && getWindowVisibility() == VISIBLE
+                && isAttachedToWindow());
+    }
+
+    private void showCard(boolean show) {
+        boolean appearing = show && getVisibility() != VISIBLE;
+        setVisibility(show ? VISIBLE : GONE);
+        if (appearing) {
+            appear.snapTo(0f);
+            appear.animateTo(1f);
+        }
+    }
+
+    /** The card's contents, one of which shows (two while it changes shape). */
+    private View[] contents() {
+        return carView == null ? new View[]{big, small, closedView} : new View[]{big, small, carView, closedView};
     }
     /** Which Live card shows (the pill at the top middle, from two cards on; it hides by itself). */
     private final PageDots appDots;
@@ -173,6 +286,16 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         if (NowPlayingSettings.Layouts.isKey(key)) {   // Layouts changed: each card opens in its default again
             this.layoutNow.clear();
             applyAppLayout();
+            return;
+        }
+        if (NowPlayingSettings.LiveApps.ORDER_KEY.equals(key)) {
+            updateDots(true);
+            return;
+        }
+        if (carInfo != null) carInfo.onPreferenceChanged(key);
+        if (CarInfo.KEY.equals(key)) {
+            if (CarInfo.on(prefs)) setCarFront(true);   // just turned on: it shows first
+            carSetting();
             return;
         }
         if (key != null && key.startsWith(NowPlayingSettings.LiveApps.KEY_PREFIX)) {
@@ -695,12 +818,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         int st = s == null ? PlaybackState.STATE_NONE : s.getState();
         boolean show = !TextUtils.isEmpty(songTitle) && st != PlaybackState.STATE_NONE
                 && st != PlaybackState.STATE_STOPPED && st != PlaybackState.STATE_ERROR;
-        boolean appearing = show && getVisibility() != VISIBLE;
-        setVisibility(show ? VISIBLE : GONE);
-        if (appearing) {
-            appear.snapTo(0f);
-            appear.animateTo(1f);
-        }
+        hasSong = show;
+        carChanged();   // shows or hides the card too
         if (!show) {
             main.removeCallbacks(tick);
             return;
@@ -1184,13 +1303,12 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     /** A sideways swipe on the large card: its contents follow a little. */
     private void swipeTo(float dx) {
-        int at = Math.max(0, player.activeIndex());
-        boolean further = dx < 0 ? at < liveCards() - 1 : at > 0;   // there is another app's card that way
+        boolean further = pages().size() > 1;   // there is another card
         swipeX.stop();
         // A rubber band: it follows less the further it goes, and never more than a hint of movement.
         float max = dp(further ? 28 : 10);
         float pull = Math.abs(dx) * (further ? 0.35f : 0.12f);
-        big.setTranslationX(Math.signum(dx) * max * (1f - (float) Math.exp(-pull / max)));
+        swiped().setTranslationX(Math.signum(dx) * max * (1f - (float) Math.exp(-pull / max)));
     }
 
     /**
@@ -1199,32 +1317,63 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
      */
     private void swipeEnd(float dx, float velocity) {
         swiping = false;
-        swipeX.snapTo(big.getTranslationX());
+        swipeX.snapTo(swiped().getTranslationX());
         boolean far = Math.abs(dx) > dp(56) || Math.abs(dx) > dp(16) && Math.abs(velocity) > dp(600);
         int step = dx < 0 ? 1 : -1;
-        if (far && player.choose(step)) swipeX.snapTo(dp(40) * step);
+        if (far && chooseCard(step)) swipeX.snapTo(dp(40) * step);
         swipeX.animateTo(0f);
         if (far) appDots.flash();
     }
 
-    /** The pill showing which app's card this is: only on the large card, and only with two cards or more. */
+    /** The next page that way: another music app's, or Car info. After the last comes the first, and back. */
+    private boolean chooseCard(int step) {
+        List<String> pages = pages();
+        if (pages.size() < 2) return false;
+        String next = pages.get(Math.floorMod(cardIndex() + step, pages.size()));
+        if (CarInfo.KEY.equals(next)) {
+            setCarFront(true);
+            return true;
+        }
+        if (!player.choose(next)) return false;
+        if (car) setCarFront(false);
+        return true;
+    }
+
+    /**
+     * The Live cards there are, in the order of the settings: the package of each app with a song (playing or paused)
+     * whose card is on, and Car info's key.
+     */
+    private List<String> pages() {
+        List<String> pages = new ArrayList<>(player.songApps());
+        String active = player.activePackage();
+        if (hasSong && active != null && !pages.contains(active)) pages.add(active);
+        if (carOn()) pages.add(CarInfo.KEY);
+        List<String> order = NowPlayingSettings.LiveApps.order(preferences);
+        pages.sort(java.util.Comparator.comparingInt(page -> {
+            int at = order.indexOf(CarInfo.KEY.equals(page) ? page : NowPlayingSettings.LiveApps.of(page));
+            return at < 0 ? order.size() : at;   // another music app: last
+        }));
+        return pages;
+    }
+
+    /** The pill showing which card this is: only with two or more, and on the small card only with a Car info page. */
     private void updateDots(boolean flash) {
-        boolean large = !closed && !shownCompact && getVisibility() == VISIBLE;
+        boolean large = !closed && (!shownCompact || carOn()) && getVisibility() == VISIBLE;
         if (!large) {
             appDots.hideNow();
             return;
         }
-        appDots.set(liveCards(), Math.max(0, player.activeIndex()), flash);
+        appDots.set(pages().size(), cardIndex(), flash);   // from two on
     }
 
-    /** Live cards there are: one per app with a song (playing or paused) whose card is on. The pill shows from two. */
-    private int liveCards() {
-        return Math.max(1, player.songApps().size());
+    /** Where the page shown is among {@link #pages}. */
+    private int cardIndex() {
+        return Math.max(0, pages().indexOf(car ? CarInfo.KEY : player.activePackage()));
     }
 
     /** The number of apps with a card may have changed: the pill follows. */
     private void cardsChanged() {
-        if (!closed && !shownCompact) updateDots(false);
+        if (!closed && (!shownCompact || carOn())) updateDots(false);
     }
 
     /** Lays out its one child as a square in its middle at the top: as big as its width and height allow. */
@@ -1747,7 +1896,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     }
 
     private View shownContent() {
-        return closed ? closedView : shownCompact ? small : big;
+        return closed ? closedView : car ? carView : shownCompact ? small : big;
     }
 
     private void morph(Runnable change) {
@@ -1799,11 +1948,12 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         compactLookChanged(true);
         content = shownContent();
         oldContent = before != content ? before : null;
-        for (View v : new View[]{big, small, closedView}) {
+        for (View v : contents()) {
             v.setVisibility(v == content || v == oldContent ? VISIBLE : GONE);
         }
-        art0.setVisibility(VISIBLE);
-        scrim0.setVisibility(VISIBLE);
+        art0.setVisibility(car ? GONE : VISIBLE);
+        scrim0.setVisibility(car ? GONE : VISIBLE);
+        carActive();
         ViewGroup.LayoutParams p = getLayoutParams();
         p.width = morphBox.width();
         p.height = morphBox.height();
@@ -1833,6 +1983,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         float out = clamp(1f - t / 0.33f), in = clamp((t - 0.3f) / 0.45f);
         ride(oldContent, out);
         ride(content, in);
+        if (car) {   // one view at both sizes: it follows the shape, and fades only to and from the closed bar
+            followShape(carView);
+            carView.setAlpha(content == closedView ? out : oldContent == closedView ? in : 1f);
+        }
         // The picture and its scrim follow the shape (cropped to it as it changes, not to the whole box).
         followShape(art0);
         followShape(scrim0);
@@ -1890,6 +2044,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     private void finishMorph() {
         fillCard(art0);
         fillCard(scrim0);
+        if (carView != null) fillCard(carView);
         morphing = false;
         morphSpring.stop();
         if (oldContent != null) resetContent(oldContent, GONE);
@@ -1926,6 +2081,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     protected void onWindowVisibilityChanged(int visibility) {
         super.onWindowVisibilityChanged(visibility);
         if (visibility == VISIBLE) redrawAll(this);   // back on screen: everything drawn anew
+        carActive();
     }
 
     private float restRadius(int w, int h) {
@@ -1990,7 +2146,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
      * The card's own background: the song's colour while open; closed, the bar's colour.
      */
     private void applyBackground() {
-        setBackgroundColor(closed && !morphing ? closedColor : scrimBackground);
+        setBackgroundColor(closed && !morphing ? closedColor : car ? carInfo.color() : scrimBackground);
     }
 
     /**
@@ -2009,6 +2165,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     @Override
     protected void onConfigurationChanged(android.content.res.Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
+        if (carInfo != null) {   // before its view hears of it
+            carInfo.onConfigurationChanged();
+            carLook();
+        }
         post(() -> mapsLook(true));   // day / night
         minBigW = -1;   // text size or density changed: measure the large card's contents again
         post(this::place);
@@ -2018,13 +2178,15 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         if (morphing) return;
         shownCompact = isCompact();
         compactLookChanged(compactSpring != null && compactSpring.running());
-        big.setVisibility(!closed && !shownCompact ? VISIBLE : GONE);
-        small.setVisibility(!closed && shownCompact ? VISIBLE : GONE);
-        art0.setVisibility(closed ? GONE : VISIBLE);
-        scrim0.setVisibility(closed ? GONE : VISIBLE);
+        big.setVisibility(!closed && !car && !shownCompact ? VISIBLE : GONE);
+        small.setVisibility(!closed && !car && shownCompact ? VISIBLE : GONE);
+        if (carView != null) carView.setVisibility(!closed && car ? VISIBLE : GONE);
+        art0.setVisibility(closed || car ? GONE : VISIBLE);
+        scrim0.setVisibility(closed || car ? GONE : VISIBLE);
         closedView.setVisibility(closed ? VISIBLE : GONE);
-        for (View v : new View[]{big, small, closedView}) v.setAlpha(1f);
+        for (View v : contents()) v.setAlpha(1f);
         invalidateOutline();
+        carActive();
         place();
     }
 
@@ -2111,8 +2273,12 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         return minBigH;
     }
 
+    /** The small Car info page's height, at the usual text size. */
+    private static final int CAR_SMALL_DP = 116;
+
     /** The small card's height at the open width. */
     private int smallHeight() {
+        if (car) return (int) (dp(CAR_SMALL_DP) * Math.max(1f, getResources().getConfiguration().fontScale));
         small.measure(MeasureSpec.makeMeasureSpec(openWidth(), MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
         return small.getMeasuredHeight();
@@ -2190,18 +2356,18 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             case MotionEvent.ACTION_DOWN:
                 touchDown(e);
                 swiping = false;
-                if (!closed && !shownCompact) {
+                if (!closed && (!shownCompact || carOn())) {
                     appDots.flash();   // a touch shows which app's card this is
                 }
-                downOnSeek = !closed && !shownCompact && inside(progress, e);
-                downOnLyrics = !closed && !shownCompact && lyricsScroll.getVisibility() == VISIBLE
-                        && inside(lyricsScroll, e);
+                downOnSeek = !closed && !car && !shownCompact && inside(progress, e);
+                downOnLyrics = !closed && !shownCompact && (car   // the large Car info page scrolls too
+                        || lyricsScroll.getVisibility() == VISIBLE && inside(lyricsScroll, e));
                 return false;
             case MotionEvent.ACTION_MOVE:
                 if (dragging || swiping || pullDone) return true;
                 float dx = e.getRawX() - downX, dy = e.getRawY() - downY;
                 if (Math.hypot(dx, dy) <= slop || downOnSeek) return false;
-                if (!closed && !shownCompact && !morphing && Math.abs(dx) > Math.abs(dy) * 1.3f) {
+                if (swipes() && Math.abs(dx) > Math.abs(dy) * 1.3f) {
                     startSwipe(e);   // sideways on the large card: the next or last layout
                     return true;
                 }
@@ -2230,7 +2396,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
                 }
                 if (!dragging && Math.hypot(e.getRawX() - downX, e.getRawY() - downY) > slop) {
                     float dx = e.getRawX() - downX, dy = e.getRawY() - downY;
-                    if (!closed && !shownCompact && !morphing && Math.abs(dx) > Math.abs(dy) * 1.3f) startSwipe(e);
+                    if (swipes() && Math.abs(dx) > Math.abs(dy) * 1.3f) startSwipe(e);
                     else startDrag(e);
                 }
                 if (dragging) dragTo(startTX + e.getRawX() - downX, startTY + e.getRawY() - downY);
@@ -2843,7 +3009,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         boolean wrap = p != null && p.height == ViewGroup.LayoutParams.WRAP_CONTENT;
         if (wrap && shownCompact && !closed && MeasureSpec.getMode(widthSpec) == MeasureSpec.EXACTLY) {
             small.measure(widthSpec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
-            heightSpec = MeasureSpec.makeMeasureSpec(small.getMeasuredHeight(), MeasureSpec.EXACTLY);
+            heightSpec = MeasureSpec.makeMeasureSpec(car ? smallHeight() : small.getMeasuredHeight(),
+                    MeasureSpec.EXACTLY);
         }
         super.onMeasure(widthSpec, heightSpec);
     }
@@ -2951,7 +3118,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        carFront = preferences.getBoolean(CAR_FRONT_KEY, false);
         player.addListener(this);
+        carSetting();
         preferences.registerOnSharedPreferenceChangeListener(stylesChanged);
         getViewTreeObserver().addOnPreDrawListener(followCentre);
     }
@@ -2960,6 +3129,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     protected void onDetachedFromWindow() {
         getViewTreeObserver().removeOnPreDrawListener(followCentre);
         MapCentre.clear(this);
+        if (carInfo != null) carInfo.setActive(false);
         player.removeListener(this);
         preferences.unregisterOnSharedPreferenceChangeListener(stylesChanged);
         main.removeCallbacks(tick);
@@ -3038,7 +3208,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         return t;
     }
 
-    private static final int REGULAR = 400, MEDIUM = 500, BOLD = 700;
+    static final int REGULAR = 400, MEDIUM = 500;
+    private static final int BOLD = 700;
 
     /** Song titles: bold. */
     private void boldText(TextView t) {
@@ -3052,6 +3223,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     /** The card's texts and the weight of each (regular, medium, or bold for the titles). */
     private final java.util.Map<TextView, Integer> texts = new java.util.HashMap<>();
     private Typeface mapsFont;
+    private static Typeface foundFont;
     private long fontLookedAt;
     private int fontTries;
 
@@ -3061,6 +3233,16 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     /** Maps' font (or Android's sans-serif) at [weight]: 400 regular, 500 medium, 700 bold. */
     private Typeface fontWeight(int weight) {
+        return weighted(mapsFont, weight);
+    }
+
+    /** Maps' font for a settings page over [host]: from a text on its screen, or the one the card found, or null. */
+    static Typeface mapsFont(android.app.Activity host) {
+        TextView sample = mapsText(host.getWindow().getDecorView(), 0);
+        return sample != null ? sample.getTypeface() : foundFont;
+    }
+
+    static Typeface weighted(Typeface mapsFont, int weight) {
         if (mapsFont == null) {
             if (weight >= BOLD) return Typeface.create("sans-serif", Typeface.BOLD);
             return Typeface.create(weight >= MEDIUM ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL);
@@ -3083,11 +3265,12 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
                 if (++fontTries == 120) Log.i("MapsNowPlaying", "font: no Google Sans on Maps' screen, Android's font");
                 return;
             }
-            mapsFont = sample.getTypeface();
+            mapsFont = foundFont = sample.getTypeface();
             Log.i("MapsNowPlaying", "font: Maps' own (from " + MapCentre.name(sample) + " \"" + sample.getText() + "\")");
             for (java.util.Map.Entry<TextView, Integer> t : texts.entrySet()) {
                 t.getKey().setTypeface(fontWeight(t.getValue()));
             }
+            if (carInfo != null) carInfo.setFont(font(false), font(true));
             for (int i = 0; i < lyricsList.getChildCount(); i++) {
                 ((TextView) lyricsList.getChildAt(i)).setTypeface(fontWeight(i == litLine ? BOLD : MEDIUM));
             }

@@ -150,7 +150,6 @@ private val newsDetailApiVersionPatch = patch {
                         index + 1,
                         """
                             move-result-object v$reg
-                            invoke-static {v$reg}, Lapp/darkbyte/extension/dainikbhaskar/DainikBhaskarExtension;->onApiVersionUsed(Ljava/lang/String;)V
                         """
                     )
                     break
@@ -277,7 +276,7 @@ private val restrictLoginToEpaperAndProfilePatch = patch {
 @Suppress("unused")
 val unlockPremiumPatch = patch(
     name = "Unlock premium",
-    description = "Unlocks e-paper access on login, unlock full news and video without login and adds manual API switching.",
+    description = "Unlocks e-paper access on login, unlock full news and video without login and adds manual premium switching in news feed.",
     default = true
 ) {
     compatibleWith(DAINIKBHASKAR_COMPATIBILITY)

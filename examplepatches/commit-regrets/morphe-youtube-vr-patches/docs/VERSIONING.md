@@ -57,7 +57,7 @@ actually does:
 |---|---|
 | the README | the "🎯 Supported versions" table (`generate_patches_readme.py` over `patches-list.json`) |
 | Morphe Manager | each `AppTarget`'s description, compiled into the bundle |
-| **every release's notes** | a trailing **"📱 Supported app versions"** section — "This release patches **YouTube VR 1.92.11** and **1.91.10** (Meta Quest)…" |
+| **every release's notes** | a trailing **"📱 Supported app versions"** section — "This release patches **YouTube VR 1.93.10** and **1.92.11** (Meta Quest)…" |
 
 The release section is written by `.github/scripts/supported-versions-notes.mjs`, a semantic-release
 `generateNotes` plugin, landing in the GitHub release body, `CHANGELOG.md` and `patches-bundle.json`'s
@@ -128,17 +128,19 @@ Four things to know before reporting a bug in that workflow:
   positive now re-files the next day while the version stays unsupported — the correct nag.
 - **"Not on the page" is not "not downloadable".** DownQuest fetched 1.92.11 on 2026-11-22 while
   the page still listed 1.91.10, so neither summary nor issue body claims a build unavailable;
-  a channel-first release is usually already fetchable (DownQuest is the documented route —
-  step 1 of the checklist).
+  a channel-first release is usually already fetchable (`scripts/fetch-stock-apk.mjs` is the
+  documented route — step 1 of the checklist).
 
 The newest known release being **older** than the newest supported one is a rollback, and is
 reported in the run summary without filing anything.
 
 ## Adding support for a new version (maintainer checklist)
 
-1. Get the APK of that exact version from your own headset (an on-device backup tool like Quest Games
-   Optimizer, or `adb pull` — see [GETTING-THE-APK.md](GETTING-THE-APK.md)), or with DownQuest, which
-   also lists builds your headset has not taken yet.
+1. Get the APK. For the newest build: `node scripts/fetch-stock-apk.mjs` downloads it straight into
+   `apk/` through your own Meta session (paste the `oc_ac_at` cookie into `apk/.meta-token` when it
+   asks — see [GETTING-THE-APK.md](GETTING-THE-APK.md)). For an exact older version, DownQuest
+   lists builds your headset has not taken yet, or back up from the headset itself (Quest Games
+   Optimizer, or `adb pull` — same doc).
 2. Add it to `Constants.kt`. While the fingerprints are unverified, add it as
    `isExperimental = true` with a description saying so.
 3. Run the diagnostic probe — `scripts/patch-probe.ps1 -Apk apk/<new>.apk` (it resolves the
@@ -146,15 +148,14 @@ reported in the run summary without filing anything.
    `--force --continue-on-error`, and prints the per-patch verdict). Every patch that no longer
    matches reports `FAILED: <patch>`. That is the work list.
 
-   The patch run is the authority on which fingerprints broke: the scratch harnesses
-   (`apk/scratch/Probe19*.java`) only *measure* candidate anchors, and during the 1.91.10 pass
-   two of their checks read 0 matches on versions the shipped fingerprints verified fine. A
-   probe check that reads 0 while the patch applies is a stale probe; fix the probe, not the
-   fingerprint.
+   The patch run is the authority on which fingerprints broke: hand-written measuring harnesses
+   only *measure* candidate anchors, and during the 1.91.10 pass two of their checks read 0
+   matches on versions the shipped fingerprints verified fine. A probe check that reads 0 while
+   the patch applies is a stale probe; fix the probe, not the fingerprint.
 4. Re-anchor those fingerprints — the anchors recorded in FINGERPRINTS.md and in
-   the patch sources are the starting points. The scratch harnesses measure candidate anchors
-   against the real dex; rebuild them from `apk/scratch/*.java` against the classpath in
-   `apk/scratch/cp.txt` if they are gone.
+   the patch sources are the starting points. Measuring a candidate anchor means a small
+   `smali-dexlib2` harness over the jars in the Gradle cache (FINGERPRINTS.md describes the
+   shape); it is scratch, written per pass, not a committed tool.
 5. Verify, in this order:
    - the bundle still applies with zero failures (the probe above, now with no `FAILED` lines);
    - **every extension injection site landed in the same app method as before** — `scripts/check-apk.ps1`

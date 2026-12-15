@@ -30,7 +30,7 @@ import app.morphed.extension.twitch.settings.PatchSettings;
 public final class InterfacePrelude {
     /**
      * Each change the script makes: its setting, then the test ids it leaves out: "=id" that id, "^id" every id that
-     * starts with it, "~id" every id that has it.
+     * starts with it, "~id" every id that has it; or a text: '"text' an element or a toast that says just that.
      */
     static final String[][] RULES = {
             {PatchSettings.HIDE_STORIES, "=feed-shelf-content"},
@@ -40,11 +40,17 @@ public final class InterfacePrelude {
             {PatchSettings.HIDE_CHAT_TOP, "=chat-top-banner-carousel", "=chat-top-of-chat"},
             // (on-screen celebrations; power-up message effects)
             {PatchSettings.HIDE_CELEBRATIONS, "~celebration", "^chat-message-effect-"},
+            // (the message a double tap on the stream gives as it switches chat's layout: English in every language;
+            // the snackbar box it sits in is drawn right after it, and only this message's box goes)
+            {PatchSettings.HIDE_CHAT_MODE_MESSAGE, "\"Changed to No Chat", "\"Changed to Column Chat", "\"Changed to Chat Overlay",
+                    ">snackbar-toast"},
     };
     /** What the script is called in React Native's logs and errors. */
     static final String SOURCE_URL = "morphed-interface.js";
     /** How many test ids debug mode logs at most a start (rows' ids carry channel names: no end otherwise). */
     static final int SEEN_MAX = 3000;
+    /** How many elements after a left-out text its box (a ">" rule) may come: React makes a parent after its children. */
+    static final int BOX_REACH = 8;
 
     /** How long React Native's JS thread is held at most for Twitch's script to be queued behind this one. */
     static final long HOLD_MS = 5000;
@@ -295,13 +301,19 @@ public final class InterfacePrelude {
     /**
      * The script: it wraps the module system's define (__d, set by Twitch's script), so every module's exports are
      * seen as it's made; React's createElement and the JSX runtime's jsx and jsxs are wrapped to make nothing of an
-     * element whose testID is left out. With debug on, each test id is logged the first time it's drawn.
+     * element whose testID is left out, or that says a text left out (as a prop the element shows, or its one child),
+     * and of the box (a ">" rule's test id) such a text sits in, made within BOX_REACH elements after it;
+     * React Native's ToastAndroid is wrapped to show no toast that says one. With debug on, each test id is logged the
+     * first time it's drawn, and each text left out as it is.
      */
     static String script(List<String[]> rules, boolean debug) {
         StringBuilder exact = new StringBuilder(), starts = new StringBuilder(), has = new StringBuilder();
+        StringBuilder texts = new StringBuilder(), boxes = new StringBuilder();
         for (String[] rule : rules) {
             for (int i = 1; i < rule.length; i++) {
-                StringBuilder into = rule[i].charAt(0) == '=' ? exact : rule[i].charAt(0) == '^' ? starts : has;
+                char kind = rule[i].charAt(0);
+                StringBuilder into = kind == '=' ? exact : kind == '^' ? starts : kind == '"' ? texts
+                        : kind == '>' ? boxes : has;
                 if (into.length() > 0) into.append(',');
                 into.append(quote(rule[i].substring(1)));
             }
@@ -309,15 +321,31 @@ public final class InterfacePrelude {
         return "(function(g){'use strict';\n"
                 + "var EXACT={};[" + exact + "].forEach(function(id){EXACT[id]=1;});\n"
                 + "var STARTS=[" + starts + "],HAS=[" + has + "],DEBUG=" + debug + ",SEEN={},seen=0;\n"
+                + "var TEXT={},TEXTS=0;[" + texts + "].forEach(function(t){TEXT[t]=1;TEXTS++;});\n"
+                + "var BOX={},boxed=0;[" + boxes + "].forEach(function(id){BOX[id]=1;});\n"
                 + "function log(m){try{if(typeof g.nativeLoggingHook==='function')g.nativeLoggingHook('TwitchMorphed '+m,1);}catch(e){}}\n"
+                + "function said(v){if(typeof v==='string')return TEXT[v]===1;return Array.isArray(v)&&v.length===1&&said(v[0]);}\n"
+                + "function saysOut(p,c){if(TEXTS===0)return false;var t=null;\n"
+                + " if(c!==undefined&&said(c))t=c;else if(p!=null){var k=['children','message','text','title','label'];\n"
+                + "  for(var i=0;i<k.length&&t===null;i++)if(said(p[k[i]]))t=p[k[i]];}\n"
+                + " if(t===null)return false;log('left out the element saying '+t);return true;}\n"
                 + "function out(p){if(p==null)return false;var id=p.testID;if(typeof id!=='string')return false;\n"
                 + " if(DEBUG&&!SEEN[id]&&seen<" + SEEN_MAX + "){SEEN[id]=1;seen++;log('testID '+id);}\n"
                 + " if(EXACT[id]===1)return true;var i;for(i=0;i<STARTS.length;i++)if(id.indexOf(STARTS[i])===0)return true;\n"
                 + " for(i=0;i<HAS.length;i++)if(id.indexOf(HAS[i])>=0)return true;return false;}\n"
                 + "function wrap(e,name){var f=e[name];if(typeof f!=='function'||f.__morphed)return;\n"
-                + " var w=function(t,p){return out(p)?null:f.apply(this,arguments);};w.__morphed=true;\n"
+                + " var w=function(t,p){if(out(p))return null;\n"
+                + "  if(boxed>0){boxed--;if(p!=null&&BOX[p.testID]===1){boxed=0;log('left out its box '+p.testID);return null;}}\n"
+                + "  if(saysOut(p,arguments.length===3?arguments[2]:undefined)){boxed=" + BOX_REACH + ";return null;}\n"
+                + "  return f.apply(this,arguments);};w.__morphed=true;\n"
                 + " try{e[name]=w;}catch(x){log('could not wrap '+name+': '+x);}}\n"
+                + "function quiet(e,name){var f=e[name];if(typeof f!=='function'||f.__morphed)return;\n"
+                + " var w=function(m){if(said(m)){log('left out the toast saying '+m);return;}return f.apply(this,arguments);};w.__morphed=true;\n"
+                + " try{e[name]=w;}catch(x){log('could not wrap '+name+': '+x);}}\n"
+                + "function toasts(e){if(TEXTS===0||e==null||typeof e!=='object')return;\n"
+                + " if(typeof e.show==='function'&&typeof e.showWithGravity==='function'){quiet(e,'show');quiet(e,'showWithGravity');quiet(e,'showWithGravityAndOffset');}}\n"
                 + "function patch(e){if(e==null||(typeof e!=='object'&&typeof e!=='function'))return;\n"
+                + " toasts(e);toasts(e.default);\n"
                 + " if(typeof e.jsx==='function'&&typeof e.jsxs==='function'){wrap(e,'jsx');wrap(e,'jsxs');}\n"
                 + " if(typeof e.createElement==='function'&&typeof e.cloneElement==='function'&&e.Component)wrap(e,'createElement');}\n"
                 + "function factory(f){if(typeof f!=='function')return f;return function(){var r=f.apply(this,arguments);\n"

@@ -18,24 +18,12 @@ final class RamblerDictationHaptics {
     private static final class VibratorCache {
         final Context contextKey;
         final Vibrator vibrator;
-        final VibrationEffect startEffect;
-        final VibrationEffect stopEffect;
-        final VibrationEffect cancelEffect;
-        final VibrationEffect errorEffect;
+        final VibrationEffect[] effects;
 
-        VibratorCache(
-                Context contextKey,
-                Vibrator vibrator,
-                VibrationEffect startEffect,
-                VibrationEffect stopEffect,
-                VibrationEffect cancelEffect,
-                VibrationEffect errorEffect) {
+        VibratorCache(Context contextKey, Vibrator vibrator, VibrationEffect[] effects) {
             this.contextKey = contextKey;
             this.vibrator = vibrator;
-            this.startEffect = startEffect;
-            this.stopEffect = stopEffect;
-            this.cancelEffect = cancelEffect;
-            this.errorEffect = errorEffect;
+            this.effects = effects;
         }
     }
 
@@ -46,66 +34,27 @@ final class RamblerDictationHaptics {
         ERROR
     }
 
-    private RamblerDictationHaptics() {
-    }
+    private RamblerDictationHaptics() {}
 
-    static void clearForTesting() {
-        cachedVibrator = null;
-    }
-
-    static void playListeningCue(boolean started) {
-        playCue(RamblerFlagRuntime.resolveContext(), started ? Cue.START : Cue.STOP);
-    }
-
-    static void playListeningCue(Context context, boolean started) {
-        playCue(context, started ? Cue.START : Cue.STOP);
-    }
-
-    static void playCancelCue() {
-        playCue(RamblerFlagRuntime.resolveContext(), Cue.CANCEL);
-    }
-
-    static void playErrorCue() {
-        playCue(RamblerFlagRuntime.resolveContext(), Cue.ERROR);
-    }
+    static void clearForTesting() { cachedVibrator = null; }
+    static void playListeningCue(boolean started) { playCue(RamblerFlagRuntime.resolveContext(), started ? Cue.START : Cue.STOP); }
+    static void playListeningCue(Context context, boolean started) { playCue(context, started ? Cue.START : Cue.STOP); }
+    static void playCancelCue() { playCue(RamblerFlagRuntime.resolveContext(), Cue.CANCEL); }
+    static void playErrorCue() { playCue(RamblerFlagRuntime.resolveContext(), Cue.ERROR); }
 
     static void playCue(Context context, Cue cue) {
         try {
-            if (context == null
-                    || cue == null
+            if (context == null || cue == null
                     || !RamblerEnhancementsSettings.readDictationHapticsEnabled(context)
                     || context.checkSelfPermission(Manifest.permission.VIBRATE)
                             != PackageManager.PERMISSION_GRANTED) {
                 return;
             }
-
             VibratorCache cache = resolveVibratorCache(context);
-            if (cache == null) {
-                return;
-            }
-
-            VibrationEffect effect;
-            switch (cue) {
-                case START:
-                    effect = cache.startEffect;
-                    break;
-                case STOP:
-                    effect = cache.stopEffect;
-                    break;
-                case CANCEL:
-                    effect = cache.cancelEffect;
-                    break;
-                case ERROR:
-                    effect = cache.errorEffect;
-                    break;
-                default:
-                    return;
-            }
-
+            if (cache == null) return;
+            VibrationEffect effect = cache.effects[cue.ordinal()];
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                // Respect system Touch feedback when enabled; otherwise use
-                // USAGE_ACCESSIBILITY so opt-in dictation cues still work while
-                // honoring Silent / Do Not Disturb policies (never bypassing via USAGE_ALARM).
+                // Honor Silent/DND via USAGE_TOUCH or USAGE_ACCESSIBILITY (never USAGE_ALARM).
                 int usage = isSystemTouchFeedbackEnabled(context)
                         ? VibrationAttributes.USAGE_TOUCH
                         : VibrationAttributes.USAGE_ACCESSIBILITY;
@@ -114,7 +63,7 @@ final class RamblerDictationHaptics {
                 cache.vibrator.vibrate(effect);
             }
         } catch (Throwable ignored) {
-            // Haptic feedback is optional and must never interrupt dictation.
+            // Optional haptic cues must never interrupt dictation.
         }
     }
 
@@ -122,113 +71,87 @@ final class RamblerDictationHaptics {
         Context app = context.getApplicationContext();
         Context key = app != null ? app : context;
         VibratorCache current = cachedVibrator;
-        if (current != null && current.contextKey == key) {
-            return current;
-        }
+        if (current != null && current.contextKey == key) return current;
         synchronized (CACHE_LOCK) {
             current = cachedVibrator;
-            if (current != null && current.contextKey == key) {
-                return current;
-            }
+            if (current != null && current.contextKey == key) return current;
             Vibrator vibrator = resolveVibrator(key);
-            if (vibrator == null || !vibrator.hasVibrator()) {
-                return null;
+            if (vibrator == null || !vibrator.hasVibrator()) return null;
+            boolean click = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                    && vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_CLICK);
+            boolean tick = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                    && vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_TICK);
+            boolean lowTick = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                    && vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_LOW_TICK);
+            Cue[] cues = Cue.values();
+            VibrationEffect[] effects = new VibrationEffect[cues.length];
+            for (Cue cue : cues) {
+                effects[cue.ordinal()] = buildEffect(cue, click, tick, lowTick);
             }
-            boolean supportsClick = false;
-            boolean supportsTick = false;
-            boolean supportsLowTick = false;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                supportsClick = vibrator.areAllPrimitivesSupported(
-                        VibrationEffect.Composition.PRIMITIVE_CLICK);
-                supportsTick = vibrator.areAllPrimitivesSupported(
-                        VibrationEffect.Composition.PRIMITIVE_TICK);
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                supportsLowTick = vibrator.areAllPrimitivesSupported(
-                        VibrationEffect.Composition.PRIMITIVE_LOW_TICK);
-            }
-            VibrationEffect startEffect = buildEffect(Cue.START, supportsClick, supportsTick, supportsLowTick);
-            VibrationEffect stopEffect = buildEffect(Cue.STOP, supportsClick, supportsTick, supportsLowTick);
-            VibrationEffect cancelEffect = buildEffect(Cue.CANCEL, supportsClick, supportsTick, supportsLowTick);
-            VibrationEffect errorEffect = buildEffect(Cue.ERROR, supportsClick, supportsTick, supportsLowTick);
-            VibratorCache built = new VibratorCache(
-                    key, vibrator, startEffect, stopEffect, cancelEffect, errorEffect);
-            cachedVibrator = built;
-            return built;
+            return cachedVibrator = new VibratorCache(key, vibrator, effects);
         }
     }
 
     private static VibrationEffect buildEffect(
             Cue cue, boolean supportsClick, boolean supportsTick, boolean supportsLowTick) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            if (cue == Cue.START && supportsClick) {
-                return VibrationEffect.startComposition()
-                        .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.9f)
-                        .compose();
-            }
-            if (cue == Cue.STOP) {
-                if (supportsTick) {
-                    return VibrationEffect.startComposition()
-                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.7f)
-                            .compose();
-                }
-                if (supportsClick) {
-                    return VibrationEffect.startComposition()
-                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.45f)
-                            .compose();
-                }
-            }
-            if (cue == Cue.CANCEL) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && supportsLowTick) {
-                    return VibrationEffect.startComposition()
-                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.65f)
-                            .compose();
-                }
-                if (supportsTick) {
-                    return VibrationEffect.startComposition()
-                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.5f)
-                            .compose();
-                }
-            }
-            if (cue == Cue.ERROR) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && supportsLowTick) {
-                    return VibrationEffect.startComposition()
-                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.6f)
-                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.75f, 65)
-                            .compose();
-                }
-                if (supportsTick) {
-                    return VibrationEffect.startComposition()
-                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.55f)
-                            .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 0.65f, 65)
-                            .compose();
-                }
+            switch (cue) {
+                case START:
+                    if (supportsClick) return composeSingle(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.9f);
+                    break;
+                case STOP:
+                    if (supportsTick) return composeSingle(VibrationEffect.Composition.PRIMITIVE_TICK, 0.7f);
+                    if (supportsClick) return composeSingle(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.45f);
+                    break;
+                case CANCEL:
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && supportsLowTick) {
+                        return composeSingle(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.65f);
+                    }
+                    if (supportsTick) return composeSingle(VibrationEffect.Composition.PRIMITIVE_TICK, 0.5f);
+                    break;
+                case ERROR:
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && supportsLowTick) {
+                        return composeDouble(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.6f, 0.75f, 65);
+                    }
+                    if (supportsTick) {
+                        return composeDouble(VibrationEffect.Composition.PRIMITIVE_TICK, 0.55f, 0.65f, 65);
+                    }
+                    break;
             }
         }
         if (cue == Cue.ERROR) {
             return VibrationEffect.createWaveform(
-                    new long[]{0L, 14L, 55L, 18L},
-                    new int[]{0, 120, 0, 150},
-                    -1);
+                    new long[]{0L, 14L, 55L, 18L}, new int[]{0, 120, 0, 150}, -1);
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             return VibrationEffect.createPredefined(
                     cue == Cue.START ? VibrationEffect.EFFECT_CLICK : VibrationEffect.EFFECT_TICK);
         }
-        return VibrationEffect.createOneShot(
-                cue == Cue.START ? 22 : 12, VibrationEffect.DEFAULT_AMPLITUDE);
+        return VibrationEffect.createOneShot(cue == Cue.START ? 22 : 12, VibrationEffect.DEFAULT_AMPLITUDE);
+    }
+
+    private static VibrationEffect composeSingle(int primitive, float scale) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null;
+        return VibrationEffect.startComposition().addPrimitive(primitive, scale).compose();
+    }
+
+    private static VibrationEffect composeDouble(int primitive, float s1, float s2, int delayMs) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null;
+        return VibrationEffect.startComposition()
+                .addPrimitive(primitive, s1)
+                .addPrimitive(primitive, s2, delayMs)
+                .compose();
     }
 
     @SuppressWarnings("deprecation")
     private static boolean isSystemTouchFeedbackEnabled(Context context) {
         try {
-            if (Settings.System.getInt(context.getContentResolver(),
-                    Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 0) {
+            var resolver = context.getContentResolver();
+            if (Settings.System.getInt(resolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 0) {
                 return false;
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                    && Settings.System.getInt(context.getContentResolver(),
-                            SETTING_HAPTIC_FEEDBACK_INTENSITY, 1) == 0) {
+                    && Settings.System.getInt(resolver, SETTING_HAPTIC_FEEDBACK_INTENSITY, 1) == 0) {
                 return false;
             }
         } catch (Throwable ignored) {
@@ -241,11 +164,8 @@ final class RamblerDictationHaptics {
     private static Vibrator resolveVibrator(Context context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             VibratorManager manager = context.getSystemService(VibratorManager.class);
-            if (manager != null) {
-                Vibrator defaultVibrator = manager.getDefaultVibrator();
-                if (defaultVibrator != null) {
-                    return defaultVibrator;
-                }
+            if (manager != null && manager.getDefaultVibrator() != null) {
+                return manager.getDefaultVibrator();
             }
         }
         return context.getSystemService(Vibrator.class);

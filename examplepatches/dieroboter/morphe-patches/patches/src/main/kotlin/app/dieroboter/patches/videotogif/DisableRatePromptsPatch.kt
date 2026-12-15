@@ -1,6 +1,7 @@
 package app.dieroboter.patches.videotogif
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_VIDEO_TO_GIF
 
@@ -38,12 +39,23 @@ val disableRatePromptsPatch = bytecodePatch(
         )
 
         val rateUsConstructor = RateUsPreferenceConstructorFingerprint.method
-        val tailIndex = rateUsConstructor.implementation!!.instructions.size - 1
+        // v0 is the scratch register for the false literal; it must be a
+        // real local, never an alias of p0 (this). The receiver itself is
+        // addressed as p0 so the patch does not depend on the constructor's
+        // local count.
+        val impl = rateUsConstructor.implementation!!
+        val paramRegisters = rateUsConstructor.parameterTypes.sumOf {
+            if (it.toString() == "J" || it.toString() == "D") 2 else 1
+        } + 1
+        if (impl.registerCount - paramRegisters < 1) {
+            throw PatchException("RateUsPreference.<init> has no scratch local register")
+        }
+        val tailIndex = impl.instructions.size - 1
         rateUsConstructor.addInstructions(
             tailIndex,
             """
                 const/4 v0, 0x0
-                invoke-virtual {v1, v0}, Landroidx/preference/Preference;->x(Z)V
+                invoke-virtual {p0, v0}, Landroidx/preference/Preference;->x(Z)V
             """
         )
     }

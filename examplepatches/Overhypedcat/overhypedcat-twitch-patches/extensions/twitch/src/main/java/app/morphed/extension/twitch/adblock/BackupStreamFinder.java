@@ -54,10 +54,12 @@ public final class BackupStreamFinder {
      * Purple AdBlock's measurements: at pre-rolls, and joining a running break, the web types all had the ad, while
      * site@android (full quality, with the viewer's login) and picture-by-picture@android and autoplay (360p) had none.
      * At a pre-roll every logged-in ask can have the ad as well, so three Android types are asked logged out, last.
+     * Purple's later measurements (2026-12-06) found picture-by-picture, on any platform, the one free of the ad most
+     * often: the website's is asked too.
      */
     static final List<String> PLAYER_TYPES = Collections.unmodifiableList(Arrays.asList(
-            "site@android", "site@ios", "site", "popout", "mobile_web", "embed", "picture-by-picture@android",
-            "picture-by-picture@ios", "autoplay", "site@android~anon", "picture-by-picture@android~anon",
+            "site@android", "site@ios", "site", "popout", "mobile_web", "embed", "picture-by-picture",
+            "picture-by-picture@android", "picture-by-picture@ios", "autoplay", "site@android~anon", "picture-by-picture@android~anon",
             "autoplay~anon"));
 
     private static final long FAILED_TYPE_RETRY_MS = 15_000;
@@ -337,7 +339,10 @@ public final class BackupStreamFinder {
                 logger.log("Backup " + attempt.error);
             }
             if (attempt.master != null) session.backupMasters.put(playerType, attempt.master);
-            else session.backupMasters.remove(playerType);
+            else {
+                session.backupMasters.remove(playerType);
+                session.backupMastersAt.remove(playerType);
+            }
 
             if (attempt.result != null && rank < bestRank) {
                 best = attempt.result;
@@ -383,14 +388,20 @@ public final class BackupStreamFinder {
      */
     void askAhead(StreamSession session) {
         List<String> asked = new ArrayList<>();
+        long now = clock.getAsLong();
         for (String playerType : PLAYER_TYPES) {
-            if (session.backupMasters.containsKey(playerType) || session.pendingMasters.containsKey(playerType)) continue;
+            if (session.pendingMasters.containsKey(playerType)) continue;
+            // (one had from a search or a player before this one: its age counts from now)
+            Long at = session.backupMasters.containsKey(playerType)
+                    ? session.backupMastersAt.computeIfAbsent(playerType, k -> now) : null;
+            boolean renew = at != null && now - at >= RENEW_MS;
+            if (at != null && !renew) continue;
             Long failedAt = session.failedPlayerTypes.get(playerType); // (as a search leaves it a while)
             if (failedAt != null && clock.getAsLong() - failedAt < FAILED_TYPE_RETRY_MS) continue;
             java.util.concurrent.FutureTask<String> task = ask(session, playerType, true);
             if (session.pendingMasters.putIfAbsent(playerType, task) != null) continue;
             // (one that came in just now is kept before it stops being on its way: looked for once this one is)
-            if (session.backupMasters.containsKey(playerType)) {
+            if (!renew && session.backupMasters.containsKey(playerType)) {
                 session.pendingMasters.remove(playerType, task);
                 continue;
             }
@@ -399,6 +410,12 @@ public final class BackupStreamFinder {
         }
         if (!asked.isEmpty()) logger.log("Asking Twitch's other players for " + session.channel + " ahead of its ad breaks");
     }
+
+    /**
+     * A master asked for ahead is asked for anew, outside a break, once this old: one unread for 20 minutes or more
+     * often begins with a pre-roll of its own (Purple AdBlock's measurements).
+     */
+    static final long RENEW_MS = 10 * 60 * 1000;
 
     /**
      * How long an attempt waits for the same player's master playlist already on its way (asked ahead, or by an
@@ -423,7 +440,15 @@ public final class BackupStreamFinder {
             @Override
             protected void done() {
                 try {
-                    if (!isCancelled()) session.backupMasters.putIfAbsent(playerType, get());
+                    if (!isCancelled()) {
+                        String master = get();
+                        if (ahead) { // (asked outside a break: newer than the one it renews)
+                            session.backupMasters.put(playerType, master);
+                            session.backupMastersAt.put(playerType, clock.getAsLong());
+                        } else {
+                            session.backupMasters.putIfAbsent(playerType, master);
+                        }
+                    }
                 } catch (ExecutionException e) {
                     if (ahead && !(e.getCause() instanceof HeldOff)) {
                         logger.log("Backup " + playerType + " not had ahead: " + e.getCause().getMessage());
@@ -551,8 +576,12 @@ public final class BackupStreamFinder {
         }
     }
 
-    private static boolean isClean(String playlist) {
-        if (playlist == null) return false;
+    /**
+     * Ad-free: segments, none an ad, and no ad announced (Purple AdBlock's measurements: a copy that announces one
+     * carries it on its next read; taken, it would be dropped again at once, the stream switching back and forth).
+     */
+    static boolean isClean(String playlist) {
+        if (playlist == null || app.morphed.extension.twitch.hls.AdMarkers.hasStitchedAdTags(playlist)) return false;
         MediaPlaylist parsed = MediaPlaylist.parse(playlist);
         return !parsed.segments.isEmpty() && !parsed.hasAdSegments();
     }
@@ -567,7 +596,7 @@ public final class BackupStreamFinder {
     }
 
     /** The app's own usher URL with the token and signature swapped for the backup ones. */
-    static String usherUrl(String masterUrl, AccessTokenClient.Token token) {
+    public static String usherUrl(String masterUrl, AccessTokenClient.Token token) {
         int queryStart = masterUrl.indexOf('?');
         String base = queryStart >= 0 ? masterUrl.substring(0, queryStart) : masterUrl;
         StringBuilder query = new StringBuilder();

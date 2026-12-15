@@ -4,6 +4,17 @@ import worker from "../src/index.js";
 import {d1Fixture} from "./d1-fixture.js";
 import {ApiCatalog} from "../../shared/api-catalog.js";
 
+test("The browser normalizes versioned API summaries, history, and details", async () => {
+  const catalog = new ApiCatalog("https://api.test");
+  catalog.manifest = {generation:"a".repeat(24)};
+  const item = {id:"b".repeat(24),bundle_type:"Morphe:v2"};
+  catalog.fetcher = async url => Response.json(url.includes("/catalog/") ? {data:[item]} : item,
+    {headers:{"X-Catalog-Generation":catalog.manifest.generation}});
+  assert.equal((await catalog.bundles())[0].bundle_type,"Morphe:V1");
+  assert.equal((await catalog.historyBundles("https://github.com/team/patches"))[0].bundle_type,"Morphe:V1");
+  assert.equal((await catalog.file("bundles/"+item.id+".json")).bundle_type,"Morphe:V1");
+});
+
 test("The changelog index reads historical releases without loading full notes", async () => {
   const catalog = new ApiCatalog("https://api.test");
   catalog.manifest = {files: {"changelogs.json": {}}};
@@ -328,6 +339,34 @@ test("API bootstrap restores remembered source history without fetching unrelate
     await api.bundles({sources:[source]});
     assert.equal(calls.length,2);
   } finally {globalThis.fetch=original;}
+});
+
+test("Historical source filters index both optional patch metadata and empty lookups",async t=>{
+  const f=d1Fixture();
+  t.after(()=>f.sqlite.close());
+  // Fallback patch metadata can retain fields beyond the public GraphQL schema.
+  f.sqlite.exec("UPDATE catalog_records SET data=json_set(data,'$.source_fk',1) " +
+    "WHERE kind='patch' AND json_extract(data,'$.id')=1");
+  const matched=await f.request("/history/patches?source_fk=1");
+  assert.equal(matched.total,1);
+  assert.deepEqual(matched.data.map(row=>[row.legacy_id,row.source_fk]),[[1,1]]);
+  for(const [path,kind] of [["patches","patch"],["patch-packages","patch_package"],["packages","package"],["apps","app"]]) {
+    f.queryLog.length=0;
+    const page=await f.request(`/history/${path}?source_fk=2&limit=3&offset=10`);
+    assert.deepEqual(page,{generation:f.old.manifest.generation,data:[],total:0,limit:3,offset:10});
+    const queries=f.queryLog.filter(sql=>sql.includes("source_fk"));
+    assert.equal(queries.length,2,kind);
+    for(const sql of queries) {
+      const params=sql.includes("OFFSET") ? [kind,2,3,10] : [kind,2];
+      const plan=f.sqlite.prepare("EXPLAIN QUERY PLAN "+sql).all(...params);
+      assert.ok(plan.some(row=>row.detail.includes("catalog_source_fk_sparse")),kind);
+    }
+  }
+  assert.equal((await f.request("/history/bundles?source_fk=1")).total,2);
+  for(const [params,status] of [["generation=stale",409],["offset=-1",400],["limit=0",400],["patch_fk=x",400]]) {
+    const url="https://api.test/history/patch-packages?source_fk=1&"+params;
+    assert.equal((await worker.fetch(new Request(url),f.env)).status,status,params);
+  }
 });
 
 test("Historical entity filters reject malformed numeric values",async()=>{

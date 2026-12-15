@@ -87,8 +87,13 @@ private val unlockEpaperSubPatch = patch {
         EpaperResponseHandlerFingerprint.method.addInstructions(
             0,
             """
-                const/4 v0, 0x0
-                iput v0, p1, Lrs2;->a:I
+                iget-object v0, p1, Lrs2;->b:Ljava/lang/String;
+                iget-object v1, p1, Lrs2;->c:Ljava/util/List;
+                iget-boolean v2, p1, Lrs2;->d:Z
+                const/4 v3, 0x0
+                new-instance v4, Lrs2;
+                invoke-direct {v4, v3, v0, v1, v2}, Lrs2;-><init>(ILjava/lang/String;Ljava/util/List;Z)V
+                move-object p1, v4
             """
         )
         EpaperSubsIntroFragmentFingerprint.method.addInstructions(
@@ -163,7 +168,6 @@ private val newsDetailApiVersionPatch = patch {
                         index + 1,
                         """
                             move-result-object v$reg
-                            invoke-static {v$reg}, Lapp/darkbyte/extension/divyabhaskar/DivyaBhaskarExtension;->onApiVersionUsed(Ljava/lang/String;)V
                         """
                     )
                     break
@@ -238,7 +242,7 @@ private val forceActivePremiumStatusUiPatch = patch {
 @Suppress("unused")
 val unlockPremiumPatch = patch(
     name = "Unlock premium",
-    description = "Unlocks e-paper access on login, unlock full news and video without login and adds manual API switching.",
+    description = "Unlocks e-paper access on login, unlock full news and video without login and adds manual premium switching in news feed.",
     default = true
 ) {
     compatibleWith(DIVYABHASKAR_COMPATIBILITY)

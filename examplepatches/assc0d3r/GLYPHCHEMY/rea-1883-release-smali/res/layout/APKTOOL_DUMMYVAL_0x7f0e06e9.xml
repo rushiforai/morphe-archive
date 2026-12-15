@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:clipToPadding="false" style="@style/APKTOOL_DUMMYVAL_0x7f150003"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <include android:layout_gravity="center_vertical" android:layout_width="@dimen/APKTOOL_DUMMYVAL_0x7f070055" android:layout_height="wrap_content" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e001c" />
+    <com.google.android.libraries.inputmethod.accesspoint.widget.AccessPointsBarExpandLabelView android:textSize="14.0dip" android:ellipsize="marquee" android:layout_gravity="center_vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" android:tag=".label.access-point-item.top-bar" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxWidth="100.0dip" android:singleLine="true" android:marqueeRepeatLimit="marquee_forever" android:paddingStart="4.0dip" app:APKTOOL_DUMMYVAL_0x7f04065f="?APKTOOL_DUMMYVAL_0x7f04015c" />
+</LinearLayout>

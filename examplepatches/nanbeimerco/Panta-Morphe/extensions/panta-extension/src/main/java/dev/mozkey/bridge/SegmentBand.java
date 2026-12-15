@@ -37,6 +37,9 @@ final class SegmentBand extends View {
 
         /** The band's height (lines) may have changed. */
         void bandResized();
+
+        /** The completion after the sentence was tapped (take it). */
+        void tapGhost();
     }
 
     private static final int MOVE = 0, SPLIT = 1;
@@ -94,6 +97,13 @@ final class SegmentBand extends View {
     };
     private String[] dataValues, dataReadings;
     private boolean[] dataFocused, dataLow;
+
+    // The completion after the last segment (see SegmentStrip.showCompletion): faint text,
+    // the rest of the word, or (full) an arrow and the whole word that replaces the end.
+    private String ghost;
+    private String ghostHead;
+    private float ghostW;
+    private boolean pressGhost;
 
     // Press and drag.
     private int pressChip = -1;
@@ -188,6 +198,30 @@ final class SegmentBand extends View {
         rebuild();
     }
 
+    /**
+     * Shows [text] after the sentence (null: none). [head], when the word replaces the
+     * sentence's end, is the word's part for what is typed: drawn small before [text].
+     */
+    void setGhost(String head, String text) {
+        if (text != null && text.isEmpty()) text = null;
+        if (head != null && head.isEmpty()) head = null;
+        if (java.util.Objects.equals(text, ghost) && java.util.Objects.equals(head, ghostHead)) return;
+        ghost = text;
+        ghostHead = text == null ? null : head;
+        pressGhost = false;
+        rebuild();
+        host.bandResized();
+    }
+
+    private boolean ghostShown() {
+        return ghost != null && n > 0 && pendingSegs == null;
+    }
+
+    /** Index of the "+" in the rest layout (after the completion, when there is one). */
+    private int plusIndex() {
+        return n + (ghostShown() ? 1 : 0);
+    }
+
     private void rebuild() {
         if (pendingSegs != null) {
             int k = pendingSegs.size();
@@ -227,6 +261,11 @@ final class SegmentBand extends View {
             for (String[] part : parts[i]) w += Math.max(base.measureText(part[0]), ruby.measureText(part[1]));
             partW[i] = w;
             chipW[i] = Math.max(minChip, (float) Math.ceil(w) + 2 * padX);
+        }
+        ghostW = 0;
+        if (ghost != null) {
+            ghostW = base.measureText(ghost) + dp(16)
+                + (ghostHead != null ? ruby.measureText(ghostHead) + dp(1) : 0);
         }
         buildPieces();
         restFlow = restLayout(multi ? Math.max(1, contentWidthForLines()) : 0);
@@ -384,9 +423,10 @@ final class SegmentBand extends View {
         return f;
     }
 
-    /** At rest: segments, then the "+" handle. */
+    /** At rest: segments, the completion (if any), then the "+" handle. */
     private Flow restLayout(float width) {
-        int k = n + (n > 0 && !plusOut ? 1 : 0);
+        int g = ghostShown() ? 1 : 0;
+        int k = n + g + (n > 0 && !plusOut ? 1 : 0);
         float[] w = new float[k], gap = new float[k];
         int[] pos = new int[k];
         boolean[] mark = new boolean[k];
@@ -395,11 +435,17 @@ final class SegmentBand extends View {
             pos[i] = st[i];
             mark[i] = i > 0;
         }
-        if (k > n) {
-            w[n] = dp(34);
-            gap[n] = dp(4);
-            pos[n] = total;
-            mark[n] = true;
+        if (g > 0) {
+            w[n] = ghostW;
+            gap[n] = dp(2);
+            pos[n] = -1;
+        }
+        int p = n + g;
+        if (k > p) {
+            w[p] = dp(34);
+            gap[p] = dp(4);
+            pos[p] = total;
+            mark[p] = true;
         }
         return flow(w, gap, pos, mark, width);
     }
@@ -1410,6 +1456,11 @@ final class SegmentBand extends View {
                     startDrag(SPLIT, total, e);
                     return true;
                 }
+                if (ghostRect().contains(x, y)) {
+                    pressGhost = true;
+                    invalidate();
+                    return true;
+                }
                 for (int i = 0; i < n; i++) {
                     float top = multi ? restFlow.line[i] * lineHeight() : top0();
                     if (x >= restFlow.x[i] && x < restFlow.x[i] + chipW[i] && y >= top - dp(4) && y < top + chipH + dp(4)) {
@@ -1434,6 +1485,10 @@ final class SegmentBand extends View {
                 }
                 if (pressChip >= 0 && (Math.abs(e.getX() - downX) > slop * 2 || Math.abs(e.getY() - downY) > slop * 2)) {
                     pressChip = -1;
+                }
+                if (pressGhost && (Math.abs(e.getX() - downX) > slop * 2 || Math.abs(e.getY() - downY) > slop * 2)) {
+                    pressGhost = false;
+                    invalidate();
                 }
                 return true;
             }
@@ -1460,11 +1515,17 @@ final class SegmentBand extends View {
                     pressChip = -1;
                     host.tapSegment(i);
                 }
+                if (pressGhost) {
+                    pressGhost = false;
+                    invalidate();
+                    if (ghostRect().contains(e.getX(), e.getY())) host.tapGhost();
+                }
                 return true;
             }
             case MotionEvent.ACTION_CANCEL: {
                 pressChip = -1;
                 pressUndo = false;
+                pressGhost = false;
                 if (drag != null) {
                     drag = null;
                     hidePanel();
@@ -1485,10 +1546,18 @@ final class SegmentBand extends View {
     }
 
     private RectF plusRect() {
-        if (n == 0 || restFlow == null || plusOut || restFlow.x.length <= n) return new RectF();
+        int p = plusIndex();
+        if (n == 0 || restFlow == null || plusOut || restFlow.x.length <= p) return new RectF();
+        float x = restFlow.x[p];
+        float top = multi ? restFlow.line[p] * lineHeight() : top0();
+        return new RectF(x - dp(4), top - dp(4), x + dp(38), top + chipH + dp(4));
+    }
+
+    private RectF ghostRect() {
+        if (!ghostShown() || restFlow == null || restFlow.x.length <= n) return new RectF();
         float x = restFlow.x[n];
         float top = multi ? restFlow.line[n] * lineHeight() : top0();
-        return new RectF(x - dp(4), top - dp(4), x + dp(38), top + chipH + dp(4));
+        return new RectF(x - dp(2), top - dp(4), x + ghostW + dp(2), top + chipH + dp(4));
     }
 
     // ------------------------------------------------------------------ drawing
@@ -1530,9 +1599,35 @@ final class SegmentBand extends View {
             bar(c, sp[0], y + chipH / 2, on ? dp(3) : dp(1), on ? dp(34) : dp(26), on ? accent : hint);
         }
         // "+": drag out a new boundary.
-        if (!plusOut && restFlow.x.length > n) {
-            float x = restFlow.x[n];
+        // The completion: faint, a dashed line under it (its head first, small, when it
+        // replaces the end).
+        if (ghostShown() && restFlow.x.length > n) {
+            float x = restFlow.x[n] + dp(8);
             float y = multi ? restFlow.line[n] * lineHeight() : y0;
+            int faint = pressGhost ? sub : SegmentStrip.mixColor(bg, text, 0.45f);
+            float bb = baseBaseline(y);
+            float lx = x;
+            if (ghostHead != null) {
+                int rubyColor = ruby.getColor();
+                ruby.setColor(SegmentStrip.mixColor(bg, text, 0.32f));
+                c.drawText(ghostHead, x, bb, ruby);
+                ruby.setColor(rubyColor);
+                x += ruby.measureText(ghostHead) + dp(1);
+            }
+            base.setColor(faint);
+            c.drawText(ghost, x, bb, base);
+            float tw = x + base.measureText(ghost) - lx;
+            x = lx;
+            fill.setColor(faint);
+            float ly = bb + dp(4);
+            for (float dx = 0; dx < tw; dx += dp(6)) {
+                c.drawRect(x + dx, ly, x + Math.min(tw, dx + dp(3)), ly + dp(1), fill);
+            }
+        }
+        int pi = plusIndex();
+        if (!plusOut && restFlow.x.length > pi) {
+            float x = restFlow.x[pi];
+            float y = multi ? restFlow.line[pi] * lineHeight() : y0;
             float cx = x + dp(17), cy = y + chipH / 2, r = dp(12);
             boolean on = d != null && d.kind == SPLIT;
             fill.setStyle(on ? Paint.Style.FILL : Paint.Style.STROKE);

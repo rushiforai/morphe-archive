@@ -62,6 +62,13 @@ public final class GboardRowSwipeUndoSettingsFeature
     }
 
     @Override
+    public Boolean isEntryActive(Context context) {
+        return context == null
+                ? null
+                : GboardRamblerKeyboardPrefs.readRowSwipeUndoEnabled(context);
+    }
+
+    @Override
     public GboardPatchesSettingsContract.Screen buildScreen(
             GboardPatchesSettingsContract.FeatureHost host) {
         Context ctx = host == null ? textContext : host.getContext();

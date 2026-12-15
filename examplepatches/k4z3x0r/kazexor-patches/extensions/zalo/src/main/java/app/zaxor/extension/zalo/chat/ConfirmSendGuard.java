@@ -216,12 +216,23 @@ public final class ConfirmSendGuard {
             long now = SystemClock.elapsedRealtime();
             Long untilObj = TEMP_UNLOCKED_UNTIL.get(unlockKey(convId));
             long until = untilObj != null ? untilObj : 0L;
-            if (!shouldPromptConfirmation(guarded, false, until, now)) {
+            String preview = extractComposerText(presenter);
+            boolean wrongGroupAlert = false;
+            String wrongGroupReason = null;
+            if (ZaloEliteChatGuards.isWrongGroupGuardEnabled(appContext) && preview != null && !preview.trim().isEmpty()) {
+                ZaloEliteChatGuards.SendRiskVerdict verdict = ZaloEliteChatGuards.evaluateSendRisk(
+                    convId, preview, convId.startsWith("g") || convId.contains("_"), System.currentTimeMillis());
+                if (verdict.shouldWarn) {
+                    wrongGroupAlert = true;
+                    boolean viCheck = ZaloEnv.isVietnamese(Patch.CONFIRM_SEND_GUARD, appContext);
+                    wrongGroupReason = viCheck ? verdict.messageVi : verdict.messageEn;
+                }
+            }
+            if (!wrongGroupAlert && !shouldPromptConfirmation(guarded, false, until, now)) {
                 return false;
             }
             Activity activity = ZaloEnv.topActivity(appContext);
             if (activity == null) return false;
-            String preview = extractComposerText(presenter);
             if (preview != null && preview.trim().isEmpty()) {
                 // Empty composer (e.g., voice hold / no text): don't block empty clicks.
                 return false;
@@ -229,9 +240,15 @@ public final class ConfirmSendGuard {
             Hits.confirmSendGuard();
             boolean vi = ZaloEnv.isVietnamese(Patch.CONFIRM_SEND_GUARD, activity);
             String snippet = sanitizePreviewSnippet(preview, 100);
+            String dialogTitle = wrongGroupAlert
+                ? (vi ? "Cảnh báo gửi nhầm / nội dung nhạy cảm!" : "Wrong-Group / Sensitive Send Warning!")
+                : (vi ? "Xác nhận gửi tin nhắn?" : "Confirm sending message?");
+            String dialogBody = wrongGroupAlert && wrongGroupReason != null
+                ? (wrongGroupReason + "\n\n" + (vi ? "Nội dung: \"" : "Message: \"") + snippet + "\"")
+                : (vi ? "Nội dung: \"" + snippet + "\"" : "Message: \"" + snippet + "\"");
             postConfirmDialog(activity, convId,
-                vi ? "Xác nhận gửi tin nhắn?" : "Confirm sending message?",
-                vi ? "Nội dung: \"" + snippet + "\"" : "Message: \"" + snippet + "\"",
+                dialogTitle,
+                dialogBody,
                 () -> invokeOriginalSend(presenter));
             return true;
         } catch (Throwable failure) {

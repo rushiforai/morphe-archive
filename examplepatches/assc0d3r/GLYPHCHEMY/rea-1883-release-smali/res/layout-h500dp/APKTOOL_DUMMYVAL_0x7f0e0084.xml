@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:paddingBottom="?APKTOOL_DUMMYVAL_0x7f040577" android:layout_width="fill_parent" android:layout_height="wrap_content" android:paddingStart="?APKTOOL_DUMMYVAL_0x7f040577" android:paddingEnd="?APKTOOL_DUMMYVAL_0x7f040577"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:finsky="http://schemas.android.com/apk/res-auto">
+    <Button android:id="@id/APKTOOL_DUMMYVAL_0x7f0b01fe" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="11.0dip" android:text="@string/APKTOOL_DUMMYVAL_0x7f140269" finsky:APKTOOL_DUMMYVAL_0x7f0406a6="@drawable/APKTOOL_DUMMYVAL_0x7f0806d4" finsky:APKTOOL_DUMMYVAL_0x7f0406aa="APKTOOL_DUMMYVAL_0x7f0b2986" finsky:APKTOOL_DUMMYVAL_0x7f0406ac="8.0dip" style="?APKTOOL_DUMMYVAL_0x7f0407de" />
+    <Button android:id="@id/APKTOOL_DUMMYVAL_0x7f0b01fd" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="8.0dip" android:text="@string/APKTOOL_DUMMYVAL_0x7f140268" style="?APKTOOL_DUMMYVAL_0x7f0407de" />
+</LinearLayout>

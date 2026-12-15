@@ -1,6 +1,6 @@
 {
-  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.251",
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.0.254",
   "patches": [
     {
       "name": "Audio stream info",
@@ -28,21 +28,21 @@
               "description": null
             },
             {
-              "version": "9.47.52",
+              "version": "9.50.51",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 28,
               "description": null
             },
             {
-              "version": "9.46.55",
+              "version": "9.49.54",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 28,
               "description": null
             },
             {
-              "version": "9.44.52",
+              "version": "9.44.56",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 26,
@@ -50,13 +50,6 @@
             },
             {
               "version": "9.35.54",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 26,
-              "description": null
-            },
-            {
-              "version": "9.30.53",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 26,
@@ -107,7 +100,14 @@
               "description": null
             },
             {
-              "version": "21.47.483",
+              "version": "21.49.128",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "21.47.485",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 29,
@@ -121,21 +121,7 @@
               "description": null
             },
             {
-              "version": "21.45.90",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "21.35.448",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "21.30.216",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -205,7 +191,7 @@
           "title": "Hide status bar",
           "description": "Hides the Android status bar across Brave Browser. Set to Disabled to leave status bar visibility unmodified.",
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "true",
           "values": {
             "Enabled": "true",
@@ -217,7 +203,7 @@
           "title": "Display cutout mode",
           "description": "Controls how Brave extends into the top edge and display cutout on phones and tablets (Always is recommended for tablets in landscape).",
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "always",
           "values": {
             "Always extend into cutout (Recommended)": "always",
@@ -230,7 +216,7 @@
           "title": "Reclaim top status bar space",
           "description": "Strips top status-bar, cutout, and tablet caption insets from Chromium's Edge-to-Edge layout and root containers so zero black bar or blank gap remains at the top.",
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "true",
           "values": {
             "Enabled": "true",
@@ -242,7 +228,7 @@
           "title": "Hide top bar on shortcuts",
           "description": "Hides the top title/URL/Shields bar on Brave Home Screen shortcuts (web apps) by launching them in true standalone mode with zero top gap.",
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "true",
           "values": {
             "Enabled": "true",
@@ -254,7 +240,7 @@
           "title": "Hide in Custom Tabs",
           "description": "Also hides the status bar when opening links inside Brave Custom Tabs.",
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "true",
           "values": {
             "Enabled": "true",
@@ -266,7 +252,7 @@
           "title": "Hide in Brave Settings",
           "description": "Also hides the status bar inside Brave Settings screens to avoid layout jumps when switching back to tabs.",
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "true",
           "values": {
             "Enabled": "true",
@@ -301,21 +287,21 @@
               "description": null
             },
             {
-              "version": "9.47.52",
+              "version": "9.50.51",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 28,
               "description": null
             },
             {
-              "version": "9.46.55",
+              "version": "9.49.54",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 28,
               "description": null
             },
             {
-              "version": "9.44.52",
+              "version": "9.44.56",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 26,
@@ -329,14 +315,100 @@
               "description": null
             },
             {
-              "version": "9.30.53",
+              "version": "9.15.51",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Navigation bar icon outline shadow",
+      "description": "Adds a customizable outline shadow or soft drop shadow around all icons in YouTube's navigation bar (and optionally tab labels) for sharper contrast over glass and video thumbnails.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#FF0033",
+          "signatures": [
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6",
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.49.127-SECONDARY",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 26,
               "description": null
             },
             {
-              "version": "9.15.51",
+              "version": "21.49.124",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": "21.49.128",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "21.47.485",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "21.46.524",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "21.35.448",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "21.28.208",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "21.23.492",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "20.26.46",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": null,
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 26,
@@ -373,21 +445,21 @@
               "description": null
             },
             {
-              "version": "9.47.52",
+              "version": "9.50.51",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 28,
               "description": null
             },
             {
-              "version": "9.46.55",
+              "version": "9.49.54",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 28,
               "description": null
             },
             {
-              "version": "9.44.52",
+              "version": "9.44.56",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 26,
@@ -395,13 +467,6 @@
             },
             {
               "version": "9.35.54",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 26,
-              "description": null
-            },
-            {
-              "version": "9.30.53",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 26,
@@ -452,7 +517,14 @@
               "description": null
             },
             {
-              "version": "21.47.483",
+              "version": "21.49.128",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "21.47.485",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 29,
@@ -466,21 +538,7 @@
               "description": null
             },
             {
-              "version": "21.45.90",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "21.35.448",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "21.30.216",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -553,7 +611,7 @@
           "title": "Show Saved tab by default",
           "description": "Whether the Saved bookmark button starts enabled on the bottom tab bar. Can be toggled live anytime inside HushGram Settings > Tab bar or by long-pressing the Saved button.",
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "false",
           "values": {
             "Enabled (show on tab bar)": "true",
@@ -565,7 +623,7 @@
           "title": "Default Saved tab position",
           "description": "Where the Saved bookmark button sits on Instagram's bottom tab bar by default. Can be changed live anytime inside HushGram Settings > Tab bar or by long-pressing the Saved button.",
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "before_profile",
           "values": {
             "Before Profile (default)": "before_profile",
@@ -581,7 +639,7 @@
           "title": "Replace profile photo with icon",
           "description": "Replaces your profile photo on Instagram's bottom tab bar with a clean vector profile icon matching the other tab icons. Can be toggled live inside HushGram Settings > Tab bar.",
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "false",
           "values": {
             "Enabled": "true",
@@ -593,7 +651,7 @@
           "title": "Move Reels handle to top",
           "description": "Moves the creator's @handle and Follow button from the bottom of Reels all the way to the top of the screen while keeping taps and Follow working natively. Can be toggled live inside HushGram Settings > Tab bar.",
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "false",
           "values": {
             "Enabled": "true",
@@ -635,7 +693,14 @@
               "description": null
             },
             {
-              "version": "21.47.483",
+              "version": "21.49.128",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "21.47.485",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 29,
@@ -649,21 +714,7 @@
               "description": null
             },
             {
-              "version": "21.45.90",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "21.35.448",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "21.30.216",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -735,7 +786,14 @@
               "description": null
             },
             {
-              "version": "21.47.483",
+              "version": "21.49.128",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "21.47.485",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 29,
@@ -749,21 +807,7 @@
               "description": null
             },
             {
-              "version": "21.45.90",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "21.35.448",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "21.30.216",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -835,7 +879,14 @@
               "description": null
             },
             {
-              "version": "21.47.483",
+              "version": "21.49.128",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "21.47.485",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 29,
@@ -849,21 +900,7 @@
               "description": null
             },
             {
-              "version": "21.45.90",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "21.35.448",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "21.30.216",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -935,7 +972,14 @@
               "description": null
             },
             {
-              "version": "21.47.483",
+              "version": "21.49.128",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "21.47.485",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 29,
@@ -949,21 +993,7 @@
               "description": null
             },
             {
-              "version": "21.45.90",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "21.35.448",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "21.30.216",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -1035,7 +1065,14 @@
               "description": null
             },
             {
-              "version": "21.47.483",
+              "version": "21.49.128",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "21.47.485",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 29,
@@ -1049,21 +1086,7 @@
               "description": null
             },
             {
-              "version": "21.45.90",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "21.35.448",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "21.30.216",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -1135,7 +1158,14 @@
               "description": null
             },
             {
-              "version": "21.47.483",
+              "version": "21.49.128",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "21.47.485",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 29,
@@ -1149,21 +1179,7 @@
               "description": null
             },
             {
-              "version": "21.45.90",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "21.35.448",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "21.30.216",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -1228,21 +1244,21 @@
               "description": null
             },
             {
-              "version": "9.47.52",
+              "version": "9.50.51",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 28,
               "description": null
             },
             {
-              "version": "9.46.55",
+              "version": "9.49.54",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 28,
               "description": null
             },
             {
-              "version": "9.44.52",
+              "version": "9.44.56",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 26,
@@ -1250,13 +1266,6 @@
             },
             {
               "version": "9.35.54",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 26,
-              "description": null
-            },
-            {
-              "version": "9.30.53",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 26,
@@ -1307,7 +1316,14 @@
               "description": null
             },
             {
-              "version": "21.47.483",
+              "version": "21.49.128",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "21.47.485",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 29,
@@ -1321,21 +1337,7 @@
               "description": null
             },
             {
-              "version": "21.45.90",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "21.35.448",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "21.30.216",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
@@ -1407,7 +1409,14 @@
               "description": null
             },
             {
-              "version": "21.47.483",
+              "version": "21.49.128",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "21.47.485",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 29,
@@ -1421,21 +1430,7 @@
               "description": null
             },
             {
-              "version": "21.45.90",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 29,
-              "description": null
-            },
-            {
               "version": "21.35.448",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "21.30.216",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,

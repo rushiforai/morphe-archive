@@ -58,10 +58,11 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  *       Yes from a hold until a lift the listener hears, since it hears every touch and would
  *       otherwise put back the speed the reel had before its last hold, undoing a speed picked in
  *       the menu since then. It puts the speed back on a lift or a cancel, so once one reaches it
- *       during a hold, the hold is over from the next gesture on. A lift it doesn't hear leaves the
- *       hold for the next one: the listener is drawn with the reel, and a lift before the speed-up
- *       has it drawn again can reach one that lets it go by, or none. {@link #touch} sees each
- *       gesture start and end first.</li>
+ *       during a hold, the hold is over from the next gesture on. A lift it doesn't hear before the
+ *       speed-up set the speed leaves the hold for the next one: the listener is drawn with the reel,
+ *       and a lift before the speed-up has it drawn again can reach one that lets it go by, or none.
+ *       After the speed-up, the hold's own end puts the speed back ({@link #holdGestureOver}).
+ *       {@link #touch} sees each gesture start and end first.</li>
  *   <li>{@link #speedSet}: every speed FbGrootPlayer's speed setter gets. A hold's speed-up has the
  *       player's speed read through its getter first, and the hold's lift puts that speed back in
  *       place of the one Facebook noted, which is normal speed on a reel Keep the reel speed started
@@ -73,12 +74,20 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * up, {@link #touch} keeps every later event of that gesture at the spot the finger went down, so
  * nothing under it scrolls or slides, and notes how far the finger went down, the long-press buzz
  * marking the line, as far as a feed video's pull ({@link FeedVideoHold#PULL_TO_KEEP_DP}). A lift
- * past it is a lock: {@link #release} says no to that lift, so the reel stays at 2x with no finger on
- * it. The next touch ends the lock. Its lift or cancel reaches the release listener as a hold's would,
- * and the speed goes back; a tap that only ends the lock reaches Facebook as a cancel, so it doesn't
- * pause the reel, and a swipe still swipes. Should the listener not put the speed back, the lock does
- * it once the gesture is over. A reel that moves off the screen or leaves the window, the window
+ * past it is a lock: {@link #release} says yes to that lift as to any hold's, so Facebook's own hold
+ * ends (its pill with the pull down hint goes and the Reels list swipes again), and {@link #speedSet}
+ * keeps the hold's speed where the lift puts the old one back, so the reel stays at 2x with no finger
+ * on it. While locked, the Reels pill shows no pull down hint ({@link LockHint#reelPill}). The next
+ * touch ends the lock, and the lock puts the speed back once that gesture is over; a tap that only
+ * ends the lock reaches Facebook as a cancel, so it doesn't pause the reel, and a swipe goes on to
+ * the next reel (D#712, S22 pass 30: the lift used to get no, so Facebook's hold stayed on and the
+ * first swipe only ended the lock). A reel that moves off the screen or leaves the window, the window
  * losing its focus, and Facebook setting the reel another speed end the lock as well.
+ *
+ * <p>Every hold ends with the speed back, whatever way its gesture ends: when the speed-up set the
+ * reel's speed and no release listener heard the gesture's lift or cancel, as when the Reels list
+ * takes a pull with the lock's switch off, the hold is put back once the gesture is over
+ * ({@link #holdGestureOver}).
  *
  * <p>With Debug logging on, {@link #speedSet} logs the speed a hold speeds a reel up to and the one
  * its lift puts back, which tells what a muted reel plays at. A tap still plays or pauses, a double
@@ -170,7 +179,7 @@ public final class ReelHold {
     private static volatile boolean lockable;
     /** The finger of that hold is past the pull, so its lift locks the reel at 2x. */
     private static volatile boolean pulled;
-    /** That hold's lift locked the reel: the release listener is told no until the next finger. */
+    /** That hold's lift locked the reel: the speed its release listener puts back stays the hold's. */
     private static volatile boolean keepLift;
     /** A lock keeps {@link #heldPlayer} at 2x with no finger on it. */
     private static volatile boolean locked;
@@ -179,6 +188,13 @@ public final class ReelHold {
     private static volatile boolean tapping;
     /** A gesture that ended a lock is over, and the speed still needs a look. */
     private static volatile boolean unlockDue;
+
+    /** A hold's speed-up set the held reel's speed in the gesture going on. */
+    private static volatile boolean spedThisGesture;
+    /** A gesture whose hold sped a reel up is over, and whether its lift put the speed back still needs a look. */
+    private static volatile boolean liftDue;
+
+    private static final Runnable LIFTED = ReelHold::holdGestureOver;
 
     /** The locked reel's view and its window's top view, weakly, while the lock watches them. */
     private static WeakReference<View> lockedView = new WeakReference<>(null);
@@ -230,8 +246,11 @@ public final class ReelHold {
             if (event == null) return;
             int action = event.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN) {
-                // A gesture that ended a lock whose look hasn't run yet gets it before this one starts.
+                // A gesture that ended a lock whose look hasn't run yet gets it before this one starts,
+                // and so does a hold's gesture whose lift no listener heard.
                 if (unlockDue) unlocked();
+                if (liftDue) holdGestureOver();
+                spedThisGesture = false;
                 if (restored) holding = false;
                 restored = false;
                 lifted = false;
@@ -249,11 +268,19 @@ public final class ReelHold {
                 if (locked) startUnlock();
                 return;
             }
-            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) lifted = true;
+            boolean end = action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL;
+            if (end) lifted = true;
             if (lockable) {
                 lockGesture(event, action);
             } else if (unlocking) {
                 unlockGesture(event, action);
+            }
+            if (end && spedThisGesture) {
+                // Runs once the release listener has had the lift or the cancel, if it gets one.
+                spedThisGesture = false;
+                liftDue = true;
+                main().removeCallbacks(LIFTED);
+                main().post(LIFTED);
             }
         } catch (Throwable failure) {
             threwShared("touch", failure);
@@ -322,7 +349,9 @@ public final class ReelHold {
         TapClock.reelHeld();
         boolean hold = on("hold");
         if (!hold && !keeping("hold")) return;
-        again = holding && !restored;
+        // A lock's lift went back through Facebook's listener with the speed kept, so a hold in the
+        // gesture that ends the lock finds the reel at 2x too and keeps the speed from before both.
+        again = (holding && !restored) || unlocking;
         holding = true;
         restored = false;
         speedUpNext = true;
@@ -349,7 +378,8 @@ public final class ReelHold {
     public static float speedSet(Object player, float speed) {
         try {
             invokedShared();
-            if (!on("speed set") && !keeping("speed set")) return speed;
+            boolean hold = on("speed set");
+            if (!hold && !keeping("speed set")) return speed;
             if (locked && !speedUpNext && !backNext) {
                 WeakReference<Object> held = heldPlayer;
                 if (held != null && held.get() == player && Math.abs(speed - heldSpeed) >= SAME) {
@@ -368,6 +398,7 @@ public final class ReelHold {
                     heldPlayer = new WeakReference<>(player);
                 }
                 heldSpeed = speed;
+                if (hold) spedThisGesture = true;
                 float was = before;
                 Logger.printDebug(() -> "Reel hold: speed " + speed + "x, the reel was at " + was + "x");
             } else if (backNext) {
@@ -383,6 +414,14 @@ public final class ReelHold {
                 // ends the wait anyway (touch).
                 if (heldNow != null && heldNow != player) return speed;
                 backNext = false;
+                float fast = heldSpeed;
+                if (keepLift && !Float.isNaN(fast)) {
+                    // The lift that locked the reel: Facebook's hold ends as after any lift, so its
+                    // pill goes and the Reels list swipes again, and the reel stays fast.
+                    keepLift = false;
+                    Logger.printDebug(() -> "Reel hold: the lock keeps the reel at " + fast + "x");
+                    return fast;
+                }
                 float back = before;
                 if (heldNow != null && !Float.isNaN(back) && Math.abs(speed - back) >= SAME) {
                     Logger.printDebug(() -> "Reel hold: back to " + back + "x (the speed before the hold)");
@@ -471,8 +510,9 @@ public final class ReelHold {
         invokedShared();
         boolean hold = on("release");
         if (!hold && !keeping("release")) return facebooks;
-        // The lift that locked the reel: the speed stays until the next finger.
-        if (hold && keepLift) return false;
+        // The lift that locked the reel gets yes too, as any hold's lift: Facebook's own hold ends
+        // there, its pill with the lock hint goes and its Reels list swipes again, while the speed it
+        // puts back stays the lock's (speedSet).
         boolean yes = hold ? holding : facebooks && holding;
         if (yes && lifted && !restored) {
             restored = true;
@@ -526,6 +566,21 @@ public final class ReelHold {
         if (!unlockDue) return;
         unlockDue = false;
         putBack("a touch ended the lock");
+    }
+
+    /**
+     * Once a gesture whose hold sped a reel up is over: when no release listener heard its end and
+     * no lock keeps the reel fast, the hold ends here and the reel goes back to the speed from before
+     * it. A pull with the lock's switch off is one such gesture: the Reels list takes it, so the
+     * reel's listener never gets the lift, and the reel stayed at 2x (D#712, S22 pass 30). A hold
+     * whose speed-up hasn't set the speed yet isn't one, so its lift is still left to the next
+     * gesture as before. Never throws.
+     */
+    private static void holdGestureOver() {
+        if (!liftDue) return;
+        liftDue = false;
+        if (locked || restored || !holding) return;
+        putBack("the hold ended without the reel's listener hearing it");
     }
 
     /** Ends a lock that's on, [why] going to the log, and puts the speed back. Never throws. */
@@ -677,6 +732,11 @@ public final class ReelHold {
         return locked;
     }
 
+    /** Whether a lock keeps a reel at 2x now, for the Reels 2x pill, which then shows no pull down hint. */
+    static boolean locked() {
+        return locked;
+    }
+
     /** Whether the switch is on, with [where] bound. Never throws: a failure is reported and reads off. */
     private static boolean on(String where) {
         try {
@@ -762,7 +822,12 @@ public final class ReelHold {
         speeds = PATCHED;
         holdInBuildForTests = null;
         keepInBuildForTests = null;
-        if (main != null) main.removeCallbacks(UNLOCKED);
+        if (main != null) {
+            main.removeCallbacks(UNLOCKED);
+            main.removeCallbacks(LIFTED);
+        }
+        spedThisGesture = false;
+        liftDue = false;
         unwatch();
         heldSpeed = Float.NaN;
         lockable = false;

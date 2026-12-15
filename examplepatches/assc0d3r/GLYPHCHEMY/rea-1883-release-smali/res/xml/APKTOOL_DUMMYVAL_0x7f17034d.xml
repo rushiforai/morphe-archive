@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <ime announce_auto_selected_candidate="true" auto_capital="true" class="com.google.android.apps.inputmethod.libs.latin5.LatinIme" display_app_completions="true" language="pnt-GR" string_id="ime_pontic">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c2" main_def="@xml/APKTOOL_DUMMYVAL_0x7f17089a" pk_language_tag="el" support_a11y_keyboard="true" variant="pontic" variant_label="@string/APKTOOL_DUMMYVAL_0x7f1415f5" />
+    </ime>
+</framework>

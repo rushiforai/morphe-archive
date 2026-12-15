@@ -122,6 +122,9 @@ class GboardLanFtpManifestPatchTest {
             ) { "Missing backup resource $name" }.readText()
             assertTrue(resource.contains("domain=\"sharedpref\""))
             assertTrue(resource.contains("path=\"lan_ftp_settings.xml\""))
+            assertTrue(resource.contains("path=\"rambler_enhancements_prefs.xml\""))
+            assertTrue(resource.contains("path=\"gboard_web_clipboard.xml\""))
+            assertTrue(resource.contains("path=\"gboard_top_row_swipe_settings.xml\""))
         }
     }
 

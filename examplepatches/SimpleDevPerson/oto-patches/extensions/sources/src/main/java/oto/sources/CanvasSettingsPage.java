@@ -106,10 +106,15 @@ public final class CanvasSettingsPage {
             int current = TrackSources.provider(prefs);
             provider(providers, "Aura Music", "Cerca online usando titolo, artista, album e durata.",
                     current, TrackSources.AURA);
+            provider(providers, "Spotify", "Cerca direttamente su Spotify. Richiede i token del Web Player.",
+                    current, TrackSources.SPOTIFY);
             provider(providers, "Solo clip locali", "Usa i video associati ai brani o salvati accanto ai file audio.",
                     current, TrackSources.LOCAL);
             provider(providers, "Provider HTTPS personalizzato", "Usa un server Canvas a tua scelta.", current, TrackSources.CUSTOM);
-            if (current == TrackSources.CUSTOM) {
+            if (current == TrackSources.SPOTIFY) {
+                TrackSources.settingsAction(inflater, providers, "Configura token Spotify",
+                        TrackSources.spotifyTokenStatus(context), view -> TrackSources.editSpotifyTokens(context));
+            } else if (current == TrackSources.CUSTOM) {
                 String endpoint = prefs.getString(TrackSources.ENDPOINT, "");
                 TrackSources.settingsAction(inflater, providers, "Indirizzo del provider",
                         endpoint.isEmpty() ? "Aggiungi un indirizzo HTTPS per usare questa fonte." : endpoint,
@@ -175,7 +180,9 @@ public final class CanvasSettingsPage {
                 }
             });
             row.setOnClickListener(view -> {
-                if (!checked) TrackSources.setProvider(prefs.edit(), choice);
+                if (choice == TrackSources.SPOTIFY && !SpotifyCredentials.configured(context)) {
+                    TrackSources.editSpotifyTokens(context);
+                } else if (!checked) TrackSources.setProvider(prefs.edit(), choice);
             });
             group.addView(row);
         }

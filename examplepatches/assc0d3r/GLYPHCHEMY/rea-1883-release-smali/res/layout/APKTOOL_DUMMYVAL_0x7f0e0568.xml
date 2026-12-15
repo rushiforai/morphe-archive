@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.widgets.scaledkeyboard.ScaledKeyboardViewInner app:APKTOOL_DUMMYVAL_0x7f04060d="?APKTOOL_DUMMYVAL_0x7f0402de" app:APKTOOL_DUMMYVAL_0x7f04060e="?APKTOOL_DUMMYVAL_0x7f0402de" style="@style/APKTOOL_DUMMYVAL_0x7f150557"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <androidx.constraintlayout.widget.Guideline android:orientation="vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03a6" android:layout_width="wrap_content" android:layout_height="wrap_content" app:APKTOOL_DUMMYVAL_0x7f04072b="0.0dip" />
+    <LinearLayout android:orientation="horizontal" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2992" android:baselineAligned="false" app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f04072a="@id/APKTOOL_DUMMYVAL_0x7f0b03a5" app:APKTOOL_DUMMYVAL_0x7f04073c="@id/APKTOOL_DUMMYVAL_0x7f0b03a6" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de" style="@style/APKTOOL_DUMMYVAL_0x7f1509c4">
+        <FrameLayout android:layout_weight="900.0" style="@style/APKTOOL_DUMMYVAL_0x7f1509c5">
+            <LinearLayout android:orientation="vertical" style="@style/APKTOOL_DUMMYVAL_0x7f1509c6">
+                <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0563" />
+                <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0562" />
+            </LinearLayout>
+        </FrameLayout>
+        <FrameLayout android:layout_weight="300.0" style="@style/APKTOOL_DUMMYVAL_0x7f1509c5">
+            <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0566" />
+        </FrameLayout>
+    </LinearLayout>
+    <androidx.constraintlayout.widget.Guideline android:orientation="vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03a5" android:layout_width="wrap_content" android:layout_height="wrap_content" app:APKTOOL_DUMMYVAL_0x7f04072c="0.0dip" />
+</com.google.android.libraries.inputmethod.widgets.scaledkeyboard.ScaledKeyboardViewInner>

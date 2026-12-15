@@ -230,12 +230,13 @@ public final class DjMemoryEngine {
     }
 
     public synchronized String buildHumanSummary() {
-        return "Sesión actual: " + sessionTracks.size() + " pistas · "
-                + sessionInterventions + " locuciones · "
-                + sessionFeedback.size() + " señales de feedback\n"
-                + "Memoria persistente: " + (DjSettings.isMemoryEnabled() ? "Activa" : "Desactivada")
-                + " · Locuciones guardadas: " + recentGlobalScripts.size()
-                + " · Sesiones: " + totalSessions;
+        return DjI18n.t("Sesión actual: ", "Current session: ") + sessionTracks.size() + DjI18n.t(" pistas · ", " tracks · ")
+                + sessionInterventions + DjI18n.t(" locuciones · ", " remarks · ")
+                + sessionFeedback.size() + DjI18n.t(" señales de feedback\n", " feedback signals\n")
+                + DjI18n.t("Memoria persistente: ", "Persistent memory: ")
+                + (DjSettings.isMemoryEnabled() ? DjI18n.t("Activa", "Active") : DjI18n.t("Desactivada", "Disabled"))
+                + DjI18n.t(" · Locuciones guardadas: ", " · Saved scripts: ") + recentGlobalScripts.size()
+                + DjI18n.t(" · Sesiones: ", " · Sessions: ") + totalSessions;
     }
 
     private static void pushBounded(Deque<String> dq, String item, int max) {

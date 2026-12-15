@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170e17" />
+    <keygroup_mapping group_view_id="@id/APKTOOL_DUMMYVAL_0x7f0b14cd">
+        <keys softkeys_id="@id/APKTOOL_DUMMYVAL_0x7f0b28d1" />
+    </keygroup_mapping>
+    <keygroup_mapping group_view_id="@id/APKTOOL_DUMMYVAL_0x7f0b14ce">
+        <keys softkeys_id="@id/APKTOOL_DUMMYVAL_0x7f0b28d2" />
+    </keygroup_mapping>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170cac" />
+</framework>

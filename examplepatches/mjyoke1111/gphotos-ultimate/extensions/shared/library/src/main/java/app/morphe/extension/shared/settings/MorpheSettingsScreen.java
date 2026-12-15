@@ -41,8 +41,8 @@ import app.morphe.extension.shared.patches.DeviceSpoofHelper;
 import app.morphe.extension.shared.patches.FloatingTabBarHelper;
 import app.morphe.extension.shared.patches.LocalCreationDownloader;
 import app.morphe.extension.shared.patches.PhenotypeFlagManager;
-import app.morphe.extension.shared.patches.PhenotypeFlagManager.MaterialVectorDrawable;
-import app.morphe.extension.shared.patches.PhenotypeFlagManager.Theme;
+import app.morphe.extension.shared.settings.MorpheUiPrimitives.MaterialVectorDrawable;
+import app.morphe.extension.shared.settings.MorpheUiPrimitives.Theme;
 import app.morphe.extension.shared.patches.PhotosModelSeeder;
 import app.morphe.extension.shared.patches.PhotosOnlyBackupFilter;
 import app.morphe.extension.shared.patches.PhotosTimelineFilter;
@@ -51,6 +51,7 @@ import app.morphe.extension.shared.patches.backup.health.BackupHealthScreen;
 import app.morphe.extension.shared.patches.backup.health.QuotaLedgerScreen;
 import app.morphe.extension.shared.patches.comfort.ComfortCleanup;
 import app.morphe.extension.shared.patches.comfort.ComfortCleanupScreen;
+import app.morphe.extension.shared.patches.developer.FlagSnapshotManager;
 import app.morphe.extension.shared.patches.developer.FlagSnapshotScreen;
 import app.morphe.extension.shared.patches.flags.PhotoFlagsRegistry;
 import app.morphe.extension.shared.patches.library.LibraryPowerManager;
@@ -59,7 +60,12 @@ import app.morphe.extension.shared.patches.network.FullSpeedNetworkManager;
 import app.morphe.extension.shared.patches.network.FullSpeedNetworkScreen;
 import app.morphe.extension.shared.patches.storage.StorageRescueManager;
 import app.morphe.extension.shared.patches.storage.StorageRescueScreen;
+import app.morphe.extension.shared.patches.privacy.PrivacyShieldHelper;
+import app.morphe.extension.shared.patches.privacy.SharePrivacyHook;
 import app.morphe.extension.shared.patches.toolkit.NativeToolkitDialog;
+import app.morphe.extension.shared.patches.toolkit.ToolkitBindings;
+import app.morphe.extension.gphotos.usbscanner.UsbScannerActivity;
+import app.morphe.extension.gphotos.usbscanner.UsbScannerConfig;
 
 /**
  * Dedicated, full-screen Material 3 Settings section for Morphe Google Photos.
@@ -360,223 +366,305 @@ public final class MorpheSettingsScreen {
         content.addView(backupGroup);
 
         // ─────────────────────────────────────────────────────────────────────
-        // 1.55. Full-Speed Background Network (Ultimate) — opt-in, default OFF.
-        // ─────────────────────────────────────────────────────────────────────
-        content.addView(createSectionHeader(activity, density, theme, "Network & Transfer Speed"));
-        LinearLayout speedGroup = createCardContainer(activity, density, theme);
+        if (FullSpeedNetworkManager.isPatchIncluded()) {
+            // 1.55. Full-Speed Background Network (Ultimate) — opt-in, default OFF.
+            // ─────────────────────────────────────────────────────────────────────
+            content.addView(createSectionHeader(activity, density, theme, "Network & Transfer Speed"));
+            LinearLayout speedGroup = createCardContainer(activity, density, theme);
 
-        final TextView[] speedScheduleSubRef = new TextView[1];
-        final Switch[] speedMasterSwitchRef = new Switch[1];
-        final boolean[] suppressSpeedSwitchCb = new boolean[]{ false };
+            final TextView[] speedScheduleSubRef = new TextView[1];
+            final Switch[] speedMasterSwitchRef = new Switch[1];
+            final boolean[] suppressSpeedSwitchCb = new boolean[]{ false };
 
-        LinearLayout speedSwitchRow = createSwitchPreferenceItem(activity, density, theme,
-                "quantum_gm_ic_cloud_upload_vd_theme_24",
-                MaterialVectorDrawable.TYPE_SYNC,
-                "Full-Speed Background Network",
-                "Prevents Android background throttling so uploads & downloads stay fast when unfocused",
-                FullSpeedNetworkManager.isEnabled(activity),
-                (buttonView, isChecked) -> {
-                    if (suppressSpeedSwitchCb[0]) return;
-                    FullSpeedNetworkManager.setEnabled(activity, isChecked);
-                    speedChip.setText(FullSpeedNetworkManager.getChipLabel(activity));
-                    if (speedScheduleSubRef[0] != null) {
-                        speedScheduleSubRef[0].setText(FullSpeedNetworkManager.getScheduleSummary(activity));
-                    }
-                    Toast.makeText(activity, isChecked
-                                    ? "Full-Speed Background Network: ON (" + FullSpeedNetworkManager.getScheduleSummary(activity) + ")"
-                                    : "Full-Speed Background Network: OFF (stock Android throttling)",
-                            Toast.LENGTH_SHORT).show();
-                });
-        if (speedSwitchRow.getChildCount() >= 3 && speedSwitchRow.getChildAt(2) instanceof Switch) {
-            speedMasterSwitchRef[0] = (Switch) speedSwitchRow.getChildAt(2);
-        }
-        speedGroup.addView(speedSwitchRow);
-
-        speedGroup.addView(createItemDivider(activity, density, theme));
-
-        LinearLayout speedScheduleRow = createPreferenceItem(activity, density, theme,
-                "quantum_gm_ic_schedule_vd_theme_24",
-                MaterialVectorDrawable.TYPE_TUNE,
-                "Speed Schedule & Guards",
-                FullSpeedNetworkManager.getScheduleSummary(activity),
-                () -> FullSpeedNetworkScreen.showConfigDialog(activity, theme, () -> {
-                    speedChip.setText(FullSpeedNetworkManager.getChipLabel(activity));
-                    if (speedScheduleSubRef[0] != null) {
-                        speedScheduleSubRef[0].setText(FullSpeedNetworkManager.getScheduleSummary(activity));
-                    }
-                    if (speedMasterSwitchRef[0] != null) {
-                        suppressSpeedSwitchCb[0] = true;
-                        speedMasterSwitchRef[0].setChecked(FullSpeedNetworkManager.isEnabled(activity));
-                        suppressSpeedSwitchCb[0] = false;
-                    }
-                }));
-        if (speedScheduleRow.getChildCount() >= 2 && speedScheduleRow.getChildAt(1) instanceof LinearLayout) {
-            LinearLayout col = (LinearLayout) speedScheduleRow.getChildAt(1);
-            if (col.getChildCount() >= 2 && col.getChildAt(1) instanceof TextView) {
-                speedScheduleSubRef[0] = (TextView) col.getChildAt(1);
-            }
-        }
-        speedGroup.addView(speedScheduleRow);
-
-        content.addView(speedGroup);
-
-        // ─────────────────────────────────────────────────────────────────────
-        // 1.6. Backup Health (Ultimate) — opt-in, default OFF.
-        // ─────────────────────────────────────────────────────────────────────
-        content.addView(createSectionHeader(activity, density, theme, "Backup Health"));
-        LinearLayout healthGroup = createCardContainer(activity, density, theme);
-
-        healthGroup.addView(createSwitchPreferenceItem(activity, density, theme,
-                "quantum_gm_ic_diagnostics_vd_theme_24",
-                MaterialVectorDrawable.TYPE_DIAGNOSTICS,
-                "Backup Health",
-                "Diagnostics for failed uploads and local pipeline ledger — stock while off",
-                BackupHealth.isEnabled(activity),
-                (buttonView, isChecked) -> {
-                    BackupHealth.setEnabled(activity, isChecked);
-                    Toast.makeText(activity, isChecked
-                                    ? "Backup Health: ON — pipeline ledger and error console active"
-                                    : "Backup Health: OFF",
-                            Toast.LENGTH_SHORT).show();
-                }));
-
-        healthGroup.addView(createItemDivider(activity, density, theme));
-
-        healthGroup.addView(createPreferenceItem(activity, density, theme,
-                "quantum_gm_ic_bug_report_vd_theme_24",
-                MaterialVectorDrawable.TYPE_LOGS,
-                "Backup errors",
-                BackupHealth.isEnabled(activity)
-                        ? BackupHealth.failureCount() + " entries this session — review and copy"
-                        : "Turn on Backup Health to review failed-upload reports",
-                () -> {
-                    if (!BackupHealth.isEnabled(activity)) {
-                        Toast.makeText(activity, "Turn on Backup Health first",
+            LinearLayout speedSwitchRow = createSwitchPreferenceItem(activity, density, theme,
+                    "quantum_gm_ic_cloud_upload_vd_theme_24",
+                    MaterialVectorDrawable.TYPE_SYNC,
+                    "Full-Speed Background Network",
+                    "Prevents Android background throttling so uploads & downloads stay fast when unfocused",
+                    FullSpeedNetworkManager.isEnabled(activity),
+                    (buttonView, isChecked) -> {
+                        if (suppressSpeedSwitchCb[0]) return;
+                        FullSpeedNetworkManager.setEnabled(activity, isChecked);
+                        speedChip.setText(FullSpeedNetworkManager.getChipLabel(activity));
+                        if (speedScheduleSubRef[0] != null) {
+                            speedScheduleSubRef[0].setText(FullSpeedNetworkManager.getScheduleSummary(activity));
+                        }
+                        Toast.makeText(activity, isChecked
+                                        ? "Full-Speed Background Network: ON (" + FullSpeedNetworkManager.getScheduleSummary(activity) + ")"
+                                        : "Full-Speed Background Network: OFF (stock Android throttling)",
                                 Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    BackupHealthScreen.showConsole(activity, theme);
-                }));
-
-        healthGroup.addView(createItemDivider(activity, density, theme));
-
-        healthGroup.addView(createPreferenceItem(activity, density, theme,
-                "quantum_gm_ic_verified_vd_theme_24",
-                MaterialVectorDrawable.TYPE_CHECK,
-                "Pipeline & Storage Ledger",
-                "Verify spoofed profile, GmsCore binding, local/cloud counts, and Doze status",
-                () -> QuotaLedgerScreen.showLedgerAndSelfCheck(activity, theme)));
-
-        content.addView(healthGroup);
-
-        // ─────────────────────────────────────────────────────────────────────
-        // 1.62. Storage Rescue (Ultimate v1.1.0) — dry-run planner, default OFF.
-        // ─────────────────────────────────────────────────────────────────────
-        content.addView(createSectionHeader(activity, density, theme, "Storage Rescue"));
-        LinearLayout rescueGroup = createCardContainer(activity, density, theme);
-
-        final TextView[] rescueSubRef = new TextView[1];
-        LinearLayout rescueRow = createPreferenceItem(activity, density, theme,
-                "quantum_gm_ic_sd_storage_vd_theme_24",
-                MaterialVectorDrawable.TYPE_ARCHIVE,
-                "Storage Rescue Planner",
-                StorageRescueManager.getSummary(activity) + " — dry-run quota & verified space audit",
-                () -> StorageRescueScreen.showRescueDialog(activity, theme, () -> {
-                    if (rescueSubRef[0] != null) {
-                        rescueSubRef[0].setText(StorageRescueManager.getSummary(activity) + " — dry-run quota & verified space audit");
-                    }
-                }));
-        if (rescueRow.getChildCount() >= 2 && rescueRow.getChildAt(1) instanceof LinearLayout) {
-            LinearLayout col = (LinearLayout) rescueRow.getChildAt(1);
-            if (col.getChildCount() >= 2 && col.getChildAt(1) instanceof TextView) {
-                rescueSubRef[0] = (TextView) col.getChildAt(1);
+                    });
+            if (speedSwitchRow.getChildCount() >= 3 && speedSwitchRow.getChildAt(2) instanceof Switch) {
+                speedMasterSwitchRef[0] = (Switch) speedSwitchRow.getChildAt(2);
             }
-        }
-        rescueGroup.addView(rescueRow);
-        content.addView(rescueGroup);
+            speedGroup.addView(speedSwitchRow);
 
-        // ─────────────────────────────────────────────────────────────────────
-        // 1.65. Comfort & Cleanup (Ultimate) — declutter toggles, default OFF.
-        // ─────────────────────────────────────────────────────────────────────
-        content.addView(createSectionHeader(activity, density, theme, "Comfort & Cleanup"));
-        LinearLayout comfortGroup = createCardContainer(activity, density, theme);
+            speedGroup.addView(createItemDivider(activity, density, theme));
 
-        final TextView[] comfortSubRef = new TextView[1];
-        LinearLayout comfortRow = createPreferenceItem(activity, density, theme,
-                "quantum_gm_ic_auto_awesome_vd_theme_24",
-                MaterialVectorDrawable.TYPE_PRESETS,
-                "Quiet Google Photos",
-                ComfortCleanup.getSummary(activity) + " — tap to configure declutter filters",
-                () -> ComfortCleanupScreen.showDeclutterDialog(activity, theme, () -> {
-                    if (comfortSubRef[0] != null) {
-                        comfortSubRef[0].setText(ComfortCleanup.getSummary(activity) + " — tap to configure declutter filters");
-                    }
-                }));
-        if (comfortRow.getChildCount() >= 2 && comfortRow.getChildAt(1) instanceof LinearLayout) {
-            LinearLayout col = (LinearLayout) comfortRow.getChildAt(1);
-            if (col.getChildCount() >= 2 && col.getChildAt(1) instanceof TextView) {
-                comfortSubRef[0] = (TextView) col.getChildAt(1);
+            LinearLayout speedScheduleRow = createPreferenceItem(activity, density, theme,
+                    "quantum_gm_ic_schedule_vd_theme_24",
+                    MaterialVectorDrawable.TYPE_TUNE,
+                    "Speed Schedule & Guards",
+                    FullSpeedNetworkManager.getScheduleSummary(activity),
+                    () -> FullSpeedNetworkScreen.showConfigDialog(activity, theme, () -> {
+                        speedChip.setText(FullSpeedNetworkManager.getChipLabel(activity));
+                        if (speedScheduleSubRef[0] != null) {
+                            speedScheduleSubRef[0].setText(FullSpeedNetworkManager.getScheduleSummary(activity));
+                        }
+                        if (speedMasterSwitchRef[0] != null) {
+                            suppressSpeedSwitchCb[0] = true;
+                            speedMasterSwitchRef[0].setChecked(FullSpeedNetworkManager.isEnabled(activity));
+                            suppressSpeedSwitchCb[0] = false;
+                        }
+                    }));
+            if (speedScheduleRow.getChildCount() >= 2 && speedScheduleRow.getChildAt(1) instanceof LinearLayout) {
+                LinearLayout col = (LinearLayout) speedScheduleRow.getChildAt(1);
+                if (col.getChildCount() >= 2 && col.getChildAt(1) instanceof TextView) {
+                    speedScheduleSubRef[0] = (TextView) col.getChildAt(1);
+                }
             }
+            speedGroup.addView(speedScheduleRow);
+
+            content.addView(speedGroup);
+
+            // ─────────────────────────────────────────────────────────────────────
         }
-        comfortGroup.addView(comfortRow);
 
-        content.addView(comfortGroup);
+        if (BackupHealth.isPatchIncluded()) {
+            // 1.6. Backup Health (Ultimate) — opt-in, default OFF.
+            // ─────────────────────────────────────────────────────────────────────
+            content.addView(createSectionHeader(activity, density, theme, "Backup Health"));
+            LinearLayout healthGroup = createCardContainer(activity, density, theme);
 
-        // ─────────────────────────────────────────────────────────────────────
-        // 1.7. Timeline & Photos View
-        // ─────────────────────────────────────────────────────────────────────
-        content.addView(createSectionHeader(activity, density, theme, "Timeline & Photos View"));
-        LinearLayout timelineGroup = createCardContainer(activity, density, theme);
+            healthGroup.addView(createSwitchPreferenceItem(activity, density, theme,
+                    "quantum_gm_ic_diagnostics_vd_theme_24",
+                    MaterialVectorDrawable.TYPE_DIAGNOSTICS,
+                    "Backup Health",
+                    "Diagnostics for failed uploads and local pipeline ledger — stock while off",
+                    BackupHealth.isEnabled(activity),
+                    (buttonView, isChecked) -> {
+                        BackupHealth.setEnabled(activity, isChecked);
+                        Toast.makeText(activity, isChecked
+                                        ? "Backup Health: ON — pipeline ledger and error console active"
+                                        : "Backup Health: OFF",
+                                Toast.LENGTH_SHORT).show();
+                    }));
 
-        timelineGroup.addView(createPreferenceItem(activity, density, theme,
-                "quantum_gm_ic_folder_vd_theme_24",
-                MaterialVectorDrawable.TYPE_GRID,
-                "Customize timeline folders",
-                "Choose device folders (Camera, Screenshots, etc.) to show on your main Photos timeline",
-                () -> PhotosTimelineFilter.showFolderPickerDialog(activity, theme)));
+            healthGroup.addView(createItemDivider(activity, density, theme));
 
-        content.addView(timelineGroup);
+            healthGroup.addView(createPreferenceItem(activity, density, theme,
+                    "quantum_gm_ic_bug_report_vd_theme_24",
+                    MaterialVectorDrawable.TYPE_LOGS,
+                    "Backup errors",
+                    BackupHealth.isEnabled(activity)
+                            ? BackupHealth.failureCount() + " entries this session — review and copy"
+                            : "Turn on Backup Health to review failed-upload reports",
+                    () -> {
+                        if (!BackupHealth.isEnabled(activity)) {
+                            Toast.makeText(activity, "Turn on Backup Health first",
+                                    Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        BackupHealthScreen.showConsole(activity, theme);
+                    }));
 
-        // ─────────────────────────────────────────────────────────────────────
-        // 1.75. Library Power (Ultimate v1.1.0) — smart filters & date audit, default OFF.
-        // ─────────────────────────────────────────────────────────────────────
-        content.addView(createSectionHeader(activity, density, theme, "Library Power"));
-        LinearLayout libraryGroup = createCardContainer(activity, density, theme);
+            healthGroup.addView(createItemDivider(activity, density, theme));
 
-        final TextView[] librarySubRef = new TextView[1];
-        LinearLayout libraryRow = createPreferenceItem(activity, density, theme,
-                "quantum_gm_ic_collections_bookmark_vd_theme_24",
-                MaterialVectorDrawable.TYPE_PHOTO,
-                "Smart Views & Date Audit",
-                LibraryPowerManager.getSummary(activity),
-                () -> LibraryPowerScreen.showLibraryPowerDialog(activity, theme, () -> {
-                    if (librarySubRef[0] != null) {
-                        librarySubRef[0].setText(LibraryPowerManager.getSummary(activity));
-                    }
-                }));
-        if (libraryRow.getChildCount() >= 2 && libraryRow.getChildAt(1) instanceof LinearLayout) {
-            LinearLayout col = (LinearLayout) libraryRow.getChildAt(1);
-            if (col.getChildCount() >= 2 && col.getChildAt(1) instanceof TextView) {
-                librarySubRef[0] = (TextView) col.getChildAt(1);
+            healthGroup.addView(createPreferenceItem(activity, density, theme,
+                    "quantum_gm_ic_verified_vd_theme_24",
+                    MaterialVectorDrawable.TYPE_CHECK,
+                    "Pipeline & Storage Ledger",
+                    "Verify spoofed profile, GmsCore binding, local/cloud counts, and Doze status",
+                    () -> QuotaLedgerScreen.showLedgerAndSelfCheck(activity, theme)));
+
+            content.addView(healthGroup);
+
+            // ─────────────────────────────────────────────────────────────────────
+        }
+
+        if (StorageRescueManager.isPatchIncluded()) {
+            // 1.62. Storage Rescue (Ultimate v1.1.0) — dry-run planner, default OFF.
+            // ─────────────────────────────────────────────────────────────────────
+            content.addView(createSectionHeader(activity, density, theme, "Storage Rescue"));
+            LinearLayout rescueGroup = createCardContainer(activity, density, theme);
+
+            final TextView[] rescueSubRef = new TextView[1];
+            LinearLayout rescueRow = createPreferenceItem(activity, density, theme,
+                    "quantum_gm_ic_sd_storage_vd_theme_24",
+                    MaterialVectorDrawable.TYPE_ARCHIVE,
+                    "Storage Rescue Planner",
+                    StorageRescueManager.getSummary(activity) + " — dry-run quota & verified space audit",
+                    () -> StorageRescueScreen.showRescueDialog(activity, theme, () -> {
+                        if (rescueSubRef[0] != null) {
+                            rescueSubRef[0].setText(StorageRescueManager.getSummary(activity) + " — dry-run quota & verified space audit");
+                        }
+                    }));
+            if (rescueRow.getChildCount() >= 2 && rescueRow.getChildAt(1) instanceof LinearLayout) {
+                LinearLayout col = (LinearLayout) rescueRow.getChildAt(1);
+                if (col.getChildCount() >= 2 && col.getChildAt(1) instanceof TextView) {
+                    rescueSubRef[0] = (TextView) col.getChildAt(1);
+                }
             }
+            rescueGroup.addView(rescueRow);
+            content.addView(rescueGroup);
+
+            // ─────────────────────────────────────────────────────────────────────
         }
-        libraryGroup.addView(libraryRow);
-        content.addView(libraryGroup);
-        content.addView(createSectionHeader(activity, density, theme, "Interface & Navigation"));
-        LinearLayout navGroup = createCardContainer(activity, density, theme);
 
-        navGroup.addView(createPreferenceItem(activity, density, theme,
-                "quantum_gm_ic_dock_to_bottom_vd_theme_24",
-                MaterialVectorDrawable.TYPE_PRESETS,
-                "Floating Menu Bar Style",
-                FloatingTabBarHelper.getModeDisplayName(activity),
-                () -> showFloatingBarModeDialog(activity, onBack, theme)));
+        if (ComfortCleanup.isPatchIncluded()) {
+            // 1.65. Comfort & Cleanup (Ultimate) — declutter toggles, default OFF.
+            // ─────────────────────────────────────────────────────────────────────
+            content.addView(createSectionHeader(activity, density, theme, "Comfort & Cleanup"));
+            LinearLayout comfortGroup = createCardContainer(activity, density, theme);
 
-        content.addView(navGroup);
+            final TextView[] comfortSubRef = new TextView[1];
+            LinearLayout comfortRow = createPreferenceItem(activity, density, theme,
+                    "quantum_gm_ic_auto_awesome_vd_theme_24",
+                    MaterialVectorDrawable.TYPE_PRESETS,
+                    "Quiet Google Photos",
+                    ComfortCleanup.getSummary(activity) + " — tap to configure declutter filters",
+                    () -> ComfortCleanupScreen.showDeclutterDialog(activity, theme, () -> {
+                        if (comfortSubRef[0] != null) {
+                            comfortSubRef[0].setText(ComfortCleanup.getSummary(activity) + " — tap to configure declutter filters");
+                        }
+                    }));
+            if (comfortRow.getChildCount() >= 2 && comfortRow.getChildAt(1) instanceof LinearLayout) {
+                LinearLayout col = (LinearLayout) comfortRow.getChildAt(1);
+                if (col.getChildCount() >= 2 && col.getChildAt(1) instanceof TextView) {
+                    comfortSubRef[0] = (TextView) col.getChildAt(1);
+                }
+            }
+            comfortGroup.addView(comfortRow);
+
+            content.addView(comfortGroup);
+
+            // ─────────────────────────────────────────────────────────────────────
+        }
+
+        if (PhotosTimelineFilter.isPatchIncluded()) {
+            // 1.7. Timeline & Photos View
+            // ─────────────────────────────────────────────────────────────────────
+            content.addView(createSectionHeader(activity, density, theme, "Timeline & Photos View"));
+            LinearLayout timelineGroup = createCardContainer(activity, density, theme);
+
+            timelineGroup.addView(createPreferenceItem(activity, density, theme,
+                    "quantum_gm_ic_folder_vd_theme_24",
+                    MaterialVectorDrawable.TYPE_GRID,
+                    "Customize timeline folders",
+                    "Choose device folders (Camera, Screenshots, etc.) to show on your main Photos timeline",
+                    () -> PhotosTimelineFilter.showFolderPickerDialog(activity, theme)));
+
+            if (UsbScannerConfig.isPatchIncluded()) {
+                timelineGroup.addView(createItemDivider(activity, density, theme));
+                timelineGroup.addView(createPreferenceItem(activity, density, theme,
+                        "quantum_gm_ic_folder_vd_theme_24",
+                        MaterialVectorDrawable.TYPE_FOLDER,
+                        "USB & External Storage Scanner",
+                        "Index USB OTG drives, SD cards & SAF folders (also lifts >200MB backup cap)",
+                        () -> activity.startActivity(new Intent(activity, UsbScannerActivity.class))));
+            }
+
+            content.addView(timelineGroup);
+
+            // ─────────────────────────────────────────────────────────────────────
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // Privacy & Clean Share (MGP v1.20)
+        // ─────────────────────────────────────────────────────────────────────
+        if (SharePrivacyHook.isPatchIncluded()) {
+            content.addView(createSectionHeader(activity, density, theme, "Privacy & Clean Share"));
+            LinearLayout privacyGroup = createCardContainer(activity, density, theme);
+
+            privacyGroup.addView(createSwitchPreferenceItem(activity, density, theme,
+                    "quantum_gm_ic_link_vd_theme_24",
+                    MaterialVectorDrawable.TYPE_SHIELD,
+                    "Strip tracking link params",
+                    "Removes utm_*, fbclid, gclid, si, igsh from shared URLs",
+                    SharePrivacyHook.isLinkSanitizerEnabled(activity),
+                    (buttonView, isChecked) -> SharePrivacyHook.setLinkSanitizerEnabled(activity, isChecked)));
+
+            privacyGroup.addView(createItemDivider(activity, density, theme));
+
+            privacyGroup.addView(createSwitchPreferenceItem(activity, density, theme,
+                    "quantum_gm_ic_visibility_off_vd_theme_24",
+                    MaterialVectorDrawable.TYPE_SHIELD,
+                    "Clean Share EXIF & GPS",
+                    "Strips GPS, camera EXIF, XMP, IPTC & Motion trailers on JPEG share",
+                    SharePrivacyHook.isCleanShareExifEnabled(activity),
+                    (buttonView, isChecked) -> SharePrivacyHook.setCleanShareExifEnabled(activity, isChecked)));
+
+            privacyGroup.addView(createItemDivider(activity, density, theme));
+
+            privacyGroup.addView(createSwitchPreferenceItem(activity, density, theme,
+                    "quantum_gm_ic_lock_vd_theme_24",
+                    MaterialVectorDrawable.TYPE_SHIELD,
+                    "Recents privacy shield (FLAG_SECURE)",
+                    "Blurs/hides Photos preview in Recents & screenshots",
+                    PrivacyShieldHelper.isRecentsShieldEnabled(activity),
+                    (buttonView, isChecked) -> {
+                        PrivacyShieldHelper.setRecentsShieldEnabled(activity, isChecked);
+                        PrivacyShieldHelper.syncWindowShield(activity);
+                    }));
+
+            privacyGroup.addView(createItemDivider(activity, density, theme));
+
+            privacyGroup.addView(createSwitchPreferenceItem(activity, density, theme,
+                    "quantum_gm_ic_fingerprint_vd_theme_24",
+                    MaterialVectorDrawable.TYPE_SHIELD,
+                    "Biometric app lock",
+                    "Requires strong biometrics/PIN when opening Photos",
+                    PrivacyShieldHelper.isAppLockEnabled(activity),
+                    (buttonView, isChecked) -> PrivacyShieldHelper.setAppLockEnabled(activity, isChecked)));
+
+            content.addView(privacyGroup);
+        }
+
+        if (LibraryPowerManager.isPatchIncluded()) {
+            // 1.75. Library Power (Ultimate v1.1.0) — smart filters & date audit, default OFF.
+            // ─────────────────────────────────────────────────────────────────────
+            content.addView(createSectionHeader(activity, density, theme, "Library Power"));
+            LinearLayout libraryGroup = createCardContainer(activity, density, theme);
+
+            final TextView[] librarySubRef = new TextView[1];
+            LinearLayout libraryRow = createPreferenceItem(activity, density, theme,
+                    "quantum_gm_ic_collections_bookmark_vd_theme_24",
+                    MaterialVectorDrawable.TYPE_PHOTO,
+                    "Smart Views & Date Audit",
+                    LibraryPowerManager.getSummary(activity),
+                    () -> LibraryPowerScreen.showLibraryPowerDialog(activity, theme, () -> {
+                        if (librarySubRef[0] != null) {
+                            librarySubRef[0].setText(LibraryPowerManager.getSummary(activity));
+                        }
+                    }));
+            if (libraryRow.getChildCount() >= 2 && libraryRow.getChildAt(1) instanceof LinearLayout) {
+                LinearLayout col = (LinearLayout) libraryRow.getChildAt(1);
+                if (col.getChildCount() >= 2 && col.getChildAt(1) instanceof TextView) {
+                    librarySubRef[0] = (TextView) col.getChildAt(1);
+                }
+            }
+            libraryGroup.addView(libraryRow);
+            content.addView(libraryGroup);
+        }
+
+        if (FloatingTabBarHelper.isPatchIncluded()) {
+            content.addView(createSectionHeader(activity, density, theme, "Interface & Navigation"));
+            LinearLayout navGroup = createCardContainer(activity, density, theme);
+
+            navGroup.addView(createPreferenceItem(activity, density, theme,
+                    "quantum_gm_ic_dock_to_bottom_vd_theme_24",
+                    MaterialVectorDrawable.TYPE_PRESETS,
+                    "Floating Menu Bar Style",
+                    FloatingTabBarHelper.getModeDisplayName(activity),
+                    () -> showFloatingBarModeDialog(activity, onBack, theme)));
+
+            content.addView(navGroup);
+        }
 
         // ─────────────────────────────────────────────────────────────────────
         // 2. Feature Flags & Experiments
         // ─────────────────────────────────────────────────────────────────────
+        if (PhenotypeFlagManager.isPatchIncluded()) {
         content.addView(createSectionHeader(activity, density, theme, "Flags & Experiments"));
         LinearLayout flagsGroup = createCardContainer(activity, density, theme);
 
@@ -599,14 +687,16 @@ public final class MorpheSettingsScreen {
                 "Apply recommended configurations (Ultra Pixel, Modern UI)",
                 () -> PhenotypeFlagManager.showCuratedPresetsDialog(activity, null)));
 
-        flagsGroup.addView(createItemDivider(activity, density, theme));
+        if (FlagSnapshotManager.isPatchIncluded()) {
+            flagsGroup.addView(createItemDivider(activity, density, theme));
 
-        flagsGroup.addView(createPreferenceItem(activity, density, theme,
-                "quantum_gm_ic_history_vd_theme_24",
-                MaterialVectorDrawable.TYPE_CLIPBOARD,
-                "Flag Snapshots & Diff",
-                "Save, diff with risk labels, and roll back Phenotype flag experiments in one tap",
-                () -> FlagSnapshotScreen.showSnapshotsDialog(activity, theme)));
+            flagsGroup.addView(createPreferenceItem(activity, density, theme,
+                    "quantum_gm_ic_history_vd_theme_24",
+                    MaterialVectorDrawable.TYPE_CLIPBOARD,
+                    "Flag Snapshots & Diff",
+                    "Save, diff with risk labels, and roll back Phenotype flag experiments in one tap",
+                    () -> FlagSnapshotScreen.showSnapshotsDialog(activity, theme)));
+        }
 
         flagsGroup.addView(createItemDivider(activity, density, theme));
 
@@ -619,10 +709,12 @@ public final class MorpheSettingsScreen {
                 () -> showResetFlagsDialog(activity, onBack, theme)));
 
         content.addView(flagsGroup);
+        }
 
         // ─────────────────────────────────────────────────────────────────────
         // 3. Native Toolkit & Media Utilities
         // ─────────────────────────────────────────────────────────────────────
+        if (ToolkitBindings.isPatchIncluded()) {
         content.addView(createSectionHeader(activity, density, theme, "Toolkit & Media Management"));
         LinearLayout toolkitGroup = createCardContainer(activity, density, theme);
 
@@ -649,10 +741,12 @@ public final class MorpheSettingsScreen {
                 }));
 
         content.addView(toolkitGroup);
+        }
 
         // ─────────────────────────────────────────────────────────────────────
         // 4. On-Device AI & ML Models
         // ─────────────────────────────────────────────────────────────────────
+        if (PhotosModelSeeder.isPatchIncluded()) {
         content.addView(createSectionHeader(activity, density, theme, "On-Device AI & Models"));
         LinearLayout aiGroup = createCardContainer(activity, density, theme);
 
@@ -667,6 +761,7 @@ public final class MorpheSettingsScreen {
                 }));
 
         content.addView(aiGroup);
+        }
 
         // ─────────────────────────────────────────────────────────────────────
         // 5. Diagnostics & Logging

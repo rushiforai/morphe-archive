@@ -123,6 +123,7 @@ public final class ReadOnlyChats {
     }
 
     public static void applyInputBar(View inputBar, String convId) {
+        PerChatStealthRules.setActiveConversation(convId);
         if (inputBar == null || convId == null) {
             activeConvLocked = false;
             return;

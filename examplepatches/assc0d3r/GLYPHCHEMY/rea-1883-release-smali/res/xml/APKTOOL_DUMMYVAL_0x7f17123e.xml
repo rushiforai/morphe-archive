@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170f9b" />
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170f07" />
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170f20" />
+</framework>

@@ -13,6 +13,7 @@ import android.text.format.Formatter;
 
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.tiktok.offline.CustomOfflineVideosLimitPatch;
+import app.morphe.extension.tiktok.offline.OfflineVideoQuality;
 import app.morphe.extension.tiktok.offline.OfflineWatchedDelete;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.Settings;
@@ -398,7 +399,7 @@ public class DownloadsPreferenceCategory extends ConditionalPreferenceCategory {
             ) {
                 @Override protected String extraSummaryLine() {
                     return L10n.f(getContext(), "About %1$s of storage at this limit", Formatter.formatShortFileSize(
-                            getContext(), CustomOfflineVideosLimitPatch.storageBytes(Settings.CUSTOM_OFFLINE_VIDEO_LIMIT.get())));
+                            getContext(), OfflineVideoQuality.storageBytes(Settings.CUSTOM_OFFLINE_VIDEO_LIMIT.get())));
                 }
             });
             if (SettingsStatus.keepOfflineVideosEnabled) {
@@ -439,6 +440,17 @@ public class DownloadsPreferenceCategory extends ConditionalPreferenceCategory {
                                 + "lighter one it usually picks. Each video takes more storage. "
                                 + "Videos you already saved stay as they are.",
                         Settings.OFFLINE_BEST_QUALITY
+                ));
+            }
+            if (SettingsStatus.offlineFeedReplayEnabled) {
+                addPreference(new TogglePreference(
+                        context,
+                        "Keep offline videos coming in For You",
+                        "For You plays your saved offline videos when it can't load new ones, but "
+                                + "only the ones you haven't watched, and it holds some of those "
+                                + "back. This hands it every one, and once you've watched them all, "
+                                + "it starts over.",
+                        Settings.OFFLINE_FEED_REPLAY
                 ));
             }
         }

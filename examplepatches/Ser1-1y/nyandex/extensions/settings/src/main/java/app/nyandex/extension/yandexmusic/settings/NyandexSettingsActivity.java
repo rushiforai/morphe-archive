@@ -401,8 +401,8 @@ public class NyandexSettingsActivity extends Activity {
                 });
         badgeRow[0] = addSwitchRow(
                 NyandexSettings.text("Mark replaced tracks", "Отмечать подменённые треки"),
-                NyandexSettings.text("An octagon instead of the track's marking icon",
-                        "Восьмиугольник вместо значка маркировки трека"),
+                NyandexSettings.text("A special icon instead of the track's marking icon",
+                        "Особый значок вместо значка маркировки трека"),
                 NyandexSettings.preference(NyandexSettings.FCENSOR_BADGE_KEY, true),
                 checked -> NyandexSettings.setPreference(NyandexSettings.FCENSOR_BADGE_KEY, checked));
         setRowEnabled(badgeRow[0], NyandexSettings.preference(NyandexSettings.FCENSOR_ENABLED_KEY, true));

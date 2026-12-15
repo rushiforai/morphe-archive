@@ -36,18 +36,36 @@ def main():
 
     # Resolve obfuscated paths for settings XMLs so we preserve our rewritten intent targetPackage
     preserved = set(PRESERVED_XML)
-    if os.path.isfile(aapt2):
-        r = subprocess.run([aapt2, "dump", "resources", stock_apk], capture_output=True, text=True)
-        if r.returncode == 0:
-            import re
-            match_cur = False
-            for line in r.stdout.splitlines():
-                if line.strip().startswith("resource "):
-                    match_cur = bool(re.search(r"xml/(settings|settings_legacy|setting_clipboard|setting_jetson_voice|setting_rambler_voice_typing)\b", line))
-                if match_cur:
-                    m = re.search(r"\(file\)\s+(\S+\.xml)", line)
-                    if m:
-                        preserved.add(m.group(1))
+    # The Rambler settings rows (Cloud/Local selectors, Verbatim Mode switch) live
+    # in these two XMLs; if either fails to resolve we must abort loudly instead
+    # of silently restoring the stock XML and dropping the patched rows.
+    required_settings = {"setting_jetson_voice", "setting_rambler_voice_typing"}
+    resolved_settings = set()
+    if not os.path.isfile(aapt2):
+        raise SystemExit(f"sanitize-and-sign: aapt2 not found at {aapt2}; cannot resolve settings XMLs")
+    r = subprocess.run([aapt2, "dump", "resources", stock_apk], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise SystemExit(f"sanitize-and-sign: aapt2 dump resources failed:\n{(r.stderr or r.stdout).strip()}")
+    import re
+    match_cur = False
+    cur_settings = ()
+    for line in r.stdout.splitlines():
+        if line.strip().startswith("resource "):
+            cur_settings = tuple(re.findall(
+                r"xml/(setting_jetson_voice|setting_rambler_voice_typing)\b", line))
+            match_cur = bool(cur_settings) or bool(re.search(
+                r"xml/(settings|settings_legacy|setting_clipboard)\b", line))
+        if match_cur:
+            m = re.search(r"\(file\)\s+(\S+\.xml)", line)
+            if m:
+                preserved.add(m.group(1))
+                resolved_settings.update(cur_settings)
+    missing_settings = required_settings - resolved_settings
+    if missing_settings:
+        raise SystemExit(
+            "sanitize-and-sign: failed to resolve settings XML(s) via aapt2: "
+            + ", ".join(sorted(missing_settings))
+            + "; refusing to restore stock settings XMLs")
 
     to_restore = {}
     with zipfile.ZipFile(stock_apk, "r") as zin, zipfile.ZipFile(target_apk, "r") as zout:

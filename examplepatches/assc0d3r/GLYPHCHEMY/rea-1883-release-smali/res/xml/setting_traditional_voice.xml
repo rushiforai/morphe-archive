@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen android:title="@string/APKTOOL_DUMMYVAL_0x7f1411fc" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a77"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <com.google.android.libraries.inputmethod.preferencewidgets.LinkableSwitchPreference android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140b79" android:key="@string/APKTOOL_DUMMYVAL_0x7f14093c" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140b36">
+        <extra android:name="hide_if_flag_is_false" android:value="enable_advanced_features_in_consolidated_sd_stack=false" />
+    </com.google.android.libraries.inputmethod.preferencewidgets.LinkableSwitchPreference>
+    <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140b85" android:key="@string/APKTOOL_DUMMYVAL_0x7f14093d" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140baa" android:dependency="@string/APKTOOL_DUMMYVAL_0x7f14093c">
+        <extra android:name="hide_if_flag_is_false" android:value="enable_advanced_features_in_consolidated_sd_stack=false" />
+    </SwitchPreferenceCompat>
+    <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140b86" android:key="@string/APKTOOL_DUMMYVAL_0x7f14093e" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140b34" android:dependency="@string/APKTOOL_DUMMYVAL_0x7f14093c">
+        <extra android:name="hide_if_flag_is_false" android:value="enable_advanced_features_in_consolidated_sd_stack=false" />
+    </SwitchPreferenceCompat>
+    <Preference android:persistent="false" android:title="@string/APKTOOL_DUMMYVAL_0x7f140b3c" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a7b" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140b3d">
+        <extra android:name="hide_if_flag_is_true" android:value="hide_offline_speech_recognition=false" />
+    </Preference>
+    <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140c8a" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a7e" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140c88">
+        <extra android:name="hide_if_flag_is_false" android:value="@string/APKTOOL_DUMMYVAL_0x7f140381" />
+        <extra android:name="toolbar_type" android:value="voice" />
+    </SwitchPreferenceCompat>
+    <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140b8b" android:key="@string/APKTOOL_DUMMYVAL_0x7f140947" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140b8a">
+        <extra android:name="hide_if_flag_is_false" android:value="@string/APKTOOL_DUMMYVAL_0x7f140366" />
+    </SwitchPreferenceCompat>
+</PreferenceScreen>

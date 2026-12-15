@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <if language="zh-CN">
+        <motion_event_handler class="com.google.android.apps.inputmethod.libs.pinyin.PinyinGestureHandler" preference_key="@string/APKTOOL_DUMMYVAL_0x7f140946" reverse_preference="false" />
+    </if>
+    <else_if language="zh-TW">
+        <motion_event_handler class="com.google.android.apps.inputmethod.libs.zhuyin.ZhuyinGestureHandler" preference_key="@string/APKTOOL_DUMMYVAL_0x7f140946" reverse_preference="false" />
+    </else_if>
+    <else_if language="zh-HK" />
+    <else_if language="en-GB|en-US|es-MX|es-US">
+        <motion_event_handler class=".libs.latin5.handler.LatinGestureMotionEventHandler" preference_key="@string/APKTOOL_DUMMYVAL_0x7f140946" reverse_preference="false" />
+    </else_if>
+    <else>
+        <motion_event_handler class=".libs.latin5.handler.LatinGestureMotionEventHandler" preference_key="@string/APKTOOL_DUMMYVAL_0x7f140946" reverse_preference="false" />
+    </else>
+</framework>

@@ -9,6 +9,7 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.FixtureDex
+import app.morphe.patches.instagram.download.mediaIdGetter
 import app.morphe.patches.instagram.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.instagram.misc.extension.heldFieldIn
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -25,6 +26,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import java.io.File
@@ -43,6 +45,7 @@ import org.junit.Test
  */
 class AutoTranslateCommentsPatchTest {
     private val enumType = "Ljava/lang/Enum;"
+    private val integerType = "Ljava/lang/Integer;"
     private val media = "Lcom/instagram/feed/media/Media;"
 
     /** A build without the comment rows stops the patch, naming it, with its status left off. */
@@ -78,17 +81,26 @@ class AutoTranslateCommentsPatchTest {
      * 386314340). Its render starts with the hook, handing over the row and nothing else, and goes
      * on as it was; the bridges read the fields the row's own See translation reads. The caption
      * headers above the comments go the same way (LX/0EBw and LX/0Mu2 on 386314341, LX/0EFp and
-     * LX/0MwX on 385714286, LX/0Ega and LX/0MsW on 386314340).
+     * LX/0MwX on 385714286, LX/0Ega and LX/0MsW on 386314340). 459 keeps the state as a boxed number
+     * named only by the comment's hash of it (LX/0OxD;->A00 on 386513489), so its states are the shared
+     * pool's boxed 0 and 2 (LX/0008), its row is LX/0EbH, and it has no caption header to hook.
      */
     @Test
     fun eachBuildFindsTheCommentRowAndHooksItsRender() {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } + Fixtures.otherBuilds()
-        assertEquals("every 457 build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
+        assertEquals("every 459 build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
         for (bundle in bundles) {
             val loading = FixtureDex.classesLoadingAny(bundle, setOf(SHOW_TRANSLATION))
             val enums = loading.filter { it.superclass == enumType }.mapTo(HashSet()) { it.type }
-            val classes = FixtureDex.withStringPools(bundle, loading + touching(bundle, enums)) +
+            // 459 numbers the states: the comment is the class hashing one, and the pool the readers' boxed numbers come from.
+            val comments = hashing(bundle, loading.flatMap { it.methods }.filter { it.namesStates() }).mapTo(HashSet()) { it.type }
+            val slice = loading + touching(bundle, enums + comments)
+            val pools = if (comments.isEmpty()) emptySet() else slice.flatMap { it.methods }
+                .flatMap { it.implementation?.instructions?.toList().orEmpty() }
+                .filter { it.opcode == Opcode.SGET_OBJECT }.mapNotNull { (it as ReferenceInstruction).reference as? FieldReference }
+                .filter { it.type == integerType }.mapTo(HashSet()) { it.definingClass }
+            val classes = FixtureDex.withStringPools(bundle, slice + FixtureDex.classes(bundle, pools - slice.map { it.type }.toSet()).values) +
                 ExtensionDex.classDef(AUTO_TRANSLATE_NATIVE) + ExtensionDex.classDef(SETTINGS_STATUS)
             val context = PatchContexts.of(classes)
             val rows = context.translateRows("test")
@@ -96,20 +108,24 @@ class AutoTranslateCommentsPatchTest {
             assertEquals("${bundle.name}: one comment row", 1, rows.size)
             val row = rows.single()
             val where = "${bundle.name} ${row.row}"
+            val numbered = row.state.type == integerType
+            assertEquals("$where: the state is numbered exactly where nothing names it as an enum", comments.isNotEmpty(), numbered)
+            if (numbered) assertTrue("$where: the comment is the one hashing its state", row.comment.type in comments)
 
             assertEquals(where, row.row, row.comment.definingClass)
             assertEquals(where, row.comment.type, row.first.definingClass)
             assertEquals(where, row.comment.type, row.second.definingClass)
             assertEquals(where, row.comment.type, row.flag.definingClass)
             assertEquals(where, "Z", row.flag.type)
-            assertEquals(where, row.original.definingClass, row.state.type)
+            assertEquals(where, row.original.type, row.state.type)
+            assertEquals(where, row.original.type, row.translated.type)
             assertEquals(where, row.original.definingClass, row.translated.definingClass)
             assertNotEquals(where, row.original.name, row.translated.name)
             assertEquals(where, "Landroid/app/Activity;", row.activity.type)
             assertEquals(where, row.row, row.activity.definingClass)
             assertEquals(where, row.row, row.delegate.definingClass)
             assertEquals(where, row.delegate.type, row.translate.definingClass)
-            assertEquals(where, listOf("Landroid/app/Activity;", row.original.definingClass, "Ljava/lang/String;", "Ljava/lang/String;"),
+            assertEquals(where, listOf("Landroid/app/Activity;", row.original.type, "Ljava/lang/String;", "Ljava/lang/String;"),
                 row.translate.parameterTypes.map(Any::toString))
             assertEquals(where, "Ljava/lang/String;", row.text.type)
             assertEquals(where, row.comment.type, row.text.definingClass)
@@ -122,9 +138,12 @@ class AutoTranslateCommentsPatchTest {
 
             val captions = context.captionRows("test")
             assertSame("${bundle.name}: captions read once", captions, context.captionRows("again"))
-            assertTrue("${bundle.name}: a caption header", captions.isNotEmpty())
+            // 459's header has no See translation a tap hands a numbered state from.
+            assertEquals("${bundle.name}: a caption header unless the state is numbered", !numbered, captions.isNotEmpty())
             val captionStock = captions.associate { it.row to context.classDefBy(it.row).methods.single { m -> m.sameSignature(it.render) }.code() }
-            assertTrue("${bundle.name}: a header shows its first string as the caption as written", captions.any { shows(context.classDefBy(it.row), it) })
+            if (!numbered) {
+                assertTrue("${bundle.name}: a header shows its first string as the caption as written", captions.any { shows(context.classDefBy(it.row), it) })
+            }
 
             context.fillTranslateBridges(rows, captions, emptyList())
             context.noteShownComments(rows, captions)
@@ -194,16 +213,17 @@ class AutoTranslateCommentsPatchTest {
     }
 
     /**
-     * Each 457 build has one See translation link under a feed caption (LX/06Es on 386314341,
-     * LX/06Ek on 386314286, LX/06Pw on 386314340). It gets an updateDrawState that hands it to the
+     * Each 459 build has one See translation link under a feed caption (LX/04QS on 386513489,
+     * LX/07Mt on 386513438, LX/04VV on 386513440). It gets an updateDrawState that hands it to the
      * extension first and then draws it as its superclass does, and nothing else of it changes. The
-     * bridges read its state, its post's ID through the fields its onClick reads and the caption's
-     * text, and ask through its onClick, with no view, only while its state is Original.
+     * bridges read its state, its post's ID through the post's id getter (459's onClick no longer
+     * reads it) and the caption's text, and ask through its onClick, with no view, only while its
+     * state is Original.
      */
     @Test
     fun eachBuildFindsTheFeedCaptionLinkAndHooksItsDraw() {
         val bundles = bundles()
-        assertEquals("every 457 build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
+        assertEquals("every 459 build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
         for (bundle in bundles) {
             val media = FixtureDex.models(bundle).media
             val loading = FixtureDex.classesLoadingAny(bundle, setOf("PartiallyTranslated"))
@@ -232,9 +252,10 @@ class AutoTranslateCommentsPatchTest {
             assertEquals(where, footer.state.type, footer.original.definingClass)
             assertEquals(where, footer.state.type, footer.original.type)
             assertEquals(where, media, footer.media.type)
-            assertEquals(where, media, footer.post.definingClass)
-            assertEquals(where, footer.post.type, footer.id.definingClass)
-            assertEquals(where, "Ljava/lang/String;", footer.id.type)
+            assertEquals(where, media, footer.id.definingClass)
+            assertTrue(where, footer.id.parameterTypes.isEmpty())
+            assertEquals(where, "Ljava/lang/String;", footer.id.returnType)
+            assertEquals("$where: the post's own id getter", context.mediaIdGetter()?.name, footer.id.name)
             assertEquals(where, media, footer.caption.definingClass)
             assertTrue(where, footer.caption.parameterTypes.isEmpty())
             assertEquals(where, footer.caption.returnType, footer.text.definingClass)
@@ -273,7 +294,8 @@ class AutoTranslateCommentsPatchTest {
             assertTrue("$where: the link is its own caption", checks(bridge("comment")) && bridge("comment").any { it.opcode == Opcode.RETURN_OBJECT })
             assertTrue(where, bridge("state").any { it.field() == footer.state.toString() })
             val first = bridge("first")
-            for (field in listOf(footer.media, footer.post, footer.id)) assertTrue("$where: first reads $field", first.any { it.field() == field.toString() })
+            assertTrue("$where: first reads ${footer.media}", first.any { it.field() == footer.media.toString() })
+            assertTrue("$where: and asks the post its id", first.any { it.method() == footer.id.toString() && it.opcode == Opcode.INVOKE_VIRTUAL })
             assertTrue("$where: no second string", !checks(bridge("second")))
             val text = bridge("text")
             assertTrue(where, text.any { it.field() == footer.media.toString() })
@@ -320,9 +342,9 @@ class AutoTranslateCommentsPatchTest {
         assertNotEquals(at, caption.first.name, caption.second.name)
         assertEquals(at, "Z", caption.handed.type)
         assertEquals(at, "Z", caption.offered.type)
-        assertEquals(at, comments.original.definingClass, caption.state.type)
+        assertEquals(at, comments.original.type, caption.state.type)
         assertSame(at, comments.original, caption.original)
-        assertEquals(at, listOf(comments.original.definingClass, "Ljava/lang/String;", "Ljava/lang/String;", "Z"),
+        assertEquals(at, listOf(comments.original.type, "Ljava/lang/String;", "Ljava/lang/String;", "Z"),
             caption.translate.parameterTypes.map(Any::toString))
         assertEquals(at, "V", caption.translate.returnType)
         assertNotEquals("$at: not a comment row", comments.row, caption.row)
@@ -361,6 +383,32 @@ class AutoTranslateCommentsPatchTest {
                     } == true
                 }
                 if (touches) found[classDef.type] = ImmutableClassDef.of(classDef)
+            }
+        }
+        return found.values.toList()
+    }
+
+    /** Whether this is a static (Integer)int that loads SHOW_TRANSLATION, the way 459's hash of a numbered state does. */
+    private fun Method.namesStates(): Boolean = AccessFlags.STATIC.isSet(accessFlags) && returnType == "I" &&
+        parameterTypes.map(Any::toString) == listOf(integerType) && implementation?.instructions?.any { instruction ->
+            (instruction.opcode == Opcode.CONST_STRING || instruction.opcode == Opcode.CONST_STRING_JUMBO) &&
+                ((instruction as ReferenceInstruction).reference as StringReference).string == SHOW_TRANSLATION
+        } == true
+
+    /** Every class with code calling one of [namers]. */
+    private fun hashing(bundle: File, namers: List<Method>): List<ClassDef> {
+        if (namers.isEmpty()) return emptyList()
+        val wanted = namers.mapTo(HashSet()) { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+        val owners = namers.mapTo(HashSet()) { it.definingClass }
+        val found = LinkedHashMap<String, ClassDef>()
+        FixtureDex.forEach(bundle) { dex ->
+            if (dex.stringSection.none { it in owners }) return@forEach
+            for (classDef in dex.classes) {
+                if (classDef.type in found) continue
+                val calls = classDef.methods.any { method ->
+                    method.implementation?.instructions?.any { it.opcode == Opcode.INVOKE_STATIC && it.method() in wanted } == true
+                }
+                if (calls) found[classDef.type] = ImmutableClassDef.of(classDef)
             }
         }
         return found.values.toList()

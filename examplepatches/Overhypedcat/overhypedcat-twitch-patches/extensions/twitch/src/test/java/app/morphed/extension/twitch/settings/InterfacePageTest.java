@@ -17,6 +17,7 @@ public class InterfacePageTest {
         for (String[] row : InterfacePage.ROWS) {
             assertTrue("one row each: " + row[0], keys.add(row[0]));
             assertFalse(row[1].isEmpty());
+            assertTrue("says what it does: " + row[0], row.length == 3 && row[2].endsWith("."));
         }
         assertEquals(new HashSet<>(PatchSettings.INTERFACE), keys);
     }
@@ -30,10 +31,10 @@ public class InterfacePageTest {
             PatchSettings.set(PatchSettings.OPEN_FOLLOWING, true);
             PatchSettings.set(PatchSettings.HIDE_CHAT_TOP, true);
             assertTrue(PatchSettings.get(PatchSettings.OPEN_FOLLOWING));
-            assertEquals("2 of 5 on", InterfacePage.summary());
+            assertEquals("2 of 6 on", InterfacePage.summary());
             PatchSettings.set(PatchSettings.OPEN_FOLLOWING, false);
             assertFalse(PatchSettings.get(PatchSettings.OPEN_FOLLOWING));
-            assertEquals("1 of 5 on", InterfacePage.summary());
+            assertEquals("1 of 6 on", InterfacePage.summary());
         } finally {
             PatchSettings.setForTest(true, false);
         }

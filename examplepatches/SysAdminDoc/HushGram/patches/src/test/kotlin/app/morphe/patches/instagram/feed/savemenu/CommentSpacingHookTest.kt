@@ -72,15 +72,21 @@ class CommentSpacingHookTest {
         val made = code.filter { it.opcode == Opcode.NEW_INSTANCE }
             .map { ((it as ReferenceInstruction).reference as TypeReference).type }
             .filter { it !in have }
+        // 459 makes the Like button whole, and its own render loads the click area.
+        val madeEnums = FixtureDex.classes(bundle, made.toSet()).values.flatMap { it.methods }.flatMap { it.code() }
+            .filter { it.opcode == Opcode.SGET_OBJECT }
+            .map { (it as ReferenceInstruction).reference as FieldReference }
+            .filter { it.type == it.definingClass && it.definingClass !in have }
+            .map { it.definingClass }
         val context = PatchContexts.of(
-            loading + FixtureDex.classes(bundle, (enums + made).toSet()).values + ExtensionDex.classDef(SAVE_ROW),
+            loading + FixtureDex.classes(bundle, (enums + made + madeEnums).toSet()).values + ExtensionDex.classDef(SAVE_ROW),
         )
 
         val like = context.findFeedLikeButton()
         val spacing = context.findFeedCommentSpacing(like)
         assertEquals("$label: the builder", like.method, spacing.method)
         assertEquals("$label: a resource", 0x7f, spacing.heart ushr 24)
-        if (bundle.name.contains("386421780")) {
+        if (bundle.name.contains("386513489")) {
             // Read off this build's dex: the heart's own component is built with a 0 dp gap, the comment's with 12 dp.
             assertEquals("$label: the heart's spacing", 0x7f07002e, spacing.heart)
             val stock = spacing.method.implementation!!.instructions.toList()

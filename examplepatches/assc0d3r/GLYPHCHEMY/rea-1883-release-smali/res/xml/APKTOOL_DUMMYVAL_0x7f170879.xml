@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <keyboard class="com.google.android.apps.inputmethod.libs.search.emoji.standard.EmojiPickerTabletKeyboard" initial_states="LOCK_KEYBOARD+SUB_CATEGORY_2" persistent_states="@string/APKTOOL_DUMMYVAL_0x7f140d61" persistent_states_pref_key="@string/APKTOOL_DUMMYVAL_0x7f140d62" recent_key_layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0740" recent_key_popup_layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0622" recent_key_type="smiley" remember_recent_key="ALL_ACTIONS">
+        <view direction="locale" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0540" type="body">
+            <motion_event_handler class=".motioneventhandler.BasicMotionEventHandler" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170efd" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f01" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a9c" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c01" />
+        </view>
+    </keyboard>
+</framework>

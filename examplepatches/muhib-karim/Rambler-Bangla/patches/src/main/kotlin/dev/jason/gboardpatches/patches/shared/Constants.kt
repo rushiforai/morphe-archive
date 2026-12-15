@@ -10,6 +10,8 @@ internal object Constants {
     const val GBOARD_PATCH_AUTHOR = "muhib-karim"
     const val GBOARD_PATCH_AUTHOR_URL = "https://github.com/muhib-karim"
     const val GBOARD_PATCH_REPOSITORY_URL = "https://github.com/muhib-karim/Rambler-Bangla"
+    const val GBOARD_PATCH_ISSUES_URL = "https://github.com/muhib-karim/Rambler-Bangla/issues"
+    const val GBOARD_PATCH_SUPPORT_URL = "https://buymeacoffee.com/muhib.karim"
     val GBOARD_PATCH_VERSION = PatchBuildInfo.VERSION
 
     val COMPATIBILITY_GBOARD = Compatibility(

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout android:layout_width="fill_parent" android:layout_height="@dimen/APKTOOL_DUMMYVAL_0x7f0709d8" android:layout_marginTop="@dimen/APKTOOL_DUMMYVAL_0x7f0709d9" android:layout_alignParentTop="true"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <FrameLayout android:gravity="left" android:layout_gravity="center_vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b012d" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f08077a" android:focusable="true" android:visibility="gone" android:clickable="true" android:layout_width="@dimen/APKTOOL_DUMMYVAL_0x7f07082c" android:layout_height="@dimen/APKTOOL_DUMMYVAL_0x7f07082b" android:layout_alignParentLeft="true" android:contentDescription="@string/APKTOOL_DUMMYVAL_0x7f140126" android:layout_marginStart="@dimen/APKTOOL_DUMMYVAL_0x7f07082e">
+        <ImageView android:gravity="center" android:layout_gravity="center" android:layout_width="28.0dip" android:layout_height="28.0dip" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f080405" android:scaleType="centerInside" android:tint="@color/APKTOOL_DUMMYVAL_0x7f0605d0" />
+    </FrameLayout>
+    <FrameLayout android:gravity="right" android:layout_gravity="center_vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b01bd" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f08077a" android:focusable="true" android:clickable="true" android:layout_width="@dimen/APKTOOL_DUMMYVAL_0x7f07082c" android:layout_height="@dimen/APKTOOL_DUMMYVAL_0x7f07082b" android:layout_alignParentRight="true" android:contentDescription="@string/APKTOOL_DUMMYVAL_0x7f1401a9" android:layout_marginEnd="@dimen/APKTOOL_DUMMYVAL_0x7f07082d">
+        <ImageView android:gravity="center" android:layout_gravity="center" android:layout_width="28.0dip" android:layout_height="28.0dip" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f08042b" android:scaleType="centerInside" android:tint="@color/APKTOOL_DUMMYVAL_0x7f0605d0" />
+    </FrameLayout>
+</RelativeLayout>

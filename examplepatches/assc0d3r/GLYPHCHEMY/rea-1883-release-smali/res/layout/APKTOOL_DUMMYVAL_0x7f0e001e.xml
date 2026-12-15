@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.accesspoint.widget.AccessPointsEditModeEducationFooter style="@style/APKTOOL_DUMMYVAL_0x7f150261">
+    <TextView style="@style/APKTOOL_DUMMYVAL_0x7f15025f" />
+    <com.google.android.libraries.inputmethod.widgets.text.AutoCenterScaleTextView style="@style/APKTOOL_DUMMYVAL_0x7f15025e" />
+</com.google.android.libraries.inputmethod.accesspoint.widget.AccessPointsEditModeEducationFooter>

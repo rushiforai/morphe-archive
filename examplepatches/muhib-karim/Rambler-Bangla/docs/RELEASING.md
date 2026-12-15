@@ -2,7 +2,7 @@
 
 How a Rambler Bangla release is built, verified, signed, and published.
 
-## Release checklist (`v40.12.0` Morphe 2.6 Suite)
+## Release checklist (`v40.16.0` Morphe 2.6 Suite)
 
 1. **Bump version & sync metadata:**
    - Update `version` in `gradle.properties`.
@@ -42,7 +42,7 @@ How a Rambler Bangla release is built, verified, signed, and published.
        --tests "dev.jason.gboardpatches.extension.swiftkey.*"
      ```
 
-   - **Zero-Colab Local Patching:** Download the CI-built `morphe-patches-mpp-<run_id>` artifact (`patches-<version>.mpp` + `patches-list.json`) from `.github/workflows/ci.yml` and patch a verified Gboard `18.5.4.993608717-release-arm64-v8a` base APK locally with `morphe-cli` (`v2.6.3` on JDK 21, `68/68` patches applied cleanly in ~30 s — zero cloud GPU/Colab compute required).
+   - **Zero-Colab Local Patching:** Download the CI-built `morphe-patches-mpp-<run_id>` artifact (`patches-<version>.mpp` + `patches-list.json`) from `.github/workflows/ci.yml` and patch a verified Gboard `18.5.4.993608717-release-arm64-v8a` base APK locally with `morphe-cli` (`v2.6.3` on JDK 21, `69/69` patches applied cleanly in ~30 s — zero cloud GPU/Colab compute required).
    - Verify generated `patches-list.json` matches the repository byte-for-byte, check `classes*.dex` for zero duplicate class definitions, and confirm zero personal/private strings in both `.mpp` and DEX outputs.
    - Wait for `.github/workflows/ci.yml` and `.github/workflows/tests.yml` to turn green, then merge the PR.
 4. **Sign & publish the GitHub Release:**
@@ -56,6 +56,6 @@ How a Rambler Bangla release is built, verified, signed, and published.
 
 ## Legacy fingerprint & toolchain maintenance
 
-For legacy Gboard `18.3.1` (`standalone-patcher/dex_patch.py`), target builds are pinned by hash-only profiles in `fingerprints/`. Supporting a different build requires capturing new anchors/SHA-256 hashes with `dex_patch.py analyze`, updating the synthetic fixture (`fixtures/strings.json`), and verifying `bash tests/run_tests.sh` passes all `22` checks.
+For legacy Gboard `18.3.1` (`legacy/standalone-patcher/dex_patch.py`), target builds are pinned by hash-only profiles in `legacy/fingerprints/`. Supporting a different build requires capturing new anchors/SHA-256 hashes with `dex_patch.py analyze`, updating the synthetic fixture (`legacy/fixtures/strings.json`), and verifying `bash tests/run_tests.sh` passes all `22` checks.
 
 Signing keys never enter the repository (`.gitignore` excludes `*.keystore`, `*.jks`, `*.apk`, `*.dex`, `*.mpp`, `*.rve`). `.github/workflows/maintainer-key-check.yml` validates the configured CI signing certificate against `EXPECTED_CERT_SHA256` using the synthetic fixture only.

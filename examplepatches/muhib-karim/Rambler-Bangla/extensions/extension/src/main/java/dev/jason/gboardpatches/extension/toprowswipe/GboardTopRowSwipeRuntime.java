@@ -156,7 +156,7 @@ public final class GboardTopRowSwipeRuntime {
     }
 
     static final class TouchSwipeSession {
-        final View anchorSoftKeyView;
+        final WeakReference<View> anchorSoftKeyView;
         final int pointerId;
         final float startX;
         final float startY;
@@ -170,12 +170,16 @@ public final class GboardTopRowSwipeRuntime {
 
         TouchSwipeSession(View anchorSoftKeyView, int pointerId, float startX, float startY,
                 TopRowLayoutKind layoutKind, int rowIndex) {
-            this.anchorSoftKeyView = anchorSoftKeyView;
+            this.anchorSoftKeyView = new WeakReference<View>(anchorSoftKeyView);
             this.pointerId = pointerId;
             this.startX = startX;
             this.startY = startY;
             this.layoutKind = layoutKind;
             this.rowIndex = rowIndex;
+        }
+
+        View resolveAnchorSoftKeyView() {
+            return anchorSoftKeyView.get();
         }
     }
 
@@ -641,7 +645,8 @@ public final class GboardTopRowSwipeRuntime {
                 if (pointerIndex >= 0) {
                     float dx = event.getX(pointerIndex) - session.startX;
                     float dy = event.getY(pointerIndex) - session.startY;
-                    int eval = evaluateTouchSwipeMoveForView(session.anchorSoftKeyView, dx, dy);
+                    int eval = evaluateTouchSwipeMoveForView(
+                            session.resolveAnchorSoftKeyView(), dx, dy);
                     if (eval == TOUCH_SWIPE_TRIGGER_FLIP) {
                         armTouchSwipeTrigger(session, dx, true);
                         return TOUCH_SWIPE_TRIGGER_FLIP;
@@ -674,7 +679,8 @@ public final class GboardTopRowSwipeRuntime {
         for (int h = 0; h < historySize; h++) {
             float dx = event.getHistoricalX(pointerIndex, h) - session.startX;
             float dy = event.getHistoricalY(pointerIndex, h) - session.startY;
-            int eval = evaluateTouchSwipeMoveForView(session.anchorSoftKeyView, dx, dy);
+            int eval = evaluateTouchSwipeMoveForView(
+                    session.resolveAnchorSoftKeyView(), dx, dy);
             if (eval == TOUCH_MOVE_DISQUALIFIED) {
                 session.disqualified = true;
                 return TOUCH_SWIPE_PASS_THROUGH;
@@ -686,7 +692,7 @@ public final class GboardTopRowSwipeRuntime {
         }
         float dx = event.getX(pointerIndex) - session.startX;
         float dy = event.getY(pointerIndex) - session.startY;
-        int eval = evaluateTouchSwipeMoveForView(session.anchorSoftKeyView, dx, dy);
+        int eval = evaluateTouchSwipeMoveForView(session.resolveAnchorSoftKeyView(), dx, dy);
         if (eval == TOUCH_MOVE_DISQUALIFIED) {
             session.disqualified = true;
             return TOUCH_SWIPE_PASS_THROUGH;
@@ -716,8 +722,12 @@ public final class GboardTopRowSwipeRuntime {
         if (pending == null) {
             return;
         }
+        View anchorView = session.resolveAnchorSoftKeyView();
+        if (anchorView == null) {
+            return;
+        }
         SwipeSession synthetic = new SwipeSession(
-                session.anchorSoftKeyView,
+                anchorView,
                 session.startX,
                 session.startY,
                 session.layoutKind,
@@ -738,11 +748,12 @@ public final class GboardTopRowSwipeRuntime {
             boolean finishOnCommit) {
         TopRowPage visiblePage = currentPage(session.layoutKind);
         try {
-            ClassLoader cl = session.anchorSoftKeyView.getClass().getClassLoader();
+            View anchorView = session.resolveAnchorSoftKeyView();
+            ClassLoader cl = anchorView != null ? anchorView.getClass().getClassLoader() : null;
             if (cl != null) {
                 GboardTopRowSwipeRuntimeSupport.ReflectionHandles handles =
                         GboardTopRowSwipeRuntimeSupport.reflectionHandles(cl);
-                Object meta = handles.softKeyMetadataField.get(session.anchorSoftKeyView);
+                Object meta = handles.softKeyMetadataField.get(anchorView);
                 if (meta != null) {
                     visiblePage = isTopRowCustomPatchedMetadata(meta)
                             ? TopRowPage.CUSTOM : TopRowPage.STOCK;
@@ -2499,12 +2510,27 @@ public final class GboardTopRowSwipeRuntime {
         overlay.addView(newImage);
 
         AtomicBoolean cleaned = new AtomicBoolean(false);
+        List<WeakReference<View>> topRowViewRefs = new ArrayList<WeakReference<View>>(
+                visibleTopRowKeys.size());
+        for (View view : visibleTopRowKeys.keySet()) {
+            if (view != null) {
+                topRowViewRefs.add(new WeakReference<View>(view));
+            }
+        }
+        WeakReference<ViewGroup> hostRef = new WeakReference<ViewGroup>(host);
+        WeakReference<View> overlayRef = new WeakReference<View>(overlay);
+        WeakReference<ImageView> oldImageRef = new WeakReference<ImageView>(oldImage);
+        WeakReference<ImageView> newImageRef = new WeakReference<ImageView>(newImage);
+        Bitmap beforeBitmap = beforeSnapshot.bitmap;
+        Bitmap afterBitmap = afterSnapshot.bitmap;
         Runnable cleanup = () -> cleanupTopRowTransition(
-                visibleTopRowKeys,
-                host,
-                overlay,
-                beforeSnapshot,
-                afterSnapshot,
+                topRowViewRefs,
+                hostRef,
+                overlayRef,
+                oldImageRef,
+                newImageRef,
+                beforeBitmap,
+                afterBitmap,
                 cleaned);
         ROW_TRANSITION_OVERLAY_CLEANUPS.put(overlay, cleanup);
         runTopRowTransitionStartup(() -> {
@@ -2542,20 +2568,55 @@ public final class GboardTopRowSwipeRuntime {
         return image;
     }
 
-    private static void cleanupTopRowTransition(
-            Map<View, VisibleTopRowKey> visibleTopRowKeys,
-            ViewGroup host,
-            View overlay,
-            RowSnapshot beforeSnapshot,
-            RowSnapshot afterSnapshot,
+    static void cleanupTopRowTransition(
+            List<WeakReference<View>> topRowViewRefs,
+            WeakReference<ViewGroup> hostRef,
+            WeakReference<View> overlayRef,
+            WeakReference<ImageView> oldImageRef,
+            WeakReference<ImageView> newImageRef,
+            Bitmap beforeBitmap,
+            Bitmap afterBitmap,
             AtomicBoolean cleaned) {
         if (!cleaned.compareAndSet(false, true)) {
             return;
         }
-        setTopRowAlpha(visibleTopRowKeys, 1f);
+        if (topRowViewRefs != null) {
+            for (WeakReference<View> ref : topRowViewRefs) {
+                View view = ref != null ? ref.get() : null;
+                if (view != null) {
+                    view.setAlpha(1f);
+                }
+            }
+        }
+        detachTransitionImage(oldImageRef != null ? oldImageRef.get() : null);
+        detachTransitionImage(newImageRef != null ? newImageRef.get() : null);
+        ViewGroup host = hostRef != null ? hostRef.get() : null;
+        View overlay = overlayRef != null ? overlayRef.get() : null;
         removeOverlay(host, overlay);
-        recycleSnapshot(beforeSnapshot);
-        recycleSnapshot(afterSnapshot);
+        Runnable recycleBitmaps = () -> {
+            recycleBitmap(beforeBitmap);
+            recycleBitmap(afterBitmap);
+        };
+        if (host == null || !host.post(recycleBitmaps)) {
+            recycleBitmaps.run();
+        }
+    }
+
+    private static void detachTransitionImage(ImageView image) {
+        if (image == null) {
+            return;
+        }
+        try {
+            image.animate().setListener(null);
+            image.animate().cancel();
+        } catch (Throwable ignored) {
+            // Cleanup is best-effort and must not crash the keyboard.
+        }
+        try {
+            image.setImageDrawable(null);
+        } catch (Throwable ignored) {
+            // Cleanup is best-effort and must not crash the keyboard.
+        }
     }
 
     private static void setTopRowAlpha(Map<View, VisibleTopRowKey> visibleTopRowKeys,
@@ -2601,12 +2662,19 @@ public final class GboardTopRowSwipeRuntime {
     }
 
     private static void recycleSnapshot(RowSnapshot snapshot) {
-        if (snapshot == null || snapshot.bitmap == null) {
+        if (snapshot == null) {
+            return;
+        }
+        recycleBitmap(snapshot.bitmap);
+    }
+
+    private static void recycleBitmap(Bitmap bitmap) {
+        if (bitmap == null) {
             return;
         }
         try {
-            if (!snapshot.bitmap.isRecycled()) {
-                snapshot.bitmap.recycle();
+            if (!bitmap.isRecycled()) {
+                bitmap.recycle();
             }
         } catch (Throwable ignored) {
             // Cleanup is best-effort and must not crash the keyboard.

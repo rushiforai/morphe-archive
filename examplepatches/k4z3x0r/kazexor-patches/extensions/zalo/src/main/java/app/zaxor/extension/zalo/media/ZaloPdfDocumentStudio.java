@@ -167,17 +167,22 @@ public final class ZaloPdfDocumentStudio {
             vi ? "PDF Màu Chuẩn + Đóng Dấu Bảo Vệ" : "Color A4 PDF + Anti-Fraud Watermark",
             vi ? "Giữ nguyên màu ảnh • Đóng dấu chéo mục đích + ngày tháng"
                 : "Preserves original colors • Diagonal purpose & date watermark",
-            () -> promptWatermarkAndExport(activity, brand, picked, false, true, vi)));
+            () -> promptWatermarkAndExport(activity, brand, picked, false, true, 0, vi)));
         modes.add(AuroraComponents.SheetAction.of(
             vi ? "PDF Scan Giấy Tờ (Trắng Đen Tương Phản Cao + Dấu)" : "High-Contrast Scan PDF + Watermark",
             vi ? "Chữ sắc nét như máy scan văn phòng • Giảm dung lượng gửi Zalo cực nhanh"
                 : "Crisp document grayscale contrast boost • Lightweight for fast Zalo sharing",
-            () -> promptWatermarkAndExport(activity, brand, picked, true, true, vi)));
+            () -> promptWatermarkAndExport(activity, brand, picked, true, true, 0, vi)));
+        modes.add(AuroraComponents.SheetAction.of(
+            vi ? "PDF Nén Nộp Hồ Sơ (< 2MB • Scan Trắng Đen)" : "Compact Filing PDF (< 2MB • Scan B&W)",
+            vi ? "Tự động nén vừa chuẩn < 2MB nộp cổng dịch vụ công / ngân hàng"
+                : "Auto-scales pages under 2MB for portal & bank uploads",
+            () -> promptWatermarkAndExport(activity, brand, picked, true, true, 2, vi)));
         modes.add(AuroraComponents.SheetAction.of(
             vi ? "PDF Màu Nguyên Bản (Không Dấu Chìm)" : "Clean Color A4 PDF (No Watermark)",
             vi ? "Gộp nguyên trang ảnh sạch vào 1 file PDF A4 chuẩn"
                 : "Binds clean full-color photos into one A4 PDF without watermark",
-            () -> runPdfExportAsync(activity, picked, false, "", vi)));
+            () -> runPdfExportAsync(activity, picked, false, "", 0, vi)));
 
         AuroraComponents.showGlassActionSheet(activity, brand,
             vi ? ("Đóng gói " + picked.size() + " ảnh thành PDF") : ("Bind " + picked.size() + " Photos to PDF"),
@@ -187,9 +192,9 @@ public final class ZaloPdfDocumentStudio {
     }
 
     private static void promptWatermarkAndExport(Activity activity, AuroraTokens.BrandSpec brand,
-            List<Uri> picked, boolean scanGrayscale, boolean askStamp, boolean vi) {
+            List<Uri> picked, boolean scanGrayscale, boolean askStamp, int targetMb, boolean vi) {
         if (!askStamp) {
-            runPdfExportAsync(activity, picked, scanGrayscale, "", vi);
+            runPdfExportAsync(activity, picked, scanGrayscale, "", targetMb, vi);
             return;
         }
         String defaultStamp = ZaloPrivacyMosaicStudio.formatCccdStamp("", vi, System.currentTimeMillis());
@@ -201,11 +206,11 @@ public final class ZaloPdfDocumentStudio {
             InputType.TYPE_CLASS_TEXT, 96,
             vi ? "Xuất PDF A4" : "Export A4 PDF",
             text -> runPdfExportAsync(activity, picked, scanGrayscale,
-                text != null ? text.trim() : defaultStamp, vi));
+                text != null ? text.trim() : defaultStamp, targetMb, vi));
     }
 
     private static void runPdfExportAsync(Activity activity, List<Uri> picked,
-            boolean scanGrayscale, String watermarkText, boolean vi) {
+            boolean scanGrayscale, String watermarkText, int targetMb, boolean vi) {
         Toast.makeText(activity,
             vi ? ("Đang tạo PDF A4 (" + picked.size() + " trang)...")
                 : ("Generating A4 PDF (" + picked.size() + " pages)..."),
@@ -216,7 +221,7 @@ public final class ZaloPdfDocumentStudio {
             Uri savedUri = null;
             String fileName = sanitizePdfFileName("", System.currentTimeMillis());
             try {
-                savedUri = buildAndSavePdf(appCtx, picked, scanGrayscale, watermarkText, fileName);
+                savedUri = buildAndSavePdf(appCtx, picked, scanGrayscale, watermarkText, fileName, targetMb);
             } catch (Throwable err) {
                 ZaxorLog.e(Patch.SAVE_MEDIA, TAG, "PDF export failed", err);
             }
@@ -249,7 +254,7 @@ public final class ZaloPdfDocumentStudio {
     }
 
     private static Uri buildAndSavePdf(Context ctx, List<Uri> uris,
-            boolean scanGrayscale, String watermarkText, String fileName) throws Exception {
+            boolean scanGrayscale, String watermarkText, String fileName, int targetMb) throws Exception {
         PdfDocument doc = new PdfDocument();
         Paint imgPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         if (scanGrayscale) {
@@ -267,8 +272,9 @@ public final class ZaloPdfDocumentStudio {
 
         int pageNum = 0;
         try {
+            int maxSide = ZaloMediaEliteTools.computePdfMaxSideForTargetMb(uris.size(), targetMb);
             for (Uri u : uris) {
-                Bitmap bmp = decodeScaledBitmap(ctx, u, 1600);
+                Bitmap bmp = decodeScaledBitmap(ctx, u, maxSide);
                 if (bmp == null) continue;
                 pageNum++;
                 PdfDocument.PageInfo info = new PdfDocument.PageInfo.Builder(

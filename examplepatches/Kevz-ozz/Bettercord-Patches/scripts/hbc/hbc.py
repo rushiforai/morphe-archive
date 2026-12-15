@@ -132,15 +132,25 @@ def build_index(h):
             if isinstance(fv, tuple) and isinstance(mid, int):
                 modules[mid] = fv[1]
                 deps[mid] = h.array(dv[1], dv[2]) if dv and dv[1] is not None else []
-    return dict(children=children, strings=strings, objkeys=objkeys, modules=modules, deps=deps)
+    return dict(children=children, strings=strings, objkeys=objkeys, modules=modules, deps=deps,
+                _sig=(h.h['fileLength'], h.h['functionCount'], h.h['debugInfoOffset'], h.h['stringCount']))
 
 class Bundle:
     def __init__(self, path, cache=None):
         self.h = HBC(path)
+        sig = (self.h.h['fileLength'], self.h.h['functionCount'], self.h.h['debugInfoOffset'], self.h.h['stringCount'])
         cache = cache or path + '.index.pkl'
-        if os.path.exists(cache): d = pickle.load(open(cache, 'rb'))
-        else:
-            d = build_index(self.h); pickle.dump(d, open(cache, 'wb'))
+        d = None
+        if os.path.exists(cache):
+            try:
+                loaded = pickle.load(open(cache, 'rb'))
+                if isinstance(loaded, dict) and loaded.get('_sig') == sig:
+                    d = loaded
+            except Exception:
+                d = None
+        if d is None:
+            d = build_index(self.h)
+            pickle.dump(d, open(cache, 'wb'))
         self.__dict__.update(d)
         self._tree = {}; self._strs = {}; self._paths = None; self._fn = None
     def tree(self, mid):

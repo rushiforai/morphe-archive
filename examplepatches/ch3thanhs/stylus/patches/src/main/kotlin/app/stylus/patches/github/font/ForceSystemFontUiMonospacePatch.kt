@@ -53,6 +53,7 @@ val forceSystemFontGithubUiMonospacePatch = patch(
     extendWith("extensions/extension.mpe")
 
     execute {
+        replaceBundledFontReferences(includeMonospace = true)
         ResourcesCompatGetFontFingerprint.method.addInstructions(
             0,
             """

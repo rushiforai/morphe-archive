@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <key_mapping>
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1457" view_id="@id/key_pos_10key_1" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1450" view_id="@id/key_pos_10key_2" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1455" view_id="@id/key_pos_10key_3" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b145a" view_id="@id/key_pos_10key_4" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b145c" view_id="@id/key_pos_10key_5" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1468" view_id="@id/key_pos_10key_6" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b145f" view_id="@id/key_pos_10key_7" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1461" view_id="@id/key_pos_10key_8" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1452" view_id="@id/key_pos_10key_9" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1458" view_id="@id/key_pos_10key_0" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2406" view_id="@id/key_pos_space" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0ac7" view_id="@id/key_pos_10key_switch_to_next_language" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0aac" view_id="@id/key_pos_bottom_symbol_1" />
+    </key_mapping>
+    <keygroup_mapping group_view_id="@id/APKTOOL_DUMMYVAL_0x7f0b14cb">
+        <key key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1020" />
+        <key key_id="@id/APKTOOL_DUMMYVAL_0x7f0b22ec" />
+        <key key_id="@id/APKTOOL_DUMMYVAL_0x7f0b238a" />
+    </keygroup_mapping>
+    <key_mapping state="SHOW_EMOJI_SWITCH_KEY">
+        <if expressions="policy_transparency">
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b245a" view_id="@id/key_pos_10key_switch_to_next_language" />
+        </if>
+        <else_if expressions="hidden" />
+        <else>
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2456" view_id="@id/key_pos_10key_switch_to_next_language" />
+        </else>
+    </key_mapping>
+    <key_mapping state="SHOW_LANGUAGE_SWITCH_KEY">
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2464" view_id="@id/key_pos_10key_switch_to_next_language" />
+    </key_mapping>
+    <if expressions="policy_transparency|hidden" />
+    <else>
+        <merge_key_mapping exclude_state="INPUT_TYPE_EMAIL_ADDRESS,INPUT_TYPE_URI,SHOW_EMOJI_SWITCH_KEY">
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1095" view_id="@id/key_pos_bottom_symbol_1" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1064" view_id="@id/key_pos_bottom_symbol_1" />
+        </merge_key_mapping>
+        <merge_key_mapping exclude_state="INPUT_TYPE_EMAIL_ADDRESS,INPUT_TYPE_URI" state="SHOW_EMOJI_SWITCH_KEY+SHOW_LANGUAGE_SWITCH_KEY">
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1095" view_id="@id/key_pos_bottom_symbol_1" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1064" view_id="@id/key_pos_bottom_symbol_1" />
+        </merge_key_mapping>
+    </else>
+</framework>

@@ -937,6 +937,10 @@ public class TrackerTest {
 
     /** A song taken out, then 1 s at a time: more of it heard, the filter's removal told (dB, in step). */
     private static List<String> playWithRemoval(double db, int clear, Events events, Tracker[] made) {
+        return playWithRemoval(db, clear, false, events, made);
+    }
+
+    private static List<String> playWithRemoval(double db, int clear, boolean quiet, Events events, Tracker[] made) {
         SongCopy copy = song(60);
         Heard heard = heardFrom(copy, 5 * RATE, 12);
         FakeClock clock = new FakeClock();
@@ -949,7 +953,7 @@ public class TrackerTest {
             float[] more = copy.mono(second * RATE, (second + 1) * RATE);
             heard.add(more, more.length);
             clock.now += 1;
-            if (tracker.playing != null) tracker.removal(db, clear);
+            if (tracker.playing != null) tracker.removal(db, clear, quiet);
             tracker.look();
         }
         return events.problems;
@@ -998,5 +1002,16 @@ public class TrackerTest {
         clock.now = 1020;
         assertEquals(0, budget.waitSeconds(1), 1e-9);
         assertEquals(1.0, budget.left(), 1e-9);
+    }
+
+    @Test
+    public void aCopyBothEarsHearQuietIsGivenUpAtOnce() {
+        Events events = new Events();
+        Tracker[] tracker = new Tracker[1];
+        // (in step and taking 12 dB: only the quiet ears give it away)
+        List<String> problems = playWithRemoval(12, 3, true, events, tracker);
+        assertTrue(problems.toString(), problems.contains("Song not removed | YouTube's copy of A - T doesn't match the"
+                + " version playing, trying another"));
+        assertNull(tracker[0].playing);
     }
 }

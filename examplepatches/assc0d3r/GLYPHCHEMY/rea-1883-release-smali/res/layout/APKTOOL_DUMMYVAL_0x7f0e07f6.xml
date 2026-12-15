@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView style="@style/APKTOOL_DUMMYVAL_0x7f150b6e"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <com.google.android.material.card.MaterialCardView style="@style/APKTOOL_DUMMYVAL_0x7f150b6f">
+        <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b29c1" android:background="#ff999999" android:layout_width="@dimen/APKTOOL_DUMMYVAL_0x7f0709c6" android:layout_height="@dimen/APKTOOL_DUMMYVAL_0x7f0709c3" android:scaleType="centerCrop" android:importantForAccessibility="no" />
+        <ImageView android:layout_gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b29c0" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f080266" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f080601" android:importantForAccessibility="no" />
+        <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e07f2" />
+        <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e07f3" />
+    </com.google.android.material.card.MaterialCardView>
+</com.google.android.material.card.MaterialCardView>

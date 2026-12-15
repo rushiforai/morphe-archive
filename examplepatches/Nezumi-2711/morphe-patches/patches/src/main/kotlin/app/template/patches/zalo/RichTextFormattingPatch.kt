@@ -166,10 +166,7 @@ private val Instruction.fieldReference get() = (this as? ReferenceInstruction)?.
 @Suppress("unused")
 val richTextFormattingPatch = patch(
     name = "Rich text formatting",
-    description = "Adds a formatting toolbar (Aa) to the message composer and sends bold, italic, underline, " +
-        "strikethrough, size, color, lists and indent as rich text that the Zalo app and Zalo Web display. " +
-        "Copying a formatted message or composer text and pasting it into the composer keeps the formatting. " +
-        "Toggle in Nezumi's Settings.",
+    description = "Adds a formatting toolbar to the message composer for bold, italic, underline, size, color and lists, shown in the Zalo app and Zalo Web.",
     default = true,
 ) {
     compatibleWith(Compatibility(

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" style="@style/APKTOOL_DUMMYVAL_0x7f150336" />
+    <TextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05f6" style="?APKTOOL_DUMMYVAL_0x7f040224" />
+</merge>

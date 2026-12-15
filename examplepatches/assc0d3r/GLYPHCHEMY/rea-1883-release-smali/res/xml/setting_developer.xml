@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen android:title="@string/APKTOOL_DUMMYVAL_0x7f140b6a" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a66"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <Preference android:persistent="false" android:title="@string/APKTOOL_DUMMYVAL_0x7f140b28">
+        <extra android:name="hide_if_flag_is_false" android:value="show_feature_split_debug_activity=false" />
+        <intent android:targetPackage="" android:action="android.intent.action.MAIN" android:targetClass="com.google.android.libraries.inputmethod.featuresplit.debugactivity.FeatureSplitDebugActivity" />
+    </Preference>
+    <Preference android:persistent="false" android:title="@string/APKTOOL_DUMMYVAL_0x7f140bb2" android:key="@string/APKTOOL_DUMMYVAL_0x7f140bb1" android:fragment="com.google.android.libraries.inputmethod.flag.preference.FlagEditorFragment" />
+    <androidx.preference.PreferenceCategory android:title="@string/APKTOOL_DUMMYVAL_0x7f140cd5" android:key="@string/APKTOOL_DUMMYVAL_0x7f140cd4">
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140365" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a80" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140364" />
+        <SwitchPreferenceCompat android:persistent="true" android:title="Suggestions while editing a recently autocorrected word shown at the cursor" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a81" android:summary="Toggle on = Suggestions while editing a recently autocorrected word are shown on the toolbar and at the cursor\nToggle off = Suggestions while editing a recently autocorrected word are shown on the toolbar" />
+    </androidx.preference.PreferenceCategory>
+    <androidx.preference.PreferenceCategory android:title="Japanese">
+        <com.google.android.libraries.inputmethod.preferencewidgets.slider.EntryListSliderPreference android:persistent="true" android:entries="@array/APKTOOL_DUMMYVAL_0x7f03003b" android:title="Mozc decoder verbose log level" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a34" android:entryValues="@array/APKTOOL_DUMMYVAL_0x7f030053" />
+    </androidx.preference.PreferenceCategory>
+    <androidx.preference.PreferenceCategory android:title="Stylus">
+        <SwitchPreferenceCompat android:persistent="true" android:title="Use low latency library to render strokes" android:key="@string/APKTOOL_DUMMYVAL_0x7f14095a">
+            <extra android:name="hide_if_flag_is_false" android:value="@string/APKTOOL_DUMMYVAL_0x7f14037b" />
+        </SwitchPreferenceCompat>
+        <com.google.android.libraries.inputmethod.preferencewidgets.slider.EntryListSliderPreference android:persistent="true" android:entries="@array/APKTOOL_DUMMYVAL_0x7f030039" android:title="Insert mode timeout" android:key="@string/APKTOOL_DUMMYVAL_0x7f1409a3" android:entryValues="@array/APKTOOL_DUMMYVAL_0x7f030041">
+            <extra android:name="hide_if_flag_is_false" android:value="@string/APKTOOL_DUMMYVAL_0x7f14037b" />
+        </com.google.android.libraries.inputmethod.preferencewidgets.slider.EntryListSliderPreference>
+        <com.google.android.libraries.inputmethod.preferencewidgets.slider.EntryListSliderPreference android:persistent="true" android:entries="@array/APKTOOL_DUMMYVAL_0x7f03003f" android:title="Scribe partial commit word number" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a5e" android:entryValues="@array/APKTOOL_DUMMYVAL_0x7f030042">
+            <extra android:name="hide_if_flag_is_false" android:value="@string/APKTOOL_DUMMYVAL_0x7f14037b" />
+        </com.google.android.libraries.inputmethod.preferencewidgets.slider.EntryListSliderPreference>
+        <com.google.android.libraries.inputmethod.preferencewidgets.slider.EntryListSliderPreference android:persistent="true" android:entries="@array/APKTOOL_DUMMYVAL_0x7f030043" android:title="Use word level delete when the gesture is longer than X times of line height" android:key="@string/APKTOOL_DUMMYVAL_0x7f140ab3" android:entryValues="@array/APKTOOL_DUMMYVAL_0x7f03005a">
+            <extra android:name="hide_if_flag_is_false" android:value="@string/APKTOOL_DUMMYVAL_0x7f14037b" />
+        </com.google.android.libraries.inputmethod.preferencewidgets.slider.EntryListSliderPreference>
+    </androidx.preference.PreferenceCategory>
+    <SwitchPreferenceCompat android:persistent="true" android:title="Always show PK toolbar orientation change tooltip" android:key="@string/APKTOOL_DUMMYVAL_0x7f1408f1" />
+    <SwitchPreferenceCompat android:persistent="true" android:title="Always toolbar dragging tooltip" android:key="@string/APKTOOL_DUMMYVAL_0x7f1408f2" />
+    <androidx.preference.PreferenceCategory android:title="Gen AI text input">
+        <SwitchPreferenceCompat android:persistent="true" android:title="Word-by-word revert" android:key="@string/APKTOOL_DUMMYVAL_0x7f1409ae">
+            <extra android:name="hide_if_flag_is_false" android:value="writing_helper_enable_by_word_revert=false" />
+        </SwitchPreferenceCompat>
+        <SwitchPreferenceCompat android:persistent="true" android:title="Text Stylization" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a9f">
+            <extra android:name="hide_if_flag_is_false" android:value="writing_helper_enable_text_stylization_internal=false" />
+        </SwitchPreferenceCompat>
+    </androidx.preference.PreferenceCategory>
+    <androidx.preference.PreferenceCategory android:title="Crash recovery">
+        <SwitchPreferenceCompat android:persistent="true" android:title="Clean flag when crash recovery is enabled" android:key="crash_recovery_enable_clean_flag" />
+    </androidx.preference.PreferenceCategory>
+</PreferenceScreen>

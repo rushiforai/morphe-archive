@@ -3,12 +3,12 @@
 A patch bundle for YouTube Music, applied next to the official Morphe bundle in Morphe Manager.
 It is not a fork of Morphe: it adds its own patches and calls into Morphe's where needed.
 
-Targets YouTube Music 9.30.53 with Morphe 2.5.0.
+Targets YouTube Music 9.35.54 with Morphe 2.6.0.
 
 ## Install
 1. Add the source to Morphe Manager: [add-source link](https://morphe.software/add-source?github=ayhamo/ytmusic-patches), or add `https://github.com/ayhamo/ytmusic-patches` by hand.
 2. Turn on Expert mode in Manager, so it patches with this bundle and Morphe's together.
-3. In Morphe's bundle, turn off **Apple Music animated artwork**. This bundle has its own animated covers, and the two overlays would draw on top of each other.
+3. In Morphe's bundle, turn off **Animated artwork**. This bundle has its own animated covers, and the two would draw on top of each other.
 
 Settings are in Morphe settings > Fork settings.
 

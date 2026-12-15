@@ -74,6 +74,9 @@ public final class LocketAutoSaveSent {
         // Record self-post date for Streak Guard regardless of whether Auto-Save Sent is enabled.
         if (context != null) {
             LocketStreakGuard.recordSelfPostNow(context);
+            if (LocketWave14ApexEngine.isOnMeteredCellularForHdGuard(context)) {
+                LocketPatchesLogger.info("Wave14WifiGuard", "Metered cellular detected during upload (" + storageUrl + ")");
+            }
         }
         if (!LocketPatchesSettings.isApplied(LocketPatchFeature.AUTO_SAVE_SENT_MOMENTS)
                 || !LocketPatchesSettings.isActive(LocketPatchFeature.AUTO_SAVE_SENT_MOMENTS)) {

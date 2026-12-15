@@ -29,17 +29,15 @@ internal data class GboardPointerTargets(
 )
 
 /**
- * Chooses by what the APK actually declares, not by the version the generated projection was built
- * for: a projection only ever describes one release, and applying the family to another build has
- * to fall through to the audited table instead of resolving names that are not there.
+ * Chooses by what the APK actually declares, so a release the generated projection cannot describe
+ * falls through to its audited row instead of resolving names that are not there.
+ *
+ * 18.8.3 release has Lqmf as the pointer owner; 18.8.0/18.8.1 have Lagyw.
  */
-internal fun gboardPointerTargets(context: BytecodePatchContext): GboardPointerTargets =
-    selectReleaseTargets(
-        context = context,
-        projection = ::projectedPointerTargets,
-        probe = GboardPointerTargets::pointerOwner,
-        audited = GBOARD_POINTER_18_8,
-    )
+internal fun gboardPointerTargets(context: BytecodePatchContext): GboardPointerTargets {
+    val is1883Release = context.mutableClassDefByOrNull("Lqmf;") != null
+    return if (is1883Release) GBOARD_POINTER_18_8_3_RELEASE else GBOARD_POINTER_18_8
+}
 
 /**
  * Reads the generated projection at call time rather than at class-init time, so a build that does
@@ -102,6 +100,55 @@ private val GBOARD_POINTER_18_8 = GboardPointerTargets(
         "Lagyw;",
         "Lagkl;",
         "Lagmb;",
+        SOFT_KEY_DEF,
+        "J",
+        "Z",
+        "Z",
+        "I",
+        "Z",
+        "J",
+        "I",
+    ),
+    finishDispatchReturnType = "V",
+    updateTargetViewName = "H",
+)
+
+private val GBOARD_POINTER_18_8_3_RELEASE = GboardPointerTargets(
+    pointerOwner = GboardMethodTarget(
+        classType = "Lqmf;",
+        name = "D",
+        parameterTypes = listOf(SOFT_KEY_VIEW, "F", "F", "J", "I"),
+        returnType = "V",
+    ),
+    pointerFinish = GboardMethodTarget(
+        classType = "Lqmf;",
+        name = "t",
+        parameterTypes = listOf("J", "I"),
+        returnType = "V",
+    ),
+    pointerPreReset = GboardMethodTarget(
+        classType = "Lqmf;",
+        name = "ad",
+        parameterTypes = emptyList(),
+        returnType = "V",
+    ),
+    pointerCancel = GboardMethodTarget(
+        classType = "Lqmf;",
+        name = "u",
+        parameterTypes = listOf("J"),
+        returnType = "V",
+    ),
+    pointerReset = GboardMethodTarget(
+        classType = "Lqmf;",
+        name = "E",
+        parameterTypes = emptyList(),
+        returnType = "V",
+    ),
+    finishDispatchOwner = "Lqmg;",
+    finishDispatchParameters = listOf(
+        "Lqmf;",
+        "Lqdz;",
+        "Lqey;",
         SOFT_KEY_DEF,
         "J",
         "Z",

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ef9" />
+    <softkeys>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2669">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1310" long_press_data="¬" press_data="`" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b219f" long_press_data="`" press_data="¬" />
+        </softkey_list>
+    </softkeys>
+</framework>

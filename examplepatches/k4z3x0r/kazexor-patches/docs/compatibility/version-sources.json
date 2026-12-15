@@ -75,6 +75,86 @@
       "country": "us",
       "language": "en",
       "url": "https://play.google.com/store/apps/details?id=com.facebook.lite&hl=en&gl=us"
+    },
+    {
+      "packageName": "com.facebook.katana",
+      "appName": "Facebook",
+      "sourceType": "google-play",
+      "country": "us",
+      "language": "en",
+      "url": "https://play.google.com/store/apps/details?id=com.facebook.katana&hl=en&gl=us"
+    },
+    {
+      "packageName": "com.lemon.lvoverseas",
+      "appName": "CapCut",
+      "sourceType": "google-play",
+      "country": "us",
+      "language": "en",
+      "url": "https://play.google.com/store/apps/details?id=com.lemon.lvoverseas&hl=en&gl=us"
+    },
+    {
+      "packageName": "com.reddit.frontpage",
+      "appName": "Reddit",
+      "sourceType": "google-play",
+      "country": "us",
+      "language": "en",
+      "url": "https://play.google.com/store/apps/details?id=com.reddit.frontpage&hl=en&gl=us"
+    },
+    {
+      "packageName": "com.tinder",
+      "appName": "Tinder",
+      "sourceType": "google-play",
+      "country": "us",
+      "language": "en",
+      "url": "https://play.google.com/store/apps/details?id=com.tinder&hl=en&gl=us"
+    },
+    {
+      "packageName": "com.soundcloud.android",
+      "appName": "SoundCloud",
+      "sourceType": "google-play",
+      "country": "us",
+      "language": "en",
+      "url": "https://play.google.com/store/apps/details?id=com.soundcloud.android&hl=en&gl=us"
+    },
+    {
+      "packageName": "com.instagram.barcelona",
+      "appName": "Threads",
+      "sourceType": "google-play",
+      "country": "us",
+      "language": "en",
+      "url": "https://play.google.com/store/apps/details?id=com.instagram.barcelona&hl=en&gl=us"
+    },
+    {
+      "packageName": "com.booking",
+      "appName": "Booking",
+      "sourceType": "google-play",
+      "country": "us",
+      "language": "en",
+      "url": "https://play.google.com/store/apps/details?id=com.booking&hl=en&gl=us"
+    },
+    {
+      "packageName": "com.cloudflare.onedotonedotonedotone",
+      "appName": "1.1.1.1 WARP",
+      "sourceType": "google-play",
+      "country": "us",
+      "language": "en",
+      "url": "https://play.google.com/store/apps/details?id=com.cloudflare.onedotonedotonedotone&hl=en&gl=us"
+    },
+    {
+      "packageName": "com.duolingo",
+      "appName": "Duolingo",
+      "sourceType": "google-play",
+      "country": "us",
+      "language": "en",
+      "url": "https://play.google.com/store/apps/details?id=com.duolingo&hl=en&gl=us"
+    },
+    {
+      "packageName": "com.waze",
+      "appName": "Waze",
+      "sourceType": "google-play",
+      "country": "us",
+      "language": "en",
+      "url": "https://play.google.com/store/apps/details?id=com.waze&hl=en&gl=us"
     }
   ]
 }

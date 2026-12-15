@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ef9" />
+    <softkeys>
+        <softkey_template content_description="$desc$" id="@id/APKTOOL_DUMMYVAL_0x7f0b2615" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0707" multi_touch="false" popup_timing="@string/APKTOOL_DUMMYVAL_0x7f140ae0" slide_sensitivity="NORMAL">
+            <action intention="COMMIT" keycode="$key_code$" popup_label="$label$" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="$label$" />
+        </softkey_template>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2615">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0fd8" key_code="ESCAPE" label="esc" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1031" key_code="F1" label="F1" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1035" key_code="F2" label="F2" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1036" key_code="F3" label="F3" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1037" key_code="F4" label="F4" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1038" key_code="F5" label="F5" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1039" key_code="F6" label="F6" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b103a" key_code="F7" label="F7" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b103b" key_code="F8" label="F8" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b103c" key_code="F9" label="F9" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1032" key_code="F10" label="F10" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1033" key_code="F11" label="F11" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1034" key_code="F12" label="F12" />
+        </softkey_list>
+        <softkey_template content_description="$desc$" id="@id/APKTOOL_DUMMYVAL_0x7f0b14e7" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0710">
+            <action intention="COMMIT" keycode="$key_code$" type="PRESS" />
+            <icon location="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" value="$icon$" />
+        </softkey_template>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b14e7">
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f140128" icon="@attr/APKTOOL_DUMMYVAL_0x7f040174" id="@id/APKTOOL_DUMMYVAL_0x7f0b14db" key_code="BACK" />
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f140494" icon="@attr/APKTOOL_DUMMYVAL_0x7f040182" id="@id/APKTOOL_DUMMYVAL_0x7f0b14df" key_code="HOME" />
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f140077" icon="@attr/APKTOOL_DUMMYVAL_0x7f0401b2" id="@id/APKTOOL_DUMMYVAL_0x7f0b14e0" key_code="ALL_APPS" />
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f140416" icon="@attr/APKTOOL_DUMMYVAL_0x7f04017d" id="@id/APKTOOL_DUMMYVAL_0x7f0b14e1" key_code="FULLSCREEN" />
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f140b0d" icon="@attr/APKTOOL_DUMMYVAL_0x7f0401a7" id="@id/APKTOOL_DUMMYVAL_0x7f0b14e2" key_code="SCREENSHOT" />
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f140136" icon="@attr/APKTOOL_DUMMYVAL_0x7f040179" id="@id/APKTOOL_DUMMYVAL_0x7f0b14e3" key_code="BRIGHTNESS_DOWN" />
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f140137" icon="@attr/APKTOOL_DUMMYVAL_0x7f040178" id="@id/APKTOOL_DUMMYVAL_0x7f0b14e4" key_code="BRIGHTNESS_UP" />
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f14002e" icon="@attr/APKTOOL_DUMMYVAL_0x7f04016e" id="@id/APKTOOL_DUMMYVAL_0x7f0b14e5" key_code="ACCESSIBILITY" />
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f1407aa" icon="@attr/APKTOOL_DUMMYVAL_0x7f0401a0" id="@id/APKTOOL_DUMMYVAL_0x7f0b14e6" key_code="MEDIA_PLAY_PAUSE" />
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f1416d4" icon="@attr/APKTOOL_DUMMYVAL_0x7f0401ba" id="@id/APKTOOL_DUMMYVAL_0x7f0b14dc" key_code="VOLUME_MUTE" />
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f1416d3" icon="@attr/APKTOOL_DUMMYVAL_0x7f0401b9" id="@id/APKTOOL_DUMMYVAL_0x7f0b14dd" key_code="VOLUME_DOWN" />
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f1416d5" icon="@attr/APKTOOL_DUMMYVAL_0x7f0401bb" id="@id/APKTOOL_DUMMYVAL_0x7f0b14de" key_code="VOLUME_UP" />
+        </softkey_list>
+    </softkeys>
+</framework>

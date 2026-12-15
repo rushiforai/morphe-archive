@@ -21,9 +21,9 @@ public final class GboardCalculatorRuntime {
             new GboardCalculatorSessionState();
     private static WeakReference<InputMethodService> activeService = new WeakReference<>(null);
     private static WeakReference<View> activeInputView = new WeakReference<>(null);
-    private static WeakReference<GboardCalculatorSuggestionView.Handle> activeSuggestion =
+    private static volatile WeakReference<GboardCalculatorSuggestionView.Handle> activeSuggestion =
             new WeakReference<>(null);
-    private static WeakReference<GboardCalculatorDisplaySnapshot> activeDisplay =
+    private static volatile WeakReference<GboardCalculatorDisplaySnapshot> activeDisplay =
             new WeakReference<>(null);
     private static volatile boolean enabledForInputView;
     private static volatile boolean suggestionVisible;

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout style="@style/APKTOOL_DUMMYVAL_0x7f1501e3"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.libraries.inputmethod.keyboard.widget.PageableCandidatesHolderView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b14d0" app:APKTOOL_DUMMYVAL_0x7f040427="@layout/APKTOOL_DUMMYVAL_0x7f0e06ef" candidate_background="@android:color/transparent" last_column_candidate_background="@android:color/transparent" max_candidates_per_row="@integer/APKTOOL_DUMMYVAL_0x7f0c00a9" row_background="@android:color/transparent" row_count="@integer/APKTOOL_DUMMYVAL_0x7f0c0024" style="@style/APKTOOL_DUMMYVAL_0x7f150326">
+        <tag android:value="true" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2917" />
+    </com.google.android.libraries.inputmethod.keyboard.widget.PageableCandidatesHolderView>
+    <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0213" />
+</LinearLayout>

@@ -53,18 +53,19 @@ val xpHeroFreeTickets400 = rawResourcePatch(
             else -> get(XP134TicketEditor.REMOTE)
         }
         val pvp = if (pvp27.isFile) pvp27 else get(XP134TicketEditor.PVP)
-        val arm64 = get(XP135NativeEditor.ARM64)
-        val native = if (arm64.isFile) arm64 else get(XP135NativeEditor.ARM32)
-        // Check all three assets before writing any file.
+        val natives = listOf(get(XP135NativeEditor.ARM64), get(XP135NativeEditor.ARM32)).filter { it.isFile }
+        require(natives.isNotEmpty()) { "Missing libil2cpp.so (arm64-v8a or armeabi-v7a)" }
+        // Check all assets and native libraries before writing any file.
         val (newRemote, newPvp) = XP134TicketEditor.freeTicketRecharge(
             remote.readBytes(), pvp.readBytes(),
             dailyRefills.value ?: 400, returnDailyTickets.value ?: 50,
             freeReturns.value ?: 50,
         )
-        val newNative = XP135NativeEditor.freeHeroesTombRefills(
-            native.readBytes(), returnDailyTickets.value ?: 50)
+        val patchedNatives = natives.map { lib ->
+            lib to XP135NativeEditor.freeHeroesTombRefills(lib.readBytes(), returnDailyTickets.value ?: 50)
+        }
         remote.writeBytes(newRemote)
         pvp.writeBytes(newPvp)
-        native.writeBytes(newNative)
+        patchedNatives.forEach { (lib, bytes) -> lib.writeBytes(bytes) }
     }
 }

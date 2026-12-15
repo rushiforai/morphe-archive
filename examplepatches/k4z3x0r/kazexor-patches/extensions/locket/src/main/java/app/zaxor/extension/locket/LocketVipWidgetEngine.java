@@ -155,8 +155,13 @@ public final class LocketVipWidgetEngine {
                 && LocketPatchesSettings.getOptionBoolean(LocketPatchOption.WIDGET_PRIVACY_BLUR);
         boolean shuffleOn = widgetProOn
                 && LocketPatchesSettings.getOptionBoolean(LocketPatchOption.WIDGET_TAP_SHUFFLE);
+        boolean wave14WidgetOn = LocketWave14ApexEngine.hasAnyWave14WidgetStyling();
 
-        if (!isActive() && !blurOn && !shuffleOn) {
+        if (!isActive() && !blurOn && !shuffleOn && !wave14WidgetOn) {
+            return;
+        }
+        if (LocketWave14ApexEngine.shouldDeferWidgetRefreshForNightBattery(context)) {
+            LocketPatchesLogger.debug("VipWidget", "Wave14 Night & Low-Battery Guard deferred background widget refresh");
             return;
         }
         String mode = isActive()
@@ -193,6 +198,15 @@ public final class LocketVipWidgetEngine {
             Bitmap styled = applyWidgetFrame(decoded, frame);
             if (styled != decoded && !decoded.isRecycled()) {
                 decoded.recycle();
+            }
+            if (wave14WidgetOn) {
+                Bitmap w14Styled = LocketWave14ApexEngine.applyWave14WidgetStyling(context, styled);
+                if (w14Styled != null && w14Styled != styled && !styled.isRecycled()) {
+                    styled.recycle();
+                }
+                if (w14Styled != null) {
+                    styled = w14Styled;
+                }
             }
             int imageId = resolveWidgetImageId(context.getResources(), context.getPackageName());
             if (imageId != 0) {

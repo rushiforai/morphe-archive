@@ -1,24 +1,36 @@
-# 👋🧩 MacroFactor Morphe Patches
+# 👋🧩 Morphe Patch Bundle
 
 ## ❓ About
 
-Morphe patches for **MacroFactor** (`com.sbs.diet`) only — forked from
-[Beyonder Morphe Patches](https://github.com/callMeBeyonder/morphe-patches), stripped down
-to the MacroFactor patches with the release pipeline intact.
+A personal [Morphe](https://morphe.software) patch bundle for the Android apps I patch, each one
+in its own package:
+
+| App | Package | Patch |
+| --- | --- | --- |
+| **Tovo** | `com.worldexia.convoy` | Unlock Pro |
+| **MacroFactor** | `com.sbs.diet` | Unlock Premium (Root) |
+| **MacroFactor Workouts** | `com.sbs.workouts` | Unlock Premium |
+| **Hevy** | `com.hevyapp.hevy` | Unlock Pro |
+| **Targapp** | `com.targapp.targapp` | Unlock Pro |
+
+Every patch unlocks only what the app decides on the device. Anything the app's backend serves
+exclusively to paying accounts (cloud storage, Pro downloads, account-scoped limits, attestation)
+stays locked.
 
 > [!IMPORTANT]
-> **Root required.** MacroFactor is shielded by Google Play PairIP and its premium/unlock
-> patches also spoof the signing certificate hash, so the patched build must be mounted over
-> the genuine Play-signed install (`requireRootMount`) — a normal sideload will not run.
+> **MacroFactor needs root.** MacroFactor is shielded by Google Play PairIP and its premium patch
+> also spoofs the signing certificate hash, so the patched build must be mounted over the genuine
+> Play-signed install (`requireRootMount`) — a normal sideload will not run. The other patches work
+> as re-signed sideloads.
 
 ### How to use these patches
 
-Click here to add these patches to Morphe: https://morphe.software/add-source?github=Parideboy/macrofactor-patches
+Click here to add these patches to Morphe: https://morphe.software/add-source?github=Parideboy/morphe-patch-bundle
 
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.5.0](https://github.com/Parideboy/macrofactor-patches/releases/tag/v1.5.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;4 patches total
+> **[v1.6.3](https://github.com/Parideboy/morphe-patch-bundle/releases/tag/v1.6.3)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;5 patches total
 <details open>
 <summary>📦 MacroFactor&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
@@ -71,6 +83,21 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Unlock Pro](#unlock-pro) | Reports an active RevenueCat entitlement to the Flutter layer, unlocking the Pro surfaces the app computes on-device (Pro badge, paywall bypass, report customization). Pro work executed by Targapp's backend (AI report compilation, revision requests) still requires a real subscription. |  |
+
+</details>
+
+<details open>
+<summary>📦 Tovo&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 2.0.3 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Unlock Pro](#unlock-pro) | Unlocks Tovo Pro surfaces computed on the device (paywall bypass, Pro badge, garage and tracking features gated behind the subscription) by reporting the Superwall subscription as active and running the app's paywall callbacks immediately. Features Tovo serves only to subscribed accounts from its backend can still stay locked. |  |
 
 </details>
 

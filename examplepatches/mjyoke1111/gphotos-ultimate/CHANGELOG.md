@@ -1,3 +1,15 @@
+## [1.2.0](https://github.com/mjyoke1111/gphotos-ultimate/compare/v1.1.0...v1.2.0) (2026-12-14)
+
+### ✨ New Features
+
+* **Google Photos:** merge MGP v1.20.0 — 22 selectable patches, 8.4.0 support, Ultimate extras as standalone patches ([184e55c](https://github.com/mjyoke1111/gphotos-ultimate/commit/184e55c90e743423c63e87622d387cf7d22fc13d))
+
+### 🐛 Bug Fixes
+
+* **Google Photos:** align branding/package-name with MGP v1.20 and update regression check ([841ba0a](https://github.com/mjyoke1111/gphotos-ultimate/commit/841ba0a696e84edef2845063fc507aeda32dd092))
+* **Google Photos:** drop package-name option from Custom branding (lives on GmsCore support) ([e60a63f](https://github.com/mjyoke1111/gphotos-ultimate/commit/e60a63f42d8a849a3b82e6f8535d4dff9137aad3))
+* **Google Photos:** restore branding package-name option and update dialog regression check ([25a7d6f](https://github.com/mjyoke1111/gphotos-ultimate/commit/25a7d6f9541b377a5581754e378a79a2892892eb))
+
 ## [1.1.0](https://github.com/mjyoke1111/gphotos-ultimate/compare/v1.0.0...v1.1.0) (2026-12-09)
 
 ### ✨ New Features

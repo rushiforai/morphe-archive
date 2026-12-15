@@ -1,3 +1,228 @@
+## 3.4.0 (2026-12-15)
+
+In this release: 20 new patches for existing apps, 12 apps with patch changes, 44 compatibility updates, 1 removed patch.
+
+### AdGuard (Android TV) · 4.16.2
+
+**Compatibility:** `4.16.1` → `4.16.2`
+
+- **AdGuard (Android TV) - Added:** Disable update check — Stops the app from updating itself to the unpatched version
+- **AdGuard (Android TV) - Improved:** Support the Android TV build of 4.16.1
+- **AdGuard (Android TV) - Improved:** Update to 4.16.2 for phone and TV
+
+### Automatic Tag Editor · 2.4.8
+
+**Compatibility:** `2.4.7` → `2.4.8`
+
+- **Automatic Tag Editor - Added:** Disable signature check — Stops the "not an original version" launch block
+
+### Brave Browser · 1.101.63
+
+**Compatibility:** `1.100.59` → `1.101.63`
+
+- **Brave Browser - Added:** Keep toolbar visible — Stops the toolbars from hiding while you scroll
+
+### Eyecon · 4.2026.12.10.1545
+
+**Compatibility:** `4.2026.11.30.1453` → `4.2026.12.10.1545`
+
+- **Eyecon - Added:** Hide Rewards tab — Hides the Rewards tab in the bottom bar
+- **Eyecon - Added:** Skip contacts consent prompt — Skips the 'How Eyecon works' consent dialog during setup
+- **Eyecon - Fixed:** Keep the Spam tab hidden and add "Hide Rewards tab"
+
+### Firefox Focus · 162.0
+
+**Compatibility:** `161.0` → `162.0`
+
+- **Firefox Focus - Improved:** Add Cookie-Editor to add-on support
+- **Firefox Focus - Fixed:** Restore Add-on support on 162.0 ([#241](https://github.com/heval99/Heval-Morphe-Patches/issues/241))
+
+### Flashscore · 26.12.1
+
+- **Flashscore - Added:** Colour-blind palette — Recolours ratings and good or bad marks so they are easier to tell apart with colour blindness
+- **Flashscore - Added:** Default match tab — Adds a setting to open matches on the tab you choose
+- **Flashscore - Added:** Hide TV listings — Hides TV listings on match pages
+- **Flashscore - Improved:** Hide match reports, previews and breaking news, add Hide TV listings
+- **Flashscore - Improved:** Extend spoiler-free mode to the match page, standings and the full-time rule
+- **Flashscore - Fixed:** Keep the header stub's holder register intact
+
+### FotMob · 245.18750.20261204
+
+**Compatibility:** `243.18582.20261126` → `245.18750.20261204`
+
+- **FotMob - Added:** Colour-blind palette — Recolours ratings so they are easier to tell apart with colour blindness
+- **FotMob - Added:** Floating navigation bar — Turns the bottom bar into a floating glass bar
+- **FotMob - Added:** Hide match facts cards — Adds switches to hide cards on the match Facts tab
+- **FotMob - Added:** Hide Predictor promos — Hides the Predictor game link on match polls
+- **FotMob - Added:** Start tab — Adds a setting to choose the tab FotMob opens on
+- **FotMob - Improved:** Extend spoiler-free mode to the winner name, bracket score, shared goal text and league tables
+- **FotMob - Removed:** Start on Following
+
+### Samsung Keyboard · 5.9.50.48
+
+**Compatibility:** `5.9.40.75` → `5.9.50.48`
+
+- **Samsung Keyboard - Improved:** Update to 5.9.50.48
+
+### Shazam · 17.3.0-261203
+
+**Compatibility:** `17.2.0-261126` → `17.3.0-261203`
+
+- **Shazam - Added:** Hide promotions — Hides the Apple Music and Apple Music Classical offers
+- **Shazam - Fixed:** Mention sign-in in the Spoof signature description
+
+### Sofascore · 26.11.30
+
+**Compatibility:** `26.11.23` → `26.11.30`
+
+- **Sofascore - Added:** Colour-blind palette — Recolours ratings and good or bad marks so they are easier to tell apart with colour blindness
+- **Sofascore - Added:** Default match tab — Adds a setting to open match pages on the tab you choose
+- **Sofascore - Added:** Hide Ticket Tracker — Hides the Ticket Tracker page from Favorites
+- **Sofascore - Added:** Use custom font — Replaces Sofascore's font resources with a TTF or OTF file you choose
+- **Sofascore - Improved:** Add a tinted Material You dark style
+- **Sofascore - Improved:** Theme the favourites widget with Material You
+- **Sofascore - Improved:** Add opt-in custom font
+- **Sofascore - Improved:** Hide sponsor branding, stop Games reminders, skip the Feed prompt and block Facebook app events
+- **Sofascore - Improved:** Extend spoiler-free mode to standings, the period table, the highlights banner and the standings tabs
+- **Sofascore - Improved:** Hide knockout trees while a marked match is live
+- **Sofascore - Fixed:** Remove the "Hide Sevilla and Marseille promotion" switch
+- **Sofascore - Fixed:** Remove promo switches for ended events and covered banners
+
+### Truecaller · 26.48.7
+
+**Compatibility:** `26.46.7` → `26.48.7`
+
+- **Truecaller - Added:** Floating navigation bar — Turns the bottom bar into a floating glass bar
+- **Truecaller - Added:** Hide inbox categories — Hides the Categories section on the Messages tab
+- **Truecaller - Improved:** Update to 26.48.7
+- **Truecaller - Improved:** Block first-party analytics and hide more promos and nudges
+- **Truecaller - Fixed:** Gate every after-call launch, hide tabs tooltip, drop saved-contact name switch
+- **Truecaller - Fixed:** Stop false "Age verification failed" at sign-up
+
+### TV Smarters Player Expert · 11.9.0
+
+**Compatibility:** `11.6.3` → `11.9.0`
+
+- **TV Smarters Player Expert - Improved:** Update to 11.9.0
+
+### Compatibility updates
+- **365Scores:** `15.0.3` → `15.0.4`
+- **433:** `2.3.646` → `2.3.674`
+- **BeSoccer:** `6.7.1` → `6.8.0`
+- **BLE Scanner:** `4.8` → `4.9`
+- **BlueMail:** `2.2.448` → `2.2.456`
+- **Bluetooth Scanner:** `1.9.4` → `1.9.5`
+- **BoxBox:** `5.4.19` → `5.4.21`
+- **Brevent:** `4.2.31.1` → `4.2.32.1`
+- **CamScanner:** `7.29.6.2611250000` → `7.30.5.2611260000`
+- **CREX:** `26.11.08` → `26.12.04`
+- **DRTV:** `4.40.5` → `4.40.6`
+- **Easy Homescreen:** `1.10.35` → `1.10.36`
+- **EasyNotes:** `1.3.66.1117` → `1.3.67.1118`
+- **Eurosport:** `8.35.0` → `8.36.0`
+- **FairEmail:** `1.2343` → `1.2344`
+- **Firefox:** `161.0.1` → `162.0`
+- **Fishing Points:** `4.8.2` → `4.8.3`
+- **Futbin:** `27.17` → `27.19`
+- **GPS Map Camera Editor:** `1.0.34` → `1.0.35`
+- **Hyperion Launcher:** `2.2.19` → `2.2.20`
+- **L'Équipe:** `10.72.0` → `10.73.0`
+- **Librera:** `10.2.23` → `10.2.39`
+- **Listonic:** `9.25.2` → `9.27.0`
+- **Livescore:** `10.5.1` → `10.6`
+- **Mango Launcher:** `1.74` → `1.75`
+- **Monefy:** `1.23.4` → `1.23.7`
+- **My Talking Tom 2:** `26.6.0.30070` → `26.6.1.30742`
+- **MyFitnessPal:** `26.47.0` → `26.49.0`
+- **NotiAlarm:** `1.3.44` → `1.3.51`
+- **OneFootball:** `15.152.0` → `15.153.1`
+- **RTÉ News:** `10.0.2` → `10.0.5`
+- **Simple Radio:** `6.3.1` → `6.3.2`
+- **Smart Launcher:** `6.6 build 029` → `6.6 build 030`
+- **Structured:** `4.1.0` → `4.1.1`
+- **Taskito:** `26.11.2` → `26.12.2`
+- **The Guardian:** `6.243.23599` → `6.244.23684`
+- **Transfermarkt:** `4.4.0` → `4.4.1`
+- **TV 2 Nyheder:** `2026.11-10189:RELEASE` → `2026.12.1-10191:RELEASE`
+- **Via:** `7.5.0` → `7.6.1`
+- **Viaplay:** `26.47.0` → `26.49.0`
+- **Wink:** `3.21.5` → `3.22.5`
+- **Yahoo Sports:** `12.29.0` → `12.30.0`
+- **Yara Kids:** `44` → `47`
+- **YouSee Play:** `13.12.0 (build 22025)` → `13.13.0 (build 22073)`
+
+### Shared patches
+- **Fixed:** Open Patch settings on Root Mount installs
+
+### Other changes
+- **Improved:** Update 20 apps to their latest verified versions
+- **Improved:** Update Brave, Truecaller and Taskito to latest verified versions
+- **Improved:** Update Firefox Focus, Via and Firefox to latest verified versions
+- **Improved:** Update FotMob, 365Scores, Sofascore, Livescore, Futbin, Yahoo Sports and CREX
+- **Improved:** Update Monefy, Easy Homescreen, BLE Scanner, NotiAlarm, Listonic, GPS Map Camera Editor, Eyecon, Brevent, BlueMail, MyFitnessPal, Shazam, Viaplay and YouSee
+
+### Download and verify
+
+[patches-3.4.0.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0/patches-3.4.0.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0/SHA256SUMS.txt) · [All changes since v3.3.0](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.3.0...v3.4.0)
+
+Build provenance: `gh attestation verify patches-3.4.0.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.4.0-dev.12 (2026-12-15)
+
+> Pre-release on the dev channel. Changes since v3.4.0-dev.11. Stable users get these changes with the next stable release.
+
+In this release: 9 new patches for existing apps, 5 apps with patch changes, 5 compatibility updates, 1 removed patch.
+
+### Eyecon · 4.2026.12.10.1545
+
+- **Eyecon - Added:** Hide Rewards tab — Hides the Rewards tab in the bottom bar
+- **Eyecon - Added:** Skip contacts consent prompt — Skips the 'How Eyecon works' consent dialog during setup
+- **Eyecon - Fixed:** Keep the Spam tab hidden and add "Hide Rewards tab"
+
+### Flashscore · 26.12.1
+
+- **Flashscore - Added:** Hide TV listings — Hides TV listings on match pages
+- **Flashscore - Improved:** Hide match reports, previews and breaking news, add Hide TV listings
+- **Flashscore - Improved:** Extend spoiler-free mode to the match page, standings and the full-time rule
+- **Flashscore - Fixed:** Keep the header stub's holder register intact
+
+### FotMob · 245.18750.20261204
+
+- **FotMob - Added:** Floating navigation bar — Turns the bottom bar into a floating glass bar
+- **FotMob - Added:** Hide match facts cards — Adds switches to hide cards on the match Facts tab
+- **FotMob - Added:** Hide Predictor promos — Hides the Predictor game link on match polls
+- **FotMob - Added:** Start tab — Adds a setting to choose the tab FotMob opens on
+- **FotMob - Improved:** Extend spoiler-free mode to the winner name, bracket score, shared goal text and league tables
+- **FotMob - Removed:** Start on Following
+
+### Sofascore · 26.11.30
+
+- **Sofascore - Improved:** Hide sponsor branding, stop Games reminders, skip the Feed prompt and block Facebook app events
+- **Sofascore - Improved:** Extend spoiler-free mode to standings, the period table, the highlights banner and the standings tabs
+- **Sofascore - Improved:** Hide knockout trees while a marked match is live
+- **Sofascore - Fixed:** Remove the "Hide Sevilla and Marseille promotion" switch
+- **Sofascore - Fixed:** Remove promo switches for ended events and covered banners
+
+### Truecaller · 26.48.7
+
+- **Truecaller - Added:** Floating navigation bar — Turns the bottom bar into a floating glass bar
+- **Truecaller - Added:** Hide inbox categories — Hides the Categories section on the Messages tab
+- **Truecaller - Improved:** Block first-party analytics and hide more promos and nudges
+- **Truecaller - Fixed:** Stop false "Age verification failed" at sign-up
+
+### Compatibility updates
+- **BeSoccer:** `6.7.1` → `6.8.0`
+- **BlueMail:** `2.2.454` → `2.2.456`
+- **DRTV:** `4.40.5` → `4.40.6`
+- **Listonic:** `9.26.1` → `9.27.0`
+- **RTÉ News:** `10.0.2` → `10.0.5`
+
+### Download and verify
+
+[patches-3.4.0-dev.12.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.12/patches-3.4.0-dev.12.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.4.0-dev.12/SHA256SUMS.txt) · [All changes since v3.4.0-dev.11](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.4.0-dev.11...v3.4.0-dev.12)
+
+Build provenance: `gh attestation verify patches-3.4.0-dev.12.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.4.0-dev.11 (2026-12-14)
 
 > Pre-release on the dev channel. Changes since v3.4.0-dev.10. Stable users get these changes with the next stable release.

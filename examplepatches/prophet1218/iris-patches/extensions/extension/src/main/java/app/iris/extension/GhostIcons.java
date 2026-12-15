@@ -16,6 +16,8 @@ import java.util.List;
  */
 final class GhostIcons extends View {
     List<? extends View> icons;
+    /** The red dots over the icons (drawn after them, with their own fading). */
+    List<? extends View> badges;
     final RectF capWin = new RectF();
     float magnify = 1f;
     boolean on = false;
@@ -62,16 +64,23 @@ final class GhostIcons extends View {
         path.addRoundRect(cl, ct, cr, cb, r, r, Path.Direction.CW);
         canvas.clipPath(path);
         canvas.scale(magnify, magnify, (cl + cr) / 2f, (ct + cb) / 2f);
-        for (View v : icons) {
-            if (!v.isAttachedToWindow() || v.getWidth() == 0) continue;
+        drawAll(canvas, icons);
+        drawAll(canvas, badges);
+        canvas.restoreToCount(save);
+    }
+
+    private void drawAll(Canvas canvas, List<? extends View> views) {
+        if (views == null) return;
+        for (View v : views) {
+            if (!v.isAttachedToWindow() || v.getWidth() == 0 || v.getVisibility() != View.VISIBLE || v.getAlpha() <= 0f) continue;
             v.getLocationInWindow(loc);
             int s2 = canvas.save();
             canvas.translate(loc[0] - own[0], loc[1] - own[1]);
             canvas.scale(scaleX(v), scaleY(v));
+            if (v.getAlpha() < 1f) canvas.saveLayerAlpha(0f, 0f, v.getWidth(), v.getHeight(), Math.round(255 * v.getAlpha()));
             v.draw(canvas);
             canvas.restoreToCount(s2);
         }
-        canvas.restoreToCount(save);
     }
 
     /** Cuts the part of [v] under the capsule away (or shows all of it when [cut] is false). */

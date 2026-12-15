@@ -221,7 +221,7 @@ public final class AdvancedPlayerController {
         abVideoId = activeVideoId;
         abStartMs = currentPosMs;
         if (abEndMs <= abStartMs) abEndMs = -1L;
-        showToast("Bucle A-B: inicio A = " + formatTime(abStartMs));
+        showToast(PatchLabPrefs.tr("Bucle A-B: inicio A = ", "A-B loop: start A = ") + formatTime(abStartMs));
     }
 
     public static void markLoopB() {
@@ -229,19 +229,19 @@ public final class AdvancedPlayerController {
         abVideoId = activeVideoId;
         if (abStartMs < 0L) abStartMs = 0L;
         abEndMs = Math.max(abStartMs + 1000L, currentPosMs);
-        showToast("Bucle A-B activo: " + formatTime(abStartMs) + " → " + formatTime(abEndMs));
+        showToast(PatchLabPrefs.tr("Bucle A-B activo: ", "A-B loop active: ") + formatTime(abStartMs) + " → " + formatTime(abEndMs));
     }
 
     public static void clearLoopAB() {
         abVideoId = null;
         abStartMs = -1L;
         abEndMs = -1L;
-        showToast("Bucle A-B desactivado");
+        showToast(PatchLabPrefs.tr("Bucle A-B desactivado", "A-B loop disabled"));
     }
 
     public static String getLoopAbStatus() {
-        if (abStartMs < 0L) return "Inactivo";
-        if (abEndMs < 0L) return "A = " + formatTime(abStartMs) + " (falta B)";
+        if (abStartMs < 0L) return PatchLabPrefs.tr("Inactivo", "Inactive");
+        if (abEndMs < 0L) return "A = " + formatTime(abStartMs) + PatchLabPrefs.tr(" (falta B)", " (set B)");
         return formatTime(abStartMs) + " → " + formatTime(abEndMs);
     }
 
@@ -322,7 +322,7 @@ public final class AdvancedPlayerController {
         if (vid == null || vid.isEmpty()) return false;
         long t = currentPosMs;
         String cleanLabel = (label == null || label.trim().isEmpty())
-                ? ("Marcador " + formatTime(t)) : label.trim();
+                ? (PatchLabPrefs.tr("Marcador ", "Bookmark ") + formatTime(t)) : label.trim();
         try {
             Context ctx = PatchLabPrefs.getAppContext();
             if (ctx == null) return false;
@@ -399,10 +399,10 @@ public final class AdvancedPlayerController {
         sleepTriggeredForVideo = false;
         if (minutes <= 0) {
             sleepDeadlineElapsedMs = 0L;
-            showToast("Temporizador de apagado desactivado");
+            showToast(PatchLabPrefs.tr("Temporizador de apagado desactivado", "Sleep timer disabled"));
         } else {
             sleepDeadlineElapsedMs = SystemClock.elapsedRealtime() + (minutes * 60_000L);
-            showToast("Temporizador activado: " + minutes + " min");
+            showToast(PatchLabPrefs.tr("Temporizador activado: ", "Sleep timer set: ") + minutes + " min");
         }
     }
 
@@ -410,16 +410,16 @@ public final class AdvancedPlayerController {
         sleepDeadlineElapsedMs = 0L;
         sleepEndOfVideo = true;
         sleepTriggeredForVideo = false;
-        showToast("Pausar al finalizar el video actual");
+        showToast(PatchLabPrefs.tr("Pausar al finalizar el video actual", "Pause when current video ends"));
     }
 
     public static String getSleepTimerStatus() {
-        if (sleepEndOfVideo) return "Al terminar el video";
-        if (sleepDeadlineElapsedMs <= 0L) return "Desactivado";
+        if (sleepEndOfVideo) return PatchLabPrefs.tr("Al terminar el video", "End of video");
+        if (sleepDeadlineElapsedMs <= 0L) return PatchLabPrefs.tr("Desactivado", "Off");
         long remMs = sleepDeadlineElapsedMs - SystemClock.elapsedRealtime();
-        if (remMs <= 0L) return "Desactivado";
+        if (remMs <= 0L) return PatchLabPrefs.tr("Desactivado", "Off");
         long remMin = (remMs + 59_999L) / 60_000L;
-        return remMin + " min restantes";
+        return remMin + PatchLabPrefs.tr(" min restantes", " min left");
     }
 
     private static void checkSleepTimer(long posMs, long durMs) {
@@ -434,7 +434,9 @@ public final class AdvancedPlayerController {
         }
         if (fire) {
             pauseMediaPlayback();
-            showToast("Temporizador de PatchLab: reproducción pausada");
+            showToast(PatchLabPrefs.tr(
+                    "Temporizador de PatchLab: reproducción pausada",
+                    "PatchLab sleep timer: playback paused"));
         }
     }
 

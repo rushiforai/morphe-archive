@@ -267,7 +267,7 @@ async function runSeed(browser, base, seed, actions) {
     await Promise.all(Array.from({ length: JOBS }, async () => {
       while (next < seeds.length) {
         const seed = seeds[next++];
-        let r; try { r = await runSeed(browser, base, seed); } catch (e) { r = { seed, error: e.message, fails: [] }; }
+        let r; try { r = await runSeed(browser, base, seed); } catch (e) { r = { seed, error: e.message, fails: [{ inv: "crash", detail: e.message }] }; } // (a seed that broke is a failure: a run where every seed broke said "No invariant failed.")
         results.push(r);
         fs.writeFileSync(path.join(OUT, `seed-${seed}.json`), JSON.stringify(r, null, 1));
         console.log(`seed ${seed}: ${r.error ? "error " + r.error : r.fails.length ? r.fails.map(x => x.inv).join(", ") : "ok"}`);

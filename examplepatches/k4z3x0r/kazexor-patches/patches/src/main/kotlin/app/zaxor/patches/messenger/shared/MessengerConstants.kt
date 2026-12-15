@@ -83,25 +83,27 @@ object MessengerConstants {
         "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27"
     const val META_CERT_SHA256_LEGACY =
         "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+    const val META_CERT_SHA256_PLAY_LINEAGE =
+        "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d"
 
     val COMPATIBILITY_MESSENGER = Compatibility(
         name = "Messenger",
         packageName = PACKAGE_NAME,
-        description = "Meta Messenger 590.0.0.61.199 with Zaxor X0R 111-patch curated flagship suite: Recalled & Edit History Vault, Exact Message Timestamps (HH:mm:ss & timezone), Ephemeral Capture & Stealth Screenshot, Per-Chat Biometric Lock, Scheduled Dispatch, Time-Machine Jump, E2EE Pinned Banner, Floating Video Player, Keyword Shield, VIP Radar, Clean Inbox Anti-Spinner, Inline Translator, Phishing Guard, MediaView HD Saver, Smart Auto-Reply, GPU AGSL iOS 27.3 RC Liquid Glass, and Aurora X0R Control Hub.",
+        description = "Meta Messenger 590.0.0.61.199 with KazeXor 200-patch curated flagship suite (238 live Hub controls): Recalled & Edit History Vault, Exact Message Timestamps (HH:mm:ss & timezone), Ephemeral Capture & Stealth Screenshot, Per-Chat Biometric Lock, Scheduled Dispatch, Time-Machine Jump, E2EE Pinned Banner, Floating Video Player, Keyword Shield, VIP Radar, Clean Inbox Anti-Spinner, Inline Translator, Phishing Guard, MediaView HD Saver, Smart Auto-Reply, GPU AGSL iOS 27.3 RC Liquid Glass, Dynamic Call Island, and Aurora Control Hub.",
         apkFileType = ApkFileType.APK,
         appIconColor = 0x0A66FF,
         formFactor = FormFactor.MOBILE,
-        signatures = setOf(META_CERT_SHA256_API33, META_CERT_SHA256_LEGACY),
+        signatures = setOf(META_CERT_SHA256_API33, META_CERT_SHA256_LEGACY, META_CERT_SHA256_PLAY_LINEAGE),
         targets = listOf(
-            // Supports ALL 590.0.0.61.199 builds across Android 8.0+ (armeabi-v7a, minSdk 26)
-            // and Android 9.0+ (arm64-v8a, minSdk 28) on every OEM (Samsung, Xiaomi, Pixel, Oppo, Vivo, etc.)
-            AppTarget(version = "590.0.0.61.199", minSdk = 26),
+            // Matches official Meta Messenger 590.0.0.61.199 APK minSdkVersion = 28 (Android 9.0+)
+            // across all OEMs (Samsung, Xiaomi, Pixel, Oppo, Vivo, etc.)
+            AppTarget(version = "590.0.0.61.199", minSdk = 28),
         ),
     )
 }
 
 /**
- * All 82 curated flagship Feature IDs synced 1:1 with Java {@code MessengerPatchFeature}
+ * All 238 curated flagship Feature IDs synced 1:1 with Java {@code MessengerPatchFeature}
  * (enforced strictly by {@code MessengerExtensionSyncTest}).
  */
 internal object MessengerFeatureId {
@@ -358,6 +360,7 @@ internal object MessengerFeatureId {
     const val X0R_CROSS_APP_REF_PIN = "x0r_cross_app_ref_pin"
     const val X0R_SENSITIVE_RECALL_TIMER = "x0r_sensitive_recall_timer"
     const val X0R_STORAGE_CHAT_INSIGHTS = "x0r_storage_chat_insights"
+    const val X0R_IOS_TAPTIC_HAPTICS = "x0r_ios_taptic_haptics"
 
     // 7. Media & Voice (9)
     const val ORIGINAL_PHOTO_QUALITY = "original_photo_quality"

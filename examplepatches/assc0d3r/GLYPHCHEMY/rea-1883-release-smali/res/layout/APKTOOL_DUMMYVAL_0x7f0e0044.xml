@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <RelativeLayout android:layout_gravity="bottom" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03e1" android:background="@color/APKTOOL_DUMMYVAL_0x7f060022" android:paddingTop="2.0dip" android:paddingBottom="2.0dip" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="wrap_content" android:paddingStart="10.0dip" android:paddingEnd="10.0dip">
+        <TextView android:textSize="10.0dip" android:textColor="@color/APKTOOL_DUMMYVAL_0x7f0605d0" android:ellipsize="end" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03e3" android:layout_width="0.0dip" android:layout_height="wrap_content" android:maxLines="1" android:singleLine="true" android:layout_centerVertical="true" android:layout_toStartOf="@id/APKTOOL_DUMMYVAL_0x7f0b03e2" android:layout_alignParentStart="true" />
+        <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03e2" android:tag=".item-ripple.no-background" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f08029b" android:clickable="true" android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f0804af" android:tint="@android:color/white" android:layout_centerVertical="true" android:contentDescription="@string/APKTOOL_DUMMYVAL_0x7f14044b" android:layout_alignParentEnd="true" />
+    </RelativeLayout>
+</merge>

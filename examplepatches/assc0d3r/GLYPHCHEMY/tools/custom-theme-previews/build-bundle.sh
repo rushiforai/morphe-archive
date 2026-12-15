@@ -79,21 +79,6 @@ if [ -z "${PREVIEWS}" ] && [ -z "${FROM_ZIP}" ]; then
     exit 2
 fi
 
-PWSH_BIN="${PWSH:-}"
-if [ -z "${PWSH_BIN}" ]; then
-    for candidate in pwsh powershell.exe pwsh.exe powershell; do
-        if command -v "${candidate}" >/dev/null 2>&1; then
-            PWSH_BIN="${candidate}"
-            break
-        fi
-    done
-fi
-if [ -z "${PWSH_BIN}" ]; then
-    echo "error: PowerShell is required to run tools/custom-theme-previews/build-release.ps1." >&2
-    echo "error: install PowerShell 7 (pwsh) or run the script on Windows." >&2
-    exit 1
-fi
-
 PYTHON="${PYTHON:-}"
 if [ -z "${PYTHON}" ]; then
     for candidate in python3 python; do
@@ -104,7 +89,7 @@ if [ -z "${PYTHON}" ]; then
         fi
     done
 fi
-[ -n "${PYTHON}" ] || { echo "error: Python 3 is required to read the manifests." >&2; exit 1; }
+[ -n "${PYTHON}" ] || { echo "error: Python 3 is required to build the theme preview bundle." >&2; exit 1; }
 
 [ -f "${CATALOG}" ] || { echo "error: catalog not found: ${CATALOG}" >&2; exit 1; }
 
@@ -137,13 +122,12 @@ fi
 [ -d "${PREVIEWS}" ] || { echo "error: preview folder not found: ${PREVIEWS}" >&2; exit 1; }
 
 BUILD_DIR="${WORK_DIR}/bundle"
-echo "Running build-release.ps1 into a scratch folder"
-"${PWSH_BIN}" -NoProfile -ExecutionPolicy Bypass \
-    -File "${HERE}/build-release.ps1" \
-    -PreviewDirectory "${PREVIEWS}" \
-    -CatalogPath "${CATALOG}" \
-    -OutputDirectory "${BUILD_DIR}" \
-    -Version "${VERSION}"
+echo "Running build-release-zip.py into a scratch folder"
+"${PYTHON}" "${HERE}/build-release-zip.py" \
+    "${PREVIEWS}" \
+    "${CATALOG}" \
+    "${BUILD_DIR}" \
+    "${VERSION}"
 
 ARCHIVE="${BUILD_DIR}/custom-theme-previews-${VERSION}.zip"
 MANIFEST="${BUILD_DIR}/custom-theme-previews-${VERSION}-manifest.json"

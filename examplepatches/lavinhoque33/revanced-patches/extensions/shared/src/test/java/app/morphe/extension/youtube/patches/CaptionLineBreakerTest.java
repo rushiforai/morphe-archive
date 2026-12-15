@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavin33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavin33, 2026-12-04
  */
 
@@ -199,6 +200,33 @@ public class CaptionLineBreakerTest {
         assertEquals(
                 List.of("\uBE44\uAC00 \uC654\uC5B4\uC694", "\uADF8\uB798\uC11C \uC6B0\uB9AC\uB294 \uAC14\uC5B4\uC694"),
                 wrap("\uBE44\uAC00 \uC654\uC5B4\uC694 \uADF8\uB798\uC11C \uC6B0\uB9AC\uB294 \uAC14\uC5B4\uC694", 26));
+    }
+
+    @Test
+    public void whitespaceCannotPutDetachedClosingMarksOnTheNextLine() {
+        assertEquals(List.of("done .", "Next"), wrap("done . Next", 7));
+        assertEquals(List.of("done ?!", "Next"), wrap("done ?! Next", 8));
+        assertEquals(List.of("말이 끝 。”", "다음 문장"), wrap("말이 끝 。” 다음 문장", 14));
+
+        assertEquals(List.of("done.", "Next"), wrap(CaptionLineBreaker.attachClosingMarks("done . Next"), 6));
+        assertEquals(List.of("done?!", "Next"), wrap(CaptionLineBreaker.attachClosingMarks("done ?! Next"), 7));
+        assertEquals("말이 끝。” 다음 문장", CaptionLineBreaker.attachClosingMarks("말이 끝 。 ” 다음 문장"));
+    }
+
+    @Test
+    public void weightedKoreanBudgetCountsLatinSpacesAndPunctuationAsHalf() {
+        String line = "가".repeat(14) + " AB.";
+        assertEquals(16f, CaptionLineBreaker.weightedWidth(line, 0, line.length()), 0);
+        assertTrue(CaptionDisplayPlan.FALLBACK_FIT.fits(line + " " + line, true));
+        assertFalse(CaptionDisplayPlan.FALLBACK_FIT.fits(line + " " + line + " 가", true));
+    }
+
+    @Test
+    public void generatedCleanupKeepsDecimalsEllipsisAndOpeningQuotes() {
+        assertEquals("… 3.5 and .5 and \"hello\"", CaptionLineBreaker.attachClosingMarks("… 3.5 and .5 and \"hello\""));
+        assertEquals(0, CaptionLineBreaker.closingPrefix("... 이제"));
+        assertEquals(0, CaptionLineBreaker.closingPrefix(".5"));
+        assertEquals(0, CaptionLineBreaker.closingPrefix("… 이제"));
     }
 
     @Test

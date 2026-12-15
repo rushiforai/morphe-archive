@@ -2,8 +2,14 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="lan_ftp_settings.xml" />
+        <exclude domain="sharedpref" path="rambler_enhancements_prefs.xml" />
+        <exclude domain="sharedpref" path="gboard_web_clipboard.xml" />
+        <exclude domain="sharedpref" path="gboard_top_row_swipe_settings.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="lan_ftp_settings.xml" />
+        <exclude domain="sharedpref" path="rambler_enhancements_prefs.xml" />
+        <exclude domain="sharedpref" path="gboard_web_clipboard.xml" />
+        <exclude domain="sharedpref" path="gboard_top_row_swipe_settings.xml" />
     </device-transfer>
 </data-extraction-rules>

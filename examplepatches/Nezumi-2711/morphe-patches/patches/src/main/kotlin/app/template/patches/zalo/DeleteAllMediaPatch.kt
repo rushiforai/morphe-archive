@@ -38,7 +38,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 // non-undo branch for this action only, with no change to the global undo setting, the selection cap or any
 // other flow. Enumeration (open point resolved): b2g.q(vqe, offset, limit) in pages, the very call Zalo's own
 // DB loader makes (fif case 5), so filter, sender and expiry handling are Zalo's own; cloud loading is never
-// triggered. Evidence: analysis/zalo-26.12.01/notes/delete-all-media.md.
+// triggered.
 
 private const val MEDIA_STORE_VIEW = "Lcom/zing/zalo/ui/mediastore/MediaStoreView;"
 private const val MEDIA_STORE_BASE_PAGE = "Lcom/zing/zalo/ui/mediastore/MediaStoreBasePage;"
@@ -172,9 +172,7 @@ private fun MutableMethod.locals(): Int {
 @Suppress("unused")
 val deleteAllMediaPatch = patch(
     name = "Delete all media",
-    description = "Adds a Delete all item to the Media Store menu in chat info, per tab (photos & videos, links, " +
-        "files, voice messages), that deletes every item of the tab from the chat for you, in batches, " +
-        "after a confirmation.",
+    description = "Adds a Delete all item to each Media Store tab in chat info that deletes every photo, video, link, file or voice message in it after a confirmation.",
     default = true,
 ) {
     compatibleWith(Compatibility(

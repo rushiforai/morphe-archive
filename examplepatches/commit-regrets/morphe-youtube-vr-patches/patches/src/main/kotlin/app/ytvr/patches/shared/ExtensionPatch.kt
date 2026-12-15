@@ -77,26 +77,62 @@ internal val videoStreamingDataCtorFingerprint = Fingerprint(
 )
 
 /**
- * Matches the app's own SABR/onesie *decision* -- `PlatypusEnablingManager.c(opw, oqd)`, the
- * private method that returns the `DecisionWithReason` both public entry points (`a`, `b`) are
- * derived from.
+ * The player wrapper's seek method -- the funnel every seek passes through, however it was
+ * started (a drag, a double-tap, SponsorBlock's skip bridge). Anchored exactly like
+ * SponsorBlockPatch's seek fingerprint, which mines this same method for the backend seek call:
+ * the `MedialibPlayer.seekTo(positionMillis=%d)` log literal, two parameters with a `J` first,
+ * in the class that carries the `MedialibPlayer.loadVideo(cpn=%s ...)` literal. Measured unique
+ * per build (one method per literal app-wide, FINGERPRINTS.md); 1.93.10: `Lppk;->p`.
+ */
+private val spoofSeekFingerprint = Fingerprint(
+    returnType = "V",
+    strings = listOf("MedialibPlayer.seekTo(positionMillis=%d)"),
+    custom = { method, classDef ->
+        method.parameterTypes.size == 2 &&
+            method.parameterTypes[0].toString() == "J" &&
+            classDef.holdsStringLiteral(
+                // The whole loadVideo literal, not a prefix: holdsStringLiteral compares exact
+                // equality, and the prefix form measures 0 (FINGERPRINTS.md, measured).
+                "MedialibPlayer.loadVideo(cpn=%s playWhenReady=%b positionMs=%s playerEvents=[%d] " +
+                    "videoId=%s volume=%s pauseOnLastFrame=%b)",
+            )
+    },
+)
+
+/**
+ * Matches the app's own SABR/onesie *decision* — 1.92.11 and older: the private method of the
+ * readable library class `PlatypusEnablingManager` (`c(opw, oqd)`) that returns the nested
+ * `DecisionWithReason` enum both public entry points (`a`, `b`) derive from. 1.93.10: the same
+ * decision after R8 dropped the readable class entirely — `Lcfv;->Q(Lojv;Loka;)` returning the
+ * top-level enum `Lpyp;` (see the fingerprint's own comment for how that is anchored).
  *
- * Anchored without any obfuscated name: the class is a named library class, the return type is
- * its own nested enum (a name R8 keeps because the class name is kept), and it is the only
- * method in the class with two parameters returning that enum.
- *
- * Why the patch touches this and not `a`/`b`: the decision already contains the branch this
- * project needs -- no SABR URI in the streaming data means `DISABLED_BY_SABR_STREAMING_URI` --
+ * Why the patch touches this and not the public entry points: the decision already contains the
+ * branch this project needs -- no SABR URI in the streaming data means `DISABLED_BY_SABR_STREAMING_URI` --
  * but two earlier branches return `ENABLED` from the player config first, without ever looking
  * at the data. Neutralising exactly those two (`sabrNotForced`) makes the decision follow the
  * data, which is what keeps a *failed* spoof fetch from taking playback down with it. The
- * previous revision forced `a`/`b` to return false instead, i.e. it turned the onesie player off
- * unconditionally, and that is fatal for the app's own SABR-era stream.
+ * previous revision forced the entry points to return false instead, i.e. it turned the onesie
+ * player off unconditionally, and that is fatal for the app's own SABR-era stream.
  */
 private val platypusDecisionFingerprint = Fingerprint(
-    definingClass = "Lcom/google/android/libraries/youtube/media/player/exo2/platypus/PlatypusEnablingManager;",
-    returnType = "Lcom/google/android/libraries/youtube/media/player/exo2/platypus/PlatypusEnablingManager\$DecisionWithReason;",
-    custom = { method, _ -> method.parameterTypes.size == 2 },
+    // 1.93.10 obfuscated both halves of the old anchor: the manager class left the readable
+    // `platypus` package entirely and its DecisionWithReason enum became the top-level
+    // `Lpyp;`. The enum is found by the stable fact that it holds the
+    // `DISABLED_BY_SABR_STREAMING_URI` constant, and the decision is the app's only method
+    // outside the enum that returns the enum type (measured 2026-12-07, `Probe193e`: exactly
+    // one -- `Lcfv;->Q(Lojv;Loka;)`, whose body keeps the documented structure: a no-arg
+    // boolean on parameter 0 first, the premium test on parameter 1, then the disable branch).
+    // 1.92.11 and older keyed on the readable class and its nested enum; that branch stays
+    // while 1.92.11 is supported -- Lpyp; does not exist on that build. 1.91.10 shared the
+    // same readable shape as 1.92.11, so no separate branch was ever needed for it.
+    custom = { method, _ ->
+        val params = method.parameterTypes.size
+        val is19310 = method.returnType == "Lpyp;" && params == 2
+        val is19211 = method.returnType ==
+            "Lcom/google/android/libraries/youtube/media/player/exo2/platypus/" +
+            "PlatypusEnablingManager\$DecisionWithReason;" && params == 2
+        is19310 || is19211
+    },
 )
 
 /**
@@ -816,6 +852,24 @@ val extensionPatch = bytecodePatch(
         decision.replaceInstruction(
             forcedOn.index,
             "invoke-static {}, Lapp/ytvr/extension/SpoofStreams;->sabrNotForced()Z",
+        )
+
+        // Every seek -- the viewer's drag and SponsorBlock's skip alike -- funnels through the
+        // player wrapper's seek method (the same shape SponsorBlockPatch fingerprints to mine the
+        // backend seek call; the anchor is the `MedialibPlayer.seekTo(positionMillis=%d)` literal
+        // plus the class's loadVideo literal, both measured unique). googlevideo refuses
+        // re-requests of a URL it has already served (measured 2026-12-14: every plain GET after
+        // a seek's range jump returned 403, and the player's retry loop re-prepares against the
+        // cached data forever), so the seek drops the cached stream URLs BEFORE the seek's own
+        // prepare runs: that prepare re-fetches, and the seek's request is itself a first read --
+        // measured on this flow: hook fires, prepare fetches, zero 403s. Should a seek ever
+        // re-request without re-preparing first, the one refusal still lands on an empty cache
+        // and the retry recovers in a single cycle; that is the fallback, not the designed
+        // sequence. `SpoofStreams`' 150 s age cap remains as the backstop for prepares that are
+        // not preceded by a seek (a format switch, a segment boundary).
+        spoofSeekFingerprint.method.addInstructions(
+            0,
+            "invoke-static {}, Lapp/ytvr/extension/SpoofStreams;->onSeekTriggered()V",
         )
     }
 }

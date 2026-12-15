@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.companionwidget.widget.WidgetSoftKeyboardView android:theme="@style/APKTOOL_DUMMYVAL_0x7f1504f3" app:APKTOOL_DUMMYVAL_0x7f04046f="36.0dip" style="@style/APKTOOL_DUMMYVAL_0x7f15022d"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <LinearLayout android:orientation="vertical" android:layout_width="wrap_content" android:layout_height="wrap_content">
+        <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b298d" android:tag=".text-preview-area.toolbar" android:background="#ffffffff" android:layout_width="fill_parent" android:layout_height="wrap_content">
+            <TextView android:textSize="22.0dip" android:ellipsize="start" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b298e" android:visibility="visible" android:layout_width="fill_parent" android:layout_height="@dimen/APKTOOL_DUMMYVAL_0x7f070a17" android:singleLine="true" style="@style/APKTOOL_DUMMYVAL_0x7f1503c8" />
+        </FrameLayout>
+        <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2a70" android:layout_width="wrap_content" android:layout_height="wrap_content">
+            <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0638" />
+        </FrameLayout>
+    </LinearLayout>
+</com.google.android.libraries.inputmethod.companionwidget.widget.WidgetSoftKeyboardView>

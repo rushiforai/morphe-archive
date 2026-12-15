@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120000">
+        <item quantity="other">%1$d hodín</item>
+        <item quantity="one">%1$d hodinu</item>
+        <item quantity="few">%1$d hodiny</item>
+        <item quantity="many">%1$d hodiny</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120001">
+        <item quantity="other">%1$d minút</item>
+        <item quantity="one">%1$d minútu</item>
+        <item quantity="few">%1$d minúty</item>
+        <item quantity="many">%1$d minúty</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120002">
+        <item quantity="other">Blížite sa k limitu %1$d minút</item>
+        <item quantity="one">Blížite sa k limitu %1$d minúta</item>
+        <item quantity="few">Blížite sa k limitu %1$d minúty</item>
+        <item quantity="many">Blížite sa k limitu %1$d minúty</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120003">
+        <item quantity="other">Zatvorí sa o %1$d sekúnd…</item>
+        <item quantity="one">Zatvorí sa o %1$d sekundu…</item>
+        <item quantity="few">Zatvorí sa o %1$d sekundy…</item>
+        <item quantity="many">Zatvorí sa o %1$d sekundy…</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120004">
+        <item quantity="other">%d pridružených klávesov</item>
+        <item quantity="one">%d pridružený kláves</item>
+        <item quantity="few">%d pridružené klávesy</item>
+        <item quantity="many">%d keys assigned</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120006">
+        <item quantity="other">Jazyky %s sú nainštalované.</item>
+        <item quantity="one">Jazyk %s je nainštalovaný.</item>
+        <item quantity="few">Jazyky %s sú nainštalované.</item>
+        <item quantity="many">%s are now installed.</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120007">
+        <item quantity="other">%d hodín</item>
+        <item quantity="one">%d hodinu</item>
+        <item quantity="few">%d hodiny</item>
+        <item quantity="many">%d hodiny</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120008">
+        <item quantity="other">Bolo importovaných %d slov</item>
+        <item quantity="one">Bolo importované %d slovo</item>
+        <item quantity="few">Boli importované %d slová</item>
+        <item quantity="many">Bolo importovaných %d slov</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120009">
+        <item quantity="other">Môžete pridať maximálne %d slov</item>
+        <item quantity="one">Môžete pridať maximálne %d slovo</item>
+        <item quantity="few">Môžete pridať maximálne %d slová</item>
+        <item quantity="many">You can add up to %d words</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f12000a">
+        <item quantity="other">%1$d hviezdičiek z %2$d</item>
+        <item quantity="one">%1$d hviezdička z %2$d</item>
+        <item quantity="few">%1$d hviezdičky z %2$d</item>
+        <item quantity="many">%1$d stars out of %2$d</item>
+    </plurals>
+</resources>

@@ -113,8 +113,8 @@ internal const val MESSAGE_ID = "Lcom/instagram/model/direct/messageid/MessageId
  * the Reels viewer, and which the chat and the Reels viewer ask too. 455's was 0x8114d60000718c,
  * 454's 0x8114ef00007096, 453's 0x81153c00006fb6 and 452.1's 0x81155f00006ed0.
  */
-// 458 moved it from 457's 0x81148600007260.
-internal const val CHAT_REELS_FLAG = 0x811446000072c3L
+// 459 moved it from 458's 0x811446000072c3.
+internal const val CHAT_REELS_FLAG = 0x811410000072c9L
 
 /**
  * The trace name of the Reels viewer's dual paging request (LX/0Dyz;->A03 on 385914557, LX/0Fit;->A03
@@ -328,9 +328,9 @@ private fun fieldsTouched(method: Method, opcode: Opcode, owner: String): Set<St
 
 /**
  * Finds the method that registers a chat's messages for the chain before anything changes. The class
- * holding it has a constructor, handed the session first, that asks the chat reels test [read] and keeps
- * the answer in a flag; the method is the one instance method of that class taking one object and
- * returning nothing that reads such a flag. The object holds one field typed as a subclass of the
+ * holding it asks the chat reels test [read] (in that constructor up to 458, in a static of its own
+ * since 459) and has a constructor, handed the session first, that keeps flags; the method is the one
+ * instance method of that class taking one object and returning nothing that reads such a flag. The object holds one field typed as a subclass of the
  * direct message class [fields] reads (the message itself), with three locals for the hook and nothing
  * jumping to the method's first instruction. The method asks the object, with nothing, for one reel
  * item: an object holding one [MEDIA], which has its id getter. The object also holds one public
@@ -341,8 +341,10 @@ internal fun BytecodePatchContext.findReelCollector(
     read: FlagLoad = findChatReels(),
     fields: MessageFields = findMessageFields(),
 ): ReelCollector {
-    val gates = methodsCalling(read.type, read.name).filter {
-        it.name == "<init>" && it.parameterTypes.firstOrNull()?.toString() == USER_SESSION
+    // Up to 458 the constructor asked the test itself. 459 asks it in a static of the same class
+    // (LX/03Ue;->A00 on 386513489), and the chat screen hands the answers to the constructor.
+    val gates = methodsCalling(read.type, read.name).map { it.definingClass }.distinct().flatMap { owner ->
+        classDefBy(owner).methods.filter { it.name == "<init>" && it.parameterTypes.firstOrNull()?.toString() == USER_SESSION }
     }
     val collectors = gates.map { it.definingClass }.distinct().flatMap { owner ->
         val flags = gates.filter { it.definingClass == owner }.flatMap { fieldsTouched(it, Opcode.IPUT_BOOLEAN, owner) }.toSet()
@@ -523,21 +525,36 @@ private fun Instruction.onlyArgument(): Int? = when (this) {
     else -> null
 }
 
+/** An opener's read of its chain's rebuilt flag at [read] and the `if-nez` that tests it at [test]. */
+private class ChainRebuildRead(val read: Int, val test: Int)
+
+/** The tests a 459 opener puts between its read of the flag and its test of it, none reading the flag. */
+private const val CHAIN_TESTS_BETWEEN = 2
+
 /**
  * Where in [code] the opener reads whether its chat's chain was already rebuilt for a tap: an
- * `iget-boolean` of a chain's flag tested by an `if-nez` right after, where a few instructions on a
- * static call handed only that chain resets it and the opener sets the same flag on it (LX/07Go;->A0F
- * on 457's 386314341, read before the "DirectInitialReshareChain.notificationControl" trace).
+ * `iget-boolean` of a chain's flag tested by an `if-nez`, where a few instructions on a static call
+ * handed only that chain resets it and the opener sets the same flag on it (LX/07Go;->A0F on 457's
+ * 386314341, read before the "DirectInitialReshareChain.notificationControl" trace). Up to 458 the
+ * test comes right after the read. 459 hoists the read above its test of whether the chain is this
+ * screen's (LX/0IBl;->A01 on 386513489 reads LX/03CL;->A0A, then `if-eqz` on that answer, then the
+ * flag's `if-nez`), and its other branch, which rebuilds the chat's collector when the flag is set,
+ * tests the same read. So up to [CHAIN_TESTS_BETWEEN] conditional branches on other registers may sit
+ * between the read and its `if-nez`.
  */
-private fun chainRebuildReads(code: List<Instruction>): List<Int> = code.indices.filter { at ->
+private fun chainRebuildReads(code: List<Instruction>): List<ChainRebuildRead> = code.indices.mapNotNull { at ->
     val read = code[at]
     val flag = (read as? ReferenceInstruction)?.reference as? FieldReference
-    if (read.opcode != Opcode.IGET_BOOLEAN || flag == null || flag.type != "Z") return@filter false
+    if (read.opcode != Opcode.IGET_BOOLEAN || flag == null || flag.type != "Z") return@mapNotNull null
     val answer = (read as TwoRegisterInstruction).registerA
     val chain = read.registerB
-    val test = code.getOrNull(at + 1)
-    if (test?.opcode != Opcode.IF_NEZ || (test as OneRegisterInstruction).registerA != answer) return@filter false
-    (at + 2 until minOf(code.size - 1, at + 14)).any { reset ->
+    val test = (at + 1..minOf(code.size - 1, at + 1 + CHAIN_TESTS_BETWEEN)).firstOrNull { index ->
+        val next = code[index]
+        next.opcode == Opcode.IF_NEZ && (next as OneRegisterInstruction).registerA == answer
+    } ?: return@mapNotNull null
+    val between = code.subList(at + 1, test).all { it.isTestOfOthers(answer) }
+    if (!between) return@mapNotNull null
+    val resets = (test + 1 until minOf(code.size - 1, test + 13)).any { reset ->
         val call = code[reset]
         val method = (call as? ReferenceInstruction)?.reference as? MethodReference
         val set = code[reset + 1]
@@ -546,7 +563,18 @@ private fun chainRebuildReads(code: List<Instruction>): List<Int> = code.indices
             call.onlyArgument() == chain && set.opcode == Opcode.IPUT_BOOLEAN &&
             "${(set as ReferenceInstruction).reference}" == "$flag" && (set as TwoRegisterInstruction).registerB == chain
     }
+    if (resets) ChainRebuildRead(at, test) else null
 }
+
+/** Whether this is a conditional branch that reads neither [register] nor writes anything. */
+private fun Instruction.isTestOfOthers(register: Int): Boolean = when (this) {
+    is TwoRegisterInstruction -> opcode in TWO_REGISTER_TESTS && registerA != register && registerB != register
+    is OneRegisterInstruction -> opcode in ONE_REGISTER_TESTS && registerA != register
+    else -> false
+}
+
+private val TWO_REGISTER_TESTS = setOf(Opcode.IF_EQ, Opcode.IF_NE, Opcode.IF_LT, Opcode.IF_GE, Opcode.IF_GT, Opcode.IF_LE)
+private val ONE_REGISTER_TESTS = setOf(Opcode.IF_EQZ, Opcode.IF_NEZ, Opcode.IF_LTZ, Opcode.IF_GEZ, Opcode.IF_GTZ, Opcode.IF_LEZ)
 
 /**
  * Finds the chat opener's read of whether its chain was already rebuilt for a tap, before anything
@@ -556,9 +584,9 @@ internal fun findChainRebuild(opener: ChatReelOpener): FieldReference {
     val code = opener.opener.implementation?.instructions?.toList().orEmpty()
     val where = "${opener.opener.definingClass}->${opener.opener.name}"
     val reads = chainRebuildReads(code)
-    val at = reads.singleOrNull() ?: refuse("expected one read in $where of whether the chat's chain was rebuilt for a tap, found ${reads.size}")
-    if (at + 1 in opener.opener.jumpTargets()) refuse("something in $where jumps to the test of whether the chat's chain was rebuilt")
-    return (code[at] as ReferenceInstruction).reference as FieldReference
+    val found = reads.singleOrNull() ?: refuse("expected one read in $where of whether the chat's chain was rebuilt for a tap, found ${reads.size}")
+    if (found.test in opener.opener.jumpTargets()) refuse("something in $where jumps to the test of whether the chat's chain was rebuilt")
+    return (code[found.read] as ReferenceInstruction).reference as FieldReference
 }
 
 /**
@@ -567,15 +595,17 @@ internal fun findChainRebuild(opener: ChatReelOpener): FieldReference {
  * reels is on, rebuilds the chain as Instagram does at a chat's first tap and the viewer opens on that
  * reel, not the chain's first (#979). On 457 the opener reads it only when it opens a reel from a
  * notification; a tap in the chat finds its reel through the chain's filter ([keepSentReelsOutOfTheChain]).
+ * The hook goes right before the flag's `if-nez`, so on 459 the branch that rebuilds the collector
+ * when the chain belongs to another screen still tests Instagram's own read.
  */
 internal fun rebuildChainForSentTaps(opener: ChatReelOpener, flag: FieldReference) {
     val method = opener.opener
     val code = method.implementation!!.instructions.toList()
-    val at = code.indices.singleOrNull { it in chainRebuildReads(code) && "${(code[it] as ReferenceInstruction).reference}" == "$flag" }
+    val found = chainRebuildReads(code).singleOrNull { "${(code[it.read] as ReferenceInstruction).reference}" == "$flag" }
         ?: refuse("the read of $flag moved before the hook went in")
-    val answer = (code[at] as TwoRegisterInstruction).registerA
+    val answer = (code[found.read] as TwoRegisterInstruction).registerA
     method.addInstructions(
-        at + 1,
+        found.test,
         """
             invoke-static/range { v$answer .. v$answer }, $REBUILT
             move-result v$answer

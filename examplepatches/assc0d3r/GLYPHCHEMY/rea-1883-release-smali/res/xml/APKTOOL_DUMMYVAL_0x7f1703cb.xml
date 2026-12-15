@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <ime announce_auto_selected_candidate="true" ascii_capable="true" auto_capital="true" class="com.google.android.apps.inputmethod.libs.latin5.LatinIme" display_app_completions="true" language="sxu-DE" string_id="ime_upper_saxon">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c2" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f17066a" main_def="@xml/APKTOOL_DUMMYVAL_0x7f170815" pk_language_tag="sxu-Latn-DE" variant="upper_saxon" variant_label="@string/APKTOOL_DUMMYVAL_0x7f141676" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c9" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f17066a" pk_language_tag="sxu-Latn-DE" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706cc" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f17066a" pk_language_tag="sxu-Latn-DE" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706be" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f17066a" pk_language_tag="sxu-Latn-DE" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c0" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f17066a" pk_language_tag="sxu-Latn-DE" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706bf" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f17066a" pk_language_tag="sxu-Latn-DE" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c8" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f17066a" pk_language_tag="sxu-Latn-DE" />
+    </ime>
+</framework>

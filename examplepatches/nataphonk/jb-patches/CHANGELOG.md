@@ -1,3 +1,13 @@
+## [2.0.0](https://github.com/nataphonk/jb-patches/compare/v1.0.1...v2.0.0) (2026-12-15)
+
+### ⚠ BREAKING CHANGES
+
+* remove Azar support from the bundle.
+
+### ✨ New Features
+
+* replace Azar patch with OmeTV client-side gender filter ([00bd813](https://github.com/nataphonk/jb-patches/commit/00bd813dec682df9cdea2999da1c39b5d3722022))
+
 ## [1.0.1](https://github.com/nataphonk/jb-patches/compare/v1.0.0...v1.0.1) (2026-12-10)
 
 ### 🐛 Bug Fixes

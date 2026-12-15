@@ -35,6 +35,11 @@ import app.template.extension.hevalcontrols.HevalSettings;
  * league id or its parent id (a stage or group of the competition) is in the list. Nothing leaves
  * the phone; finished matches stay in the list until the user un-marks them (at most
  * {@link HevalSettings#MAX_HIDDEN} marks per list).
+ *
+ * <p>League tables (2026-12-15): a live table folds the running result into points and positions, so a
+ * competition's whole table is hidden while a marked match of it is live ({@link #hidesLeagueTable}).
+ * For "Keep final scores hidden" each marked match also gets a side record (league, kickoff) in
+ * FotMob's private storage, see {@link SpoilerMarks}.
  */
 @SuppressWarnings("unused")
 public final class SpoilerFree {
@@ -237,6 +242,15 @@ public final class SpoilerFree {
         return bracketHidden(matchup) ? SpoilerRules.maskScore(text) : text;
     }
 
+    /**
+     * The Compose bracket's score builder (the knockout tree of the league page and the match page's
+     * Playoff tab): true while any match of the tie has its score hidden ("match lists" switch), so the
+     * node gets the builder's own "no tie" score data and shows no score.
+     */
+    public static boolean hidesBracketScore(Object matchup) {
+        return bracketHidden(matchup);
+    }
+
     private static volatile Field matchupMatches;
 
     /**
@@ -297,6 +311,14 @@ public final class SpoilerFree {
         return winnerInput(match, "Match.StatusOfMatch");
     }
 
+    /**
+     * A team-vs-team row's result word ("won", "lost", which bolds a team name): null while the
+     * match's score is hidden ("match lists" switch), so the row bolds neither name.
+     */
+    public static String resultTextInLists(String text, Object match) {
+        return text != null && hidesScoreInLists(match) ? null : text;
+    }
+
     private static Object winnerInput(Object match, String key) {
         try {
             if (match == null || hidesScoreInLists(match)) return null;
@@ -342,7 +364,10 @@ public final class SpoilerFree {
             Object league = matchLeague.get(match);
             int competition = league == null ? 0 : leagueId.getInt(league);
             int parent = league == null ? 0 : leagueParentId.getInt(league);
-            return isMarked(id == null ? null : id.toString(), competition, parent);
+            String key = id == null ? null : id.toString().trim();
+            // A match marked by id: keep its league and kickoff with the mark (league tables, see below).
+            if (key != null && HevalSettings.isHidden(MATCHES, key)) remember(key, competition, parent, kickoff(match));
+            return isMarked(key, competition, parent);
         } catch (Throwable failure) {
             SpoilerFailures.report("hides.marks", surface, failure);
             return false;
@@ -373,6 +398,191 @@ public final class SpoilerFree {
         } catch (Throwable failure) {
             SpoilerFailures.report("statusName", FEATURE_ID, failure);
             return null;
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // League tables (2026-12-15)
+    // ---------------------------------------------------------------------------------------
+
+    private static final String MATCH_CLASS = "com.fotmob.models.Match";
+    private static final String TABLE_CLASS = "com.fotmob.models.Table";
+
+    /**
+     * Patched in place of every read of LeagueTable's sub-table list outside the model's own
+     * equals/hashCode/toString and the code that copies a LeagueTable (the league page, the team page
+     * card, rank and season stats, the match page's Table tab, the position graph, the model's own
+     * team lookup). An empty list while the table is a spoiler ({@link #hidesLeagueTable}): every
+     * reader already handles a competition without a table (it checks the size or iterates), so each
+     * shows its own "no table" state. A null LeagueTable throws like the read it replaces.
+     */
+    public static Object leagueTables(Object leagueTable) throws Exception {
+        Object tables = field(leagueTable.getClass(), "LeagueTable.tables").get(leagueTable);
+        return tables != null && hidesLeagueTable(leagueTable) ? Collections.emptyList() : tables;
+    }
+
+    /** Like {@link #leagueTables} for LeagueTable's two extra Table fields: null (no such table) while hidden. */
+    public static Object leagueTable1(Object leagueTable) throws Exception {
+        return extraTable(leagueTable, "LeagueTable.table1");
+    }
+
+    public static Object leagueTable2(Object leagueTable) throws Exception {
+        return extraTable(leagueTable, "LeagueTable.table2");
+    }
+
+    private static Object extraTable(Object leagueTable, String key) throws Exception {
+        Object table = field(leagueTable.getClass(), key).get(leagueTable);
+        return table != null && hidesLeagueTable(leagueTable) ? null : table;
+    }
+
+    /**
+     * Whether a league table is a spoiler (the "match lists" switch): one of its running matches (each
+     * Table's list of live Matches) is marked, by id or competition, has kicked off and is not over
+     * ({@link SpoilerRules#hidesTable}); or, with "Keep final scores hidden" on, its competition is
+     * marked or a marked match of it has kicked off ({@link SpoilerMarks#keepsTableHidden}). The live
+     * table folds the running result into points, goal difference and positions, so the whole table
+     * goes. A failure answers false (whether anything is marked is unknown: one error must not hide
+     * every table), like {@link #isMarkedMatch}.
+     */
+    static boolean hidesLeagueTable(Object leagueTable) {
+        try {
+            if (leagueTable == null || !HevalSettings.isEnabled(FEATURE_ID) || !HevalSettings.isEnabled(LISTS)) return false;
+            java.util.Set<String> matches = HevalSettings.getHidden(MATCHES);
+            if (matches.isEmpty() && HevalSettings.getHidden(COMPETITIONS).isEmpty()) return false;
+            Class<?> type = leagueTable.getClass();
+            int league = field(type, "LeagueTable.id").getInt(leagueTable);
+            boolean competition = isCompetitionMarked(league);
+            boolean keepFinal = keepsFinalOrHides();
+            if (keepFinal && competition) return true;
+            java.util.List<Object> tables = new java.util.ArrayList<>();
+            Object list = field(type, "LeagueTable.tables").get(leagueTable);
+            if (list instanceof java.util.List) tables.addAll((java.util.List<?>) list);
+            tables.add(field(type, "LeagueTable.table1").get(leagueTable));
+            tables.add(field(type, "LeagueTable.table2").get(leagueTable));
+            for (Object table : tables) {
+                for (Object match : liveMatches(table)) {
+                    // isMarkedMatch also keeps the league of a match marked by id; a running match often
+                    // has no league of its own here, so the table's id is kept for it.
+                    boolean marked = competition || isMarkedMatch(match, LISTS);
+                    Object id = matchId == null ? null : matchId.get(match);
+                    if (id != null && HevalSettings.isHidden(MATCHES, id.toString().trim())) {
+                        remember(id.toString().trim(), league, 0, kickoff(match));
+                    }
+                    if (marked && SpoilerRules.hidesTable(true, statusName(match), keepFinal)) return true;
+                }
+            }
+            return keepFinal && SpoilerMarks.keepsTableHidden(league, matches, records(), System.currentTimeMillis());
+        } catch (Throwable failure) {
+            SpoilerFailures.report("hidesLeagueTable", LISTS, failure);
+            return false;
+        }
+    }
+
+    /** "Keep final scores hidden", true when it cannot be read (the score surfaces fail closed too). */
+    private static boolean keepsFinalOrHides() {
+        try {
+            return KEEP_FINAL_SWITCH.get();
+        } catch (Throwable failure) {
+            SpoilerFailures.report("tables.keepFinal", LISTS, failure);
+            return true;
+        }
+    }
+
+    private static final java.util.concurrent.ConcurrentHashMap<Class<?>, java.util.List<Field>> LIST_FIELDS =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * A Table's running matches: the elements of its List fields that are FotMob Matches (the parser
+     * puts the table's live matches in one; the lines are TableLines). Found by element type, so no
+     * field name is needed. Empty for null or a non-Table.
+     */
+    static java.util.List<Object> liveMatches(Object table) throws Exception {
+        java.util.List<Object> found = new java.util.ArrayList<>();
+        if (table == null || !TABLE_CLASS.equals(table.getClass().getName())) return found;
+        java.util.List<Field> lists = LIST_FIELDS.get(table.getClass());
+        if (lists == null) {
+            lists = new java.util.ArrayList<>();
+            for (Field candidate : table.getClass().getDeclaredFields()) {
+                if (java.lang.reflect.Modifier.isStatic(candidate.getModifiers())
+                        || !java.util.List.class.isAssignableFrom(candidate.getType())) continue;
+                candidate.setAccessible(true);
+                lists.add(candidate);
+            }
+            LIST_FIELDS.put(table.getClass(), lists);
+        }
+        for (Field list : lists) {
+            Object value = list.get(table);
+            if (!(value instanceof java.util.List)) continue;
+            for (Object element : (java.util.List<?>) value) {
+                if (element != null && MATCH_CLASS.equals(element.getClass().getName())) found.add(element);
+            }
+        }
+        return found;
+    }
+
+    /** Match.matchDateEx in epoch ms, 0 when unknown or unreadable. */
+    private static long kickoff(Object match) {
+        try {
+            Object date = field(match.getClass(), "Match.matchDate").get(match);
+            return date instanceof java.util.Date ? ((java.util.Date) date).getTime() : 0L;
+        } catch (Throwable failure) {
+            return 0L;
+        }
+    }
+
+    // The side records of SpoilerMarks: match id -> "league,parent,kickoff", in FotMob's own private
+    // storage (nothing leaves the phone). Cached; a write updates the cache first.
+    private static final String MARKS_PREFS = "heval_fotmob_spoiler_marks";
+    private static volatile Map<String, String> records;
+
+    private static android.content.SharedPreferences marksPrefs() {
+        Context context = app.template.extension.hevalcontrols.AppContext.currentApplication();
+        return context == null ? null : context.getSharedPreferences(MARKS_PREFS, Context.MODE_PRIVATE);
+    }
+
+    static Map<String, String> records() {
+        Map<String, String> current = records;
+        if (current != null) return current;
+        Map<String, String> loaded = new java.util.HashMap<>();
+        android.content.SharedPreferences prefs = marksPrefs();
+        if (prefs == null) return loaded;
+        for (Map.Entry<String, ?> entry : prefs.getAll().entrySet()) {
+            if (entry.getValue() instanceof String) loaded.put(entry.getKey(), (String) entry.getValue());
+        }
+        records = loaded = Collections.unmodifiableMap(loaded);
+        return loaded;
+    }
+
+    /**
+     * Keeps (or completes) the record of marked match {@code id}. Runs on binds, so it writes only when
+     * the record changes; records of matches no longer marked are dropped with the next write.
+     */
+    private static void remember(String id, int league, int parent, long kickoff) {
+        try {
+            Map<String, String> current = records();
+            SpoilerMarks.Meta old = SpoilerMarks.decode(current.get(id));
+            String next = SpoilerMarks.encode(SpoilerMarks.merge(old, league, parent, kickoff));
+            if (next.equals(current.get(id))) return;
+            android.content.SharedPreferences prefs = marksPrefs();
+            if (prefs == null) return;
+            synchronized (SpoilerFree.class) {
+                Map<String, String> updated = new java.util.HashMap<>(records());
+                updated.put(id, next);
+                java.util.Set<String> picked = HevalSettings.pickedHidden(MATCHES);
+                android.content.SharedPreferences.Editor editor = prefs.edit().putString(id, next);
+                if (!picked.isEmpty()) {
+                    for (String stale : new java.util.ArrayList<>(updated.keySet())) {
+                        if (!picked.contains(stale)) {
+                            updated.remove(stale);
+                            editor.remove(stale);
+                        }
+                    }
+                }
+                records = Collections.unmodifiableMap(updated);
+                editor.apply();
+            }
+        } catch (Throwable failure) {
+            SpoilerFailures.report("remember", KEEP_FINAL, failure);
         }
     }
 
@@ -410,6 +620,7 @@ public final class SpoilerFree {
                         return;
                     }
                     flip(activity, MATCHES, matchId.trim(), label);
+                    if (HevalSettings.isHidden(MATCHES, matchId.trim())) remember(matchId.trim(), leagueId, parentId, 0L);
                 }
             });
         } catch (Throwable failure) {

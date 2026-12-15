@@ -21,6 +21,20 @@ public abstract class RecyclerView extends ViewGroup {
         return null;
     }
 
+    /**
+     * How far the list is scrolled. Protected on {@code View} and public here, under the
+     * framework's own name, since it overrides it.
+     */
+    @Override
+    public int computeVerticalScrollOffset() {
+        return 0;
+    }
+
+    @Override
+    public int computeHorizontalScrollOffset() {
+        return 0;
+    }
+
     /** {@code getLayoutManager()}. */
     public p r0() {
         return null;

@@ -755,9 +755,12 @@ mix imported from Spotify should do the same. Functions on the PC: `LOOP_BEATS`,
 3. **[all] To the plan:** `curves.loopBeats` (N), and `loopSec` (N × the beat, in A's seconds)
    on the plan (plan.schema.json).
 
-4. **[PC] Playing it:** on A's copy at x1 the copy loops [mix-out, mix-out + loopSec] and still stops
-   where A would have ended; on the stretch deck (a speed-up or a song's speed) the deck loops the
-   same span at A's rate. A glide (§4) plays no loop: its rate steps every beat.
+4. **[PC] Playing it:** on A's copy at x1 the copy loops [mix-out, mix-out + loopSec]; on the stretch
+   deck (a speed-up or a song's speed) the deck loops the same span at A's rate. Either plays to the
+   window's end (`loopedEnd`), where A's fader closes (§6 "Where A ends"). Until 2026-12-14 both
+   stopped where A's copy would have run out unlooped: @thebigbasel #9 (DALOONA x1.06, a 34.8 s
+   window from 155.47 s of a 170.8 s song) lost A 14.5 s in, 2.3 s after B came in. A glide (§4)
+   plays no loop: its rate steps every beat.
 
 5. **[each app] In the editor:** a "Looping" dropdown under Customize after Effects, with None and
    Loop 1, 2, 4, 8 and 16 beats, and no Draw….

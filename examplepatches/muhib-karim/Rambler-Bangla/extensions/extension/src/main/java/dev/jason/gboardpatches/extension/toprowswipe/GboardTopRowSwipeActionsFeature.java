@@ -119,6 +119,7 @@ public final class GboardTopRowSwipeActionsFeature
                     new GboardPatchesSettingsContract.CustomViewRow(
                             viewHost -> buildGroupChipBar(
                                     viewHost,
+                                    context,
                                     strings,
                                     groups,
                                     allActions,
@@ -239,13 +240,15 @@ public final class GboardTopRowSwipeActionsFeature
 
     private View buildGroupChipBar(
             GboardPatchesSettingsContract.FeatureHost host,
+            Context fallbackContext,
             GboardTopRowSwipeStrings strings,
             List<GboardTopRowSwipeSettings.ActionGroup> groups,
             List<GboardTopRowSwipeSettings.SlotText> allActions,
             String activeGroupId) {
-        Context context = host != null ? host.getContext() : null;
+        Context context = host != null && host.getContext() != null
+                ? host.getContext() : fallbackContext;
         if (context == null) {
-            return new View(null);
+            return null;
         }
         boolean night = (context.getResources().getConfiguration().uiMode
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;

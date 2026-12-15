@@ -30,4 +30,4 @@ updates:
       - dependency-name: "conventional-changelog-conventionalcommits"
 
   # Gradle updates are intentionally managed manually because Morphe patcher/plugin
-  # upgrades must be validated together across all 11 extension modules and target APKs.
+  # upgrades must be validated together across all extension modules and target APKs.

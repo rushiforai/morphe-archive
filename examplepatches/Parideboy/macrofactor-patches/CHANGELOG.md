@@ -1,3 +1,127 @@
+## [1.6.3](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.6.2...v1.6.3) (2026-12-15)
+
+### ✨ New Features
+
+* **tovo:** fill the six Statistiche dashboards from the drives the app recorded on the device and
+  merge them with what the backend serves. The device payload is a period-shaped `ServerStats` built
+  from `filesDir/Drives`; the network refresh no longer overwrites it but merges into it, so each
+  card shows the best of both sources and no number is invented. Precedence: server payload when it
+  carries data, then the app's own cached aggregates for the fields only it knows (streak,
+  `drivenToday`, `lastSeven`), then the values computed from the device. The `locked` list is
+  always cleared so the six cards stay visible.
+
+### 🐛 Bug Fixes
+
+* **tovo:** give `firstDay` and `Best.shape` real values; a null there makes the serializer drop
+  the whole object, leaving the stats state empty
+* **tovo:** include `speedSeconds` (required `List<Double>`) in the payload
+* **tovo:** keep the seeded state — the cache reload is replaced by the device payload and the
+  collector that clears the stats map on every emission is neutralised
+* **tovo:** accept the seeded payload for every period by pinning the accessor's period check
+
+## [1.6.3-dev.17](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.6.3-dev.16...v1.6.3-dev.17) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **tovo:** decode the payload through the app's own serializer to surface why it was rejected
+
+## [1.6.3-dev.16](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.6.3-dev.15...v1.6.3-dev.16) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **tovo:** move the rejection log past the catch label so it actually runs
+
+## [1.6.3-dev.15](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.6.3-dev.14...v1.6.3-dev.15) (2026-12-15)
+
+### 🔧 Chores
+
+* **tovo:** log the decoded `ServerStats` to locate where the seeded entry is lost
+
+## [1.6.3-dev.14](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.6.3-dev.13...v1.6.3-dev.14) (2026-12-15)
+
+### 🔧 Chores
+
+* **tovo:** log the throwable the stats deserializer rejects
+
+## [1.6.3-dev.13](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.6.3-dev.12...v1.6.3-dev.13) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **tovo:** give `firstDay` and `Best.shape` real values so the payload deserialises
+
+## [1.6.3-dev.12](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.6.3-dev.11...v1.6.3-dev.12) (2026-12-15)
+
+### 🔧 Chores
+
+* **tovo:** dump the stats state map to tell a wiped map from a rejected payload
+
+## [1.6.3-dev.11](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.6.3-dev.10...v1.6.3-dev.11) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **tovo:** force the accessor's period comparison to pass
+
+## [1.6.3-dev.10](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.6.3-dev.9...v1.6.3-dev.10) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **tovo:** build the seeded payload for the period the cache loader is filling
+
+## [1.6.3-dev.9](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.6.3-dev.8...v1.6.3-dev.9) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **tovo:** probe the payload with real registers; the inline compiler rejects pseudo-registers
+
+## [1.6.3-dev.8](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.6.3-dev.7...v1.6.3-dev.8) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **tovo:** retry the card unlock with a real register
+
+## [1.6.3-dev.7](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.6.3-dev.6...v1.6.3-dev.7) (2026-12-15)
+
+### 🔧 Chores
+
+* **tovo:** log the `ServerStats` fields the renderer receives
+
+## [1.6.3-dev.6](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.6.3-dev.5...v1.6.3-dev.6) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **tovo:** keep the collector from clearing the stats state and its cached JSON
+
+## [1.6.3-dev.5](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.6.3-dev.4...v1.6.3-dev.5) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **tovo:** drop the network merge that overwrote the seeded stats
+
+## [1.6.3-dev.4](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.6.3-dev.3...v1.6.3-dev.4) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **tovo:** unlock the Statistiche cards while the payload is still the free-account one
+
+## [1.6.0-dev.3](https://github.com/Parideboy/macrofactor-patches/compare/v1.6.0-dev.2...v1.6.0-dev.3) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **tovo:** force the server Pro flag the app actually gates on ([24d0995](https://github.com/Parideboy/macrofactor-patches/commit/24d099514ce7f084c50ea1a266a37edbcdd06971))
+
+## [1.6.0-dev.2](https://github.com/Parideboy/macrofactor-patches/compare/v1.6.0-dev.1...v1.6.0-dev.2) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **tovo:** unlock the placements that go through the paywall helper ([e0c130d](https://github.com/Parideboy/macrofactor-patches/commit/e0c130dab19cc41c6d30410974c8c704f83a7b26))
+
+## [1.6.0-dev.1](https://github.com/Parideboy/macrofactor-patches/compare/v1.5.0...v1.6.0-dev.1) (2026-12-14)
+
+### ✨ New Features
+
+* **release:** publish dev as a pre-release channel ([5b31f7c](https://github.com/Parideboy/macrofactor-patches/commit/5b31f7c1a47b55159b5e176143c4c9ffaac5ffff))
+* **tovo:** add Unlock Pro patch anchored on Superwall's isActive() ([648435c](https://github.com/Parideboy/macrofactor-patches/commit/648435cbad61e6d4a7a42424b2758e46e35c5757))
+
 ## [1.5.0](https://github.com/Parideboy/macrofactor-patches/compare/v1.4.0...v1.5.0) (2026-12-02)
 
 ### ✨ New Features

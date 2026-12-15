@@ -176,7 +176,9 @@ public final class PatchLabOAuthManager {
                             resp.put("status", getStatus(p));
                         } else {
                             resp.put("ok", false);
-                            resp.put("error", "Not signed in to " + p + ". Open PatchLab Settings -> Sincronización to sign in.");
+                            resp.put("error", PatchLabPrefs.t(
+                                    "Not signed in to " + p + ". Open PatchLab Settings -> Sync to sign in.",
+                                    "Sin iniciar sesión en " + p + ". Abre Ajustes de PatchLab -> Sincronización para iniciar sesión."));
                         }
                     } else {
                         String clientSecret = PatchLabKeystore.getSecretInternal("oauth_" + p + "_client_secret");

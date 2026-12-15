@@ -113,6 +113,26 @@ public class MessengerWave6Test {
         String editBadge = MessengerRecalledMessageKeeper.formatEditedMustacheBadge(reloaded);
         assertTrue(editBadge.contains("[Đã sửa · Gốc:"));
         assertTrue(editBadge.contains("Hẹn 7h tối nhé"));
+
+        // Regression: sentinel offlineId ("0") must NEVER cross-match unrelated messages or cause false [Đã sửa]
+        assertFalse(MessengerRecalledVaultStore.isUsableOfflineId("0"));
+        assertFalse(MessengerRecalledVaultStore.isUsableOfflineId("-1"));
+        assertFalse(MessengerRecalledVaultStore.isUsableOfflineId("null"));
+        assertTrue(MessengerRecalledVaultStore.isUsableOfflineId("ot_71829384719283"));
+
+        MessengerRecalledVaultStore.VaultEntry msgA = new MessengerRecalledVaultStore.VaultEntry(
+                "mid.A", "0", "ONE_TO_ONE:10:20", "20", "Linh",
+                false, MessengerRecalledVaultStore.TYPE_TEXT,
+                "Tin nhắn A", "", "", "", 0L, 1_700_000_100_000L, 0L, "snapshot");
+        MessengerRecalledVaultStore.VaultEntry msgB = new MessengerRecalledVaultStore.VaultEntry(
+                "mid.B", "0", "ONE_TO_ONE:10:20", "20", "Linh",
+                false, MessengerRecalledVaultStore.TYPE_TEXT,
+                "Tin nhắn B", "", "", "", 0L, 1_700_000_101_000L, 0L, "snapshot");
+        MessengerRecalledVaultStore.recordSnapshot(msgA);
+        assertNull(MessengerRecalledVaultStore.findRecalledOrSnapshot("mid.B", "0"));
+        assertFalse(MessengerRecalledVaultStore.sameMessageIdentity(msgA, msgB));
+        assertTrue(MessengerRecalledVaultStore.isEquivalentTextForEdit("Xin chào\u200B  nhé\r\n", "Xin chào nhé"));
+        assertFalse(MessengerRecalledVaultStore.isEquivalentTextForEdit("Hẹn 7h", "Hẹn 8h"));
         assertFalse(MessengerRecalledMessageKeeper.shouldSuppressMustache(editBadge, true));
     }
 
@@ -341,6 +361,22 @@ public class MessengerWave6Test {
                 MessengerWave7Helpers.shouldAllowEphemeralScreenshot());
         assertTrue("View-Once replay protection stays active even if SECURE_CHAT is ON",
                 MessengerWave7Helpers.shouldPreventViewOnceExpire());
+
+        // 1b. Pure-JVM FLAG_SECURE clearing decision + SECURE_CHAT & AppLock conflict preservation
+        MessengerSettings.setFeatureEnabled(MessengerPatchFeature.SECURE_CHAT, false);
+        int flagSecure = android.view.WindowManager.LayoutParams.FLAG_SECURE;
+        assertTrue("must clear FLAG_SECURE when Ephemeral Capture is ON and AppLock is inactive",
+                MessengerWave7Helpers.shouldClearSecureFlags(flagSecure, false));
+        assertFalse("must skip relayout when FLAG_SECURE bit is not set",
+                MessengerWave7Helpers.shouldClearSecureFlags(0, false));
+        assertFalse("must preserve FLAG_SECURE when MessengerAppLock requires secure window",
+                MessengerWave7Helpers.shouldClearSecureFlags(flagSecure, true));
+        MessengerSettings.setFeatureEnabled(MessengerPatchFeature.SECURE_CHAT, true);
+        assertFalse("must preserve FLAG_SECURE when SECURE_CHAT is ON",
+                MessengerWave7Helpers.shouldClearSecureFlags(flagSecure, false));
+        MessengerSettings.setFeatureEnabled(MessengerPatchFeature.SECURE_CHAT, false);
+        MessengerWave7Helpers.clearEphemeralSecureFlag(null);
+        MessengerWave7Helpers.restoreRecentsScreenshotIfAllowed(null);
 
         // 2. Story freeze only blocks AUTO_PLAY / AUTO_EXIT, never manual TAP/SWIPE
         MessengerSettings.markApplied(MessengerPatchFeature.X0R_STORY_FREEZE_END.id);
@@ -673,7 +709,7 @@ public class MessengerWave6Test {
 
         // 4. Redacted zero-PII diagnostics report
         String diag = MessengerWave13Helpers.buildRedactedDiagnosticsReport();
-        assertTrue(diag.contains("237"));
+        assertTrue(diag.contains("238"));
         assertTrue(diag.contains("Zero PII"));
 
         // 4d. Wave 16 (Wave N) name mask, VietQR detector & ghost quick-switch verification
@@ -736,9 +772,18 @@ public class MessengerWave6Test {
         assertTrue(MessengerWave13Helpers.shouldBypassHiddenBenefit("META_SUBS_BENEFIT_STORY_VIEWER_LIST_UPSELL"));
         assertFalse(MessengerWave13Helpers.shouldBypassHiddenBenefit("UNRELATED_BENEFIT"));
 
-        // 7. Quicksnap Daily Vault URL filter
+        // 7. Quicksnap Daily Vault URL filter & candidate ordering
         assertTrue(MessengerQuicksnapVault.isImageCandidateUri("https://scontent.xx.fbcdn.net/v/t1.15752-9/snap.jpg"));
         assertFalse(MessengerQuicksnapVault.isImageCandidateUri("https://video.xx.fbcdn.net/v/clip.mp4"));
+        java.util.List<String> orderedQs = MessengerQuicksnapVault.orderCandidateUrls(java.util.Arrays.asList(
+                "https://scontent.xx.fbcdn.net/v/snap.jpg?oh=abc",
+                "file:///data/user/0/com.facebook.orca/cache/snap.jpg",
+                "https://scontent.xx.fbcdn.net/v/snap.jpg?oh=abc"
+        ));
+        assertEquals(2, orderedQs.size());
+        assertTrue("Local file URI must be tried before remote CDN", orderedQs.get(0).startsWith("file://"));
+        assertEquals("https://scontent.xx.fbcdn.net/v/snap.jpg",
+                MessengerQuicksnapVault.canonicalUrlKey("https://scontent.xx.fbcdn.net/v/snap.jpg?oh=abc&_nc_gid=1"));
 
         // 8. Recalled custom colors & animated text effects
         MessengerSettings.setRecalledBadgeHex("#38BDF8");

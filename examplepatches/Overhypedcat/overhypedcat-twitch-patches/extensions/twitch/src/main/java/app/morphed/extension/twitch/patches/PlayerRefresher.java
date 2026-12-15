@@ -45,7 +45,7 @@ public final class PlayerRefresher {
         Player ready = null;
         for (Player player : players()) {
             try {
-                if (player.isMuted() && player != AdBreakIndicator.coverMuted()) continue; // (the cover's mute: shown)
+                if (player.isMuted()) continue;
                 Player.State state = player.getState();
                 if (state == Player.State.PLAYING || state == Player.State.BUFFERING) return player;
                 if (state == Player.State.READY && ready == null) ready = player;
@@ -56,19 +56,12 @@ public final class PlayerRefresher {
         return ready;
     }
 
-    /** The player the ad cover muted (its mute isn't the viewer's: still the stream watched), or null. */
-    public static Player coverMuted() {
-        return AdBreakIndicator.coverMuted();
-    }
-
     /** The player being watched: playing (or buffering) with sound. Null on the main page. */
     static Player watchedPlayer() {
         for (Player player : players()) {
             try {
                 Player.State state = player.getState();
-                // (muted by the ad cover: still the stream watched)
-                if ((state == Player.State.PLAYING || state == Player.State.BUFFERING)
-                        && (!player.isMuted() || player == AdBreakIndicator.coverMuted())) return player;
+                if ((state == Player.State.PLAYING || state == Player.State.BUFFERING) && !player.isMuted()) return player;
             } catch (Throwable ignored) {
                 // A released player: skip it.
             }

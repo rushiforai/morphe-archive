@@ -4,6 +4,8 @@
 
 package io.github.joancomasfdz.extension.baconreader.postmedia;
 
+import static app.morphe.extension.shared.StringRef.str;
+
 import android.content.Context;
 import android.view.Gravity;
 import android.view.GestureDetector;
@@ -33,7 +35,8 @@ import io.github.joancomasfdz.extension.baconreader.settings.Settings;
  * ("preview.redd.it" to "i.redd.it", as the previews' "&amp;" are not unescaped), so every
  * thumbnail downloads a full image, often a big GIF, and the image shown waits for them.
  * The strip now uses the previews, and the image shown is downloaded with a progress bar,
- * with its preview shown until it is loaded unless "Preview while loading" is off.
+ * with its preview shown until it is loaded unless "Preview while loading" is off. When it fails,
+ * the red bar has an "Error details" button, as post media does.
  */
 @SuppressWarnings("unused")
 public final class RedditGalleryPatch {
@@ -44,6 +47,16 @@ public final class RedditGalleryPatch {
     private static final Map<Object, DownloadProgress> PROGRESS = new WeakHashMap<>();
     /** The image each gallery viewer shows now, so a late download of another one is dropped. */
     private static final Map<Object, String> SHOWN = new WeakHashMap<>();
+
+    /** What failed loading the image a gallery viewer shows. */
+    private static final class GalleryFailure {
+        final FailureDetails details = new FailureDetails();
+        String url;
+    }
+
+    /** The failure of the image each gallery viewer shows, and its details button. */
+    private static final Map<Object, GalleryFailure> FAILURES = new WeakHashMap<>();
+    private static final Map<Object, View> DETAILS_BUTTONS = new WeakHashMap<>();
 
     private RedditGalleryPatch() {
     }
@@ -98,6 +111,19 @@ public final class RedditGalleryPatch {
             final String preview = Settings.LOADING_PREVIEW.get() ? thumbnail(redditImage) : null;
             final DownloadProgress progress = progress(viewer, flipper);
             SHOWN.put(viewer, url);
+            GalleryFailure found = FAILURES.get(viewer);
+            if (found == null) {
+                found = new GalleryFailure();
+                FAILURES.put(viewer, found);
+            }
+            final GalleryFailure failure = found;
+            failure.url = url;
+            failure.details.clear();
+            View button = DETAILS_BUTTONS.get(viewer);
+            if (button != null) button.setVisibility(View.GONE);
+            if (str("revanced_post_media_loading_failed").equals(String.valueOf(flipper.getContentDescription()))) {
+                flipper.setContentDescription(null);
+            }
 
             // Long press saves the image, as in the original method.
             call(viewer, "handleCurrentItemSaving", new Class<?>[]{String.class}, url);
@@ -122,14 +148,15 @@ public final class RedditGalleryPatch {
                 public void onDownloaded(File file) {
                     if (!url.equals(SHOWN.get(viewer))) return;
                     progress.stop();
-                    show(viewer, imageView, file, url, preview);
+                    show(viewer, imageView, flipper, file, url, preview);
                 }
 
                 @Override
-                public void onFailed() {
+                public void onFailed(Throwable error) {
                     if (!url.equals(SHOWN.get(viewer))) return;
+                    failure.details.add("Gallery image download", url, error);
                     progress.stop();
-                    show(viewer, imageView, null, url, preview);
+                    show(viewer, imageView, flipper, null, url, preview);
                 }
             });
             return true;
@@ -142,7 +169,8 @@ public final class RedditGalleryPatch {
     /**
      * Shows the downloaded image, or lets Glide load it if the download failed.
      */
-    private static void show(final Object viewer, final ImageView imageView, File file, String url, String preview) {
+    private static void show(final Object viewer, final ImageView imageView, final View flipper, final File file,
+                             final String url, String preview) {
         GlideUtils.LoadCallback callback = new GlideUtils.LoadCallback() {
             @Override
             public void onReady() {
@@ -158,10 +186,16 @@ public final class RedditGalleryPatch {
             }
 
             @Override
-            public void onFailed() {
+            public void onFailed(Throwable error) {
                 showImage(viewer);
                 DownloadProgress progress = PROGRESS.get(viewer);
                 if (progress != null) progress.fail();
+                GalleryFailure failure = FAILURES.get(viewer);
+                if (!url.equals(SHOWN.get(viewer)) || failure == null) return;
+                failure.details.add("Gallery image load (Glide)", file != null ? file.getPath() : url, error);
+                // The red bar isn't in the screen's tree, as for post media: the image's view tells it.
+                flipper.setContentDescription(str("revanced_post_media_loading_failed"));
+                showDetailsButton(viewer, flipper, failure);
             }
         };
         try {
@@ -178,6 +212,24 @@ public final class RedditGalleryPatch {
         } catch (Exception ex) {
             Logger.printInfo(() -> "Could not show the gallery image", ex);
         }
+    }
+
+    /** The details button of the viewer, above its progress bar. */
+    private static void showDetailsButton(Object viewer, View flipper, final GalleryFailure failure) {
+        View existing = DETAILS_BUTTONS.get(viewer);
+        if (existing != null) {
+            existing.setVisibility(View.VISIBLE);
+            return;
+        }
+        final Context context = flipper.getContext();
+        // The button holds the failure, not the viewer: the weak maps would never let the viewer go.
+        View button = FailureDetails.detailsButton(context, DownloadProgress.FAILED_COLOR,
+                () -> failure.details.text(context, "Gallery image: " + failure.url + "\n"));
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        params.bottomMargin = FailureDetails.dp(context, 24);
+        ((ViewGroup) flipper.getParent()).addView(button, params);
+        DETAILS_BUTTONS.put(viewer, button);
     }
 
     /** The progress bar of the viewer, at the bottom of the image. */

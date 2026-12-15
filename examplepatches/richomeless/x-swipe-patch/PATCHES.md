@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.5.9** (`main`) · **7 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.6.1** (`main`) · **8 patches** across **2 apps** · back to [README](README.md)
 
 ---
 
@@ -26,5 +26,6 @@
 | **Keep audio playing** | X videos no longer take audio focus from other apps and no longer stop when another app plays audio, so X can play together with music, other players or MixedAudio. |
 | **Swipe Patches settings** | Adds a "Swipe Patches" section to Piko's settings (Piko NewX) with a switch for each Swipe Patches feature: swipe to fullscreen, haptic feedback, ambient mode, follow device rotation and keep audio playing. Needs the Piko NewX settings patch in the same build. |
 | **Swipe to fullscreen** | In the video viewer, swipe up to enter fullscreen landscape and swipe down to return to portrait. |
+| **Translate in text selection** | Adds a Translate button to the text-selection menu of posts (next to Copy and Ask Grok). It opens the selected text in Google Translate. |
 
 ---

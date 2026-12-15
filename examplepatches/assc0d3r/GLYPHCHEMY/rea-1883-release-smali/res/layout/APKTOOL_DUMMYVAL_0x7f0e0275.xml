@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" style="@style/APKTOOL_DUMMYVAL_0x7f15035f"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e054e" />
+    <LinearLayout android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="@integer/APKTOOL_DUMMYVAL_0x7f0c00da">
+        <FrameLayout style="@style/APKTOOL_DUMMYVAL_0x7f1507d5">
+            <ImageView style="@style/APKTOOL_DUMMYVAL_0x7f1503bf" />
+            <com.google.android.libraries.inputmethod.keyboard.widget.ReadingTextCandidateHolderView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b14cb" default_sub_view_count="3" style="@style/APKTOOL_DUMMYVAL_0x7f1507d6" />
+        </FrameLayout>
+        <LinearLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2969" android:weightSum="3.0" android:layout_weight="@integer/APKTOOL_DUMMYVAL_0x7f0c0068" style="@style/APKTOOL_DUMMYVAL_0x7f150257">
+            <LinearLayout android:weightSum="@integer/APKTOOL_DUMMYVAL_0x7f0c0068" android:layout_weight="1.0" style="@style/APKTOOL_DUMMYVAL_0x7f15046d">
+                <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/key_pos_10key_1" android:layout_weight="234.0" style="@style/APKTOOL_DUMMYVAL_0x7f15073d" />
+                <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/key_pos_10key_2" android:layout_weight="234.0" style="@style/APKTOOL_DUMMYVAL_0x7f15073d" />
+                <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/key_pos_10key_3" android:layout_weight="234.0" style="@style/APKTOOL_DUMMYVAL_0x7f15073d" />
+            </LinearLayout>
+            <LinearLayout android:weightSum="@integer/APKTOOL_DUMMYVAL_0x7f0c0068" android:layout_weight="1.0" style="@style/APKTOOL_DUMMYVAL_0x7f15046d">
+                <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/key_pos_10key_4" android:layout_weight="234.0" style="@style/APKTOOL_DUMMYVAL_0x7f15073d" />
+                <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/key_pos_10key_5" android:layout_weight="234.0" style="@style/APKTOOL_DUMMYVAL_0x7f15073d" />
+                <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/key_pos_10key_6" android:layout_weight="234.0" style="@style/APKTOOL_DUMMYVAL_0x7f15073d" />
+            </LinearLayout>
+            <LinearLayout android:weightSum="@integer/APKTOOL_DUMMYVAL_0x7f0c0068" android:layout_weight="1.0" style="@style/APKTOOL_DUMMYVAL_0x7f15046d">
+                <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/key_pos_10key_7" android:layout_weight="234.0" style="@style/APKTOOL_DUMMYVAL_0x7f15073d" />
+                <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/key_pos_10key_8" android:layout_weight="234.0" style="@style/APKTOOL_DUMMYVAL_0x7f15073d" />
+                <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/key_pos_10key_9" android:layout_weight="234.0" style="@style/APKTOOL_DUMMYVAL_0x7f15073d" />
+            </LinearLayout>
+        </LinearLayout>
+        <FrameLayout style="@style/APKTOOL_DUMMYVAL_0x7f1507d7">
+            <ImageView style="@style/APKTOOL_DUMMYVAL_0x7f1503be" />
+            <LinearLayout android:weightSum="3.0" style="@style/APKTOOL_DUMMYVAL_0x7f150470">
+                <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/key_pos_del" android:layout_weight="1.0" style="@style/APKTOOL_DUMMYVAL_0x7f15072a" />
+                <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/key_pos_move_cursor" android:layout_weight="1.0" style="@style/APKTOOL_DUMMYVAL_0x7f15072a" />
+                <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/key_pos_space" android:layout_weight="1.0" style="@style/APKTOOL_DUMMYVAL_0x7f15072a" />
+            </LinearLayout>
+        </FrameLayout>
+    </LinearLayout>
+</LinearLayout>

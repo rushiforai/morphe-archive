@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-selector
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item android:state_checked="true" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0182" android:drawable="@drawable/APKTOOL_DUMMYVAL_0x7f080676" />
+    <item android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03e7" android:drawable="@drawable/APKTOOL_DUMMYVAL_0x7f08067a" app:APKTOOL_DUMMYVAL_0x7f04097c="true" />
+    <item android:state_checked="false" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2a06" android:drawable="@android:color/transparent" />
+    <transition android:drawable="@drawable/APKTOOL_DUMMYVAL_0x7f08066a" android:toId="@id/APKTOOL_DUMMYVAL_0x7f0b2a06" android:fromId="@id/APKTOOL_DUMMYVAL_0x7f0b0182" />
+    <transition android:drawable="@drawable/APKTOOL_DUMMYVAL_0x7f08066d" android:toId="@id/APKTOOL_DUMMYVAL_0x7f0b0182" android:fromId="@id/APKTOOL_DUMMYVAL_0x7f0b2a06" />
+    <transition android:drawable="@drawable/APKTOOL_DUMMYVAL_0x7f08066c" android:toId="@id/APKTOOL_DUMMYVAL_0x7f0b2a06" android:fromId="@id/APKTOOL_DUMMYVAL_0x7f0b03e7" />
+    <transition android:drawable="@drawable/APKTOOL_DUMMYVAL_0x7f08066e" android:toId="@id/APKTOOL_DUMMYVAL_0x7f0b03e7" android:fromId="@id/APKTOOL_DUMMYVAL_0x7f0b2a06" />
+    <transition android:drawable="@drawable/APKTOOL_DUMMYVAL_0x7f08066b" android:toId="@id/APKTOOL_DUMMYVAL_0x7f0b0182" android:fromId="@id/APKTOOL_DUMMYVAL_0x7f0b03e7" />
+    <transition android:drawable="@drawable/APKTOOL_DUMMYVAL_0x7f080669" android:toId="@id/APKTOOL_DUMMYVAL_0x7f0b03e7" android:fromId="@id/APKTOOL_DUMMYVAL_0x7f0b0182" />
+</animated-selector>

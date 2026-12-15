@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120000">
+        <item quantity="other">%1$d valandos</item>
+        <item quantity="one">%1$d valanda</item>
+        <item quantity="few">%1$d valandos</item>
+        <item quantity="many">%1$d valandų</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120001">
+        <item quantity="other">%1$d minutės</item>
+        <item quantity="one">%1$d minutė</item>
+        <item quantity="few">%1$d minutės</item>
+        <item quantity="many">%1$d minučių</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120002">
+        <item quantity="other">Beveik pasiekėte %1$d min. apribojimą</item>
+        <item quantity="one">Beveik pasiekėte %1$d min. apribojimą</item>
+        <item quantity="few">Beveik pasiekėte %1$d min. apribojimą</item>
+        <item quantity="many">Beveik pasiekėte %1$d min. apribojimą</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120003">
+        <item quantity="other">Bus uždaryta po %1$d sekundžių…</item>
+        <item quantity="one">Bus uždaryta po %1$d sekundės…</item>
+        <item quantity="few">Bus uždaryta po %1$d sekundžių…</item>
+        <item quantity="many">Bus uždaryta po %1$d sekundės…</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120004">
+        <item quantity="other">Priskirta %d klavišų</item>
+        <item quantity="one">Priskirtas %d klavišas</item>
+        <item quantity="few">Priskirti %d klavišai</item>
+        <item quantity="many">Priskirta %d klavišo</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120006">
+        <item quantity="other">Dabar %s k. įdiegtos.</item>
+        <item quantity="one">Dabar %s k. įdiegtos.</item>
+        <item quantity="few">Dabar %s k. įdiegtos.</item>
+        <item quantity="many">Dabar %s k. įdiegtos.</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120007">
+        <item quantity="other">%d val.</item>
+        <item quantity="one">%d val.</item>
+        <item quantity="few">%d val.</item>
+        <item quantity="many">%d val.</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120008">
+        <item quantity="other">Importuota %d žodžių</item>
+        <item quantity="one">Importuotas %d žodis</item>
+        <item quantity="few">Importuoti %d žodžiai</item>
+        <item quantity="many">Importuota %d žodžio</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120009">
+        <item quantity="other">Galite pridėti iki %d žodžių</item>
+        <item quantity="one">Galite pridėti iki %d žodžio</item>
+        <item quantity="few">Galite pridėti iki %d žodžių</item>
+        <item quantity="many">Galite pridėti iki %d žodžio</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f12000a">
+        <item quantity="other">%1$d žvaigždučių iš %2$d</item>
+        <item quantity="one">%1$d žvaigždutė iš %2$d</item>
+        <item quantity="few">%1$d žvaigždutės iš %2$d</item>
+        <item quantity="many">%1$d žvaigždutės iš %2$d</item>
+    </plurals>
+</resources>

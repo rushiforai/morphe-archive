@@ -320,7 +320,39 @@ public final class SettingsBackup extends Fragment {
             ZaxorPrefs.HIDDEN_TOOLS_CLEANUP,
             ZaxorPrefs.HIDDEN_SPEECH_TRANSLATE_CALL,
             ZaxorPrefs.HIDDEN_NEXTGEN_CODECS,
-            ZaxorPrefs.SLASH_SNIPPETS_ENABLED
+            ZaxorPrefs.SLASH_SNIPPETS_ENABLED,
+            ZaxorPrefs.WRONG_GROUP_GUARD_ENABLED,
+            ZaxorPrefs.VN_SCAM_SHIELD_ENABLED,
+            ZaxorPrefs.ANTI_EDIT_HISTORY_ENABLED,
+            ZaxorPrefs.OFF_DUTY_WORK_STEALTH,
+            ZaxorPrefs.VOICE_SKIP_SILENCE_ENABLED,
+            ZaxorPrefs.AUTO_KEEP_VIP_MEDIA_ENABLED,
+            ZaxorPrefs.STREAMER_REDACT_MODE,
+            ZaxorPrefs.STREAMER_AUTO_ON_RECORD,
+            ZaxorPrefs.FLIP_TO_LOCK_PANIC,
+            ZaxorPrefs.SENIOR_SAFE_MODE_ACTIVE,
+            ZaxorPrefs.CHAT_FILE_KEEPER_ENABLED,
+            ZaxorPrefs.CHAT_FILE_KEEPER_DOCS_ONLY,
+            ZaxorPrefs.DELETE_ALL_CHAT_MEDIA,
+            ZaxorPrefs.HIDE_LAST_MSG_PREVIEW,
+            ZaxorPrefs.SHAKE_TO_BLUR_PANIC,
+            ZaxorPrefs.PER_CHAT_BIOMETRIC_LOCK,
+            ZaxorPrefs.ANTI_SCAM_APK_GUARD,
+            ZaxorPrefs.SENIOR_SAFE_MODE,
+            ZaxorPrefs.SCHEDULED_SEND_QUEUE,
+            ZaxorPrefs.SMART_TEMPLATE_VARS,
+            ZaxorPrefs.SMART_OCR_ENTITIES,
+            ZaxorPrefs.CONTACT_MILESTONES,
+            ZaxorPrefs.WATERMARK_PRESETS,
+            ZaxorPrefs.DOC_BW_SCAN_FILTER,
+            ZaxorPrefs.AUTO_EARPIECE_VOICE,
+            ZaxorPrefs.VOICE_TO_TRANSLATE,
+            ZaxorPrefs.CHAT_MEDIA_ZIP_ARCHIVE,
+            ZaxorPrefs.SMART_GROUP_DIGEST,
+            ZaxorPrefs.CELLULAR_ULTRA_SAVER,
+            ZaxorPrefs.IN_CALL_QUICK_MEMO,
+            ZaxorPrefs.READING_POSITION_PIN,
+            ZaxorPrefs.AUTO_HIDE_STALE_OTP_OA
         };
         for (String key : boolKeys) map.put(key, "b");
 
@@ -368,7 +400,12 @@ public final class SettingsBackup extends Fragment {
             ZaxorPrefs.CALL_SHIELD_MODE,
             ZaxorPrefs.CALL_SHIELD_SCOPE,
             ZaxorPrefs.CALL_SHIELD_START_HOUR,
-            ZaxorPrefs.CALL_SHIELD_END_HOUR
+            ZaxorPrefs.CALL_SHIELD_END_HOUR,
+            ZaxorPrefs.CALL_HAPTIC_PACER_MIN,
+            ZaxorPrefs.CALL_SLEEP_AUTO_HANGUP_MIN,
+            ZaxorPrefs.CAMERA_CAPTURE_QUALITY_MODE,
+            ZaxorPrefs.CHAT_FILE_KEEPER_MAX_MB,
+            ZaxorPrefs.UI_DESIGN_STYLE
         };
         for (String key : intKeys) map.put(key, "i");
 
@@ -387,7 +424,10 @@ public final class SettingsBackup extends Fragment {
             ZaxorPrefs.LANGUAGE_OVERRIDE,
             ZaxorPrefs.OA_ALLOWLIST_KEYWORDS,
             ZaxorPrefs.REMINDER_CUSTOM_TEMPLATES_JSON,
-            ZaxorPrefs.SLASH_SNIPPETS_JSON
+            ZaxorPrefs.SLASH_SNIPPETS_JSON,
+            ZaxorPrefs.OFF_DUTY_WORK_KEYWORDS,
+            ZaxorPrefs.STORAGE_RADAR_WHITELIST_CSV,
+            ZaxorPrefs.AUTO_KEEP_VIP_CHATS_CSV
         };
         for (String key : stringKeys) map.put(key, "s");
 

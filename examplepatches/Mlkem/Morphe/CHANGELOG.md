@@ -1,3 +1,9 @@
+## [1.0.0-dev.65](https://github.com/Mlkem/Morphe/compare/v1.0.0-dev.64...v1.0.0-dev.65) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* support Walmart Canada 26.41.3 and Gboard 18.8.4 ARM64 ([545bebe](https://github.com/Mlkem/Morphe/commit/545bebeeca4526f9df0f56af833e3a558e6c4236))
+
 ## [1.0.0-dev.64](https://github.com/Mlkem/Morphe/compare/v1.0.0-dev.63...v1.0.0-dev.64) (2026-12-12)
 
 ### 🐛 Bug Fixes

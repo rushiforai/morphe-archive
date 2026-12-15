@@ -24,15 +24,15 @@ public class LocketNative223RegressionTest {
         String eightSec = LocketNative223ConfigBridge.resolveOverride("android_camera_video_recording", null);
         assertEquals("{\"default\":{\"maximum_duration\":8000},\"gold\":{\"maximum_duration\":8000}}", eightSec);
 
-        // Values > 10s must clamp to 10000ms so Locket 2.2.3's strict (500..10000) validator accepts them instead of reverting to 2500ms.
-        LocketPatchesSettings.applyPatchDefault(LocketPatchOption.HQ_MAX_RECORDING_SEC.id + "=25");
-        String clampedFallback = LocketNative223ConfigBridge.resolveOverride("android_camera_video_recording", null);
-        assertEquals("{\"default\":{\"maximum_duration\":10000},\"gold\":{\"maximum_duration\":10000}}", clampedFallback);
+        // With UnlockLocketGoldPatch lifting the Native 2.4.1+ parser cap to 60001ms, values up to 60s are preserved cleanly.
+        LocketPatchesSettings.applyPatchDefault(LocketPatchOption.HQ_MAX_RECORDING_SEC.id + "=60");
+        String sixtySec = LocketNative223ConfigBridge.resolveOverride("android_camera_video_recording", null);
+        assertEquals("{\"default\":{\"maximum_duration\":60000},\"gold\":{\"maximum_duration\":60000}}", sixtySec);
 
         String stockNested = "{\"default\":{\"maximum_duration\":2500},\"gold\":{\"maximum_duration\":10000}}";
         String patched = LocketNative223ConfigBridge.resolveOverride("android_camera_video_recording", stockNested);
-        assertTrue(patched.contains("\"default\":{\"maximum_duration\":10000}"));
-        assertTrue(patched.contains("\"gold\":{\"maximum_duration\":10000}"));
+        assertTrue(patched.contains("\"default\":{\"maximum_duration\":60000}"));
+        assertTrue(patched.contains("\"gold\":{\"maximum_duration\":60000}"));
     }
 
     @Test
@@ -86,20 +86,19 @@ public class LocketNative223RegressionTest {
             LocketLifecycle.setHostMainActivityClassNameForTest("com.locket.Locket.MainActivity");
             assertEquals("com.locket.Locket.MainActivity", LocketLifecycle.getHostMainActivityClassName());
             assertEquals(60, LocketPatchOption.HQ_MAX_RECORDING_SEC.effectiveMaxValue(false));
-            assertEquals(10, LocketPatchOption.HQ_MAX_RECORDING_SEC.effectiveMaxValue(true));
+            assertEquals(60, LocketPatchOption.HQ_MAX_RECORDING_SEC.effectiveMaxValue(true));
             LocketPatchOption.Preset[] nativePresets = LocketPatchOption.HQ_MAX_RECORDING_SEC.effectivePresets(true);
             for (LocketPatchOption.Preset preset : nativePresets) {
-                assertTrue(Integer.parseInt(preset.value) <= 10);
+                assertTrue(Integer.parseInt(preset.value) <= 60);
             }
 
             LocketLifecycle.setHostMainActivityClassNameForTest("com.locket.app.MainActivity");
             assertEquals("com.locket.app.MainActivity", LocketLifecycle.getHostMainActivityClassName());
-            LocketPatchesSettings.applyPatchDefault(LocketPatchOption.HQ_MAX_RECORDING_SEC.id + "=15");
+            LocketPatchesSettings.applyPatchDefault(LocketPatchOption.HQ_MAX_RECORDING_SEC.id + "=60");
             String formatted = LocketPatchesSettings.formatOptionValue(LocketPatchOption.HQ_MAX_RECORDING_SEC);
-            assertTrue("Expected capped 10s display on Native 2.2.3+, got: " + formatted, formatted.startsWith("10 "));
-            // Effective cap comparison: 10s stored on Native 2.2.3+ equals effective default cap (10s) and is not modified.
-            assertEquals(10, Math.min(15, LocketPatchOption.HQ_MAX_RECORDING_SEC.effectiveMaxValue(true)));
-            assertEquals(10, Math.min(10, LocketPatchOption.HQ_MAX_RECORDING_SEC.effectiveMaxValue(true)));
+            assertTrue("Expected 60s display on Native 2.4.1+, got: " + formatted, formatted.startsWith("60 "));
+            assertEquals(60, Math.min(60, LocketPatchOption.HQ_MAX_RECORDING_SEC.effectiveMaxValue(true)));
+            assertEquals(15, Math.min(15, LocketPatchOption.HQ_MAX_RECORDING_SEC.effectiveMaxValue(true)));
         } finally {
             LocketLifecycle.setHostMainActivityClassNameForTest(prevHost);
             LocketNative223ConfigBridge.resetObservedCallsForTest();

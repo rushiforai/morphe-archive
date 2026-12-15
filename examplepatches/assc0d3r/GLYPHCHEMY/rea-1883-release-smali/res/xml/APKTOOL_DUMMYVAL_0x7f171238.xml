@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <softkeys>
+        <softkey_template content_description="$desc$" id="@id/APKTOOL_DUMMYVAL_0x7f0b267e" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0742" multi_touch="false" slide_sensitivity="NORMAL">
+            <action data="$param_data$" keycode="PLAIN_TEXT" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="$param_data$" />
+        </softkey_template>
+        <softkey_list template_id="@id/APKTOOL_DUMMYVAL_0x7f0b267e">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0fd4" param_data="=" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0875" param_data="am" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b22e8" param_data="pm" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b22c3" param_data="%" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1a06" param_data="(" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2323" param_data=")" />
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f140b04" id="@id/APKTOOL_DUMMYVAL_0x7f0b233c" param_data="￥" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0fb0" param_data="$" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1a5b" param_data="&lt;" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b203d" param_data=">" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b240d" param_data="*" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b22e9" param_data="\#" />
+        </softkey_list>
+        <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0cdb" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0742" multi_touch="false" slide_sensitivity="NORMAL">
+            <action data="," keycode="COMMA" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="," />
+        </softkey>
+        <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b22c6" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0742" multi_touch="false" slide_sensitivity="NORMAL">
+            <action data="." keycode="PERIOD" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="." />
+        </softkey>
+    </softkeys>
+</framework>

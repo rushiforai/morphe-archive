@@ -119,10 +119,20 @@ internal fun wirePhotosOptionalBooleanSupplier(flagKey: String, supplierField: S
             ref?.parameterTypes?.map(CharSequence::toString) == listOf(DESC_BOOL_SUPPLIER)
     }?.takeIf { it - keyIdx < 12 } ?: return false
     val supplierReg = (insns[bindIdx] as? FiveRegisterInstruction)?.registerD ?: return false
-    mut.addInstruction(
-        bindIdx,
-        "sget-object v$supplierReg, $HOOKS_CLASS->$supplierField:$DESC_BOOL_SUPPLIER",
-    )
+    if (supplierField == "LAB_TIMELINE_FACE_UI_SUPPLIER") {
+        mut.addInstructions(
+            bindIdx,
+            """
+                invoke-static {v$supplierReg}, $HOOKS_CLASS->wrapTimelineFaceUiSupplier($DESC_BOOL_SUPPLIER)$DESC_BOOL_SUPPLIER
+                move-result-object v$supplierReg
+            """.trimIndent(),
+        )
+    } else {
+        mut.addInstruction(
+            bindIdx,
+            "sget-object v$supplierReg, $HOOKS_CLASS->$supplierField:$DESC_BOOL_SUPPLIER",
+        )
+    }
     return true
 }
 

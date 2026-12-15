@@ -16,7 +16,7 @@ project(":patches") {
     tasks.withType<Test>().configureEach {
         useJUnitPlatform()
         // ./gradlew :patches:test -Papk=/path/app.apk [-Pmpp=patches/build/libs/patches-x.mpp]
-        listOf("apk", "mpp").forEach { key ->
+        listOf("apk", "mpp", "dump").forEach { key ->
             providers.gradleProperty(key).orNull?.let { systemProperty(key, it) }
         }
     }

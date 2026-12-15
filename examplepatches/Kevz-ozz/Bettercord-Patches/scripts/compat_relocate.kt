@@ -56,7 +56,9 @@ fun main(args: Array<String>) {
                 val cw = ClassWriter(0)
                 val cv = object : ClassRemapper(cw, remapper) {
                     override fun visitAnnotation(descriptor: String?, visible: Boolean): AnnotationVisitor? {
-                        if (descriptor == "Lkotlin/jvm/internal/SourceDebugExtension;") return null
+                        if (descriptor == "Lkotlin/jvm/internal/SourceDebugExtension;" ||
+                            descriptor == "Lkotlin/Metadata;" ||
+                            descriptor == "Lkotlin/jvm/JvmStatic;") return null
                         return super.visitAnnotation(descriptor, visible)
                     }
                 }

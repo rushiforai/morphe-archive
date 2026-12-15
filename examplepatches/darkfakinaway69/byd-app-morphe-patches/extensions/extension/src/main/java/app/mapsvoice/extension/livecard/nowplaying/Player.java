@@ -350,11 +350,6 @@ final class Player {
         return apps;
     }
 
-    /** Where the app the card follows is in {@link #songApps()}, or -1. */
-    int activeIndex() {
-        return active == null ? -1 : songApps().indexOf(active.service.getPackageName());
-    }
-
     /** The package of the music app the card follows, or null. */
     String activePackage() {
         return active == null ? null : active.service.getPackageName();
@@ -378,13 +373,11 @@ final class Player {
         changed(null);
     }
 
-    /** The card was swiped to the next (+1) or last (-1) music app with a song; false when there is none that way. */
-    boolean choose(int step) {
-        List<String> apps = songApps();
-        int at = activeIndex() + step;
-        if (apps.size() < 2 || at < 0 || at >= apps.size()) return false;
-        Link l = links.get(apps.get(at));
+    /** The card was swiped to the music app [pkg]; false when it is gone. */
+    boolean choose(String pkg) {
+        Link l = links.get(pkg);
         if (l == null) return false;
+        if (l == active) return true;
         chosen = l;
         chosenAt = SystemClock.uptimeMillis();
         Log.i(NowPlaying.TAG, "card swiped to " + l.service.getPackageName());

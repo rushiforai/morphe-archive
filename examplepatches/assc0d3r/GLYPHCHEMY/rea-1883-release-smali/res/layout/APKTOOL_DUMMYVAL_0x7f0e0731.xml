@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout style="@style/APKTOOL_DUMMYVAL_0x7f150387"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0159" style="@style/APKTOOL_DUMMYVAL_0x7f15076f" />
+    <com.google.android.apps.inputmethod.libs.japanese.keyboard.widget.HorizontalCompressionTextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" android:singleLine="true" app:APKTOOL_DUMMYVAL_0x7f040a23="ja-JP" style="@style/APKTOOL_DUMMYVAL_0x7f1503ce" />
+</FrameLayout>

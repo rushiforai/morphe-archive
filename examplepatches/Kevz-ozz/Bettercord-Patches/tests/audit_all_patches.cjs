@@ -70,13 +70,29 @@ const dpKeys = new Set([
     })(),
     "picker", "voice", "copyBios", "favouriteAnything", "freeNitro",
 ]);
+const kmOnly = /knownRuntimeFeatures\s*=\s*linkedSetOf\(([\s\S]*?)\)/.exec(dp);
+const knownRuntimeSet = new Set([
+    ...(kmOnly ? [...kmOnly[1].matchAll(/"([^"]+)"/g)].map(m => m[1]) : []),
+    "picker", "voice", "copyBios", "favouriteAnything", "freeNitro",
+]);
 for (const k of contractKeys) {
+    check(knownRuntimeSet.has(k), `PATCH_CONTRACTS key "${k}" missing from DiscordPatches.kt knownRuntimeFeatures/special5 (risk of undefined when deselected in Morphe)`);
     check(metaEntries.has(k), `PATCH_CONTRACTS key "${k}" missing from addSettings()`);
     check(iconKeys.has(k), `PATCH_CONTRACTS key "${k}" missing from FEATURE_ICONS`);
 }
 for (const [k] of metaEntries) {
     check(dpKeys.has(k), `addSettings key "${k}" missing from DiscordPatches.kt bundledPlugin()`);
     check(iconKeys.has(k), `addSettings key "${k}" missing from FEATURE_ICONS`);
+}
+const plPath = path.join(ROOT, "patches-list.json");
+if (fs.existsSync(plPath)) {
+    const plDoc = JSON.parse(fs.readFileSync(plPath, "utf8"));
+    const plNames = new Set((plDoc.patches || []).map(p => p && p.name).filter(Boolean));
+    check(plNames.has("Bettercord settings") && plNames.has("Custom branding") && plNames.has("Disable Play Store updates"), "patches-list.json missing core Bettercord settings / Custom branding / Disable Play Store updates");
+    for (const m of dp.matchAll(/bundledPlugin\(\s*"[^"]+"\s*,\s*"((?:[^"\\]|\\.)+)"/g)) {
+        const patchTitle = m[1].replace(/\\"/g, '"');
+        check(plNames.has(patchTitle), `bundledPlugin "${patchTitle}" missing from patches-list.json`);
+    }
 }
 
 // 6. Verify settings & defaultSettings parity + non-empty settings screen coverage via feature_hooks
@@ -95,6 +111,23 @@ try {
     for (const sm of bs.matchAll(/function\s+([A-Za-z0-9_]+Settings)\(\)\s*\{([\s\S]{0,2800})/g)) {
         if (sm[2].includes("settingsBody(") && !sm[2].slice(0, 500).includes("useLanguage")) {
             failures.push(`Settings UI ${sm[1]} uses settingsBody() without useLanguage() live reactivity`);
+        }
+    }
+    // Check selectModules/targetModules covers every numeric case in activatePlugins()
+    const bootSelect = bs.slice(0, bs.indexOf("const revision ="));
+    const selectedIds = new Set([
+        ...[...bootSelect.matchAll(/selectModules\(\[([\d,\s]+)\]\)/g)].flatMap(m => m[1].split(",").map(s => s.trim())),
+        ...[...bootSelect.matchAll(/targetModules\[(\d+)\]\s*=\s*1/g)].map(m => m[1]),
+    ].filter(Boolean));
+    for (const [cid] of seenCases) {
+        check(selectedIds.has(cid), `activatePlugins case ${cid}: missing from selectModules/targetModules`);
+    }
+    // Check resetFeatureRow default keys match settings and defaultSettings()
+    for (const rm of bs.matchAll(/resetFeatureRow\(\s*ui\s*,\s*\{([^}]+)\}\s*\)/g)) {
+        for (const km of rm[1].matchAll(/\b([A-Za-z0-9_]+)\s*:/g)) {
+            const rk = km[1];
+            check(new RegExp(`\\b${rk}\\s*:`).test(settingsBlock), `resetFeatureRow key "${rk}" missing from settings`);
+            check(new RegExp(`\\b${rk}\\s*:`).test(defBlock), `resetFeatureRow key "${rk}" missing from defaultSettings()`);
         }
     }
 } catch (e) {

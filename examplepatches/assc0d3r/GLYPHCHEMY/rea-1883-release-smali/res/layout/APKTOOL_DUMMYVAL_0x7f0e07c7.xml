@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="horizontal" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b294d" android:paddingBottom="@dimen/APKTOOL_DUMMYVAL_0x7f07094e" android:focusable="false" android:clipToPadding="false" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginLeft="8.0dip" android:layout_marginTop="16.0dip" android:layout_marginRight="8.0dip" android:screenReaderFocusable="true" android:accessibilityHeading="true"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <include android:focusable="false" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="8.0dip" android:layout_marginRight="8.0dip" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e07c1" />
+    <TextView android:textSize="@dimen/APKTOOL_DUMMYVAL_0x7f070962" android:textColor="@color/APKTOOL_DUMMYVAL_0x7f060b93" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b294f" android:focusable="false" android:layout_width="wrap_content" android:layout_height="wrap_content" android:lineSpacingMultiplier="@dimen/APKTOOL_DUMMYVAL_0x7f070953" android:fontFamily="@string/APKTOOL_DUMMYVAL_0x7f1410d7" style="@style/APKTOOL_DUMMYVAL_0x7f1507c6" />
+</LinearLayout>

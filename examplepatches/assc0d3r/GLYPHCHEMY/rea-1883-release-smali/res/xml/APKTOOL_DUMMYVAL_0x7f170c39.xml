@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c35" />
+    <key_mapping state="composing">
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0fd2" view_id="@id/key_pos_ime_action" />
+    </key_mapping>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c3f" />
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c3e" />
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c3b" />
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c3c" />
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c3d" />
+</framework>

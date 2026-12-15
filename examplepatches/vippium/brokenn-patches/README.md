@@ -27,7 +27,7 @@
 ## <img src="https://cdn.simpleicons.org/android" height="20" /> Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.6.0](https://github.com/vippium/brokenn-patches/releases/tag/v1.6.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;50 patches total
+> **[v1.7.0](https://github.com/vippium/brokenn-patches/releases/tag/v1.7.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;72 patches total
 <details open>
 <summary>📦 AdGuard Mini&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
@@ -62,6 +62,44 @@
 | [Enable display cutout](#enable-display-cutout) | Allows the game to render into the display cutout area, removing black bars on tall aspect ratio screens. |  |
 | [Remove Amazon Appstore check](#remove-amazon-appstore-check) | Removes the Amazon Appstore licensing check so the game can launch without the Amazon Appstore installed. |  |
 | [Remove tracking](#remove-tracking) | Disables Flurry, Firebase Analytics, Facebook App Events, and install referrer tracking. |  |
+
+</details>
+
+<details open>
+<summary>📦 Automatic Tag Editor&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**Package name:** `com.fillobotto.mp3tagger`
+
+**🎯 Supported versions:**
+
+| 2.4.6 |
+| :---: |
+
+| Patch | Description |
+|:----------|:----------------:|
+| [Bypass signature check](#bypass-signature-check) | Bypasses the license verification that blocks the app after installing a modified build. |  |
+| [Unlock Pro](#unlock-pro) | Unlocks the Pro membership and every feature behind the paywall. |  |
+
+</details>
+
+<details open>
+<summary>📦 Bluetooth Audio Widget&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
+<br>
+
+**Package name:** `com.tom.bluetoothDevicesWidget`
+
+**🎯 Supported versions:**
+
+| 9.6.4 |
+| :---: |
+
+| Patch | Description |
+|:----------|:----------------:|
+| [Clean up sidebar](#clean-up-sidebar) | Hides the app wizard, Facebook, feedback and rate this app entries in the sidebar. |  |
+| [Disable in-app review](#disable-in-app-review) | Stops the Play Store rating card from appearing in the app. |  |
+| [Enable Pro](#enable-pro) | Unlocks every premium feature behind the paywall, including ads removal. |  |
+| [Remove Firebase analytics](#remove-firebase-analytics) | Disables Firebase Analytics and Crashlytics event, screen and crash reporting. |  |
 
 </details>
 
@@ -119,7 +157,7 @@
 
 **🎯 Supported versions:**
 
-| 26.11.09.1 |
+| 26.11.23.1 |
 | :---: |
 
 | Patch | Description |
@@ -165,6 +203,19 @@
 | [Force HDR10](#force-hdr10) | Enables HDR10 and HDR10+ playback on compatible devices. |  |
 | [Premium unlock](#premium-unlock) | Unlocks premium UI features, removes subscription nudges, and enables downloads. |  |
 | [Remove ads](#remove-ads) | Removes pre-roll, mid-roll, live-match and home-feed ads. |  |
+
+</details>
+
+<details open>
+<summary>📦 NetWall&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**Package name:** `com.ysy.app.firewall`
+
+| Patch | Description |
+|:----------|:----------------:|
+| [Bypass integrity checks](#bypass-integrity-checks) | Bypasses the app's integrity checks so it runs on a re-signed build. |  |
+| [Enable Premium](#enable-premium) | Unlocks all features locked behind the subscription paywall. |  |
 
 </details>
 
@@ -227,6 +278,41 @@
 </details>
 
 <details open>
+<summary>📦 Oxford Dictionary of English&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**Package name:** `com.mobisystems.msdict.embedded.wireless.oxford.dictionaryofenglish`
+
+**🎯 Supported versions:**
+
+| 16.8.1 |
+| :---: |
+
+| Patch | Description |
+|:----------|:----------------:|
+| [Enable Premium](#enable-premium) | Unlocks the premium dictionary content and removes the subscription paywall. |  |
+
+</details>
+
+<details open>
+<summary>📦 PaperKnife Plus&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**Package name:** `paperknife.plus`
+
+**🎯 Supported versions:**
+
+| 1.4.7 |
+| :---: |
+
+| Patch | Description |
+|:----------|:----------------:|
+| [Bypass PairIP License check](#bypass-pairip-license-check) | Skips the PairIP license check that blocks the app after it is re-signed. |  |
+| [Enable Pro](#enable-pro) | Unlocks all Pro features and removes the paywall and upsell banners. |  |
+
+</details>
+
+<details open>
 <summary>📦 Picasso&nbsp;&nbsp;•&nbsp;&nbsp;6 patches</summary>
 <br>
 
@@ -262,6 +348,44 @@
 | Patch | Description |
 |:----------|:----------------:|
 | [Unlock Premium](#unlock-premium) | Unlocks all Pro features without requiring the separate Unlocker app. |  |
+
+</details>
+
+<details open>
+<summary>📦 Squid&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**Package name:** `com.steadfastinnovation.android.projectpapyrus`
+
+| Patch | Description |
+|:----------|:----------------:|
+| [Unlock Premium](#unlock-premium) | Unlocks all features locked behind the subscription paywall. |  |
+
+</details>
+
+<details open>
+<summary>📦 ZEE5&nbsp;&nbsp;•&nbsp;&nbsp;10 patches</summary>
+<br>
+
+**Package name:** `com.graymatrix.did`
+
+**🎯 Supported versions:**
+
+| 39.64.5 |
+| :---: |
+
+| Patch | Description |
+|:----------|:----------------:|
+| [Allow Screenshots](#allow-screenshots) | Allows screenshots and screen recording, including during playback. |  |
+| [Bypass Root Detection](#bypass-root-detection) | Makes the app treat a rooted device as a normal one. |  |
+| [Disable Analytics](#disable-analytics) | Removes all analytics and tracking SDKs including Firebase, CleverTap, AppsFlyer, Mixpanel, comScore and Lotame. |  |
+| [Disable Forced Update](#disable-forced-update) | Stops the app from blocking playback behind a hard or soft update prompt. |  |
+| [Enable Background Play](#enable-background-play) | Keeps video playing in a picture-in-picture window when you leave the app. |  |
+| [Enable HEVC & 4K](#enable-hevc-4k) | Unlocks H.265 (HEVC) playback and lifts the 4K, resolution and bitrate caps on capable devices. |  |
+| [Extend Free Preview](#extend-free-preview) | Disables the free preview countdown timer and bypasses the preview-ended paywall. |  |
+| [Force HDR10](#force-hdr10) | Enables HDR10, HDR10+ and Dolby Vision playback on compatible devices. |  |
+| [Remove Ads](#remove-ads) | Removes all ads including banner, interstitial, video, and app open ads. |  |
+| [Remove Player Logo](#remove-player-logo) | Hides the ZEE5 logo shown over the player. |  |
 
 </details>
 

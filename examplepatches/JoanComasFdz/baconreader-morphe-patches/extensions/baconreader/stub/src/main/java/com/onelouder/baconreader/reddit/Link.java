@@ -4,7 +4,9 @@
 package com.onelouder.baconreader.reddit;
 
 public class Link extends ThingData {
+    public Boolean is_self;
     public String selftext_html;
     public String subreddit;
     public String title;
+    public String url;
 }

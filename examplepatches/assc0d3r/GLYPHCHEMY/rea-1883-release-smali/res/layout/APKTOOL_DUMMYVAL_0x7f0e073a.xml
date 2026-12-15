@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <com.google.android.libraries.inputmethod.widgets.NonLinearScaleImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03c7" android:tag=".keytop.for-candidates-expansion-key" android:duplicateParentState="true" style="@style/APKTOOL_DUMMYVAL_0x7f15036f" />
+    <View android:tag=".ja-candidates-expansion-key-highlight" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f0802ab" android:duplicateParentState="true" style="@style/APKTOOL_DUMMYVAL_0x7f15036f" />
+    <com.google.android.libraries.inputmethod.widgets.NonLinearScaleImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" style="@style/APKTOOL_DUMMYVAL_0x7f15033e" />
+</merge>

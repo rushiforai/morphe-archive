@@ -58,8 +58,10 @@ val microGSupportPatch = patch(
     default = false,
 ) {
     // A root mount keeps the original signature and can ship Play services itself.
+    // The resolver is authoritative in the manager, `default = false` is not consulted when one
+    // is present, so non-mount installers have to answer DISABLED to stay unticked.
     availability { installer, _ ->
-        if (installer == InstallerType.MOUNT) PatchAvailability.UNAVAILABLE else PatchAvailability.ENABLED
+        if (installer == InstallerType.MOUNT) PatchAvailability.UNAVAILABLE else PatchAvailability.DISABLED
     }
 
     execute {

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="APKTOOL_DUMMYVAL_0x7f1507cc" parent="@style/APKTOOL_DUMMYVAL_0x7f150a0f">
+        <item name="APKTOOL_DUMMYVAL_0x7f040443">@style/APKTOOL_DUMMYVAL_0x7f1507ae</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f04099e">@color/APKTOOL_DUMMYVAL_0x7f060b7d</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f04099f">@style/APKTOOL_DUMMYVAL_0x7f1507c3</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f0409a0">@style/APKTOOL_DUMMYVAL_0x7f1507c0</item>
+    </style>
+    <style name="Theme.AppCompat.DayNight" parent="@style/APKTOOL_DUMMYVAL_0x7f1509cb" />
+    <style name="Theme.AppCompat.DayNight.DarkActionBar" parent="@style/APKTOOL_DUMMYVAL_0x7f1509cb" />
+    <style name="Theme.AppCompat.DayNight.Dialog" parent="@style/Theme.AppCompat.Dialog" />
+    <style name="Theme.AppCompat.DayNight.Dialog.Alert" parent="@style/Theme.AppCompat.Dialog.Alert" />
+    <style name="Theme.AppCompat.DayNight.Dialog.MinWidth" parent="@style/Theme.AppCompat.Dialog.MinWidth" />
+    <style name="Theme.AppCompat.DayNight.DialogWhenLarge" parent="@style/Theme.AppCompat.DialogWhenLarge" />
+    <style name="Theme.AppCompat.DayNight.NoActionBar" parent="@style/Theme.AppCompat.NoActionBar" />
+    <style name="APKTOOL_DUMMYVAL_0x7f150a20" parent="@style/APKTOOL_DUMMYVAL_0x7f150a0f" />
+    <style name="APKTOOL_DUMMYVAL_0x7f150a45" parent="@style/APKTOOL_DUMMYVAL_0x7f150a35" />
+    <style name="APKTOOL_DUMMYVAL_0x7f150a46" parent="@style/APKTOOL_DUMMYVAL_0x7f150a36" />
+    <style name="APKTOOL_DUMMYVAL_0x7f150a51" parent="@style/APKTOOL_DUMMYVAL_0x7f150a41" />
+    <style name="APKTOOL_DUMMYVAL_0x7f150a76" parent="@style/APKTOOL_DUMMYVAL_0x7f150a66" />
+    <style name="APKTOOL_DUMMYVAL_0x7f150ac4" parent="@style/APKTOOL_DUMMYVAL_0x7f150ac0" />
+    <style name="APKTOOL_DUMMYVAL_0x7f150ac5" parent="@style/APKTOOL_DUMMYVAL_0x7f150ac1" />
+    <style name="APKTOOL_DUMMYVAL_0x7f150b0a" parent="@style/APKTOOL_DUMMYVAL_0x7f150b06" />
+    <style name="APKTOOL_DUMMYVAL_0x7f150be7" parent="@style/APKTOOL_DUMMYVAL_0x7f150be5" />
+    <style name="APKTOOL_DUMMYVAL_0x7f150c16" parent="@style/APKTOOL_DUMMYVAL_0x7f150c14" />
+    <style name="APKTOOL_DUMMYVAL_0x7f150d0b" parent="@style/APKTOOL_DUMMYVAL_0x7f150bf8">
+        <item name="android:defaultFocusHighlightEnabled">false</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f150d0e" parent="@style/APKTOOL_DUMMYVAL_0x7f150e3e" />
+    <style name="APKTOOL_DUMMYVAL_0x7f1507ae" parent="@style/APKTOOL_DUMMYVAL_0x7f151100">
+        <item name="APKTOOL_DUMMYVAL_0x7f040422">@color/APKTOOL_DUMMYVAL_0x7f0605b3</item>
+        <item name="APKTOOL_DUMMYVAL_0x7f040a9a">true</item>
+    </style>
+</resources>

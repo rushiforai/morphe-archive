@@ -11,6 +11,7 @@ package app.zaxor.patches.zalo
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -19,6 +20,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import org.w3c.dom.Element
 
 private object NotificationPrivacyPostFingerprint : Fingerprint(
     returnType = "V",
@@ -128,5 +130,27 @@ internal val notificationPrivacyShieldPatch = patch {
         }
         registerHooks(PatchId.NOTIFICATION_PRIVACY_SHIELD, post)
         attachZaxorSettings("attachNotificationPrivacyShield")
+
+        // Issue #222: Declare Android 16+ POST_PROMOTED_NOTIFICATIONS permission in AndroidManifest.xml
+        // so Honor MagicOS Magic Capsule, Samsung Now Bar, and Android 16/17 Live Updates recognize Zalo
+        // in system settings and allow promoted capsule notifications outside the app.
+        document("AndroidManifest.xml").use { manifest ->
+            val root = manifest.documentElement ?: return@use
+            val permName = "android.permission.POST_PROMOTED_NOTIFICATIONS"
+            val existing = root.getElementsByTagName("uses-permission")
+            var present = false
+            for (i in 0 until existing.length) {
+                val el = existing.item(i) as? Element ?: continue
+                if (el.getAttribute("android:name") == permName) {
+                    present = true
+                    break
+                }
+            }
+            if (!present) {
+                val permEl = manifest.createElement("uses-permission")
+                permEl.setAttribute("android:name", permName)
+                root.appendChild(permEl)
+            }
+        }
     }
 }

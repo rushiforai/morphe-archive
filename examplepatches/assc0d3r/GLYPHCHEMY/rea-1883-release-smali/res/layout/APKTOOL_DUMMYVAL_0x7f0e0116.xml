@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:background="?android:selectableItemBackground" android:focusable="false" android:clickable="false" android:layout_width="fill_parent" android:layout_height="@dimen/APKTOOL_DUMMYVAL_0x7f070177" android:baselineAligned="false" android:layoutDirection="ltr"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <com.google.android.libraries.inputmethod.widgets.positionable.PositionableLinearLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2925" android:layout_width="0.0dip" android:layout_height="fill_parent" android:layout_weight="1.0" android:contentDescription="@string/APKTOOL_DUMMYVAL_0x7f1403aa" style="@style/APKTOOL_DUMMYVAL_0x7f1502c2">
+        <ImageView android:importantForAccessibility="no" style="@style/APKTOOL_DUMMYVAL_0x7f1502c3" />
+        <TextView android:textAppearance="?APKTOOL_DUMMYVAL_0x7f0409f6" android:text="@string/APKTOOL_DUMMYVAL_0x7f1405ee" style="@style/APKTOOL_DUMMYVAL_0x7f1502c4" />
+    </com.google.android.libraries.inputmethod.widgets.positionable.PositionableLinearLayout>
+    <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0296" android:layout_width="1.0dip" android:layout_height="fill_parent" />
+    <com.google.android.libraries.inputmethod.widgets.positionable.PositionableLinearLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b292b" android:layout_width="0.0dip" android:layout_height="fill_parent" android:layout_weight="1.0" android:contentDescription="@string/APKTOOL_DUMMYVAL_0x7f1403b0" style="@style/APKTOOL_DUMMYVAL_0x7f1502c2">
+        <ImageView android:importantForAccessibility="no" style="@style/APKTOOL_DUMMYVAL_0x7f1502c3" />
+        <TextView android:textAppearance="?APKTOOL_DUMMYVAL_0x7f0409f6" android:text="@string/APKTOOL_DUMMYVAL_0x7f1405ef" style="@style/APKTOOL_DUMMYVAL_0x7f1502c4" />
+    </com.google.android.libraries.inputmethod.widgets.positionable.PositionableLinearLayout>
+</LinearLayout>

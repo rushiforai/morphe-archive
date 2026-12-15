@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120000">
+        <item quantity="other">saa %1$d</item>
+        <item quantity="one">saa %1$d</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120001">
+        <item quantity="other">dakika %1$d</item>
+        <item quantity="one">dakika %1$d</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120002">
+        <item quantity="other">Unakaribia kikomo cha dakika %1$d</item>
+        <item quantity="one">Unakaribia kikomo cha dakika %1$d</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120003">
+        <item quantity="other">Kinafungwa ndani ya sekunde %1$d…</item>
+        <item quantity="one">Kinafungwa ndani ya sekunde %1$d…</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120004">
+        <item quantity="other">Vitufe %d vimepewa majukumu</item>
+        <item quantity="one">Kitufe %d kimepewa majukumu</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120006">
+        <item quantity="other">Sasa %s zimesakinishwa.</item>
+        <item quantity="one">Sasa %s imesakinishwa.</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120007">
+        <item quantity="other">Saa %d</item>
+        <item quantity="one">Saa %d</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120008">
+        <item quantity="other">Imepakia maneno %d</item>
+        <item quantity="one">Imepakia neno %d</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120009">
+        <item quantity="other">Unaweza kuweka hadi maneno %d</item>
+        <item quantity="one">Unaweza kuweka hadi neno %d</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f12000a">
+        <item quantity="other">Nyota %1$d kati ya %2$d</item>
+        <item quantity="one">Nyota %1$d kati ya %2$d</item>
+    </plurals>
+</resources>

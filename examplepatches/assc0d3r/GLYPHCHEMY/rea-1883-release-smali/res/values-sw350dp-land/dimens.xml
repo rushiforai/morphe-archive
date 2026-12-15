@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703d0">34.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703d1">196.0dip</dimen>
+    <dimen name="APKTOOL_DUMMYVAL_0x7f0703d2">200.0dip</dimen>
+    <item type="dimen" name="APKTOOL_DUMMYVAL_0x7f070922">@dimen/APKTOOL_DUMMYVAL_0x7f0703d0</item>
+</resources>

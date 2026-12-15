@@ -154,7 +154,8 @@ public final class InboxTabDock extends LiquidGlassView {
             scroller.setClipToOutline(true);
         }
         scroller.setHorizontalFadingEdgeEnabled(true);
-        scroller.setFadingEdgeLength(dp(context, 22));
+        scroller.setFadingEdgeLength(dp(context, 30));
+        scroller.setPadding(0, 0, dp(context, 6), 0);
         scroller.setOverScrollMode(View.OVER_SCROLL_NEVER);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             scroller.setOnScrollChangeListener((v, sx, sy, osx, osy) -> invalidate());
@@ -340,7 +341,15 @@ public final class InboxTabDock extends LiquidGlassView {
         this.softBlurEnabled = softBlur;
 
         boolean fullBleed = glassOn && LiquidGlassNav.isFullBleedEnabled(ctx);
-        if (glassOn) {
+        boolean m3Style = glassOn && LiquidGlassNav.isAndroid18M3Style(ctx);
+        if (m3Style) {
+            setBackdropSource(null);
+            setDynamicBackground(false);
+            sampling = false;
+            setCornerRadius(dpf(ctx, 16f));
+            setForeground(null);
+            setBackground(LiquidGlassNav.createM3TonalSurfaceDrawable(this, dark, 16f, false));
+        } else if (glassOn) {
             setCornerRadius(dpf(ctx, DOCK_CORNER_DP));
             setDynamicBackground(true);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -516,14 +525,30 @@ public final class InboxTabDock extends LiquidGlassView {
     private void styleTabPill(TabPillView pill, boolean active, int baseColor, boolean dark, boolean glassOn, boolean customTag) {
         pill.setSelected(active);
         pill.setSelectedTextSize(active);
+        boolean m3Style = glassOn && LiquidGlassNav.isAndroid18M3Style(getContext());
         if (active) {
             pill.setBackgroundColor(Color.TRANSPARENT);
             pill.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-            int activeTextColor = glassOn ? Color.WHITE : ZaloUi.accentColor(dark);
+            int activeTextColor;
+            if (m3Style) {
+                activeTextColor = dark ? 0xFFC2E7FF : 0xFF001D35;
+            } else {
+                activeTextColor = glassOn ? Color.WHITE : ZaloUi.accentColor(dark);
+            }
             pill.setTextColor(activeTextColor);
             pill.setFunnelColor(activeTextColor);
         } else {
-            if (glassOn) {
+            if (m3Style) {
+                int rippleColor = dark ? 0x24C2E7FF : 0x180068FF;
+                GradientDrawable mask = new GradientDrawable();
+                mask.setCornerRadius(dpf(getContext(), 12f));
+                mask.setColor(Color.WHITE);
+                GradientDrawable chipBg = new GradientDrawable();
+                chipBg.setCornerRadius(dpf(getContext(), 12f));
+                chipBg.setColor(dark ? 0xFF242B37 : 0xFFFFFFFF);
+                chipBg.setStroke(Math.max(1, dp(getContext(), 1)), dark ? 0xFF3D4759 : 0xFFC7D2E2);
+                pill.setBackground(new RippleDrawable(ColorStateList.valueOf(rippleColor), chipBg, mask));
+            } else if (glassOn) {
                 // Clean iOS 26 segmented crystal style: zero noisy inner double-borders.
                 // Custom tags carry a delicate borderless pastel whisper + crisp colored dot;
                 // built-in tabs stay completely transparent with soft tap ripple.
@@ -602,7 +627,19 @@ public final class InboxTabDock extends LiquidGlassView {
             canvas.clipRect(viewportBounds);
         }
 
-        if (liquidEnabled) {
+        boolean m3Style = liquidEnabled && LiquidGlassNav.isAndroid18M3Style(getContext());
+        if (m3Style) {
+            float m3Radius = dpf(getContext(), 12f);
+            lensPaint.setStyle(Paint.Style.FILL);
+            lensPaint.setShader(null);
+            lensPaint.setColor(darkMode ? 0xFF004A77 : 0xFFC2E7FF);
+            canvas.drawRoundRect(currentRect, m3Radius, m3Radius, lensPaint);
+
+            lensPaint.setStyle(Paint.Style.STROKE);
+            lensPaint.setStrokeWidth(Math.max(1f, dpf(getContext(), 1f)));
+            lensPaint.setColor(darkMode ? 0xFF287BB2 : 0xFF8CCBF7);
+            canvas.drawRoundRect(currentRect, m3Radius, m3Radius, lensPaint);
+        } else if (liquidEnabled) {
             int[] colors = resolveActivePillColors(darkMode);
             float radius = currentRect.height() / 2f;
 

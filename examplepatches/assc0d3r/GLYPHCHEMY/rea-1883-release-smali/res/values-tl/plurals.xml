@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120000">
+        <item quantity="other">%1$d (na) oras</item>
+        <item quantity="one">%1$d oras</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120001">
+        <item quantity="other">%1$d (na) minuto</item>
+        <item quantity="one">%1$d minuto</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120002">
+        <item quantity="other">Malapit ka na sa %1$d na minutong limitasyon</item>
+        <item quantity="one">Malapit ka na sa %1$d minutong limitasyon</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120003">
+        <item quantity="other">Magsasara sa loob ng %1$d na segundo…</item>
+        <item quantity="one">Magsasara sa loob ng %1$d segundo…</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120004">
+        <item quantity="other">%d (na) key ang nakatalaga</item>
+        <item quantity="one">%d (na) key ang nakatalaga</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120006">
+        <item quantity="other">Naka-install na ngayon ang %s.</item>
+        <item quantity="one">Naka-install na ngayon ang %s.</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120007">
+        <item quantity="other">%d na oras</item>
+        <item quantity="one">%d oras</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120008">
+        <item quantity="other">Na-import ang %d na salita</item>
+        <item quantity="one">Na-import ang %d salita</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120009">
+        <item quantity="other">Puwede kang magdagdag ng hanggang %d na salita</item>
+        <item quantity="one">Puwede kang magdagdag ng hanggang %d salita</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f12000a">
+        <item quantity="other">%1$d na star sa %2$d</item>
+        <item quantity="one">%1$d star sa %2$d</item>
+    </plurals>
+</resources>

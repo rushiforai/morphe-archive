@@ -1,3 +1,26 @@
+## [1.33.0](https://github.com/commit-regrets/morphe-youtube-vr-patches/compare/v1.32.0...v1.33.0) (2026-12-14)
+
+### ✨ New Features
+
+* **YouTube VR:** support YouTube VR 1.93.10, drop 1.91.10
+  - Ad-slot accessors: fourth rename AND a new host class -- Llvb;->f/g (the Cronet utility the CISA detector calls), reading Lzmk;->n:Lwzu;; caller pattern intact a fourth time, measured one static per shape ([5cdf47f](https://github.com/commit-regrets/morphe-youtube-vr-patches/commit/5cdf47f372234c9a72f50743157f745b0e953abc))
+
+### 🐛 Bug Fixes
+
+* **YouTube VR:** correct the seek-fix comments, drop-log reasons, and cache thread-safety
+  - The onSeekTriggered javadoc and the ExtensionPatch injection comment described the sequence predicted when the hook was written (the seek's request goes out on the old URL, one 403, the retry fetches); the measured … ([87f1228](https://github.com/commit-regrets/morphe-youtube-vr-patches/commit/87f1228ee2f668f04bda859919fd4f4ffac4f84a))
+* **YouTube VR:** cover the SponsorBlock skip path in the 403 policy, harden the cache
+  - SponsorBlock skips bypass the wrapper-seek hook. The YtvrSbSeekTo bridge calls the mined BACKEND interface seek directly (validated as backendType, not the wrapper), so SponsorSkipController's skips -- automatic and the … ([9257925](https://github.com/commit-regrets/morphe-youtube-vr-patches/commit/9257925e66b8973c1e187862bc41f420567cc6ef))
+* **YouTube VR:** drop the refetch debounce that suppressed required period fetches
+  - The 3 s guard only applied when a cache entry existed. A seek clears the cache, so it never damped scrubs/skips; an ad or post-ad prepare with a fresh entry was suppressed and reused a possibly-used URL set. ([07f8922](https://github.com/commit-regrets/morphe-youtube-vr-patches/commit/07f8922398551544c6aadaa432904522619cb3ab))
+* **YouTube VR:** make the drop-reason log see the previous prepare's state
+  - The reason label was selected after lastResponseWasAd had already been overwritten with the current prepare's ad-ness, so the "follows an ad period" branch was dead (it only runs when the current prepare is NOT an ad, … ([9e8bb3d](https://github.com/commit-regrets/morphe-youtube-vr-patches/commit/9e8bb3d5aaf137fa5bd4d7fb2f24e10aa5b778d6))
+
+
+### 📱 Supported app versions
+
+This release patches **YouTube VR 1.93.10** and **1.92.11** (Meta Quest). Any other app version is skipped by the patcher, not failed -- see docs/VERSIONING.md in the repository.
+
 ## [1.32.0](https://github.com/commit-regrets/morphe-youtube-vr-patches/compare/v1.31.0...v1.32.0) (2026-11-22)
 
 ### ✨ New Features

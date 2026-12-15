@@ -157,7 +157,7 @@ private val clonePackageResources = patch{
 @Suppress("unused")
 val clonePackagePatch = patch(
     name = "Clone package",
-    description = "Install an ARM64 Zalo clone alongside the original with a custom package and app name. Separate accounts are required.",
+    description = "Installs an ARM64 Zalo clone alongside the original with a custom package and app name. Separate accounts are required.",
     default = false,
 ) {
     compatibleWith(cloneCompatibility)
@@ -212,4 +212,4 @@ val clonePackagePatch = patch(
             }
         }
     }
-}
+}

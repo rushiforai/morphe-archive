@@ -1,0 +1,48 @@
+name: Piko upstream sync
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: piko-upstream-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    name: Sync Piko stable main
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Test synchronization logic
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
+      - name: Mirror stable Piko main
+        run: python3 scripts/sync_piko_upstream.py
+      - name: Create review pull request
+        uses: peter-evans/create-pull-request@v6
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: automation/sync-piko-stable-main
+          delete-branch: true
+          draft: true
+          commit-message: "chore: sync Piko stable main"
+          title: "chore: sync Piko stable main"
+          body: |
+            Piko stable `main` からの更新です。
+
+            - NewX・旧Twitter・Instagram・共通を含む全パッチのコードと説明文は上流のままです。
+            - 変更する日本語テキストは NewX 設定画面の文字列リソースのみです（他のモジュールは上流の日本語リソースをそのまま収録します）。
+            - 対応版数は上流の宣言値として記録し、実機適用の確認とは区別します。
+
+            設定文言・ビルド・バンドル検証を確認してからマージしてください。
+          labels: |
+            upstream-sync

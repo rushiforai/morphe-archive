@@ -55,6 +55,7 @@ public final class GboardKeyboardPreviewController {
     private final int accentColor;
     private final int iconColor;
     private ImageButton launcher;
+    private AlertDialog previewDialog;
     private int rightInset;
     private int bottomInset;
     private int bottomObstruction;
@@ -118,6 +119,15 @@ public final class GboardKeyboardPreviewController {
 
     public void detach() {
         runSafely("detach keyboard preview", () -> {
+            AlertDialog dialog = previewDialog;
+            previewDialog = null;
+            if (dialog != null) {
+                runSafely("dismiss keyboard preview dialog", () -> {
+                    if (dialog.isShowing()) {
+                        dialog.dismiss();
+                    }
+                });
+            }
             if (launcher != null && launcher.getParent() instanceof ViewGroup) {
                 ((ViewGroup) launcher.getParent()).removeView(launcher);
             }
@@ -207,12 +217,20 @@ public final class GboardKeyboardPreviewController {
                 }));
             });
         });
-        dialog.setOnDismissListener(ignored -> runCallbackSafely(
-                "notify keyboard preview dismissed", onDialogDismissed));
+        dialog.setOnDismissListener(ignored -> {
+            if (previewDialog == dialog) {
+                previewDialog = null;
+            }
+            runCallbackSafely("notify keyboard preview dismissed", onDialogDismissed);
+        });
         try {
             dialog.show();
+            previewDialog = dialog;
             runCallbackSafely("notify keyboard preview shown", onDialogShown);
         } catch (Throwable throwable) {
+            if (previewDialog == dialog) {
+                previewDialog = null;
+            }
             logWarningSafely("Failed to show keyboard preview dialog", throwable);
         }
     }

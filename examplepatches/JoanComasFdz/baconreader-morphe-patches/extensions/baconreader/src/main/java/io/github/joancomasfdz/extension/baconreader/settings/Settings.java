@@ -53,6 +53,10 @@ public class Settings extends BaseSettings {
     // Open web pages in the browser.
     public static final BooleanSetting OPEN_WEB_PAGES_IN_BROWSER = new BooleanSetting("revanced_baconreader_open_web_pages_in_browser", FALSE);
 
+    // Imgur proxy: 0 off, 1 DuckDuckGo, 2 the custom proxy URL.
+    public static final IntegerSetting IMGUR_PROXY = new IntegerSetting("revanced_baconreader_imgur_proxy", 0);
+    public static final StringSetting IMGUR_PROXY_CUSTOM_URL = new StringSetting("revanced_baconreader_imgur_proxy_custom_url", "");
+
     // Video autoplay in detail view.
     public static final BooleanSetting AUTOPLAY_VIDEOS_IN_DETAIL_VIEW = new BooleanSetting("revanced_baconreader_autoplay_videos_in_detail_view", TRUE);
 
@@ -61,6 +65,10 @@ public class Settings extends BaseSettings {
 
     // Reddit chat: chat messages Reddit also sends to the inbox are kept apart from it.
     public static final BooleanSetting CHECK_CHAT_MESSAGES = new BooleanSetting("revanced_baconreader_check_chat_messages", TRUE);
+
+    // Clearer quotes: the line's color, the theme's (user_names, upvotes, downvotes, text) or one of
+    // Account colors' (red ... brown). Its row in the settings is QuoteLineColorPreference.
+    public static final StringSetting QUOTE_LINE_COLOR = new StringSetting("revanced_baconreader_quote_line_color", "user_names");
 
     // Account colors.
     public static final BooleanSetting ACCOUNT_COLORS = new BooleanSetting("revanced_baconreader_account_colors", TRUE);

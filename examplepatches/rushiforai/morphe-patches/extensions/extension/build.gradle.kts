@@ -13,7 +13,6 @@ android {
             buildConfigField("String", name, "\"${value.replace("\\", "\\\\").replace("\"", "\\\"")}\""  )
         }
 
-        envBuildConfigField("FLIGHTRADAR_MAPS_API_KEY")
         envBuildConfigField("SHARED_MAPS_API_KEY")
     }
     lint {

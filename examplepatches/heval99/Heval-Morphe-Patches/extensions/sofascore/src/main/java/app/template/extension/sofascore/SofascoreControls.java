@@ -191,20 +191,11 @@ public final class SofascoreControls {
     /** The feature of the remote config key {@code key}, or null (a switch, see modalFeature). */
     static String promoSectionFeature(String key) {
         switch (key) {
-            case "should_show_world_cup": return "sofascore.hide_promo_world_cup";
             case "should_show_sofa_season_2026": return "sofascore.hide_promo_sofa_season";
             case "show_referral": return "sofascore.hide_promo_referral";
             case "fantasy_is_available": return "sofascore.hide_promo_fantasy";
             case "show_pick_dream_team_banner": return "sofascore.hide_promo_dream_team";
-            case "nba_banner": return "sofascore.hide_promo_nba";
-            case "promotion_sfl": return "sofascore.hide_promo_sfl";
-            case "promotion_utr": return "sofascore.hide_promo_utr";
-            case "promotion_sevilla_and_marseille": return "sofascore.hide_promo_sevilla_marseille";
             case "in_app_message": return "sofascore.hide_promo_in_app_messages";
-            // Added 2026-11-29. Off reads as "section off" at every reader (checked in the code).
-            case "featured_tournament_afcon_tab_enabled": return "sofascore.hide_promo_afcon_tab";
-            case "featured_tournament_popular_players_enabled": return "sofascore.hide_promo_popular_players";
-            case "show_world_cup_calendar": return "sofascore.hide_promo_world_cup_calendar";
             // The chat's translate dialog: false shows it to chat admins only.
             case "chat_translate_showDialog": return "sofascore.hide_popup_translate";
             default: return null;
@@ -243,6 +234,21 @@ public final class SofascoreControls {
      */
     public static boolean tipWanted(boolean stored) {
         return stored && !HevalSettings.isEnabled(SKIP_TIPS);
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Hide betting content: the sponsor branding config (odds tab, boosted odds, partner events).
+    // ---------------------------------------------------------------------------------------
+
+    static final String HIDE_BETTING_CONTENT = "sofascore.hide_betting_content";
+
+    /**
+     * Patched after every read of the app's sponsor branding config: null while the switch is on,
+     * which is what each reader gets when its own branding check fails, so nothing branded is shown.
+     * The stored config is never changed.
+     */
+    public static Object sponsorBranding(Object config) {
+        return config != null && HevalSettings.isEnabled(HIDE_BETTING_CONTENT) ? null : config;
     }
 
     /**

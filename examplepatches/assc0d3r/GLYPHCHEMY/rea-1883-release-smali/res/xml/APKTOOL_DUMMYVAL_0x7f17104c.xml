@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <softkeys>
+        <softkey_template content_description="$data$" enable_slide_actions_in_a11y_mode="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b2624" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e072b" multi_touch="false" popup_timing="ON_TOUCH" slide_sensitivity="NORMAL">
+            <action content_description="$data$" data="$data$" icon_background_level="@integer/APKTOOL_DUMMYVAL_0x7f0c0078" intention="DECODE" keycode="PLAIN_TEXT_MOZC_AS_IS" popup_label="$data$" popup_layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0619" type="PRESS" />
+            <action content_description="$left_data$" data="$left_data$" icon_background_level="@integer/APKTOOL_DUMMYVAL_0x7f0c007a" intention="DECODE" keycode="PLAIN_TEXT_MOZC_AS_IS" popup_label="$left_data$" popup_layout="@layout/popup_bubble_ja_label_large" type="SLIDE_LEFT" />
+            <action data="" icon_background_level="@integer/APKTOOL_DUMMYVAL_0x7f0c0078" intention="DECODE" keycode="UNKNOWN" type="SLIDE_UP" />
+            <action content_description="$right_data$" data="$right_data$" icon_background_level="@integer/APKTOOL_DUMMYVAL_0x7f0c007b" intention="DECODE" keycode="PLAIN_TEXT_MOZC_AS_IS" popup_label="$right_data$" popup_layout="@layout/popup_bubble_ja_label_large" type="SLIDE_RIGHT" />
+            <action data="" icon_background_level="@integer/APKTOOL_DUMMYVAL_0x7f0c0078" intention="DECODE" keycode="UNKNOWN" type="SLIDE_DOWN" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="$data$" />
+        </softkey_template>
+        <softkey_template content_description="$data$" id="@id/APKTOOL_DUMMYVAL_0x7f0b2623" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e072b" multi_touch="false" popup_timing="@string/APKTOOL_DUMMYVAL_0x7f140ae0" slide_sensitivity="NORMAL">
+            <action content_description="$data$" data="$data$" icon_background_level="@integer/APKTOOL_DUMMYVAL_0x7f0c0078" intention="DECODE" keycode="PLAIN_TEXT_MOZC_AS_IS" popup_label="$data$" popup_layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0619" type="PRESS" />
+            <action data="" icon_background_level="@integer/APKTOOL_DUMMYVAL_0x7f0c0078" intention="DECODE" keycode="UNKNOWN" type="SLIDE_LEFT" />
+            <action data="" icon_background_level="@integer/APKTOOL_DUMMYVAL_0x7f0c0078" intention="DECODE" keycode="UNKNOWN" type="SLIDE_UP" />
+            <action data="" icon_background_level="@integer/APKTOOL_DUMMYVAL_0x7f0c0078" intention="DECODE" keycode="UNKNOWN" type="SLIDE_RIGHT" />
+            <action data="" icon_background_level="@integer/APKTOOL_DUMMYVAL_0x7f0c0078" intention="DECODE" keycode="UNKNOWN" type="SLIDE_DOWN" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="$data$" />
+        </softkey_template>
+        <softkey_list template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2624">
+            <softkey data="()" id="@id/APKTOOL_DUMMYVAL_0x7f0b1513" left_data="(" right_data=")" />
+            <softkey data="[]" id="@id/APKTOOL_DUMMYVAL_0x7f0b1514" left_data="[" right_data="]" />
+            <softkey data="{}" id="@id/APKTOOL_DUMMYVAL_0x7f0b1501" left_data="{" right_data="}" />
+            <softkey data="（）" id="@id/APKTOOL_DUMMYVAL_0x7f0b1503" left_data="（" right_data="）" />
+            <softkey data="「」" id="@id/APKTOOL_DUMMYVAL_0x7f0b1511" left_data="「" right_data="」" />
+            <softkey data="【】" id="@id/APKTOOL_DUMMYVAL_0x7f0b1510" left_data="【" right_data="】" />
+        </softkey_list>
+        <softkey_list template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2623">
+            <softkey data="&amp;" id="@id/APKTOOL_DUMMYVAL_0x7f0b1500" />
+            <softkey data="＆" id="@id/APKTOOL_DUMMYVAL_0x7f0b1502" />
+            <softkey data="・" id="@id/APKTOOL_DUMMYVAL_0x7f0b1512" />
+            <softkey data="`" id="@id/APKTOOL_DUMMYVAL_0x7f0b1504" />
+        </softkey_list>
+    </softkeys>
+</framework>

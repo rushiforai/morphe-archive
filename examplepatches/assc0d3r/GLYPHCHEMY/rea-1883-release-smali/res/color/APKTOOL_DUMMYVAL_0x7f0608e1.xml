@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/APKTOOL_DUMMYVAL_0x7f0608f7" android:alpha="@dimen/APKTOOL_DUMMYVAL_0x7f0706e7" />
+</selector>

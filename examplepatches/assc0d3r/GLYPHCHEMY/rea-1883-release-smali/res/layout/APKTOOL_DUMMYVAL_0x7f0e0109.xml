@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.coordinatorlayout.widget.CoordinatorLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b02be" android:layout_width="fill_parent" android:layout_height="fill_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.material.appbar.AppBarLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0114" android:background="@android:color/transparent" android:layout_width="fill_parent" android:layout_height="wrap_content" android:stateListAnimator="@null" android:layout_marginHorizontal="?APKTOOL_DUMMYVAL_0x7f04011a" app:APKTOOL_DUMMYVAL_0x7f040769="@android:color/transparent">
+        <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b01e5" android:layout_width="fill_parent" android:layout_height="wrap_content" android:keyboardNavigationCluster="true" app:APKTOOL_DUMMYVAL_0x7f040764="APKTOOL_DUMMYVAL_0x7f0b0292|APKTOOL_DUMMYVAL_0x7f0b02a2|APKTOOL_DUMMYVAL_0x7f0b0785" />
+    </com.google.android.material.appbar.AppBarLayout>
+    <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e00db" />
+    <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0204" />
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

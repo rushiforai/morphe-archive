@@ -1,0 +1,270 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
+// patches/src/main/kotlin/app/zaxor/patches/duolingo/DuolingoPatches.kt
+// Kotlin / Morphe Patcher / 6 Consolidated Full-Featured Clean-Room Patches for Duolingo
+
+package app.zaxor.patches.duolingo
+
+import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.stringOption
+import app.zaxor.patches.duolingo.shared.DuolingoConstants.CATEGORY_PRIVACY
+import app.zaxor.patches.duolingo.shared.DuolingoConstants.CATEGORY_SETTINGS
+import app.zaxor.patches.duolingo.shared.DuolingoConstants.CATEGORY_SETUP
+import app.zaxor.patches.duolingo.shared.DuolingoConstants.CATEGORY_UX
+import app.zaxor.patches.duolingo.shared.DuolingoConstants.CLONE_PACKAGE_NAME
+import app.zaxor.patches.duolingo.shared.DuolingoConstants.COMPATIBILITY
+import app.zaxor.patches.duolingo.shared.DuolingoConstants.EXTENSION_FILE
+import app.zaxor.patches.duolingo.shared.DuolingoConstants.PACKAGE_NAME
+import app.zaxor.patches.duolingo.shared.DuolingoConstants.SETTINGS_ACTIVITY_CLASS
+import app.zaxor.patches.duolingo.shared.DuolingoFeatureId
+import app.zaxor.patches.duolingo.shared.ensureDuolingoAdActivityHook
+import app.zaxor.patches.duolingo.shared.ensureDuolingoAppCreateHook
+import app.zaxor.patches.duolingo.shared.ensureDuolingoSdkTelemetryAndAdShieldHook
+import app.zaxor.patches.duolingo.shared.markDuolingoFeatureApplied
+import org.w3c.dom.Element
+
+private val dlSettingsManifestPatch = resourcePatch {
+    execute {
+        document("AndroidManifest.xml").use { doc ->
+            val appNode = doc.getElementsByTagName("application").item(0) as? Element ?: return@use
+            val activities = appNode.getElementsByTagName("activity")
+            for (i in 0 until activities.length) {
+                val el = activities.item(i) as? Element ?: continue
+                if (el.getAttribute("android:name") == SETTINGS_ACTIVITY_CLASS) return@use
+            }
+            val act = doc.createElement("activity")
+            act.setAttribute("android:name", SETTINGS_ACTIVITY_CLASS)
+            act.setAttribute("android:exported", "true")
+            act.setAttribute("android:label", "Duolingo X0R")
+            act.setAttribute("android:theme", "@android:style/Theme.DeviceDefault.NoActionBar")
+            val filter = doc.createElement("intent-filter")
+            val action = doc.createElement("action")
+            action.setAttribute("android:name", "android.intent.action.VIEW")
+            filter.appendChild(action)
+            val catDef = doc.createElement("category")
+            catDef.setAttribute("android:name", "android.intent.category.DEFAULT")
+            filter.appendChild(catDef)
+            val data = doc.createElement("data")
+            data.setAttribute("android:scheme", "zaxor-duolingo")
+            data.setAttribute("android:host", "settings")
+            filter.appendChild(data)
+            act.appendChild(filter)
+            appNode.appendChild(act)
+        }
+    }
+}
+
+// ── 1 / 6 · Command Hub & Declutter Suite ────────────────────────────────────
+
+@Suppress("unused")
+val dlCommandHubSuitePatch = bytecodePatch(
+    name = "Duolingo Command Hub & Declutter Suite",
+    description = "Adds the flush native 'k4z3x0r Setting' entry inside Duolingo Settings (floating pill default OFF), launcher shortcut, and live declutter controls to hide promoted cards, upsells, and algorithmic clutter.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_SETTINGS)
+    dependsOn(dlSettingsManifestPatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        ensureDuolingoAppCreateHook()
+        markDuolingoFeatureApplied(DuolingoFeatureId.SETTINGS_HUB)
+        markDuolingoFeatureApplied(DuolingoFeatureId.PANGLE_AD_BLOCKER)
+        markDuolingoFeatureApplied(DuolingoFeatureId.FOCUS_ZEN_STUDY_MODE)
+        markDuolingoFeatureApplied(DuolingoFeatureId.POST_LESSON_NAG_HIDER)
+        markDuolingoFeatureApplied(DuolingoFeatureId.HIDE_STREAK_GEMS_SHOP)
+        markDuolingoFeatureApplied(DuolingoFeatureId.SKIP_MISTAKES_UPSELL)
+        markDuolingoFeatureApplied(DuolingoFeatureId.DAILY_GOAL_QUIET_MODE)
+        markDuolingoFeatureApplied(DuolingoFeatureId.HIDE_XP_CHEST_POPUPS)
+        markDuolingoFeatureApplied(DuolingoFeatureId.HIDE_STREAK_WAGER_CARDS)
+        markDuolingoFeatureApplied(DuolingoFeatureId.HIDE_FEED_QUEST_TABS)
+        markDuolingoFeatureApplied(DuolingoFeatureId.HIDE_FAMILY_PLAN_BANNERS)
+    }
+}
+
+// ── 2 / 6 · Privacy, Telemetry & Ad Shield ───────────────────────────────────
+
+@Suppress("unused")
+val dlPrivacyTelemetrySuitePatch = bytecodePatch(
+    name = "Duolingo Privacy, Telemetry & Ad Shield",
+    description = "Hooks native telemetry/ad SDKs and privacy guards, plus live switches in k4z3x0r Setting for link sanitization, anti-phishing, biometric app lock, Recents FLAG_SECURE veil, and flip-to-hide panic shield.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_PRIVACY)
+    dependsOn(dlCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        ensureDuolingoAdActivityHook()
+        ensureDuolingoSdkTelemetryAndAdShieldHook()
+        markDuolingoFeatureApplied(DuolingoFeatureId.LINK_SANITIZER)
+        markDuolingoFeatureApplied(DuolingoFeatureId.ANTIPHISHING_GUARD)
+        markDuolingoFeatureApplied(DuolingoFeatureId.TELEMETRY_SHIELD)
+        markDuolingoFeatureApplied(DuolingoFeatureId.BIOMETRIC_APP_LOCK)
+        markDuolingoFeatureApplied(DuolingoFeatureId.RECENTS_PRIVACY_VEIL)
+        markDuolingoFeatureApplied(DuolingoFeatureId.FLIP_TO_HIDE_PANIC)
+        markDuolingoFeatureApplied(DuolingoFeatureId.ADJUST_TELEMETRY_BLOCKER)
+    }
+}
+
+// ── 3 / 6 · Media, Browser & Power Tools ─────────────────────────────────────
+
+@Suppress("unused")
+val dlMediaPowerToolsSuitePatch = bytecodePatch(
+    name = "Duolingo Media, Browser & Power Tools",
+    description = "Hooks in-app browser/media helpers and unlocks live power-user workflows inside k4z3x0r Setting.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_UX)
+    dependsOn(dlCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+
+        markDuolingoFeatureApplied(DuolingoFeatureId.LISTENING_VOLUME_CEILING)
+        markDuolingoFeatureApplied(DuolingoFeatureId.AUTO_FOCUS_KEYBOARD_STUDY)
+        markDuolingoFeatureApplied(DuolingoFeatureId.SLOW_AUDIO_REPLAY_ERGONOMICS)
+        markDuolingoFeatureApplied(DuolingoFeatureId.STUDY_POMODORO_TIMER)
+        markDuolingoFeatureApplied(DuolingoFeatureId.REDUCE_CELEBRATION_LAG)
+        markDuolingoFeatureApplied(DuolingoFeatureId.SILENT_MIC_SKIP_ERGONOMICS)
+        markDuolingoFeatureApplied(DuolingoFeatureId.TAME_VICTORY_FANFARE_AUDIO)
+        markDuolingoFeatureApplied(DuolingoFeatureId.CALM_PRACTICE_TIMER_GUARD)
+    }
+}
+
+// ── 4 / 6 · OLED Display & Hardware Studio ───────────────────────────────────
+
+@Suppress("unused")
+val dlOledHardwareStudioPatch = bytecodePatch(
+    name = "Duolingo OLED Display & Hardware Studio",
+    description = "Enables live OLED Pure Black Canvas, Bedtime Warm Dimmer, 120Hz High Refresh Rate, Keep Screen Awake, and ergonomics controls inside k4z3x0r Setting.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_UX)
+    dependsOn(dlCommandHubSuitePatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        markDuolingoFeatureApplied(DuolingoFeatureId.OLED_BLACK)
+        markDuolingoFeatureApplied(DuolingoFeatureId.BEDTIME_DIMMER)
+        markDuolingoFeatureApplied(DuolingoFeatureId.REFRESH_120HZ)
+        markDuolingoFeatureApplied(DuolingoFeatureId.KEEP_SCREEN_AWAKE)
+        markDuolingoFeatureApplied(DuolingoFeatureId.DOUBLE_BACK_EXIT)
+        markDuolingoFeatureApplied(DuolingoFeatureId.HIGH_CONTRAST_SCRIPT_READER)
+        markDuolingoFeatureApplied(DuolingoFeatureId.COMPACT_SMALL_SCREEN_CARDS)
+        markDuolingoFeatureApplied(DuolingoFeatureId.GUIDEBOOK_SCREEN_AWAKE)
+        markDuolingoFeatureApplied(DuolingoFeatureId.NIGHT_STUDY_OLED_SYNC)
+    }
+}
+
+// ── 5 / 6 · Side-by-Side Clone Package (default = false) ─────────────────────
+
+private val dlCloneManifestPatch = resourcePatch {
+    val clonePkgOpt = stringOption(
+        key = "clonePackageName",
+        default = CLONE_PACKAGE_NAME,
+        title = "Clone package name",
+        description = "Package name for side-by-side Duolingo X0R installation.",
+    )
+    execute {
+        val targetPkg = clonePkgOpt.value?.trim().takeUnless { it.isNullOrEmpty() } ?: CLONE_PACKAGE_NAME
+        document("AndroidManifest.xml").use { doc ->
+            val manifest = doc.documentElement
+            manifest.setAttribute("package", targetPkg)
+            manifest.removeAttribute("android:isSplitRequired")
+            manifest.removeAttribute("android:requiredSplitTypes")
+            manifest.removeAttribute("android:splitTypes")
+            val allNodes = doc.getElementsByTagName("*")
+            val toRemove = mutableListOf<Element>()
+            for (i in 0 until allNodes.length) {
+                val el = allNodes.item(i) as? Element ?: continue
+                if (el.tagName == "application") {
+                    el.setAttribute("android:label", "Duolingo X0R")
+                    el.removeAttribute("android:isSplitRequired")
+                }
+                if (el.tagName == "meta-data") {
+                    val mName = el.getAttribute("android:name")
+                    if (mName == "com.android.vending.splits.required" || mName == "com.android.vending.splits") {
+                        toRemove += el
+                    }
+                }
+                val auth = el.getAttribute("android:authorities")
+                if (auth.isNotEmpty()) {
+                    val rewritten = auth.split(";").joinToString(";") { seg ->
+                        val s = seg.trim()
+                        when {
+                            s.contains(PACKAGE_NAME) -> s.replace(PACKAGE_NAME, targetPkg)
+                            s.isNotEmpty() -> "$targetPkg.auth.$s"
+                            else -> s
+                        }
+                    }
+                    el.setAttribute("android:authorities", rewritten)
+                }
+                if (el.tagName == "permission" || el.tagName == "uses-permission") {
+                    val perm = el.getAttribute("android:name")
+                    if (perm.startsWith("$PACKAGE_NAME.")) {
+                        el.setAttribute("android:name", perm.replaceFirst(PACKAGE_NAME, targetPkg))
+                    }
+                }
+            }
+            for (el in toRemove) el.parentNode?.removeChild(el)
+        }
+    }
+}
+
+@Suppress("unused")
+val dlClonePackageSuitePatch = bytecodePatch(
+    name = "Duolingo Side-by-Side Clone Package",
+    description = "Renames the package and authorities so you can install a second independent Duolingo instance beside the stock app.",
+    default = false,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_SETUP)
+    dependsOn(dlCommandHubSuitePatch, dlCloneManifestPatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        markDuolingoFeatureApplied(DuolingoFeatureId.CLONE_PACKAGE)
+    }
+}
+
+// ── 6 / 6 · Custom App Label & Update Lock (default = false) ─────────────────
+
+private val dlLabelAndShieldManifestPatch = resourcePatch {
+    val labelOpt = stringOption(
+        key = "appName",
+        default = "Duolingo X0R",
+        title = "Custom app name",
+        description = "Home screen display name for Duolingo.",
+    )
+    execute {
+        val appLabel = labelOpt.value?.trim().takeUnless { it.isNullOrEmpty() } ?: "Duolingo X0R"
+        document("AndroidManifest.xml").use { doc ->
+            val app = doc.getElementsByTagName("application").item(0) as? Element
+            app?.setAttribute("android:label", appLabel)
+            doc.documentElement.setAttribute("android:versionCode", "2147483647")
+        }
+    }
+}
+
+@Suppress("unused")
+val dlCustomLabelUpdateLockPatch = bytecodePatch(
+    name = "Duolingo Custom App Label & Update Lock",
+    description = "Customizes the home screen display name and locks android:versionCode to 2147483647 so Google Play Store does not overwrite your patched build.",
+    default = false,
+) {
+    compatibleWith(COMPATIBILITY)
+    category(CATEGORY_SETUP)
+    dependsOn(dlCommandHubSuitePatch, dlLabelAndShieldManifestPatch)
+    extendWith(EXTENSION_FILE)
+    execute {
+        markDuolingoFeatureApplied(DuolingoFeatureId.CUSTOM_APP_NAME)
+        markDuolingoFeatureApplied(DuolingoFeatureId.PLAY_STORE_SHIELD)
+    }
+}

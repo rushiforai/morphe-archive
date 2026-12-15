@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.airbnb.lottie.LottieAnimationView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05fb" android:layout_width="22.0dip" android:layout_height="15.0dip" app:APKTOOL_DUMMYVAL_0x7f040798="false" app:APKTOOL_DUMMYVAL_0x7f0407a3="false" />
+    <TextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05fc" android:tag=".language-indicator" android:layout_width="0.0dip" android:layout_height="0.0dip" />
+    <TextView android:textSize="12.0sp" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05fd" android:tag=".language-indicator-text" android:layout_width="0.0dip" android:layout_height="0.0dip" app:APKTOOL_DUMMYVAL_0x7f04065f="?APKTOOL_DUMMYVAL_0x7f04015c" />
+</FrameLayout>

@@ -5,6 +5,7 @@ import app.template.patches.shared.hevalcontrols.featurePatch
 import app.template.patches.shared.hevalcontrols.hevalReturnEarly
 import app.template.patches.truecaller.controls.TruecallerControlsCategory
 import app.template.patches.truecaller.controls.truecallerControls
+import app.template.patches.truecaller.shared.overrideReadFeatureToggles
 
 private const val FEATURE = "truecaller.hide_assistant_tab"
 
@@ -22,4 +23,14 @@ val hideAssistantTabPatch = truecallerControls.featurePatch(
     default = false,
 ) {
     CallAssistantFeatureFingerprint.method.hevalReturnEarly(FEATURE, false)
+
+    // The in-call Assistant hints (2026-12-14): neither the hint provider nor its three callers ask
+    // the master switch above; the provider reads its own Firebase experiments, "EnableAssistantHintForIncomingCalls_44218" and
+    // "EnableAssistantHintForOngoingCalls_44401" (both default off), and offers no hint when they
+    // are off.
+    overrideReadFeatureToggles(
+        listOf("EnableAssistantHintForIncomingCalls_44218", "EnableAssistantHintForOngoingCalls_44401"),
+        false,
+        FEATURE,
+    )
 }

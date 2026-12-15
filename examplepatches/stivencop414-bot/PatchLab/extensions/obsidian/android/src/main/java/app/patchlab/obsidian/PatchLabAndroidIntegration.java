@@ -95,14 +95,14 @@ public final class PatchLabAndroidIntegration {
                 layout.setPadding(pad, pad, pad, pad);
 
                 EditText titleInput = new EditText(activity);
-                titleInput.setHint("Note title (blank = timestamp)");
+                titleInput.setHint(PatchLabPrefs.t("Note title (blank = timestamp)", "Título de la nota (vacío = fecha/hora)"));
                 EditText folderInput = new EditText(activity);
-                folderInput.setHint("Folder (e.g. Inbox)");
+                folderInput.setHint(PatchLabPrefs.t("Folder (e.g. Inbox)", "Carpeta (ej. Inbox)"));
                 folderInput.setText(PatchLabPrefs.getString("quick_note_default_folder", "Inbox"));
                 EditText tagsInput = new EditText(activity);
-                tagsInput.setHint("Tags (e.g. #quick #capture)");
+                tagsInput.setHint(PatchLabPrefs.t("Tags (e.g. #quick #capture)", "Etiquetas (ej. #rapida #captura)"));
                 EditText bodyInput = new EditText(activity);
-                bodyInput.setHint("Write quick note...");
+                bodyInput.setHint(PatchLabPrefs.t("Write quick note...", "Escribe una nota rápida..."));
                 bodyInput.setMinLines(4);
                 if (presetText != null) bodyInput.setText(presetText);
 
@@ -112,9 +112,9 @@ public final class PatchLabAndroidIntegration {
                 layout.addView(bodyInput);
 
                 new AlertDialog.Builder(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                        .setTitle("PatchLab Floating Quick Note")
+                        .setTitle(PatchLabPrefs.t("PatchLab Floating Quick Note", "Nota rápida flotante PatchLab"))
                         .setView(layout)
-                        .setPositiveButton("Save to Vault", (d, w) -> {
+                        .setPositiveButton(PatchLabPrefs.t("Save to Vault", "Guardar en bóveda"), (d, w) -> {
                             try {
                                 String folder = folderInput.getText().toString().trim();
                                 PatchLabPrefs.setString("quick_note_default_folder", folder);
@@ -127,7 +127,7 @@ public final class PatchLabAndroidIntegration {
                                 deliverEventToWebView(webView, payload);
                             } catch (Throwable ignored) {}
                         })
-                        .setNeutralButton("Append Daily", (d, w) -> {
+                        .setNeutralButton(PatchLabPrefs.t("Append Daily", "Añadir a diaria"), (d, w) -> {
                             try {
                                 JSONObject payload = new JSONObject();
                                 payload.put("type", "append_daily");
@@ -136,10 +136,10 @@ public final class PatchLabAndroidIntegration {
                                 deliverEventToWebView(webView, payload);
                             } catch (Throwable ignored) {}
                         })
-                        .setNegativeButton("Cancel", null)
+                        .setNegativeButton(PatchLabPrefs.t("Cancel", "Cancelar"), null)
                         .show();
             } catch (Throwable t) {
-                Toast.makeText(activity, "Quick Note error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+                Toast.makeText(activity, PatchLabPrefs.t("Quick Note error: ", "Error de nota rápida: ") + t.getMessage(), Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -245,13 +245,13 @@ public final class PatchLabAndroidIntegration {
 
     public static void applyAmoledSystemBars(Activity activity) {
         if (activity == null) return;
-        boolean amoled = PatchLabPrefs.isPatchCompiled("custom_amoled_theme")
-                && PatchLabPrefs.getBool("amoled_theme_enabled", true);
-        if (!amoled) return;
+        if (!PatchLabPrefs.isPatchCompiled("custom_amoled_theme")) return;
+        boolean amoled = PatchLabPrefs.getBool("amoled_theme_enabled", true);
+        int barColor = amoled ? Color.BLACK : Color.parseColor("#1E1E1E");
         activity.runOnUiThread(() -> {
             try {
-                activity.getWindow().setStatusBarColor(Color.BLACK);
-                activity.getWindow().setNavigationBarColor(Color.BLACK);
+                activity.getWindow().setStatusBarColor(barColor);
+                activity.getWindow().setNavigationBarColor(barColor);
             } catch (Throwable ignored) {}
         });
     }

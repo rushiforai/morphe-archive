@@ -44,16 +44,16 @@ import java.util.WeakHashMap;
  * {@link View#isShown} does not check: it reads visibility flags up the tree and nothing else.
  */
 public final class FeedVisibility {
-    private static final String[] HOME_TAB_RESOURCE_NAMES = {"48.2.1:q41"};
-    private static final String[] INBOX_TAB_RESOURCE_NAMES = {"48.2.1:q42"};
-    private static final String[] PROFILE_TAB_RESOURCE_NAMES = {"48.2.1:q43"};
+    private static final String[] HOME_TAB_RESOURCE_NAMES = {"48.2.3:q3z"};
+    private static final String[] INBOX_TAB_RESOURCE_NAMES = {"48.2.3:q40"};
+    private static final String[] PROFILE_TAB_RESOURCE_NAMES = {"48.2.3:q41"};
     /**
      * The bottom Friends tab, the id FriendsTabProtocol loads on every declared build (one before
      * Home's). A build with no such view answers null and the tab is simply not covered.
      */
-    private static final String[] FRIENDS_TAB_RESOURCE_NAMES = {"48.2.1:q40"};
-    private static final String[] COMMENT_SHEET_RESOURCE_NAMES = {"48.2.1:rby"};
-    private static final String[] COMMENT_TITLE_RESOURCE_NAMES = {"48.2.1:y4z"};
+    private static final String[] FRIENDS_TAB_RESOURCE_NAMES = {"48.2.3:q3y"};
+    private static final String[] COMMENT_SHEET_RESOURCE_NAMES = {"48.2.3:rbw"};
+    private static final String[] COMMENT_TITLE_RESOURCE_NAMES = {"48.2.3:y4x"};
     // Built once: the sheet check runs on every layout pass of the feed's window.
     private static final String COMMENT_SHEET_DIAGNOSTIC_NAME =
             "sheet (" + joinResourceNames(COMMENT_SHEET_RESOURCE_NAMES) + ")";
@@ -207,6 +207,11 @@ public final class FeedVisibility {
         if (activity == null) return false;
         String name = activity.getClass().getName();
         return MAIN_ACTIVITY.equals(name) || DETAIL_PAGER.equals(name);
+    }
+
+    /** The main feed's own window, For You and Following, with no opened video over it. */
+    public static boolean isMainFeed(Object activity) {
+        return activity instanceof Activity && MAIN_ACTIVITY.equals(activity.getClass().getName());
     }
 
     public static boolean isDetailPager(Object activity) {

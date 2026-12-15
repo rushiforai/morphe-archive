@@ -1,0 +1,85 @@
+/*
+ * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
+ * Any redistribution, fork, or derivative work MUST preserve this notice
+ * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ */
+// patches/src/main/kotlin/app/zaxor/patches/booking/shared/BookingConstants.kt
+
+package app.zaxor.patches.booking.shared
+
+import app.morphe.patcher.patch.AppTarget
+import app.morphe.patcher.patch.Compatibility
+
+internal object BookingConstants {
+    const val PACKAGE_NAME = "com.booking"
+    const val CLONE_PACKAGE_NAME = "com.booking.x0r"
+    const val EXTENSION_FILE = "extensions/booking.mpe"
+    const val EXTENSION_PREFIX = "Lapp/zaxor/extension/booking/"
+    const val HOOKS_CLASS = "${EXTENSION_PREFIX}BookingHooks;"
+    const val SETTINGS_ACTIVITY_CLASS = "app.zaxor.extension.booking.BookingSettingsActivity"
+    const val APP_CLASS = "Lcom/booking/BookingApplication;"
+
+    const val CERT_1 = "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d"
+    const val CERT_2 = "6ac8c8a9e6f36e14e52a0a0515a36b7066e720a1b0c8a1b059e0781750a87199"
+
+    const val CATEGORY_SETTINGS = "00 · Core Settings Hub"
+    const val CATEGORY_DECLUTTER = "01 · Ad-Free & Declutter"
+    const val CATEGORY_PRIVACY = "02 · Privacy & Stealth"
+    const val CATEGORY_UX = "03 · Appearance & Hardware UX"
+    const val CATEGORY_SETUP = "04 · Setup & Coexistence"
+
+    val COMPATIBILITY = Compatibility(
+        name = "Booking",
+        packageName = PACKAGE_NAME,
+        description = "Booking.com with KazeXor 14-patch clean-room Aurora suite: Travel Promo Declutter, Tracking Link Sanitizer, Anti-Phishing Shield, OLED Pure Black, 120Hz, Biometric App Lock, and Aurora v6.0 Control Hub.",
+        appIconColor = 0x003580,
+        signatures = setOf(CERT_1, CERT_2),
+        targets = listOf(
+            AppTarget(version = "71.8", minSdk = 32),
+        ),
+    )
+}
+
+internal object BookingFeatureId {
+    const val SETTINGS_HUB = "bk_settings_hub"
+    const val PROMO_DECLUTTER = "bk_promo_declutter"
+    const val LINK_SANITIZER = "bk_link_sanitizer"
+    const val ANTIPHISHING_GUARD = "bk_antiphishing_guard"
+    const val TELEMETRY_SHIELD = "bk_telemetry_shield"
+    const val BIOMETRIC_APP_LOCK = "bk_biometric_lock"
+    const val RECENTS_PRIVACY_VEIL = "bk_recents_veil"
+    const val FLIP_TO_HIDE_PANIC = "bk_flip_panic"
+    const val OLED_BLACK = "bk_oled_black"
+    const val BEDTIME_DIMMER = "bk_bedtime_dimmer"
+    const val REFRESH_120HZ = "bk_refresh_120hz"
+    const val KEEP_SCREEN_AWAKE = "bk_keep_awake"
+    const val DOUBLE_BACK_EXIT = "bk_double_back_exit"
+    const val CLONE_PACKAGE = "bk_clone_package"
+    const val CUSTOM_APP_NAME = "bk_custom_app_name"
+    const val PLAY_STORE_SHIELD = "bk_play_store_shield"
+    const val SCREENSHOT_DETECTOR_SILENCER = "bk_screenshot_silencer"
+    const val URGENCY_DARKPATTERN_HIDER = "bk_urgency_hider"
+    const val GENIUS_CROSSSELL_DECLUTTER = "bk_genius_crosssell_declutter"
+    const val PREFERRED_PARTNER_HIDER = "bk_preferred_partner_hider"
+    const val RATING_NAG_SILENCER = "bk_rating_nag_silencer"
+    const val TOTAL_PRICE_FIRST_HIGHLIGHT = "bk_total_price_highlight"
+    const val OFFLINE_CONFIRMATION_VAULT = "bk_offline_confirmation_vault"
+    const val HOME_TAB_NOISE_FILTER = "bk_home_tab_noise_filter"
+    const val PRICE_DROP_PUSH_SILENCER = "bk_price_drop_push_silencer"
+    const val QUICK_ADDRESS_MAPS_COPY = "bk_quick_address_maps_copy"
+    const val FREE_CANCEL_FOCUS_GUARD = "bk_free_cancel_focus_guard"
+    const val INAPP_SURVEY_SILENCER = "bk_inapp_survey_silencer"
+    const val HIDE_TOP_SERVICE_CHIPS = "bk_hide_top_service_chips"
+    const val HIDE_FILTER_PROMO_BANNERS = "bk_hide_filter_promos"
+    const val DISABLE_MAP_SCROLL_LAG = "bk_disable_map_scroll_lag"
+    const val CHECKOUT_ACCIDENTAL_BACK = "bk_checkout_accidental_back"
+    const val HIDE_LOYALTY_PRICE_POPUPS = "bk_hide_loyalty_popups"
+    const val CLEAN_HOTEL_SHARE_URL = "bk_clean_hotel_share_url"
+    const val CHECKIN_AWAKE_COPY_GUARD = "bk_checkin_awake_copy_guard"
+    const val HIDE_SECRET_DEALS_FOOTER = "bk_hide_secret_deals_footer"
+    const val HIDE_RECENTLY_VIEWED_TRAIL = "bk_hide_recently_viewed"
+    const val CHECKIN_DATE_CLARITY_FOCUS = "bk_checkin_date_clarity"
+}

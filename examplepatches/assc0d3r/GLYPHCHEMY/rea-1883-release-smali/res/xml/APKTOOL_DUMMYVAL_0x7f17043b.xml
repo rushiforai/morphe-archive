@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <ime announce_auto_selected_candidate="true" auto_capital="false" class="com.google.android.apps.inputmethod.libs.latin5.LatinIme" display_app_completions="true" language="xmf-GE" string_id="ime_mingrelian">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c2" main_def="@xml/APKTOOL_DUMMYVAL_0x7f170901" variant="mingrelian" variant_label="@string/APKTOOL_DUMMYVAL_0x7f1415b5" />
+    </ime>
+</framework>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/APKTOOL_DUMMYVAL_0x7f060603" android:state_activated="false" />
+    <item android:color="@color/APKTOOL_DUMMYVAL_0x7f0605fa" android:state_activated="true" />
+</selector>

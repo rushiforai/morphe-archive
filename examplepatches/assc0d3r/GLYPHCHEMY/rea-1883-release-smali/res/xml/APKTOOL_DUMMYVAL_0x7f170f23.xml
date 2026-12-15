@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <softkeys>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1407b2" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b239a" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0719">
+            <action keycode="TOGGLE_SHOW_MORE_CANDIDATES" type="PRESS" />
+            <icon location="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" value="@attr/APKTOOL_DUMMYVAL_0x7f0401ae" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f14048b" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b14c9" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0719">
+            <action keycode="TOGGLE_SHOW_MORE_CANDIDATES" type="PRESS" />
+            <icon location="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" value="@attr/APKTOOL_DUMMYVAL_0x7f0401ad" />
+        </softkey>
+    </softkeys>
+</framework>

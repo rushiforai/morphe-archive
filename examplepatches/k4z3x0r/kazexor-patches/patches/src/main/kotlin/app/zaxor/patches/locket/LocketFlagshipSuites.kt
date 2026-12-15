@@ -319,15 +319,15 @@ val locketHighClarityMediaUploadPatch = patch(
 
     val maxRecordingSec by intOption(
         key = "maxRecordingSec",
-        default = 15,
+        default = 60,
         values = mapOf(
             "10 s (Stock Gold)" to 10,
-            "15 s (Default)" to 15,
+            "15 s" to 15,
             "30 s" to 30,
-            "60 s" to 60,
+            "60 s (Default)" to 60,
         ),
         title = "Max video recording length (s)",
-        description = "Max duration in seconds (3–10 s on Native 2.2.3+ parser cap; 3–60 s on legacy RN).",
+        description = "Max duration in seconds (3–60 s on Native 2.4.1+ & legacy RN).",
         required = false,
     ) { value -> value != null && value in 3..60 }
 
@@ -335,7 +335,7 @@ val locketHighClarityMediaUploadPatch = patch(
         applySuitePatchDefaultInMainApplication(PatchOptionId.HQ_IMAGE_SIZE_PX, (imageSizePx ?: 2160).coerceIn(1020, 2160).toString())
         applySuitePatchDefaultInMainApplication(PatchOptionId.HQ_IMAGE_QUALITY_PCT, (imageQualityPct ?: 92).coerceIn(80, 100).toString())
         applySuitePatchDefaultInMainApplication(PatchOptionId.HQ_VIDEO_RESOLUTION_PX, (videoResolutionPx ?: 1080).coerceIn(720, 2160).toString())
-        applySuitePatchDefaultInMainApplication(PatchOptionId.HQ_MAX_RECORDING_SEC, (maxRecordingSec ?: 15).coerceIn(3, 60).toString())
+        applySuitePatchDefaultInMainApplication(PatchOptionId.HQ_MAX_RECORDING_SEC, (maxRecordingSec ?: 60).coerceIn(3, 60).toString())
     }
 }
 
@@ -847,7 +847,7 @@ val locketOfflineDraftsVaultPatch = patch(
 
 @Suppress("unused")
 val locketOverlaysAndCaptionLimitsPatch = patch(
-    name = "24/7 Camera Overlays & Unlimited Captions",
+    name = "24/7 Camera Overlays & Endless Caption Studio",
     description = "Unlocks all camera overlays 24/7 with granular category filters, unlimited multi-line caption lengths, and quick caption templates.",
     default = true,
 ) {
@@ -1479,7 +1479,7 @@ val locketRefreshStartTabHapticsPatch = patch(
 
 @Suppress("unused")
 val locketGoldAndUnsendAnytimePatch = patch(
-    name = "Unlock Locket Gold & Anytime Unsend",
+    name = "Locket Gold Suite & Anytime Message Retract",
     description = "Unlocks Locket Gold entitlement locally and enables Undo Send for chat messages past the 24-hour window.",
     default = true,
 ) {
@@ -1493,7 +1493,7 @@ val locketGoldAndUnsendAnytimePatch = patch(
 
 @Suppress("unused")
 val locketAntiDeleteAndScreenshotPatch = patch(
-    name = "Keep Deleted Lockets, Unsent Chat & Screenshot",
+    name = "Moment Recall Vault, Unsent Chat & Screenshot",
     description = "Preserves cached deleted Moments and unsent chat messages locally, and clears FLAG_SECURE for screenshots.",
     default = true,
 ) {
@@ -1508,7 +1508,7 @@ val locketAntiDeleteAndScreenshotPatch = patch(
 
 @Suppress("unused")
 val locketPlayIntegrityAndSslBypassPatch = patch(
-    name = "Bypass Play Integrity & SSL Pinning",
+    name = "Integrity Attestation & TLS Pinning Guard",
     description = "Provides App Check placeholder fallback on modified builds and optional OkHttp CertificatePinner bypass.",
     default = true,
 ) {

@@ -26,6 +26,8 @@ public final class DetailModules {
         "BASEBALL_WIN_PROBABILITY_GRAPH", "TENNIS_POWER",
         "LIVE_ACTION_WIDGET", "HIGHLIGHTED_MEDIA_ITEM", "STREAM_VIDEO", "FEATURED_PLAYERS", "FEATURED_ODDS", "ODDS_BUTTON",
         "MMA_POSTMATCH_VOTING", "MMA_STRIKE_ZONES", "PREMATCH_STANDINGS",
+        // The period score table of every sport (baseball and ice hockey included).
+        "TABLE_VIEW",
     };
 
     static final String TV_MODULE = "TV_CHANNELS";
@@ -96,8 +98,9 @@ public final class DetailModules {
 
     /**
      * Patched into EventDetailsFragment's module adder (it takes the module list): drops the TV
-     * channels, the predictions and, for a marked match or competition (Spoiler-free mode, whatever the
-     * match's status), the modules that show how the match goes. Read when the page builds its modules:
+     * channels, the predictions and, for a marked match or competition (Spoiler-free mode, before kick-off
+     * and while live; after full time only with final scores kept hidden), the modules that show how the
+     * match goes. Read when the page builds its modules:
      * a page that was already open keeps its modules until it is reopened, so marking or un-marking a
      * match takes effect at the next page open. The match is the fragment's own, else the page subject.
      */
@@ -119,6 +122,24 @@ public final class DetailModules {
         } catch (Throwable failure) {
             HevalSettings.reportFailure(HIDE_TV, failure);
             return modules;
+        }
+    }
+
+    /**
+     * Patched into EventDetailsFragment's state observer just before it binds and adds the media
+     * highlight banner (goal clip thumbnails and their count, a link to the Media tab): true skips
+     * both while the page hides the score (Spoiler-free mode, the match page rule: marked, started
+     * and not over, or over with final scores kept hidden). The banner is added once and only when
+     * its add runs (the adapter ignores a second add), so it appears at the next state after full
+     * time. The match is the fragment's own, else the page subject. False (stock) on any failure.
+     */
+    public static boolean hidesMediaBanner(Object fragment) {
+        try {
+            Object event = eventOf(fragment);
+            return event != null ? SpoilerFree.matchPageHides(event) : SpoilerFree.pageHides(activityOf(fragment));
+        } catch (Throwable failure) {
+            SpoilerFailures.report("detailModules.mediaBanner", SpoilerFree.MATCH_PAGE, failure);
+            return false;
         }
     }
 

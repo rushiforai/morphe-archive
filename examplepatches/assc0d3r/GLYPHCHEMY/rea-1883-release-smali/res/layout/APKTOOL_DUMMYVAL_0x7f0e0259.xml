@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.apps.inputmethod.libs.japanese.keyboard.widget.MonolithicCandidatesRecyclerView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b041a" android:keyboardNavigationCluster="true" app:APKTOOL_DUMMYVAL_0x7f040425="60" app:APKTOOL_DUMMYVAL_0x7f040427="@layout/APKTOOL_DUMMYVAL_0x7f0e072f" candidateTextOnlyLayout="@layout/APKTOOL_DUMMYVAL_0x7f0e0731" candidate_background="@android:color/transparent" last_column_candidate_background="@android:color/transparent" style="@style/APKTOOL_DUMMYVAL_0x7f150370"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <tag android:value="true" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2917" />
+    <tag android:value="true" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b063a" />
+</com.google.android.apps.inputmethod.libs.japanese.keyboard.widget.MonolithicCandidatesRecyclerView>

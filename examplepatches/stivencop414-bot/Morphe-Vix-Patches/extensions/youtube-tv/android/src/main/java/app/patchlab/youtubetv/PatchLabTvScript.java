@@ -361,7 +361,7 @@ public final class PatchLabTvScript {
             + "                v.currentTime = en;\n"
             + "                window.__PATCHLAB_TV_STATS__.sbSkipped++;\n"
             + "                notifyNative('sb');\n"
-            + "                showHudToast('PatchLab · Skipped ' + s.category);\n"
+            + "                showHudToast((c.isSpanish ? 'PatchLab · Omitido: ' : 'PatchLab · Skipped ') + s.category);\n"
             + "              }\n"
             + "              break;\n"
             + "            }\n"

@@ -1,7 +1,243 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "patches": [
+    {
+      "name": "Bypass PairIP license check",
+      "description": "Lets the patched app start without the PairIP licence check sending you to the Play Store. Turn this on together with the other Beauty Frame patches.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.torukmakto.beautyframe",
+          "name": "Beauty Frame",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#0C2C54",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass PairIP license check",
+      "description": "Stops the app checking its Play Store licence, so the patched app can open. It does not unlock premium by itself.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.divtracker.stockapp",
+          "name": "Dividend Tracker: Stock Market",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2E7D32",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.37.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass PairIP license check",
+      "description": "Stops the app checking its Play Store licence, so the patched app can open. It does not unlock premium by itself.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.freresmensah.imagesearch_classic",
+          "name": "Image Search Classic",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#3F51B5",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.1.6",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass PairIP license check",
+      "description": "Stops the app checking its Play Store licence, so the patched app can open. It does not unlock premium by itself.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.marcgg.boxing",
+          "name": "The Shadow Boxing Workout App",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#1A1A1A",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.13.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass PairIP license check",
+      "description": "Stops the app checking its Play Store licence, so the patched app can open. It does not unlock any tools by itself.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.fabora.steeltools",
+          "name": "Steel Tools",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#455A64",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.0.23",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass PairIP license check",
+      "description": "Stops the app checking its Play Store licence, so the patched app can open. It does not unlock premium by itself.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "io.unorderly.structured",
+          "name": "Structured",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#F6B1AC",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "4.1.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass PairIP license check",
+      "description": "Stops the app checking its Play Store licence, so the patched app can open. It does not unlock premium by itself.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.optimageeks.vehico_app",
+          "name": "Vehico",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#0090D0",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.2.38",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass signature check",
+      "description": "Stops the app showing the file corrupted reinstall dialog and failing to download its AI models when the patched build is re-signed.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "photoeditor.photoretouch.removeobjects.retouch",
+          "name": "Photo Retouch",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00DF8C",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.40.101",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass signature check",
+      "description": "Stops Poweramp showing the modified APK warning and closing on first launch after patching, by skipping the warning post and clearing the tampered flag its startup signature check sets.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.maxmpz.audioplayer",
+          "name": "Poweramp",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FF6A00",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "build-1031-bundle-play",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Change installer source",
       "description": "Spoofs the installer source so the app appears to be installed from an app store. Required for Enable Pro to take effect \u2014 keep it on.",
@@ -184,6 +420,32 @@
       "dependencies": [],
       "compatiblePackages": [
         {
+          "packageName": "com.used.aoe",
+          "name": "Always On Edge",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00E676",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.8.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable PairIP license check",
+      "description": "Disables PairIP license verification, VM checks, and repeated background checks.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
           "packageName": "com.jamworks.alwaysondisplay",
           "name": "aodNotify",
           "description": null,
@@ -231,6 +493,32 @@
     },
     {
       "name": "Disable PairIP license check",
+      "description": "Stops the app checking its Play Store licence and showing the modified-version warning, so the patched app can open and convert notes. It does not unlock Premium by itself.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.educate.pdfconverter",
+          "name": "Digital To Printable",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00C853",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "4.0.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable PairIP license check",
       "description": "Disables PairIP license verification, VM checks, and repeated background checks.",
       "default": true,
       "dependencies": [
@@ -259,6 +547,58 @@
     },
     {
       "name": "Disable PairIP license check",
+      "description": "Stops the PairIP Play Store licence check at startup, so the patched app opens instead of showing the Google Play get-this-app screen.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "app.goatlas.mobile",
+          "name": "GoAtlas",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#43A047",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.12.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable PairIP license check",
+      "description": "Disables PairIP license verification, VM checks, and repeated background checks.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.inotes.simplenotes",
+          "name": "iNotes",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFC400",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.8.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable PairIP license check",
       "description": "Disables PairIP license verification, VM checks, and repeated background checks.",
       "default": true,
       "dependencies": [],
@@ -273,6 +613,119 @@
           "targets": [
             {
               "version": "4.6",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable PairIP license check",
+      "description": "Disables PairIP license verification, VM checks, and repeated background checks.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.pika.dynamicisland",
+          "name": "Pika Spot",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#7C4DFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.5.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable PairIP license check",
+      "description": "Disables PairIP license verification, VM checks, and repeated background checks.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.zigdonliad.Sets",
+          "name": "SET: Card Game & Brain Puzzle",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FF0188",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.19.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable PairIP license check",
+      "description": "Disables PairIP license verification, VM checks, and repeated background checks.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.abdelmoataztrans.app",
+          "name": "Vid TV",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#0052FF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable PairIP license check",
+      "description": "Disables PairIP license verification, VM checks, and repeated background checks. Works with the Play Store and APKPure builds of 6.1.0.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.instantbits.cast.webvideo",
+          "name": "Web Video Caster",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#3F51B5",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "6.1.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -681,6 +1134,32 @@
       "options": []
     },
     {
+      "name": "Enable Pro",
+      "description": "Unlocks the Pro and Max tools that run on your device. Tools that run on Fabora's servers, like the Max photo reads, may still need the real subscription.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.fabora.steeltools",
+          "name": "Steel Tools",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#455A64",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.0.23",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Enable Professional",
       "description": "Turns on the app's Professional plan state (all Advance and Ultimate features, CSV export of up to 20,000 results) as if the lifetime Professional plan were bought.",
       "default": true,
@@ -733,6 +1212,58 @@
       "options": []
     },
     {
+      "name": "Fix server connection",
+      "description": "Fixes the 'Can not connect to server' stop at 30% when the app opens. The app works out its login token from the original app signature, so a re-signed app gets rejected; this makes it use the original signature for that token. Needs the stock Pika! Spot 1.5.2 XAPK.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.pika.dynamicisland",
+          "name": "Pika Spot",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#7C4DFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.5.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Force dark mode",
+      "description": "Forces the app into dark mode by changing the night mode the app sets at startup from light to dark.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.bt.bms",
+          "name": "BookMyShow",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E7384D",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "18.3.3",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Free store",
       "description": "The in-game store is free. Just tap \"Buy\" and the item is yours \u2014 no payment needed. For an ad-free game, just buy the ad-block item from the store.",
       "default": true,
@@ -761,8 +1292,220 @@
       "options": []
     },
     {
+      "name": "GmsCore support",
+      "description": "Signs in with Google through MicroG-RE instead of Google Play services, so Google sign-in works in this patched build. MicroG-RE must be installed first. Push notifications and other Google services also go through MicroG-RE while this patch is on.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "app.mantispro.gamepad",
+          "name": "Mantis Gamepad Pro",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#C0F020",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.4.9.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "GmsCore support",
+      "description": "Signs in with Google through MicroG-RE instead of Google Play services, so Google sign-in works in this patched build. MicroG-RE must be installed first. Push notifications and other Google services also go through MicroG-RE while this patch is on.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.optimageeks.vehico_app",
+          "name": "Vehico",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#0090D0",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.2.38",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide cross-promo pop-ups",
+      "description": "Stops the full-screen pop-ups that advertise other Easybrain games from appearing. These house ads for the maker's other apps pop up over the game on their own screen; with this on, they are never shown \u2014 both the regular promo and the rewarded promo offer are blocked at the point where the game asks for them to open. Pop-ups that are part of the game itself, like results and event screens, are not affected.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.easybrain.nonogram",
+          "name": "Nonogram.com",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2B4C7E",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.35.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide rate pop-up",
+      "description": "Stops the pop-up that asks you to rate the game from appearing. Nonogram.com sometimes shows a 'rate this game' pop-up after puzzles; with this on, that pop-up is never shown \u2014 both the game's own rating dialog and the Google Play rating sheet are blocked at the point where the game asks for them to open. Nothing else changes: the game plays exactly the same, and you can still rate the game yourself from its Play Store page whenever you want.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.easybrain.nonogram",
+          "name": "Nonogram.com",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2B4C7E",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.35.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide subscription error banner",
+      "description": "Hides the 'contact support' error message that pops up on the welcome screen in patched builds, even though nothing is actually broken. Premium and the rest of the app keep working as normal.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.instantbits.cast.webvideo",
+          "name": "Web Video Caster",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#3F51B5",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "6.1.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove Lounge and Live Events nav icons",
+      "description": "Hides the Lounge and Live Events tabs from the bottom navigation by skipping them when the tab list is built.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.bt.bms",
+          "name": "BookMyShow",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E7384D",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "18.3.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Remove ads",
-      "description": "Stops banner, interstitial and app-open ads from loading (AppLovin MAX). Rewarded ads for hints are left working.",
+      "description": "Removes all ads. The ads in Settings never load, and app-open and rewarded ads are stopped before they can load.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "you.in.spark.access.dots",
+          "name": "Access Dots",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00BFA5",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "AD_4.6_BETA",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Turns off BookMyShow ad tech by forcing the adtech_enabled and razorpay_ads live config gates to false, so no ads load.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.bt.bms",
+          "name": "BookMyShow",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E7384D",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "18.3.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Stops banner, full-screen and app-open ads from loading. Rewarded ads for hints still work.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -777,7 +1520,7 @@
             {
               "version": "2.24.1",
               "versionCodes": null,
-              "isExperimental": true,
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             }
@@ -816,6 +1559,114 @@
     },
     {
       "name": "Remove ads",
+      "description": "Stops the full-screen and banner ads without buying anything: the game is put in the same no-ads state as the Remove Ads purchase, so it also looks bought \u2014 the Remove Ads offer is gone from the Me tab like it is for a buyer. Hints take the same no-ads path a buyer gets instead of asking you to watch an ad. The NBO premium product is not included.",
+      "default": true,
+      "dependencies": [
+        "RawResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.easybrain.nonogram",
+          "name": "Nonogram.com",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2B4C7E",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.35.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Removes ads without the $2.99 purchase: the game is set to its ads-removed state, so no banners or full-screen ads are shown. The app's over-the-air updates are turned off so an update cannot undo it.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.zigdonliad.Sets",
+          "name": "SET: Card Game & Brain Puzzle",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FF0188",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.19.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Removes the banner and interstitial ads, the same as the paid Remove Ads purchase. Rewarded ads you choose to watch for a reward still work.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.JindoBlu.TwoPlayerGamesChallenge",
+          "name": "2 Player Games",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#607D8B",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "7.21.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Stops banner and interstitial ads from loading, including the Ad Manager banner.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.optimageeks.vehico_app",
+          "name": "Vehico",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#0090D0",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.2.38",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
       "description": "Removes all ads, as if the Remove Ads purchase were bought. Also enable the Change installer source patch (pre-selected).",
       "default": true,
       "dependencies": [],
@@ -830,6 +1681,110 @@
           "targets": [
             {
               "version": "4.4.6",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Removes every ad in Vid TV: app-open, full-screen, rewarded, banner and home-feed ads. The ads system never starts, no ad is ever loaded and Google's consent form never appears. Poster taps and trailers keep working. Vid TV has no in-app purchases, so there is nothing else to unlock.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.abdelmoataztrans.app",
+          "name": "Vid TV",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#0052FF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Removes ads: full-screen, rewarded, banner, in-game and house-promo ads are never loaded or shown. The banner area stays empty. This does not grant the paid ads-free package or any rewarded-ad rewards.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.zynga.words3",
+          "name": "Words With Friends 2",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2D9CDB",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "64.00.02",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove telemetry",
+      "description": "Turns off Firebase Analytics and Crashlytics collection and removes the advertising ID permissions. The app itself sends no usage data of its own.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "you.in.spark.access.dots",
+          "name": "Access Dots",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00BFA5",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "AD_4.6_BETA",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove telemetry",
+      "description": "Turns off Google's background upload services. The app has no analytics or crash reporting of its own, so this removes the one upload service it carries. All features still work.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.used.aoe",
+          "name": "Always On Edge",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00E676",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.8.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -870,6 +1825,58 @@
     },
     {
       "name": "Remove telemetry",
+      "description": "Stops the app sending usage reports: the Firebase and Google background upload services are turned off in the app's settings file. Editing, exporting and all other features still work.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.torukmakto.beautyframe",
+          "name": "Beauty Frame",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#0C2C54",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove telemetry",
+      "description": "Stops Firebase Analytics event reporting: the logEvent and setUserProperty sinks are no-oped, so no analytics events leave the device. Firebase Remote Config is left running \u2014 it is the app's configuration channel.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.bt.bms",
+          "name": "BookMyShow",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E7384D",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "18.3.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove telemetry",
       "description": "Disables the unused Google datatransport upload services in the manifest. ContentCam ships no analytics or crash-reporting SDKs; this removes the one piece of inert upload plumbing it carries. All features are unaffected. ContentCam 2.8.0 only.",
       "default": true,
       "dependencies": [],
@@ -884,6 +1891,88 @@
           "targets": [
             {
               "version": "2.8.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove telemetry",
+      "description": "Stops the app sending usage reports and install tracking. Converting notes and all other features still work.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.educate.pdfconverter",
+          "name": "Digital To Printable",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00C853",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "4.0.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove telemetry",
+      "description": "Stops the app sending usage reports: Firebase analytics events are dropped, the background upload services are turned off, and the ad ID and install tracking permissions are removed.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.freresmensah.imagesearch_classic",
+          "name": "Image Search Classic",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#3F51B5",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.1.6",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove telemetry",
+      "description": "Stops usage, advertising ID and install tracking and background measurement uploads. Notes, Drive sync, Web Companion and push notifications still work.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.inotes.simplenotes",
+          "name": "iNotes",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFC400",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.8.8",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -924,6 +2013,164 @@
     },
     {
       "name": "Remove telemetry",
+      "description": "Stops Firebase analytics and crash reporting and removes the advertising ID permissions. Sign-in, push notifications and the rest of the app keep working.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "app.mantispro.gamepad",
+          "name": "Mantis Gamepad Pro",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#C0F020",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.4.9.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove telemetry",
+      "description": "Turns off advertising ID collection and the Firebase measurement and upload services, and stops Adjust from starting. Some trackers start from the game code itself and cannot all be stopped; this removes the collection and upload paths listed here. Push notifications and the help center still work.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.easybrain.nonogram",
+          "name": "Nonogram.com",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2B4C7E",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.35.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove telemetry",
+      "description": "Stops the app sending usage reports: the Firebase and Google background upload services are turned off in the app's settings file. Editing, exporting and all other features still work.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "photoeditor.photoretouch.removeobjects.retouch",
+          "name": "Photo Retouch",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00DF8C",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.40.101",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove telemetry",
+      "description": "Stops the game reporting usage data and removes its advertising ID access. The game's only analytics service is PostHog, and its key is scrambled so the service refuses every report. Account, multiplayer and cloud saves still work. The app's over-the-air updates are turned off so an update cannot undo it.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.zigdonliad.Sets",
+          "name": "SET: Card Game & Brain Puzzle",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FF0188",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.19.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove telemetry",
+      "description": "Turns off the app's data collection and background upload services, and removes the ad ID and install tracking permissions. All tools still work.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.fabora.steeltools",
+          "name": "Steel Tools",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#455A64",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.0.23",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove telemetry",
+      "description": "Stops the app sending usage reports: the Sentry auto-start providers, the Firebase measurement services and the background upload services are turned off in the app's settings file. Planning, reminders, widgets and all other features still work.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "io.unorderly.structured",
+          "name": "Structured",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#F6B1AC",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "4.1.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove telemetry",
       "description": "Stops the app reporting usage to SensorsData: both analytics event funnels (the SensorAnalyzeUtil sinks and the framework logger's LogService sinks) are cut, so no clicks, watermark edits, purchase steps or location-page events leave the device. Camera, backup, weather and all other features are unaffected.",
       "default": true,
       "dependencies": [],
@@ -938,6 +2185,327 @@
           "targets": [
             {
               "version": "v10.0.316",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove telemetry",
+      "description": "Stops the app sending usage reports: Firebase analytics events are dropped and the background upload services are turned off. Editing, browsing and all other features still work.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.teejay.trebedit",
+          "name": "TrebEdit",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#516172",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.6.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove telemetry",
+      "description": "Turns off the data collection services and tracking permissions in the app's manifest. Reporting built into the game engine itself cannot be removed this way.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.JindoBlu.TwoPlayerGamesChallenge",
+          "name": "2 Player Games",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#607D8B",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "7.21.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove telemetry",
+      "description": "Stops Firebase analytics and crash reporting and removes the advertising ID permissions. Sign-in, push notifications and the rest of the app keep working.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.optimageeks.vehico_app",
+          "name": "Vehico",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#0090D0",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.2.38",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove telemetry",
+      "description": "Stops the ads system from starting at launch and removes all four advertising ID permissions, so no part of the app can get the advertising ID. This app has no analytics or crash reporting of its own; the ads system was its only tracking. The app's own catalogue traffic is not touched.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.abdelmoataztrans.app",
+          "name": "Vid TV",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#0052FF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove telemetry",
+      "description": "Turns off Google Analytics and Firebase Analytics collection and Facebook auto-logging, and removes the advertising ID permissions. Some tracking runs inside the game code or through the app's own wrapper and cannot be reached by a patch. Gameplay, account sign-in and turn notifications still work.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.zynga.words3",
+          "name": "Words With Friends 2",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2D9CDB",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "64.00.02",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show Premium plan",
+      "description": "Makes the subscription screens report Premium: every parsed plan is typed Premium and the status and upgrade screens name the current plan Premium Plan. Display only; it does not unlock anything by itself and works alongside Unlock Premium. Server-side premium actions (a second vehicle, monthly reports, AI credits, vehicle sharing) are still refused by the server; unproven until phone-tested.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.optimageeks.vehico_app",
+          "name": "Vehico",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#0090D0",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.2.38",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show Pro profile",
+      "description": "Shows the Pro badge on the Account profile, matching the Pro state Unlock Premium already forces. The badge reads the purchased product list, which stays empty on a free account, so the profile showed FREE while Pro features worked.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "app.mantispro.gamepad",
+          "name": "Mantis Gamepad Pro",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#C0F020",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.4.9.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show managed subscription in paywall",
+      "description": "Makes the paywall report the subscription as active instead of offering a new purchase: the button reads MANAGE PLAN or RENEW IN GOOGLE PLAY with the Your subscription is active recap, and tapping it opens the Play Store manage-subscriptions page instead of starting a purchase. It does not create a real subscription, and it does not change the trial banner or the Settings row subtitle.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.divtracker.stockapp",
+          "name": "Dividend Tracker: Stock Market",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2E7D32",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.37.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show owned Premium plan in paywall",
+      "description": "Makes the paywall present Premium Yearly as the plan already owned, the way it does for a real Premium Yearly subscriber: the Premium trial banner and the limited-time offer card go away, and the Premium Yearly card loses its RECOMMENDED badge and struck-through original price and shows as the current plan instead. It is display only, it does not create a real subscription, and no renew date is shown because the account has none.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.divtracker.stockapp",
+          "name": "Dividend Tracker: Stock Market",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2E7D32",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.37.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Sign in with Google through microG",
+      "description": "Routes BookMyShow's Google sign-in to microG-RE (MicroG-RE or ReVanced GmsCore), so a re-signed build can sign in with a Google account. Includes the Play services availability fix, so the splash update dialog never appears. Needs microG installed; without it, Google sign-in will not work.",
+      "default": false,
+      "dependencies": [
+        "ResourcePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.bt.bms",
+          "name": "BookMyShow",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E7384D",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "18.3.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Sign in with Google through microG",
+      "description": "Signs in with Google through MicroG-RE instead of Credential Manager. MicroG-RE must be installed and signed in first. Push notifications and other Google services also go through MicroG-RE while this patch is on.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "app.goatlas.mobile",
+          "name": "GoAtlas",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#43A047",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.12.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip forced update",
+      "description": "Skips the server forced-update gate at startup so the app opens to the home screen instead of the Play Store update screen. The server still reports this version as forced; the client simply ignores it.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "app.goatlas.mobile",
+          "name": "GoAtlas",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#43A047",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.12.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -966,6 +2534,34 @@
           "targets": [
             {
               "version": "v10.0.316",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlimited coins",
+      "description": "Your coin balance shows 999,999 everywhere the game checks it, so coin prices are always affordable. The shop's 10,000-coin pack button now just gives you the coins instead of opening the $1.99 checkout, and you can tap it as often as you like. The app's over-the-air updates are turned off so an update cannot undo it.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.zigdonliad.Sets",
+          "name": "SET: Card Game & Brain Puzzle",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FF0188",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.19.3",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1102,23 +2698,281 @@
       "options": []
     },
     {
-      "name": "Unlock Premium",
-      "description": "Unlocks Poweramp's full version state and Feature Package #1.",
+      "name": "Unlock Lifetime",
+      "description": "Unlocks Floabuzz Pro Lifetime with the floating HUD, all sounds and no ads.",
       "default": true,
-      "dependencies": [
-        "RawResourcePatch"
-      ],
+      "dependencies": [],
       "compatiblePackages": [
         {
-          "packageName": "com.maxmpz.audioplayer",
-          "name": "Poweramp",
+          "packageName": "com.masdim.floabuzz",
+          "name": "Floabuzz",
           "description": null,
-          "apkFileType": null,
-          "appIconColor": "#FF6A00",
+          "apkFileType": "XAPK",
+          "appIconColor": "#FF8A00",
           "signatures": null,
           "targets": [
             {
-              "version": "build-1031-bundle-play",
+              "version": "1.0.5",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock PRO",
+      "description": "Unlocks iNotes PRO with no ads and unlimited Web Companion access, and shows PRO as active in the app.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.inotes.simplenotes",
+          "name": "iNotes",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFC400",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.8.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
+      "description": "Unlocks Premium: every frame is marked Free export and exports without an ad or the paywall, and the premium button and paywall prompts go away. No account or purchase is created; everything the features need is already in the app.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.torukmakto.beautyframe",
+          "name": "Beauty Frame",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#0C2C54",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
+      "description": "Unlocks Premium: unlimited note conversions and all page layouts and quick notes, with no free-use limit.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.educate.pdfconverter",
+          "name": "Digital To Printable",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00C853",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "4.0.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
+      "description": "Forces the premium funnel to always report the Premium level, so on-device premium surfaces unlock (dashboard premium cards and charts, position details, automatic backup). The paywall may still show as not subscribed, and premium data served by the backend may still be refused for a free account, because the server tier itself is unchanged.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.divtracker.stockapp",
+          "name": "Dividend Tracker: Stock Market",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2E7D32",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.37.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
+      "description": "Forces the local premium check to true at every UI reader, so the paywall never shows and premium UI unlocks without a subscription. Also hides the Journey premium-route badge that subscribers normally still see. Premium routes are still refused by the server; unproven until phone-tested.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "app.goatlas.mobile",
+          "name": "GoAtlas",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#43A047",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.12.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
+      "description": "Unlocks premium: no ads, plus the premium themes, bulk download and advanced similar search. Works offline, no subscription needed.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.freresmensah.imagesearch_classic",
+          "name": "Image Search Classic",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#3F51B5",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.1.6",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
+      "description": "Forces both local Pro gates to true, so the paywall never blocks a Pro feature and a game launches with Pro Pass without a subscription. The backend purchase verification is never reached for a free account. Unproven until phone-tested.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "app.mantispro.gamepad",
+          "name": "Mantis Gamepad Pro",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#C0F020",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.4.9.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
+      "description": "Unlocks Premium in the app: the premium tools and export options open and the upgrade prompts go away. No account or purchase is created. The editing itself runs on your phone; features that need the maker's servers, if any, still need an account.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "photoeditor.photoretouch.removeobjects.retouch",
+          "name": "Photo Retouch",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00DF8C",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.40.101",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
+      "description": "Forces the local premium flag to true, so all Premium workouts, programs, the workout builder, custom workouts, full history/stats and coach voice settings open without a subscription. Server-side content gating may still block content; unproven until phone-tested.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.marcgg.boxing",
+          "name": "The Shadow Boxing Workout App",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#1A1A1A",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.13.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
+      "description": "Forces the local premium verdict to true at both leaf checks, so the paywall never shows and premium-gated screens unlock without a subscription. Server-side premium actions (a second vehicle, monthly reports, AI credits, vehicle sharing) are still refused by the server; unproven until phone-tested.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.optimageeks.vehico_app",
+          "name": "Vehico",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#0090D0",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.2.38",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1158,6 +3012,58 @@
       "options": []
     },
     {
+      "name": "Unlock Pro",
+      "description": "Unlocks Structured Pro: repeating tasks, Structured AI planning and the extra notification and customisation options. The parts that run on Structured's own servers (account sync and the AI service itself) still need their servers; everything stored and checked in the app is unlocked. No account or purchase is created.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "io.unorderly.structured",
+          "name": "Structured",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#F6B1AC",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "4.1.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Pro",
+      "description": "Unlocks the Pro features, including the premium editor themes and code suggestions, and the menu shows the subscription as active. No account or purchase is created; everything the features need is already in the app.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.teejay.trebedit",
+          "name": "TrebEdit",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#516172",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.6.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock all characters",
       "description": "Every character is unlocked and playable \u2014 paid, coin, prize machine, progress and secret characters included. Your real collection progress is not changed; characters are unlocked while the patch is applied.",
       "default": true,
@@ -1173,6 +3079,140 @@
           "targets": [
             {
               "version": "7.14.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock all modes",
+      "description": "Unlocks every game mode without the $3.99 purchase: the modes list includes every single-player mode and the shop shows the modes pack as owned. The app's over-the-air updates are turned off so an update cannot undo it.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.zigdonliad.Sets",
+          "name": "SET: Card Game & Brain Puzzle",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FF0188",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.19.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock all themes",
+      "description": "Unlocks all themes without the $3.99 purchase: every theme becomes available and the shop shows the theme pack as owned. The app's over-the-air updates are turned off so an update cannot undo it.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.zigdonliad.Sets",
+          "name": "SET: Card Game & Brain Puzzle",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FF0188",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.19.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock hint power-ups",
+      "description": "Word Clue hints, Word Radar (heat map) and Hindsight always act as if their timed versions are active, so the aids can be used without owning them. Does not grant coins, store items, Swap+ or any other power-up, and does not change your account inventory. Words With Friends 2 64.00.02 only.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.zynga.words3",
+          "name": "Words With Friends 2",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2D9CDB",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "64.00.02",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium",
+      "description": "Unlocks every Support Dev Pack feature: changing the dot size, custom dot position, Around Cam location and viewing all access logs.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "you.in.spark.access.dots",
+          "name": "Access Dots",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00BFA5",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "AD_4.6_BETA",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium",
+      "description": "Turns on Premium for good: all lighting options, always-on display, wallpaper and tools, as if the one-time Lifetime purchase were bought.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.used.aoe",
+          "name": "Always On Edge",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00E676",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.8.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1211,6 +3251,60 @@
     },
     {
       "name": "Unlock premium",
+      "description": "Turns on the lifetime Life Member (SVIP) state: no ads and every animated theme is free, with no expiry. The VIP screen shows Level: SVIP and Status: life member. Needs the stock Pika! Spot 1.5.2 XAPK.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.pika.dynamicisland",
+          "name": "Pika Spot",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#7C4DFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.5.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium",
+      "description": "Unlocks Poweramp's full version and Feature Package #1.",
+      "default": true,
+      "dependencies": [
+        "RawResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.maxmpz.audioplayer",
+          "name": "Poweramp",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FF6A00",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "build-1031-bundle-play",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium",
       "description": "Unlocks the full version. No real purchase is made.",
       "default": true,
       "dependencies": [],
@@ -1225,6 +3319,32 @@
           "targets": [
             {
               "version": "1.1.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium",
+      "description": "Unlocks Web Video Caster Premium: ad removal, ad block, bookmarks, queue and the other premium features. No real purchase is made.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.instantbits.cast.webvideo",
+          "name": "Web Video Caster",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#3F51B5",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "6.1.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

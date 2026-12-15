@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <key_mapping>
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b23fd" view_id="@id/key_pos_space" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0df7" view_id="@id/key_pos_del" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2466" view_id="@id/key_pos_switch_to_symbol" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2466" view_id="@id/key_pos_switch_to_symbol_right" />
+    </key_mapping>
+    <if free_cursor_in_split_keyboard_gap="true">
+        <key_mapping>
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1281" view_id="@id/APKTOOL_DUMMYVAL_0x7f0b28e3" />
+        </key_mapping>
+    </if>
+    <key_mapping state="NO_IME_PICKER">
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b23fe" view_id="@id/key_pos_space" />
+    </key_mapping>
+    <if language="adx-CN|bo-CN|dz|khg-CN|lep-Tibt">
+        <key_mapping>
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b217c" view_id="@id/key_pos_space" />
+        </key_mapping>
+    </if>
+</framework>

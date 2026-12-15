@@ -222,6 +222,7 @@ val googlePhotosGmsCoreSupportPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     dependsOn(
+        deviceComplianceCheckPatch,
         resourcePatch {
             finalize {
                 document("AndroidManifest.xml").use { document ->

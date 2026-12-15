@@ -94,8 +94,8 @@ something we tested.
 
 ## Verifying a change
 
-1. Build the bundle: `./gradlew buildAndroid` (needs `JAVA_HOME`; `GITHUB_ACTOR`/`GITHUB_TOKEN` are
-   read from the environment by `settings.gradle.kts`).
+1. Build the bundle: `./gradlew buildAndroid` (needs `JAVA_HOME`; the new Morphe plugin and patcher
+   are public, so no registry credentials are read).
 2. Apply with diagnostics on, so diagnostics-gated hooks are exercised too:
    `java -jar morphe-desktop-<version>-all.jar patch --patches patches/build/libs/patches-<v>.mpp -OenableDiagnostics=true --result-file out.json -o out.apk <stock apk>`
    For a local build that only needs *this port's* log lines, `-OforceVerboseLogging=true` is the
@@ -291,8 +291,8 @@ Known 2.x items deliberately **not** adopted here (revisit when they pinch):
   this dev line). It brings the same `buildAndroid`/`.mpp`/`patches { about { … } }` surface the
   scripts and release flow already use, plus `Patcher-Version: 2.0.0` in the bundle manifest. The
   extension pipeline in `patches/build.gradle.kts` is untouched. Catalog needed the `smali`
-  library alias the plugin reads. Resolving the plugin needs `read:packages` on the GitHub token
-  (one `gh auth refresh -h github.com -s read:packages`; the mavenLocal publish fallback was
+  library alias the plugin reads. Resolving that old plugin needed `read:packages` on the GitHub
+  token (one `gh auth refresh -h github.com -s read:packages`; the mavenLocal publish fallback was
   tried and dropped — the plugin's Maven publications GPG-sign, which is a dev-machine setup the
   README assumes).
 - **Bundle signing (`PatchBundleSignature`)**: `./gradlew :patches:generateSigningKey` wrote the
@@ -303,17 +303,20 @@ Known 2.x items deliberately **not** adopted here (revisit when they pinch):
   public key + Ed25519 signature); a mismatched key against the committed `.pub` fails the build,
   and a key-less environment ships unsigned (hosts do not require a signature yet).
 - **Release-notes preset**: `.releaserc` → `.releaserc.js` with the
-  `.github/scripts/changelog-preset.mjs` wrapper (release-notes-generator `config` option). Two
-  fixes for the generated notes, which are read in Morphe Desktop's "Patch notes" viewer, not
-  only on GitHub: housekeeping types (`chore`/`docs`/`ci`/`test`/`refactor`/`style`/`build`) are
-  `effect: 'hidden'` — the Dependabot-bullet dump that v1.25.0 shipped above its first heading is
-  gone — and commit bodies render as an indented continuation under each entry (the
-  conventionalcommits template has no body slot, so the wrapper appends the body into `subject`
-  after the preset's own transform; the preset field is `effect`, **not** `hidden` — v10 renamed
-  it, and a `hidden: true` key silently keeps the entry). Release triggering (commit-analyzer
-  rules) is byte-equal to the old config. Dry test: `build/probe/changelog-drytest.mjs`.
+  `.github/scripts/changelog-preset.mjs` wrapper (release-notes-generator `config` option). The
+  notes are read in Morphe Desktop's "Patch notes" viewer as well as GitHub, so they are shaped
+  like the community app notes: every entry carries an app/patch label (`**YouTube VR:**`, or a
+  mapped patch scope such as `SponsorBlock`/`Video quality`), housekeeping types
+  (`chore`/`docs`/`ci`/`test`/`refactor`/`style`/`build`) and internal scopes (`ci`, `build`,
+  `deps`, `dependabot`, `check-upstream`, ...) are hidden, and a commit body's first meaningful
+  detail (after a lead-in sentence ending in `:`) becomes a nested bullet capped at 220
+  characters. New Features sort before Bug Fixes. The preset field is `effect`, **not**
+  `hidden` — v10 renamed it, and a `hidden: true` key silently keeps the entry. Release
+  triggering (commit-analyzer rules) is byte-equal to the old config. `ReleaseNotesTest.mjs`
+  renders synthetic commits through the real generator and preset; `release-debug.mjs` renders
+  the real preset against the latest tag's commits at release time.
 
-Building against 2.0.0 needs either `read:packages` on the GitHub token
+Building against 2.0.0 needed either `read:packages` on the GitHub token
 (`gh auth refresh -s read:packages`) or a `morphe-patcher` clone next to this repo whose
 `gradle.properties` `version` equals the catalog pin. `settings.gradle.kts` substitutes that
 sibling only then — a 2.1.0 checkout next to a 2.0.0 pin is left unused and resolved from the
@@ -321,12 +324,21 @@ registry, because the smali jar is paired with the pin. CI never sees the siblin
 bundle now requires a 2.x host at run time: patcher 1.x runtimes have neither `classDefByStrings`
 nor the resource APIs (`decode`/`get`/`dependsOn`), so Desktop 1.19-and-earlier cannot apply it.
 
+**Current coordinates (2026-12-14):** the plugin is `software.morphe.patches` 2.3.1 from the
+Gradle Plugin Portal, the patcher is `io.github.morpheapp:morphe-patcher` 2.9.0 from Maven Central
+(smali `a68ae1212f`, which matches the patcher's own pin), and the current hosts are Manager 2.11.0
+and Desktop 2.7.0 on patcher 2.9.0. `check-apk.ps1` passes with the Desktop 2.7.0 CLI, and no
+GitHub Packages credentials are involved.
+The local `../morphe-patcher` clone is used only with `-PuseLocalPatcher=true` (and must match the
+catalog version); the default resolves 2.9.0 from Maven Central so ordinary builds stay on the same
+pair as CI and do not carry the included build's own Gradle warnings.
+
 ## Where the raw material is
 
-`apk/` is gitignored: the stock APK, the decompiled sources (`apk/jadx-out`), the decompiled
-official bundles used as reference (`apk/mpp-*`), logs, and patched builds. It is all reproducible:
-re-decompile with jadx, and re-derive anchors with the workflow in
-.
+`apk/` is gitignored: the stock APKs and the patched builds. Decompile trees, logs and scratch
+harnesses are cleared with each housekeeping pass and are all reproducible: re-decompile with
+jadx, and re-derive anchors with the workflow in [FINGERPRINTS.md](FINGERPRINTS.md) (the measuring
+harnesses are hand-written per pass — see [APP-NAME-CARD.md](APP-NAME-CARD.md)).
 
 Local scratch — candidate anchors, hypotheses, name dumps — goes in `docs/LOCAL-NOTES.md`, which is
 gitignored on purpose.

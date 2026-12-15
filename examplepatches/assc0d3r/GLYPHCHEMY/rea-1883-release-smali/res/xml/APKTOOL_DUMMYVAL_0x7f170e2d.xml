@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <if enable_number_row="true">
+        <key_mapping>
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1310" view_id="@id/E00" />
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b14d8" view_id="@id/E11" />
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0fd5" view_id="@id/E12" />
+        </key_mapping>
+    </if>
+    <key_mapping>
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1f81" view_id="@id/B08" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1283" view_id="@id/B09" />
+    </key_mapping>
+    <key_mapping state="SHOW_EMOJI_SWITCH_KEY">
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0fcd" view_id="@id/key_pos_switch_to_next_language" />
+    </key_mapping>
+    <key_mapping state="SHOW_LANGUAGE_SWITCH_KEY">
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2464" view_id="@id/key_pos_switch_to_next_language" />
+    </key_mapping>
+    <key_mapping>
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0b91" view_id="@id/key_pos_caps" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2392" view_id="@id/key_pos_shift" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2392" view_id="@id/key_pos_shift_right" />
+    </key_mapping>
+    <key_mapping state="CAPS,CAPS_LOCK">
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0b92" view_id="@id/key_pos_caps" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2392" view_id="@id/key_pos_shift" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2392" view_id="@id/key_pos_shift_right" />
+    </key_mapping>
+    <key_mapping state="SHIFT,CAPS_LOCK+SHIFT">
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2396" view_id="@id/key_pos_shift" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2396" view_id="@id/key_pos_shift_right" />
+    </key_mapping>
+</framework>

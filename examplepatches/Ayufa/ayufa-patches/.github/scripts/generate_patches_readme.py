@@ -93,7 +93,23 @@ def anchor(name):
     return re.sub(r"-+", "-", re.sub(r"[^a-z0-9]+", "-", name.lower())).strip("-")
 
 
-def patches_table(patches):
+# Japanese descriptions for README.md (keeps Morphe patches-list.json in English).
+JA_DESCRIPTIONS = {
+    ("tv.twitch.android.app", "Auto-claim Drops"): "チャンネル通知に受け取り可能な Drops が表示されたら自動で受け取ります。",
+    ("tv.twitch.android.app", "Auto-claim channel points"): "チャット欄にボーナス宝箱が表示された際、チャンネルポイントを自動で受け取ります。",
+    ("tv.twitch.android.app", "Ayufa Twitch settings"): "Twitch の設定画面に独自デザインの「Ayufa設定」を追加します。端末のシステム言語に自動で対応（10言語）し、Turbo プレイリストプロキシの接続状態確認・サーバーURL変更・各種機能のオン/オフをアプリ内からリアルタイムで切り替えられます。",
+    ("tv.twitch.android.app", "Background audio"): "配信を離れた際のバックグラウンド音声再生の既定値（常に再生／ヘッドホン・スピーカー接続時／オフ）を変更します。",
+    ("tv.twitch.android.app", "Block display & client ads"): "ディスプレイ広告・フィード広告・音声広告・トラッカーおよびネイティブプレイヤーのクライアント広告要求をブロックします。",
+    ("tv.twitch.android.app", "Block update prompts"): "任意および必須のアプリ更新通知ダイアログを非表示にします。",
+    ("tv.twitch.android.app", "Chat timestamps"): "ライブチャットの各メッセージの前に送信時刻を表示します。",
+    ("tv.twitch.android.app", "Show deleted messages"): "モデレーションで削除されたチャットメッセージに取り消し線を付けて残し、チャット一括消去（CLEARCHAT）後も履歴を保持します。",
+    ("tv.twitch.android.app", "Show exact counts"): "「24.2K」のような省略表記ではなく「24,213」のように正確な視聴者数・フォロワー数を表示します。",
+    ("tv.twitch.android.app", "Startup tab"): "Twitch 起動時に最初に開く画面（ホーム／ブラウズ／フォロー中／アクティビティ）をパッチオプションおよびアプリ内設定から選択できます。",
+    ("tv.twitch.android.app", "Turbo playlist proxy"): "アプリ内で広告を遮断するのではなく、VideoAdBlockForTwitch 方式のプロキシサーバー経由で広告なしのライブ HLS プレイリストを取得します。映像本体は Twitch CDN から直接配信され、/health 監視と障害時の自動フォールバックを備えています。",
+}
+
+
+def patches_table(patches, package_name=None):
     """Render a sorted markdown table of patches with name, description, and options."""
     rows = [
         "| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |",
@@ -108,7 +124,8 @@ def patches_table(patches):
             opts_cell = "<br>".join(f"• {t}" for t in parts)
         else:
             opts_cell = ""
-        desc = (p.get("description") or "").replace("\n", "<br>")
+        raw_desc = JA_DESCRIPTIONS.get((package_name, p["name"])) or p.get("description") or ""
+        desc = raw_desc.replace("\n", "<br>")
         rows.append(f"| [{p['name']}](#{a}) | {desc} | {opts_cell} |")
     return "\n".join(rows)
 
@@ -174,7 +191,7 @@ def build_content(expanded=False):
     for entry in by_pkg.values():
         patches = list(entry["patches"].values())
         label   = f"{entry['emoji']} {entry['name']}"
-        lines.append(spoiler(label, entry["package"], len(patches), entry["targets"], patches_table(patches), expanded))
+        lines.append(spoiler(label, entry["package"], len(patches), entry["targets"], patches_table(patches, entry["package"]), expanded))
         lines.append("")
 
     # Universal patches (no specific app)

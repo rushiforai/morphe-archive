@@ -100,8 +100,8 @@ object SystemColors {
                 }
                 else -> promise.reject("BETTERCORD_MONET", "Unknown request")
             }
-        } catch (_: Throwable) {
-            promise.resolve("")
+        } catch (t: Throwable) {
+            promise.reject("BETTERCORD_MONET", t.message ?: "Monet error")
         }
         return true
     }
@@ -139,8 +139,8 @@ object SystemColors {
         val values = IntArray(size)
         var i = 0
         while (i < size) {
-            val key = Integer.parseInt(text.substring(i * 12, i * 12 + 6), 16)
-            val value = Integer.parseInt(text.substring(i * 12 + 6, i * 12 + 12), 16)
+            val key = try { Integer.parseInt(text.substring(i * 12, i * 12 + 6), 16) } catch (_: Throwable) { return null }
+            val value = try { Integer.parseInt(text.substring(i * 12 + 6, i * 12 + 12), 16) } catch (_: Throwable) { return null }
             if (i > 0 && key <= keys[i - 1]) return null
             keys[i] = key
             values[i] = value
@@ -170,7 +170,7 @@ object SystemColors {
         Handler(Looper.getMainLooper()).post(object : Runnable {
             override fun run() {
                 refreshThemeObjects()
-                if (activity != null) refresh(activity)
+                if (activity != null && !activity.isFinishing && !activity.isDestroyed) refresh(activity)
             }
         })
     }
@@ -181,8 +181,8 @@ object SystemColors {
      * the new palette the next time it draws or binds.
      */
     private fun refreshThemeObjects() {
-        refreshThemeObjectsIn("uh.k0", "a", null, "b", "uh.s")
-        refreshThemeObjectsIn("com.discord.theme.ThemeManager", "themes", "INSTANCE", "getTheme", "com.discord.theme.DiscordTheme")
+        // bl.l0 = ThemeManager (a = Map<bl.t, bl.i>, c(bl.t) = getTheme) in Discord 357.17.
+        refreshThemeObjectsIn("bl.l0", "a", null, "c", "bl.t")
     }
 
     private fun refreshThemeObjectsIn(managerName: String, themesField: String, instanceField: String?, getterName: String, themeClass: String) {
@@ -206,8 +206,11 @@ object SystemColors {
                 i += 2
                 if (old == null) continue
                 try {
-                    val fresh = getTheme.invoke(instance, key) ?: continue
-                    if (fresh.javaClass !== old.javaClass) continue
+                    val fresh = getTheme.invoke(instance, key)
+                    if (fresh == null || fresh.javaClass !== old.javaClass) {
+                        themes.put(key, old)
+                        continue
+                    }
                     var type: Class<*>? = old.javaClass
                     while (type != null && type !== Any::class.java) {
                         for (f in type.declaredFields) {
@@ -233,18 +236,11 @@ object SystemColors {
 
     /** Window background and system bars the way Discord redraws them on a theme change, then every native list. */
     private fun refresh(activity: Activity) {
-        var themed = false
         try {
-            Class.forName("vh.d").getMethod("a", Activity::class.java).invoke(null, activity)
-            themed = true
+            // cl.e = ActivityThemeUtils.updateActivityTheming(Activity) in Discord 357.17.
+            @Suppress("UNUSED_VARIABLE")
+            val invoked = Class.forName("cl.e").getMethod("a", Activity::class.java).invoke(null, activity)
         } catch (_: Throwable) { }
-        if (!themed) {
-            try {
-                val utils = Class.forName("com.discord.theme.utils.ActivityThemeUtils")
-                val instance = utils.getField("INSTANCE").get(null)
-                val ignored = utils.getMethod("updateActivityTheming\$theme_release", Activity::class.java).invoke(instance, activity)
-            } catch (_: Throwable) { }
-        }
         try { sweep(activity.window.decorView, 0) } catch (_: Throwable) { }
     }
 
@@ -267,14 +263,17 @@ object SystemColors {
         val list = listClassFor(view)
         if (list != null && list.isInstance(view)) {
             try {
-                val adapter = view.javaClass.getMethod("getAdapter").invoke(view)
-                if (adapter != null) {
-                    try {
-                        adapter.javaClass.getMethod("notifyDataSetChanged").invoke(adapter)
-                    } catch (_: NoSuchMethodException) {
-                        // Discord R8-minifies RecyclerView$Adapter.notifyDataSetChanged() to Lk3/m0;->e()V (352.17) / current fingerprint.
-                        val fallback = adapter.javaClass.getMethod("e")
-                        if (fallback.returnType == Void.TYPE) fallback.invoke(adapter)
+                val computing = try { view.javaClass.getMethod("isComputingLayout").invoke(view) == java.lang.Boolean.TRUE } catch (_: Throwable) { false }
+                if (!computing) {
+                    val adapter = view.javaClass.getMethod("getAdapter").invoke(view)
+                    if (adapter != null) {
+                        try {
+                            adapter.javaClass.getMethod("notifyDataSetChanged").invoke(adapter)
+                        } catch (_: NoSuchMethodException) {
+                            // Discord R8-minifies RecyclerView$Adapter.notifyDataSetChanged() to Lk3/m0;->e()V (352.17) / current fingerprint.
+                            val fallback = adapter.javaClass.getMethod("e")
+                            if (fallback.returnType == Void.TYPE) fallback.invoke(adapter)
+                        }
                     }
                 }
             } catch (_: Throwable) { }

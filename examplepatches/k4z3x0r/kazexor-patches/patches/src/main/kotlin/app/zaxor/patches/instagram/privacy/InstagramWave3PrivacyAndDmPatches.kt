@@ -19,6 +19,7 @@ import app.zaxor.patches.instagram.shared.InstagramConstants.CATEGORY_STUDIOS
 import app.zaxor.patches.instagram.shared.InstagramConstants.COMPATIBILITY_INSTAGRAM
 import app.zaxor.patches.instagram.shared.InstagramConstants.EXTENSION_FILE
 import app.zaxor.patches.instagram.shared.InstagramFeatureId
+import app.zaxor.patches.instagram.shared.ensureInstagramFlagSecureUnlockHook
 import app.zaxor.patches.instagram.shared.ensureInstagramTigonFilterHook
 import app.zaxor.patches.instagram.shared.markInstagramFeatureApplied
 
@@ -114,6 +115,7 @@ val instagramAllowScreenshotsUnlockPatch = bytecodePatch(
     extendWith(EXTENSION_FILE)
     execute {
         markInstagramFeatureApplied(InstagramFeatureId.ALLOW_SCREENSHOTS_UNLOCK)
+        ensureInstagramFlagSecureUnlockHook()
     }
 }
 

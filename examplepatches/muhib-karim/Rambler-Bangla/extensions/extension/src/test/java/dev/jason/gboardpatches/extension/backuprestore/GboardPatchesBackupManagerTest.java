@@ -21,6 +21,7 @@ import java.util.Set;
 
 import dev.jason.gboardpatches.extension.keyboard.GboardLatinGlobeKeyIgnoreIntervalSettings;
 import dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeSettings;
+import dev.jason.gboardpatches.extension.webclipboard.WebClipboardPreferences;
 import dev.jason.gboardpatches.extension.zhuyinbottomrow.GboardZhuyinBottomRowWeightSettings;
 
 @RunWith(RobolectricTestRunner.class)
@@ -60,19 +61,27 @@ public final class GboardPatchesBackupManagerTest {
     }
 
     @Test
-    public void credentialsAndCompleteTopRowScriptsCanBeRestoredSelectively() {
+    public void nonSecretSettingsAndCompleteTopRowScriptsCanBeRestoredSelectively() {
         Map<String, SharedPreferences> stores = stores();
         SharedPreferences ftp = stores.get("lan_ftp_settings");
         SharedPreferences topRow = stores.get("gboard_top_row_swipe_settings");
-        ftp.edit().putString("pref_lan_ftp_password", "secret-password").commit();
+        ftp.edit()
+                .putString("pref_lan_ftp_password", "secret-password")
+                .putInt("pref_lan_ftp_port", 2121)
+                .commit();
         topRow.edit()
                 .putString("slot_1_script", "return input + '\\n完整腳本';")
                 .putString("slot_1_label", "JS")
                 .putInt("slot_1_timeout_ms", 4321)
                 .commit();
         String exported = GboardPatchesBackupManager.exportBackup(stores);
+        assertFalse("LAN FTP password must never be exported",
+                exported.contains("pref_lan_ftp_password") || exported.contains("secret-password"));
 
-        ftp.edit().clear().putString("current", "replace").commit();
+        ftp.edit().clear()
+                .putString("current", "replace")
+                .putString("pref_lan_ftp_password", "device-local-password")
+                .commit();
         topRow.edit().clear().putString("current", "replace").commit();
         SharedPreferences core = stores.get("gboard_patches_settings");
         core.edit().putString("current", "leave alone").commit();
@@ -82,13 +91,59 @@ public final class GboardPatchesBackupManagerTest {
                         "gboard-patches.snippets-scripts"));
 
         assertTrue(result.isSuccess());
-        assertEquals("secret-password",
+        assertEquals(2121, ftp.getInt("pref_lan_ftp_port", 0));
+        assertEquals("device-local-password",
                 ftp.getString("pref_lan_ftp_password", null));
         assertEquals("return input + '\\n完整腳本';",
                 topRow.getString("slot_1_script", null));
         assertEquals("JS", topRow.getString("slot_1_label", null));
         assertEquals(4321, topRow.getInt("slot_1_timeout_ms", 0));
         assertEquals(Map.of("current", "leave alone"), core.getAll());
+    }
+
+    @Test
+    public void secretAndDeviceLocalKeysAreExcludedFromExportAndRestore() throws Exception {
+        Map<String, SharedPreferences> stores = stores();
+        SharedPreferences ftp = stores.get("lan_ftp_settings");
+        SharedPreferences webClip = stores.get(WebClipboardPreferences.PREF_FILE);
+        ftp.edit()
+                .putString("pref_lan_ftp_password", "ftp-secret-999")
+                .putInt("pref_lan_ftp_port", 2221)
+                .commit();
+        webClip.edit()
+                .putString("pref_web_clipboard_pairing_code", "8492")
+                .putString("pref_web_clipboard_loopback_ingress_token", "tok-deadbeef")
+                .putInt("pref_web_clipboard_port", 8088)
+                .commit();
+
+        String exported = GboardPatchesBackupManager.exportBackup(stores);
+        assertFalse(exported.contains("pref_lan_ftp_password"));
+        assertFalse(exported.contains("ftp-secret-999"));
+        assertFalse(exported.contains("pref_web_clipboard_pairing_code"));
+        assertFalse(exported.contains("8492"));
+        assertFalse(exported.contains("pref_web_clipboard_loopback_ingress_token"));
+        assertFalse(exported.contains("tok-deadbeef"));
+
+        Map<String, JSONObject> exportedModules = entriesByModuleId(new JSONObject(exported));
+        assertTrue(exportedModules.get("gboard-patches.lan-ftp").has("pref_lan_ftp_port"));
+        assertTrue(exportedModules.get("gboard-patches.web-clipboard").has("pref_web_clipboard_port"));
+
+        // Restoring into a fresh device keeps that device's own secret keys intact.
+        Map<String, SharedPreferences> target = stores();
+        target.get(WebClipboardPreferences.PREF_FILE).edit()
+                .putString("pref_web_clipboard_pairing_code", "1111")
+                .putString("pref_web_clipboard_loopback_ingress_token", "local-token")
+                .commit();
+        GboardPatchesBackupManager.RestoreResult result =
+                GboardPatchesBackupManager.restoreBackup(target, exported,
+                        Set.of("gboard-patches.web-clipboard"));
+        assertTrue(result.isSuccess());
+        assertEquals(8088, target.get(WebClipboardPreferences.PREF_FILE)
+                .getInt("pref_web_clipboard_port", 0));
+        assertEquals("1111", target.get(WebClipboardPreferences.PREF_FILE)
+                .getString("pref_web_clipboard_pairing_code", null));
+        assertEquals("local-token", target.get(WebClipboardPreferences.PREF_FILE)
+                .getString("pref_web_clipboard_loopback_ingress_token", null));
     }
 
     @Test

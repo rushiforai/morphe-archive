@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ef9" />
+    <softkeys>
+        <softkey_list splitter="," template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2669">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0da4" long_press_data="ѝ" press_data="и" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d4e" long_press_data="Ѝ" press_data="И" />
+        </softkey_list>
+        <softkey_list splitter="," template_id="@id/APKTOOL_DUMMYVAL_0x7f0b266f">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0dc5" press_data="у" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d6e" press_data="У" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0da7" press_data="е" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d51" press_data="Е" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0dba" press_data="ш" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d63" press_data="Ш" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0dbb" press_data="щ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d64" press_data="Щ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0dac" press_data="к" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d56" press_data="К" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d9a" press_data="с" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d44" press_data="С" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d8c" press_data="д" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d36" press_data="Д" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0dce" press_data="з" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d77" press_data="З" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0dc3" press_data="ц" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d6c" press_data="Ц" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d87" press_data="б" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d31" press_data="Б" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0dbf" press_data="ь" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d68" press_data="Ь" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0dca" press_data="я" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d73" press_data="Я" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d80" press_data="а" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d2a" press_data="А" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0db4" press_data="о" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d5e" press_data="О" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0dd0" press_data="ж" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d79" press_data="Ж" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d9c" press_data="г" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d46" press_data="Г" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0dc2" press_data="т" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d6b" press_data="Т" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d95" press_data="н" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d3f" press_data="Н" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0dc9" press_data="в" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d72" press_data="В" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d94" press_data="м" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d3e" press_data="М" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d89" press_data="ч" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d33" press_data="Ч" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0dcd" press_data="ю" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d76" press_data="Ю" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0dbd" press_data="й" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d66" press_data="Й" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0da3" press_data="ъ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d4d" press_data="Ъ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d91" press_data="э" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d3b" press_data="Э" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d92" press_data="ф" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d3c" press_data="Ф" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0da1" press_data="х" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d4b" press_data="Х" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0db8" press_data="п" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d61" press_data="П" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d99" press_data="р" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d43" press_data="Р" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d93" press_data="л" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d3d" press_data="Л" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0cdb" long_press_data="ы" press_data="," />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0dcb" long_press_data="," press_data="ы" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2386" long_press_data="§" press_data=";" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2380" long_press_data=";" press_data="§" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1a17" long_press_data=")" press_data="(" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b2333" long_press_data="(" press_data=")" />
+        </softkey_list>
+    </softkeys>
+</framework>

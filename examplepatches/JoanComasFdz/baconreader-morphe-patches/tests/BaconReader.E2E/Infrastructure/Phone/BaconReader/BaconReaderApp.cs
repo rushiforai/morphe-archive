@@ -54,6 +54,9 @@ public sealed class BaconReaderApp(
     /// <summary>"Color for &lt;user name&gt;", which an account's circle in the left menu opens ("Account colors").</summary>
     public AccountColorPicker AccountColorPicker { get; } = new(driver);
 
+    /// <summary>"Quote line color", the circles "Clearer quotes"' setting opens.</summary>
+    public QuoteLineColorPicker QuoteLineColorPicker { get; } = new(driver);
+
     /// <summary>The menu a message of the inbox opens when tapped.</summary>
     public MessageMenu MessageMenu { get; } = new(driver);
 
@@ -68,6 +71,9 @@ public sealed class BaconReaderApp(
 
     /// <summary>The screen a post's thumbnail opens in the list view: its media, or its web page.</summary>
     public MediaViewer MediaViewer { get; } = new(driver);
+
+    /// <summary>"Media failed to load", which "Error details" opens over media that failed.</summary>
+    public MediaFailedToLoad MediaFailedToLoad { get; } = new(driver);
 
     /// <summary>BaconReader's own browser (BrowserActivity), which links to a wiki open, and "Subreddit wikis"' "View Wiki" and "WIKI".</summary>
     public Browser Browser { get; } = new(driver);

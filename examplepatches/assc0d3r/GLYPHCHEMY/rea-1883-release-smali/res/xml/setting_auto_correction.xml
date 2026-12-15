@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen android:title="@string/APKTOOL_DUMMYVAL_0x7f140b47"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.libraries.inputmethod.preferencewidgets.ColoredBackgroundSwitchPreference android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140cb9" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a1c" />
+    <com.android.settingslib.widget.RadioButtonPreference android:persistent="false" android:title="@string/APKTOOL_DUMMYVAL_0x7f14011e" android:key="@string/APKTOOL_DUMMYVAL_0x7f1408f8" android:dependency="@string/APKTOOL_DUMMYVAL_0x7f140a1c" app:APKTOOL_DUMMYVAL_0x7f040945="false">
+        <extra android:name="hide_if_flag_is_false" android:value="enable_llm_pc=false" />
+    </com.android.settingslib.widget.RadioButtonPreference>
+    <com.android.settingslib.widget.RadioButtonPreference android:persistent="false" android:title="@string/APKTOOL_DUMMYVAL_0x7f140120" android:key="@string/APKTOOL_DUMMYVAL_0x7f1408f9" android:dependency="@string/APKTOOL_DUMMYVAL_0x7f140a1c" app:APKTOOL_DUMMYVAL_0x7f040945="false">
+        <extra android:name="hide_if_flag_is_false" android:value="enable_llm_pc=false" />
+    </com.android.settingslib.widget.RadioButtonPreference>
+    <androidx.preference.PreferenceCategory android:title="@string/APKTOOL_DUMMYVAL_0x7f140b49" android:key="@string/APKTOOL_DUMMYVAL_0x7f140b48">
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140b78" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a1e" android:dependency="@string/APKTOOL_DUMMYVAL_0x7f140a1c" />
+    </androidx.preference.PreferenceCategory>
+    <androidx.preference.PreferenceCategory android:title="@string/APKTOOL_DUMMYVAL_0x7f140b97" android:key="@string/APKTOOL_DUMMYVAL_0x7f140b96">
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140b99" android:key="@string/APKTOOL_DUMMYVAL_0x7f140959" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140b98" />
+    </androidx.preference.PreferenceCategory>
+</PreferenceScreen>

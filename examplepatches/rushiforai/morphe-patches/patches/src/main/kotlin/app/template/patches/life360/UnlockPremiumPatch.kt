@@ -47,8 +47,6 @@ val life360UnlockPremiumPatch = bytecodePatch(
             FeatureSetIsAvailableFingerprint,
             FeatureSetIsEnabledForAnyCircleFingerprint,
             FeatureSetIsEnabledForCircleFingerprint,
-            FeaturesAccessIsEnabledForActiveCircleFingerprint,
-            FeaturesAccessIsEnabledForAnyCircleFingerprint,
             FeatureSetIsOnVictimOnlyCollisionDispatchAvailableFingerprint,
             FeatureSetIsOnVictimOnlyPremiumSosAvailableFingerprint,
         ).forEach { fingerprint ->
@@ -356,8 +354,12 @@ val life360UnlockPremiumPatch = bytecodePatch(
             )
         }
 
+        // 26.45.0 widened PurchasedSkuInfo's constructor to 12 params:
+        // (sku, productId, purchaseType, period, ownerId, purchaseTimeSeconds,
+        //  nextBillingTimeSeconds, paymentState, trialState,
+        //  autoRenewingDisabledSeconds, userCanModify, firstChargeTimeSeconds)
         PremiumSkuInfoForCircleFingerprint.method.apply {
-            ensureRegisters(12)
+            ensureRegisters(15)
             clearBody()
             addInstructions(
                 0,
@@ -373,7 +375,9 @@ val life360UnlockPremiumPatch = bytecodePatch(
                     sget-object v8, Lcom/life360/inapppurchase/PaymentState;->PAID:Lcom/life360/inapppurchase/PaymentState;
                     sget-object v9, Lcom/life360/inapppurchase/TrialState;->CONVERTED:Lcom/life360/inapppurchase/TrialState;
                     const/4 v10, 0x0
-                    invoke-direct/range {v0 .. v10}, Lcom/life360/inapppurchase/PurchasedSkuInfo;-><init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/life360/model_store/base/localstore/room/premium/PurchasePeriod;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/life360/inapppurchase/PaymentState;Lcom/life360/inapppurchase/TrialState;Ljava/lang/String;)V
+                    const/4 v11, 0x0
+                    const/4 v12, 0x0
+                    invoke-direct/range {v0 .. v12}, Lcom/life360/inapppurchase/PurchasedSkuInfo;-><init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/life360/model_store/base/localstore/room/premium/PurchasePeriod;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/life360/inapppurchase/PaymentState;Lcom/life360/inapppurchase/TrialState;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
                     return-object v0
                 """.trimIndent(),
             )
@@ -542,18 +546,7 @@ val life360UnlockPremiumPatch = bytecodePatch(
             )
         }
 
-        // FeaturesAccessImpl.getLocationUpdateFreq() — return 10_000L ms (Platinum = 10 sec interval).
-        // Free=300s, Silver=120s, Gold=30s, Platinum=10s. Value is used by LocationWorker
-        // and HeartbeatReceiver to determine when to push next location update.
-        FeaturesAccessGetLocationUpdateFreqFingerprint.method.apply {
-            clearBody()
-            addInstructions(
-                0,
-                """
-                    const-wide/32 v0, 0x2710
-                    return-wide v0
-                """.trimIndent(),
-            )
-        }
+        // Location update cadence in 26.45.0 is derived from the FASTER_LOCATION_UPDATES
+        // entitlement (forced true above), so no dedicated frequency method remains.
     }
 }

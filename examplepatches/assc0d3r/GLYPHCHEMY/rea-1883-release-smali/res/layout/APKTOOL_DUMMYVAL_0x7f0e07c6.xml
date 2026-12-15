@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView android:layout_gravity="end|bottom|center" android:orientation="vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2948" android:scrollbars="vertical" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fillViewport="true"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <LinearLayout android:layout_width="fill_parent" android:layout_height="wrap_content">
+        <com.google.android.material.card.MaterialCardView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2947" android:clipToPadding="false" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="16.0dip" android:layout_marginRight="16.0dip" android:layout_marginBottom="@dimen/APKTOOL_DUMMYVAL_0x7f07094b" app:APKTOOL_DUMMYVAL_0x7f040429="@color/APKTOOL_DUMMYVAL_0x7f060b98" app:APKTOOL_DUMMYVAL_0x7f04042a="@dimen/APKTOOL_DUMMYVAL_0x7f07095c" app:APKTOOL_DUMMYVAL_0x7f04042b="2.0dip" app:APKTOOL_DUMMYVAL_0x7f0405d5="false" app:APKTOOL_DUMMYVAL_0x7f040987="0.0dip">
+            <com.google.android.libraries.surveys.internal.view.SurveyPromptBannerWrapper android:layout_width="fill_parent" android:layout_height="wrap_content">
+                <LinearLayout android:orientation="vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2942" android:layout_width="fill_parent" android:layout_height="wrap_content">
+                    <LinearLayout android:orientation="horizontal" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2949" android:layout_width="fill_parent" android:layout_height="wrap_content" style="@style/APKTOOL_DUMMYVAL_0x7f1507c4">
+                        <include android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/APKTOOL_DUMMYVAL_0x7f07094f" android:layout_marginBottom="@dimen/APKTOOL_DUMMYVAL_0x7f07094e" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e07c1" style="@style/APKTOOL_DUMMYVAL_0x7f1507c5" />
+                        <TextView android:textSize="@dimen/APKTOOL_DUMMYVAL_0x7f070962" android:textColor="@color/APKTOOL_DUMMYVAL_0x7f060b93" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b294c" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f08076d" android:paddingTop="2.0dip" android:focusable="true" android:layout_width="0.0dip" android:layout_height="wrap_content" android:layout_marginTop="@dimen/APKTOOL_DUMMYVAL_0x7f07094f" android:layout_marginBottom="12.0dip" android:minHeight="24.0dip" android:text="@string/APKTOOL_DUMMYVAL_0x7f1410d3" android:includeFontPadding="false" android:layout_weight="1.0" android:fontFamily="@string/APKTOOL_DUMMYVAL_0x7f1410d7" android:focusedByDefault="true" android:accessibilityHeading="true" />
+                        <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e07be" />
+                    </LinearLayout>
+                    <androidx.core.widget.NestedScrollView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2945" android:scrollbars="vertical" android:layout_width="fill_parent" android:layout_height="wrap_content" android:fadeScrollbars="false">
+                        <LinearLayout android:orientation="vertical" android:layout_width="fill_parent" android:layout_height="wrap_content">
+                            <LinearLayout android:orientation="vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2943" android:focusable="true" android:focusableInTouchMode="true" android:descendantFocusability="afterDescendants" android:layout_width="fill_parent" android:layout_height="wrap_content" />
+                            <include android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginLeft="@dimen/APKTOOL_DUMMYVAL_0x7f070951" android:layout_marginRight="@dimen/APKTOOL_DUMMYVAL_0x7f070951" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e07c2" />
+                            <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e07c5" />
+                        </LinearLayout>
+                    </androidx.core.widget.NestedScrollView>
+                </LinearLayout>
+            </com.google.android.libraries.surveys.internal.view.SurveyPromptBannerWrapper>
+        </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

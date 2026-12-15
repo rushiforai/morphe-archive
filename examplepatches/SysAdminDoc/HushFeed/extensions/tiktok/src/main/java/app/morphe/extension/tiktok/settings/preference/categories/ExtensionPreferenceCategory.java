@@ -23,7 +23,9 @@ import app.morphe.extension.tiktok.settings.preference.AppIconPreference;
 import app.morphe.extension.tiktok.settings.preference.ChoicePreference;
 import app.morphe.extension.tiktok.settings.preference.ColorPickPreference;
 import app.morphe.extension.tiktok.settings.preference.CustomBadgePreference;
+import app.morphe.extension.tiktok.settings.preference.FollowHistoryPreference;
 import app.morphe.extension.tiktok.settings.preference.FollowListExportPreference;
+import app.morphe.extension.tiktok.settings.preference.OwnVideoStatsPreference;
 import app.morphe.extension.tiktok.settings.preference.ImportedFontPreference;
 import app.morphe.extension.tiktok.settings.preference.InputTextPreference;
 import app.morphe.extension.tiktok.settings.preference.ProfileShortcutChecklistPreference;
@@ -105,6 +107,7 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
                 || SettingsStatus.profileBackgroundEnabled
                 || SettingsStatus.creatorPlaylistsEnabled
                 || SettingsStatus.followStatusEnabled
+                || SettingsStatus.feedFilterEnabled
                 || SettingsStatus.copyIdsEnabled
                 || SettingsStatus.hdUploadEnabled
                 || SettingsStatus.schedulePostsEnabled
@@ -406,6 +409,7 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
         }
         if (SettingsStatus.keepFavoritesTabEnabled || SettingsStatus.promotionalBannersEnabled
                 || SettingsStatus.profileShortcutsEnabled || SettingsStatus.followStatusEnabled
+                || SettingsStatus.feedFilterEnabled
                 || SettingsStatus.copyIdsEnabled || SettingsStatus.profileBackgroundEnabled
                 || SettingsStatus.creatorPlaylistsEnabled || SettingsStatus.videoOverlaysEnabled) {
             addPreference(new SectionHeadingPreference(context, "Profile"));
@@ -493,6 +497,21 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
                     "Hide the restriction notice on your own profile on this phone. TikTok's restrictions and appeals still apply.",
                     Settings.HIDE_OWN_PROFILE_RESTRICTION_NOTICE));
             addPreference(new FollowListExportPreference(context));
+            addPreference(new TogglePreference(context, "Keep a follow history",
+                    "Each time Hushfeed reads your whole followers or following list, it notes who's new and "
+                            + "who's gone, with the date. Export followers and following, Unfollow accounts that "
+                            + "don't follow you back and Update now under Follow history all read them. It stays "
+                            + "on this phone.",
+                    Settings.FOLLOW_HISTORY));
+            addPreference(new FollowHistoryPreference(context));
+        }
+        if (SettingsStatus.feedFilterEnabled) {
+            addPreference(new TogglePreference(context, "Keep stats of your videos",
+                    "When your profile loads, the views, likes, comments, shares and saves TikTok shows for "
+                            + "your videos are noted over time. Your video stats shows how fast each one grew. "
+                            + "It stays on this phone.",
+                    Settings.OWN_VIDEO_STATS));
+            addPreference(new OwnVideoStatsPreference(context));
         }
         if (SettingsStatus.copyIdsEnabled) {
             addPreference(new TogglePreference(
@@ -608,8 +627,8 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
                 addPreference(new TogglePreference(
                         context,
                         "Hide tips on your profile",
-                        "Hide the Add bio prompt and the tip bubbles TikTok points at things on your own profile. "
-                                + "You can still add a bio from Edit profile.",
+                        "Hide the Add bio and Add college prompts and the tip bubbles TikTok points at things on "
+                                + "your own profile. You can still add them from Edit profile.",
                         Settings.HIDE_ADD_BIO
                 ));
             }

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:layout_gravity="center_vertical" android:layout_width="fill_parent" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b29f5" android:tag=".translate.queryholder.panel.v2" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f08034f" android:layout_width="fill_parent" android:layout_height="fill_parent" />
+    <com.google.android.libraries.inputmethod.widgets.EditTextOnKeyboard android:textSize="@dimen/APKTOOL_DUMMYVAL_0x7f0709da" android:textColor="@android:color/black" android:textColorHint="@color/APKTOOL_DUMMYVAL_0x7f060a04" android:gravity="top" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b29f6" android:tag=".translate-query.non-linear-scale" android:background="#00000000" android:paddingTop="16.0dip" android:scrollbars="vertical" android:layout_width="fill_parent" android:layout_height="?APKTOOL_DUMMYVAL_0x7f04030e" android:foreground="@drawable/APKTOOL_DUMMYVAL_0x7f08024f" android:hint="@string/APKTOOL_DUMMYVAL_0x7f141206" android:inputType="textMultiLine" android:imeOptions="actionDone" android:paddingStart="16.0dip" android:paddingEnd="16.0dip" app:APKTOOL_DUMMYVAL_0x7f04065f="?APKTOOL_DUMMYVAL_0x7f04015a">
+        <tag android:value="true" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b021d" />
+    </com.google.android.libraries.inputmethod.widgets.EditTextOnKeyboard>
+    <com.google.android.libraries.material.progress.MaterialProgressBar android:layout_gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b29f4" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="wrap_content" style="@style/APKTOOL_DUMMYVAL_0x7f150d9e" />
+    <LinearLayout android:gravity="center" android:layout_gravity="center" android:orientation="horizontal" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b29f9" android:tag=".translate-keyboard-network-card.panel.v2" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f08034f" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="?APKTOOL_DUMMYVAL_0x7f04030e">
+        <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b29f7" android:tag=".icon.translate-keyboard-network-card" android:background="@android:color/transparent" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f0806b9" android:tint="@color/APKTOOL_DUMMYVAL_0x7f0608cf" android:layout_marginStart="10.0dip" style="@style/APKTOOL_DUMMYVAL_0x7f150d01" />
+        <TextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b29f8" android:tag=".icon.translate-keyboard-network-card" android:background="@android:color/transparent" style="@style/APKTOOL_DUMMYVAL_0x7f150d07" />
+    </LinearLayout>
+</FrameLayout>

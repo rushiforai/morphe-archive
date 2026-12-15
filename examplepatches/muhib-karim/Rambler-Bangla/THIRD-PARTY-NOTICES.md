@@ -10,22 +10,22 @@ snapshots and dates are also preserved in [`NOTICE`](NOTICE).
 
 ## 1. Gboard Patches / GboardWu (`jasonwu1994/Gboard-patches`)
 
-Provides the 48 Gboard keyboard, clipboard, theme, Frosted Glass, Web Clipboard, LAN FTP,
+Provides the 49 Gboard keyboard, clipboard, theme, Frosted Glass, Web Clipboard, LAN FTP,
 Calculator, Advanced Voice Typing, OCR, Backup & Restore, Second Toolbar Row, Snippets & Scripts,
-Hide Long-Press Accents, Package Rename, and Signature Bypass Morphe patches, target-binding
+Hide Long-Press Accents, Stable Emoji Fast-Access Row, Package Rename, and Signature Bypass Morphe patches, target-binding
 compiler, and extension framework:
 
 - **Repository:** https://github.com/jasonwu1994/Gboard-patches
 - **Author:** Jason Wu (`@jasonwu1994`)
 - **Upstream Snapshot:** v4.6.0 (`ac288df`) through v4.7.0 + v5.0 Emoji Kitchen Browse (2026-12-07)
 - **License:** **GNU General Public License v3.0** (with Morphe Section 7c notice)
-- **Modifications (2026-11-27 to 2026-12-08, muhib-karim):** Unified into Rambler Bangla (`v30.0.0`–`v40.12.0`),
+- **Modifications (2026-11-27 to 2026-12-15, muhib-karim):** Unified into Rambler Bangla (`v30.0.0`–`v40.16.0`),
   forced `enable_agentic_dictation` unconditionally true in `GboardRamblerStockPolicy`,
   added Rambler battery fix (`isRamblerSelectedForProcess()`), `2500 ms` rotation deactivation grace,
   SwiftKey strip Shift session synchronization, and SBG coalescing, upgraded `Patches` settings
   with live Direct-Boot-safe status badges, named subsections, 1-tap App Updates in System &
   Preferences, AMOLED Dark under Appearance & Theme, Hide launcher icon under System & Preferences,
-  and the Rambler Bangla & Voice Quick Hub under Voice & Smart Input, hardened Calculator 2.0 with
+  and the Rambler Bangla & Voice Quick Hub under Rambler & Voice, hardened Calculator 2.0 with
   fail-closed password/incognito isolation, `%`/`^`, Bengali numerals, and AMOLED pill theming,
   integrated Second Toolbar Row, Snippets & Scripts (QuickJS-NG v0.18.0), Hide Long-Press Accents,
   Custom Clipboard Columns (1–10), `GboardUnlockRestart`, and Emoji Kitchen Browse (`*`), defaulted
@@ -45,7 +45,7 @@ settings hub, and dynamic bytecode resolver:
 - **Author:** `@abotmaker`
 - **Upstream Snapshot:** v1.3.8 (`e1e7406`) through v1.3.9–v2.0.0-dev.2 (2026-12-07)
 - **License:** **GNU General Public License v3.0**
-- **Modifications (2026-11-27 to 2026-12-08, muhib-karim):** Unified into Rambler Bangla (`v30.0.0`–`v40.12.0`),
+- **Modifications (2026-11-27 to 2026-12-15, muhib-karim):** Unified into Rambler Bangla (`v30.0.0`–`v40.16.0`),
   extended `RamblerFlagRuntime`, `RamblerTextPipeline`, `RamblerEnhancementsActivity`, and
   `RamblerSharedPatches` with Bengali phonetic/orthography, `RBLM v5` Context LM (`116` BanglaBERT
   zero-FP confusables), `RBLR v2` Loanword Repair (`16,412` pairs), Pure-Java leak-free `RBCS v2`
@@ -237,6 +237,63 @@ community keyboard themes from the Rboard Theme repository (`GboardThemesV3`):
   build-time MLM calibration** (`scripts/build_bangla_context_lm.py`) to validate the `116`
   zero-FP confusable edges in `RBLM v5`. **Zero pretrained neural weights, tokenizers, or native
   binary blobs are shipped in the APK or committed to this repository.**
+
+---
+
+## 10. Bundled Apache-2.0 Runtime & Patch Libraries
+
+The following Apache License 2.0 libraries are compiled into the shipped `gboard-patches.rve`
+extension (`extensions/extension/build.gradle.kts`) or bundled with the Morphe patch module
+(`patches/build.gradle.kts`, declared in `gradle/libs.versions.toml`):
+
+- **Apache FtpServer Core** (`org.apache.ftpserver:ftpserver-core:1.2.1`) —
+  https://mina.apache.org/ftpserver-project/ — **Apache License 2.0**.
+  Embedded in `gboard-patches.rve` to power the `FTP Server` / `LAN FTP` feature (inherited from
+  `jasonwu1994/Gboard-patches`).
+- **Apache MINA Core** (`org.apache.mina:mina-core:2.2.9`) —
+  https://mina.apache.org/ — **Apache License 2.0**.
+  Embedded in `gboard-patches.rve` as the asynchronous network I/O runtime for `FTP Server` / `LAN FTP`
+  (inherited from `jasonwu1994/Gboard-patches`).
+- **LSPosed AndroidHiddenApiBypass** (`org.lsposed.hiddenapibypass:hiddenapibypass:4.3`) —
+  https://github.com/LSPosed/AndroidHiddenApiBypass — **Apache License 2.0**.
+  Embedded in `gboard-patches.rve` for Android hidden-API reflection compatibility in `Frosted Glass`
+  (`GboardFrostedGlassRuntime`, inherited from `jasonwu1994/Gboard-patches`).
+- **Google Gson** (`com.google.code.gson:gson:2.14.0`) —
+  https://github.com/google/gson — **Apache License 2.0**.
+  Bundled in `patches/` (`patches-<version>.mpp`, target-binding compiler, and patch metadata
+  generator) for JSON parsing and serialization.
+
+### Apache License 2.0 Notice
+
+```text
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use these files except in compliance with the License.
+You may obtain a copy of the License at
+
+    https://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+```
+
+### Apache Software Foundation `NOTICE` Attributions (Apache-2.0 §4(d))
+
+```text
+Apache FtpServer
+Copyright 2003-2022 The Apache Software Foundation
+
+This product includes software developed at
+The Apache Software Foundation (https://www.apache.org/).
+
+Apache MINA
+Copyright 2004-2024 The Apache Software Foundation
+
+This product includes software developed at
+The Apache Software Foundation (https://www.apache.org/).
+```
 
 > **License & binary-blob confirmation:** All upstream licenses (GNU GPL v3.0, Apache-2.0, MIT,
 > MPL-2.0, CC-BY-4.0, CC-BY-SA-4.0, and BSD) are 100% compatible with Rambler Bangla's GNU GPL v3.0

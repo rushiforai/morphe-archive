@@ -125,7 +125,7 @@ public final class MessengerChatGlass {
         if (bar == null) return;
         Context ctx = bar.getContext();
         float density = ctx.getResources().getDisplayMetrics().density;
-        float cornerRadiusPx = isComposer ? (22f * density) : (16f * density);
+        float cornerRadiusPx = isComposer ? (28f * density) : (20f * density);
 
         ChatBarHandle handle = HANDLES.get(bar);
         if (handle != null && handle.darkApplied == dark && styleId.equals(handle.styleApplied)) {
@@ -182,10 +182,10 @@ public final class MessengerChatGlass {
             glass.setCornerRadius(cornerRadiusPx);
             GradientDrawable rim = new GradientDrawable(
                     GradientDrawable.Orientation.TOP_BOTTOM,
-                    dark ? new int[] { 0x1EFFFFFF, 0x04FFFFFF, 0x0EFFFFFF }
-                         : new int[] { 0x3AFFFFFF, 0x06FFFFFF, 0x16FFFFFF });
+                    dark ? new int[] { 0x34FFFFFF, 0x06FFFFFF, 0x16FFFFFF }
+                         : new int[] { 0x56FFFFFF, 0x0AFFFFFF, 0x22FFFFFF });
             rim.setCornerRadius(cornerRadiusPx);
-            rim.setStroke(Math.max(1, Math.round(density)),
+            rim.setStroke(Math.max(2, Math.round(density * 1.05f)),
                     MessengerGlassStyle.resolveHairline(MessengerGlassStyle.specFor(styleId), dark));
             glass.setForeground(rim);
             bar.setBackgroundColor(Color.TRANSPARENT);
@@ -195,7 +195,7 @@ public final class MessengerChatGlass {
             bar.setBackground(MessengerGlassStyle.createSpecularFallbackDrawable(
                     ctx, styleId, dark, cornerRadiusPx));
             bar.setClipToOutline(true);
-            bar.setElevation((isComposer ? 5f : 3f) * density);
+            bar.setElevation((isComposer ? 8f : 4f) * density);
         }
     }
 

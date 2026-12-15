@@ -60,6 +60,12 @@
       "description": "only in picks migrated from {style, bars} (editor.md §1): the planner's own blend or filter mix, forced. The editor never writes it."
     },
     "gridBpm": { "type": "number", "minimum": 20, "maximum": 400, "description": "the tempo of A that bars and beat drawings count on (mix-file.md rule 4): an app reading A at half or double it folds the beats; not an edit on its own" },
+    "cues": {
+      "type": "object", "additionalProperties": false, "required": ["in"],
+      "description": "mix-file.md rule 2 [PC]: B's cue jumps: at t s into the mix B jumps to s s of its song, repeating [s, s + l] until the next cue when l is given; at most 16, 50 ms apart, the last never loops; only a plain blend on the incoming deck plays them",
+      "properties": { "in": { "type": "array", "minItems": 1, "maxItems": 16, "items": { "type": "array", "minItems": 2, "maxItems": 3, "prefixItems": [
+        { "type": "number", "minimum": 0.05, "maximum": 120 }, { "type": "number", "minimum": 0, "maximum": 3600 }, { "type": "number", "minimum": 0.05, "maximum": 16 } ] } } }
+    },
     "speed": {
       "type": "object", "additionalProperties": false, "minProperties": 1,
       "description": "spotify-mixes.md rule 10: the speed A (out) and B (in) play at in the playlist the mix came from, pitch kept, the whole time each song plays; absent: 1",

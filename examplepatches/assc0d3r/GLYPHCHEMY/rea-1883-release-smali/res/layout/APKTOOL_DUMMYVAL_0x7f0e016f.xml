@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout style="@style/APKTOOL_DUMMYVAL_0x7f15078d"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <FrameLayout android:duplicateParentState="true" style="@style/APKTOOL_DUMMYVAL_0x7f15078f">
+        <ImageView android:gravity="center" android:layout_gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b28fc" android:tag=".icon.for-category-key.with-circle" android:layout_width="@dimen/APKTOOL_DUMMYVAL_0x7f07090d" android:layout_height="@dimen/APKTOOL_DUMMYVAL_0x7f07090d" android:scaleType="fitCenter" style="@style/APKTOOL_DUMMYVAL_0x7f15078e" />
+    </FrameLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>

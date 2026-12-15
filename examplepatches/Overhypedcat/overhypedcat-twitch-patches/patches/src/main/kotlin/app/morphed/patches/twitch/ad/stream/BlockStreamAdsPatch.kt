@@ -20,7 +20,7 @@ private const val PLAYER = "Lcom/amazonaws/ivs/player/Player;"
 val blockStreamAdsPatch = bytecodePatch(
     name = "Block stream ads",
     description = "Replaces ad-laden live playlists with ad-free ones from other player types, " +
-        "and strips ad segments when no clean playlist exists.",
+        "and serves the ad empty when no clean playlist exists, so the stream holds its last picture.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)

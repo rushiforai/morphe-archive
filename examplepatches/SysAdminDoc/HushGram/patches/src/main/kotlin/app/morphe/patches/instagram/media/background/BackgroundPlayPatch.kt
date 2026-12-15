@@ -36,6 +36,7 @@ import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -220,11 +221,22 @@ internal class StoryPlayerSites(
 )
 
 /**
+ * The keys a play calls to reach [playInternal], a key in [player]: playInternal's own and those of
+ * the player's static methods that call it, since 459 outlined the play's call into such a helper.
+ */
+internal fun playInternalCallers(player: ClassDef, playInternal: String): Set<String> =
+    setOf(playInternal) + player.methods.filter { method ->
+        AccessFlags.STATIC.isSet(method.accessFlags) && method.implementation != null &&
+            method.code().any { it.methodReference()?.key() == playInternal }
+    }.map { it.key() }
+
+/**
  * Finds [BackgroundPlaySites] before anything changes. The player is the class of playInternal.
  * Its pause is the one instance (String) method loading both [FRAGMENT_PAUSED] and
  * [SINGLE_TAP_PAUSED], and its stop the one (String, boolean) loading [UI_THREAD] and
  * [FRAGMENT_PAUSED]. The release is the one other (String) method calling the stop, and the play the
- * one other (String, boolean) calling playInternal and loading [RESUME]. Whether it plays is the one
+ * one other (String, boolean) calling playInternal (itself or through a static helper of the player's)
+ * and loading [RESUME]. Whether it plays is the one
  * no-argument boolean of its own that both the pause and the stop ask, and the volume setter is the
  * (float, int) method clamping the volume with Math.max and Math.min. The engine field is the one of
  * the type the pause hands its reason to. Everything the extension calls or reads from outside the
@@ -246,9 +258,10 @@ internal fun BytecodePatchContext.findBackgroundPlaySites(): BackgroundPlaySites
         method !== pause && method.takes(STRING) && method.returnType == "V" &&
             method.code().any { it.opcode == Opcode.INVOKE_VIRTUAL && it.methodReference()?.key() == stop.key() }
     }
+    val playsInternal = playInternalCallers(playerClass, playInternal.key())
     val play = instance.single("a play (String, boolean) calling playInternal and loading \"$RESUME\"", player) { method ->
         method !== stop && method.takes(STRING, "Z") && method.returnType == "V" && loadsString(method, RESUME) &&
-            method.code().any { it.methodReference()?.key() == playInternal.key() }
+            method.code().any { it.methodReference()?.key() in playsInternal }
     }
     val setVolume = instance.single("a volume setter (float, int) clamping with Math.max and Math.min", player) { method ->
         method.takes("F", "I") && method.returnType == "V" && method.code().mapNotNull { it.methodReference()?.key() }

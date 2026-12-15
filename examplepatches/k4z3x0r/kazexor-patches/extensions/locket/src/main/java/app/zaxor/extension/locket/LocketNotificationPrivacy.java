@@ -91,6 +91,13 @@ public final class LocketNotificationPrivacy {
             return original;
         }
         LocketPatchesSettings.init(context);
+        if (LocketWave14ApexEngine.isQuietHoursDndActiveNow(context)) {
+            original.defaults = 0;
+            original.sound = null;
+            original.vibrate = null;
+            original.flags |= Notification.FLAG_ONLY_ALERT_ONCE;
+            LocketPatchesLogger.debug("Wave14Dnd", "Silenced push sound/vibrate during Quiet-Hours DND window");
+        }
         if (!LocketPatchesSettings.isApplied(LocketPatchFeature.NOTIFICATION_PRIVACY_SHIELD)
                 || !LocketPatchesSettings.isActive(LocketPatchFeature.NOTIFICATION_PRIVACY_SHIELD)) {
             return original;

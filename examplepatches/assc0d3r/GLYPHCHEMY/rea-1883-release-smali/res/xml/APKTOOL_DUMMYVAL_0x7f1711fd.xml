@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ef9" />
+    <softkeys>
+        <softkey_list splitter="," template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2669">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1485" long_press_data="״,',&quot;" press_data="׳" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b14bf" long_press_data="-" press_data="־" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b14d8" long_press_data="־" press_data="-" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1f80" long_press_data="׳,״,',&quot;" press_data="_" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b149d" press_data="ק" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b149e" press_data="ר" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b148a" long_press_data="אַ,אָ" press_data="א" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b14a3" press_data="ט" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b14a5" long_press_data="ױ,װ,וּ,וֹ" press_data="ו" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1491" press_data="ן" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1490" press_data="ם" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b149c" long_press_data="פּ,פֿ" press_data="פ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b14a0" long_press_data="שׂ,שׁ" press_data="ש" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b148d" press_data="ד" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1494" press_data="ג" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1497" long_press_data="כּ" press_data="כ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b148b" press_data="ע" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b14a8" long_press_data="ײ,ײַ,יִ" press_data="י" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1496" press_data="ח" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1498" press_data="ל" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b148f" press_data="ך" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1492" press_data="ף" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b14a9" press_data="ז" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b149f" press_data="ס" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b148c" long_press_data="בּ,בֿ" press_data="ב" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1495" press_data="ה" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b149b" press_data="נ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b149a" press_data="מ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b14a4" press_data="צ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b14a2" long_press_data="תּ" press_data="ת" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1493" press_data="ץ" />
+        </softkey_list>
+    </softkeys>
+</framework>

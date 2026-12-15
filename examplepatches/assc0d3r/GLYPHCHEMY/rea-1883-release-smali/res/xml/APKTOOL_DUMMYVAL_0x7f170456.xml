@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <ime always_show_suggestions="true" announce_auto_selected_candidate="true" class="com.google.android.apps.inputmethod.libs.chinese.ime.AsyncChineseProcessorBasedIme" display_app_completions="true" indicator_label="粵拼" inline_composing="false" language="zh-HK" language_specific_settings="@xml/APKTOOL_DUMMYVAL_0x7f17124a" string_id="ime_zh_hk_jyutping" use_ascii_password_keyboard="true">
+        <if physical_keyboard="qwerty">
+            <attrs language_specific_settings="@xml/APKTOOL_DUMMYVAL_0x7f17124b" />
+        </if>
+        <if enable_chinese_inline_composing_hk="true">
+            <attrs inline_composing="true" />
+        </if>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706cd" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f1706a4" layout_settings="@xml/APKTOOL_DUMMYVAL_0x7f17124c" main_def="@xml/APKTOOL_DUMMYVAL_0x7f1704ce" pk_language_tag="en" variant="qwerty" variant_label="@string/APKTOOL_DUMMYVAL_0x7f1414a2" variant_name_mandatory="true" />
+        <extra_values>
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02ed" value="true" />
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02e7" value="true" />
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02fe" value="。" />
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02e3" value="@string/APKTOOL_DUMMYVAL_0x7f140936" />
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02fd" value="hmm" />
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02df" value="pinyin_standard_jyutping" />
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b0305" value="@string/APKTOOL_DUMMYVAL_0x7f140685" />
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02da" res="@xml/APKTOOL_DUMMYVAL_0x7f1704cd" />
+        </extra_values>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ed2" />
+    </ime>
+</framework>

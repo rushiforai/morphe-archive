@@ -30,9 +30,10 @@ jobs:
       - name: Generate docs/stats-card.svg and docs/stats.json
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
         run: |
           python3 scripts/generate_stats_card.py \
-            --repo "${{ github.repository }}" \
+            --repo "$REPO" \
             --out-svg docs/stats-card.svg \
             --out-json docs/stats.json \
             --preserve-timestamp-if-unchanged

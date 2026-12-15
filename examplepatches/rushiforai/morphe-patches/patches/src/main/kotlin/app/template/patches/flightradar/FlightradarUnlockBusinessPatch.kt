@@ -1,7 +1,7 @@
 package app.template.patches.flightradar
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.FLIGHTRADAR_COMPATIBILITY
 import app.template.patches.shared.clearBody
@@ -12,36 +12,73 @@ import app.template.patches.shared.ensureRegisters
 // ════════════════════════════════════════════════════════════════════════════════
 // Flightradar24 enforces subscription state through three independent layers:
 //
-//   Layer 1 — User object (p5f in 11.9.0, oye in 11.8.0): boolean methods like
-//             isGold(), isBusiness(), isAdvertsEnabled() that gate in-memory state
-//             shown in the UI.
+//   Layer 1 — User tier checks (UserContainerImpl, l3j in 11.16.1): boolean methods
+//             like isGold(), isBusiness(), isSilver(), isBasic() that gate in-memory
+//             state shown in the UI.
 //
-//   Layer 2 — Subscription tier mapper (b7f in 11.9.0, e0f/ecf in prior versions):
-//             static functions that derive the tier string ("Gold"/"Business") and
-//             enum from UserData. Called on every login/refresh. Patched to
-//             hard-return "Business" and the Business enum constant.
+//   Layer 2 — Subscription tier mapper (m3j.b in 11.16.1): derives the tier string
+//             ("Business") from UserData. Called on every login/refresh. The enum
+//             mapper (m3j.a) delegates to it, so patching the string mapper also
+//             fixes the SubscriptionLevel enum.
 //
-//   Layer 3 — UserFeatures (non-obfuscated): data class holding boolean/int/String
-//             feature flags populated from the server response. All is*Enabled()
-//             methods and numeric-limit getters are overridden at the call-site level.
+//   Layer 3 — UserFeatures (u3j in 11.16.1): R8-obfuscated data class holding the
+//             feature flags. Field names and getters are gone; the full constructor
+//             is patched to overwrite every premium flag and numeric limit.
 //
 // Additionally:
 //   • FR24Application.onCreate() receives an init() call so the extension helper
 //     can install its signature-spoof hook before the app registers anything.
-//   • UserFeatures.<init>()V receives a hook to populate the extension's temp
-//     reference, used by mockUserFeaturesFromTemp() to set premium field values
-//     after every constructor call (including server-response deserialization).
 //   • ClickhandlerExtendedFlightInfo getters for EMS/squawk/airspace/vspeed are
 //     redirected through FlightradarHelper.getAvailability() which grants access
 //     even when the server marks individual fields unavailable.
 //
-// Removed in 11.9.0:
-//   • BillingPurchasesProviderIsValidFingerprint — The WorkManager billing
-//     constraint gate (ContraintControllers.kt) was removed from the app. The
-//     class name "Lip1;" was recycled by R8 for an unrelated synthetic lambda.
+// Removed in 11.16.1:
+//   • UserFeatures getters and their per-feature fingerprints — the class is now
+//     obfuscated and the getters were inlined, so the constructor patch replaces
+//     the whole Layer 3 block.
+//   • UserData.getUserData() / UserSessionData session mocking — those model
+//     classes no longer exist.
+//   • User.isAdvertsEnabled() and User.hasAlerts() fingerprints — both states are
+//     fields of UserFeatures and are covered by the constructor patch.
 // ════════════════════════════════════════════════════════════════════════════════
 
 private const val HELPER = "Lapp/template/extension/extension/FlightradarHelper;"
+
+// UserFeatures constructor parameter order (11.16.1), matching the property order
+// of the generated toString(). Booleans become const/4, ints become const/16.
+private val PREMIUM_FEATURE_VALUES = listOf(
+    true,   // isMapInfoAircraftFull
+    4,      // mapLabelsRows
+    100,    // mapFiltersMax
+    true,   // isFiltersCategoriesEnabled
+    false,  // isAdvertsEnabled
+    true,   // isMapLayerWeatherVolcanoEnabled
+    true,   // isMapLayerNavdataEnabled
+    60,     // historyFlightKml
+    60,     // userAlertsMax
+    100,    // userBookmarksMax
+    true,   // isMapLayerWeatherEnabled
+    true,   // isMapLayerWeatherSatelliteEnabled
+    true,   // isMapLayerWeatherRadarEnabled
+    true,   // isMapLayerWeatherAirmetEnabled
+    true,   // isMapLayerWeatherHighLevelEnabled
+    true,   // isMapLayerWeatherWindEnabled
+    true,   // isMapLayerWeatherLightningEnabled
+    true,   // isMapLayerAtcEnabled
+    true,   // isMapLayerTracksOceanicEnabled
+    true,   // isMapLayerWeatherInCloudTurbulenceEnabled
+    true,   // isMapLayerWeatherClearAirTurbulenceEnabled
+    true,   // isMapLayerWeatherIcingEnabled
+    true,   // isMapLayerWeatherNorthAmericanRadarEnabled
+    true,   // isMapLayerWeatherAustralianRadarEnabled
+    1095,   // historyPlaybackDays
+    true,   // isFull3dEnabled
+    true,   // isAirportPanelRunwayDetailsEnabled
+    true,   // isAirportPanelMovementsPerDayEnabled
+    true,   // isAirportPanelRunwayUsageEnabled
+    true,   // isAirportPanelLatestEventsEnabled
+    1095,   // airportFlightHistory
+)
 
 @Suppress("unused")
 val flightradarUnlockBusinessPatch = bytecodePatch(
@@ -56,109 +93,70 @@ val flightradarUnlockBusinessPatch = bytecodePatch(
 
     execute {
 
-        // ── Layer 1: User-object tier checks ──────────────────────────────────
-        // Gold and Business → true; Silver and Basic → false (Gold wins).
-        // isAdvertsEnabled → false (disable ads for premium experience).
-        // hasAlerts → true (alerts allowed).
-        UserIsGoldFingerprint.method.apply {
-            clearBody()
-            addInstructions(0, "const/4 v0, 0x1\nreturn v0")
-        }
-        UserIsBusinessFingerprint.method.apply {
-            clearBody()
-            addInstructions(0, "const/4 v0, 0x1\nreturn v0")
-        }
-        UserIsSilverFingerprint.method.apply {
-            clearBody()
-            addInstructions(0, "const/4 v0, 0x0\nreturn v0")
-        }
-        UserIsBasicFingerprint.method.apply {
-            clearBody()
-            addInstructions(0, "const/4 v0, 0x0\nreturn v0")
-        }
-        UserHasAlertsFingerprint.method.apply {
-            clearBody()
-            addInstructions(0, "const/4 v0, 0x1\nreturn v0")
-        }
-        UserIsAdvertsEnabledFingerprint.method.apply {
-            clearBody()
-            addInstructions(0, "const/4 v0, 0x0\nreturn v0")
+        // ── Layer 1: User tier checks ─────────────────────────────────────────
+        // Business and Gold → true; Silver and Basic → false (Gold wins).
+        listOf(
+            UserIsBusinessFingerprint to true,
+            UserIsGoldFingerprint to true,
+            UserIsSilverFingerprint to false,
+            UserIsBasicFingerprint to false,
+        ).forEach { (fingerprint, value) ->
+            fingerprint.method.apply {
+                clearBody()
+                addInstructions(0, "const/4 v0, 0x${if (value) 1 else 0}\nreturn v0")
+            }
         }
 
-        // ── Layer 2: Subscription tier mapper ────────────────────────────────
-        // Force tier string to "Business" and tier enum to the Business constant.
-        // Loye$a;->h is the Business enum field (d=UNKNOWN, e=Basic, f=Silver,
-        // g=Gold, h=Business — verified in oye$a.<clinit> smali).
+        // ── Layer 2: Subscription tier mapper ─────────────────────────────────
+        // Force the tier string to "Business". The enum mapper delegates here.
         EcfGetSubscriptionTierFingerprint.method.apply {
             clearBody()
             addInstructions(0, "const-string v0, \"Business\"\nreturn-object v0")
         }
-        EcfGetSubscriptionTierEnumFingerprint.method.apply {
-            clearBody()
-            // Loye$a (11.7.0) → Lo0f$a (11.8.0); field 'h' = Business in both versions.
-            val enumType = EcfGetSubscriptionTierEnumFingerprint.method.returnType
-            addInstructions(0, "sget-object v0, $enumType->h:$enumType\nreturn-object v0")
+
+        // ── Layer 3: UserFeatures constructor ─────────────────────────────────
+        // R8 renamed the class and its fields, so patch the full constructor:
+        // every parameter is overwritten with its premium value before the
+        // original constructor copies it into the final fields. This covers both
+        // app-start defaults and server-response deserialization.
+        val featuresClass = mutableClassDefByOrNull(UserFeaturesToStringFingerprint.method.definingClass)
+            ?: throw PatchException("Flightradar24: UserFeatures class not found.")
+
+        val featuresConstructor = featuresClass.methods
+            .filter { it.name == "<init>" }
+            .maxByOrNull { it.parameterTypes.size }
+            ?: throw PatchException("Flightradar24: UserFeatures constructor not found.")
+
+        if (featuresConstructor.parameterTypes.size != PREMIUM_FEATURE_VALUES.size) {
+            throw PatchException(
+                "Flightradar24: UserFeatures constructor has ${featuresConstructor.parameterTypes.size} " +
+                    "parameters, expected ${PREMIUM_FEATURE_VALUES.size}.",
+            )
         }
 
-        // ── Layer 3a: UserFeatures boolean enablers ───────────────────────────
-        listOf(
-            UserFeaturesIsAirportFlightHistoryEnabledFingerprint,
-            UserFeaturesIsAirportPanelLatestEventsEnabledFingerprint,
-            UserFeaturesIsAirportPanelMovementsPerDayEnabledFingerprint,
-            UserFeaturesIsAirportPanelRunwayDetailsEnabledFingerprint,
-            UserFeaturesIsAirportPanelRunwayUsageEnabledFingerprint,
-            UserFeaturesIsFiltersCategoriesEnabledFingerprint,
-            UserFeaturesIsFull3dEnabledFingerprint,
-            UserFeaturesIsMapLayerAtcEnabledFingerprint,
-            UserFeaturesIsMapLayerNavdataEnabledFingerprint,
-            UserFeaturesIsMapLayerTracksOceanicEnabledFingerprint,
-            UserFeaturesIsMapLayerWeatherAirmetEnabledFingerprint,
-            UserFeaturesIsMapLayerWeatherAustralianRadarEnabledFingerprint,
-            UserFeaturesIsMapLayerWeatherClearAirTurbulenceEnabledFingerprint,
-            UserFeaturesIsMapLayerWeatherEnabledFingerprint,
-            UserFeaturesIsMapLayerWeatherHighLevelEnabledFingerprint,
-            UserFeaturesIsMapLayerWeatherIcingEnabledFingerprint,
-            UserFeaturesIsMapLayerWeatherInCloudTurbulenceEnabledFingerprint,
-            UserFeaturesIsMapLayerWeatherLightningEnabledFingerprint,
-            UserFeaturesIsMapLayerWeatherNorthAmericanRadarEnabledFingerprint,
-            UserFeaturesIsMapLayerWeatherRadarEnabledFingerprint,
-            UserFeaturesIsMapLayerWeatherSatelliteEnabledFingerprint,
-            UserFeaturesIsMapLayerWeatherVolcanoEnabledFingerprint,
-            UserFeaturesIsMapLayerWeatherWindEnabledFingerprint,
-        ).forEach { fp ->
-            fp.method.apply {
-                clearBody()
-                addInstructions(0, "const/4 v0, 0x1\nreturn v0")
+        val premiumInstructions = featuresConstructor.parameterTypes
+            .mapIndexed { index, type ->
+                val register = "p${index + 1}"
+                val typeName = type.toString()
+                when (val value = PREMIUM_FEATURE_VALUES[index]) {
+                    is Boolean -> {
+                        if (typeName != "Z") {
+                            throw PatchException("Flightradar24: UserFeatures parameter $index is $typeName, expected Z.")
+                        }
+                        "const/4 $register, 0x${if (value) 1 else 0}"
+                    }
+                    is Int -> {
+                        if (typeName != "I") {
+                            throw PatchException("Flightradar24: UserFeatures parameter $index is $typeName, expected I.")
+                        }
+                        "const/16 $register, 0x${value.toString(16)}"
+                    }
+                    else -> throw PatchException("Flightradar24: Unsupported UserFeatures parameter $index.")
+                }
             }
-        }
+            .joinToString("\n")
 
-        // Adverts disabled
-        UserFeaturesIsAdvertsEnabledFingerprint.method.apply {
-            clearBody()
-            addInstructions(0, "const/4 v0, 0x0\nreturn v0")
-        }
-
-        // ── Layer 3b: UserFeatures string-typed feature gate ─────────────────
-        // getMapInfoAircraft() — "full" enables squawk code + FIR airspace panel;
-        // "limited" hides both. Hard-return "full".
-        UserFeaturesGetMapInfoAircraftFingerprint.method.apply {
-            clearBody()
-            addInstructions(0, "const-string v0, \"full\"\nreturn-object v0")
-        }
-
-        // ── Layer 3c: UserFeatures numeric limits ─────────────────────────────
-        // Premium values: 100 filters, 100 bookmarks, ~3 years of history.
-        listOf(
-            UserFeaturesGetMapFiltersMaxFingerprint         to 100,
-            UserFeaturesGetUserBookmarksMaxFingerprint      to 100,
-            UserFeaturesGetHistoryPlaybackDaysFingerprint   to 1095,
-            UserFeaturesGetAirportFlightHistoryFingerprint  to 1095,
-        ).forEach { (fp, value) ->
-            fp.method.apply {
-                clearBody()
-                addInstructions(0, "const/16 v0, $value\nreturn v0")
-            }
-        }
+        featuresConstructor.addInstructions(0, premiumInstructions)
 
         // ── Bootstrap: signature spoof init ──────────────────────────────────
         // Inject before any app code in FR24Application.onCreate() so the helper
@@ -167,40 +165,6 @@ val flightradarUnlockBusinessPatch = bytecodePatch(
             0,
             "invoke-static {}, ${HELPER}->init()V",
         )
-
-        // ── UserFeatures constructor hook ─────────────────────────────────────
-        // Store `this` into a static temp slot then call mockUserFeaturesFromTemp().
-        // This covers both app-start defaults and server-response deserialization
-        // (both paths call the no-arg <init>()V).
-        UserFeaturesConstructorFingerprint.method.apply {
-            val lastIdx = instructions.indexOfLast {
-                it.opcode.name.startsWith("return-void")
-            }
-            if (lastIdx >= 0) {
-                addInstructions(
-                    lastIdx,
-                    """
-                    sput-object p0, ${HELPER}->tempFeatures:Ljava/lang/Object;
-                    invoke-static {}, ${HELPER}->mockUserFeaturesFromTemp()V
-                    """.trimIndent(),
-                )
-            }
-        }
-
-        // ── UserData.getUserData() hook ───────────────────────────────────────
-        // After returning the real UserSessionData, pass it through
-        // mockUserSessionData() so the extension can patch login-state fields.
-        UserDataGetUserDataFingerprint.method.apply {
-            clearBody()
-            addInstructions(
-                0,
-                """
-                iget-object p0, p0, Lcom/flightradar24free/models/account/UserData;->userData:Lcom/flightradar24free/models/account/UserSessionData;
-                invoke-static {p0}, ${HELPER}->mockUserSessionData(Ljava/lang/Object;)V
-                return-object p0
-                """.trimIndent(),
-            )
-        }
 
         // ── ClickhandlerExtendedFlightInfo getters ────────────────────────────
         // EMS data — clean up / grant access via extension

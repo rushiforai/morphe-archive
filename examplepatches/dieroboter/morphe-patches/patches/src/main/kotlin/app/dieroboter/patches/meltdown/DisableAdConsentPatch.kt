@@ -1,17 +1,25 @@
 package app.dieroboter.patches.meltdown
 
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_GEOMETRY_DASH_MELTDOWN
 
 /**
  * Candidate 3: disable the ad consent flow.
  *
  * LiteRobTopActivity.setupGAM enables AppLovin's terms-and-privacy flow
- * (the first-launch privacy dialog) with setEnabled(true) — the boolean is
- * loaded by `const/4 v2, 1` at instruction 9, directly before the setEnabled
- * call at instruction 10 (layout verified against the 2.2.147 dex; the
- * fingerprint additionally requires the setEnabled call to be present).
+ * (the first-launch privacy dialog) with setEnabled(true). The boolean
+ * constant feeding that call is located from the call itself (scan for the
+ * setEnabled invoke, read its argument register, walk back to the const/4
+ * loading 1 into it) rather than by fixed instruction index, so a compiler
+ * reordering in a future build fails loudly instead of silently flipping
+ * whichever instruction sits at the old index.
  * Flipping that one constant to 0 disables the flow while leaving the rest
  * of setupGAM — including AppLovinSdk.initialize, which rewarded video
  * depends on — untouched. The Google UMP classes in the stack are driven by
@@ -28,6 +36,21 @@ val disableAdConsentPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_GEOMETRY_DASH_MELTDOWN)
 
     execute {
-        SetupGamFingerprint.method.replaceInstruction(9, "const/4 v2, 0x0")
+        val method = SetupGamFingerprint.method
+        val instructions = method.implementation!!.instructions
+        val setEnabledIndex = instructions.indices.firstOrNull { i ->
+            (instructions[i] as? ReferenceInstruction)?.reference?.toString() ==
+                "Lcom/applovin/sdk/AppLovinTermsAndPrivacyPolicyFlowSettings;->setEnabled(Z)V"
+        } ?: throw PatchException("setEnabled(Z) call not found in setupGAM")
+        val argRegister = (instructions[setEnabledIndex] as FiveRegisterInstruction).registerD
+        val constIndex = (setEnabledIndex - 1 downTo 0).firstOrNull { i ->
+            instructions[i].opcode == Opcode.CONST_4 &&
+                (instructions[i] as OneRegisterInstruction).registerA == argRegister
+        } ?: throw PatchException("No const/4 feeding setEnabled(Z) in setupGAM")
+        val literal = (instructions[constIndex] as NarrowLiteralInstruction).narrowLiteral
+        if (literal != 1) {
+            throw PatchException("Expected setEnabled(true) literal 1 in setupGAM, found $literal")
+        }
+        method.replaceInstruction(constIndex, "const/4 v$argRegister, 0x0")
     }
 }

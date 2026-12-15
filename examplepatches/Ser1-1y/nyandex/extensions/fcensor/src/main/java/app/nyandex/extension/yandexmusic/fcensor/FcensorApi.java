@@ -23,7 +23,9 @@ import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -68,11 +70,14 @@ public final class FcensorApi {
     private static final int SEARCH_ALBUMS = 5;
     private static final String ARTIST_PREFIX = "artists/{artistId}/";
     private static final String TRACKS_URL = "https://api.music.yandex.net/tracks?track-ids=";
+    private static final String ARTISTS_URL = "https://api.music.yandex.net/artists?artist-ids=";
 
     private static final String[] HTTP_METHODS = {"GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"};
 
     /** Tracks of the catalog fetched for artist pages, by id; the API object as JSON. */
     private static final Map<String, String> FETCHED = new ConcurrentHashMap<>();
+    /** Artists of the list fetched for search results, by id; the API object as JSON. */
+    private static final Map<String, String> FETCHED_ARTISTS = new ConcurrentHashMap<>();
 
     private static volatile Class<?> serializedName;
     private static volatile Method serializedNameValue;
@@ -176,6 +181,7 @@ public final class FcensorApi {
             }
             Object[] arguments = null;
             String template = null;
+            Object factory = null;
             for (Field field : inner.getClass().getDeclaredFields()) {
                 if (Modifier.isStatic(field.getModifiers())) continue;
                 field.setAccessible(true);
@@ -184,6 +190,7 @@ public final class FcensorApi {
                     arguments = (Object[]) value;
                 } else if (value != null && template == null) {
                     template = relativeUrl(value);
+                    if (template != null) factory = value;
                 }
             }
             if (template == null && arguments != null && arguments.length > 0
@@ -198,7 +205,7 @@ public final class FcensorApi {
             if (template.startsWith(SEARCH)) {
                 Object searchBody = objectField(response);
                 Object searchResult = searchBody != null ? objectField(searchBody) : null;
-                if (searchResult != null) addSearchResults(searchResult, (String) arguments[0], arguments);
+                if (searchResult != null) addSearchResults(searchResult, queryParameters(factory, arguments));
                 return;
             }
             if (!template.startsWith(ARTIST_PREFIX)) {
@@ -224,11 +231,10 @@ public final class FcensorApi {
             if (result == null) {
                 return;
             }
-            String releases = Fcensor.artists.get(artistId);
-            if (releases == null) {
+            JSONObject inserts = releases(artistId);
+            if (inserts == null) {
                 return;
             }
-            JSONObject inserts = new JSONObject(releases);
             if (template.startsWith(ARTIST_TRACKS)) {
                 addTracks(result, inserts.optJSONArray("tracks"));
             } else if (template.contains("albums")) {
@@ -264,6 +270,35 @@ public final class FcensorApi {
             if (!method) return value;
         }
         return null;
+    }
+
+    /**
+     * The request's query parameters by name. The factory holds the API method, whose parameters
+     * have Retrofit's {@code @Query("name")}; the annotation class is renamed, but Retrofit itself
+     * needs it at run time, so it is found by its {@code value()}.
+     */
+    private static Map<String, String> queryParameters(Object factory, Object[] arguments) throws Exception {
+        Map<String, String> result = new HashMap<>();
+        Method api = null;
+        for (Field field : factory.getClass().getDeclaredFields()) {
+            if (field.getType() != Method.class || Modifier.isStatic(field.getModifiers())) continue;
+            field.setAccessible(true);
+            api = (Method) field.get(factory);
+        }
+        if (api == null) return result;
+        Annotation[][] parameters = api.getParameterAnnotations();
+        for (int i = 0; i < parameters.length && i < arguments.length; i++) {
+            if (arguments[i] == null) continue;
+            for (Annotation annotation : parameters[i]) {
+                try {
+                    Object name = annotation.annotationType().getMethod("value").invoke(annotation);
+                    if (name instanceof String) result.put((String) name, String.valueOf(arguments[i]));
+                } catch (NoSuchMethodException ignored) {
+                    // Not a Retrofit annotation.
+                }
+            }
+        }
+        return result;
     }
 
     /** The one instance field typed Object: the body of a response, the result of the wrapper. */
@@ -345,88 +380,146 @@ public final class FcensorApi {
     }
 
     /**
-     * Search: the list's removed and renamed tracks and its own albums, which the catalog search
-     * cannot find, like the desktop addon's search merge. Every word of the query must occur in
-     * the title or artists; exact titles come first, then titles that start with the query.
-     * They go after the first result (Yandex's best result) on the first page only.
+     * Search: the list's artists, its removed and renamed tracks and its own albums, which the
+     * catalog search cannot find, like the desktop addon's search merge. Every word of the query
+     * must occur in the title or artists; exact titles come first, then titles that start with the
+     * query. An artist must be named exactly like the query. Only the kinds of items the request
+     * asks for are added, after the first result and on the first page only.
      */
-    private static void addSearchResults(Object page, String query, Object[] arguments) throws Exception {
+    private static void addSearchResults(Object page, Map<String, String> query) throws Exception {
         Field listField = jsonFieldOf(page.getClass(), "results");
         if (listField == null) return;
-        for (Object argument : arguments) {
-            // The page number is the first int argument.
-            if (argument instanceof Integer) {
-                if ((Integer) argument > 0) return;
-                break;
-            }
-        }
-        String text = normalize(query);
-        if (text.isEmpty()) return;
-        String[] words = text.split(" ");
-        List<SearchEntry> index = searchIndex();
+        String pageNumber = FcensorSearch.value(query, "page");
+        if (!pageNumber.isEmpty() && !pageNumber.equals("0")) return;
+        Set<String> kinds = FcensorSearch.kinds(query);
+        String text = FcensorSearch.normalize(query.get("text"));
+        if (kinds.isEmpty() || text.isEmpty()) return;
+        String artistId = FcensorSearch.value(query, "artistId");
+
+        SearchIndex index = searchIndex();
+        Map<String, String> artists = kinds.contains(FcensorSearch.ARTIST) ? index.artists.get(text) : null;
         List<SearchEntry> tracks = new ArrayList<>();
         List<SearchEntry> albums = new ArrayList<>();
-        for (SearchEntry entry : index) {
-            boolean all = true;
-            for (String word : words) all &= entry.key.contains(word);
-            if (all) (entry.album ? albums : tracks).add(entry);
+        for (SearchEntry entry : index.entries) {
+            if (!kinds.contains(entry.album ? FcensorSearch.ALBUM : FcensorSearch.TRACK)) continue;
+            if (!artistId.isEmpty() && !entry.artistIds.contains(artistId)) continue;
+            if (FcensorSearch.matches(entry.key, text)) (entry.album ? albums : tracks).add(entry);
         }
-        if (tracks.isEmpty() && albums.isEmpty()) return;
+        if (artists == null && tracks.isEmpty() && albums.isEmpty()) return;
         Comparator<SearchEntry> byScore = (a, b) -> Integer.compare(a.score(text), b.score(text));
         Collections.sort(tracks, byScore);
         Collections.sort(albums, byScore);
 
         Type itemType = itemType(listField);
-        List<Object> list = mutableList(page, listField);
-        Set<String> present = new HashSet<>();
-        for (Object item : list) {
-            Object track = item != null ? jsonField(item, "track") : null;
-            if (track != null) present.add(Fcensor.dtoId(track));
-            Object album = item != null ? jsonField(item, "album") : null;
-            if (album != null) present.add("album:" + Fcensor.dtoId(album));
-        }
-
+        Set<String> present = presentIds(page);
         List<String> fetch = new ArrayList<>();
         for (int i = 0; i < tracks.size() && i < SEARCH_TRACKS; i++) {
-            String id = tracks.get(i).id;
-            if (!isListOnly(id) && !FETCHED.containsKey(id)) fetch.add(id);
+            SearchEntry entry = tracks.get(i);
+            if (!entry.details && !isListOnly(entry.id) && !FETCHED.containsKey(entry.id)) fetch.add(entry.id);
         }
         fetchTracks(fetch);
 
         List<Object> add = new ArrayList<>();
+        if (artists != null) {
+            for (Map.Entry<String, String> artist : artists.entrySet()) {
+                if (present.contains(FcensorSearch.ARTIST + ":" + artist.getKey())) continue;
+                addResult(add, FcensorSearch.ARTIST, artistJson(artist.getKey(), artist.getValue()), itemType);
+            }
+        }
         for (int i = 0; i < tracks.size() && i < SEARCH_TRACKS; i++) {
-            String id = tracks.get(i).id;
-            if (present.contains(id)) continue;
-            String json = FETCHED.containsKey(id) ? FETCHED.get(id) : Fcensor.listTrack(id, null, null).toString();
-            JSONObject item = new JSONObject().put("type", "track").put("track", new JSONObject(json));
-            Object dto = Fcensor.gsonFromJson(item.toString(), itemType);
-            if (dto != null) add.add(dto);
+            SearchEntry entry = tracks.get(i);
+            if (present.contains(FcensorSearch.TRACK + ":" + entry.id)) continue;
+            JSONObject track = entry.details ? FcensorCatalog.track(entry.id)
+                    : FETCHED.containsKey(entry.id) ? new JSONObject(FETCHED.get(entry.id))
+                    : Fcensor.listTrack(entry.id, null, null);
+            addResult(add, FcensorSearch.TRACK, track, itemType);
         }
         for (int i = 0; i < albums.size() && i < SEARCH_ALBUMS; i++) {
             String id = albums.get(i).id;
-            if (present.contains("album:" + id)) continue;
+            if (present.contains(FcensorSearch.ALBUM + ":" + id)) continue;
             JSONObject album = Fcensor.albumJson(id);
-            if (album == null) continue;
-            album.remove("volumes");
-            JSONObject item = new JSONObject().put("type", "album").put("album", album);
-            Object dto = Fcensor.gsonFromJson(item.toString(), itemType);
-            if (dto != null) add.add(dto);
+            if (album != null) album.remove("volumes");
+            addResult(add, FcensorSearch.ALBUM, album, itemType);
         }
         if (add.isEmpty()) return;
+        List<Object> list = mutableList(page, listField);
         list.addAll(Math.min(1, list.size()), add);
+    }
+
+    private static void addResult(List<Object> add, String kind, JSONObject value, Type itemType) throws Exception {
+        if (value == null) return;
+        Object dto = Fcensor.gsonFromJson(new JSONObject().put("type", kind).put(kind, value).toString(), itemType);
+        if (dto != null) add.add(dto);
+    }
+
+    /**
+     * The service's own results as {@code kind:id}. The best result is in a list of its own, as
+     * {@code best_result_track} (the track itself) or {@code best_result_artist} (an object with
+     * the artist in it).
+     */
+    private static Set<String> presentIds(Object page) throws Exception {
+        Set<String> present = new HashSet<>();
+        for (String name : new String[]{"results", "bestResults"}) {
+            Object items = jsonField(page, name);
+            if (!(items instanceof List)) continue;
+            for (Object item : (List<?>) items) {
+                if (item == null) continue;
+                for (String kind : new String[]{FcensorSearch.ARTIST, FcensorSearch.TRACK, FcensorSearch.ALBUM}) {
+                    Object value = jsonField(item, kind);
+                    if (value == null) value = jsonField(item, "best_result_" + kind);
+                    if (value == null) continue;
+                    Object nested = jsonField(value, kind);
+                    String id = nested != null ? Fcensor.dtoId(nested) : null;
+                    if (id == null) id = Fcensor.dtoId(value);
+                    if (id != null) present.add(kind + ":" + id);
+                }
+            }
+        }
+        return present;
+    }
+
+    /** The API's artist object, with the cover; only the list's id and name when it cannot be loaded. */
+    private static JSONObject artistJson(String id, String name) throws Exception {
+        String known = FETCHED_ARTISTS.get(id);
+        if (known != null) return new JSONObject(known);
+        try {
+            String body = Fcensor.httpGet(ARTISTS_URL + id);
+            JSONArray result = body != null ? new JSONObject(body).optJSONArray("result") : null;
+            JSONObject artist = result != null ? result.optJSONObject(0) : null;
+            if (artist != null && id.equals(artist.optString("id"))) {
+                FETCHED_ARTISTS.put(id, artist.toString());
+                return artist;
+            }
+        } catch (org.json.JSONException e) {
+            Log.w(Fcensor.TAG, "Cannot read artist " + id, e);
+        }
+        return new JSONObject().put("id", id).put("name", name).put("available", true);
     }
 
     private static final class SearchEntry {
         final String id;
         final boolean album;
+        /** Known only from {@link FcensorCatalog}: a removed track the list gives no title. */
+        final boolean details;
         final String title;
         final String key;
+        final Set<String> artistIds = new HashSet<>();
 
-        SearchEntry(String id, boolean album, String title, String artists) {
+        SearchEntry(String id, boolean album, boolean details, JSONObject source) {
             this.id = id;
             this.album = album;
-            this.title = normalize(title);
-            this.key = normalize(title + " " + artists);
+            this.details = details;
+            this.title = FcensorSearch.normalize(source.optString("title", ""));
+            StringBuilder text = new StringBuilder(source.optString("title", ""))
+                    .append(' ').append(source.optString("version", ""));
+            JSONArray artists = source.optJSONArray("artists");
+            for (int i = 0; artists != null && i < artists.length(); i++) {
+                JSONObject artist = artists.optJSONObject(i);
+                if (artist == null) continue;
+                text.append(' ').append(artist.optString("name", ""));
+                artistIds.add(artist.optString("id", ""));
+            }
+            this.key = FcensorSearch.normalize(text.toString());
         }
 
         int score(String query) {
@@ -434,61 +527,92 @@ public final class FcensorApi {
         }
     }
 
-    private static volatile List<SearchEntry> searchIndex;
-    private static volatile Map<String, String> searchIndexFor;
+    private static final class SearchIndex {
+        final Map<String, String> metadata;
+        final int details;
+        final List<SearchEntry> entries = new ArrayList<>();
+        /** Normalized name to the artists with that name, id to name. */
+        final Map<String, Map<String, String>> artists = new HashMap<>();
+
+        SearchIndex(Map<String, String> metadata, int details) {
+            this.metadata = metadata;
+            this.details = details;
+        }
+
+        void addArtists(JSONArray source) {
+            for (int i = 0; source != null && i < source.length(); i++) {
+                JSONObject artist = source.optJSONObject(i);
+                if (artist == null || artist.optBoolean("various")) continue;
+                String id = artist.optString("id", "");
+                String name = artist.optString("name", "");
+                String key = FcensorSearch.normalize(name);
+                if (key.isEmpty() || !FcensorSearch.isCatalogId(id)) continue;
+                Map<String, String> same = artists.get(key);
+                if (same == null) artists.put(key, same = new LinkedHashMap<>());
+                if (!same.containsKey(id)) same.put(id, name);
+            }
+        }
+    }
+
+    private static volatile SearchIndex searchIndex;
 
     /**
      * The searchable entries: list tracks the list gives a title (removed or renamed tracks and
-     * the list's own tracks) and the list's own albums. Rebuilt when the list is reloaded.
+     * the list's own tracks), the list's own albums, and the removed tracks only the saved track
+     * details have a title for. Artists come from all of them and from the details of every track.
+     * Rebuilt when the list or the details are reloaded; without details it has the list's part.
      */
-    private static List<SearchEntry> searchIndex() throws Exception {
+    private static SearchIndex searchIndex() throws Exception {
+        FcensorCatalog.ready();
         Map<String, String> metadata = Fcensor.metadata;
-        List<SearchEntry> index = searchIndex;
-        if (index != null && searchIndexFor == metadata) return index;
-        index = new ArrayList<>();
+        int details = FcensorCatalog.revision();
+        SearchIndex index = searchIndex;
+        if (index != null && index.metadata == metadata && index.details == details) return index;
+        index = new SearchIndex(metadata, details);
+        Set<String> titled = new HashSet<>();
         for (Map.Entry<String, String> entry : metadata.entrySet()) {
             JSONObject meta = new JSONObject(entry.getValue());
-            String title = meta.optString("title", "");
-            if (title.isEmpty()) continue;
-            index.add(new SearchEntry(entry.getKey(), false, title, artistNames(meta.optJSONArray("artists"))));
+            index.addArtists(meta.optJSONArray("artists"));
+            if (meta.optString("title", "").isEmpty()) continue;
+            titled.add(entry.getKey());
+            index.entries.add(new SearchEntry(entry.getKey(), false, false, meta));
         }
         for (Map.Entry<String, String> entry : Fcensor.albums.entrySet()) {
             JSONObject album = new JSONObject(entry.getValue());
-            String title = album.optString("title", "");
-            if (title.isEmpty()) continue;
-            index.add(new SearchEntry(entry.getKey(), true, title, artistNames(album.optJSONArray("artists"))));
+            index.addArtists(album.optJSONArray("artists"));
+            if (album.optString("title", "").isEmpty()) continue;
+            index.entries.add(new SearchEntry(entry.getKey(), true, false, album));
+        }
+        for (String id : Fcensor.replacedTracks()) {
+            JSONObject track = FcensorCatalog.details(id);
+            if (track == null) continue;
+            index.addArtists(track.optJSONArray("artists"));
+            if (titled.contains(id) || !track.optBoolean("removed")
+                    || track.optString("title", "").isEmpty()) continue;
+            index.entries.add(new SearchEntry(id, false, true, track));
         }
         searchIndex = index;
-        searchIndexFor = metadata;
         return index;
     }
 
-    private static String artistNames(JSONArray artists) {
-        StringBuilder names = new StringBuilder();
-        for (int i = 0; artists != null && i < artists.length(); i++) {
-            JSONObject artist = artists.optJSONObject(i);
-            if (artist != null) names.append(artist.optString("name", "")).append(' ');
+    /**
+     * What is added to an artist's pages: the list's releases and, at the end, the removed tracks
+     * only the saved details know. Null when there is nothing to add.
+     */
+    private static JSONObject releases(String artistId) throws Exception {
+        String own = Fcensor.artists.get(artistId);
+        JSONObject result = own != null ? new JSONObject(own) : new JSONObject();
+        JSONArray tracks = result.optJSONArray("tracks");
+        Set<String> known = new HashSet<>();
+        for (int i = 0; tracks != null && i < tracks.length(); i++) {
+            known.add(tracks.getJSONObject(i).getString("id"));
         }
-        return names.toString();
-    }
-
-    /** Lower case, ё as е, and only letters and digits separated by single spaces. */
-    private static String normalize(String text) {
-        if (text == null) return "";
-        String lower = text.toLowerCase(Locale.ROOT).replace('ё', 'е');
-        StringBuilder out = new StringBuilder(lower.length());
-        boolean space = true;
-        for (int i = 0; i < lower.length(); i++) {
-            char c = lower.charAt(i);
-            if (Character.isLetterOrDigit(c)) {
-                out.append(c);
-                space = false;
-            } else if (!space) {
-                out.append(' ');
-                space = true;
-            }
+        for (SearchEntry entry : searchIndex().entries) {
+            if (!entry.details || !entry.artistIds.contains(artistId) || !known.add(entry.id)) continue;
+            if (tracks == null) result.put("tracks", tracks = new JSONArray());
+            tracks.put(new JSONObject().put("id", entry.id));
         }
-        return out.toString().trim();
+        return result.length() > 0 ? result : null;
     }
 
     /**
@@ -501,12 +625,11 @@ public final class FcensorApi {
         if (slash <= 0) return;
         String artistId = path.substring(0, slash);
         String block = path.substring(slash + 1);
-        String releases = Fcensor.artists.get(artistId);
-        if (releases == null) return;
+        JSONObject inserts = releases(artistId);
+        if (inserts == null) return;
         Object body = objectField(response);
         Object result = body != null ? objectField(body) : null;
         if (result == null) return;
-        JSONObject inserts = new JSONObject(releases);
         if (block.equals("tracks")) {
             addTracks(result, inserts.optJSONArray("tracks"));
         } else if (block.equals(ALBUMS_BLOCK)) {
@@ -574,10 +697,9 @@ public final class FcensorApi {
      * then load {@code /artists/{id}/tracks} and the albums block, which get the list's releases.
      */
     private static void addProfileBlocks(Object call, Object skeleton, String artistId) throws Exception {
-        String releases = Fcensor.artists.get(artistId);
+        JSONObject inserts = releases(artistId);
         Object gson = appGson;
-        if (releases == null || gson == null) return;
-        JSONObject inserts = new JSONObject(releases);
+        if (inserts == null || gson == null) return;
         boolean wantTracks = inserts.optJSONArray("tracks") != null;
         boolean wantAlbums = inserts.optJSONArray("albums") != null;
         if (!wantTracks && !wantAlbums) return;

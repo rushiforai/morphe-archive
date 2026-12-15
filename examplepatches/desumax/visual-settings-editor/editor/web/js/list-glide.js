@@ -747,8 +747,11 @@ function toggleBand(h) {
 }
 // a search result or a part pressed in the preview whose card is in a folded section: the section opens, at once
 function unfoldFor(k) {
-  const list = $("list"), row = list.querySelector(`[data-row="${CSS.escape(k)}"]`); if (!row || !row.closest(".secfold")) return;
+  const list = $("list"), row = list.querySelector(`[data-row="${CSS.escape(k)}"]`); if (!row) return;
   const h = [...list.querySelectorAll(BANDS)].find(x => folded.has(bandId(x)) && bandBody(x).some(e => e.contains(row))); if (!h) return;
+  // still folding shut (the cards are marked only at its end, which then hid the card just landed on): it runs back
+  if (h._fold && h._fold.anims[0].playState === "running") { toggleBand(h); return; }
+  if (!row.closest(".secfold")) return;
   folded.delete(bandId(h)); applyFolds(list); refit(list, bandBody(h));
 }
 const isOut = n => n.classList.contains("gone") || n.classList.contains("going");

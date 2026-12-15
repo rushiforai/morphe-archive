@@ -12,4 +12,14 @@ public class p {
     public static void d(String said) {
         throw new UnsupportedOperationException("Stub");
     }
+
+    /** Says it, on the given context. */
+    public static void c(android.content.Context context, String said) {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    /** Says it, on the given context, with the words first. */
+    public static void e(String said, android.content.Context context) {
+        throw new UnsupportedOperationException("Stub");
+    }
 }

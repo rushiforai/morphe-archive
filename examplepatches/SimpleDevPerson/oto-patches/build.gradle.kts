@@ -3,7 +3,7 @@ import java.security.MessageDigest
 
 plugins { base }
 
-version = "1.2.6"
+version = "1.2.7"
 
 val desktopVersion = "2.6.3"
 val patcherVersion = "2.8.2"

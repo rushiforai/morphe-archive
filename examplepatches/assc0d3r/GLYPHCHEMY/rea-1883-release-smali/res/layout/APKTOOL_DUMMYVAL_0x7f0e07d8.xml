@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:layout_width="fill_parent" android:layout_height="fill_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.libraries.inputmethod.emoji.view.EmojiView android:textSize="20.0dip" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0286" android:background="?android:selectableItemBackground" android:layout_width="fill_parent" android:layout_height="fill_parent" android:layout_margin="5.0dip" android:importantForAccessibility="yes" app:APKTOOL_DUMMYVAL_0x7f04081c="10.0dip" />
+    <ImageView android:layout_gravity="end|bottom|center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2a1b" android:tag=".label.emoji-inline-category" android:visibility="gone" android:layout_width="5.0dip" android:layout_height="5.0dip" android:layout_margin="5.0dip" android:src="?APKTOOL_DUMMYVAL_0x7f0400ec" android:contentDescription="@null" />
+</FrameLayout>

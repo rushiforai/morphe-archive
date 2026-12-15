@@ -15,6 +15,7 @@ import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.os.Build;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
@@ -235,7 +236,7 @@ public final class MessengerGlassTabBar {
         }
 
         float density = activity.getResources().getDisplayMetrics().density;
-        float cornerRadiusPx = 28f * density;
+        float cornerRadiusPx = 32f * density;
         ViewParent parent = tabBar.getParent();
         View backdropSource = findBackdropSibling(contentRoot, tabBar);
         boolean canUseLiveGpu = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
@@ -244,11 +245,11 @@ public final class MessengerGlassTabBar {
                 && backdropSource != tabBar
                 && !isAncestorOf(tabBar, backdropSource);
 
-        // Compact floating iOS 27.3 RC dock geometry (preserves clickable children safely).
+        // Balanced floating iOS 27.3 RC capsule geometry (no horizontal icon squishing).
         tabBar.setClipToOutline(true);
-        tabBar.setScaleX(0.90f);
-        tabBar.setScaleY(1f);
-        tabBar.setTranslationY(-10f * density);
+        tabBar.setScaleX(0.94f);
+        tabBar.setScaleY(0.96f);
+        tabBar.setTranslationY(-14f * density);
 
         if (canUseLiveGpu) {
             FrameLayout host = (FrameLayout) parent;
@@ -277,7 +278,7 @@ public final class MessengerGlassTabBar {
 
                 int idx = Math.max(0, host.indexOfChild(tabBar));
                 host.addView(glass, idx, new FrameLayout.LayoutParams(
-                        Math.max(1, Math.round(tabBar.getWidth() * 0.90f)),
+                        Math.max(1, Math.round(tabBar.getWidth() * 0.94f)),
                         Math.max(1, tabBar.getHeight()),
                         Gravity.TOP | Gravity.START));
                 state.underlay = glass;
@@ -285,6 +286,14 @@ public final class MessengerGlassTabBar {
             }
             MessengerGlassStyle.applyStyle(glass, activity, styleId, dark, true);
             glass.setCornerRadius(cornerRadiusPx);
+            GradientDrawable dockRim = new GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM,
+                    dark ? new int[] { 0x30FFFFFF, 0x06FFFFFF, 0x00000000, 0x18FFFFFF }
+                         : new int[] { 0x56FFFFFF, 0x0CFFFFFF, 0x00000000, 0x24FFFFFF });
+            dockRim.setCornerRadius(cornerRadiusPx);
+            dockRim.setStroke(Math.max(2, Math.round(density * 1.1f)),
+                    MessengerGlassStyle.resolveHairline(MessengerGlassStyle.specFor(styleId), dark));
+            glass.setForeground(dockRim);
             styleActiveDrop(state.activeDrop, activity, dark, styleId);
             tabBar.setBackgroundColor(Color.TRANSPARENT);
             tabBar.setElevation(glass.getElevation() + density);
@@ -304,14 +313,22 @@ public final class MessengerGlassTabBar {
         if (drop == null || ctx == null) return;
         float density = ctx.getResources().getDisplayMetrics().density;
         boolean soft = MessengerGlassStyle.STYLE_SOFT_BLUR.equals(styleId);
-        GradientDrawable pill = new GradientDrawable(
+        int accent = MessengerWave13Helpers.getCustomAccentColorInt() & 0x00FFFFFF;
+        GradientDrawable body = new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
                 dark
-                        ? (soft ? new int[] { 0x44C6E5FF, 0x26345A78 } : new int[] { 0x44FFFFFF, 0x22FFFFFF })
-                        : (soft ? new int[] { 0xCCFFFFFF, 0x99E8F2FF } : new int[] { 0xC8FFFFFF, 0x8CFFFFFF }));
-        pill.setCornerRadius(24f * density);
-        pill.setStroke(Math.max(1, Math.round(density * 0.85f)), dark ? 0x52FFFFFF : 0x62FFFFFF);
-        drop.setBackground(pill);
+                        ? (soft ? new int[] { 0x48C6E5FF, 0x26345A78 } : new int[] { 0x3CFFFFFF, (0x24000000 | accent) })
+                        : (soft ? new int[] { 0xD4FFFFFF, 0x9CE8F2FF } : new int[] { 0xCCFFFFFF, (0x28000000 | accent) }));
+        body.setCornerRadius(28f * density);
+        body.setStroke(Math.max(1, Math.round(density * 1.0f)), dark ? 0x76FFFFFF : 0x82FFFFFF);
+
+        GradientDrawable domeGloss = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                dark ? new int[] { 0x46FFFFFF, 0x08FFFFFF, 0x00000000 }
+                     : new int[] { 0x64FFFFFF, 0x10FFFFFF, 0x00000000 });
+        domeGloss.setCornerRadius(28f * density);
+
+        drop.setBackground(new LayerDrawable(new Drawable[] { body, domeGloss }));
     }
 
     private static void installDockSyncListener(
@@ -389,6 +406,7 @@ public final class MessengerGlassTabBar {
                                         .start();
                                 if (MessengerSettings.isGlassDockStretchEnabled()) {
                                     pulseDockStretch(glass);
+                                    MessengerWave17ApexHelpers.tapticTick(tabBar.getContext());
                                     try {
                                         tabBar.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
                                     } catch (Throwable ignored) { }

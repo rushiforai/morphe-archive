@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <keyboard class=".latin.keyboard.LatinSymbolsKeyboard" popup="@attr/APKTOOL_DUMMYVAL_0x7f040277" recent_key_layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0741" recent_key_popup_layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0622">
+        <ifnot keyboard_mode="floating_panel">
+            <if language="my" variant="burmese">
+                <if burmese_zawgyi="true">
+                    <view direction="locale" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e053b" scalable="false" type="header" />
+                </if>
+                <else>
+                    <view direction="locale" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e053a" scalable="false" type="header" />
+                </else>
+            </if>
+            <else>
+                <view direction="locale" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e053a" scalable="false" type="header" />
+            </else>
+        </ifnot>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170883" />
+        <view type="body">
+            <motion_event_handler class=".motioneventhandler.BasicMotionEventHandler" />
+            <motion_event_handler class=".motioneventhandler.scrubmove.ScrubDeleteMotionEventHandler" preference_key="@string/APKTOOL_DUMMYVAL_0x7f140969" reverse_preference="false" />
+            <motion_event_handler class=".inlinesuggestion.InlineSuggestionScrubSpaceMotionEventHandler" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ec4" />
+            <if language="zh">
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171226" />
+            </if>
+            <else>
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171224" />
+            </else>
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f0d" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f11" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171229" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171116" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170efd" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f1e" />
+            <if device="tablet" device_size="large" keyboard_mode="normal">
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f17122c" />
+            </if>
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a74" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a8a" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a34" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c51" />
+            <if device="tablet" device_size="large" keyboard_mode="normal">
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c52" />
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170e19" />
+            </if>
+            <if language="my" variant="burmese">
+                <if burmese_zawgyi="true">
+                    <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f1d" />
+                    <key_mapping>
+                        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b23ff" view_id="@id/key_pos_space" />
+                    </key_mapping>
+                </if>
+            </if>
+        </view>
+    </keyboard>
+</framework>

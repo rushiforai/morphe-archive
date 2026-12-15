@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen android:title="@string/APKTOOL_DUMMYVAL_0x7f140b69" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a65"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <androidx.preference.PreferenceCategory android:title="@string/APKTOOL_DUMMYVAL_0x7f140b4b" android:key="@string/APKTOOL_DUMMYVAL_0x7f140b4a">
+        <com.google.android.libraries.inputmethod.preferencewidgets.CustomTwoTargetSwitchPreference android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140b47" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a1c" android:fragment="com.google.android.apps.inputmethod.latin.preference.AutoCorrectionSettingsFragment" />
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140b45" android:key="@string/APKTOOL_DUMMYVAL_0x7f1408f7" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140b44" />
+    </androidx.preference.PreferenceCategory>
+    <androidx.preference.PreferenceCategory android:title="@string/APKTOOL_DUMMYVAL_0x7f140ca4" android:key="@string/APKTOOL_DUMMYVAL_0x7f140ca3">
+        <extra android:name="NON_INDEXABLE" android:value="true" />
+        <Preference android:persistent="false" android:title="@string/APKTOOL_DUMMYVAL_0x7f140c9d" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a8a" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140c9c">
+            <intent android:targetPackage="com.android.settings" android:action="android.intent.action.MAIN" android:targetClass="com.android.settings.Settings$SpellCheckersSettingsActivity" />
+        </Preference>
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140c1b" android:key="@string/APKTOOL_DUMMYVAL_0x7f14095b" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140c1a" android:shouldDisableView="true" />
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140d7e" android:key="@string/APKTOOL_DUMMYVAL_0x7f140948" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140d7d" android:shouldDisableView="true" />
+    </androidx.preference.PreferenceCategory>
+    <androidx.preference.PreferenceCategory android:title="@string/APKTOOL_DUMMYVAL_0x7f140cac" android:key="@string/APKTOOL_DUMMYVAL_0x7f140caa">
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140b8f" android:key="@string/APKTOOL_DUMMYVAL_0x7f140954" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140b8e">
+            <extra android:name="hide_if_flag_is_false" android:value="enable_inline_suggestions_on_client_side=false" />
+        </SwitchPreferenceCompat>
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140b52" android:key="@string/APKTOOL_DUMMYVAL_0x7f1408fc" />
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140ca9" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a87" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140ca8" />
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140c99" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a88" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140c98" android:dependency="@string/APKTOOL_DUMMYVAL_0x7f140a87" />
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140c2f" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a38" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140c2e" android:dependency="@string/APKTOOL_DUMMYVAL_0x7f140a88" />
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140bd8" android:key="@string/APKTOOL_DUMMYVAL_0x7f1409a2" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140bd7" android:dependency="@string/APKTOOL_DUMMYVAL_0x7f140a88" />
+        <Preference android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140ba4" android:key="@string/APKTOOL_DUMMYVAL_0x7f140972" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140ba3">
+            <intent android:targetPackage="com.google.android.as" android:action="android.intent.action.MAIN" android:targetClass="com.google.android.apps.miphone.aiai.autofill.settings.keyboard.s.KeyboardSuggestionsSettingsActivity" />
+        </Preference>
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140c0d" android:key="@string/APKTOOL_DUMMYVAL_0x7f140928" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140c0c">
+            <extra android:name="hide_if_flag_is_false" android:value="enable_auto_space_setting=false" />
+        </SwitchPreferenceCompat>
+    </androidx.preference.PreferenceCategory>
+    <androidx.preference.PreferenceCategory android:title="@string/APKTOOL_DUMMYVAL_0x7f140cca" android:key="@string/APKTOOL_DUMMYVAL_0x7f140cc9">
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140d80" android:key="@string/APKTOOL_DUMMYVAL_0x7f1409b2" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140d7f" android:shouldDisableView="true" />
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f1416f7" android:key="@string/APKTOOL_DUMMYVAL_0x7f140ab4" />
+    </androidx.preference.PreferenceCategory>
+</PreferenceScreen>

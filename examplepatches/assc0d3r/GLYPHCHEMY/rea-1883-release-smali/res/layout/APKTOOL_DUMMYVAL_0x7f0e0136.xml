@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:layout_width="fill_parent" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b034e" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f08028b" android:layout_width="fill_parent" android:layout_height="160.0dip" />
+    <FrameLayout android:layout_gravity="bottom|center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b034f" android:tag=".floating_keyboard_dock_hint_v2" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f08028c" android:visibility="gone" android:layout_width="@dimen/APKTOOL_DUMMYVAL_0x7f0701a4" android:layout_height="?APKTOOL_DUMMYVAL_0x7f040134" android:scaleType="centerInside" android:importantForAccessibility="no">
+        <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b030d" android:tag=".floating_keyboard_dock_hint_v2_animated_color_default" android:background="@android:color/white" android:layout_width="0.0dip" android:layout_height="0.0dip" />
+        <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b030e" android:tag=".floating_keyboard_dock_hint_v2_animated_color_expanded" android:background="@android:color/white" android:layout_width="0.0dip" android:layout_height="0.0dip" />
+        <ImageView android:layout_gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" android:tag=".icon.floating_keyboard_dock_hint_v2" android:layout_width="?APKTOOL_DUMMYVAL_0x7f040133" android:layout_height="?APKTOOL_DUMMYVAL_0x7f040133" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f080526" android:scaleType="centerInside" android:importantForAccessibility="no" />
+    </FrameLayout>
+</FrameLayout>

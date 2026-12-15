@@ -467,7 +467,7 @@ function titleClear({ t, row, lh, k }, split, pill) {
 // many titles wrap: Dec 4, the Niconico comments taps on GitHub's machines.)
 const titleFits = new Map();
 const titleSig = (t, row) => { const sd = row.querySelector(":scope > .side"), sm = row.querySelector(":scope > .txt > .sum");
-  return [row.offsetWidth, document.documentElement.className, document.fonts ? document.fonts.status : "", glassPlain(t), sd ? glassPlain(sd) : "", sm ? sm.textContent : ""].join("\u0001"); };
+  return [row.offsetWidth, document.documentElement.className, $("phone").className, document.fonts ? document.fonts.status : "", glassPlain(t), sd ? glassPlain(sd) : "", sm ? sm.textContent : ""].join("\u0001"); };
 function titleUse(t, f) { titleSet(t, f.ext, f.split, f.pill); if (f.pill) { t.style.setProperty("--tpx", f.tpx); t.style.setProperty("--tpy", f.tpy); } }
 function fitTitles(root) {
   const all = [...root.querySelectorAll(FIT_TITLE)].filter(t => !t.closest(".kin.duo2") && !t.querySelector(".tw"));

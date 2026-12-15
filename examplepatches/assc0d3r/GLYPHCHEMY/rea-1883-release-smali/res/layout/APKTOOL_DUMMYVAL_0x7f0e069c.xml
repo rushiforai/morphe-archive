@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.cardview.widget.CardView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0613" android:importantForAccessibility="noHideDescendants" style="@style/APKTOOL_DUMMYVAL_0x7f1503ac"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0618" android:layout_width="wrap_content" android:layout_height="fill_parent" android:foreground="?android:selectableItemBackground" android:src="@color/APKTOOL_DUMMYVAL_0x7f060095" android:scaleType="fitCenter" android:adjustViewBounds="true" android:contentDescription="@null" />
+    <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e069d" />
+</androidx.cardview.widget.CardView>

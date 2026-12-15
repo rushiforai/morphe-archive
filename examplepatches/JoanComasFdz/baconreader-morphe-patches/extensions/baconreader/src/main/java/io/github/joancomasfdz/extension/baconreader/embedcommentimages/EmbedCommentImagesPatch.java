@@ -845,7 +845,7 @@ public final class EmbedCommentImagesPatch {
             }
 
             @Override
-            public void onFailed() {
+            public void onFailed(Throwable error) {
                 message.setText(str("revanced_embed_comment_images_unavailable"));
                 message.setVisibility(View.VISIBLE);
                 progress.fail();
@@ -1024,7 +1024,7 @@ public final class EmbedCommentImagesPatch {
                         }
 
                         @Override
-                        public void onFailed() {
+                        public void onFailed(Throwable error) {
                             // A damaged download: forget it and let Glide load the image itself.
                             //noinspection ResultOfMethodCallIgnored
                             file.delete();
@@ -1037,7 +1037,7 @@ public final class EmbedCommentImagesPatch {
             }
 
             @Override
-            public void onFailed() {
+            public void onFailed(Throwable error) {
                 progress.stop();
                 loadUrl();
             }
@@ -1110,7 +1110,7 @@ public final class EmbedCommentImagesPatch {
             }
 
             @Override
-            public void onFailed() {
+            public void onFailed(Throwable error) {
                 spinner.setVisibility(View.GONE);
                 Utils.showToastShort(str("revanced_embed_comment_images_unavailable"));
             }

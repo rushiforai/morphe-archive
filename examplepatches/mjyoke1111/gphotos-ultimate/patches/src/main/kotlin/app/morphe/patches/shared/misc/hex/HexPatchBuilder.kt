@@ -72,6 +72,12 @@ class Replacement(
     replacementBytes: ByteArray,
     internal val targetFilePath: String,
 ) {
+    init {
+        require(replacementBytes.size <= bytes.size) {
+            "Replacement byte length (${replacementBytes.size}) exceeds pattern length (${bytes.size}) for $targetFilePath"
+        }
+    }
+
     val replacementBytesPadded = replacementBytes + ByteArray(bytes.size - replacementBytes.size)
 
     @Deprecated("Use the constructor with ByteArray parameters instead.")

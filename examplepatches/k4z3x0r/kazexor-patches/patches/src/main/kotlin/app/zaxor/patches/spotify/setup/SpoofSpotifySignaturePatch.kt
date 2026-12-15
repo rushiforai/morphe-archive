@@ -24,20 +24,51 @@ import app.zaxor.patches.spotify.shared.SpotifyConstants.EXTENSION_PREFIX
 import app.zaxor.patches.spotify.shared.SpotifyFeatureId
 import app.zaxor.patches.spotify.shared.markSpotifyFeatureApplied
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val SIGNATURE_TRUST_CLASS = "${EXTENSION_PREFIX}SpotifySignatureTrust;"
 private const val PKG_MANAGER = "Landroid/content/pm/PackageManager;"
 private const val PKG_INFO = "Landroid/content/pm/PackageInfo;"
+private const val PKG_INFO_FLAGS = "Landroid/content/pm/PackageManager\$PackageInfoFlags;"
+private const val VERSIONED_PKG = "Landroid/content/pm/VersionedPackage;"
 private const val SIGNING_INFO = "Landroid/content/pm/SigningInfo;"
+private const val INSTALL_SOURCE_INFO = "Landroid/content/pm/InstallSourceInfo;"
 private const val SIG_ARRAY = "[Landroid/content/pm/Signature;"
 
-private fun isGetPackageInfoCall(ref: MethodReference?): Boolean =
-    ref != null && ref.definingClass == PKG_MANAGER && ref.name == "getPackageInfo" &&
-        ref.returnType == PKG_INFO &&
-        ref.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;", "I")
+private fun isGetPackageInfoCall(ref: MethodReference?): Boolean {
+    if (ref == null || ref.definingClass != PKG_MANAGER || ref.name != "getPackageInfo" || ref.returnType != PKG_INFO) {
+        return false
+    }
+    val params = ref.parameterTypes.map(CharSequence::toString)
+    return params == listOf("Ljava/lang/String;", "I") ||
+        params == listOf("Ljava/lang/String;", PKG_INFO_FLAGS) ||
+        params == listOf(VERSIONED_PKG, "I") ||
+        params == listOf(VERSIONED_PKG, PKG_INFO_FLAGS)
+}
+
+private fun isGetInstallerPackageNameCall(ref: MethodReference?): Boolean =
+    ref != null && ref.definingClass == PKG_MANAGER && ref.name == "getInstallerPackageName" &&
+        ref.returnType == "Ljava/lang/String;" &&
+        ref.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;")
+
+private fun isGetInstallSourceInfoCall(ref: MethodReference?): Boolean =
+    ref != null && ref.definingClass == PKG_MANAGER && ref.name == "getInstallSourceInfo" &&
+        ref.returnType == INSTALL_SOURCE_INFO &&
+        ref.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;")
+
+private fun isInstallSourcePkgGetterCall(ref: MethodReference?): Boolean =
+    ref != null && ref.definingClass == INSTALL_SOURCE_INFO &&
+        (ref.name == "getInstallingPackageName" || ref.name == "getInitiatingPackageName") &&
+        ref.returnType == "Ljava/lang/String;" && ref.parameterTypes.isEmpty()
+
+private fun isHasSigningCertificateCall(ref: MethodReference?): Boolean =
+    ref != null && ref.definingClass == PKG_MANAGER && ref.name == "hasSigningCertificate" &&
+        ref.returnType == "Z" &&
+        ref.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;", "[B", "I")
 
 private fun isSigningInfoSignersCall(ref: MethodReference?): Boolean =
     ref != null && ref.definingClass == SIGNING_INFO &&
@@ -67,7 +98,12 @@ val spoofSpotifySignaturePatch = patch(
                 val insns = m.implementation?.instructions ?: return@filter false
                 insns.any { i ->
                     val ref = (i as? ReferenceInstruction)?.reference as? MethodReference
-                    isGetPackageInfoCall(ref) || isSigningInfoSignersCall(ref)
+                    isGetPackageInfoCall(ref) ||
+                        isSigningInfoSignersCall(ref) ||
+                        isHasSigningCertificateCall(ref) ||
+                        isGetInstallerPackageNameCall(ref) ||
+                        isGetInstallSourceInfoCall(ref) ||
+                        isInstallSourcePkgGetterCall(ref)
                 }
             }
             if (candidateMethods.isEmpty()) return@classDefForEach
@@ -80,24 +116,106 @@ val spoofSpotifySignaturePatch = patch(
                     val insn = insns[idx]
                     val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
                     val next = insns.getOrNull(idx + 1) ?: continue
-                    if (next.opcode != Opcode.MOVE_RESULT_OBJECT) continue
-                    val reg = (next as OneRegisterInstruction).registerA
 
-                    if (isGetPackageInfoCall(ref)) {
+                    if (isGetPackageInfoCall(ref) && next.opcode == Opcode.MOVE_RESULT_OBJECT) {
+                        val reg = (next as OneRegisterInstruction).registerA
                         m.addInstructions(
                             idx + 2,
                             "invoke-static/range {v$reg .. v$reg}, $SIGNATURE_TRUST_CLASS->spoofPackageInfo($PKG_INFO)V",
                         )
                         pkgInfoPatched++
-                    } else if (isSigningInfoSignersCall(ref)) {
-                        m.addInstructions(
-                            idx + 2,
-                            """
-                                invoke-static/range {v$reg .. v$reg}, $SIGNATURE_TRUST_CLASS->spoofSigners($SIG_ARRAY)$SIG_ARRAY
-                                move-result-object v$reg
-                            """.trimIndent(),
-                        )
+                    } else if (isSigningInfoSignersCall(ref) && next.opcode == Opcode.MOVE_RESULT_OBJECT) {
+                        val reg = (next as OneRegisterInstruction).registerA
+                        val receiverReg = when (insn) {
+                            is FiveRegisterInstruction -> insn.registerC
+                            is RegisterRangeInstruction -> insn.startRegister
+                            else -> -1
+                        }
+                        if (receiverReg in 0..15 && reg in 0..15 && receiverReg != reg) {
+                            m.addInstructions(
+                                idx + 2,
+                                """
+                                    invoke-static {v$receiverReg, v$reg}, $SIGNATURE_TRUST_CLASS->spoofSignersForInfo(Ljava/lang/Object;$SIG_ARRAY)$SIG_ARRAY
+                                    move-result-object v$reg
+                                """.trimIndent(),
+                            )
+                        } else {
+                            m.addInstructions(
+                                idx + 2,
+                                """
+                                    invoke-static/range {v$reg .. v$reg}, $SIGNATURE_TRUST_CLASS->spoofSigners($SIG_ARRAY)$SIG_ARRAY
+                                    move-result-object v$reg
+                                """.trimIndent(),
+                            )
+                        }
                         signingInfoPatched++
+                    } else if (isHasSigningCertificateCall(ref) && next.opcode == Opcode.MOVE_RESULT) {
+                        val reg = (next as OneRegisterInstruction).registerA
+                        if (insn is FiveRegisterInstruction && reg in 0..15) {
+                            val pkgReg = insn.registerD
+                            val certReg = insn.registerE
+                            val typeReg = insn.registerF
+                            if (pkgReg in 0..15 && certReg in 0..15 && typeReg in 0..15 &&
+                                reg != pkgReg && reg != certReg && reg != typeReg
+                            ) {
+                                m.addInstructions(
+                                    idx + 2,
+                                    """
+                                        invoke-static {v$reg, v$pkgReg, v$certReg, v$typeReg}, $SIGNATURE_TRUST_CLASS->spoofHasSigningCertificate(ZLjava/lang/String;[BI)Z
+                                        move-result v$reg
+                                    """.trimIndent(),
+                                )
+                                signingInfoPatched++
+                            }
+                        }
+                    } else if (isGetInstallerPackageNameCall(ref) && next.opcode == Opcode.MOVE_RESULT_OBJECT) {
+                        val reg = (next as OneRegisterInstruction).registerA
+                        val pkgReg = when (insn) {
+                            is FiveRegisterInstruction -> insn.registerD
+                            is RegisterRangeInstruction -> insn.startRegister + 1
+                            else -> -1
+                        }
+                        if (reg in 0..15 && pkgReg in 0..15 && reg != pkgReg) {
+                            m.addInstructions(
+                                idx + 2,
+                                """
+                                    invoke-static {v$reg, v$pkgReg}, $SIGNATURE_TRUST_CLASS->spoofInstallerPackageName(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+                                    move-result-object v$reg
+                                """.trimIndent(),
+                            )
+                            signingInfoPatched++
+                        }
+                    } else if (isGetInstallSourceInfoCall(ref) && next.opcode == Opcode.MOVE_RESULT_OBJECT) {
+                        val reg = (next as OneRegisterInstruction).registerA
+                        val pkgReg = when (insn) {
+                            is FiveRegisterInstruction -> insn.registerD
+                            is RegisterRangeInstruction -> insn.startRegister + 1
+                            else -> -1
+                        }
+                        if (reg in 0..15 && pkgReg in 0..15 && reg != pkgReg) {
+                            m.addInstructions(
+                                idx + 2,
+                                "invoke-static {v$reg, v$pkgReg}, $SIGNATURE_TRUST_CLASS->trackInstallSourceInfo(Ljava/lang/Object;Ljava/lang/String;)V",
+                            )
+                            signingInfoPatched++
+                        }
+                    } else if (isInstallSourcePkgGetterCall(ref) && next.opcode == Opcode.MOVE_RESULT_OBJECT) {
+                        val reg = (next as OneRegisterInstruction).registerA
+                        val recvReg = when (insn) {
+                            is FiveRegisterInstruction -> insn.registerC
+                            is RegisterRangeInstruction -> insn.startRegister
+                            else -> -1
+                        }
+                        if (reg in 0..15 && recvReg in 0..15 && reg != recvReg) {
+                            m.addInstructions(
+                                idx + 2,
+                                """
+                                    invoke-static {v$recvReg, v$reg}, $SIGNATURE_TRUST_CLASS->spoofInstallSourcePackageName(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;
+                                    move-result-object v$reg
+                                """.trimIndent(),
+                            )
+                            signingInfoPatched++
+                        }
                     }
                 }
             }

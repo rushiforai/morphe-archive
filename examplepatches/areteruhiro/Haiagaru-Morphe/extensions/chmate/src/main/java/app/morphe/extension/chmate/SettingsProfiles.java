@@ -240,8 +240,10 @@ public final class SettingsProfiles {
     }
     static Set<String> customizedKeys(Activity activity) {
         registerDefaults(activity);
-        Map<String,Object> recommended = minimalValues(false);
-        Map<String,Object> adsOnly = adsOnlyValues();
+        SharedPreferences saved = prefs(activity);
+        Map<String,Object> baseline = saved.getBoolean(MinimalSetup.PROMPT, false)
+                ? (saved.getBoolean(MinimalSetup.ACTIVE, false) ? minimalValues(false) : adsOnlyValues())
+                : Collections.emptyMap();
         Set<String> result = new HashSet<>();
         for (Map.Entry<String,?> entry : prefs(activity).getAll().entrySet()) {
             String key = entry.getKey();
@@ -249,7 +251,7 @@ public final class SettingsProfiles {
             Object initial = DECLARED_DEFAULTS.get(key);
             Rule rule = RULES.get(key);
             if (initial == null || rule == null || !rule.accepts(value)) continue;
-            if (!value.equals(initial) && !value.equals(recommended.get(key)) && !value.equals(adsOnly.get(key)))
+            if (!value.equals(baseline.getOrDefault(key, initial)))
                 result.add(key);
         }
         return result;

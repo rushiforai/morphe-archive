@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="horizontal" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b07fe" android:layout_width="fill_parent" android:layout_height="fill_parent" android:baselineAligned="false"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <include android:layout_width="0.0dip" android:layout_height="fill_parent" android:layout_weight="@dimen/APKTOOL_DUMMYVAL_0x7f07040c" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0035" />
+    <LinearLayout android:orientation="vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b022d" android:layout_width="0.0dip" android:layout_height="fill_parent" android:weightSum="1.0" android:layout_weight="@dimen/APKTOOL_DUMMYVAL_0x7f07086b">
+        <androidx.coordinatorlayout.widget.CoordinatorLayout android:fitsSystemWindows="true" android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="1.0">
+            <com.google.android.material.appbar.AppBarLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b022a" android:fitsSystemWindows="true" android:layout_width="fill_parent" android:layout_height="wrap_content" app:APKTOOL_DUMMYVAL_0x7f040719="com.google.android.material.appbar.AppBarLayout$Behavior">
+                <com.google.android.material.appbar.CollapsingToolbarLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b022c" android:layout_width="fill_parent" android:layout_height="?APKTOOL_DUMMYVAL_0x7f040487" app:APKTOOL_DUMMYVAL_0x7f040764="APKTOOL_DUMMYVAL_0x7f0b02a2|APKTOOL_DUMMYVAL_0x7f0b0785|APKTOOL_DUMMYVAL_0x7f0b0803" app:APKTOOL_DUMMYVAL_0x7f040a64="@id/APKTOOL_DUMMYVAL_0x7f0b0229" style="?APKTOOL_DUMMYVAL_0x7f040488">
+                    <com.google.android.material.appbar.MaterialToolbar android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0229" android:layout_width="fill_parent" android:layout_height="?APKTOOL_DUMMYVAL_0x7f04035d" android:elevation="0.0dip" app:APKTOOL_DUMMYVAL_0x7f04071a="APKTOOL_DUMMYVAL_0x7f0b06f7" />
+                </com.google.android.material.appbar.CollapsingToolbarLayout>
+            </com.google.android.material.appbar.AppBarLayout>
+            <com.google.android.material.progressindicator.LinearProgressIndicator android:layout_gravity="top" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b022f" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="wrap_content" android:indeterminate="true" app:APKTOOL_DUMMYVAL_0x7f040719="@string/APKTOOL_DUMMYVAL_0x7f140085" />
+            <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b022e" android:layout_width="fill_parent" android:layout_height="fill_parent" app:APKTOOL_DUMMYVAL_0x7f040719="@string/APKTOOL_DUMMYVAL_0x7f140085" />
+        </androidx.coordinatorlayout.widget.CoordinatorLayout>
+        <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b022b" android:layout_width="fill_parent" android:layout_height="wrap_content" />
+    </LinearLayout>
+</LinearLayout>

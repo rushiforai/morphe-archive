@@ -1,5 +1,83 @@
 # Changelog
 
+## [1.52.3](https://github.com/REP-Julian/Morphe-Patches/compare/v1.52.2...v1.52.3) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **growcastle:** guard il2cpp_domain_get() in 120 FPS flag to fix onCreate startup SIGSEGV ([9c94c0a](https://github.com/REP-Julian/Morphe-Patches/commit/9c94c0ab360173df328124bc3ffbda62e8fb85da))
+
+## [1.52.2](https://github.com/REP-Julian/Morphe-Patches/compare/v1.52.1...v1.52.2) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **growcastle:** fix battle hero/skill freeze (guard 120 FPS init + zero-trampoline crit/autoskill patches) ([7b021c2](https://github.com/REP-Julian/Morphe-Patches/commit/7b021c272b30a066991fa58008bcc8c2dcd99b2b))
+
+## [1.52.1](https://github.com/REP-Julian/Morphe-Patches/compare/v1.52.0...v1.52.1) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **growcastle:** link libmodmenu.so with -static-libstdc++ to fix libc++_shared.so crash ([72902b6](https://github.com/REP-Julian/Morphe-Patches/commit/72902b6ea8c3c23185579a0ebc14c094b94b8f3a))
+
+## [1.52.0](https://github.com/REP-Julian/Morphe-Patches/compare/v1.51.0...v1.52.0) (2026-12-15)
+
+### ✨ New Features
+
+* **growcastle:** harden 1.51.11 mods, fix Action 12 & HighFpsPatch, restore RX pages, API28+ SigSpoof ([8dfb069](https://github.com/REP-Julian/Morphe-Patches/commit/8dfb069650a4688c3813e94109f0cbe1a82107cc))
+
+## [1.51.0](https://github.com/REP-Julian/Morphe-Patches/compare/v1.50.0...v1.51.0) (2026-12-15)
+
+### ✨ New Features
+
+* **xp-hero:** add experimental Skip All Ads patch for v29.0.0 ([e3e881e](https://github.com/REP-Julian/Morphe-Patches/commit/e3e881e41c10df272de1413b877c2255ac00c3af))
+
+## [1.50.0](https://github.com/REP-Julian/Morphe-Patches/compare/v1.49.1...v1.50.0) (2026-12-14)
+
+### ✨ New Features
+
+* **growcastle:** add Reset Gold 1M action with verified 1.51.11 offset ([569062e](https://github.com/REP-Julian/Morphe-Patches/commit/569062ea7862a88876a4595bacbdf314f728f4ce))
+
+## [1.49.1](https://github.com/REP-Julian/Morphe-Patches/compare/v1.49.0...v1.49.1) (2026-12-14)
+
+### 📦 Changes
+
+* **xp-hero:** remove old 26.2.0, 27.0.0, 27.2.0 targets ([f429a49](https://github.com/REP-Julian/Morphe-Patches/commit/f429a49ee1cbcee20e98c8f8e6f315bd2fd84eb5))
+
+## [1.49.0](https://github.com/REP-Julian/Morphe-Patches/compare/v1.48.0...v1.49.0) (2026-12-14)
+
+### ✨ New Features
+
+* **growcastle:** add real-time in-game honest safety calculator (HUD + CALC tab) ([9df15cd](https://github.com/REP-Julian/Morphe-Patches/commit/9df15cd953d468987d06d3cbe4c0eb8813853a38))
+
+## [1.48.0](https://github.com/REP-Julian/Morphe-Patches/compare/v1.47.0...v1.48.0) (2026-12-14)
+
+### ✨ New Features
+
+* **growcastle:** add Main AFK and Hell Mode presets + Worker Gold 5X ([be7280e](https://github.com/REP-Julian/Morphe-Patches/commit/be7280e5e3075d14b13220f008f5ec241bfc5810))
+
+## [1.47.0](https://github.com/REP-Julian/Morphe-Patches/compare/v1.46.4...v1.47.0) (2026-12-14)
+
+### ✨ New Features
+
+* **growcastle:** replace Hero Atk Speed with Hero DMG 2X (GetMoreDamage) ([b0b0a6c](https://github.com/REP-Julian/Morphe-Patches/commit/b0b0a6cebfefd979856721efcdb207dbdb6e1252))
+
+## [1.46.4](https://github.com/REP-Julian/Morphe-Patches/compare/v1.46.3...v1.46.4) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **growcastle:** remove non-working Colony Speed 2X toggle ([3936182](https://github.com/REP-Julian/Morphe-Patches/commit/3936182932fbb9efd127a829116c37d5726be723))
+
+## [1.46.3](https://github.com/REP-Julian/Morphe-Patches/compare/v1.46.2...v1.46.3) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **growcastle:** remove unused Treasure XP & Hell Archer DMG toggles ([3a365eb](https://github.com/REP-Julian/Morphe-Patches/commit/3a365ebfb0bce6291db687eb8391045e2420b8c0))
+
+## [1.46.2](https://github.com/REP-Julian/Morphe-Patches/compare/v1.46.1...v1.46.2) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **growcastle:** hook active Colony, SpellUpdater, UnitObject.get_Damage, and log hits ([e760700](https://github.com/REP-Julian/Morphe-Patches/commit/e760700f6d8832c8abe219ee002417a911798a1d))
+
 ## [1.46.1](https://github.com/REP-Julian/Morphe-Patches/compare/v1.46.0...v1.46.1) (2026-12-14)
 
 ### 🐛 Bug Fixes

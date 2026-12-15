@@ -98,15 +98,7 @@ final class UpdateDialog {
             headerParams.bottomMargin = ZaloUi.px(context, 6);
             box.addView(header, headerParams);
             int maxHeight = Math.round(context.getResources().getDisplayMetrics().heightPixels * 0.4f);
-            ScrollView scroll = new CappedScrollView(context, maxHeight);
-            scroll.setVerticalScrollBarEnabled(true);
-            LinearLayout changes = new LinearLayout(context);
-            changes.setOrientation(LinearLayout.VERTICAL);
-            for (int index = 0; index < sections.size(); index++) {
-                addSection(changes, context, sections.get(index), index == 0, dark, vietnamese);
-            }
-            scroll.addView(changes, matchWrap());
-            box.addView(scroll, matchWrap());
+            box.addView(changes(context, sections, maxHeight, dark, vietnamese), matchWrap());
         }
 
         // Actions: View release on top, then Skip (text, left) and Later (secondary, right).
@@ -158,11 +150,25 @@ final class UpdateDialog {
         return dialog;
     }
 
-    private static void openRelease(Context context, String version) {
+    static void openRelease(Context context, String version) {
         Browser.open(context, UpdateChecker.releaseUrl(version), Patch.CORE);
     }
 
     // ==================== changelog ====================
+
+    /** The sections as chip-headed lists, scrolling past {@code maxHeight}; also the What's new last page. */
+    static View changes(Context context, List<Changelog.Section> sections, int maxHeight, boolean dark,
+            boolean vietnamese) {
+        ScrollView scroll = new CappedScrollView(context, maxHeight);
+        scroll.setVerticalScrollBarEnabled(true);
+        LinearLayout changes = new LinearLayout(context);
+        changes.setOrientation(LinearLayout.VERTICAL);
+        for (int index = 0; index < sections.size(); index++) {
+            addSection(changes, context, sections.get(index), index == 0, dark, vietnamese);
+        }
+        scroll.addView(changes, matchWrap());
+        return scroll;
+    }
 
     private static final int[] FEAT = { 0xFF1A8F4E, 0xFF5CC98A };
     private static final int[] FIX = { 0xFFD23B35, 0xFFFF7B72 };

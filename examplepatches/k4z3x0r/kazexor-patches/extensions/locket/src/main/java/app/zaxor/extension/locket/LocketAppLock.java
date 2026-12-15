@@ -23,6 +23,9 @@ import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyPermanentlyInvalidatedException;
+import android.security.keystore.KeyProperties;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -37,6 +40,11 @@ import android.widget.TextView;
 import app.zaxor.aurora.AuroraBackGuard;
 
 import java.lang.ref.WeakReference;
+import java.security.KeyStore;
+
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
 
 /**
  * Enforces optional biometric / device-credential protection for Locket on launch/resume
@@ -1146,7 +1154,70 @@ public final class LocketAppLock {
      * {@code android.hardware.biometrics.*} during class verification of {@link LocketAppLock}.
      */
     private static final class BiometricApi28 {
+        private static final String KEYSTORE_PROVIDER = "AndroidKeyStore";
+        private static final String BIO_KEY_ALIAS = "kazexor_locket_bio_aes256_v1";
+        private static final String CIPHER_SPEC = "AES/GCM/NoPadding";
+        private static final byte[] CHALLENGE_BYTES = new byte[] { 0x4B, 0x58, 0x30, 0x52, 0x24, 0x01 };
+
         private BiometricApi28() {
+        }
+
+        private static SecretKey loadOrCreateKey(boolean forceRecreate) throws Exception {
+            KeyStore ks = KeyStore.getInstance(KEYSTORE_PROVIDER);
+            ks.load(null);
+            if (forceRecreate && ks.containsAlias(BIO_KEY_ALIAS)) {
+                ks.deleteEntry(BIO_KEY_ALIAS);
+            }
+            if (ks.containsAlias(BIO_KEY_ALIAS)) {
+                KeyStore.Entry entry = ks.getEntry(BIO_KEY_ALIAS, null);
+                if (entry instanceof KeyStore.SecretKeyEntry) {
+                    return ((KeyStore.SecretKeyEntry) entry).getSecretKey();
+                }
+            }
+            KeyGenerator gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE_PROVIDER);
+            KeyGenParameterSpec.Builder spec = new KeyGenParameterSpec.Builder(
+                    BIO_KEY_ALIAS,
+                    KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT
+            )
+                    .setKeySize(256)
+                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .setUserAuthenticationRequired(true)
+                    .setInvalidatedByBiometricEnrollment(true);
+            gen.init(spec.build());
+            return gen.generateKey();
+        }
+
+        private static BiometricPrompt.CryptoObject tryCreateCryptoObject() {
+            if (Build.VERSION.SDK_INT < 28) return null;
+            try {
+                SecretKey key = loadOrCreateKey(false);
+                Cipher cipher = Cipher.getInstance(CIPHER_SPEC);
+                try {
+                    cipher.init(Cipher.ENCRYPT_MODE, key);
+                } catch (KeyPermanentlyInvalidatedException invalidated) {
+                    SecretKey fresh = loadOrCreateKey(true);
+                    cipher.init(Cipher.ENCRYPT_MODE, fresh);
+                }
+                return new BiometricPrompt.CryptoObject(cipher);
+            } catch (Throwable ignored) {
+                return null;
+            }
+        }
+
+        private static boolean verifyCryptoProof(BiometricPrompt.AuthenticationResult result, boolean cryptoRequired) {
+            if (!cryptoRequired) return true;
+            if (result == null) return false;
+            try {
+                BiometricPrompt.CryptoObject co = result.getCryptoObject();
+                Cipher cipher = co != null ? co.getCipher() : null;
+                if (cipher == null) return false;
+                byte[] sealed = cipher.doFinal(CHALLENGE_BYTES);
+                return sealed != null && sealed.length > CHALLENGE_BYTES.length;
+            } catch (Throwable t) {
+                LocketPatchesLogger.warn("AppLock", "Biometric CryptoObject verification failed: " + t.getClass().getSimpleName());
+                return false;
+            }
         }
 
         @SuppressWarnings("deprecation")
@@ -1160,10 +1231,24 @@ public final class LocketAppLock {
                 return false;
             }
             try {
+                final BiometricPrompt.CryptoObject cryptoObj = tryCreateCryptoObject();
+                final boolean useCrypto = cryptoObj != null;
                 BiometricPrompt.Builder builder = new BiometricPrompt.Builder(activity)
                         .setTitle(title)
                         .setSubtitle(subtitle);
-                if (Build.VERSION.SDK_INT >= 30) {
+                if (useCrypto) {
+                    // Android forbids combining CryptoObject with DEVICE_CREDENTIAL; provide explicit PIN fallback button.
+                    builder.setNegativeButton(
+                            LocketI18n.tr("Dùng mã PIN thiết bị", "Use device PIN"),
+                            activity.getMainExecutor(),
+                            (dialog, which) -> postMain(() -> {
+                                synchronized (LOCK) {
+                                    activeCancelSignal = null;
+                                }
+                                launchKeyguardCredentialFallback(activity, title, subtitle, chatOnly);
+                            })
+                    );
+                } else if (Build.VERSION.SDK_INT >= 30) {
                     builder.setAllowedAuthenticators(
                             BiometricManager.Authenticators.BIOMETRIC_STRONG
                                     | BiometricManager.Authenticators.DEVICE_CREDENTIAL
@@ -1193,63 +1278,75 @@ public final class LocketAppLock {
                 if (prior != null) {
                     try {
                         prior.cancel();
-                    } catch (RuntimeException ignored) {
+                    } catch (Throwable ignored) {
                     }
                 }
-                prompt.authenticate(
-                        cancelSignal,
-                        activity.getMainExecutor(),
-                        new BiometricPrompt.AuthenticationCallback() {
-                            @Override
-                            public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
-                                postMain(() -> {
-                                    synchronized (LOCK) {
-                                        if (activeCancelSignal != cancelSignal) {
-                                            return;
-                                        }
-                                        activeCancelSignal = null;
-                                    }
-                                    onUnlockSucceededOnUi(activity, chatOnly);
-                                });
-                            }
-
-                            @Override
-                            public void onAuthenticationError(int errorCode, CharSequence errString) {
-                                postMain(() -> {
-                                    synchronized (LOCK) {
-                                        if (activeCancelSignal != cancelSignal) {
-                                            return;
-                                        }
-                                        promptInFlight = false;
-                                        activeCancelSignal = null;
-                                    }
-                                    if (isDeviceSecure(activity)
-                                            && (errorCode == BiometricPrompt.BIOMETRIC_ERROR_NO_BIOMETRICS
-                                            || errorCode == BiometricPrompt.BIOMETRIC_ERROR_HW_NOT_PRESENT
-                                            || errorCode == BiometricPrompt.BIOMETRIC_ERROR_HW_UNAVAILABLE
-                                            || errorCode == BiometricPrompt.BIOMETRIC_ERROR_LOCKOUT
-                                            || errorCode == BiometricPrompt.BIOMETRIC_ERROR_LOCKOUT_PERMANENT)) {
-                                        synchronized (LOCK) {
-                                            promptInFlight = true;
-                                        }
-                                        launchKeyguardCredentialFallback(activity, title, subtitle, chatOnly);
-                                        return;
-                                    }
-                                    if (chatOnly && (errorCode == BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED
-                                            || errorCode == BiometricPrompt.BIOMETRIC_ERROR_CANCELED)) {
-                                        onChatLockCancelledOnUi(activity);
-                                    }
-                                });
-                            }
-
-                            @Override
-                            public void onAuthenticationFailed() {
-                                // Keep prompt open for retry.
-                            }
+                BiometricPrompt.AuthenticationCallback cb = new BiometricPrompt.AuthenticationCallback() {
+                    @Override
+                    public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                        if (!verifyCryptoProof(result, useCrypto)) {
+                            postMain(() -> {
+                                synchronized (LOCK) {
+                                    if (activeCancelSignal != cancelSignal) return;
+                                    promptInFlight = false;
+                                    activeCancelSignal = null;
+                                }
+                                launchKeyguardCredentialFallback(activity, title, subtitle, chatOnly);
+                            });
+                            return;
                         }
-                );
+                        postMain(() -> {
+                            synchronized (LOCK) {
+                                if (activeCancelSignal != cancelSignal) {
+                                    return;
+                                }
+                                activeCancelSignal = null;
+                            }
+                            onUnlockSucceededOnUi(activity, chatOnly);
+                        });
+                    }
+
+                    @Override
+                    public void onAuthenticationError(int errorCode, CharSequence errString) {
+                        postMain(() -> {
+                            synchronized (LOCK) {
+                                if (activeCancelSignal != cancelSignal) {
+                                    return;
+                                }
+                                promptInFlight = false;
+                                activeCancelSignal = null;
+                            }
+                            if (isDeviceSecure(activity)
+                                    && (errorCode == BiometricPrompt.BIOMETRIC_ERROR_NO_BIOMETRICS
+                                    || errorCode == BiometricPrompt.BIOMETRIC_ERROR_HW_NOT_PRESENT
+                                    || errorCode == BiometricPrompt.BIOMETRIC_ERROR_HW_UNAVAILABLE
+                                    || errorCode == BiometricPrompt.BIOMETRIC_ERROR_LOCKOUT
+                                    || errorCode == BiometricPrompt.BIOMETRIC_ERROR_LOCKOUT_PERMANENT)) {
+                                synchronized (LOCK) {
+                                    promptInFlight = true;
+                                }
+                                launchKeyguardCredentialFallback(activity, title, subtitle, chatOnly);
+                                return;
+                            }
+                            if (chatOnly && (errorCode == BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED
+                                    || errorCode == BiometricPrompt.BIOMETRIC_ERROR_CANCELED)) {
+                                onChatLockCancelledOnUi(activity);
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onAuthenticationFailed() {
+                        // Keep prompt open for retry.
+                    }
+                };
+                if (useCrypto) {
+                    prompt.authenticate(cryptoObj, cancelSignal, activity.getMainExecutor(), cb);
+                } else {
+                    prompt.authenticate(cancelSignal, activity.getMainExecutor(), cb);
+                }
                 return true;
-            } catch (RuntimeException ex) {
+            } catch (Throwable ex) {
                 LocketPatchesLogger.warn("AppLock", "BiometricPrompt failed; falling back to Keyguard: " + ex.getMessage());
                 synchronized (LOCK) {
                     activeCancelSignal = null;
@@ -1319,7 +1416,7 @@ public final class LocketAppLock {
                         }
                 );
                 return true;
-            } catch (RuntimeException ex) {
+            } catch (Throwable ex) {
                 LocketPatchesLogger.warn("AppLock", "Action BiometricPrompt failed: " + ex.getClass().getSimpleName());
                 return false;
             }

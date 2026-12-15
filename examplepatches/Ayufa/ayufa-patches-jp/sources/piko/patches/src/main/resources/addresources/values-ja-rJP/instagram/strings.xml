@@ -1,0 +1,738 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ads Section -->
+    <string name="piko_category_ads">広告</string>
+    <string name="piko_disable_ads">広告を無効化</string>
+    <string name="piko_hide_suggested_content">「おすすめ」のコンテンツを非表示</string>
+    <string name="piko_hide_suggested_content_desc">「おすすめ」のストーリーズ、リール、スレッドを非表示にします (「おすすめ」の投稿は引き続き表示されます)。</string>
+    <!-- Developer Options Section -->
+    <string name="piko_category_dev_options">開発者オプション</string>
+    <string name="piko_enable_dev_options">開発者向けオプションを有効化</string>
+    <string name="piko_enable_dev_options_desc">[ホーム] タブを長押しすると、開発者向けのオプションが開きます</string>
+    <string name="piko_directly_open_metaconfig">MetaConfig のオーバーライド画面を直接開く</string>
+    <string name="piko_directly_open_metaconfig_desc">ホームアイコンを長押しすると、MetaConfigの上書き設定を直接開きます</string>
+    <string name="piko_export_dev_overrides">オーバーライドをエクスポート</string>
+    <string name="piko_import_dev_overrides">オーバーライドをインポート</string>
+    <string name="piko_import_id_mapping">マッピングファイルをインポート</string>
+    <string name="piko_download_id_mapping">マッピングファイルをダウンロード</string>
+    <string name="piko_missing_mapping_file">マッピングファイルがありません</string>
+    <string name="piko_missing_mapping_file_desc">マッピングファイルがないと、開発者向けオプションの名前が正しく表示されません。マッピングファイルをダウンロードしますか？</string>
+    <!-- Links Section -->
+    <string name="piko_category_links">リンク</string>
+    <string name="piko_open_links_externally">リンクを外部ブラウザで開く</string>
+    <string name="piko_open_links_externally_desc">アプリ内ブラウザではなく外部ブラウザでリンクを開きます</string>
+    <string name="piko_sanitize_share_links">共有リンクから追跡情報を削除</string>
+    <string name="piko_custom_sharing_domain">カスタム共有ドメイン</string>
+    <string name="piko_custom_sharing_domain_desc">リンクを共有する際に使用するドメインです</string>
+    <!-- Ghost Section -->
+    <string name="piko_category_ghost">匿名</string>
+    <string name="piko_view_stories_anonymously">ストーリーを匿名で閲覧</string>
+    <string name="piko_pause_reels_watch_history">リールの視聴履歴を保存しない</string>
+    <string name="piko_view_live_anonymously">ライブを匿名で視聴</string>
+    <string name="piko_disable_typing_status">入力状態を非表示</string>
+    <string name="piko_disable_screenshot_detection">スクリーンショットの検出を無効化</string>
+    <string name="piko_view_dm_anonymously">DMを匿名で閲覧</string>
+    <string name="piko_mark_as_read_after_reply">返信後に既読</string>
+    <string name="piko_mark_as_read_after_reply_desc">匿名でDMを閲覧している場合でも、返信を送信した後にチャットを既読にします</string>
+    <string name="piko_view_dm_anonymously_desc">有効にすると、メッセージを読んだことが相手に表示されません。この設定と「すべての匿名モードを有効化」の両方が無効の場合は、Instagramの「開封証明を表示」設定に従います</string>
+    <string name="piko_turn_on_all_ghost_modes">すべての匿名モードを有効化</string>
+    <string name="piko_ghost_modes_on">匿名モード：有効</string>
+    <string name="piko_ghost_modes_default">匿名モード：無効</string>
+    <!-- Distraction-Free Section -->
+    <string name="piko_category_distraction_free">集中モード</string>
+    <string name="piko_disable_stories">ストーリーズを非表示</string>
+    <string name="piko_disable_highlights">ハイライトを非表示</string>
+    <string name="piko_disable_explore">発見を無効化</string>
+    <string name="piko_disable_comments">コメントを無効化</string>
+    <string name="piko_limit_following_feed">フィードにフォロー中のアカウントのみ表示</string>
+    <string name="piko_limit_following_feed_desc">ホームフィードにフォローしているアカウントの投稿のみ表示します。</string>
+    <string name="piko_hide_feed_posts">フィード投稿を非表示</string>
+    <string name="piko_hide_feed_posts_desc">ホームフィードから投稿を非表示にします</string>
+    <string name="piko_disable_discover_people">おすすめのアカウントを非表示</string>
+    <string name="piko_focus_lock">フォーカスロック</string>
+    <string name="piko_focus_lock_targets">ロックする設定</string>
+    <string name="piko_focus_lock_reels_tab">リールタブ</string>
+    <string name="piko_focus_lock_reels_tab_desc">ナビゲーションバーからリールタブを非表示にします。共有されたリールは引き続き開けます。</string>
+    <string name="piko_focus_lock_duration">ロックする期間</string>
+    <string name="piko_focus_lock_duration_1_minute">1分</string>
+    <string name="piko_focus_lock_duration_5_minutes">5分</string>
+    <string name="piko_focus_lock_duration_10_minutes">10分</string>
+    <string name="piko_focus_lock_duration_30_minutes">30分</string>
+    <string name="piko_focus_lock_duration_1_hour">1時間</string>
+    <string name="piko_focus_lock_duration_2_hours">2時間</string>
+    <string name="piko_focus_lock_duration_6_hours">6時間</string>
+    <string name="piko_focus_lock_duration_12_hours">12時間</string>
+    <string name="piko_focus_lock_duration_1_day">1日</string>
+    <string name="piko_focus_lock_duration_3_days">3日</string>
+    <string name="piko_focus_lock_duration_1_week">1週間</string>
+    <string name="piko_focus_lock_duration_2_weeks">2週間</string>
+    <string name="piko_focus_lock_duration_1_month">1か月</string>
+    <string name="piko_focus_lock_duration_3_months">3か月</string>
+    <string name="piko_focus_lock_enforced">フォーカスロックにより、強制的にオンになっています。</string>
+    <string name="piko_focus_lock_button_lock">ロック</string>
+    <string name="piko_focus_lock_button_request_unlock">ロック解除を申請</string>
+    <string name="piko_focus_lock_button_cancel_unlock">解除申請を取り消す</string>
+    <string name="piko_focus_lock_button_unlock">ロックを解除</string>
+    <string name="piko_focus_lock_status_unlocked">オフです。ロックする設定と期間を選んでから、ロックしてください。</string>
+    <string name="piko_focus_lock_status_locked">%1$sまでロックされています。早期解除には24時間の待機期間が必要です。</string>
+    <string name="piko_focus_lock_status_unlock_pending">%1$sから解除できます（ロック解除予定：%2$s）。タップすると解除申請を取り消します。</string>
+    <string name="piko_focus_lock_status_unlock_ready">待機期間が終了しました。タップしてロックを解除してください。</string>
+    <string name="piko_focus_lock_nothing_selected">先にロックする設定を1つ以上選んでください。</string>
+    <string name="piko_focus_lock_confirm_lock">フォーカスロックを有効にしますか？</string>
+    <string name="piko_focus_lock_confirm_lock_desc">選んだ設定を%1$sの間オンに固定します。早期解除には申請後、最大%2$d時間待つ必要があります。ロック中は設定のリセットとインポートができません。アプリを再起動します。</string>
+    <string name="piko_focus_lock_confirm_request_unlock">ロックの解除を申請しますか？</string>
+    <string name="piko_focus_lock_confirm_request_unlock_desc">あと%1$d時間はロックが続きます。その後、この画面に戻って解除を確定してください。</string>
+    <string name="piko_focus_lock_confirm_unlock">ロックを解除しますか？</string>
+    <string name="piko_focus_lock_confirm_unlock_desc">フォーカスロックを終了し、アプリを再起動します。</string>
+    <string name="piko_focus_lock_locked_toast">フォーカスロックを有効にしました。</string>
+    <string name="piko_focus_lock_blocked_action">フォーカスロック中は利用できません。</string>
+    <string name="piko_disable_reels_scrolling">リールのスクロールを無効化</string>
+    <string name="piko_disable_reels_scrolling_desc">リールでのスクロールを無効化し、次のリールをスワイプして視聴できないようにします。初めてリールを視聴する際、「上にスワイプしてさらに表示」と表示される場合がありますが、数秒後に自動で停止します。</string>
+    <string name="piko_disable_swipe_to_create">作成画面へのスワイプを無効化</string>
+    <string name="piko_disable_swipe_to_create_desc">ホームタブで右にスワイプしても、作成画面が開かないようにします。</string>
+    <string name="piko_hide_stories_tray">ストーリーズ欄を非表示</string>
+    <string name="piko_hide_stories_tray_desc">メインフィードからストーリーズ欄を非表示にします</string>
+    <string name="piko_hide_hidden_requests">「非表示のリクエスト」を非表示</string>
+    <string name="piko_hide_hidden_requests_desc">メッセージリクエストページの「非表示のリクエスト」ボタンを非表示にします</string>
+    <string name="piko_hide_notes_tray">ノート欄を非表示</string>
+    <string name="piko_hide_notes_tray_desc">DMのノート欄を非表示にします</string>
+    <string name="piko_hide_group_creation_button_on_sharesheet">シェアシートのグループ作成ボタンを非表示</string>
+    <string name="piko_hide_reels_follow_button">フォローボタンを非表示</string>
+    <string name="piko_hide_likes">「いいね！」ボタンを非表示</string>
+    <string name="piko_hide_share_button">共有ボタンを非表示</string>
+    <string name="piko_hide_save_buttons">保存ボタンを非表示</string>
+    <string name="piko_hide_reshare_button">再投稿ボタンを非表示</string>
+    <string name="piko_hide_reels_follow_button_desc">リールからフォローボタンを非表示にします</string>
+    <string name="piko_disable_video_autoplay">動画を自動で再生しない</string>
+    <string name="piko_disable_double_tap_like_post">投稿をダブルタップして「いいね！」を無効化</string>
+    <string name="piko_disable_double_tap_like_reel">リールをダブルタップして「いいね！」を無効化</string>
+    <string name="piko_disable_double_tap_like_comment">コメントをダブルタップして「いいね！」を無効化</string>
+    <string name="piko_disable_double_tap_like_message">メッセージをダブルタップして「いいね！」を無効化</string>
+    <string name="piko_disable_double_tap_to_like">ダブルタップでの「いいね！」を無効化</string>
+    <!-- Miscellaneous Section -->
+    <string name="piko_category_appearance">外観</string>
+    <string name="piko_app_icon">アプリアイコン</string>
+    <string name="piko_app_icon_original">	オリジナル</string>
+    <string name="piko_app_icon_custom">カスタムアイコン</string>
+    <string name="piko_app_icon_kpop">	K-POP</string>
+    <string name="piko_app_icon_floral">	フローラル</string>
+    <string name="piko_app_icon_flame">炎</string>
+    <string name="piko_app_icon_slime">スライム</string>
+    <string name="piko_app_icon_neon">ネオン</string>
+    <string name="piko_app_icon_metal">	メタル</string>
+    <string name="piko_app_icon_haruko">	Haruko</string>
+    <string name="piko_app_icon_felipe">Felipe</string>
+    <string name="piko_app_icon_humberto">	Humberto</string>
+    <string name="piko_app_icon_zipeng">Zipeng</string>
+    <string name="piko_app_icon_uzo">Uzo</string>
+    <string name="piko_app_icon_ricky">Ricky</string>
+    <string name="piko_app_icon_throwback">	レトロ</string>
+    <string name="piko_category_posts">投稿</string>
+    <string name="piko_material_you_title">Material You</string>
+    <string name="piko_amoled_title">AMOLED</string>
+    <string name="piko_follow_back_indicator">フレンド状態の表示を有効化</string>
+    <string name="piko_follow_back_indicator_desc">プロフィールページに「フォローされています」ステータスを追加し、タップすると詳細なフォロー関係を表示します</string>
+    <string name="piko_fbi_color_indicator">色付きの [フレンド状態の表示] を有効化</string>
+    <string name="piko_fbi_follows_you">フォローされています</string>
+    <string name="piko_fbi_doesnt_follows_you">フォローされていません</string>
+    <string name="piko_fbi_following_each_other">相互フォロー</string>
+    <string name="piko_friendship_status">フレンド状態</string>
+    <string name="piko_follow_list_non_follower_badge">「フォロー中」にバッジを表示</string>
+    <string name="piko_follow_list_non_follower_badge_desc">自分の「フォロー中」一覧で、フォローされていないアカウントにステータスバッジを表示します</string>
+    <string name="piko_resume_reels_after_scrolling">リールの再生位置を記憶</string>
+    <string name="piko_resume_reels_after_scrolling_desc">別のリールにスクロールしたときに再生位置を記憶します</string>
+    <string name="piko_hide_reels_comment_bar">リールのコメントバーを非表示</string>
+    <string name="piko_hide_reels_comment_bar_desc">リールの下部にあるコメントバーを非表示にします</string>
+    <string name="piko_improve_image_viewing">画像を高画質で表示</string>
+    <string name="piko_improve_image_viewing_desc">サーバーから最大解像度の画像を取得します。動作が遅くなったり、アプリデータの容量が増えたり、古いレイアウトに切り替わったりする場合があります</string>
+    <string name="piko_copy_comment">コメントをコピー</string>
+    <string name="piko_copy_comment_desc">投稿やリールにコメントと投稿者のユーザー名をコピーするボタンを追加します</string>
+    <string name="piko_comment_copied_success">コメントをコピーしました</string>
+    <string name="piko_comment_copied_failed">コピーするテキストが見つかりません</string>
+    <string name="piko_copy_username">ユーザーネームをコピー</string>
+    <string name="piko_copy_full_name">名前をコピー</string>
+    <string name="piko_copy_user_id">ユーザーIDをコピー</string>
+    <string name="piko_copy_bio">自己紹介をコピー</string>
+    <string name="piko_view_profile_picture">プロフィール画像を表示</string>
+    <string name="piko_copy_links_from_bio">プロフィールからリンクをコピー</string>
+    <string name="piko_no_links_in_bio">このプロフィールにリンクはありません</string>
+    <string name="piko_download_profile_picture">プロフィール画像をダウンロード</string>
+    <string name="piko_copied">コピーしました</string>
+    <string name="piko_more_profile_options">プロフィールのオプション</string>
+    <string name="piko_remove_empty_bottom_space">ナビゲーションバー下の空白を削除</string>
+    <string name="piko_inbox_lock">メッセージのロック</string>
+    <string name="piko_inbox_lock_desc">アプリを開くたびに、メッセージの表示に画面ロックまたは生体認証を要求します</string>
+    <string name="piko_inbox_lock_notifications">通知をブロック</string>
+    <string name="piko_inbox_lock_notifications_desc">メッセージのロック中は、メッセージ通知の送信者と本文を隠し、アプリ内のメッセージバナーも非表示にします</string>
+    <string name="piko_inbox_lock_notification">新着メッセージ</string>
+    <string name="piko_inbox_lock_unlock">ロックを解除</string>
+    <string name="piko_inbox_lock_prompt">メッセージのロックを解除</string>
+    <string name="piko_inbox_lock_no_lock">メッセージのロックを使用するには、端末に画面ロックを設定してください</string>
+    <string name="piko_hidden_chats">非表示のチャット</string>
+    <string name="piko_hidden_chats_desc">チャットの長押しメニューに非表示オプションを追加し、チャットをアカウントごとに独立したプライベートメッセージトレイに移動できるようにします。</string>
+    <string name="piko_hidden_chats_hidden">チャットを非表示にしました</string>
+    <string name="piko_hidden_chats_unhidden">チャットの非表示を解除しました</string>
+    <string name="piko_hidden_chats_unavailable">非表示のチャットを開けませんでした</string>
+    <string name="piko_view_hidden_chats">非表示のチャットを表示</string>
+    <string name="piko_hidden_chats_mute">非表示のチャットをミュート</string>
+    <string name="piko_hidden_chats_mute_desc">非表示にしたチャットからのメッセージ通知を表示しません</string>
+    <!-- DM Section -->
+    <string name="piko_category_dm">DM</string>
+    <string name="piko_disable_disappearing_messages_gesture">消えるメッセージのスワイプ操作を無効化</string>
+    <string name="piko_disable_disappearing_messages_gesture_desc">チャットで上にスワイプしても「消えるメッセージ」が有効にならなくなります</string>
+    <string name="piko_send_keyboard_gifs">キーボードからGIFを送信</string>
+    <string name="piko_send_keyboard_gifs_desc">キーボードで選んだGIFをアニメーション画像として送信します。「スタンプアイコンをタップしてGIFを検索・送信」という案内は表示されません。</string>
+    <string name="piko_unlimited_replays">一時的なメディアを永続的にする</string>
+    <string name="piko_unlimited_replays_desc">「1回表示」や「2回表示」のメディアを通常の表示に変更します</string>
+    <string name="piko_ephemeral_caption">一時的なメディアの受信方法を表示</string>
+    <string name="piko_ephemeral_caption_desc">一時的なメディアとして送信された写真や動画の下に、送信方法と利用可能期間を示す行を追加します</string>
+    <string name="piko_ephemeral_received_once">1回確認を受信しました</string>
+    <string name="piko_ephemeral_received_twice">2回確認を受信しました</string>
+    <string name="piko_ephemeral_received_chat">チャットを続けるために受信しました</string>
+    <string name="piko_ephemeral_received_unknown">元の表示モードが不明です</string>
+    <string name="piko_ephemeral_available_until">%sまで利用可能</string>
+    <string name="piko_ephemeral_expired">期限切れ</string>
+    <string name="piko_enable_mark_chat_as_read">チャットを既読にするオプションを有効化</string>
+    <string name="piko_enable_mark_chat_as_read_desc">チャットを長押ししたときに、既読にするオプションを追加します。「DMを匿名で閲覧」が有効でも、手動で既読にすると相手に既読が表示されます</string>
+    <!-- Story Section -->
+    <string name="piko_category_story">ストーリー</string>
+    <string name="piko_view_story_mentions">ストーリーのメンションを表示</string>
+    <string name="piko_vsm_title">メンションされたアカウント</string>
+    <string name="piko_vsm_no_mentions">このストーリーでメンションされたアカウントはありません</string>
+    <string name="piko_mark_story_seen">閲覧済みにする</string>
+    <string name="piko_story_seen_pending">送信中</string>
+    <string name="piko_story_seen_sent">閲覧済み</string>
+    <string name="piko_customise_story_timestamp">ストーリーの時刻表示をカスタマイズ</string>
+    <string name="piko_customise_story_timestamp_desc">ストーリーに表示される投稿時刻をカスタマイズします</string>
+    <string name="piko_customise_story_ring_size">ストーリー欄のアイコンのサイズをカスタマイズ</string>
+    <string name="piko_customise_story_ring_size_desc">ストーリー欄のアイコンのサイズをパーセントで変更します。</string>
+    <string name="piko_disable_story_flipping">ストーリーの自動切り替えを無効化</string>
+    <string name="piko_disable_story_flipping_desc">次のストーリーに自動で移動しないようにします</string>
+    <string name="piko_disable_story_swipe_up_reply">上にスワイプしてクイックリアクションを無効化</string>
+    <string name="piko_loop_story">ストーリーをループ再生</string>
+    <string name="piko_loop_story_desc">終了時に現在のストーリーを再生します</string>
+    <string name="piko_hide_story_follow_button">ストーリーのフォローボタンを非表示</string>
+    <string name="piko_hide_story_follow_button_desc">フォローしていないアカウントのストーリーの上部にある「フォロー」ボタンを非表示にします</string>
+    <!-- Download Media Section -->
+    <string name="piko_category_download_media">メディアのダウンロード</string>
+    <string name="piko_category_downloads">ダウンロード</string>
+    <string name="piko_enable_download">ダウンロードを有効化</string>
+    <string name="piko_download_buttons">ダウンロードボタンを表示</string>
+    <string name="piko_download_buttons_feed">フィード投稿</string>
+    <string name="piko_download_buttons_stories">ストーリー</string>
+    <string name="piko_save_media_comment">GIFコメントを保存</string>
+    <string name="piko_save_media_comment_desc">投稿やリールのGIFコメントを保存するボタンを追加します</string>
+    <string name="piko_enable_direct_download">直接ダウンロードを有効化</string>
+    <string name="piko_enable_direct_download_desc">投稿、リール、ストーリーのダウンロードボタンをタップすると現在のメディアを保存します。複数のメディアがある場合は、ボタンを長押しするとすべて保存します</string>
+    <string name="piko_select_media_download">ダウンロードするメディアを選択</string>
+    <string name="piko_download_photo_number">写真 %d</string>
+    <string name="piko_download_video_number">動画 %d</string>
+    <string name="piko_download_select_all">全選択</string>
+    <string name="piko_download_deselect_all">全選択解除</string>
+    <string name="piko_download_selected_count">ダウンロード（%d）</string>
+    <string name="piko_download_copy_link_for">%sのリンクをコピー</string>
+    <string name="piko_media_link_unavailable">メディアリンクが利用できません</string>
+    <string name="piko_download_username_folder">ユーザーネームごとにメディアを分ける</string>
+    <string name="piko_download_username_folder_desc">ユーザーネームごとにサブフォルダを作成します</string>
+    <string name="piko_prefer_dash_format">DASH形式を優先</string>
+    <string name="piko_prefer_dash_format_desc">720p H.264ファイルではなく、最大1080p AV1までの、鮮明なDASHレンディションInstagramのリストとして動画をダウンロードします</string>
+    <string name="piko_dash_audio_aac_lc">DASHオーディオをAACに変換</string>
+    <string name="piko_dash_audio_aac_lc_desc">ダウンロードしたDASH動画のxHE-AAC音声を、すべてのプレーヤーで再生できる192 kbpsのAAC-LCに再エンコードします</string>
+    <string name="piko_embed_download_metadata">メタデータを埋め込む</string>
+    <string name="piko_embed_download_metadata_desc">ダウンロードしたMP4ファイルに、キャプション、投稿リンク、作成者、アップロード日を追加します</string>
+    <string name="piko_download_conflict_policy">同名のメディアがある場合</string>
+    <string name="piko_download_conflict_policy_desc">選択したダウンロード先に同じ名前のファイルがある場合に適用します</string>
+    <string name="piko_download_conflict_rename">別の名前で保存</string>
+    <string name="piko_download_conflict_skip">ダウンロード済みのメディアをスキップ</string>
+    <string name="piko_download_conflict_overwrite">既存のファイルを上書き</string>
+    <string name="piko_download_media_exists">同名のメディアがすでにあります</string>
+    <string name="piko_download_file_name_template">ファイル名の形式</string>
+    <string name="piko_download_file_name_template_invalid">無効なファイル名</string>
+    <string name="piko_download_file_name_insert_token">%1$sを挿入</string>
+    <string name="piko_download_file_name_variables">変数</string>
+    <string name="piko_download_file_name_token_username">ユーザーネーム</string>
+    <string name="piko_download_file_name_token_media_id">メディアID</string>
+    <string name="piko_download_file_name_token_shortcode">ショートコード</string>
+    <string name="piko_download_file_name_token_upload_date">投稿日</string>
+    <string name="piko_download_file_name_token_upload_time">投稿時刻</string>
+    <string name="piko_download_file_name_token_upload_timestamp">投稿日時</string>
+    <string name="piko_download_file_name_token_download_date">保存日</string>
+    <string name="piko_download_file_name_token_download_time">保存時刻</string>
+    <string name="piko_download_file_name_token_download_timestamp">保存日時</string>
+    <string name="piko_download_file_name_token_type">メディアの種類</string>
+    <string name="piko_download_file_name_token_post_type">投稿の種類</string>
+    <string name="piko_download_file_name_token_caption">キャプション</string>
+    <string name="piko_download_file_name_token_carousel_index">カルーセル番号</string>
+    <string name="piko_download_file_name_token_variant_suffix">解像度</string>
+    <string name="piko_download_current_media">現在のメディアをダウンロード</string>
+    <string name="piko_download_as_image">画像としてダウンロード</string>
+    <string name="piko_video_variants">動画の解像度</string>
+    <string name="piko_image_variants">画像の解像度</string>
+    <string name="piko_download_audio">音声をダウンロード</string>
+    <string name="piko_download_options">ダウンロードのオプション</string>
+    <string name="piko_copy_media_link">メディアリンクをコピー</string>
+    <string name="piko_copied_media_link">メディアリンクをコピーしました</string>
+    <string name="piko_download_all">すべてダウンロード</string>
+    <string name="piko_downloading_media">ダウンロード中： </string>
+    <string name="piko_downloaded_media">ダウンロード完了： </string>
+    <string name="piko_download_failed_media">ダウンロード失敗： </string>
+    <string name="piko_download_set_path">ダウンロード先のフォルダを選択</string>
+    <string name="piko_download_set_path_success">ダウンロード先フォルダを更新しました！</string>
+    <string name="piko_download_set_path_failed">ダウンロード先のフォルダの保存に失敗しました</string>
+    <string name="piko_download_choose_folder">続行するにはダウンロード先のフォルダを選択してください</string>
+    <string name="piko_download_choose_folder_failed">フォルダ選択画面を開けませんでした</string>
+    <string name="piko_download_with_external_downloader">外部ダウンローダーでダウンロード</string>
+    <string name="piko_external_downloader_package_name">外部ダウンローダーのパッケージ名</string>
+    <string name="piko_external_downloader_package_name_not_found">外部ダウンローダーのパッケージ名が見つかりません</string>
+    <string name="piko_external_downloader_package_name_not_set">外部ダウンローダーのパッケージ名を設定してください</string>
+    <string name="piko_download_voice_media">音声メッセージをダウンロード</string>
+    <!-- Posts Section -->
+    <string name="piko_post_options">投稿のオプション</string>
+    <string name="piko_copy_post_description">投稿の説明をコピー</string>
+    <string name="piko_copy_post_owner_username">投稿者のユーザーネームをコピー</string>
+    <string name="piko_copy_post_owner_fullname">投稿者の名前をコピー</string>
+    <string name="piko_enable_more_options_on_post">投稿の追加のオプションを有効化</string>
+    <string name="piko_enable_more_options_on_post_desc">投稿やリールのメニューに説明文やユーザー名のコピーなどができるボタンを追加します</string>
+    <string name="piko_more_options">追加のオプション</string>
+    <!-- Navigation Section -->
+    <string name="piko_category_hide_navigation_buttons">ナビゲーションボタンを非表示</string>
+    <string name="piko_category_navigation_tabs">ナビゲーションバー</string>
+    <string name="piko_navigation_tabs_title">タブの表示と並べ替え</string>
+    <string name="piko_navigation_tabs_summary">表示されているタブを選択し、ドラッグして並べ替えます</string>
+    <string name="piko_navigation_startup_tab">起動時のタブ</string>
+    <string name="piko_navigation_startup_tab_summary">アプリの起動時に開くタブを選択します</string>
+    <string name="piko_navigation_tab_home">ホーム</string>
+    <string name="piko_navigation_tab_following">フォロー中</string>
+    <string name="piko_navigation_tab_favorites">お気に入り</string>
+    <string name="piko_navigation_tab_reels">リール</string>
+    <string name="piko_navigation_tab_messages">メッセージ</string>
+    <string name="piko_navigation_tab_search">検索</string>
+    <string name="piko_navigation_tab_profile">プロフィール</string>
+    <string name="piko_navigation_tab_notifications">通知</string>
+    <string name="piko_navigation_tab_create">作成</string>
+    <string name="piko_navigation_settings_lockout_title">Piko設定ボタンがありません</string>
+    <string name="piko_navigation_settings_lockout_message">この設定では、表示されているタブからPiko設定を開けません。アプリのアイコンを長押ししてPiko設定を選択することでPiko設定を開けます。</string>
+    <!-- Information Section -->
+    <string name="piko_category_about">概要</string>
+    <string name="piko_export_pref">Piko設定をエクスポート</string>
+    <string name="piko_import_pref">Piko設定をインポート</string>
+    <string name="piko_reset_pref">Piko設定をリセット</string>
+    <string name="piko_reset_pref_confirm">Piko設定をリセットしますか？</string>
+    <string name="piko_reset_pref_success">Piko設定をリセットしました</string>
+    <string name="piko_reset_pref_failed">Piko設定のリセットに失敗しました</string>
+    <string name="piko_app_version">アプリバージョン：v%s</string>
+    <string name="piko_patch_version">パッチバージョン：v%s</string>
+    <string name="piko_patch_info_title">パッチ情報</string>
+    <string name="piko_patch_enabled">有効</string>
+    <string name="piko_patch_disabled">無効</string>
+    <!-- Export and Import Section -->
+    <string name="piko_export_success">エクスポートしました</string>
+    <string name="piko_export_fail">エクスポートに失敗しました</string>
+    <string name="piko_fail_no_path">保存先のパスが指定されていません</string>
+    <string name="piko_fail_no_file">ファイルが見つかりません</string>
+    <string name="piko_import_success">インポートしました</string>
+    <string name="piko_import_fail">インポートに失敗しました</string>
+    <string name="piko_file_picker_unavailable">システムファイルピッカーが利用できません</string>
+    <string name="piko_restart_app">変更を適用するにはアプリの再起動が必要です</string>
+    <string name="piko_close">閉じる</string>
+    <string name="piko_ok">OK</string>
+    <string name="piko_reset">リセット</string>
+    <string name="piko_cancel">キャンセル</string>
+    <string name="piko_debug">Pikoデバッグ</string>
+    <string name="piko_debug_desc">一部のコンポーネントにテスト用のデバッグオプションを追加します</string>
+    <string name="piko_export_experiment_list">実験リストをエクスポート</string>
+    <string name="piko_export_experiment_mappings">実験マッピングをエクスポート</string>
+    <!-- Open With Section -->
+    <string name="piko_open_image_externally">画像を外部アプリで開く</string>
+    <string name="piko_open_video_externally">動画を外部アプリで開く</string>
+    <string name="piko_open_image_with">画像を別のアプリで開く</string>
+    <string name="piko_open_video_with">動画を別のアプリで開く</string>
+    <!-- Like Animation Section -->
+    <string name="piko_change_like_animation">いいね！のアニメーションを変更</string>
+    <string name="piko_change_like_animation_desc">「いいね！」したときのアニメーションを変更します</string>
+    <string name="piko_like_animation_random">ランダム</string>
+    <string name="piko_like_animation_preview">アニメーションのプレビュー</string>
+    <string name="piko_like_animation_preview_unavailable">プレビューできません</string>
+    <!-- For arrays -->
+    <string name="piko_array_default">デフォルト</string>
+    <string name="piko_array_detailed_timestamp">詳細な時刻表示</string>
+    <string name="piko_array_post_time">投稿時刻(時/分/秒)</string>
+    <string name="piko_array_time_left">残り時間(時/分/秒)</string>
+    <string name="piko_array_recmd_flag_state_enable">有効</string>
+    <string name="piko_array_recmd_flag_state_disable">無効</string>
+    <!-- Welcome Message -->
+    <string name="piko_welcome_title">Pikoへようこそ</string>
+    <string name="piko_welcome_message">Pikoをより快適に利用するために、Piko設定でお好みに合わせて設定してください</string>
+    <string name="piko_goto_piko_settings">Piko設定へ移動</string>
+    <string name="piko_no_internet">インターネットに接続してください</string>
+    <string name="piko_tap_here">ここをタップ！！</string>
+    <!-- Action Bar Section -->
+    <string name="piko_category_action_bar">アクションバー</string>
+    <string name="piko_action_bar_main_feed">[ホーム] タブに表示するアクション</string>
+    <string name="piko_action_bar_user_profile">[プロフィール] タブに表示するアクション</string>
+    <string name="piko_action_bar_chat">チャットに表示するアクション</string>
+    <string name="piko_action_bar_chat_desc">DMに表示するアクションを設定します</string>
+    <string name="piko_action_bar_inbox">メッセージタブに表示するアクション</string>
+    <string name="piko_action_bar_button_audio_call_icon">通話</string>
+    <string name="piko_action_bar_button_video_call_icon">ビデオ通話</string>
+    <string name="piko_action_bar_button_settings_icon">設定</string>
+    <string name="piko_action_bar_button_ghost_mode_icon">匿名モード</string>
+    <string name="piko_action_bar_button_jump_oldest_icon">最も古いメッセージに移動</string>
+    <string name="piko_action_bar_button_profile_info_icon">プロフィール情報</string>
+    <string name="piko_action_bar_button_create_icon">作成</string>
+    <string name="piko_action_bar_button_notifications_icon">通知</string>
+    <string name="piko_settings_search_hint">検索</string>
+    <string name="piko_settings_search_clear">入力を削除</string>
+    <string name="piko_settings_search_no_results">一致する結果はありませんでした</string>
+    <!-- Font Section -->
+    <string name="piko_category_font">フォント</string>
+    <string name="piko_custom_font">カスタムフォント</string>
+    <string name="piko_pref_add_font">フォントを追加</string>
+    <string name="piko_pref_add_font_desc">ストレージからフォントファイル (ttf/otf) を選択してください</string>
+    <string name="piko_pref_add_font_success">フォントを追加しました</string>
+    <string name="piko_pref_add_font_fail">フォントの追加に失敗しました</string>
+    <string name="piko_pref_add_font_invalid">選択したファイルは有効なフォントではありません</string>
+    <string name="piko_pref_add_font_too_large">選択したフォントファイルはサイズが大きすぎます</string>
+    <string name="piko_pref_delete_font">フォントを削除</string>
+    <string name="piko_pref_delete_font_success">フォントを削除しました</string>
+    <string name="piko_pref_delete_font_fail">フォントの削除に失敗しました</string>
+    <string name="piko_pref_delete_font_warn">削除するカスタムフォントがありません</string>
+    <string name="piko_emoji_font">絵文字フォント</string>
+    <string name="piko_pref_add_emoji">絵文字フォントを追加</string>
+    <string name="piko_pref_delete_emoji">絵文字フォントを削除</string>
+    <string name="piko_use_system_font">システムフォントを使用</string>
+    <string name="piko_use_system_font_desc">フォントファイルを追加していない場合にのみ適用されます。追加したフォントが優先されます。</string>
+    <!-- Developer Options Section -->
+    <string name="piko_category_rec_flags">おすすめの機能フラグ</string>
+    <string name="piko_category_rec_flags_desc">コミュニティが提案した開発者フラグです</string>
+    <string name="piko_rec_flags_read_error">キャッシュされたフラグファイルの読み込みに失敗しました</string>
+    <string name="piko_rec_flags_modified">変更済みのフラグ</string>
+    <string name="piko_rec_flags_category_stories">ストーリーズとハイライト</string>
+    <string name="piko_rec_flags_category_reels">リールと動画</string>
+    <string name="piko_rec_flags_category_feed_posts">フィードと投稿</string>
+    <string name="piko_rec_flags_category_messages">DMとノート</string>
+    <string name="piko_rec_flags_category_search">	検索と発見タブ</string>
+    <string name="piko_rec_flags_category_navigation">画面表示とナビゲーション</string>
+    <string name="piko_rec_flags_category_quality">画質とアップロード</string>
+    <string name="piko_rec_flags_category_video_calls">ビデオ通話</string>
+    <string name="piko_rec_flags_category_other">その他</string>
+    <string name="piko_rec_flags_download_hint">「フラグを更新」をタップしておすすめの機能フラグをダウンロードすると、一覧の表示や設定ができます。</string>
+    <string name="piko_rec_flags_invalid_number">-9223372036854775808以上9223372036854775807以下の整数を入力してください</string>
+    <string name="piko_rec_flags_invalid_decimal">有限の数値を入力してください</string>
+    <string name="piko_rec_flags_empty_list">空のリスト</string>
+    <string name="piko_rec_flags_no_file">おすすめのフラグファイルが見つかりません</string>
+    <string name="piko_rec_flags_refresh_file">フラグを更新</string>
+    <string name="piko_rec_flags_last_modified_at">最終更新：%s</string>
+    <!-- Story filters -->
+    <string name="piko_category_filter_content">コンテンツフィルター</string>
+    <string name="piko_filter_story">ストーリーをフィルタリング</string>
+    <string name="piko_filter_story_types_to_hide">非表示にするストーリーの種類</string>
+    <string name="piko_reel_type_ads_reel">広告リール</string>
+    <string name="piko_reel_type_ar_effect_preview">ARエフェクトプレビュー</string>
+    <string name="piko_reel_type_archive_day_media_reel">アーカイブの日別メディアストーリー</string>
+    <string name="piko_reel_type_archive_day_reel">日別のアーカイブストーリー</string>
+    <string name="piko_reel_type_archive_friend_reel">友達別のアーカイブストーリー</string>
+    <string name="piko_reel_type_archive_map_reel">マップアーカイブストーリー</string>
+    <string name="piko_reel_type_archive_scheduled_for_deletion_reel">削除予定のアーカイブストーリー</string>
+    <string name="piko_reel_type_archive_shop_reel">ショップアーカイブストーリー</string>
+    <string name="piko_reel_type_axe_reel">Axeストーリー</string>
+    <string name="piko_reel_type_birthday_highlights">誕生日ハイライト</string>
+    <string name="piko_reel_type_bloks">Bloksコンテンツ</string>
+    <string name="piko_reel_type_broadcast_reel">ライブ配信のストーリー</string>
+    <string name="piko_reel_type_daily_snapshot_reel">デイリースナップショット</string>
+    <string name="piko_reel_type_election_reel">選挙関連のストーリー</string>
+    <string name="piko_reel_type_empty_story_state_reel">空のストーリー状態</string>
+    <string name="piko_reel_type_end_of_year">年末のまとめ</string>
+    <string name="piko_reel_type_expiring_story_reel">期限切れ間近のストーリー</string>
+    <string name="piko_reel_type_fan_club_story">ファンクラブストーリー</string>
+    <string name="piko_reel_type_follow_versaries">フォロー記念日</string>
+    <string name="piko_reel_type_friend_map_reel">友達マップストーリー</string>
+    <string name="piko_reel_type_group_mention">グループメンション</string>
+    <string name="piko_reel_type_group_reel">グループストーリー</string>
+    <string name="piko_reel_type_hallpass_reel">Hall Passストーリー</string>
+    <string name="piko_reel_type_highlight_reel">ハイライト</string>
+    <string name="piko_reel_type_highlight_rewind_reel">過去のハイライト</string>
+    <string name="piko_reel_type_inactive_hallpass_reel">無効なHall Passストーリー</string>
+    <string name="piko_reel_type_mas_reel">複数ユーザーのまとめストーリー</string>
+    <string name="piko_reel_type_media_reshare">メディアの再投稿</string>
+    <string name="piko_reel_type_memory_reel">思い出のストーリー</string>
+    <string name="piko_reel_type_my_week_reel">今週のまとめ</string>
+    <string name="piko_reel_type_netego_reel">おすすめのストーリー</string>
+    <string name="piko_reel_type_nux_reel">初回の案内ストーリー</string>
+    <string name="piko_reel_type_private_story">非公開のストーリー</string>
+    <string name="piko_reel_type_prompt_sticker_reel">お題スタンプのストーリー</string>
+    <string name="piko_reel_type_reconsideration_injected_story">再検討用に挿入されたストーリー</string>
+    <string name="piko_reel_type_shopping_auto_highlight_reel">ショッピングの自動ハイライトストーリー</string>
+    <string name="piko_reel_type_shopping_pdp_reel">商品詳細ページのストーリー</string>
+    <string name="piko_reel_type_shopping_smart_reel">ショッピングスマートストーリー</string>
+    <string name="piko_reel_type_stars_welcome_reel">Stars案内ストーリー</string>
+    <string name="piko_reel_type_story_stationary_timeline_reel">固定タイムラインストーリー</string>
+    <string name="piko_reel_type_subscription_shoutout_mention">サブスクリプションの紹介</string>
+    <string name="piko_reel_type_suggested_creator_reel">おすすめクリエイターのストーリー</string>
+    <string name="piko_reel_type_suggested_user">おすすめのユーザー</string>
+    <string name="piko_reel_type_suggested_user_reel">おすすめユーザーのストーリー</string>
+    <string name="piko_reel_type_superlative_reel">卒業記念ストーリー</string>
+    <string name="piko_reel_type_third_party_app_story">サードパーティーアプリのストーリー</string>
+    <string name="piko_reel_type_typed_container">タイプ付きコンテナ</string>
+    <string name="piko_reel_type_user_reel">ユーザーリール</string>
+    <string name="piko_filter_story_user_types_to_hide">非表示にするユーザーの種類</string>
+    <string name="piko_user_type_unverified">未認証のユーザー</string>
+    <string name="piko_user_type_verified">認証済みのユーザー</string>
+    <string name="piko_filter_story_minimum_item_count">ストーリー内の最小件数</string>
+    <string name="piko_filter_story_minimum_item_count_desc">指定した項目数未満のストーリーを非表示にします</string>
+    <string name="piko_filter_story_maximum_item_count">ストーリー内の最大件数</string>
+    <string name="piko_filter_story_maximum_item_count_desc">指定した項目数を超えるストーリーを非表示にします</string>
+    <!-- Save Instants -->
+    <string name="piko_instants_download">インスタントを保存</string>
+    <string name="piko_instants_download_desc">一度だけ表示できるインスタントを閲覧時に保存し、あとで「保存したインスタントを表示」から再閲覧したりダウンロードしたりできます。</string>
+    <string name="piko_view_saved_instants">保存したインスタントを表示</string>
+    <string name="piko_instants_vault_empty">保存されたインスタントはまだありません。キャプチャを有効にしてインスタントを開くと、ここに表示されます。</string>
+    <string name="piko_instants_link_unavailable">メディアリンクは利用できません。</string>
+    <string name="piko_instants_delete_selected_confirm">%d件のインスタントを削除しますか？</string>
+    <string name="piko_delete">削除</string>
+    <string name="piko_instants_title">インスタント</string>
+    <string name="piko_search_username">ユーザーネームで検索</string>
+    <string name="piko_saved_on">保存日</string>
+    <!-- Save & view deleted (unsent) direct messages -->
+    <string name="piko_open_share_in_instagram">Instagramで開く</string>
+    <string name="piko_open_voice_with_player">音楽プレーヤーで開く</string>
+    <string name="piko_save_deleted_messages">削除したメッセージを保存</string>
+    <string name="piko_save_deleted_messages_desc">サーバーから届いたDMを受信時にローカルへ保存します。送信を取り消したメッセージには削除済みのマークを付けるため、送信者が削除した後でも確認できます。</string>
+    <string name="piko_view_deleted_messages">削除したメッセージを表示</string>
+    <string name="piko_all_deleted_messages">すべての削除したメッセージ</string>
+    <string name="piko_no_deleted_messages">削除したメッセージはありません。\nこの機能を有効にすると、メッセージを受信時に保存されます。</string>
+    <string name="piko_all">すべて</string>
+    <string name="piko_selected_count">%d件選択中</string>
+    <string name="piko_delete_selected_confirm">%d件のメッセージを削除しますか？</string>
+    <string name="piko_unknown">不明</string>
+    <string name="piko_tap_to_view">タップして表示</string>
+    <string name="piko_media_expired">リンクは期限切れです</string>
+    <string name="piko_media_not_available">メディアは利用できません</string>
+    <string name="piko_deleted_a_message">%sがメッセージを削除しました</string>
+    <string name="piko_someone">誰か</string>
+    <string name="piko_deleted_messages_channel">削除したメッセージ</string>
+    <string name="piko_deleted_messages_channel_desc">受信したメッセージが送信を取り消しされたときに通知します</string>
+    <string name="piko_media_deleted">[%s削除]</string>
+    <string name="piko_media_deleted_generic">[削除済み]</string>
+    <string name="piko_media_unknown">メディア</string>
+    <string name="piko_media_photo">写真</string>
+    <string name="piko_media_disappearing_photo">消える写真</string>
+    <string name="piko_media_video">動画</string>
+    <string name="piko_media_voice">ボイスメッセージ</string>
+    <string name="piko_media_gif">GIF</string>
+    <string name="piko_media_reel">リール</string>
+    <string name="piko_media_story">ストーリー</string>
+    <string name="piko_media_post">投稿</string>
+    <string name="piko_media_like">いいね</string>
+    <string name="piko_media_link">リンク</string>
+    <string name="piko_media_activity">アクティビティ</string>
+    <string name="piko_patch_theme">テーマ</string>
+    <string name="piko_patch_settings">設定を追加</string>
+    <!-- Recommended flags -->
+    <string name="piko_rec_flag_73245_name" formatted="false">"ストーリーズ内の項目をタップしたときに黒いボタンを表示"</string>
+    <string name="piko_rec_flag_118413_name" formatted="false">"投稿後にストーリーズを編集"</string>
+    <string name="piko_rec_flag_118413_desc" formatted="false">"投稿後15分以内に編集できます。"</string>
+    <string name="piko_rec_flag_85030_name" formatted="false">"ストーリーズの新しいフォントとアニメーション"</string>
+    <string name="piko_rec_flag_125004_name" formatted="false">"ストーリーズ用の新しいInstagram Plusフォント"</string>
+    <string name="piko_rec_flag_125004_desc" formatted="false">"このフォントを使うには、Instagram Plusの機能を有効にしてください。"</string>
+    <string name="piko_rec_flag_117613_0_name" formatted="false">"横線のメニューアイコン"</string>
+    <string name="piko_rec_flag_group_98ff88f597bb114beb0a03ab4b62049d_name" formatted="false">"Instagram Plusへのアップグレード案内を表示"</string>
+    <string name="piko_rec_flag_group_98ff88f597bb114beb0a03ab4b62049d_desc" formatted="false">"無効にすると、Instagram Plusへのアップグレード案内と初回の使い方のヒントを非表示にします"</string>
+    <string name="piko_rec_flag_group_65cac12ba706136a11ae80962a10fc13_name" formatted="false">"Instagram Plusの一部機能とそれらを開くメニュー項目"</string>
+    <string name="piko_rec_flag_group_65cac12ba706136a11ae80962a10fc13_desc" formatted="false">"この設定を無効にすると、一部のPlus機能を開くメニュー項目、無料プレビュー、無料のスーパーいいね、チャット用フォントが使えなくなります。他のPlus機能は引き続き使えます。"</string>
+    <string name="piko_rec_flag_126445_name" formatted="false">"投稿済みのストーリーズの時刻表示を新しいデザインに変更"</string>
+    <string name="piko_rec_flag_93316_name" formatted="false">"ストーリーズをハイライトに直接投稿"</string>
+    <string name="piko_rec_flag_93316_desc" formatted="false">"選んだハイライトに移動できるスタンプも追加します"</string>
+    <string name="piko_rec_flag_59117_1_name" formatted="false">"ストーリーズのハイライトへの追加を無効化"</string>
+    <string name="piko_rec_flag_59117_1_desc" formatted="false">"「無効」を選ぶと、自分が投稿したストーリーズのうち、ハイライトに追加できるものに「ハイライト」ボタンが表示されます"</string>
+    <string name="piko_rec_flag_105130_name" formatted="false">"他の人の「親しい友達」リストから自分を削除"</string>
+    <string name="piko_rec_flag_105130_desc" formatted="false">"ストーリーズの「親しい友達」アイコンをタップすると、リストから抜けるボタンが表示されます。"</string>
+    <string name="piko_rec_flag_119043_name" formatted="false">"紙飛行機ボタンを長押ししてストーリーズを送信"</string>
+    <string name="piko_rec_flag_119728_name" formatted="false">"ストーリーズの閲覧者一覧を新しいデザインに変更"</string>
+    <string name="piko_rec_flag_58803_name" formatted="false">"フィードのInstagramロゴを「おすすめ」に変更"</string>
+    <string name="piko_rec_flag_103957_name" formatted="false">"フィードのリールと動画を2倍速で再生"</string>
+    <string name="piko_rec_flag_103957_desc" formatted="false">"フィード内の動画の隅を長押しすると、2倍速で再生します。"</string>
+    <string name="piko_rec_flag_109947_name" formatted="false">"リールのその他のメニューで再生速度を変更"</string>
+    <string name="piko_rec_flag_121815_name" formatted="false">"リールのクイック再生メニュー"</string>
+    <string name="piko_rec_flag_121815_desc" formatted="false">"リールを長押しすると、再生メニューが開きます。"</string>
+    <string name="piko_rec_flag_82799_16_name" formatted="false">"短いリールのシークバーを非表示"</string>
+    <string name="piko_rec_flag_82799_16_desc" formatted="false">"すべてのリールにシークバーを表示するには、この設定を無効にし、「シークバーを表示するリールの最短時間（秒）」を1にします。"</string>
+    <string name="piko_rec_flag_82799_41_name" formatted="false">"シークバーを表示するリールの最短時間（秒）"</string>
+    <string name="piko_rec_flag_82799_41_desc" formatted="false">"すべてのリールにシークバーを表示するには、最短時間を1秒にし、「短いリールのシークバーを非表示」を無効にします。"</string>
+    <string name="piko_rec_flag_102504_0_name" formatted="false">"リールのコメント入力欄の上にある絵文字バーを非表示"</string>
+    <string name="piko_rec_flag_102504_0_desc" formatted="false">"コメント欄の上にリールが表示される画面で有効です"</string>
+    <string name="piko_rec_flag_98405_name" formatted="false">"DMで受け取った消える写真や動画のプレビューを表示"</string>
+    <string name="piko_rec_flag_46551_name" formatted="false">"プロフィール写真の拡大を許可"</string>
+    <string name="piko_rec_flag_46551_desc" formatted="false">"「アカウントのプライバシー」に、自分のプロフィール写真の拡大を許可するか選べる設定を追加します。"</string>
+    <string name="piko_rec_flag_93842_name" formatted="false">"発見タブのズームアニメーション"</string>
+    <string name="piko_rec_flag_group_5a4e2edc04c51be62a40ece694ccdd82_name" formatted="false">"発見タブに「保存済み」ボタンを表示"</string>
+    <string name="piko_rec_flag_group_df7af7dfd234bbff2db09b37f6134d47_name" formatted="false">"	投稿やリールの保存時にコレクションの案内を表示"</string>
+    <string name="piko_rec_flag_group_df7af7dfd234bbff2db09b37f6134d47_desc" formatted="false">"コレクションがないときに案内を非表示にするには、この設定を無効にしてください。表示回数の上限も設定できる場合は、0にしてください"</string>
+    <string name="piko_rec_flag_146812_1_name" formatted="false">"	コレクションがないときの案内の表示回数上限"</string>
+    <string name="piko_rec_flag_146812_1_desc" formatted="false">"この値を「0」に設定し、コレクションの案内を「無効」にすると、投稿やリールを保存するときに案内が表示されなくなります"</string>
+    <string name="piko_rec_flag_124823_name" formatted="false">"発見タブを新しいデザインに変更"</string>
+    <string name="piko_rec_flag_77064_name" formatted="false">"表示名の代わりにユーザーネームを表示"</string>
+    <string name="piko_rec_flag_77064_desc" formatted="false">"通知とDMに適用します"</string>
+    <string name="piko_rec_flag_91066_name" formatted="false">"通知設定を新しいデザインに変更"</string>
+    <string name="piko_rec_flag_127260_name" formatted="false">"ストーリーズのいいねボタンを長押しして絵文字でリアクション"</string>
+    <string name="piko_rec_flag_107892_3_name" formatted="false">"ストーリーメニューのオーディオカードを表示"</string>
+    <string name="piko_rec_flag_107892_3_desc" formatted="false">"無効にすると、ストーリーメニューの曲名・アーティスト名・ジャケット画像を非表示にします"</string>
+    <string name="piko_rec_flag_group_aa5ee1635c3d9669b9fc4b82e2cf511b_name" formatted="false">"Meta AIを開くボタンや案内を表示"</string>
+    <string name="piko_rec_flag_group_aa5ee1635c3d9669b9fc4b82e2cf511b_desc" formatted="false">"無効にすると、Meta AIを開くボタンや案内を非表示にします"</string>
+    <string name="piko_rec_flag_group_07c8e3234c2abbfa9b05d389252b1e48_name" formatted="false">"Meta AIの追加の案内やボタンを非表示"</string>
+    <string name="piko_rec_flag_group_07c8e3234c2abbfa9b05d389252b1e48_desc" formatted="false">"有効にすると、Meta AIのポップアップ、検索アイコン、おすすめ、共有先も非表示にします"</string>
+    <string name="piko_rec_flag_136724_7_name" formatted="false">"Museへの共有ショートカットを非表示"</string>
+    <string name="piko_rec_flag_136724_7_desc" formatted="false">"対応するバージョンのMuseアプリがインストールされている場合は、ショートカットが表示されます"</string>
+    <string name="piko_rec_flag_66222_6_name" formatted="false">"リールの下の「興味あり」「興味なし」ボタンを非表示"</string>
+    <string name="piko_rec_flag_66222_6_desc" formatted="false">"広告以外のリールの下にあるボタンに適用します。その他のメニューには影響しません。"</string>
+    <string name="piko_rec_flag_101583_3_name" formatted="false">"リールの投稿者名の上に商品検索の候補を表示"</string>
+    <string name="piko_rec_flag_101583_6_name" formatted="false">"コメント欄の先頭に商品検索候補を表示"</string>
+    <string name="piko_rec_flag_55922_2_name" formatted="false">"リールのメニューに「興味あり」を表示"</string>
+    <string name="piko_rec_flag_55922_2_desc" formatted="false">"新しい「その他」メニューで「興味あり」と「興味なし」を非表示にするには、この設定を無効にし、「リールメニューの『興味あり』『興味なし』の配置」を1にします。"</string>
+    <string name="piko_rec_flag_84236_0_name" formatted="false">"リールメニューの「興味あり」「興味なし」の配置"</string>
+    <string name="piko_rec_flag_84236_0_desc" formatted="false">"新しい「その他」メニューで「興味あり」と「興味なし」を非表示にするには、この値を1にし、「リールのメニューに『興味あり』を表示」を無効にします。"</string>
+    <string name="piko_rec_flag_45023_0_name" formatted="false">"QRコードで共有"</string>
+    <string name="piko_rec_flag_45023_0_desc" formatted="false">"投稿メニューの「QRコード」にも適用します"</string>
+    <string name="piko_rec_flag_97046_0_name" formatted="false">"リールメニューの「リミックス」と「シーケンス」を非表示"</string>
+    <string name="piko_rec_flag_31983_10_name" formatted="false">"投稿メニューの「フォローをやめる」を非表示"</string>
+    <string name="piko_rec_flag_40597_31_name" formatted="false">"投稿メニューに「お気に入り」への追加・解除を表示"</string>
+    <string name="piko_rec_flag_72006_9_name" formatted="false">"新しいリールメニューに「全画面表示」を追加"</string>
+    <string name="piko_rec_flag_83371_0_name" formatted="false">"リールの自動スクロール"</string>
+    <string name="piko_rec_flag_83371_0_desc" formatted="false">"無効にすると、メニューの項目も非表示になります。ただし、ig_android_long_pressのclips_tabがauto_scrollに設定されている場合は表示されます"</string>
+    <string name="piko_rec_flag_94528_0_name" formatted="false">"DM受信箱のナビゲーションを簡略化"</string>
+    <string name="piko_rec_flag_94528_0_desc" formatted="false">"検索バーの代わりに画面上部に検索アイコンを表示します"</string>
+    <string name="piko_rec_flag_79665_16_name" formatted="false">"スワイプ式のタブレイアウト"</string>
+    <string name="piko_rec_flag_79665_16_desc" formatted="false">"有効にすると、左右にスワイプしてメインタブを切り替えられます。無効にすると、ホーム画面の右上にメッセージボタンがある古いUIに戻ります"</string>
+    <string name="piko_rec_flag_126024_12_name" formatted="false">"フローティングタブバー"</string>
+    <string name="piko_rec_flag_126024_12_desc" formatted="false">"リールがホームフィードの場合は利用できません"</string>
+    <string name="piko_rec_flag_126411_0_name" formatted="false">"選択中のタブに丸みのある背景を表示"</string>
+    <string name="piko_rec_flag_155747_0_name" formatted="false">"縦長のリールタブアイコン"</string>
+    <string name="piko_rec_flag_155747_0_desc" formatted="false">"ナビゲーションバーのレイアウトによっては動作しない場合があります"</string>
+    <string name="piko_rec_flag_78393_3_name" formatted="false">"プロフィールのリールタブで並べ替えの矢印を非表示"</string>
+    <string name="piko_rec_flag_group_3ea1d8e866d3fdcf760c8dcb56c0876b_name" formatted="false">"画面の端までコンテンツを表示"</string>
+    <string name="piko_rec_flag_group_3ea1d8e866d3fdcf760c8dcb56c0876b_desc" formatted="false">"Android 15以降で、ステータスバーとシステムナビゲーションバーの領域までメイン画面を広げます"</string>
+    <string name="piko_rec_flag_109730_name" formatted="false">"リールのその他のメニューにMeta AIを追加"</string>
+    <string name="piko_rec_flag_80654_name" formatted="false">"リールにMeta AIの説明ボタンを追加"</string>
+    <string name="piko_rec_flag_111509_3_name" formatted="false">"検索にMeta AIのおすすめを表示"</string>
+    <string name="piko_rec_flag_111509_3_desc" formatted="false">"無効にすると、代わりに最近検索したプロフィールを表示します。"</string>
+    <string name="piko_rec_flag_111509_9_name" formatted="false">"検索履歴を折りたたむ"</string>
+    <string name="piko_rec_flag_111509_9_desc" formatted="false">"無効にすると、検索履歴が折りたたまれずに表示されます。"</string>
+    <string name="piko_rec_flag_111509_21_name" formatted="false">"検索履歴を横にスクロール"</string>
+    <string name="piko_rec_flag_111509_21_desc" formatted="false">"無効にすると、検索履歴を縦の一覧で表示します。"</string>
+    <string name="piko_rec_flag_111509_25_name" formatted="false">"検索バーのヒントを順番に表示"</string>
+    <string name="piko_rec_flag_111509_26_name" formatted="false">"検索バーのヒントを順番に表示（動的）"</string>
+    <string name="piko_rec_flag_111509_17_name" formatted="false">"検索履歴の最大表示件数（Android）"</string>
+    <string name="piko_rec_flag_111509_17_desc" formatted="false">"検索履歴に残すプロフィールの件数です。従来の設定は25件です。"</string>
+    <string name="piko_rec_flag_111509_1_name" formatted="false">"検索履歴の最大表示件数"</string>
+    <string name="piko_rec_flag_111509_1_desc" formatted="false">"検索履歴に残すプロフィールの件数です。従来の設定は25件です。"</string>
+    <string name="piko_rec_flag_109125_name" formatted="false">"Ultra HDRを常に有効にする"</string>
+    <string name="piko_rec_flag_109125_1_name" formatted="false">"Ultra HDR表示の輝度倍率"</string>
+    <string name="piko_rec_flag_109125_1_desc" formatted="false">"1～10000の値を入力してください。0でInstagramの既定値を使います。1にすると、この画面の輝度を引き上げません。"</string>
+    <string name="piko_rec_flag_64571_4_name" formatted="false">"写真をUltra HDRで表示する確率"</string>
+    <string name="piko_rec_flag_64571_9_name" formatted="false">"Ultra HDRでダミーのゲインマップを使う確率"</string>
+    <string name="piko_rec_flag_90917_0_name" formatted="false">"常にSDRで撮影する端末モデル"</string>
+    <string name="piko_rec_flag_90917_0_desc" formatted="false">"Instagramの形式で端末モデルの一覧を入力してください。空欄で保存すると一覧が空になります。「デフォルト」を選ぶとInstagramの一覧を使います。"</string>
+    <string name="piko_rec_flag_141766_2_name" formatted="false">"HDRのHEVC動画を読み込めないチップ"</string>
+    <string name="piko_rec_flag_141766_2_desc" formatted="false">"Instagramの形式でチップの型番の一覧を入力してください。空欄で保存すると一覧が空になります。「デフォルト」を選ぶとInstagramの一覧を使います。"</string>
+    <string name="piko_rec_flag_109125_desc" formatted="false">"無効にすると、Ultra HDR写真を最大輝度で表示しなくなります。"</string>
+    <string name="piko_rec_flag_68885_name" formatted="false">"HDR対応画面でリールや動画を明るく表示"</string>
+    <string name="piko_rec_flag_68885_desc" formatted="false">"無効にすると、HDR対応画面でリールや動画を再生するときの輝度が上がらなくなります。"</string>
+    <string name="piko_rec_flag_group_f11568212b872826d9cebbefcfa5f38c_name" formatted="false">"Dolby Vision動画の再生"</string>
+    <string name="piko_rec_flag_group_f11568212b872826d9cebbefcfa5f38c_desc" formatted="false">"MCRの再生設定、Dolbyコーデックの上書き、Dolby Visionの構成18を適用します。"</string>
+    <string name="piko_rec_flag_45757_49_name" formatted="false">"AV1のHDRキャンバス描画を無効にする"</string>
+    <string name="piko_rec_flag_45757_49_desc" formatted="false">"dav1dデコーダーで再生する動画に適用します。"</string>
+    <string name="piko_rec_flag_74463_20_name" formatted="false">"動画再生にHDRとSDRの輝度比を使う"</string>
+    <string name="piko_rec_flag_78165_369_name" formatted="false">"SDR動画の再生時に色空間の設定をスキップする"</string>
+    <string name="piko_rec_flag_120903_0_name" formatted="false">"スーパーホワイト用のHDR判定にエンコーディングタグを使う"</string>
+    <string name="piko_rec_flag_group_d62708ec79247d5f0855b9a77d8442b1_name" formatted="false">"HDR動画の撮影"</string>
+    <string name="piko_rec_flag_group_d62708ec79247d5f0855b9a77d8442b1_desc" formatted="false">"HDR撮影の可否、カメラのプレビュー、色範囲のサポート、MediaTekのHDRエンコーダーを制御します。"</string>
+    <string name="piko_rec_flag_group_ce76bbf8fdc932d7b70b3d081d3d67c9_name" formatted="false">"Ultra HDR写真の撮影"</string>
+    <string name="piko_rec_flag_group_ce76bbf8fdc932d7b70b3d081d3d67c9_desc" formatted="false">"ロック画面からの撮影を含め、Instagramのカメラに適用します。"</string>
+    <string name="piko_rec_flag_64894_3_name" formatted="false">"フィード用のUltra HDR写真を編集する"</string>
+    <string name="piko_rec_flag_group_d5aff2327474317185ba79432cc94ffe_name" formatted="false">"写真とリールのHDR投稿"</string>
+    <string name="piko_rec_flag_group_d5aff2327474317185ba79432cc94ffe_desc" formatted="false">"写真はUltra HDR（JPEG/R）、リールはHDRで投稿します。"</string>
+    <string name="piko_rec_flag_group_086a5b4fe7c47bdbaee6075eba4db23d_name" formatted="false">"Ultra HDR写真の互換性修正"</string>
+    <string name="piko_rec_flag_group_086a5b4fe7c47bdbaee6075eba4db23d_desc" formatted="false">"複数のプレーンを持つ写真、絵文字の描画、解放済みのゲインマップ画像、ダイレクトメッセージで素早く撮影した写真に関する問題を修正します。"</string>
+    <string name="piko_rec_flag_63277_7_name" formatted="false">"ダイレクトメッセージのHDR動画をSDRにトーンマッピングする"</string>
+    <string name="piko_rec_flag_group_a7404999d3f9e3432f48410deec8ae8e_name" formatted="false">"HLG方式のHDR動画の変換"</string>
+    <string name="piko_rec_flag_group_a7404999d3f9e3432f48410deec8ae8e_desc" formatted="false">"Editsで処理する動画エフェクトにも適用します。"</string>
+    <string name="piko_rec_flag_group_7437da35180a46ed482a0d25ba7cfa2b_name" formatted="false">"HDR動画の変換に関する修正"</string>
+    <string name="piko_rec_flag_group_7437da35180a46ed482a0d25ba7cfa2b_desc" formatted="false">"Samsung端末のHLG処理と、InstagramおよびEditsの動的メディアグラフに関する問題を修正します。"</string>
+    <string name="piko_rec_flag_group_60aba517edc6341709e2c87d65044295_name" formatted="false">"動画編集画面のHDR表示"</string>
+    <string name="piko_rec_flag_group_60aba517edc6341709e2c87d65044295_desc" formatted="false">"InstagramとEditsの動画編集画面にHDR用のウィンドウ属性を設定します。"</string>
+    <string name="piko_rec_flag_group_fb256aade635b054270670b4545cc6ca_name" formatted="false">"Ultra HDR写真の描画設定"</string>
+    <string name="piko_rec_flag_group_fb256aade635b054270670b4545cc6ca_desc" formatted="false">"ソフトウェアレイヤー、静的描画、ビットマップのヒントを制御します。"</string>
+    <string name="piko_rec_flag_64571_5_name" formatted="false">"Ultra HDRで表示する最小幅"</string>
+    <string name="piko_rec_flag_group_42a37decbb8f9593f0ca41ab4db4926b_name" formatted="false">"写真画面のUltra HDR表示"</string>
+    <string name="piko_rec_flag_group_42a37decbb8f9593f0ca41ab4db4926b_desc" formatted="false">"写真画面を開いたときにHDRを有効にし、その画面では有効な状態を保ちます。"</string>
+    <string name="piko_rec_flag_64571_14_name" formatted="false">"Ultra HDRを有効にするまでの時間（ミリ秒）"</string>
+    <string name="piko_rec_flag_110796_92_name" formatted="false">"Vitoの画像処理でHDR画像を検出する"</string>
+    <string name="piko_rec_flag_group_a7f6832da85ebe18ab72ae4c7cdfff82_name" formatted="false">"HDR画像のスキャンに関する修正"</string>
+    <string name="piko_rec_flag_group_a7f6832da85ebe18ab72ae4c7cdfff82_desc" formatted="false">"InstagramとThreadsの画像処理に適用します。Instagram 456ではEditsの画像処理にも適用します。"</string>
+    <string name="piko_rec_flag_84843_1_name" formatted="false">"ゲインマップフィルターに値マップ方式を使う"</string>
+    <string name="piko_rec_flag_97246_11_name" formatted="false">"デコード時に動画のサムネイルをトーンマッピングする"</string>
+    <string name="piko_rec_flag_107411_1_name" formatted="false">"Samsung端末でフィードのHDRコンテンツが重複する問題を修正する"</string>
+    <string name="piko_rec_flag_107732_12_name" formatted="false">"不具合報告にHDRスクリーンショットを含める"</string>
+    <string name="piko_rec_flag_50359_55_name" formatted="false">"メガネ型端末からのライブ映像にSDRの伝達特性を使う"</string>
+    <string name="piko_rec_flag_127939_11_name" formatted="false">"「Best of Threads」の宝石にHDRのきらめきを表示する"</string>
+    <string name="piko_rec_flag_77821_42_name" formatted="false">"EditsのカメラにHDR画質の選択項目を表示する"</string>
+    <string name="piko_rec_flag_group_b51e67327035337c27ccf12cba53c1b3_name" formatted="false">"EditsでのSDRからHDRへの変換"</string>
+    <string name="piko_rec_flag_group_b51e67327035337c27ccf12cba53c1b3_desc" formatted="false">"プレビューの輝度を引き上げます。Instagram 456では、端末上で動作する超解像フィルターも有効にします。"</string>
+    <string name="piko_rec_flag_87564_59_name" formatted="false">"EditsでSDR動画をHEVC形式で撮影する"</string>
+    <string name="piko_rec_flag_101178_102_name" formatted="false">"EditsでHDRのプロキシメディアを使う"</string>
+    <string name="piko_rec_flag_117873_23_name" formatted="false">"Editsのスローモーション用フレーム補間でHDRを許可する"</string>
+    <string name="piko_rec_flag_141766_3_name" formatted="false">"Editsで非対応チップへのHDR HEVC動画の読み込みをスキップする"</string>
+    <string name="piko_rec_flag_106214_41_name" formatted="false">"逆トーンマッピング方式（通話映像プロセッサー）"</string>
+    <string name="piko_rec_flag_106214_43_name" formatted="false">"I420動画の逆トーンマッピング（通話映像プロセッサー）"</string>
+    <string name="piko_rec_flag_106214_48_name" formatted="false">"HDR表示モード（通話映像プロセッサー）"</string>
+    <string name="piko_rec_flag_106214_49_name" formatted="false">"HDR対応バッファーモード（通話映像プロセッサー）"</string>
+    <string name="piko_rec_flag_106214_51_name" formatted="false">"ピクチャーインピクチャー中に逆トーンマッピングを一時停止する（通話映像プロセッサー）"</string>
+    <string name="piko_rec_flag_106214_53_name" formatted="false">"目標ピーク輝度（ニト）（通話映像プロセッサー）"</string>
+    <string name="piko_rec_flag_106214_54_name" formatted="false">"バッテリー残量が少ないときに逆トーンマッピングを一時停止する（通話映像プロセッサー）"</string>
+    <string name="piko_rec_flag_106214_55_name" formatted="false">"画面共有中の逆トーンマッピング（通話映像プロセッサー）"</string>
+    <string name="piko_rec_flag_106214_59_name" formatted="false">"逆トーンマッピングのパススルーモード（通話映像プロセッサー）"</string>
+    <string name="piko_rec_flag_106214_64_name" formatted="false">"周囲の明るさに合わせてピーク輝度を調整する（通話映像プロセッサー）"</string>
+    <string name="piko_rec_flag_106214_65_name" formatted="false">"暗い環境での目標ピーク輝度（ニト）（通話映像プロセッサー）"</string>
+    <string name="piko_rec_flag_106214_67_name" formatted="false">"明るい環境でのハイライトのしきい値（%）（通話映像プロセッサー）"</string>
+    <string name="piko_rec_flag_106214_68_name" formatted="false">"暗い環境でのハイライトの上限（%）（通話映像プロセッサー）"</string>
+    <string name="piko_rec_flag_106214_77_name" formatted="false">"逆トーンマッピングをHD対応端末に限定する（通話映像プロセッサー）"</string>
+    <string name="piko_rec_flag_159126_0_name" formatted="false">"低残量と判定するバッテリー残量（%）（通話用トーンマッパー）"</string>
+    <string name="piko_rec_flag_159126_1_name" formatted="false">"処理を再開するバッテリー残量（%）（通話用トーンマッパー）"</string>
+    <string name="piko_rec_flag_159126_2_name" formatted="false">"HDR表示モード（通話用トーンマッパー）"</string>
+    <string name="piko_rec_flag_159126_3_name" formatted="false">"逆トーンマッピングのパススルーモード（通話用トーンマッパー）"</string>
+    <string name="piko_rec_flag_159126_4_name" formatted="false">"周囲の明るさに合わせてピーク輝度を調整する（通話用トーンマッパー）"</string>
+    <string name="piko_rec_flag_159126_5_name" formatted="false">"暗い環境での目標ピーク輝度（ニト）（通話用トーンマッパー）"</string>
+    <string name="piko_rec_flag_159126_6_name" formatted="false">"I420動画の逆トーンマッピング（通話用トーンマッパー）"</string>
+    <string name="piko_rec_flag_159126_7_name" formatted="false">"逆トーンマッピング方式（通話用トーンマッパー）"</string>
+    <string name="piko_rec_flag_159126_8_name" formatted="false">"逆トーンマッピングをHD対応端末に限定する（通話用トーンマッパー）"</string>
+    <string name="piko_rec_flag_159126_9_name" formatted="false">"明るい環境でのハイライトのしきい値（%）（通話用トーンマッパー）"</string>
+    <string name="piko_rec_flag_159126_10_name" formatted="false">"暗い環境でのハイライトの上限（%）（通話用トーンマッパー）"</string>
+    <string name="piko_rec_flag_159126_11_name" formatted="false">"画面共有中の逆トーンマッピング（通話用トーンマッパー）"</string>
+    <string name="piko_rec_flag_159126_12_name" formatted="false">"バッテリー残量が少ないときに逆トーンマッピングを一時停止する（通話用トーンマッパー）"</string>
+    <string name="piko_rec_flag_159126_13_name" formatted="false">"目標ピーク輝度（ニト）（通話用トーンマッパー）"</string>
+    <string name="piko_rec_flag_159126_14_name" formatted="false">"ピクチャーインピクチャー中に逆トーンマッピングを一時停止する（通話用トーンマッパー）"</string>
+    <string name="piko_rec_flag_159126_15_name" formatted="false">"HDR対応バッファーモード（通話用トーンマッパー）"</string>
+    <string name="piko_rec_flag_65057_0_name" formatted="false">"ノートの地図機能"</string>
+    <string name="piko_rec_flag_65057_0_desc" formatted="false">"無効にすると、ノートの地図機能と友達マップが使えなくなります。"</string>
+    <string name="piko_rec_flag_75711_0_name" formatted="false">"ノートのGIF機能"</string>
+    <string name="piko_rec_flag_75711_0_desc" formatted="false">"無効にすると、ノートでGIFを使えなくなります。"</string>
+    <string name="piko_rec_flag_121655_0_name" formatted="false">"ノートのアンケート機能"</string>
+    <string name="piko_rec_flag_121655_0_desc" formatted="false">"有効にすると、ノートにアンケートを追加できます。環境によっては利用できない場合があります。"</string>
+    <string name="piko_rec_flag_76757_0_name" formatted="false">"ブレンド"</string>
+    <string name="piko_rec_flag_110097_3_name" formatted="false">"DMのカメラボタンを「＋」メニューに移動"</string>
+    <string name="piko_rec_flag_110097_4_name" formatted="false">"DMのギャラリーボタンを「＋」メニューに移動"</string>
+    <string name="piko_rec_flag_110097_4_desc" formatted="false">"特定のメッセージに返信するときは、入力欄にもギャラリーボタンが表示される場合があります"</string>
+    <string name="piko_rec_flag_110097_5_name" formatted="false">"DMのスタンプボタンを「＋」メニューに移動"</string>
+    <string name="piko_rec_flag_87754_2_name" formatted="false">"	DMの「＋」メニューにお絵描きツールを表示"</string>
+    <string name="piko_rec_flag_87754_2_desc" formatted="false">"「無効」を選ぶと、お絵描きツールが非表示になります。ほかに項目がなければ「＋」ボタンも非表示になります"</string>
+    <string name="piko_rec_flag_140592_0_name" formatted="false">"Museボタン"</string>
+    <string name="piko_rec_flag_58467_20_name" formatted="false">"Threadsボタン"</string>
+    <string name="piko_rec_flag_83371_10_name" formatted="false">"アプリを閉じるたびにリールの自動スクロールを無効にする"</string>
+    <string name="piko_rec_flag_83371_10_desc" formatted="false">"無効にすると、Instagramを閉じても自動スクロールの設定が保持され、次回も同じ状態で使えます。"</string>
+    <string name="piko_rec_flag_group_fc4d723f6d7a1bf010a75375b61a3934_name" formatted="false">"高画質でアップロード"</string>
+    <string name="piko_rec_flag_group_fc4d723f6d7a1bf010a75375b61a3934_desc" formatted="false">"有効にすると、より高い画質でアップロードします。"</string>
+    <string name="piko_rec_flag_80122_1_name" formatted="false">"DMで送るギャラリー写真のWebP画質"</string>
+    <string name="piko_rec_flag_80122_1_desc" formatted="false">"DM用にギャラリーの写真の一時コピーを作成するときは、100に設定するとWebPの画質が最高になります。igd_webp_device_galleryが有効な場合に適用します。"</string>
+    <string name="piko_rec_flag_55416_1_name" formatted="false">"アップロードするHEIC画像の画質"</string>
+    <string name="piko_rec_flag_55416_1_desc" formatted="false">"通常のHEIC画像を最高画質でアップロードするには、100に設定してください。"</string>
+</resources>

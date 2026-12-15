@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <key_mapping>
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2461" view_id="@id/key_pos_toggle_fullscreen" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b239e" view_id="@id/key_pos_punctuation_1" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b22ec" view_id="@id/key_pos_punctuation_2" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1020" view_id="@id/key_pos_punctuation_3" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0cdb" view_id="@id/key_pos_punctuation_4" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b238a" view_id="@id/key_pos_punctuation_5" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0974" view_id="@id/key_pos_punctuation_6" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0cb3" view_id="@id/key_pos_punctuation_7" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2386" view_id="@id/key_pos_punctuation_8" />
+        <if language="zh">
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1296" view_id="@id/key_pos_punctuation_2" />
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b128c" view_id="@id/key_pos_punctuation_3" />
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1288" view_id="@id/key_pos_punctuation_4" />
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b14e9" view_id="@id/key_pos_punctuation_5" />
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1287" view_id="@id/key_pos_punctuation_7" />
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b129a" view_id="@id/key_pos_punctuation_8" />
+        </if>
+    </key_mapping>
+</framework>

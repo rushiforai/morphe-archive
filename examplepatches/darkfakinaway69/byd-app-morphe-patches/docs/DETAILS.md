@@ -130,7 +130,7 @@ code, patching stops with a "Saved Home and Work" message.
   card with the same crop as the picture behind it, its corners becoming the card's, then fades into that picture;
   going to Cover, the picture shrinks into the cover the same way. Everything else springs to its new place.
 - Page indicator (Material 3 Expressive): a pill of dots at the top middle, in the card's padding, showing which
-  app's card shows; a sideways swipe goes to the next or last one. It only appears with two or more cards (apps with
+  app's card shows; a sideways swipe goes to the next or last one, round and round. It only appears with two or more cards (apps with
   a song, playing or paused, whose card is on in Cards shown), when the card opens, is touched or switches, and fades
   away 2.5 seconds later.
 
@@ -148,7 +148,7 @@ code, patching stops with a "Saved Home and Work" message.
 - **Tap** it to switch between large and small (Card size picks the sizes; Tap to change size turns tapping off).
 - **Drag** the small card up or down to put it at the top, middle or bottom of the screen; it remembers where.
 - **Swipe** the large card sideways to switch between apps' cards (for example a paused YouTube Music and a playing
-  Spotify). The pill at the top shows how many there are.
+  Spotify). After the last card comes the first. The pill at the top shows how many there are.
 - The **layout button** switches the large card between **Backdrop** (album art fills the card) and **Cover** (a
   square cover, lyrics under it). The **lyrics button** hides or shows the lyrics; the **X** closes the card.
 - Closed, the card is a slim **bar** at the edge of the screen: pull it toward the map (or tap it) to open the card,
@@ -161,6 +161,7 @@ code, patching stops with a "Saved Home and Work" message.
 | Setting | Default | |
 |---|---|---|
 | Cards shown | None | Which apps' cards may appear. Maps only looks for, and connects to, the apps turned on here. |
+| Cards shown → Order | YouTube Music, Spotify, Car info | Which card comes after which when you swipe. |
 | Card size | Small and large | Which sizes a tap on the card switches between. |
 | Tap to change size | On | Off: a tap on the card never changes its size. |
 | Move the map aside | On | The map moves so the car stays in view beside the open card. |
@@ -170,6 +171,42 @@ code, patching stops with a "Saved Home and Work" message.
 **Patch options:** **Lyrics** (on; off removes lyrics and the lyrics button) and **Music apps** (empty: YouTube Music
 and Spotify; otherwise package names separated by commas, such as `com.google.android.apps.youtube.music,
 com.spotify.musia`).
+
+## Live card: Car info (Google Maps Automotive)
+
+A page of the Live card, after the music apps' pages until you change the order; the card around it (its place, sizes, closing, the map moving
+aside) is Now playing's, so selecting this patch applies that one too. Without a song the card shows Car info alone.
+
+- On or off: Morphe BYD Settings → Live cards → Cards shown → Car info. Off at first, like the music cards. With it on,
+  the small card can be swiped sideways too. The page you left stays in front the next time.
+- The data comes from the BYD Destroyer Services app (its content provider `com.overlay.byd.destroyer.services.car`,
+  method `get_car_info`, API 4). It is only read, off the main thread, every 5 seconds and only while the page is open on
+  the screen. The first time, press Allow on the card and allow Maps in that app. Measuring the real fuel use and
+  entering litres stay in that app; the card's open button opens it.
+- No section is ever cut off: scrolling stops where a section starts, and one that doesn't fit whole stays hidden until
+  you scroll to it. The car's drawing grows or shrinks a little to fill the card.
+- Combined range is the electric and fuel range added up. It shows only when the car reports both.
+- Settings (Morphe BYD Settings → Live cards → Car info): a switch for each kind of information and their order
+  (Change order; the small card keeps its own), the fuel in litres (on at first) or percent, and the colour and sunroof of the car's drawing (Cosmos Black without a sunroof at first). They are
+  for the BYD Destroyer 05 only: the page and the card use them when the BYD Destroyer Services app says the car is one
+  (`info`, `car_model`). Another car gets every part, the fuel in percent and the tyres without a drawing. What belongs to
+  the Destroyer 05 is in `Destroyer05` (one in the extension, one in the module), and its preferences start with
+  `car_info_destroyer05_`, so another car added later gets its own.
+- The litres are worked out: the car reports the fuel in whole percents, of a 48 L tank, so they are right to about half
+  a litre.
+- Tyre pressure is in psi, without decimals: the car sends whole numbers. Readings of 100 or more are taken as kPa.
+- Doors, windows and tyre pressure aren't confirmed on a car yet. A tile is left out when the car reports nothing for it,
+  but a reading that is there and wrong can't be told apart: don't rely on "closed".
+- The font is the one Maps' own text uses, as on the music card.
+- It is drawn with Jetpack Compose (Material 3 1.5.0). Compose can't be merged into Maps like the other code: Maps has
+  its own, renamed copy, and Compose needs its own resources. So `prebuilt/livecards/` is a small package of its own.
+  The patch puts it in Maps' assets, and `CardModule` copies it to Maps' private storage and loads it with its own class
+  loader and resources. Only Android's own types cross between the two (`Entry` in the module). If it can't load, the
+  card works as without it.
+- After changing the module, run `prebuilt/livecards/build.sh` (needs the Android SDK, platform 37): it writes
+  `patches/src/main/resources/livecards/livecards.bin`, which is committed. The release build doesn't rebuild it.
+  The headlights' light in the drawing is a picture, made by `prebuilt/livecards/headlights.py`.
+- Logcat tag: `MapsCarInfo`.
 
 ## BYD GPS stability (Google Maps Automotive)
 
@@ -306,7 +343,8 @@ Patches: `patches/src/main/kotlin/app/mapsvoice/patches/`. The code they add to 
   panels, light or dark as the system is set). The patch side: `settings/BydSettingsRow.kt` (adds the row once, from
   whichever selected patch has settings).
 - `livecard/`: the Live cards (Maps). Shared by every card: `MapCentre` (Maps' panels, moving the map aside) and
-  `Spring` (motion), `PageDots` (the page indicators), `PullBar` (the bar beside an open card) and `SkipMotion` (the previous / next buttons' press animation). The patches: `livecard/LiveCardNowPlayingPatch.kt` (both Now playing patches).
+  `Spring` (motion), `PageDots` (the page indicators), `Order` (the orders chosen in the settings), `PullBar` (the bar beside an open card) and `SkipMotion` (the previous / next buttons' press animation). The patches: `livecard/LiveCardNowPlayingPatch.kt` (both Now playing patches).
+  - `livecard/carinfo/`: Live card: Car info (the page's readings, its settings and the loader of its Compose module).
   - `livecard/nowplaying/`: Live card: Now playing (the card, its settings, the connection to the music apps).
   - `livecard/nowplaying/youtubemusic/`: YouTube Music only: `YouTubeMusicSupport` (Live card: Now playing support,
     runs in YouTube Music) and `YouTubeLyrics` (YouTube Music's own lyrics, looked up by Maps).

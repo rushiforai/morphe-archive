@@ -34,11 +34,16 @@ private const val WIDGET_SOFT_KEYBOARD_VIEW = "Lcom/google/android/libraries/inp
 private const val ON_LAYOUT_SIG = "(ZIIII)V"
 
 /**
- * 18.8.3 SoftKeyView.setPressed (SoftKeyView;->setPressed)
+ * 18.8.3 SoftKeyView.setPressed (SoftKeyView;->setPressed) or SoftKeyView.m (SoftKeyView;->m)
  * Hooks key press state for spring animation and scale effects.
+ * In 18.8.1: setPressed(Z)V
+ * In 18.8.3: m(Z)V (replaces setPressed)
  */
 private const val SOFT_KEY_VIEW = "Lcom/google/android/libraries/inputmethod/widgets/SoftKeyView;"
-private const val SET_PRESSED_SIG = "(Z)V"
+private const val SET_PRESSED_SIG_18_8_1 = "(Z)V"
+private const val SET_PRESSED_SIG_18_8_3 = "(Z)V" // Same signature, different method name: m
+private const val SET_PRESSED_NAME_18_8_1 = "setPressed"
+private const val SET_PRESSED_NAME_18_8_3 = "m"
 
 /**
  * 18.8.3 BasicPopupView.show (BasicPopupView;->show)
@@ -117,18 +122,18 @@ internal val gboardExpressiveLookBytecodePatch = bytecodePatch(
             "WidgetSoftKeyboardView onLayout hook was not installed."
         }
 
-        // Hook 3: SoftKeyView.setPressed (add/override)
+        // Hook 3: SoftKeyView.setPressed (18.8.1) or SoftKeyView.m (18.8.3)
         val softKeyView = mutableClass(SOFT_KEY_VIEW)
         val setPressed = softKeyView.methods.firstOrNull { method ->
-            method.name == "setPressed" &&
+            (method.name == SET_PRESSED_NAME_18_8_1 || method.name == SET_PRESSED_NAME_18_8_3) &&
                 method.returnType == "V" &&
                 method.parameterTypes.size == 1 &&
                 method.parameterTypes[0].toString() == "Z" &&
                 method.implementation != null
-        } ?: error("Expected SoftKeyView.setPressed in $SOFT_KEY_VIEW.")
+        } ?: error("Expected SoftKeyView.setPressed (18.8.1) or SoftKeyView.m (18.8.3) in $SOFT_KEY_VIEW.")
 
         if (!setPressed.callsRuntime("onSoftKeyPressed")) {
-            // Find the super.setPressed call
+            // Find the super.setPressed call (for 18.8.1) or just insert at beginning (for 18.8.3 m method)
             val superCallIndex = setPressed.instructions.indexOfFirst { instruction ->
                 val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
                 reference != null && reference.name == "setPressed" && reference.definingClass != SOFT_KEY_VIEW
@@ -140,10 +145,10 @@ internal val gboardExpressiveLookBytecodePatch = bytecodePatch(
             )
         }
         check(setPressed.callsRuntime("onSoftKeyPressed")) {
-            "SoftKeyView setPressed hook was not installed."
+            "SoftKeyView setPressed/m hook was not installed."
         }
 
-        // Hook 4: BasicPopupView.show
+        // Hook 4: BasicPopupView.show (optional - removed in 18.8.3)
         val basicPopupView = mutableClass(BASIC_POPUP_VIEW)
         val showPopup = basicPopupView.methods.firstOrNull { method ->
             method.name == "show" &&
@@ -157,16 +162,17 @@ internal val gboardExpressiveLookBytecodePatch = bytecodePatch(
                 method.parameterTypes[5].toString() == "[I" &&
                 method.parameterTypes[6].toString() == "Z" &&
                 method.implementation != null
-        } ?: error("Expected BasicPopupView.show in $BASIC_POPUP_VIEW.")
-
-        if (!showPopup.callsRuntime("onPopupView")) {
-            showPopup.addInstructions(
-                0,
-                "invoke-static {p1}, $HELPER_CLASS->onPopupView(Landroid/view/View;)V",
-            )
         }
-        check(showPopup.callsRuntime("onPopupView")) {
-            "BasicPopupView show hook was not installed."
+        showPopup?.let {
+            if (!it.callsRuntime("onPopupView")) {
+                it.addInstructions(
+                    0,
+                    "invoke-static {p1}, $HELPER_CLASS->onPopupView(Landroid/view/View;)V",
+                )
+            }
+            check(it.callsRuntime("onPopupView")) {
+                "BasicPopupView show hook was not installed."
+            }
         }
     }
 }

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <softkeys>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f171240" />
+        <if language="ja">
+            <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b267b">
+                <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0cdb" param_data="," param_intention="DECODE" param_keycode="COMMA" />
+                <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b22c6" long_press_data="…" param_data="." param_intention="DECODE" param_keycode="PERIOD" />
+            </softkey_list>
+        </if>
+        <else>
+            <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b267b">
+                <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0cdb" param_data="," param_keycode="COMMA" />
+                <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b22c6" long_press_data="…" param_data="." param_keycode="PERIOD" />
+            </softkey_list>
+        </else>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b267c">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0ca0" long_press_data="《 ≤ ‹ « ⟨ 〈" param_data="&lt;" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0c9f" long_press_data="》 ≥ › » ⟩ 〉" param_data=">" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b267d">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1a5b" long_press_data="≤ ‹ « ⟨" param_data="&lt;" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b203d" long_press_data="≥ › » ⟩" param_data=">" />
+        </softkey_list>
+    </softkeys>
+</framework>

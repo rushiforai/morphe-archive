@@ -259,7 +259,8 @@ public final class VisualEditorEntry {
         try {
             if (WebEditorDialog.available()) {
                 try {
-                    new WebEditorDialog(activity).show();
+                    WebEditorDialog d = new WebEditorDialog(activity);
+                    try { d.show(); } catch (Throwable t) { d.dismiss(); throw t; } // (its page is already loading: not left running unseen)
                     return;
                 } catch (Throwable ex) {
                     Logger.printException(() -> "Visual editor: WebView editor failed, showing the regular list", ex);

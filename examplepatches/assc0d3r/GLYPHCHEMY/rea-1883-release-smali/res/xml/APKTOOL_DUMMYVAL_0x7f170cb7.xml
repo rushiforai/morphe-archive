@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <if show_secondary_digits="true">
+        <if language="kjg-LA">
+            <merge_key_mapping exclude_state="ALT,CTRL,META,ALTGR">
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b119a" view_id="@id/F01" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b11ba" view_id="@id/F02" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b11b2" view_id="@id/F03" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b118a" view_id="@id/F04" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1182" view_id="@id/F05" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b11aa" view_id="@id/F06" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b11a2" view_id="@id/F07" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b117a" view_id="@id/F08" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1192" view_id="@id/F09" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b11c2" view_id="@id/F10" />
+            </merge_key_mapping>
+        </if>
+        <else_if language="lep-IN">
+            <merge_key_mapping exclude_state="ALT,CTRL,META,ALTGR">
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b120d" view_id="@id/E01" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1211" view_id="@id/E02" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1210" view_id="@id/E03" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b120b" view_id="@id/E04" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b120a" view_id="@id/E05" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b120f" view_id="@id/E06" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b120e" view_id="@id/E07" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1209" view_id="@id/E08" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b120c" view_id="@id/E09" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1212" view_id="@id/E10" />
+            </merge_key_mapping>
+        </else_if>
+        <else>
+            <merge_key_mapping exclude_state="ALT,CTRL,META,ALTGR">
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1196" view_id="@id/F01" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b11b6" view_id="@id/F02" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b11ae" view_id="@id/F03" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1186" view_id="@id/F04" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b117e" view_id="@id/F05" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b11a6" view_id="@id/F06" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b119e" view_id="@id/F07" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1176" view_id="@id/F08" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b118e" view_id="@id/F09" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b11be" view_id="@id/F10" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b11a6" view_id="@id/F06_dup" />
+            </merge_key_mapping>
+        </else>
+        <merge_key_mapping exclude_state="ALT,CTRL,META,ALTGR">
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b10eb" view_id="@id/F11" />
+        </merge_key_mapping>
+    </if>
+</framework>

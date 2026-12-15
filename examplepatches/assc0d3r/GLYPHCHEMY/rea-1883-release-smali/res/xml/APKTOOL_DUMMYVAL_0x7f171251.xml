@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <androidx.preference.PreferenceCategory android:title="@string/APKTOOL_DUMMYVAL_0x7f140c14" android:key="@string/APKTOOL_DUMMYVAL_0x7f140c12">
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140cd0" android:key="@string/APKTOOL_DUMMYVAL_0x7f140ac4" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140ccf" />
+    </androidx.preference.PreferenceCategory>
+    <androidx.preference.PreferenceCategory android:title="@string/APKTOOL_DUMMYVAL_0x7f140cce">
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140b59" android:key="@string/APKTOOL_DUMMYVAL_0x7f140904" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140b58" />
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140bc8" android:key="@string/APKTOOL_DUMMYVAL_0x7f140953" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140bc7" />
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140bc6" android:key="@string/APKTOOL_DUMMYVAL_0x7f140945" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140bc5" />
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140b4d" android:key="@string/APKTOOL_DUMMYVAL_0x7f140927" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140b4c" />
+    </androidx.preference.PreferenceCategory>
+</PreferenceScreen>

@@ -18,7 +18,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 // ContactProfiles with M1 set, divider rows have uid "-8", the shortcut strip "-11"), then hands a copy to
 // the adapter: `adapter.d = new ArrayList(this.C2)`. The hook runs right before that copy, so the added
 // Pinned section reaches the list like any other section.
-// Evidence: analysis/zalo-26.11.01/notes/issue-85-spec.md, ShareView.R7 (Zalo 26.12.01).
+// Evidence: ShareView.R7 (Zalo 26.12.01).
 private object ShareSheetRowsFingerprint : Fingerprint(
     definingClass = "Lcom/zing/zalo/ui/zviews/share/ShareView;",
     returnType = "V",
@@ -42,8 +42,7 @@ private object ShareSheetRowsFingerprint : Fingerprint(
 @Suppress("unused")
 val shareSheetPinnedChatsPatch = patch(
     name = "Share sheet pinned chats",
-    description = "Adds a Pinned section at the top of the share and forward sheet with your pinned chats " +
-        "(Zalo's own pins plus chats you pin by hand). Adds a Pin to share sheet switch to chat info.",
+    description = "Adds your pinned chats to the top of the share and forward sheet, plus a Pin to share sheet switch in chat info.",
     default = true,
 ) {
     compatibleWith(Compatibility(

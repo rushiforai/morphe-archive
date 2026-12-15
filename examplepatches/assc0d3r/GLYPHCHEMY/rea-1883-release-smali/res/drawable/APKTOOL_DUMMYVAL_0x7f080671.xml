@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<inset android:insetLeft="@dimen/APKTOOL_DUMMYVAL_0x7f070089" android:insetRight="@dimen/APKTOOL_DUMMYVAL_0x7f070089" android:insetTop="@dimen/APKTOOL_DUMMYVAL_0x7f070089" android:insetBottom="@dimen/APKTOOL_DUMMYVAL_0x7f070089"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <shape android:shape="rectangle">
+        <corners android:radius="@dimen/APKTOOL_DUMMYVAL_0x7f0707ed" />
+        <solid android:color="?APKTOOL_DUMMYVAL_0x7f0404e4" />
+    </shape>
+</inset>

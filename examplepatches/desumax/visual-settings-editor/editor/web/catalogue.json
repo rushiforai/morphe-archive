@@ -34043,8 +34043,7 @@
    "morphe_unwatched_videos_screen",
    "morphe_video_bookmarks_library",
    "morphe_dearrow_unblur_thumbnails",
-   "morphe_feed_glass_badges",
-   "morphe_feed_thumbnail_scrub"
+   "morphe_feed_glass_badges"
   ],
   "values": {
    "morphe_auto_captions_style": [
@@ -34119,6 +34118,7 @@
    "morphe_enable_shorts_incognito_scrolling",
    "morphe_enhanced_ambient_mode_battery_saving",
    "morphe_enhanced_ambient_mode_placement",
+   "morphe_feed_thumbnail_scrub",
    "morphe_fullscreen_video_alignment",
    "morphe_fullscreen_video_alignment_button",
    "morphe_ghost_play_anonymize_requests",

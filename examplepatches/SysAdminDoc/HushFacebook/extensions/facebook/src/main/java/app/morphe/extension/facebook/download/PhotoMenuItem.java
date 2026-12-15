@@ -29,8 +29,10 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * <p>Facebook fills every post's menu through one call, and the patch calls {@link #add} right
  * after it. The item goes below Facebook's own rows and none of them changes. A post with one
  * photo gets Save photo, which saves it; a post whose attachment lists several (an album, as
- * Facebook draws a collage) gets Save all photos, which saves each of them one after another. A
- * shared post's photos are the shared post's. The photos are read while the menu opens, when
+ * Facebook draws a collage) gets Save all photos, which saves each of them one after another. An
+ * album counting more photos than the feed sent with the post gets the rest from {@link AlbumPages},
+ * which asks for them the way Facebook's own photo viewer does (#702). A shared post's photos are
+ * the shared post's. The photos are read while the menu opens, when
  * Facebook's models are still live, and each saves at the biggest size the post carries. With
  * {@link Settings#POST_MENU_PHOTO_SEARCH} on, a post with one photo also gets Search photo
  * ({@link PhotoSearch}), with or without Save photo's own switch.
@@ -71,20 +73,48 @@ public final class PhotoMenuItem {
     static final int COUNT = "count".hashCode();
     static final int MEDIA = "media".hashCode();
 
-    /** One photo of the post: its biggest image and what the file name can say of it. */
+    /**
+     * An album attachment's target is the album, and its media connection counts every photo the
+     * album holds. That count is what Facebook's own collage takes its "+20" tile from (the feed
+     * didn't send {@link #ALL_SUBATTACHMENTS} for the S22's 24-photo NASA post, 589, #702), and the
+     * connection's edges, each holding a photo as its node, are read too in case they came along.
+     */
+    static final int TARGET = "target".hashCode();
+    static final int EDGES = "edges".hashCode();
+    static final int NODE = "node".hashCode();
+
+    /**
+     * One photo of the post: its biggest image, what the file name can say of it, and its id when
+     * the save read it, which tells a photo an album's pages send again from a new one (#702).
+     */
     static final class Photo {
+        final String id;
         final String url;
         final PostDetails details;
 
         Photo(String url, PostDetails details) {
+            this(null, url, details);
+        }
+
+        Photo(String id, String url, PostDetails details) {
+            this.id = id;
             this.url = url;
             this.details = details;
         }
     }
 
-    /** The photos {@link #photosOf} found, and how many more the post's albums count than it sent. */
+    /**
+     * The photos {@link #photosOf} found, how many more the post's albums count than it sent, and
+     * whether every album it read said how many photos it holds. For the first attachment counting
+     * more than it sent, the attachment itself, the post, and the id of the last photo it sent,
+     * where {@link AlbumPages} starts fetching the rest.
+     */
     static final class Album extends ArrayList<Photo> {
         int notSent;
+        boolean countKnown = true;
+        Object pagedFrom;
+        Object story;
+        String lastListedId;
     }
 
     /**
@@ -178,10 +208,16 @@ public final class PhotoMenuItem {
         try {
             Context application = context == null ? Utils.getContext() : context.getApplicationContext();
             int notSent = photos instanceof Album ? ((Album) photos).notSent : 0;
+            boolean countUnknown = photos instanceof Album && !((Album) photos).countKnown;
             Logger.diagnosticInfo(DiagnosticCategory.DOWNLOADS, SOURCE,
                 () -> "Save photo tapped " + where + ", " + photos.size() + " photo(s)"
                     + (notSent > 0 ? ", " + notSent + " more counted but not sent with the post" : ""));
             if (MediaDownload.busy(application)) return null;
+            if (notSent > 0) {
+                // Fetch the rest the way Facebook's viewer does, and save them all (#702).
+                Thread all = AlbumPages.saveAll(application, context, (Album) photos);
+                if (all != null) return all;
+            }
             List<String> urls = new ArrayList<>();
             List<PostDetails> details = new ArrayList<>();
             for (Photo photo : photos) {
@@ -190,12 +226,16 @@ public final class PhotoMenuItem {
             }
             Thread saves = MediaDownload.savePhotos(application, urls, details);
             if (saves == null) {
-                Feedback.show(application, L10n.t(application, "Couldn't save this post's photos. Try again in a moment."), true);
+                Feedback.show(application, L10n.t(application, "Couldn't save the photos. Try again in a moment."), true);
             } else if (notSent > 0) {
                 // Say it rather than finish quietly short (#702).
                 Feedback.show(application, L10n.f(application,
-                    "Saving %1$d photos. Facebook didn't load the other %2$d with the post, so open the album to save those.",
+                    "Saving %1$d photos. Open the album for the other %2$d.",
                     photos.size(), notSent), true);
+            } else if (countUnknown && photos.size() > 1) {
+                // Facebook didn't say how many the album holds, so say how many this save takes.
+                Feedback.show(application, L10n.f(application,
+                    "Saving the %1$d photos Facebook sent with the post.", photos.size()), true);
             }
             return saves;
         } catch (Throwable t) {
@@ -209,9 +249,10 @@ public final class PhotoMenuItem {
     /**
      * The photos of [item], in the order the post shows them, at most {@link #MAX_PHOTOS}: for each
      * attachment of the post, its own attachments' photos when it lists some, or else its own
-     * media when that's a photo. An album whose whole list sent more nodes than the feed's list
-     * gets every node's photo, and one that counts more photos than were sent says how many in
-     * {@link Album#notSent} (#702). A post sharing another post is followed to the shared one first,
+     * media when that's a photo. An album whose whole list, or whose target's media edges, sent more
+     * photos than the feed's list gets every one of them, and one that counts more photos than were
+     * sent (in its whole list or, as Facebook's collage counts, its target's media) says how many in
+     * {@link Album#notSent}, or that it can't tell in {@link Album#countKnown} (#702). A post sharing another post is followed to the shared one first,
      * as Facebook's own menu finds a post's media. An attachment's menu reads that attachment only.
      * Media that isn't a photo, and a photo with no image address, are left out.
      */
@@ -252,10 +293,22 @@ public final class PhotoMenuItem {
             // The feed copies a big album's attachment, so its fields can sit only in the copy's cache.
             Object all = details ? PostDetails.cachedTree(attachment, ALL_SUBATTACHMENTS) : null;
             List<?> nodes = all == null ? null : PostDetails.cachedTrees(all, NODES);
-            int sent = Math.max(subattachments.size(), nodes == null ? 0 : nodes.size());
-            if (nodes != null && nodes.size() > subattachments.size()) {
+            // Only an album reads its target: a one-photo post's target is that photo.
+            Object albumMedia = details && (!subattachments.isEmpty() || nodes != null)
+                ? PostDetails.cachedTree(PostDetails.cachedTree(attachment, TARGET), MEDIA) : null;
+            List<?> edges = albumMedia == null ? null : PostDetails.cachedTrees(albumMedia, EDGES);
+            int listedCount = subattachments.size();
+            int nodeCount = nodes == null ? 0 : nodes.size();
+            int edgeCount = edges == null ? 0 : edges.size();
+            int sent = Math.max(listedCount, Math.max(nodeCount, edgeCount));
+            int before = photos.size();
+            if (nodeCount > listedCount && nodeCount >= edgeCount) {
                 for (Object node : nodes) {
                     if (node != null) addPhoto(photos, PostDetails.cachedTree(node, MEDIA), story, max, details);
+                }
+            } else if (edgeCount > listedCount) {
+                for (Object edge : edges) {
+                    if (edge != null) addPhoto(photos, PostDetails.cachedTree(edge, NODE), story, max, details);
                 }
             } else if (!subattachments.isEmpty()) {
                 for (Object sub : subattachments) {
@@ -264,16 +317,28 @@ public final class PhotoMenuItem {
             } else {
                 addPhoto(photos, call(attachment, mediaGetter), story, max, details);
             }
-            long counted = all == null ? -1 : PostDetails.cachedCount(all, COUNT);
-            if (counted > sent) photos.notSent += (int) Math.min(counted - sent, MAX_PHOTOS);
+            long wholeCount = all == null ? -1 : PostDetails.cachedCount(all, COUNT);
+            long albumCount = albumMedia == null ? -1 : PostDetails.cachedCount(albumMedia, COUNT);
+            long counted = Math.max(wholeCount, albumCount);
+            if (counted > sent) {
+                photos.notSent += (int) Math.min(counted - sent, MAX_PHOTOS);
+                if (photos.pagedFrom == null) {
+                    photos.pagedFrom = attachment;
+                    photos.story = story;
+                    photos.lastListedId = photos.size() > before ? photos.get(photos.size() - 1).id : null;
+                }
+            }
+            if (counted < 0 && sent > 1) photos.countKnown = false;
             if (details) {
                 final boolean live = PostDetails.isLiveTree(attachment);
                 final boolean whole = all != null;
-                final int listedCount = subattachments.size();
-                final int nodeCount = nodes == null ? -1 : nodes.size();
+                final int nodesSeen = nodes == null ? -1 : nodeCount;
+                final int edgesSeen = edges == null ? -1 : edgeCount;
                 Logger.diagnosticDebug(DiagnosticCategory.DOWNLOADS, SOURCE, () -> "album attachment: "
                     + (live ? "live" : "copied") + ", whole list " + (whole ? "found" : "missing") + ", "
-                    + listedCount + " listed, " + nodeCount + " nodes, count " + counted);
+                    + listedCount + " listed, " + nodesSeen + " nodes, count " + wholeCount
+                    + ", album media " + (albumMedia != null ? "found" : "missing") + ", "
+                    + edgesSeen + " edges, album count " + albumCount);
             }
             if (photos.size() >= max) break;
         }
@@ -281,10 +346,27 @@ public final class PhotoMenuItem {
     }
 
     private static void addPhoto(List<Photo> photos, Object media, Object story, int max, boolean details) {
-        if (media == null || photos.size() >= max || !PHOTO_TYPE.equals(typeName(media))) return;
+        if (photos.size() >= max) return;
+        Photo photo = photoOf(media, story, details);
+        if (photo != null) photos.add(photo);
+    }
+
+    /**
+     * [media] as a photo of [story] to save, with its id and what the file name needs, or null when
+     * it isn't a photo or has no image address. {@link AlbumPages} reads each photo of an album's
+     * pages this way.
+     */
+    static Photo photoOf(Object media, Object story) {
+        return photoOf(media, story, true);
+    }
+
+    private static Photo photoOf(Object media, Object story, boolean details) {
+        if (media == null || !PHOTO_TYPE.equals(typeName(media))) return null;
         String url = PhotoSave.largest(media);
-        if (url == null) return;
-        photos.add(new Photo(url, details ? PostDetails.read(PostDetails.string(media, PostDetails.ID), media, story) : null));
+        if (url == null) return null;
+        if (!details) return new Photo(url, null);
+        String id = PostDetails.string(media, PostDetails.ID);
+        return new Photo(id, url, PostDetails.read(id, media, story));
     }
 
     /** The post [item] is, followed through the posts it shares, or null when it's no post. */

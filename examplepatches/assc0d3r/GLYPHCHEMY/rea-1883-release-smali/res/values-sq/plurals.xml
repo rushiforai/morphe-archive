@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120000">
+        <item quantity="other">%1$d orësh</item>
+        <item quantity="one">%1$d ore</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120001">
+        <item quantity="other">%1$d minutash</item>
+        <item quantity="one">%1$d minute</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120002">
+        <item quantity="other">Po i afrohesh kufirit prej %1$d min.</item>
+        <item quantity="one">Po i afrohesh kufirit prej %1$d min.</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120003">
+        <item quantity="other">Do të mbyllet pas %1$d sekondash…</item>
+        <item quantity="one">Do të mbyllet pas %1$d sekonde…</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120004">
+        <item quantity="other">%d taste të caktuara</item>
+        <item quantity="one">%d tast i caktuar</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120006">
+        <item quantity="other">%s janë instaluar tani.</item>
+        <item quantity="one">%s është instaluar tani.</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120007">
+        <item quantity="other">%d orë</item>
+        <item quantity="one">%d orë</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120008">
+        <item quantity="other">U importuan %d fjalë</item>
+        <item quantity="one">U importua %d fjalë</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120009">
+        <item quantity="other">Mund të shtosh deri në %d fjalë</item>
+        <item quantity="one">Mund të shtosh deri në %d fjalë</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f12000a">
+        <item quantity="other">%1$d yje nga %2$d</item>
+        <item quantity="one">%1$d yll nga %2$d</item>
+    </plurals>
+</resources>

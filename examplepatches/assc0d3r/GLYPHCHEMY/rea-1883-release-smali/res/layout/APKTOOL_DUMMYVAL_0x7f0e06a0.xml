@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0607" android:background="?APKTOOL_DUMMYVAL_0x7f0404e6" android:layout_width="fill_parent" android:layout_height="65.0dip"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <View android:layout_gravity="top" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0610" android:background="?APKTOOL_DUMMYVAL_0x7f0404c7" android:layout_width="fill_parent" android:layout_height="1.0dip" />
+    <LinearLayout android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="fill_parent" android:layout_marginTop="1.0dip">
+        <TextView android:textSize="14.0sp" android:textColor="?APKTOOL_DUMMYVAL_0x7f0404b9" android:ellipsize="end" android:gravity="start" android:layout_gravity="center_vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b060f" android:layout_width="0.0dip" android:layout_height="wrap_content" android:text="@string/APKTOOL_DUMMYVAL_0x7f1404f9" android:maxLines="2" android:layout_weight="1.0" android:layout_marginStart="24.0dip" android:layout_marginEnd="16.0dip" />
+        <com.google.android.apps.inputmethod.libs.languageselection.preference.LanguageSpecificSettingBottomButtonsWrapper android:layout_width="0.0dip" android:layout_height="fill_parent" android:layout_weight="2.0">
+            <Button android:ellipsize="marquee" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b060d" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/APKTOOL_DUMMYVAL_0x7f1404eb" android:singleLine="true" android:marqueeRepeatLimit="marquee_forever" android:textAllCaps="false" android:layout_marginEnd="16.0dip" app:APKTOOL_DUMMYVAL_0x7f04065f="?APKTOOL_DUMMYVAL_0x7f04015a" style="?APKTOOL_DUMMYVAL_0x7f0407c1" />
+            <Button android:ellipsize="marquee" android:id="@id/language_specific_setting_done_button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/APKTOOL_DUMMYVAL_0x7f1404f1" android:singleLine="true" android:marqueeRepeatLimit="marquee_forever" android:textAllCaps="false" android:layout_marginEnd="16.0dip" app:APKTOOL_DUMMYVAL_0x7f04065f="?APKTOOL_DUMMYVAL_0x7f04015a" />
+        </com.google.android.apps.inputmethod.libs.languageselection.preference.LanguageSpecificSettingBottomButtonsWrapper>
+    </LinearLayout>
+</FrameLayout>

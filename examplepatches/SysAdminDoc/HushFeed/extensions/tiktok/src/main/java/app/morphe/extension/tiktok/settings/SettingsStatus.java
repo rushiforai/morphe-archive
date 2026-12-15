@@ -423,6 +423,13 @@ public class SettingsStatus {
         offlineBestQualityEnabled = true;
     }
 
+    /** Custom offline videos limit found For You's offline fallback and TikTok's watched reset (#627). */
+    public static boolean offlineFeedReplayEnabled = false;
+
+    public static void enableOfflineFeedReplay() {
+        offlineFeedReplayEnabled = true;
+    }
+
     public static void enableSimSpoof() {
         simSpoofEnabled = true;
     }
@@ -1085,6 +1092,13 @@ public class SettingsStatus {
 
     public static void enableQuickCommentBar() {
         quickCommentBarEnabled = true;
+    }
+
+    /** Hide video overlays found the Share with bar's trigger and hooked it (#713). */
+    public static boolean quickShareBarEnabled = false;
+
+    public static void enableQuickShareBar() {
+        quickShareBarEnabled = true;
     }
 
     /** Hide video overlays found the music disc's two animation settings on this build and hooked them (#68). */

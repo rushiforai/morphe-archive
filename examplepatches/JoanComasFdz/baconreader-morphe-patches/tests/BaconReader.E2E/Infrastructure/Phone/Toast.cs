@@ -29,6 +29,32 @@ public sealed class Toast(AndroidDriver driver)
             TimeSpan.FromSeconds(10),
             "A toast");
 
+    /// <summary>
+    /// Waits until a toast says <paramref name="text"/>, past the toasts before it (BaconReader's "Downloading has
+    /// started" before the save's result), and keeps it for <see cref="ReadAsync"/>.
+    /// </summary>
+    public async Task WaitUntilShownAsync(string text)
+    {
+        string? other = null;
+        try
+        {
+            await Waiting.UntilAsync(
+                () =>
+                {
+                    seen = ScreenSnapshot.Take(driver).Root.Descendants()
+                        .FirstOrDefault(view => view.ClassName == "android.widget.Toast" && view.Text.Length > 0 && view.Text != AppName)?.Text;
+                    other = seen is not null && seen != text ? seen : other;
+                    return seen == text;
+                },
+                TimeSpan.FromSeconds(15),
+                $"A toast \"{text}\"");
+        }
+        catch (TimeoutException) when (other is not null)
+        {
+            throw new TimeoutException($"A toast \"{text}\" didn't show within 15 s; the last one said \"{other}\".");
+        }
+    }
+
     /// <summary>What the toast <see cref="WaitUntilShownAsync"/> saw says.</summary>
     public Task<ToastSnapshot> ReadAsync() => Task.FromResult(new ToastSnapshot(seen ?? ""));
 }

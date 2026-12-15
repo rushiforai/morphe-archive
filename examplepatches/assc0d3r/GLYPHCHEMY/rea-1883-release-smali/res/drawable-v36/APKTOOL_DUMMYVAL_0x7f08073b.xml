@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ripple android:color="@color/APKTOOL_DUMMYVAL_0x7f060b52"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <layer-list android:paddingTop="@dimen/APKTOOL_DUMMYVAL_0x7f0708a2" android:paddingBottom="@dimen/APKTOOL_DUMMYVAL_0x7f0708a2" android:paddingStart="@dimen/APKTOOL_DUMMYVAL_0x7f0708a2" android:paddingEnd="@dimen/APKTOOL_DUMMYVAL_0x7f0708a2" android:paddingMode="stack">
+            <item>
+                <shape>
+                    <corners android:radius="@dimen/APKTOOL_DUMMYVAL_0x7f070892" />
+                    <solid android:color="@color/APKTOOL_DUMMYVAL_0x7f060b3c" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+</ripple>

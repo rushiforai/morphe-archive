@@ -52,7 +52,7 @@ public final class PerformanceEngine {
     private static volatile Context appContext;
     private static volatile boolean isWifiActive = true;
     private static volatile boolean isMeteredNetwork = false;
-    private static volatile String activeConnectionLabel = "Wi-Fi";
+    private static volatile String activeConnectionType = "wifi";
     private static volatile int memoryClassMb = 256;
     private static volatile boolean lowRamDevice = false;
 
@@ -83,7 +83,7 @@ public final class PerformanceEngine {
         registerNetworkCallback(app);
         cleanupStaleTempFilesAsync(app);
         Log.i(TAG, "PerformanceEngine v2 initialized | profile=" + PatchLabPrefs.getPerfProfile()
-                + " net=" + activeConnectionLabel
+                + " net=" + activeConnectionType
                 + " ramClass=" + memoryClassMb + "MB lowRam=" + lowRamDevice);
     }
 
@@ -238,7 +238,8 @@ public final class PerformanceEngine {
         long deltaMb = Math.max(0L, (beforeUsedMb - afterUsedMb) + (beforeNativeMb - afterNativeMb));
 
         StringBuilder sb = new StringBuilder();
-        sb.append("Memoria optimizada · JVM ").append(afterUsedMb).append(" MB");
+        sb.append(PatchLabPrefs.tr("Memoria optimizada · JVM ", "Memory optimized · JVM "))
+                .append(afterUsedMb).append(" MB");
         if (deltaMb > 0L) sb.append(" (-").append(deltaMb).append(" MB)");
         if (freedTmpBytes >= 1024L) {
             sb.append(" · tmp -").append(DownloadsEngine.formatSize(freedTmpBytes));
@@ -477,14 +478,21 @@ public final class PerformanceEngine {
     public static boolean isLowRamDevice() { return lowRamDevice; }
     public static boolean isWifi() { return isWifiActive; }
     public static boolean isMetered() { return isMeteredNetwork; }
-    public static String getConnectionLabel() { return activeConnectionLabel; }
+    public static String getConnectionLabel() {
+        String t = activeConnectionType;
+        if ("offline".equals(t)) return PatchLabPrefs.tr("Sin conexión", "Offline");
+        if ("wifi".equals(t)) return "Wi-Fi";
+        if ("cellular".equals(t)) return PatchLabPrefs.tr("Datos móviles", "Mobile data");
+        if ("ethernet".equals(t)) return "Ethernet";
+        return PatchLabPrefs.tr("Red activa", "Active network");
+    }
 
     public static String getLiveStatusSummary() {
         StringBuilder sb = new StringBuilder();
-        sb.append(activeConnectionLabel);
+        sb.append(getConnectionLabel());
         sb.append(" · RAM ").append(memoryClassMb).append("MB");
         if (activeHttpDiskCacheMb > 0) {
-            sb.append(" · Caché ").append(activeHttpDiskCacheMb).append("MB");
+            sb.append(" · ").append(PatchLabPrefs.tr("Caché ", "Cache ")).append(activeHttpDiskCacheMb).append("MB");
         }
         int q = BLOCKED_QUIC_HINTS.get();
         if (q > 0) sb.append(" · -").append(q).append(" QUIC ads");
@@ -518,7 +526,7 @@ public final class PerformanceEngine {
     private static void updateNetworkState(ConnectivityManager cm, Network net) {
         try {
             if (net == null) {
-                activeConnectionLabel = PatchLabPrefs.tr("Sin conexión");
+                activeConnectionType = "offline";
                 return;
             }
             updateCaps(cm.getNetworkCapabilities(net));
@@ -532,13 +540,13 @@ public final class PerformanceEngine {
         isWifiActive = wifi;
         isMeteredNetwork = !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED);
         if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
-            activeConnectionLabel = "Wi-Fi";
+            activeConnectionType = "wifi";
         } else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) {
-            activeConnectionLabel = PatchLabPrefs.tr("Datos móviles");
+            activeConnectionType = "cellular";
         } else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) {
-            activeConnectionLabel = "Ethernet";
+            activeConnectionType = "ethernet";
         } else {
-            activeConnectionLabel = PatchLabPrefs.tr("Red activa");
+            activeConnectionType = "active";
         }
     }
 }

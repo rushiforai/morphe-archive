@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <softkeys>
+        <softkey_list splitter=" ">
+            <softkey alpha="@attr/APKTOOL_DUMMYVAL_0x7f040172" content_description="@string/APKTOOL_DUMMYVAL_0x7f1402f4" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b2456" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0701">
+                <action data="smiley" keycode="SWITCH_KEYBOARD" type="PRESS" />
+                <icon location="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" value="@drawable/APKTOOL_DUMMYVAL_0x7f080574" />
+            </softkey>
+        </softkey_list>
+    </softkeys>
+</framework>

@@ -6,8 +6,8 @@
 
 ## 最新の正式版
 
-[Haiagaru 1.75.1](https://github.com/areteruhiro/Haiagaru-Morphe/releases/tag/1.75.1)
+[Haiagaru 1.76.4](https://github.com/areteruhiro/Haiagaru-Morphe/releases/tag/1.76.4)
 
-### 修正
+### 改善
 
-2,000件超のスレに付く日時なしの終了通知を取り込み、最終レスまで表示します。外部板のスレ長押しメニューにDAT落ち扱いの指定と解除を追加しました。たぬき板の l7i などのURLをレス範囲付きで開き、Androidのリンク起動先にたぬき板とオルグ板を追加しました。
+設定画面の初回構成で不要な再描画を省き、設定を変更していない場合はHOMEとスレ・板一覧の終了更新を実行しない。設定変更時の更新は維持する。

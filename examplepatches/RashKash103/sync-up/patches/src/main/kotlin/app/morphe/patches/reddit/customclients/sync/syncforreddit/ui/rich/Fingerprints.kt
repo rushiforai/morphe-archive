@@ -11,12 +11,19 @@ import com.android.tools.smali.dexlib2.AccessFlags
  * finishing method is *not*, despite looking like the obvious choice: a post's body never reaches
  * it, because the view is handed the builder itself rather than the text built out of it.
  *
- * Matched on the file name, which this build keeps, together with the shape of the call.
+ * Matched on the file name, which this build keeps, together with the shape of the call — and on
+ * the TagSoup property the parse sets, which is what makes it the method holding the parse rather
+ * than merely one with the same signature. Patcheddit's *Fix broken markdown links* wraps this
+ * method: the body moves into a private `morpheOriginal_a_0` and `a` becomes three instructions
+ * calling it. Where that runs first, a match on the shape alone finds the wrapper, which holds no
+ * parse, and the patch fails (issue #74). Following the string finds the body wherever it is, and
+ * the wrapper still calls it, so the hook is reached either way round. No access flags, for the
+ * same reason: the moved body is `private static`, and flags are compared exactly.
  */
 internal val parseBodyHtmlFingerprint = Fingerprint(
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     returnType = "V",
     parameters = listOf("Loc/c;", "Lnc/a;", "Ljava/lang/String;"),
+    strings = listOf("http://www.ccil.org/~cowan/tagsoup/properties/schema"),
     custom = { _, classDef -> classDef.sourceFile == "SyncHtmlParser.java" },
 )
 

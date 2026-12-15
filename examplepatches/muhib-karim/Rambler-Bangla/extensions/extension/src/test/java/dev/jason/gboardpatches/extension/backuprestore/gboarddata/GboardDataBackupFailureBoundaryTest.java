@@ -1,14 +1,19 @@
 package dev.jason.gboardpatches.extension.backuprestore.gboarddata;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import android.content.Context;
 import android.os.Looper;
 
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.IOException;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -69,5 +74,29 @@ public final class GboardDataBackupFailureBoundaryTest {
         assertTrue("callback was not delivered", done.getCount() == 0);
         assertNull(value.get());
         assertNotNull(error.get());
+    }
+
+    @Test
+    public void copyBoundedRejectsOversizedStreamAndDeletesPartialFile() throws Exception {
+        File temp = File.createTempFile("gboard-data-bounded-", ".tmp");
+        try {
+            byte[] payload = new byte[1024];
+            long copied = GboardDataBackupManager.copyBounded(
+                    new ByteArrayInputStream(payload), temp, 1024L);
+            assertEquals(1024L, copied);
+            assertTrue(temp.isFile());
+
+            try {
+                GboardDataBackupManager.copyBounded(
+                        new ByteArrayInputStream(payload), temp, 512L);
+                fail("Expected IOException for oversized stream");
+            } catch (IOException expected) {
+                assertTrue(expected.getMessage().contains("maximum allowed size"));
+                assertFalse("Partial output file should be cleaned up", temp.exists());
+            }
+        } finally {
+            //noinspection ResultOfMethodCallIgnored
+            temp.delete();
+        }
     }
 }

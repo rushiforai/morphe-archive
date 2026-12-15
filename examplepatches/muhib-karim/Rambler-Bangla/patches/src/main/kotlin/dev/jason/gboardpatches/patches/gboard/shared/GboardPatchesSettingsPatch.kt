@@ -3,6 +3,7 @@ package dev.jason.gboardpatches.patches.gboard.shared
 import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.patch.resourcePatch
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
+import dev.jason.gboardpatches.patches.shared.Constants.GBOARD_PATCH_VERSION
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 
@@ -109,7 +110,7 @@ internal fun applyGboardPatchesSettings(
         patchesEntry.setAndroidAttribute("title", PATCHES_SETTINGS_ENTRY_TITLE)
         patchesEntry.setAndroidAttribute("selectable", "true")
         patchesEntry.setAndroidAttribute("key", PATCHES_SETTINGS_ENTRY_KEY)
-        patchesEntry.removeAndroidAttribute("summary")
+        patchesEntry.setAndroidAttribute("summary", patchesEntrySummary())
         if (!iconValue.isNullOrBlank()) {
             patchesEntry.setAndroidAttribute("icon", iconValue)
         }
@@ -134,17 +135,15 @@ internal fun applyGboardPatchesSettings(
     }
 }
 
+internal fun patchesEntrySummary(version: String = GBOARD_PATCH_VERSION): String =
+    "Rambler Bangla v" + version
+
 private fun Element.androidAttribute(localName: String): String? {
     val namespaced = getAttributeNS(ANDROID_NS, localName)
     if (namespaced.isNotBlank()) {
         return namespaced
     }
     return getAttribute("android:$localName").takeIf { it.isNotBlank() }
-}
-
-private fun Element.removeAndroidAttribute(localName: String) {
-    removeAttributeNS(ANDROID_NS, localName)
-    removeAttribute("android:$localName")
 }
 
 private fun Element.setAndroidAttribute(localName: String, value: String) {

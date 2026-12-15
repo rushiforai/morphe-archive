@@ -40,6 +40,9 @@ private val ENGLISH_POINTER_CONTRACTS = mapOf(
     // 18.8.0 and 18.8.1: the tracker is `Lagyw;`, the event enum `Lagkl;`, the bound view moved
     // from m to n and the resolver pair shifted one letter (getter i -> j, resolve h -> i).
     "Lagyw;" to EnglishPointerContract("Lagyw;", "Lagkl;", "n", "j", "i"),
+    // 18.8.3 release: the tracker is `Lqmf;`, the event enum `Lqdz;`, bound view field is `n`,
+    // getter is `j()`, resolver is `i(FFLqdz;)Lqdz;`.
+    "Lqmf;" to EnglishPointerContract("Lqmf;", "Lqdz;", "n", "j", "i"),
 )
 
 /** Selected by the transformation before anything is emitted; the helper bodies read it lazily. */
@@ -90,6 +93,7 @@ private val gboardEnglishQwertyPointerSpec = GboardPointerOwnerFeatureSpec(
 )
 
 internal val gboardEnglishQwertyPointerPatch = gboardPointerOwnerFeaturePatch(
+    name = "English QWERTY Flick Case",
     description = "在 18.5.4 qin reset 前固定 English 上滑起始 key 並抑制 retarget。",
     spec = gboardEnglishQwertyPointerSpec,
 )

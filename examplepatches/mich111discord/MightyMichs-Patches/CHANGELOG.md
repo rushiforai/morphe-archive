@@ -1,3 +1,9 @@
+## [1.21.1](https://github.com/mich111discord/MightyMichs-Patches/compare/v1.21.0...v1.21.1) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **universal:** declare Bypass in-app purchase with default = false ([f7bdb2a](https://github.com/mich111discord/MightyMichs-Patches/commit/f7bdb2a99d2f62533514499d3a608f6af30f28d5))
+
 ## [1.21.0](https://github.com/mich111discord/MightyMichs-Patches/compare/v1.20.0...v1.21.0) (2026-12-09)
 
 ### 🐛 Bug Fixes

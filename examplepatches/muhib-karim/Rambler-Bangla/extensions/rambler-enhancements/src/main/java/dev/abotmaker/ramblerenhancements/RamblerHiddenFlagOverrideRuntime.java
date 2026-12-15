@@ -1,9 +1,6 @@
 /*
  * Rambler Bangla - Native Gboard 18.5.4 OVERRIDE flag-store helper.
- *
- * Adapted from johninnld/nl-morphe-patches (GPL-3.0) for Gboard 18.5.4's
- * native FlagFactory (`okf.g(olk.OVERRIDE)` -> `okq.e(String, boolean)`).
- * See ATTRIBUTION.md and THIRD-PARTY-NOTICES.md.
+ * Adapted from johninnld/nl-morphe-patches (GPL-3.0). See ATTRIBUTION.md & THIRD-PARTY-NOTICES.md.
  */
 package dev.abotmaker.ramblerenhancements;
 
@@ -12,15 +9,15 @@ import android.content.SharedPreferences;
 import android.util.Log;
 
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Applies curated Gboard 18.5.4 hidden/beta boolean flags directly through Gboard's own
- * {@code OVERRIDE} layer ({@code okf.g(olk.OVERRIDE)} -> {@code okq.e(String, boolean)}),
- * notifying Gboard's internal flag listeners live without requiring a restart.
+ * Applies curated Gboard hidden/beta boolean flags directly through Gboard's own {@code OVERRIDE}
+ * layer ({@code okf.g(olk.OVERRIDE)} -> {@code okq.e(String, boolean)}) live without restart.
  */
 public final class RamblerHiddenFlagOverrideRuntime {
     private static final String TAG = "RamblerBangla";
@@ -31,50 +28,19 @@ public final class RamblerHiddenFlagOverrideRuntime {
 
     private static final class OverrideHandles {
         final ClassLoader loader;
-        final String factoryClassName;
-        final String priorityClassName;
-        final String writerFactoryMethodName;
-        final String setBoolMethodName;
+        final String key;
         final Object overridePriority;
         final Method writerFactoryMethod;
         volatile Class<?> lastWriterClass;
         volatile Method lastSetBoolMethod;
 
-        OverrideHandles(
-                ClassLoader loader,
-                String factoryClassName,
-                String priorityClassName,
-                String writerFactoryMethodName,
-                String setBoolMethodName,
-                Object overridePriority,
-                Method writerFactoryMethod) {
-            this.loader = loader;
-            this.factoryClassName = factoryClassName;
-            this.priorityClassName = priorityClassName;
-            this.writerFactoryMethodName = writerFactoryMethodName;
-            this.setBoolMethodName = setBoolMethodName;
-            this.overridePriority = overridePriority;
-            this.writerFactoryMethod = writerFactoryMethod;
-        }
-
-        boolean matches(
-                ClassLoader loader,
-                String factoryClassName,
-                String priorityClassName,
-                String writerFactoryMethodName,
-                String setBoolMethodName) {
-            return this.loader == loader
-                    && factoryClassName.equals(this.factoryClassName)
-                    && priorityClassName.equals(this.priorityClassName)
-                    && writerFactoryMethodName.equals(this.writerFactoryMethodName)
-                    && setBoolMethodName.equals(this.setBoolMethodName);
+        OverrideHandles(ClassLoader l, String k, Object p, Method m) {
+            loader = l; key = k; overridePriority = p; writerFactoryMethod = m;
         }
     }
 
     public static final class Entry {
-        public final String flagName;
-        public final String title;
-        public final String summary;
+        public final String flagName, title, summary;
         public final boolean defaultEnabled;
 
         Entry(String flagName, String title, String summary, boolean defaultEnabled) {
@@ -85,156 +51,98 @@ public final class RamblerHiddenFlagOverrideRuntime {
         }
     }
 
+    private static Entry e(String flag, String title, String summary, boolean def) {
+        return new Entry(flag, title, summary, def);
+    }
+
     private static final List<Entry> ENTRIES = Collections.unmodifiableList(Arrays.asList(
-            new Entry(
-                    "enable_system_clipboard_direct_paste_for_quick_paste",
-                    "Quick-paste direct clipboard chip",
-                    "Pastes copied text with one tap from the suggestion bar quick-paste chip.",
-                    true),
-            new Entry(
-                    "enable_rambler_al_toolbar_overflow_menu",
-                    "Rambler toolbar overflow menu",
-                    "Adds the secondary overflow menu button to the floating Rambler toolbar.",
-                    true),
-            new Entry(
-                    "rambler_preserve_rewritten_text_on_revert",
-                    "Keep rewritten text on revert",
-                    "Preserves the rewritten version when reverting from the full Rambler transcript.",
-                    true),
-            new Entry(
-                    "agentic_dictation_enable_auto_parallel_retry",
-                    "Rambler automatic retry",
+            e("enable_system_clipboard_direct_paste_for_quick_paste", "Quick-paste direct clipboard chip",
+                    "Pastes copied text with one tap from the suggestion bar quick-paste chip.", true),
+            e("enable_rambler_al_toolbar_overflow_menu", "Rambler toolbar overflow menu",
+                    "Adds the secondary overflow menu button to the floating Rambler toolbar.", true),
+            e("rambler_preserve_rewritten_text_on_revert", "Keep rewritten text on revert",
+                    "Preserves the rewritten version when reverting from the full Rambler transcript.", true),
+            e("agentic_dictation_enable_auto_parallel_retry", "Rambler automatic retry",
                     "Retries eligible transient recognition failures automatically using cached audio.",
                     RamblerEnhancementsSettings.DEFAULT_AUTO_PARALLEL_RETRY),
-            new Entry(
-                    "enable_jetson_in_toolbar",
-                    "Keep Rambler in native toolbar",
-                    "Keeps the native Rambler voice typing entry visible in Gboard's toolbar.",
-                    true),
-            new Entry(
-                    "agentic_dictation_persist_ui_on_keyboard_switch",
-                    "Persist Rambler UI across switches",
-                    "Keeps the Rambler dictation session UI intact when switching keyboard layouts.",
-                    true),
-            new Entry(
-                    "agentic_dictation_emoji_skintone_replacement",
-                    "Rambler emoji skin-tone replacement",
-                    "Applies your preferred emoji skin tone when dictating emoji with Rambler.",
-                    true),
-            new Entry(
-                    "enable_email_provider_completion",
-                    "Native email provider completion (fixed list)",
+            e("enable_jetson_in_toolbar", "Keep Rambler in native toolbar",
+                    "Keeps the native Rambler voice typing entry visible in Gboard's toolbar.", true),
+            e("agentic_dictation_persist_ui_on_keyboard_switch", "Persist Rambler UI across switches",
+                    "Keeps the Rambler dictation session UI intact when switching keyboard layouts.", true),
+            e("agentic_dictation_emoji_skintone_replacement", "Rambler emoji skin-tone replacement",
+                    "Applies your preferred emoji skin tone when dictating emoji with Rambler.", true),
+            e("enable_email_provider_completion", "Native email provider completion (fixed list)",
                     "Optional: enables Gboard's built-in fixed email provider strip. Off by default so personalized @mention suggestions stay clean.",
                     false)));
 
-    /**
-     * Curated Native Gboard Voice Toolbar flags controlled from the dedicated
-     * {@code Voice Orb & Toolbar} section so they never duplicate inside
-     * {@link #entries()} / {@link #voiceEntries()}.
-     */
+    private static final List<Entry> VOICE_ENTRIES = buildVoiceEntries();
+
     private static final List<Entry> VOICE_TOOLBAR_ENTRIES = Collections.unmodifiableList(Arrays.asList(
-            new Entry(
-                    "config_global_direct_to_dictation",
-                    "Enable Native Voice Toolbar config",
+            e("config_global_direct_to_dictation", "Enable Native Voice Toolbar config",
                     "Enables Gboard's native Direct-to-Dictation Voice Toolbar configuration.",
                     RamblerEnhancementsSettings.DEFAULT_NATIVE_VOICE_TOOLBAR),
-            new Entry(
-                    "show_direct_to_dictation_access_point",
-                    "Show Native Voice Toolbar access point",
+            e("show_direct_to_dictation_access_point", "Show Native Voice Toolbar access point",
                     "Shows Gboard's built-in Voice Toolbar entry inside the quick menu.",
                     RamblerEnhancementsSettings.DEFAULT_NATIVE_VOICE_TOOLBAR),
-            new Entry(
-                    "auto_collapse_keyboard_on_first_mic_tap",
-                    "Auto-collapse keyboard on first mic tap",
+            e("auto_collapse_keyboard_on_first_mic_tap", "Auto-collapse keyboard on first mic tap",
                     "Collapses the keyboard into the Voice Toolbar on the first tap of the mic.",
                     RamblerEnhancementsSettings.DEFAULT_AUTO_COLLAPSE_ON_MIC),
-            new Entry(
-                    "enable_global_direct_to_voice_toolbar",
-                    "Open directly into Voice Toolbar",
+            e("enable_global_direct_to_voice_toolbar", "Open directly into Voice Toolbar",
                     "Opens Gboard directly into the collapsed Voice Toolbar when focusing a text field.",
                     RamblerEnhancementsSettings.DEFAULT_DIRECT_TO_VOICE_TOOLBAR)));
 
     private static final AtomicBoolean BOOTSTRAPPED = new AtomicBoolean(false);
     private static final AtomicBoolean V3801_POST_UNLOCK_CHECKED = new AtomicBoolean(false);
 
-    private RamblerHiddenFlagOverrideRuntime() {
-    }
+    private RamblerHiddenFlagOverrideRuntime() {}
 
-    public static List<Entry> entries() {
-        return ENTRIES;
-    }
-
-    /**
-     * Curated catalog of Native Gboard Voice Toolbar flags managed by
-     * {@link RamblerEnhancementsSettings} under {@code SECTION_VOICE_ORB}.
-     */
-    public static List<Entry> voiceToolbarEntries() {
-        return VOICE_TOOLBAR_ENTRIES;
-    }
-
-    /**
-     * Voice-UI hidden flags displayed under "Rambler UI & live flags" in Dictation & reliability.
-     * Excludes keyboard/clipboard flags (in Patches) and {@code agentic_dictation_enable_auto_parallel_retry}
-     * (deduplicated into the single "Auto parallel retry" toggle in Session & reliability).
-     */
-    public static List<Entry> voiceEntries() {
-        java.util.ArrayList<Entry> filtered = new java.util.ArrayList<Entry>(ENTRIES.size());
+    private static List<Entry> buildVoiceEntries() {
+        List<Entry> filtered = new ArrayList<>(ENTRIES.size());
         for (Entry entry : ENTRIES) {
-            if ("enable_system_clipboard_direct_paste_for_quick_paste".equals(entry.flagName)
-                    || "enable_email_provider_completion".equals(entry.flagName)
-                    || "agentic_dictation_enable_auto_parallel_retry".equals(entry.flagName)) {
-                continue;
+            if (!"enable_system_clipboard_direct_paste_for_quick_paste".equals(entry.flagName)
+                    && !"enable_email_provider_completion".equals(entry.flagName)
+                    && !"agentic_dictation_enable_auto_parallel_retry".equals(entry.flagName)) {
+                filtered.add(entry);
             }
-            filtered.add(entry);
         }
         return Collections.unmodifiableList(filtered);
     }
 
+    public static List<Entry> entries() { return ENTRIES; }
+    public static List<Entry> voiceToolbarEntries() { return VOICE_TOOLBAR_ENTRIES; }
+    public static List<Entry> voiceEntries() { return VOICE_ENTRIES; }
+
     public static boolean isEnabled(Context context, String flagName, boolean defaultValue) {
         SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
-        if (prefs == null) {
-            return defaultValue;
-        }
-        try {
-            return prefs.getBoolean(PREF_PREFIX + flagName, defaultValue);
-        } catch (Throwable ignored) {
-            return defaultValue;
-        }
+        if (prefs == null) return defaultValue;
+        try { return prefs.getBoolean(PREF_PREFIX + flagName, defaultValue); }
+        catch (Throwable ignored) { return defaultValue; }
     }
 
     public static boolean setEnabled(Context context, String flagName, boolean enabled) {
         SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
         boolean saved = false;
         if (prefs != null) {
-            try {
-                saved = prefs.edit().putBoolean(PREF_PREFIX + flagName, enabled).commit();
-            } catch (Throwable ignored) {
-                saved = false;
-            }
+            try { saved = prefs.edit().putBoolean(PREF_PREFIX + flagName, enabled).commit(); }
+            catch (Throwable ignored) {}
         }
         boolean applied = applyOverride(flagName, enabled);
         RamblerFlagRuntime.invalidateToggleCache();
         return saved || applied;
     }
 
-    /** Applies the curated Native Gboard Voice Toolbar flags into Gboard's native OVERRIDE layer. */
+    /** Applies curated Native Gboard Voice Toolbar flags into Gboard's native OVERRIDE layer. */
     public static void applyVoiceToolbarOverrides(Context context) {
-        if (context == null) {
-            return;
-        }
+        if (context == null) return;
         boolean nativeToolbar = RamblerEnhancementsSettings.readNativeVoiceToolbarEnabled(context);
         boolean autoCollapse = nativeToolbar && RamblerEnhancementsSettings.readAutoCollapseOnMic(context);
         boolean directToToolbar = nativeToolbar && RamblerEnhancementsSettings.readDirectToVoiceToolbar(context);
         for (Entry entry : VOICE_TOOLBAR_ENTRIES) {
-            boolean enabled;
-            if ("auto_collapse_keyboard_on_first_mic_tap".equals(entry.flagName)) {
-                enabled = autoCollapse;
-            } else if ("enable_global_direct_to_voice_toolbar".equals(entry.flagName)) {
-                enabled = directToToolbar;
-            } else {
-                enabled = nativeToolbar;
-            }
-            applyOverride(entry.flagName, enabled);
+            applyOverride(entry.flagName, switch (entry.flagName) {
+                case "auto_collapse_keyboard_on_first_mic_tap" -> autoCollapse;
+                case "enable_global_direct_to_voice_toolbar" -> directToToolbar;
+                default -> nativeToolbar;
+            });
         }
         RamblerFlagRuntime.invalidateToggleCache();
     }
@@ -245,58 +153,45 @@ public final class RamblerHiddenFlagOverrideRuntime {
                 || RamblerDynamicConfig.FEATURE_RAMBLER_EXTRAS;
         boolean applyVoiceToolbar = RamblerDynamicConfig.FEATURE_VOICE_ORB
                 || RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS;
-        if ((!applyHidden && !applyVoiceToolbar) || context == null) {
-            return;
-        }
-        if (!BOOTSTRAPPED.compareAndSet(false, true)) {
+        if ((!applyHidden && !applyVoiceToolbar) || context == null
+                || !BOOTSTRAPPED.compareAndSet(false, true)) {
             return;
         }
         if (RamblerEnhancementsSettings.isCredentialStorageUnlocked(context)) {
-            RamblerEnhancementsSettings.migrateV3801DefaultsIfNeeded(context);
-            RamblerEnhancementsSettings.migrateV3901DefaultsIfNeeded(context);
-            RamblerEnhancementsSettings.migrateV4010DefaultsIfNeeded(context);
+            runVersionMigrations(context);
             V3801_POST_UNLOCK_CHECKED.set(true);
         }
         if (applyHidden) {
             for (Entry entry : ENTRIES) {
-                boolean enabled;
-                if ("agentic_dictation_enable_auto_parallel_retry".equals(entry.flagName)) {
-                    enabled = RamblerEnhancementsSettings.readAutoParallelRetryEnabled(context);
-                } else if (RamblerFlagRuntime.RAMBLER_PRESERVE_REWRITTEN_FLAG.equals(entry.flagName)) {
-                    enabled = RamblerEnhancementsSettings.readPreserveTranscriptOnUndoEnabled(context);
-                } else {
-                    enabled = isEnabled(context, entry.flagName, entry.defaultEnabled);
-                }
-                applyOverride(entry.flagName, enabled);
+                applyOverride(entry.flagName, switch (entry.flagName) {
+                    case "agentic_dictation_enable_auto_parallel_retry" ->
+                            RamblerEnhancementsSettings.readAutoParallelRetryEnabled(context);
+                    case RamblerFlagRuntime.RAMBLER_PRESERVE_REWRITTEN_FLAG ->
+                            RamblerEnhancementsSettings.readPreserveTranscriptOnUndoEnabled(context);
+                    default -> isEnabled(context, entry.flagName, entry.defaultEnabled);
+                });
             }
         }
-        if (applyVoiceToolbar) {
-            applyVoiceToolbarOverrides(context);
-        }
+        if (applyVoiceToolbar) applyVoiceToolbarOverrides(context);
     }
 
-    /**
-     * Completes one-time v38.0.1 / v39.0.1 / v40.1.0 upgrade migrations after the user unlocks
-     * from Direct Boot (when {@link #applyAtStartupIfNeeded(Context)} originally ran while CE
-     * storage was locked). O(1) atomic boolean fast-path once verified unlocked.
-     */
+    /** Completes one-time upgrade migrations after Direct Boot unlock. */
     public static void ensurePostUnlockMigrationIfNeeded(Context context) {
-        if (context == null || V3801_POST_UNLOCK_CHECKED.get()) {
+        if (context == null || V3801_POST_UNLOCK_CHECKED.get()
+                || !RamblerEnhancementsSettings.isCredentialStorageUnlocked(context)
+                || !V3801_POST_UNLOCK_CHECKED.compareAndSet(false, true)) {
             return;
         }
-        if (!RamblerEnhancementsSettings.isCredentialStorageUnlocked(context)) {
-            return;
-        }
-        if (!V3801_POST_UNLOCK_CHECKED.compareAndSet(false, true)) {
-            return;
-        }
-        boolean migrated3801 = RamblerEnhancementsSettings.migrateV3801DefaultsIfNeeded(context);
-        boolean migrated3901 = RamblerEnhancementsSettings.migrateV3901DefaultsIfNeeded(context);
-        boolean migrated4010 = RamblerEnhancementsSettings.migrateV4010DefaultsIfNeeded(context);
-        if (migrated3801 || migrated3901 || migrated4010) {
+        if (runVersionMigrations(context)) {
             applyVoiceToolbarOverrides(context);
             RamblerFlagRuntime.refreshLiveFlags();
         }
+    }
+
+    private static boolean runVersionMigrations(Context context) {
+        return RamblerEnhancementsSettings.migrateV3801DefaultsIfNeeded(context)
+                | RamblerEnhancementsSettings.migrateV3901DefaultsIfNeeded(context)
+                | RamblerEnhancementsSettings.migrateV4010DefaultsIfNeeded(context);
     }
 
     static void resetForTesting() {
@@ -308,54 +203,32 @@ public final class RamblerHiddenFlagOverrideRuntime {
     /** Writes a boolean flag directly into Gboard's dynamically resolved native OVERRIDE layer. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static boolean applyOverride(String flagName, boolean value) {
-        if (flagName == null || flagName.isEmpty()) {
-            return false;
-        }
-        String factoryClassName = RamblerDynamicConfig.HIDDEN_FLAG_FACTORY_CLASS;
-        String priorityClassName = RamblerDynamicConfig.HIDDEN_FLAG_PRIORITY_CLASS;
-        String writerFactoryMethodName = RamblerDynamicConfig.HIDDEN_FLAG_WRITER_FACTORY_METHOD;
-        String setBoolMethodName = RamblerDynamicConfig.HIDDEN_FLAG_SET_BOOL_METHOD;
-        if (factoryClassName == null || factoryClassName.isEmpty()
-                || priorityClassName == null || priorityClassName.isEmpty()
-                || writerFactoryMethodName == null || writerFactoryMethodName.isEmpty()
-                || setBoolMethodName == null || setBoolMethodName.isEmpty()) {
+        String factory = RamblerDynamicConfig.HIDDEN_FLAG_FACTORY_CLASS;
+        String priority = RamblerDynamicConfig.HIDDEN_FLAG_PRIORITY_CLASS;
+        String writerFactory = RamblerDynamicConfig.HIDDEN_FLAG_WRITER_FACTORY_METHOD;
+        String setBool = RamblerDynamicConfig.HIDDEN_FLAG_SET_BOOL_METHOD;
+        if (isEmpty(flagName) || isEmpty(factory) || isEmpty(priority)
+                || isEmpty(writerFactory) || isEmpty(setBool)) {
             return false;
         }
         try {
             ClassLoader loader = RamblerHiddenFlagOverrideRuntime.class.getClassLoader();
+            String key = factory + "|" + priority + "|" + writerFactory + "|" + setBool;
             OverrideHandles handles = cachedOverrideHandles;
-            if (handles == null || !handles.matches(
-                    loader,
-                    factoryClassName,
-                    priorityClassName,
-                    writerFactoryMethodName,
-                    setBoolMethodName)) {
-                Class<?> flagFactory = Class.forName(factoryClassName, false, loader);
-                Class<?> priorityEnum = Class.forName(priorityClassName, false, loader);
-                Object overridePriority = Enum.valueOf((Class<Enum>) priorityEnum, PRIORITY_OVERRIDE);
-                Method writerFactory =
-                        flagFactory.getDeclaredMethod(writerFactoryMethodName, priorityEnum);
-                writerFactory.setAccessible(true);
-                handles = new OverrideHandles(
-                        loader,
-                        factoryClassName,
-                        priorityClassName,
-                        writerFactoryMethodName,
-                        setBoolMethodName,
-                        overridePriority,
-                        writerFactory);
-                cachedOverrideHandles = handles;
+            if (handles == null || handles.loader != loader || !key.equals(handles.key)) {
+                Class<?> flagFactory = Class.forName(factory, false, loader);
+                Class<?> priorityEnum = Class.forName(priority, false, loader);
+                Method wfMethod = flagFactory.getDeclaredMethod(writerFactory, priorityEnum);
+                wfMethod.setAccessible(true);
+                handles = cachedOverrideHandles = new OverrideHandles(
+                        loader, key, Enum.valueOf((Class<Enum>) priorityEnum, PRIORITY_OVERRIDE), wfMethod);
             }
             Object writer = handles.writerFactoryMethod.invoke(null, handles.overridePriority);
-            if (writer == null) {
-                return false;
-            }
+            if (writer == null) return false;
             Class<?> writerClass = writer.getClass();
-            Method setBoolean = handles.lastWriterClass == writerClass
-                    ? handles.lastSetBoolMethod
-                    : null;
+            Method setBoolean = handles.lastWriterClass == writerClass ? handles.lastSetBoolMethod : null;
             if (setBoolean == null) {
-                setBoolean = writerClass.getMethod(setBoolMethodName, String.class, boolean.class);
+                setBoolean = writerClass.getMethod(setBool, String.class, boolean.class);
                 setBoolean.setAccessible(true);
                 handles.lastSetBoolMethod = setBoolean;
                 handles.lastWriterClass = writerClass;
@@ -363,12 +236,11 @@ public final class RamblerHiddenFlagOverrideRuntime {
             setBoolean.invoke(writer, flagName, value);
             return true;
         } catch (Throwable failure) {
-            try {
-                Log.w(TAG, "Hidden flag override failed for " + flagName, failure);
-            } catch (Throwable ignored) {
-                // Never disrupt Gboard.
-            }
+            try { Log.w(TAG, "Hidden flag override failed for " + flagName, failure); }
+            catch (Throwable ignored) {}
             return false;
         }
     }
+
+    private static boolean isEmpty(String s) { return s == null || s.isEmpty(); }
 }

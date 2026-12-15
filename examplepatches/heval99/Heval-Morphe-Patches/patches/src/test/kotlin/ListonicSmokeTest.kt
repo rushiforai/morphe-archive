@@ -32,8 +32,8 @@ class ListonicSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "9.26.1",
-            versionCode = 240092601,
+            version = "9.27.0",
+            versionCode = 240092700,
             patchNames = setOf("Disable ads", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -64,11 +64,15 @@ class ListonicSmokeTest {
             "engage must stay intact; first is ${engage.instructions().first().opcode}",
         )
 
-        // 2. When 9.26.0 still keeps AdProviderRegistry.initializeEager, it returns early; the
-        // warm-up name is gone in some builds, and the lock/banner hooks still block every ad.
+        // 2. AdProviderRegistry.initializeEager (initializeEager$AdCompanion_core since 9.27.0)
+        // returns early, so the eager AppLovin/GMA/APS warm-up never starts.
         val registry = classes.firstOrNull { it.type == "Lcom/listonic/adcompanion/core/provider/AdProviderRegistry;" }
-        val eager = registry?.methods?.firstOrNull { it.name == "initializeEager" }
-        if (eager != null) assertReturnsEarlyVoid(eager, "AdProviderRegistry.initializeEager")
+        val eagerMethods = registry?.methods?.filter {
+            it.implementation != null &&
+                (it.name == "initializeEager" || (it.name.startsWith("initializeEager$") && !it.name.contains("lambda")))
+        }.orEmpty()
+        check(eagerMethods.size == 1) { "expected one AdProviderRegistry.initializeEager*, found ${eagerMethods.map { it.name }}" }
+        assertReturnsEarlyVoid(eagerMethods.single(), "AdProviderRegistry.${eagerMethods.single().name}")
         val factory = registry?.methods?.firstOrNull { it.name == "getFactory" }
         if (factory != null) {
             assertTrue(factory.instructions().first().opcode != Opcode.RETURN_OBJECT, "getFactory must stay intact")

@@ -1,38 +1,28 @@
 package dev.abotmaker.ramblerenhancements;
 
 import android.content.Context;
-import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Typeface;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
-import android.provider.Settings;
-import android.util.TypedValue;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
+import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 
+import java.util.Locale;
+
 /**
- * Unified GPU-friendly custom {@link View} for the Rambler Bangla v40.1.0:
- * <ul>
- *   <li><b>Full Floating Voice Toolbar</b> (Vertical or Horizontal Material 3 / AMOLED pill) with
- *       Drag Handle, Hero Rambler+ Mic, Backspace (with hold-repeat), context-aware Enter/Send/Search,
- *       Language badge (tap to cycle / hold 220ms for GTA 5 language wheel), Orientation Flip,
- *       Shrink-to-Orb, and Full Keyboard.</li>
- *   <li><b>Shrinkable Circular Rambler+ Orb</b> (58dp circular orb inside a 72dp aura box) with
- *       0ms tap-to-dictate, free 2D drag anywhere on screen, and 220ms hold-to-open GTA 5 radial
- *       selection wheel (12 o'clock Expand Toolbar, 6 o'clock Full Keyboard, Left/Right Languages).</li>
- *   <li><b>Live Perimeter Waveform Border</b> rendered cleanly around BOTH the pill and circle
- *       contours via {@link RamblerBorderWaveformRenderer} with zero idle CPU usage.</li>
- * </ul>
+ * Unified GPU-friendly custom {@link View} for the Rambler Bangla Floating Voice Toolbar
+ * (Vertical/Horizontal Material 3 / AMOLED pill) and Shrinkable Circular Rambler+ Orb,
+ * with live perimeter waveform borders and zero per-frame allocations in {@link #onDraw(Canvas)}.
  */
 public final class RamblerFloatingVoiceToolbarView extends View {
     public static final int BTN_NONE = -1;
@@ -47,19 +37,13 @@ public final class RamblerFloatingVoiceToolbarView extends View {
     public static final int BTN_SETTINGS = 8;
 
     public static final int[] DEFAULT_BUTTON_ORDER = {
-            BTN_MIC,
-            BTN_BACKSPACE,
-            BTN_ENTER,
-            BTN_LANGUAGE,
-            BTN_SETTINGS,
-            BTN_FLIP_ORIENTATION,
-            BTN_SHRINK,
-            BTN_KEYBOARD
+            BTN_MIC, BTN_BACKSPACE, BTN_ENTER, BTN_LANGUAGE,
+            BTN_SETTINGS, BTN_FLIP_ORIENTATION, BTN_SHRINK, BTN_KEYBOARD
     };
 
     public static final float AURA_MARGIN_DP = 7f;
     public static final float ORB_DIAMETER_DP = 58f;
-    public static final float ORB_TOTAL_SIZE_DP = ORB_DIAMETER_DP + AURA_MARGIN_DP * 2f; // 72dp
+    public static final float ORB_TOTAL_SIZE_DP = ORB_DIAMETER_DP + AURA_MARGIN_DP * 2f;
     public static final float PILL_THICKNESS_DP = 54f;
 
     public static final int EDGE_DOCK_NONE = 0;
@@ -77,368 +61,182 @@ public final class RamblerFloatingVoiceToolbarView extends View {
     static final float EDGE_DOCK_FLING_NEAR_EDGE_DP = 36f;
     static final float EDGE_DOCK_FLING_MIN_DX_DP = 48f;
 
-    private static final int DEFAULT_ACCENT = 0xFF4285F4;
     private static final int BANGLA_MODE_TINT = 0xFF10B981;
     private static final int MIXED_MODE_TINT = 0xFFF59E0B;
     private static final long SETTINGS_REFRESH_TTL_MS = 500L;
 
-    /** Callbacks emitted by the floating toolbar &amp; circular orb interactions. */
     public interface Listener {
         void onMicClicked();
-
         void onBackspaceDeleteOne();
-
         void onEnterClicked();
-
         void onFullKeyboardClicked();
-
         void onLanguageCycleClicked();
-
         void onFlipOrientationClicked();
-
         void onShrinkToOrbClicked();
-
-        default void onSettingsClicked() {
-        }
-
-        default void onButtonOrderChanged(int[] newOrder) {
-        }
-
-        default void onReorderModeChanged(boolean active) {
-        }
-
-        boolean onOpenRadialWheel(
-                int mode,
-                float anchorOverlayX,
-                float anchorOverlayY,
-                float pointerOverlayX,
-                float pointerOverlayY);
-
+        default void onSettingsClicked() {}
+        default void onButtonOrderChanged(int[] newOrder) {}
+        default void onReorderModeChanged(boolean active) {}
+        boolean onOpenRadialWheel(int mode, float anchorOverlayX, float anchorOverlayY, float pointerOverlayX, float pointerOverlayY);
         void onUpdateRadialWheelPointer(float overlayX, float overlayY);
-
         void onCommitRadialWheel();
-
         void onCancelRadialWheel();
-
         void onDragStarted();
-
         void onDragFinished(int finalLeftPx, int finalTopPx, boolean isShrunkOrb);
-
         void onEdgeDockRequested(int side, int centerYPx, boolean isShrunkOrb);
+        default void onInteractionCancelled() {}
     }
 
     private final float density;
     private final int touchSlop;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final RamblerBorderWaveformRenderer borderRenderer = new RamblerBorderWaveformRenderer();
-
-    // Pre-allocated paints & geometry (zero per-frame heap allocations in onDraw)
-    private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint surfacePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint idleRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint buttonBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint iconFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint iconStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint badgeBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint badgeBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint badgeTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint handlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RamblerAiBrandWaveformRenderer.OrbBrandAnimator orbBrandAnimator =
             new RamblerAiBrandWaveformRenderer.OrbBrandAnimator();
 
-    private final RectF contourRect = new RectF();
-    private final RectF tempRect = new RectF();
-    private final Path iconPath = new Path();
-    private final RectF dragBounds = new RectF();
+    private final Paint shadowPaint = RamblerWaveformPrimitives.newFillPaint();
+    private final Paint surfacePaint = RamblerWaveformPrimitives.newFillPaint();
+    private final Paint idleRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint buttonBgPaint = RamblerWaveformPrimitives.newFillPaint();
+    private final Paint iconFillPaint = RamblerWaveformPrimitives.newFillPaint();
+    private final Paint iconStrokePaint = RamblerWaveformPrimitives.newRoundStrokePaint();
+    private final Paint badgeBgPaint = RamblerWaveformPrimitives.newFillPaint();
+    private final Paint badgeBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint badgeTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint handlePaint = RamblerWaveformPrimitives.newFillPaint();
+    private final Paint.FontMetrics fmScratch = new Paint.FontMetrics();
 
-    // Button hit rects indexed by BTN_* constants (0..8)
+    private final RectF contourRect = new RectF(), tempRect = new RectF(), dragBounds = new RectF();
+    private final Path iconPath = new Path();
     private final RectF[] buttonRects = new RectF[9];
     private final int[] buttonOrder = DEFAULT_BUTTON_ORDER.clone();
+    private final int[] sizeScratch = new int[2];
 
-    // Visual & layout state
-    private boolean shrunk = false;
-    private boolean vertical = true;
-    private int voiceStage = RamblerBorderWaveformRenderer.STAGE_IDLE;
-    private int speechLevel = 0;
+    private boolean shrunk, vertical = true, darkMode = true, reduceMotion, sideDockEnabled = true;
+    private int voiceStage = RamblerBorderWaveformRenderer.STAGE_IDLE, speechLevel;
     private String activeLanguageBadge = "US";
     private int currentImeAction = EditorInfo.IME_ACTION_NONE;
-    private boolean darkMode = true;
-    private boolean amoledMode = false;
-    private int themeAccent = DEFAULT_ACCENT;
     private RamblerKeyboardThemeSampler.KeyboardPalette keyboardPalette;
-    private boolean reduceMotion = false;
     private RamblerWaveformSettings.SettingsSnapshot cachedWaveformSettings;
-    private long waveformSettingsFetchedMs = Long.MIN_VALUE;
-    private long lastFrameNanos = 0L;
+    private long waveformSettingsFetchedMs = Long.MIN_VALUE, lastFrameNanos;
 
-    // Touch state machine
     private Listener listener;
-    private boolean touchActive = false;
-    private boolean dragging = false;
-    private boolean wheelOpen = false;
-    private boolean backspaceRepeated = false;
-    private int pressedButton = BTN_NONE;
-    private boolean orbPressed = false;
-    private float downRawX = 0f;
-    private float downRawY = 0f;
-    private float lastRawX = 0f;
-    private float lastRawY = 0f;
-    private float downOverlayX = 0f;
-    private float downOverlayY = 0f;
-    private long prevMoveTimeMs = 0L;
-    private float prevMoveRawX = 0f;
-    private float prevMoveRawY = 0f;
-    private float dragVxPxPerSec = 0f;
-    private float dragVyPxPerSec = 0f;
-    private boolean sideDockEnabled = true;
-    private int edgeDockPreviewSide = EDGE_DOCK_NONE;
-    private boolean reorderMode = false;
-    private int reorderDraggedButton = BTN_NONE;
-    private float reorderDragOffsetPx = 0f;
+    private boolean touchActive, dragging, wheelOpen, backspaceRepeated, orbPressed, reorderMode;
+    private int pressedButton = BTN_NONE, edgeDockPreviewSide = EDGE_DOCK_NONE, reorderDraggedButton = BTN_NONE;
+    private float downRawX, downRawY, lastRawX, lastRawY, downOverlayX, downOverlayY;
+    private float prevMoveRawX, prevMoveRawY, dragVxPxPerSec, dragVyPxPerSec, reorderDragOffsetPx;
+    private long prevMoveTimeMs;
+    // Exact field name asserted reflectively by RamblerUiAndSystemAuditFixesTest
     private boolean reorderOrderDirty = false;
 
-    private final Runnable reorderHoldRunnable = new Runnable() {
-        @Override
-        public void run() {
-            if (!touchActive || dragging || wheelOpen || shrunk || reorderMode) {
-                return;
-            }
-            if (!isReorderHoldTriggerButton(pressedButton)) {
-                return;
-            }
+    private final Runnable reorderHoldRunnable = () -> {
+        if (touchActive && !dragging && !wheelOpen && !shrunk && !reorderMode && isReorderHoldTriggerButton(pressedButton)) {
             enterReorderModeInternal(pressedButton == BTN_DRAG_HANDLE ? BTN_NONE : pressedButton);
         }
     };
-
-    private final Runnable reorderIdleExitRunnable = new Runnable() {
-        @Override
-        public void run() {
-            if (reorderMode && reorderDraggedButton == BTN_NONE) {
-                exitReorderMode();
-            }
-        }
+    private final Runnable reorderIdleExitRunnable = () -> {
+        if (reorderMode && reorderDraggedButton == BTN_NONE) exitReorderMode();
     };
-
-    private final Runnable orbWheelRunnable = new Runnable() {
-        @Override
-        public void run() {
-            if (!touchActive || dragging || wheelOpen || !shrunk) {
-                return;
-            }
-            Listener current = listener;
-            if (current == null) {
-                return;
-            }
-            float anchorX = currentBaseLeft() + currentEffectiveWidth() * 0.5f;
-            float anchorY = currentBaseTop() + currentEffectiveHeight() * 0.5f;
-            float ptrX = downOverlayX + (lastRawX - downRawX);
-            float ptrY = downOverlayY + (lastRawY - downRawY);
-            if (!current.onOpenRadialWheel(
-                    RamblerRadialWheelView.MODE_ORB_WHEEL, anchorX, anchorY, ptrX, ptrY)) {
-                return;
-            }
-            wheelOpen = true;
-            orbPressed = false;
-            try {
-                performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-            } catch (Throwable ignored) {
-                // Haptics optional.
-            }
-            invalidate();
-        }
-    };
-
-    private final Runnable langWheelRunnable = new Runnable() {
-        @Override
-        public void run() {
-            if (!touchActive || dragging || wheelOpen || shrunk || pressedButton != BTN_LANGUAGE) {
-                return;
-            }
-            Listener current = listener;
-            if (current == null) {
-                return;
-            }
-            RectF langRect = buttonRects[BTN_LANGUAGE];
-            float anchorX = currentBaseLeft() + langRect.centerX();
-            float anchorY = currentBaseTop() + langRect.centerY();
-            float ptrX = downOverlayX + (lastRawX - downRawX);
-            float ptrY = downOverlayY + (lastRawY - downRawY);
-            if (!current.onOpenRadialWheel(
-                    RamblerRadialWheelView.MODE_LANGUAGES_ONLY, anchorX, anchorY, ptrX, ptrY)) {
-                return;
-            }
-            wheelOpen = true;
-            try {
-                performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-            } catch (Throwable ignored) {
-                // Haptics optional.
-            }
-            invalidate();
-        }
-    };
-
+    private final Runnable orbWheelRunnable = () -> openWheelOnHold(true);
+    private final Runnable langWheelRunnable = () -> openWheelOnHold(false);
     private final Runnable backspaceRepeatRunnable = new Runnable() {
         @Override
         public void run() {
-            if (!touchActive || dragging || wheelOpen || shrunk || pressedButton != BTN_BACKSPACE) {
-                return;
-            }
+            if (!touchActive || dragging || wheelOpen || shrunk || pressedButton != BTN_BACKSPACE) return;
             backspaceRepeated = true;
-            Listener current = listener;
-            if (current != null) {
-                current.onBackspaceDeleteOne();
-            }
+            if (listener != null) listener.onBackspaceDeleteOne();
             mainHandler.postDelayed(this, BACKSPACE_REPEAT_INTERVAL_MS);
         }
     };
 
     public RamblerFloatingVoiceToolbarView(Context context) {
         super(context);
-        float d = (context != null && context.getResources() != null)
-                ? context.getResources().getDisplayMetrics().density
-                : 2.0f;
-        this.density = d > 0f ? d : 2.0f;
-        int slop = Math.round(8f * this.density);
+        this.density = RamblerWaveformPrimitives.densityOrDefault(context, 2.0f);
+        int slop = Math.round(8f * density);
         if (context != null) {
-            try {
-                slop = ViewConfiguration.get(context).getScaledTouchSlop();
-            } catch (Throwable ignored) {
-                // Keep density fallback.
-            }
+            try { slop = ViewConfiguration.get(context).getScaledTouchSlop(); } catch (Throwable ignored) {}
         }
         this.touchSlop = Math.max(8, slop);
+        for (int i = 0; i < buttonRects.length; i++) buttonRects[i] = new RectF();
 
-        for (int i = 0; i < buttonRects.length; i++) {
-            buttonRects[i] = new RectF();
-        }
+        idleRimPaint.setStyle(Paint.Style.STROKE);
+        idleRimPaint.setStrokeWidth(dp(1.1f));
+        badgeBorderPaint.setStyle(Paint.Style.STROKE);
+        badgeBorderPaint.setStrokeWidth(dp(0.9f));
+        badgeTextPaint.setTextAlign(Paint.Align.CENTER);
+        badgeTextPaint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
 
         setClickable(true);
         setFocusable(true);
-        initPaints();
         refreshTheme();
         updateContentDescription();
     }
 
-    private void initPaints() {
-        shadowPaint.setStyle(Paint.Style.FILL);
-        surfacePaint.setStyle(Paint.Style.FILL);
-
-        idleRimPaint.setStyle(Paint.Style.STROKE);
-        idleRimPaint.setStrokeWidth(dp(1.1f));
-
-        buttonBgPaint.setStyle(Paint.Style.FILL);
-
-        iconFillPaint.setStyle(Paint.Style.FILL);
-        iconStrokePaint.setStyle(Paint.Style.STROKE);
-        iconStrokePaint.setStrokeCap(Paint.Cap.ROUND);
-        iconStrokePaint.setStrokeJoin(Paint.Join.ROUND);
-
-        badgeBgPaint.setStyle(Paint.Style.FILL);
-        badgeBorderPaint.setStyle(Paint.Style.STROKE);
-        badgeBorderPaint.setStrokeWidth(dp(0.9f));
-
-        badgeTextPaint.setTextAlign(Paint.Align.CENTER);
-        badgeTextPaint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
-
-        handlePaint.setStyle(Paint.Style.FILL);
-    }
-
-    public void setListener(Listener listener) {
-        this.listener = listener;
-    }
-
-    public void setDragBounds(RectF bounds) {
-        if (bounds != null) {
-            dragBounds.set(bounds);
-        } else {
-            dragBounds.setEmpty();
+    private void openWheelOnHold(boolean forOrb) {
+        if (!touchActive || dragging || wheelOpen || shrunk != forOrb || (!forOrb && pressedButton != BTN_LANGUAGE)) {
+            return;
         }
+        Listener current = listener;
+        if (current == null) return;
+        float anchorX = currentBaseLeft() + (forOrb ? currentEffectiveWidth() * 0.5f : buttonRects[BTN_LANGUAGE].centerX());
+        float anchorY = currentBaseTop() + (forOrb ? currentEffectiveHeight() * 0.5f : buttonRects[BTN_LANGUAGE].centerY());
+        int mode = forOrb ? RamblerRadialWheelView.MODE_ORB_WHEEL : RamblerRadialWheelView.MODE_LANGUAGES_ONLY;
+        if (!current.onOpenRadialWheel(mode, anchorX, anchorY, downOverlayX + (lastRawX - downRawX), downOverlayY + (lastRawY - downRawY))) {
+            return;
+        }
+        wheelOpen = true;
+        if (forOrb) orbPressed = false;
+        haptic(HapticFeedbackConstants.LONG_PRESS);
+        invalidate();
     }
 
+    public void setListener(Listener listener) { this.listener = listener; }
+    public void setDragBounds(RectF bounds) { if (bounds != null) dragBounds.set(bounds); else dragBounds.setEmpty(); }
     public void setSideDockEnabled(boolean enabled) {
-        this.sideDockEnabled = enabled;
-        if (!enabled && edgeDockPreviewSide != EDGE_DOCK_NONE) {
-            edgeDockPreviewSide = EDGE_DOCK_NONE;
-            setAlpha(1.0f);
-        }
+        sideDockEnabled = enabled;
+        if (!enabled && edgeDockPreviewSide != EDGE_DOCK_NONE) { edgeDockPreviewSide = EDGE_DOCK_NONE; setAlpha(1.0f); }
     }
-
-    public boolean isShrunk() {
-        return shrunk;
-    }
-
-    public boolean isVertical() {
-        return vertical;
-    }
-
-    public int getVoiceStage() {
-        return voiceStage;
-    }
-
-    public int getSpeechLevel() {
-        return speechLevel;
-    }
-
-    public String getActiveLanguageBadge() {
-        return activeLanguageBadge;
-    }
-
-    public int getTouchSlopForTesting() {
-        return touchSlop;
-    }
+    public boolean isShrunk() { return shrunk; }
+    public boolean isVertical() { return vertical; }
+    public int getVoiceStage() { return voiceStage; }
+    public int getSpeechLevel() { return speechLevel; }
+    public String getActiveLanguageBadge() { return activeLanguageBadge; }
+    public int getTouchSlopForTesting() { return touchSlop; }
+    public int[] getButtonOrder() { return buttonOrder.clone(); }
+    public boolean isReorderMode() { return reorderMode; }
+    public boolean isWheelOpenForTesting() { return wheelOpen; }
+    public boolean isTouchActive() { return touchActive; }
+    public RamblerKeyboardThemeSampler.KeyboardPalette getKeyboardPaletteForTesting() { return keyboardPalette; }
 
     public RectF getButtonBoundsForTesting(int buttonId) {
-        if (buttonId < 0 || buttonId >= buttonRects.length) {
-            return new RectF();
-        }
-        return new RectF(buttonRects[buttonId]);
+        return (buttonId < 0 || buttonId >= buttonRects.length) ? new RectF() : new RectF(buttonRects[buttonId]);
     }
 
     public void setButtonOrder(int[] order) {
         int[] sanitized = sanitizeButtonOrder(order);
         boolean changed = false;
         for (int i = 0; i < buttonOrder.length; i++) {
-            if (buttonOrder[i] != sanitized[i]) {
-                buttonOrder[i] = sanitized[i];
-                changed = true;
-            }
+            if (buttonOrder[i] != sanitized[i]) { buttonOrder[i] = sanitized[i]; changed = true; }
         }
         if (changed) {
-            layoutContourAndButtons(
-                    getWidth() > 0 ? getWidth() : getMeasuredWidth(),
+            layoutContourAndButtons(getWidth() > 0 ? getWidth() : getMeasuredWidth(),
                     getHeight() > 0 ? getHeight() : getMeasuredHeight());
             invalidate();
         }
     }
 
-    public int[] getButtonOrder() {
-        return buttonOrder.clone();
-    }
-
-    public boolean isReorderMode() {
-        return reorderMode;
-    }
-
     public void exitReorderMode() {
         mainHandler.removeCallbacks(reorderIdleExitRunnable);
-        if (!reorderMode) {
-            return;
-        }
+        if (!reorderMode) return;
         reorderMode = false;
         reorderDraggedButton = BTN_NONE;
         reorderDragOffsetPx = 0f;
         reorderOrderDirty = false;
-        Listener current = listener;
-        if (current != null) {
-            current.onReorderModeChanged(false);
-        }
+        if (listener != null) listener.onReorderModeChanged(false);
         invalidate();
     }
 
     private void enterReorderModeInternal(int grabbedButton) {
-        if (shrunk) {
-            return;
-        }
+        if (shrunk) return;
         cancelPendingRunnables();
         boolean wasReorder = reorderMode;
         reorderMode = true;
@@ -446,47 +244,20 @@ public final class RamblerFloatingVoiceToolbarView extends View {
         reorderDragOffsetPx = 0f;
         reorderOrderDirty = false;
         pressedButton = BTN_NONE;
-        try {
-            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-        } catch (Throwable ignored) {
-            // Haptics optional.
-        }
-        if (!wasReorder && listener != null) {
-            listener.onReorderModeChanged(true);
-        }
-        if (reorderDraggedButton == BTN_NONE) {
-            scheduleReorderIdleExit();
-        }
+        haptic(HapticFeedbackConstants.LONG_PRESS);
+        if (!wasReorder && listener != null) listener.onReorderModeChanged(true);
+        if (reorderDraggedButton == BTN_NONE) scheduleReorderIdleExit();
         invalidate();
     }
 
     private void scheduleReorderIdleExit() {
         mainHandler.removeCallbacks(reorderIdleExitRunnable);
-        if (reorderMode) {
-            mainHandler.postDelayed(reorderIdleExitRunnable, REORDER_IDLE_TIMEOUT_MS);
-        }
+        if (reorderMode) mainHandler.postDelayed(reorderIdleExitRunnable, REORDER_IDLE_TIMEOUT_MS);
     }
 
-    private static boolean isReorderableButton(int id) {
-        return id == BTN_MIC
-                || id == BTN_BACKSPACE
-                || id == BTN_ENTER
-                || id == BTN_LANGUAGE
-                || id == BTN_SETTINGS
-                || id == BTN_FLIP_ORIENTATION
-                || id == BTN_SHRINK
-                || id == BTN_KEYBOARD;
-    }
-
+    private static boolean isReorderableButton(int id) { return id >= BTN_MIC && id <= BTN_SETTINGS; }
     private static boolean isReorderHoldTriggerButton(int id) {
-        // Preserve Backspace hold-repeat and Language hold-for-wheel; all other controls enter Reorder Mode.
-        return id == BTN_SETTINGS
-                || id == BTN_FLIP_ORIENTATION
-                || id == BTN_SHRINK
-                || id == BTN_KEYBOARD
-                || id == BTN_ENTER
-                || id == BTN_MIC
-                || id == BTN_DRAG_HANDLE;
+        return id == BTN_DRAG_HANDLE || (isReorderableButton(id) && id != BTN_BACKSPACE && id != BTN_LANGUAGE);
     }
 
     private static int[] sanitizeButtonOrder(int[] raw) {
@@ -495,28 +266,20 @@ public final class RamblerFloatingVoiceToolbarView extends View {
         int count = 0;
         if (raw != null) {
             for (int id : raw) {
-                if (isReorderableButton(id) && !used[id] && count < out.length) {
-                    used[id] = true;
-                    out[count++] = id;
-                }
+                if (isReorderableButton(id) && !used[id] && count < out.length) { used[id] = true; out[count++] = id; }
             }
         }
         for (int def : DEFAULT_BUTTON_ORDER) {
-            if (!used[def] && count < out.length) {
-                used[def] = true;
-                out[count++] = def;
-            }
+            if (!used[def] && count < out.length) { used[def] = true; out[count++] = def; }
         }
         return out;
     }
 
     public void setMode(boolean shrunkMode, boolean verticalMode) {
-        if (this.shrunk == shrunkMode && this.vertical == verticalMode) {
-            return;
-        }
+        if (shrunk == shrunkMode && vertical == verticalMode) return;
         cancelTransientInteractions();
-        this.shrunk = shrunkMode;
-        this.vertical = verticalMode;
+        shrunk = shrunkMode;
+        vertical = verticalMode;
         updateContentDescription();
         requestLayout();
         invalidate();
@@ -524,59 +287,33 @@ public final class RamblerFloatingVoiceToolbarView extends View {
 
     public void setActiveLanguageBadge(String badge) {
         String clean = (badge == null || badge.trim().isEmpty()) ? "US" : badge.trim();
-        if (!clean.equals(this.activeLanguageBadge)) {
-            this.activeLanguageBadge = clean;
-            invalidate();
-        }
+        if (!clean.equals(activeLanguageBadge)) { activeLanguageBadge = clean; invalidate(); }
     }
 
     public void setCurrentImeAction(int imeAction) {
-        if (this.currentImeAction != imeAction) {
-            this.currentImeAction = imeAction;
-            invalidate();
-        }
+        if (currentImeAction != imeAction) { currentImeAction = imeAction; invalidate(); }
     }
 
     public void setVoiceStage(int stage) {
         int clamped = (stage == RamblerBorderWaveformRenderer.STAGE_LISTENING
                 || stage == RamblerBorderWaveformRenderer.STAGE_PROCESSING)
-                ? stage
-                : RamblerBorderWaveformRenderer.STAGE_IDLE;
-        if (this.voiceStage == clamped) {
-            return;
-        }
-        this.voiceStage = clamped;
+                ? stage : RamblerBorderWaveformRenderer.STAGE_IDLE;
+        if (voiceStage == clamped) return;
+        voiceStage = clamped;
         if (clamped == RamblerBorderWaveformRenderer.STAGE_IDLE) {
-            this.speechLevel = 0;
+            speechLevel = 0;
             orbBrandAnimator.reset();
         }
         lastFrameNanos = 0L;
         invalidate();
-        if (clamped != RamblerBorderWaveformRenderer.STAGE_IDLE) {
-            postInvalidateOnAnimation();
-        }
-    }
-
-    public boolean isWheelOpenForTesting() {
-        return wheelOpen;
-    }
-
-    public boolean isTouchActive() {
-        return touchActive;
+        if (clamped != RamblerBorderWaveformRenderer.STAGE_IDLE) postInvalidateOnAnimation();
     }
 
     public void setSpeechLevel(int level) {
-        int clamped = Math.max(0, Math.min(100, level));
-        int prev = this.speechLevel;
-        this.speechLevel = clamped;
+        int clamped = RamblerWaveformPrimitives.clampInt(level, 0, 100), prev = speechLevel;
+        speechLevel = clamped;
         if (voiceStage == RamblerBorderWaveformRenderer.STAGE_LISTENING) {
-            if (reduceMotion) {
-                if (clamped != prev) {
-                    invalidate();
-                }
-            } else {
-                postInvalidateOnAnimation();
-            }
+            if (reduceMotion) { if (clamped != prev) invalidate(); } else { postInvalidateOnAnimation(); }
         }
     }
 
@@ -596,120 +333,70 @@ public final class RamblerFloatingVoiceToolbarView extends View {
         invalidate();
     }
 
-    public void refreshTheme() {
-        refreshTheme(null);
-    }
+    public void refreshTheme() { refreshTheme(null); }
 
     public void refreshTheme(Boolean forcedDarkMode) {
-        Context ctx = getContext();
-        applyKeyboardPalette(RamblerKeyboardThemeSampler.fallbackPalette(ctx, forcedDarkMode));
+        applyKeyboardPalette(RamblerKeyboardThemeSampler.fallbackPalette(getContext(), forcedDarkMode));
     }
 
-    /** Applies a live-sampled keyboard color palette to the floating pill and circular orb. */
     public void applyKeyboardPalette(RamblerKeyboardThemeSampler.KeyboardPalette palette) {
         Context ctx = getContext();
-        RamblerKeyboardThemeSampler.KeyboardPalette resolved = palette != null
-                ? palette
-                : RamblerKeyboardThemeSampler.fallbackPalette(ctx, null);
-        this.keyboardPalette = resolved;
-        this.darkMode = resolved.dark;
-        this.amoledMode = resolved.amoled;
-        this.themeAccent = resolved.accent;
-        this.reduceMotion = readReduceMotion(ctx);
-        this.waveformSettingsFetchedMs = Long.MIN_VALUE;
+        RamblerKeyboardThemeSampler.KeyboardPalette resolved =
+                palette != null ? palette : RamblerKeyboardThemeSampler.fallbackPalette(ctx, null);
+        keyboardPalette = resolved;
+        darkMode = resolved.dark;
+        reduceMotion = RamblerWaveformPrimitives.isReduceMotion(ctx);
+        waveformSettingsFetchedMs = Long.MIN_VALUE;
         invalidate();
     }
 
-    public RamblerKeyboardThemeSampler.KeyboardPalette getKeyboardPaletteForTesting() {
-        return keyboardPalette;
+    private void resetInteractionFields() {
+        cancelPendingRunnables();
+        mainHandler.removeCallbacks(reorderIdleExitRunnable);
+        touchActive = dragging = wheelOpen = backspaceRepeated = orbPressed = reorderMode = reorderOrderDirty = false;
+        pressedButton = reorderDraggedButton = BTN_NONE;
+        edgeDockPreviewSide = EDGE_DOCK_NONE;
+        reorderDragOffsetPx = dragVxPxPerSec = dragVyPxPerSec = 0f;
     }
 
     public void cancelTransientInteractions() {
-        cancelPendingRunnables();
-        mainHandler.removeCallbacks(reorderIdleExitRunnable);
-        boolean wasWheel = wheelOpen;
-        boolean wasReorder = reorderMode;
-        boolean wasOrderDirty = reorderOrderDirty;
-        touchActive = false;
-        dragging = false;
-        wheelOpen = false;
-        backspaceRepeated = false;
-        pressedButton = BTN_NONE;
-        orbPressed = false;
-        edgeDockPreviewSide = EDGE_DOCK_NONE;
-        reorderMode = false;
-        reorderDraggedButton = BTN_NONE;
-        reorderDragOffsetPx = 0f;
-        reorderOrderDirty = false;
-        dragVxPxPerSec = 0f;
-        dragVyPxPerSec = 0f;
+        boolean wasWheel = wheelOpen, wasReorder = reorderMode, wasOrderDirty = reorderOrderDirty;
+        resetInteractionFields();
         setAlpha(1.0f);
         setTranslationX(0f);
         setTranslationY(0f);
-        if (wasWheel && listener != null) {
-            listener.onCancelRadialWheel();
-        }
-        if (wasOrderDirty && listener != null) {
-            listener.onButtonOrderChanged(getButtonOrder());
-        }
-        if (wasReorder && listener != null) {
-            listener.onReorderModeChanged(false);
-        }
+        if (wasWheel && listener != null) listener.onCancelRadialWheel();
+        if (wasOrderDirty && listener != null) listener.onButtonOrderChanged(getButtonOrder());
+        if (wasReorder && listener != null) listener.onReorderModeChanged(false);
         invalidate();
     }
 
-    /** Computes desired pixel dimensions for the current mode (shrunk orb / vertical / horizontal). */
     public void computePreferredSizePx(int[] outWidthHeight) {
-        if (outWidthHeight == null || outWidthHeight.length < 2) {
-            return;
-        }
+        if (outWidthHeight == null || outWidthHeight.length < 2) return;
         if (shrunk) {
-            int size = Math.round(dp(ORB_TOTAL_SIZE_DP));
-            outWidthHeight[0] = size;
-            outWidthHeight[1] = size;
+            outWidthHeight[0] = outWidthHeight[1] = Math.round(dp(ORB_TOTAL_SIZE_DP));
             return;
         }
-        float aura2 = dp(AURA_MARGIN_DP * 2f);
-        float slotsSumDp = 6f + 14f + 6f; // padding + drag handle
-        for (int id : buttonOrder) {
-            slotsSumDp += buttonSlotSpanDp(id, vertical);
-        }
-        if (vertical) {
-            float pillW = dp(PILL_THICKNESS_DP);
-            float pillH = dp(slotsSumDp);
-            outWidthHeight[0] = Math.round(pillW + aura2);
-            outWidthHeight[1] = Math.round(pillH + aura2);
-        } else {
-            float pillW = dp(slotsSumDp);
-            float pillH = dp(PILL_THICKNESS_DP);
-            outWidthHeight[0] = Math.round(pillW + aura2);
-            outWidthHeight[1] = Math.round(pillH + aura2);
-        }
+        float aura2 = dp(AURA_MARGIN_DP * 2f), slotsSumDp = 26f;
+        for (int id : buttonOrder) slotsSumDp += buttonSlotSpanDp(id, vertical);
+        float thick = dp(PILL_THICKNESS_DP) + aura2, length = dp(slotsSumDp) + aura2;
+        outWidthHeight[0] = Math.round(vertical ? thick : length);
+        outWidthHeight[1] = Math.round(vertical ? length : thick);
     }
 
     private static float buttonSlotSpanDp(int buttonId, boolean verticalMode) {
         switch (buttonId) {
-            case BTN_MIC:
-                return 42f;
-            case BTN_LANGUAGE:
-                return verticalMode ? 34f : 40f;
+            case BTN_MIC: return 42f;
+            case BTN_LANGUAGE: return verticalMode ? 34f : 40f;
             case BTN_BACKSPACE:
             case BTN_ENTER:
-            case BTN_KEYBOARD:
-                return 34f;
-            case BTN_SETTINGS:
-            case BTN_FLIP_ORIENTATION:
-            case BTN_SHRINK:
-            default:
-                return 32f;
+            case BTN_KEYBOARD: return 34f;
+            default: return 32f;
         }
     }
 
-    /** Copies the live contour rect (pill or circle, inset by aura margin) into {@code out}. */
     public void getContourBoundsInView(RectF out) {
-        if (out == null) {
-            return;
-        }
+        if (out == null) return;
         float aura = dp(AURA_MARGIN_DP);
         float w = getWidth() > 0 ? getWidth() : getMeasuredWidth();
         float h = getHeight() > 0 ? getHeight() : getMeasuredHeight();
@@ -718,10 +405,8 @@ public final class RamblerFloatingVoiceToolbarView extends View {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        int[] pref = new int[2];
-        computePreferredSizePx(pref);
-        int w = resolveSize(pref[0], widthMeasureSpec);
-        int h = resolveSize(pref[1], heightMeasureSpec);
+        computePreferredSizePx(sizeScratch);
+        int w = resolveSize(sizeScratch[0], widthMeasureSpec), h = resolveSize(sizeScratch[1], heightMeasureSpec);
         setMeasuredDimension(w, h);
         layoutContourAndButtons(w, h);
     }
@@ -735,119 +420,59 @@ public final class RamblerFloatingVoiceToolbarView extends View {
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
-        cancelPendingRunnables();
-        mainHandler.removeCallbacks(reorderIdleExitRunnable);
-        touchActive = false;
-        dragging = false;
-        wheelOpen = false;
-        backspaceRepeated = false;
-        pressedButton = BTN_NONE;
-        orbPressed = false;
-        edgeDockPreviewSide = EDGE_DOCK_NONE;
-        reorderMode = false;
-        reorderDraggedButton = BTN_NONE;
-        reorderDragOffsetPx = 0f;
-        reorderOrderDirty = false;
-        dragVxPxPerSec = 0f;
-        dragVyPxPerSec = 0f;
+        resetInteractionFields();
     }
 
     private void layoutContourAndButtons(int width, int height) {
         float aura = dp(AURA_MARGIN_DP);
         contourRect.set(aura, aura, Math.max(aura, width - aura), Math.max(aura, height - aura));
-        for (int i = 0; i < buttonRects.length; i++) {
-            buttonRects[i].setEmpty();
-        }
+        for (RectF r : buttonRects) r.setEmpty();
         if (shrunk) {
             buttonRects[BTN_MIC].set(0f, 0f, width, height);
             return;
         }
-
-        float pad = dp(6f);
-        if (vertical) {
-            float left = contourRect.left;
-            float right = contourRect.right;
-            float y = contourRect.top + pad;
-            y = placeVerticalSlot(BTN_DRAG_HANDLE, left, right, y, dp(14f));
-            for (int id : buttonOrder) {
-                y = placeVerticalSlot(id, left, right, y, dp(buttonSlotSpanDp(id, true)));
-            }
-        } else {
-            float top = contourRect.top;
-            float bottom = contourRect.bottom;
-            float x = contourRect.left + pad;
-            x = placeHorizontalSlot(BTN_DRAG_HANDLE, top, bottom, x, dp(14f));
-            for (int id : buttonOrder) {
-                x = placeHorizontalSlot(id, top, bottom, x, dp(buttonSlotSpanDp(id, false)));
-            }
-        }
+        float cursor = (vertical ? contourRect.top : contourRect.left) + dp(6f);
+        cursor = placeSlot(BTN_DRAG_HANDLE, cursor, dp(14f));
+        for (int id : buttonOrder) cursor = placeSlot(id, cursor, dp(buttonSlotSpanDp(id, vertical)));
     }
 
-    private float placeVerticalSlot(int id, float left, float right, float top, float height) {
-        buttonRects[id].set(left, top, right, top + height);
-        return top + height;
-    }
-
-    private float placeHorizontalSlot(int id, float top, float bottom, float left, float width) {
-        buttonRects[id].set(left, top, left + width, bottom);
-        return left + width;
+    private float placeSlot(int id, float pos, float span) {
+        if (vertical) buttonRects[id].set(contourRect.left, pos, contourRect.right, pos + span);
+        else buttonRects[id].set(pos, contourRect.top, pos + span, contourRect.bottom);
+        return pos + span;
     }
 
     private int hitTestToolbarButton(float x, float y) {
         for (int i = 0; i < buttonRects.length; i++) {
-            if (buttonRects[i].contains(x, y)) {
-                return i;
-            }
+            if (buttonRects[i].contains(x, y)) return i;
         }
         return BTN_NONE;
     }
 
-    // ---- Touch State Machine (0ms Tap, 120fps Drag Anywhere, 220ms GTA 5 Radial Wheel) ----
-
-    @Override
-    public boolean performClick() {
-        return super.performClick();
-    }
+    @Override public boolean performClick() { return super.performClick(); }
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        if (event == null) {
-            return false;
-        }
-        int action = event.getActionMasked();
-        switch (action) {
-            case MotionEvent.ACTION_DOWN:
-                return handleActionDown(event);
-            case MotionEvent.ACTION_MOVE:
-                return handleActionMove(event);
-            case MotionEvent.ACTION_UP:
-                return handleActionUp(event);
-            case MotionEvent.ACTION_CANCEL:
-                return handleActionCancel();
-            default:
-                return touchActive;
+        if (event == null) return false;
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN: return handleActionDown(event);
+            case MotionEvent.ACTION_MOVE: return handleActionMove(event);
+            case MotionEvent.ACTION_UP: return handleActionUp(event);
+            case MotionEvent.ACTION_CANCEL: return handleActionCancel();
+            default: return touchActive;
         }
     }
 
     private boolean handleActionDown(MotionEvent event) {
         cancelPendingRunnables();
         animate().cancel();
-        if (getAlpha() != 1.0f) {
-            setAlpha(1.0f);
-        }
+        if (getAlpha() != 1.0f) setAlpha(1.0f);
         touchActive = true;
-        dragging = false;
-        wheelOpen = false;
-        backspaceRepeated = false;
-        downRawX = event.getRawX();
-        downRawY = event.getRawY();
-        lastRawX = downRawX;
-        lastRawY = downRawY;
-        prevMoveRawX = downRawX;
-        prevMoveRawY = downRawY;
+        dragging = wheelOpen = backspaceRepeated = false;
+        downRawX = lastRawX = prevMoveRawX = event.getRawX();
+        downRawY = lastRawY = prevMoveRawY = event.getRawY();
         prevMoveTimeMs = event.getEventTime();
-        dragVxPxPerSec = 0f;
-        dragVyPxPerSec = 0f;
+        dragVxPxPerSec = dragVyPxPerSec = 0f;
         edgeDockPreviewSide = EDGE_DOCK_NONE;
         downOverlayX = currentBaseLeft() + event.getX();
         downOverlayY = currentBaseTop() + event.getY();
@@ -859,7 +484,6 @@ public final class RamblerFloatingVoiceToolbarView extends View {
             invalidate();
             return true;
         }
-
         orbPressed = false;
         pressedButton = hitTestToolbarButton(event.getX(), event.getY());
         if (reorderMode) {
@@ -871,34 +495,23 @@ public final class RamblerFloatingVoiceToolbarView extends View {
                 reorderDraggedButton = pressedButton;
                 reorderDragOffsetPx = 0f;
                 reorderOrderDirty = false;
-                try {
-                    performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-                } catch (Throwable ignored) {
-                    // Haptics optional.
-                }
+                haptic(HapticFeedbackConstants.CLOCK_TICK);
             }
             invalidate();
             return true;
         }
-        if (pressedButton == BTN_BACKSPACE) {
-            mainHandler.postDelayed(backspaceRepeatRunnable, BACKSPACE_INITIAL_DELAY_MS);
-        } else if (pressedButton == BTN_LANGUAGE) {
-            mainHandler.postDelayed(langWheelRunnable, LONG_PRESS_DELAY_MS);
-        } else if (isReorderHoldTriggerButton(pressedButton)) {
-            mainHandler.postDelayed(reorderHoldRunnable, REORDER_HOLD_DELAY_MS);
-        }
+        if (pressedButton == BTN_BACKSPACE) mainHandler.postDelayed(backspaceRepeatRunnable, BACKSPACE_INITIAL_DELAY_MS);
+        else if (pressedButton == BTN_LANGUAGE) mainHandler.postDelayed(langWheelRunnable, LONG_PRESS_DELAY_MS);
+        else if (isReorderHoldTriggerButton(pressedButton)) mainHandler.postDelayed(reorderHoldRunnable, REORDER_HOLD_DELAY_MS);
         invalidate();
         return true;
     }
 
     private boolean handleActionMove(MotionEvent event) {
-        if (!touchActive) {
-            return false;
-        }
+        if (!touchActive) return false;
         lastRawX = event.getRawX();
         lastRawY = event.getRawY();
-        long eventTimeMs = event.getEventTime();
-        long dtMs = eventTimeMs - prevMoveTimeMs;
+        long eventTimeMs = event.getEventTime(), dtMs = eventTimeMs - prevMoveTimeMs;
         if (dtMs > 0L) {
             float instVx = (lastRawX - prevMoveRawX) * 1000f / dtMs;
             float instVy = (lastRawY - prevMoveRawY) * 1000f / dtMs;
@@ -908,371 +521,214 @@ public final class RamblerFloatingVoiceToolbarView extends View {
             prevMoveRawY = lastRawY;
             prevMoveTimeMs = eventTimeMs;
         }
-        float dx = lastRawX - downRawX;
-        float dy = lastRawY - downRawY;
-
+        float dx = lastRawX - downRawX, dy = lastRawY - downRawY;
         if (wheelOpen) {
-            Listener current = listener;
-            if (current != null) {
-                current.onUpdateRadialWheelPointer(downOverlayX + dx, downOverlayY + dy);
-            }
+            if (listener != null) listener.onUpdateRadialWheelPointer(downOverlayX + dx, downOverlayY + dy);
             return true;
         }
-
         if (reorderMode) {
-            if (reorderDraggedButton != BTN_NONE) {
-                handleReorderDragMove(event.getX(), event.getY(), dx, dy);
-            }
+            if (reorderDraggedButton != BTN_NONE) handleReorderDragMove(event.getX(), event.getY());
             return true;
         }
-
         if (!dragging) {
-            float slopThreshold = (!shrunk && pressedButton == BTN_DRAG_HANDLE)
-                    ? Math.max(4f, touchSlop * 0.5f)
-                    : touchSlop;
-            if (dx * dx + dy * dy >= slopThreshold * slopThreshold) {
+            float slop = (!shrunk && pressedButton == BTN_DRAG_HANDLE) ? Math.max(4f, touchSlop * 0.5f) : touchSlop;
+            if (dx * dx + dy * dy >= slop * slop) {
                 cancelPendingRunnables();
                 dragging = true;
                 orbPressed = false;
                 pressedButton = BTN_NONE;
                 invalidate();
-                Listener current = listener;
-                if (current != null) {
-                    current.onDragStarted();
-                }
+                if (listener != null) listener.onDragStarted();
             }
         }
-
-        if (dragging) {
-            applyClampedDragTranslation(dx, dy);
-        }
+        if (dragging) applyClampedDragTranslation(dx, dy);
         return true;
     }
 
     private boolean handleActionUp(MotionEvent event) {
-        if (!touchActive) {
-            return false;
-        }
+        if (!touchActive) return false;
         cancelPendingRunnables();
         touchActive = false;
 
         if (wheelOpen) {
-            wheelOpen = false;
-            orbPressed = false;
+            wheelOpen = orbPressed = false;
             pressedButton = BTN_NONE;
             invalidate();
-            Listener current = listener;
-            if (current != null) {
-                current.onCommitRadialWheel();
-            }
+            if (listener != null) listener.onCommitRadialWheel();
             return true;
         }
-
         if (reorderMode) {
             int tapped = pressedButton;
             boolean dirty = reorderOrderDirty;
-            reorderDraggedButton = BTN_NONE;
+            reorderDraggedButton = pressedButton = BTN_NONE;
             reorderDragOffsetPx = 0f;
             reorderOrderDirty = false;
-            pressedButton = BTN_NONE;
-            if (tapped == BTN_DRAG_HANDLE) {
-                exitReorderMode();
-                return true;
-            }
-            if (dirty && listener != null) {
-                listener.onButtonOrderChanged(getButtonOrder());
-            }
+            if (tapped == BTN_DRAG_HANDLE) { exitReorderMode(); return true; }
+            if (dirty && listener != null) listener.onButtonOrderChanged(getButtonOrder());
             scheduleReorderIdleExit();
             invalidate();
             return true;
         }
-
         if (dragging) {
-            dragging = false;
+            dragging = orbPressed = false;
+            pressedButton = BTN_NONE;
             float rawDx = event.getRawX() - downRawX;
-            int effW = currentEffectiveWidth();
-            int effH = currentEffectiveHeight();
-            float rawTargetLeft = currentBaseLeft() + rawDx;
+            int effW = currentEffectiveWidth(), effH = currentEffectiveHeight();
             int finalLeft = Math.round(currentBaseLeft() + getTranslationX());
             int finalTop = Math.round(currentBaseTop() + getTranslationY());
-            int dockSide = resolveEdgeDockSide(rawTargetLeft, effW, rawDx);
+            int dockSide = resolveEdgeDockSide(currentBaseLeft() + rawDx, effW, rawDx);
             edgeDockPreviewSide = EDGE_DOCK_NONE;
-            dragVxPxPerSec = 0f;
-            dragVyPxPerSec = 0f;
+            dragVxPxPerSec = dragVyPxPerSec = 0f;
             setAlpha(1.0f);
-            orbPressed = false;
-            pressedButton = BTN_NONE;
             invalidate();
-            Listener current = listener;
-            if (current != null) {
-                if (dockSide != EDGE_DOCK_NONE) {
-                    current.onEdgeDockRequested(dockSide, Math.round(finalTop + effH * 0.5f), shrunk);
-                } else {
-                    current.onDragFinished(finalLeft, finalTop, shrunk);
-                }
+            if (listener != null) {
+                if (dockSide != EDGE_DOCK_NONE) listener.onEdgeDockRequested(dockSide, Math.round(finalTop + effH * 0.5f), shrunk);
+                else listener.onDragFinished(finalLeft, finalTop, shrunk);
             }
             return true;
         }
 
         int targetButton = shrunk ? BTN_MIC : pressedButton;
-        boolean didRepeatBackspace = backspaceRepeated;
-        orbPressed = false;
+        boolean didRepeat = backspaceRepeated;
+        orbPressed = backspaceRepeated = false;
         pressedButton = BTN_NONE;
-        backspaceRepeated = false;
         invalidate();
-
         performClick();
-        dispatchButtonTap(targetButton, didRepeatBackspace);
+        dispatchButtonTap(targetButton, didRepeat);
         return true;
     }
 
     private boolean handleActionCancel() {
-        if (!touchActive) {
-            return false;
-        }
+        if (!touchActive) return false;
         cancelTransientInteractions();
+        if (listener != null) listener.onInteractionCancelled();
         return true;
     }
 
     private void dispatchButtonTap(int buttonId, boolean didRepeatBackspace) {
         Listener current = listener;
-        if (current == null || buttonId == BTN_NONE || buttonId == BTN_DRAG_HANDLE) {
-            return;
-        }
+        if (current == null || buttonId == BTN_NONE || buttonId == BTN_DRAG_HANDLE) return;
         switch (buttonId) {
-            case BTN_MIC:
-                current.onMicClicked();
-                break;
-            case BTN_BACKSPACE:
-                if (!didRepeatBackspace) {
-                    current.onBackspaceDeleteOne();
-                }
-                break;
-            case BTN_ENTER:
-                current.onEnterClicked();
-                break;
-            case BTN_KEYBOARD:
-                current.onFullKeyboardClicked();
-                break;
-            case BTN_LANGUAGE:
-                current.onLanguageCycleClicked();
-                break;
-            case BTN_FLIP_ORIENTATION:
-                current.onFlipOrientationClicked();
-                break;
-            case BTN_SHRINK:
-                current.onShrinkToOrbClicked();
-                break;
-            case BTN_SETTINGS:
-                current.onSettingsClicked();
-                break;
-            default:
-                break;
+            case BTN_MIC: current.onMicClicked(); break;
+            case BTN_BACKSPACE: if (!didRepeatBackspace) current.onBackspaceDeleteOne(); break;
+            case BTN_ENTER: current.onEnterClicked(); break;
+            case BTN_KEYBOARD: current.onFullKeyboardClicked(); break;
+            case BTN_LANGUAGE: current.onLanguageCycleClicked(); break;
+            case BTN_FLIP_ORIENTATION: current.onFlipOrientationClicked(); break;
+            case BTN_SHRINK: current.onShrinkToOrbClicked(); break;
+            case BTN_SETTINGS: current.onSettingsClicked(); break;
+            default: break;
         }
     }
 
-    private void handleReorderDragMove(float localX, float localY, float dx, float dy) {
-        int draggedId = reorderDraggedButton;
-        int curIndex = -1;
-        for (int i = 0; i < buttonOrder.length; i++) {
-            if (buttonOrder[i] == draggedId) {
-                curIndex = i;
-                break;
-            }
-        }
-        if (curIndex < 0) {
-            return;
-        }
-        RectF curRect = buttonRects[draggedId];
-        float curCenter = vertical ? curRect.centerY() : curRect.centerX();
-        float fingerAxis = vertical ? localY : localX;
-        float firstCenter = vertical
-                ? buttonRects[buttonOrder[0]].centerY()
-                : buttonRects[buttonOrder[0]].centerX();
-        float lastCenter = vertical
-                ? buttonRects[buttonOrder[buttonOrder.length - 1]].centerY()
-                : buttonRects[buttonOrder[buttonOrder.length - 1]].centerX();
-        float clampedAxis = Math.max(firstCenter, Math.min(lastCenter, fingerAxis));
-        reorderDragOffsetPx = clampedAxis - curCenter;
+    private float axisCenter(int buttonId) { return vertical ? buttonRects[buttonId].centerY() : buttonRects[buttonId].centerX(); }
 
-        while (curIndex > 0) {
-            int prevId = buttonOrder[curIndex - 1];
-            float prevCenter = vertical ? buttonRects[prevId].centerY() : buttonRects[prevId].centerX();
-            if (fingerAxis < prevCenter) {
-                buttonOrder[curIndex - 1] = draggedId;
-                buttonOrder[curIndex] = prevId;
-                curIndex--;
-                reorderOrderDirty = true;
-                layoutContourAndButtons(
-                        getWidth() > 0 ? getWidth() : getMeasuredWidth(),
-                        getHeight() > 0 ? getHeight() : getMeasuredHeight());
-                curCenter = vertical ? buttonRects[draggedId].centerY() : buttonRects[draggedId].centerX();
-                firstCenter = vertical
-                        ? buttonRects[buttonOrder[0]].centerY()
-                        : buttonRects[buttonOrder[0]].centerX();
-                lastCenter = vertical
-                        ? buttonRects[buttonOrder[buttonOrder.length - 1]].centerY()
-                        : buttonRects[buttonOrder[buttonOrder.length - 1]].centerX();
-                clampedAxis = Math.max(firstCenter, Math.min(lastCenter, fingerAxis));
-                reorderDragOffsetPx = clampedAxis - curCenter;
-                try {
-                    performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-                } catch (Throwable ignored) {
-                    // Haptics optional.
-                }
-            } else {
-                break;
-            }
+    private void handleReorderDragMove(float localX, float localY) {
+        int draggedId = reorderDraggedButton, curIndex = -1;
+        for (int i = 0; i < buttonOrder.length; i++) {
+            if (buttonOrder[i] == draggedId) { curIndex = i; break; }
         }
-        while (curIndex < buttonOrder.length - 1) {
-            int nextId = buttonOrder[curIndex + 1];
-            float nextCenter = vertical ? buttonRects[nextId].centerY() : buttonRects[nextId].centerX();
-            if (fingerAxis > nextCenter) {
-                buttonOrder[curIndex + 1] = draggedId;
-                buttonOrder[curIndex] = nextId;
-                curIndex++;
-                reorderOrderDirty = true;
-                layoutContourAndButtons(
-                        getWidth() > 0 ? getWidth() : getMeasuredWidth(),
-                        getHeight() > 0 ? getHeight() : getMeasuredHeight());
-                curCenter = vertical ? buttonRects[draggedId].centerY() : buttonRects[draggedId].centerX();
-                firstCenter = vertical
-                        ? buttonRects[buttonOrder[0]].centerY()
-                        : buttonRects[buttonOrder[0]].centerX();
-                lastCenter = vertical
-                        ? buttonRects[buttonOrder[buttonOrder.length - 1]].centerY()
-                        : buttonRects[buttonOrder[buttonOrder.length - 1]].centerX();
-                clampedAxis = Math.max(firstCenter, Math.min(lastCenter, fingerAxis));
-                reorderDragOffsetPx = clampedAxis - curCenter;
-                try {
-                    performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-                } catch (Throwable ignored) {
-                    // Haptics optional.
-                }
-            } else {
-                break;
-            }
+        if (curIndex < 0) return;
+        float fingerAxis = vertical ? localY : localX;
+        updateReorderOffset(draggedId, fingerAxis);
+
+        while (curIndex > 0 && fingerAxis < axisCenter(buttonOrder[curIndex - 1])) {
+            swapReorderSlots(draggedId, curIndex, curIndex - 1, fingerAxis);
+            curIndex--;
+        }
+        while (curIndex < buttonOrder.length - 1 && fingerAxis > axisCenter(buttonOrder[curIndex + 1])) {
+            swapReorderSlots(draggedId, curIndex, curIndex + 1, fingerAxis);
+            curIndex++;
         }
         invalidate();
     }
 
+    private void swapReorderSlots(int draggedId, int curIndex, int neighborIndex, float fingerAxis) {
+        buttonOrder[curIndex] = buttonOrder[neighborIndex];
+        buttonOrder[neighborIndex] = draggedId;
+        reorderOrderDirty = true;
+        layoutContourAndButtons(getWidth() > 0 ? getWidth() : getMeasuredWidth(),
+                getHeight() > 0 ? getHeight() : getMeasuredHeight());
+        updateReorderOffset(draggedId, fingerAxis);
+        haptic(HapticFeedbackConstants.CLOCK_TICK);
+    }
+
+    private void updateReorderOffset(int draggedId, float fingerAxis) {
+        float first = axisCenter(buttonOrder[0]), last = axisCenter(buttonOrder[buttonOrder.length - 1]);
+        reorderDragOffsetPx = RamblerWaveformPrimitives.clamp(fingerAxis, first, last) - axisCenter(draggedId);
+    }
+
     private void applyClampedDragTranslation(float rawDx, float rawDy) {
-        int baseLeft = currentBaseLeft();
-        int baseTop = currentBaseTop();
-        float rawTargetLeft = baseLeft + rawDx;
-        float targetLeft = rawTargetLeft;
-        float targetTop = baseTop + rawDy;
+        int baseLeft = currentBaseLeft(), baseTop = currentBaseTop();
+        float rawTargetLeft = baseLeft + rawDx, targetLeft = rawTargetLeft, targetTop = baseTop + rawDy;
         int nextDockPreview = EDGE_DOCK_NONE;
         if (!dragBounds.isEmpty()) {
-            int effW = currentEffectiveWidth();
-            int effH = currentEffectiveHeight();
-            float maxLeft = Math.max(dragBounds.left, dragBounds.right - effW);
-            float maxTop = Math.max(dragBounds.top, dragBounds.bottom - effH);
+            float maxLeft = Math.max(dragBounds.left, dragBounds.right - currentEffectiveWidth());
+            float maxTop = Math.max(dragBounds.top, dragBounds.bottom - currentEffectiveHeight());
             if (sideDockEnabled) {
-                float pushPx = dp(EDGE_DOCK_PUSH_DP);
-                float maxOverPx = dp(EDGE_DOCK_MAX_OVERSCROLL_DP);
+                float pushPx = dp(EDGE_DOCK_PUSH_DP), maxOverPx = dp(EDGE_DOCK_MAX_OVERSCROLL_DP);
                 if (rawTargetLeft < dragBounds.left) {
                     float over = dragBounds.left - rawTargetLeft;
                     targetLeft = dragBounds.left - Math.min(maxOverPx, over * 0.55f);
-                    if (over >= pushPx) {
-                        nextDockPreview = EDGE_DOCK_LEFT;
-                    }
+                    if (over >= pushPx) nextDockPreview = EDGE_DOCK_LEFT;
                 } else if (rawTargetLeft > maxLeft) {
                     float over = rawTargetLeft - maxLeft;
                     targetLeft = maxLeft + Math.min(maxOverPx, over * 0.55f);
-                    if (over >= pushPx) {
-                        nextDockPreview = EDGE_DOCK_RIGHT;
-                    }
-                } else {
-                    targetLeft = rawTargetLeft;
+                    if (over >= pushPx) nextDockPreview = EDGE_DOCK_RIGHT;
                 }
             } else {
-                targetLeft = clamp(targetLeft, dragBounds.left, maxLeft);
+                targetLeft = RamblerWaveformPrimitives.clamp(targetLeft, dragBounds.left, maxLeft);
             }
-            targetTop = clamp(targetTop, dragBounds.top, maxTop);
+            targetTop = RamblerWaveformPrimitives.clamp(targetTop, dragBounds.top, maxTop);
         }
         if (nextDockPreview != edgeDockPreviewSide) {
             edgeDockPreviewSide = nextDockPreview;
-            if (nextDockPreview != EDGE_DOCK_NONE) {
-                setAlpha(0.78f);
-                try {
-                    performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-                } catch (Throwable ignored) {
-                    // Haptics optional.
-                }
-            } else {
-                setAlpha(1.0f);
-            }
+            setAlpha(nextDockPreview != EDGE_DOCK_NONE ? 0.78f : 1.0f);
+            if (nextDockPreview != EDGE_DOCK_NONE) haptic(HapticFeedbackConstants.CLOCK_TICK);
         }
         setTranslationX(targetLeft - baseLeft);
         setTranslationY(targetTop - baseTop);
     }
 
     private int resolveEdgeDockSide(float rawTargetLeft, int effW, float rawDx) {
-        if (!sideDockEnabled || dragBounds.isEmpty()) {
-            return EDGE_DOCK_NONE;
-        }
-        if (edgeDockPreviewSide != EDGE_DOCK_NONE) {
-            return edgeDockPreviewSide;
-        }
+        if (!sideDockEnabled || dragBounds.isEmpty()) return EDGE_DOCK_NONE;
+        if (edgeDockPreviewSide != EDGE_DOCK_NONE) return edgeDockPreviewSide;
         float pushPx = dp(EDGE_DOCK_PUSH_DP);
         float maxLeft = Math.max(dragBounds.left, dragBounds.right - effW);
-        if (rawTargetLeft <= dragBounds.left - pushPx) {
-            return EDGE_DOCK_LEFT;
-        }
-        if (rawTargetLeft >= maxLeft + pushPx) {
-            return EDGE_DOCK_RIGHT;
-        }
-        float flingThresh = dp(EDGE_DOCK_FLING_DP_PER_SEC);
-        float minDx = dp(EDGE_DOCK_FLING_MIN_DX_DP);
-        float nearEdge = dp(EDGE_DOCK_FLING_NEAR_EDGE_DP);
-        if (Math.abs(dragVxPxPerSec) >= flingThresh
+        if (rawTargetLeft <= dragBounds.left - pushPx) return EDGE_DOCK_LEFT;
+        if (rawTargetLeft >= maxLeft + pushPx) return EDGE_DOCK_RIGHT;
+        if (Math.abs(dragVxPxPerSec) >= dp(EDGE_DOCK_FLING_DP_PER_SEC)
                 && Math.abs(dragVxPxPerSec) > Math.abs(dragVyPxPerSec) * 1.5f
-                && Math.abs(rawDx) >= minDx) {
-            if (dragVxPxPerSec < 0f && rawTargetLeft <= dragBounds.left + nearEdge) {
-                return EDGE_DOCK_LEFT;
-            }
-            if (dragVxPxPerSec > 0f && rawTargetLeft >= maxLeft - nearEdge) {
-                return EDGE_DOCK_RIGHT;
-            }
+                && Math.abs(rawDx) >= dp(EDGE_DOCK_FLING_MIN_DX_DP)) {
+            float near = dp(EDGE_DOCK_FLING_NEAR_EDGE_DP);
+            if (dragVxPxPerSec < 0f && rawTargetLeft <= dragBounds.left + near) return EDGE_DOCK_LEFT;
+            if (dragVxPxPerSec > 0f && rawTargetLeft >= maxLeft - near) return EDGE_DOCK_RIGHT;
         }
         return EDGE_DOCK_NONE;
     }
 
     private int currentBaseLeft() {
-        android.view.ViewGroup.LayoutParams lp = getLayoutParams();
-        if (lp instanceof android.view.ViewGroup.MarginLayoutParams mlp
-                && (isLayoutRequested() || (getLeft() == 0 && mlp.leftMargin != 0))) {
-            return mlp.leftMargin;
-        }
-        return getLeft();
+        ViewGroup.LayoutParams lp = getLayoutParams();
+        return (lp instanceof ViewGroup.MarginLayoutParams mlp && (isLayoutRequested() || (getLeft() == 0 && mlp.leftMargin != 0)))
+                ? mlp.leftMargin : getLeft();
     }
 
     private int currentBaseTop() {
-        android.view.ViewGroup.LayoutParams lp = getLayoutParams();
-        if (lp instanceof android.view.ViewGroup.MarginLayoutParams mlp
-                && (isLayoutRequested() || (getTop() == 0 && mlp.topMargin != 0))) {
-            return mlp.topMargin;
-        }
-        return getTop();
+        ViewGroup.LayoutParams lp = getLayoutParams();
+        return (lp instanceof ViewGroup.MarginLayoutParams mlp && (isLayoutRequested() || (getTop() == 0 && mlp.topMargin != 0)))
+                ? mlp.topMargin : getTop();
     }
 
     private int currentEffectiveWidth() {
-        if (!isLayoutRequested() && getWidth() > 0) {
-            return getWidth();
-        }
-        int[] pref = new int[2];
-        computePreferredSizePx(pref);
-        return pref[0];
+        if (!isLayoutRequested() && getWidth() > 0) return getWidth();
+        computePreferredSizePx(sizeScratch);
+        return sizeScratch[0];
     }
 
     private int currentEffectiveHeight() {
-        if (!isLayoutRequested() && getHeight() > 0) {
-            return getHeight();
-        }
-        int[] pref = new int[2];
-        computePreferredSizePx(pref);
-        return pref[1];
+        if (!isLayoutRequested() && getHeight() > 0) return getHeight();
+        computePreferredSizePx(sizeScratch);
+        return sizeScratch[1];
     }
 
     private void cancelPendingRunnables() {
@@ -1282,94 +738,54 @@ public final class RamblerFloatingVoiceToolbarView extends View {
         mainHandler.removeCallbacks(reorderHoldRunnable);
     }
 
+    private void haptic(int constant) {
+        try { performHapticFeedback(constant); } catch (Throwable ignored) {}
+    }
+
     // ---- Rendering ----
 
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
-        if (contourRect.width() <= 0f || contourRect.height() <= 0f) {
-            return;
-        }
+        if (contourRect.width() <= 0f || contourRect.height() <= 0f) return;
 
         RamblerKeyboardThemeSampler.KeyboardPalette palette = resolveActivePalette();
+        float cornerRadius = Math.min(contourRect.width(), contourRect.height()) * 0.5f;
 
-        float cornerRadius = shrunk
-                ? Math.min(contourRect.width(), contourRect.height()) * 0.5f
-                : Math.min(contourRect.width(), contourRect.height()) * 0.5f;
-
-        // 1. Soft elevation drop shadow
-        int shadowColor = palette.dark ? 0x5C000000 : 0x26000000;
-        shadowPaint.setColor(shadowColor);
-        tempRect.set(
-                contourRect.left - dp(1f),
-                contourRect.top + dp(2.2f),
-                contourRect.right + dp(1f),
-                contourRect.bottom + dp(3.2f));
+        shadowPaint.setColor(palette.dark ? 0x5C000000 : 0x26000000);
+        tempRect.set(contourRect.left - dp(1f), contourRect.top + dp(2.2f),
+                contourRect.right + dp(1f), contourRect.bottom + dp(3.2f));
         canvas.drawRoundRect(tempRect, cornerRadius + dp(1f), cornerRadius + dp(1f), shadowPaint);
 
-        // 2. Live keyboard-synced Material 3 / AMOLED surface fill
-        int surfaceColor = palette.surface;
-        if (shrunk && orbPressed) {
-            surfaceColor = blendColor(surfaceColor, palette.accent, 0.22f);
-        }
-        surfacePaint.setColor(surfaceColor);
+        surfacePaint.setColor((shrunk && orbPressed)
+                ? RamblerWaveformPrimitives.blendColor(palette.surface, palette.accent, 0.22f) : palette.surface);
         canvas.drawRoundRect(contourRect, cornerRadius, cornerRadius, surfacePaint);
 
-        // 3. Subtle hairline border when idle (accent border in Reorder Mode, or brand accent tint on Orb)
         long nowUptimeMs = SystemClock.uptimeMillis();
         RamblerWaveformSettings.SettingsSnapshot settings = resolveWaveformSettingsCached(nowUptimeMs);
-        int idleBrandAccent = shrunk
-                ? RamblerAiBrandWaveformRenderer.OrbBrandAnimator.resolveIdleBrandAccentArgb(settings, palette.dark)
-                : 0;
-        int rimColor = reorderMode
-                ? palette.accent
-                : (idleBrandAccent != 0 ? applyAlpha(idleBrandAccent, palette.dark ? 0.56f : 0.44f) : palette.border);
-        idleRimPaint.setColor(rimColor);
+        int idleBrandAccent = shrunk ? RamblerAiBrandWaveformRenderer.OrbBrandAnimator.resolveIdleBrandAccentArgb(settings, palette.dark) : 0;
+        idleRimPaint.setColor(reorderMode ? palette.accent
+                : (idleBrandAccent != 0 ? RamblerWaveformPrimitives.applyAlpha(idleBrandAccent, palette.dark ? 0.56f : 0.44f) : palette.border));
         idleRimPaint.setStrokeWidth(reorderMode ? dp(1.8f) : (idleBrandAccent != 0 ? dp(1.35f) : dp(1.1f)));
         canvas.drawRoundRect(contourRect, cornerRadius, cornerRadius, idleRimPaint);
 
-        boolean needsBorder = voiceStage != RamblerBorderWaveformRenderer.STAGE_IDLE
-                || borderRenderer.isAnimating(voiceStage, nowUptimeMs);
+        boolean needsBorder = voiceStage != RamblerBorderWaveformRenderer.STAGE_IDLE || borderRenderer.isAnimating(voiceStage, nowUptimeMs);
         float frameDt = needsBorder ? computeFrameDtSeconds() : 0f;
 
-        // 4. Content (Circular Orb OR Full Floating Toolbar controls + optional full-bar fluid glow)
         if (shrunk) {
             drawShrunkOrbContent(canvas, palette, settings, frameDt);
         } else {
-            if (voiceStage != RamblerBorderWaveformRenderer.STAGE_IDLE
-                    && settings.isFullBarGlowEnabled()) {
-                orbBrandAnimator.drawActiveToolbarSurface(
-                        canvas,
-                        contourRect,
-                        cornerRadius,
-                        density,
-                        palette.dark,
-                        palette.accent,
-                        settings,
-                        voiceStage,
-                        frameDt,
-                        speechLevel / 100f,
-                        reduceMotion);
+            if (voiceStage != RamblerBorderWaveformRenderer.STAGE_IDLE && settings.isFullBarGlowEnabled()) {
+                orbBrandAnimator.drawActiveToolbarSurface(canvas, contourRect, cornerRadius, density,
+                        palette.dark, palette.accent, settings, voiceStage, frameDt, speechLevel / 100f, reduceMotion);
             }
             drawFullToolbarControls(canvas, palette);
         }
 
-        // 5. Live Animated Perimeter Waveform Border (Listening / Processing / 280ms Commit Sweep)
         if (needsBorder) {
-            boolean keepDrawing = borderRenderer.drawBorder(
-                    canvas,
-                    contourRect,
-                    cornerRadius,
-                    density,
-                    palette.dark,
-                    palette.accent,
-                    settings,
-                    voiceStage,
-                    frameDt,
-                    speechLevel / 100f,
-                    reduceMotion,
-                    nowUptimeMs);
-            if (keepDrawing && getVisibility() == View.VISIBLE) {
+            if (borderRenderer.drawBorder(canvas, contourRect, cornerRadius, density, palette.dark, palette.accent,
+                    settings, voiceStage, frameDt, speechLevel / 100f, reduceMotion, nowUptimeMs)
+                    && getVisibility() == View.VISIBLE) {
                 postInvalidateOnAnimation();
             }
         } else {
@@ -1378,99 +794,53 @@ public final class RamblerFloatingVoiceToolbarView extends View {
     }
 
     private RamblerKeyboardThemeSampler.KeyboardPalette resolveActivePalette() {
-        RamblerKeyboardThemeSampler.KeyboardPalette current = keyboardPalette;
-        if (current != null) {
-            return current;
-        }
-        RamblerKeyboardThemeSampler.KeyboardPalette fallback =
-                RamblerKeyboardThemeSampler.fallbackPalette(getContext(), darkMode);
-        keyboardPalette = fallback;
-        return fallback;
+        if (keyboardPalette == null) keyboardPalette = RamblerKeyboardThemeSampler.fallbackPalette(getContext(), darkMode);
+        return keyboardPalette;
     }
 
     private void drawShrunkOrbContent(
-            Canvas canvas,
-            RamblerKeyboardThemeSampler.KeyboardPalette palette,
-            RamblerWaveformSettings.SettingsSnapshot waveformSettings,
-            float dtSeconds) {
-        float cx = contourRect.centerX();
-        float cy = contourRect.centerY();
+            Canvas canvas, RamblerKeyboardThemeSampler.KeyboardPalette palette,
+            RamblerWaveformSettings.SettingsSnapshot waveformSettings, float dtSeconds) {
+        float cx = contourRect.centerX(), cy = contourRect.centerY();
         boolean activeVoice = voiceStage != RamblerBorderWaveformRenderer.STAGE_IDLE;
 
         boolean drewBrandHero = activeVoice && orbBrandAnimator.drawActiveOrbCenterpiece(
-                canvas,
-                contourRect,
-                density,
-                palette.dark,
-                palette.accent,
-                waveformSettings,
-                voiceStage,
-                dtSeconds,
-                speechLevel / 100f,
-                reduceMotion);
-
+                canvas, contourRect, density, palette.dark, palette.accent,
+                waveformSettings, voiceStage, dtSeconds, speechLevel / 100f, reduceMotion);
         if (!drewBrandHero) {
-            // Subtle inner active glow wash while Listening / Processing
             if (activeVoice) {
-                int wash = applyAlpha(palette.accent, palette.dark ? 0.24f : 0.16f);
-                buttonBgPaint.setColor(wash);
+                buttonBgPaint.setColor(RamblerWaveformPrimitives.applyAlpha(palette.accent, palette.dark ? 0.24f : 0.16f));
                 canvas.drawCircle(cx, cy, contourRect.width() * 0.44f, buttonBgPaint);
             }
-
-            // Rambler+ Mic + 4-point AI Sparkle shifted gently up to make room for micro-badge
-            int idleBrandAccent = RamblerAiBrandWaveformRenderer.OrbBrandAnimator
-                    .resolveIdleBrandAccentArgb(waveformSettings, palette.dark);
+            int idleBrandAccent = RamblerAiBrandWaveformRenderer.OrbBrandAnimator.resolveIdleBrandAccentArgb(waveformSettings, palette.dark);
             int iconColor;
             if (activeVoice) {
-                if (palette.dark) {
-                    iconColor = RamblerKeyboardThemeSampler.contrastRatio(Color.WHITE, palette.surface) >= 4.5
-                            ? Color.WHITE
-                            : palette.foreground;
-                } else {
-                    iconColor = RamblerKeyboardThemeSampler.contrastRatio(palette.accent, palette.surface) >= 3.0
-                            ? palette.accent
-                            : palette.foreground;
-                }
-            } else if (idleBrandAccent != 0
-                    && RamblerKeyboardThemeSampler.contrastRatio(idleBrandAccent, palette.surface) >= 3.0) {
+                int preferred = palette.dark ? Color.WHITE : palette.accent;
+                iconColor = RamblerKeyboardThemeSampler.contrastRatio(preferred, palette.surface) >= (palette.dark ? 4.5 : 3.0)
+                        ? preferred : palette.foreground;
+            } else if (idleBrandAccent != 0 && RamblerKeyboardThemeSampler.contrastRatio(idleBrandAccent, palette.surface) >= 3.0) {
                 iconColor = idleBrandAccent;
             } else {
                 iconColor = palette.foreground;
             }
-            drawRamblerMicSparkleIcon(canvas, cx, cy - dp(4.5f), dp(12f), iconColor);
+            float size = dp(12f);
+            RamblerWaveformPrimitives.drawRamblerMicSparkleIcon(canvas, cx, cy - dp(4.5f), size,
+                    Math.max(dp(1.5f), size * 0.145f), iconColor, iconFillPaint, iconStrokePaint, tempRect, iconPath);
         }
 
-        // Sleek bottom-rim language micro-badge pill ("EN" / "বাংলা" / "MIX") with mode tint
         String compactBadge = compactOrbBadge(activeLanguageBadge);
         float maxPillW = contourRect.width() * 0.78f;
-        badgeTextPaint.setTextSize(dp(compactBadge.length() >= 4 ? 7.8f : 8.6f));
-        float textW = badgeTextPaint.measureText(compactBadge);
-        float maxTextW = Math.max(dp(14f), maxPillW - dp(8f));
-        if (textW > maxTextW && textW > 0f) {
-            float fittedPx = Math.max(dp(6.4f), badgeTextPaint.getTextSize() * (maxTextW / textW));
-            badgeTextPaint.setTextSize(fittedPx);
-            textW = badgeTextPaint.measureText(compactBadge);
-        }
-        float pillW = clamp(textW + dp(10f), dp(26f), maxPillW);
-        float pillH = dp(13.5f);
-        float pillCy = contourRect.bottom - dp(9.5f);
+        float textW = fitBadgeTextSize(compactBadge, dp(compactBadge.length() >= 4 ? 7.8f : 8.6f), dp(6.4f), Math.max(dp(14f), maxPillW - dp(8f)));
+        float pillW = RamblerWaveformPrimitives.clamp(textW + dp(10f), dp(26f), maxPillW);
+        float pillH = dp(13.5f), pillCy = contourRect.bottom - dp(9.5f);
         tempRect.set(cx - pillW * 0.5f, pillCy - pillH * 0.5f, cx + pillW * 0.5f, pillCy + pillH * 0.5f);
 
         int modeTint = resolveLanguageModeTint(activeLanguageBadge);
-        int pillBg = modeTint != 0
-                ? blendColor(palette.badgeBg, modeTint, palette.dark ? 0.28f : 0.20f)
-                : palette.badgeBg;
-        int pillBorder;
-        if (activeVoice) {
-            pillBorder = applyAlpha(palette.accent, 0.75f);
-        } else if (modeTint != 0) {
-            pillBorder = applyAlpha(modeTint, palette.dark ? 0.78f : 0.68f);
-        } else {
-            pillBorder = palette.border;
-        }
+        int pillBg = modeTint != 0 ? RamblerWaveformPrimitives.blendColor(palette.badgeBg, modeTint, palette.dark ? 0.28f : 0.20f) : palette.badgeBg;
+        int pillBorder = activeVoice ? RamblerWaveformPrimitives.applyAlpha(palette.accent, 0.75f)
+                : (modeTint != 0 ? RamblerWaveformPrimitives.applyAlpha(modeTint, palette.dark ? 0.78f : 0.68f) : palette.border);
         badgeBgPaint.setColor(pillBg);
         canvas.drawRoundRect(tempRect, pillH * 0.5f, pillH * 0.5f, badgeBgPaint);
-
         badgeBorderPaint.setColor(pillBorder);
         canvas.drawRoundRect(tempRect, pillH * 0.5f, pillH * 0.5f, badgeBorderPaint);
 
@@ -1479,435 +849,175 @@ public final class RamblerFloatingVoiceToolbarView extends View {
             pillTextColor = palette.dark ? 0xFFF8FAFC : 0xFF0F172A;
         }
         badgeTextPaint.setColor(pillTextColor);
-        Paint.FontMetrics fm = badgeTextPaint.getFontMetrics();
-        float textBaseline = pillCy - (fm.ascent + fm.descent) * 0.5f;
-        canvas.drawText(compactBadge, cx, textBaseline, badgeTextPaint);
+        badgeTextPaint.getFontMetrics(fmScratch);
+        canvas.drawText(compactBadge, cx, pillCy - (fmScratch.ascent + fmScratch.descent) * 0.5f, badgeTextPaint);
     }
 
-    private void drawFullToolbarControls(
-            Canvas canvas, RamblerKeyboardThemeSampler.KeyboardPalette palette) {
-        int fgNormal = palette.foreground;
-        int fgMuted = palette.foregroundMuted;
-        int pressedBg = applyAlpha(palette.foreground, palette.dark ? 0.18f : 0.12f);
+    private float fitBadgeTextSize(String text, float desiredPx, float minPx, float maxW) {
+        badgeTextPaint.setTextSize(desiredPx);
+        float measured = badgeTextPaint.measureText(text);
+        if (measured > maxW && measured > 0f) {
+            badgeTextPaint.setTextSize(Math.max(minPx, desiredPx * (maxW / measured)));
+            measured = badgeTextPaint.measureText(text);
+        }
+        return measured;
+    }
+
+    private void drawFullToolbarControls(Canvas canvas, RamblerKeyboardThemeSampler.KeyboardPalette palette) {
+        int pressedBg = RamblerWaveformPrimitives.applyAlpha(palette.foreground, palette.dark ? 0.18f : 0.12f);
         boolean activeVoice = voiceStage != RamblerBorderWaveformRenderer.STAGE_IDLE;
 
-        // 1. Drag Handle (shows crisp accent '✓' Done button while in Reorder Mode!)
         RectF handleRect = buttonRects[BTN_DRAG_HANDLE];
         if (reorderMode) {
             iconStrokePaint.setColor(palette.accent);
             iconStrokePaint.setStrokeWidth(dp(2.0f));
-            float hcx = handleRect.centerX();
-            float hcy = handleRect.centerY();
+            float hcx = handleRect.centerX(), hcy = handleRect.centerY();
             iconPath.reset();
             iconPath.moveTo(hcx - dp(4.5f), hcy + dp(0.2f));
             iconPath.lineTo(hcx - dp(1.2f), hcy + dp(3.4f));
             iconPath.lineTo(hcx + dp(5.0f), hcy - dp(3.0f));
             canvas.drawPath(iconPath, iconStrokePaint);
         } else {
-            handlePaint.setColor(applyAlpha(palette.foreground, palette.dark ? 0.34f : 0.24f));
-            if (vertical) {
-                float hw = dp(18f);
-                float hh = dp(3.2f);
-                tempRect.set(
-                        handleRect.centerX() - hw * 0.5f,
-                        handleRect.centerY() - hh * 0.5f,
-                        handleRect.centerX() + hw * 0.5f,
-                        handleRect.centerY() + hh * 0.5f);
-                canvas.drawRoundRect(tempRect, hh * 0.5f, hh * 0.5f, handlePaint);
-            } else {
-                float hw = dp(3.2f);
-                float hh = dp(18f);
-                tempRect.set(
-                        handleRect.centerX() - hw * 0.5f,
-                        handleRect.centerY() - hh * 0.5f,
-                        handleRect.centerX() + hw * 0.5f,
-                        handleRect.centerY() + hh * 0.5f);
-                canvas.drawRoundRect(tempRect, hw * 0.5f, hw * 0.5f, handlePaint);
-            }
+            handlePaint.setColor(RamblerWaveformPrimitives.applyAlpha(palette.foreground, palette.dark ? 0.34f : 0.24f));
+            float hw = dp(vertical ? 18f : 3.2f), hh = dp(vertical ? 3.2f : 18f);
+            float rad = Math.min(hw, hh) * 0.5f;
+            tempRect.set(handleRect.centerX() - hw * 0.5f, handleRect.centerY() - hh * 0.5f,
+                    handleRect.centerX() + hw * 0.5f, handleRect.centerY() + hh * 0.5f);
+            canvas.drawRoundRect(tempRect, rad, rad, handlePaint);
         }
 
-        // Draw non-dragged buttons first, then currently dragged button on top during Reorder Mode!
         for (int pass = 0; pass < 2; pass++) {
-            boolean drawDraggedPass = (pass == 1);
+            boolean drawDraggedPass = pass == 1;
             for (int id : buttonOrder) {
                 boolean isDragged = reorderMode && id == reorderDraggedButton;
-                if (isDragged != drawDraggedPass) {
-                    continue;
-                }
+                if (isDragged != drawDraggedPass) continue;
                 canvas.save();
+                RectF r = buttonRects[id];
                 if (isDragged) {
-                    float dx = vertical ? 0f : reorderDragOffsetPx;
-                    float dy = vertical ? reorderDragOffsetPx : 0f;
-                    canvas.translate(dx, dy);
-                    RectF r = buttonRects[id];
-                    buttonBgPaint.setColor(applyAlpha(palette.accent, palette.dark ? 0.28f : 0.20f));
+                    canvas.translate(vertical ? 0f : reorderDragOffsetPx, vertical ? reorderDragOffsetPx : 0f);
+                    buttonBgPaint.setColor(RamblerWaveformPrimitives.applyAlpha(palette.accent, palette.dark ? 0.28f : 0.20f));
                     canvas.drawCircle(r.centerX(), r.centerY(), dp(17.5f), buttonBgPaint);
                 } else if (reorderMode) {
-                    RectF r = buttonRects[id];
-                    buttonBgPaint.setColor(applyAlpha(palette.foreground, palette.dark ? 0.08f : 0.06f));
+                    buttonBgPaint.setColor(RamblerWaveformPrimitives.applyAlpha(palette.foreground, palette.dark ? 0.08f : 0.06f));
                     canvas.drawCircle(r.centerX(), r.centerY(), dp(14.5f), buttonBgPaint);
                 }
-                drawToolbarButtonById(canvas, id, palette, fgNormal, fgMuted, pressedBg, activeVoice);
+                drawToolbarButtonById(canvas, id, r, palette, pressedBg, activeVoice);
                 canvas.restore();
             }
         }
     }
 
     private void drawToolbarButtonById(
-            Canvas canvas,
-            int buttonId,
-            RamblerKeyboardThemeSampler.KeyboardPalette palette,
-            int fgNormal,
-            int fgMuted,
-            int pressedBg,
-            boolean activeVoice) {
-        RectF r = buttonRects[buttonId];
-        switch (buttonId) {
-            case BTN_MIC: {
-                float micR = dp(18.5f);
-                int heroFill;
-                int heroFg;
-                if (activeVoice) {
-                    heroFill = palette.accent;
-                    heroFg = palette.onAccent;
-                } else if (pressedButton == BTN_MIC) {
-                    heroFill = blendColor(palette.surfaceElevated, palette.accent, 0.25f);
-                    heroFg = fgNormal;
-                } else {
-                    heroFill = palette.surfaceElevated;
-                    heroFg = fgNormal;
-                }
-                buttonBgPaint.setColor(heroFill);
-                canvas.drawCircle(r.centerX(), r.centerY(), micR, buttonBgPaint);
-                drawRamblerMicSparkleIcon(canvas, r.centerX(), r.centerY(), dp(10.5f), heroFg);
-                break;
-            }
-            case BTN_BACKSPACE:
-                drawButtonPressCircle(canvas, BTN_BACKSPACE, pressedBg);
-                drawBackspaceIcon(canvas, r.centerX(), r.centerY(), dp(9.2f), fgNormal);
-                break;
-            case BTN_ENTER:
-                drawButtonPressCircle(canvas, BTN_ENTER, pressedBg);
-                drawEnterActionIcon(canvas, r.centerX(), r.centerY(), dp(9.2f), fgNormal);
-                break;
-            case BTN_LANGUAGE:
-                drawLanguageButton(canvas, r, pressedButton == BTN_LANGUAGE, palette);
-                break;
-            case BTN_SETTINGS:
-                drawButtonPressCircle(canvas, BTN_SETTINGS, pressedBg);
-                drawSettingsGearIcon(canvas, r.centerX(), r.centerY(), dp(8.5f), fgMuted);
-                break;
-            case BTN_FLIP_ORIENTATION:
-                drawButtonPressCircle(canvas, BTN_FLIP_ORIENTATION, pressedBg);
-                drawOrientationFlipIcon(canvas, r.centerX(), r.centerY(), dp(8.3f), fgMuted);
-                break;
-            case BTN_SHRINK:
-                drawButtonPressCircle(canvas, BTN_SHRINK, pressedBg);
-                drawShrinkOrbIcon(canvas, r.centerX(), r.centerY(), dp(8.3f), fgMuted);
-                break;
-            case BTN_KEYBOARD:
-                drawButtonPressCircle(canvas, BTN_KEYBOARD, pressedBg);
-                drawKeyboardIcon(canvas, r.centerX(), r.centerY(), dp(9.2f), fgNormal);
-                break;
-            default:
-                break;
-        }
-    }
-
-    private void drawSettingsGearIcon(Canvas canvas, float cx, float cy, float size, int color) {
-        iconStrokePaint.setColor(color);
-        iconStrokePaint.setStrokeWidth(dp(1.55f));
-        float outerR = size * 0.62f;
-        float toothInner = size * 0.56f;
-        float toothOuter = size * 0.88f;
-        canvas.drawCircle(cx, cy, outerR * 0.46f, iconStrokePaint);
-        canvas.drawCircle(cx, cy, outerR, iconStrokePaint);
-        for (int i = 0; i < 8; i++) {
-            double rad = i * (Math.PI * 0.25);
-            float cos = (float) Math.cos(rad);
-            float sin = (float) Math.sin(rad);
-            canvas.drawLine(
-                    cx + cos * toothInner, cy + sin * toothInner,
-                    cx + cos * toothOuter, cy + sin * toothOuter,
-                    iconStrokePaint);
-        }
-    }
-
-    private void drawButtonPressCircle(Canvas canvas, int buttonId, int pressedBg) {
-        if (pressedButton != buttonId) {
+            Canvas canvas, int buttonId, RectF r, RamblerKeyboardThemeSampler.KeyboardPalette palette,
+            int pressedBg, boolean activeVoice) {
+        float cx = r.centerX(), cy = r.centerY();
+        if (buttonId == BTN_MIC) {
+            int heroFill = activeVoice ? palette.accent
+                    : (pressedButton == BTN_MIC ? RamblerWaveformPrimitives.blendColor(palette.surfaceElevated, palette.accent, 0.25f) : palette.surfaceElevated);
+            buttonBgPaint.setColor(heroFill);
+            canvas.drawCircle(cx, cy, dp(18.5f), buttonBgPaint);
+            float size = dp(10.5f);
+            RamblerWaveformPrimitives.drawRamblerMicSparkleIcon(canvas, cx, cy, size, Math.max(dp(1.5f), size * 0.145f),
+                    activeVoice ? palette.onAccent : palette.foreground, iconFillPaint, iconStrokePaint, tempRect, iconPath);
             return;
         }
-        RectF r = buttonRects[buttonId];
-        buttonBgPaint.setColor(pressedBg);
-        canvas.drawCircle(r.centerX(), r.centerY(), dp(16.5f), buttonBgPaint);
+        if (buttonId == BTN_LANGUAGE) {
+            drawLanguageButton(canvas, r, pressedButton == BTN_LANGUAGE, palette);
+            return;
+        }
+        if (pressedButton == buttonId) {
+            buttonBgPaint.setColor(pressedBg);
+            canvas.drawCircle(cx, cy, dp(16.5f), buttonBgPaint);
+        }
+        switch (buttonId) {
+            case BTN_BACKSPACE:
+                RamblerWaveformPrimitives.drawBackspaceIcon(canvas, cx, cy, dp(9.2f), dp(1.65f), 0.62f, 0.26f,
+                        palette.foreground, iconStrokePaint, iconPath);
+                break;
+            case BTN_ENTER:
+                RamblerWaveformPrimitives.drawEnterOrSearchIcon(canvas, cx, cy, dp(9.2f), dp(1.75f),
+                        currentImeAction == EditorInfo.IME_ACTION_SEARCH, palette.foreground, iconStrokePaint, iconPath);
+                break;
+            case BTN_SETTINGS:
+                RamblerWaveformPrimitives.drawSettingsGearIcon(canvas, cx, cy, dp(8.5f), dp(1.55f), palette.foregroundMuted, iconStrokePaint);
+                break;
+            case BTN_FLIP_ORIENTATION:
+                drawOrientationFlipIcon(canvas, cx, cy, dp(8.3f), palette.foregroundMuted);
+                break;
+            case BTN_SHRINK:
+                iconStrokePaint.setColor(palette.foregroundMuted);
+                iconStrokePaint.setStrokeWidth(dp(1.55f));
+                iconFillPaint.setColor(palette.foregroundMuted);
+                canvas.drawCircle(cx, cy, dp(8.3f) * 0.72f, iconStrokePaint);
+                canvas.drawCircle(cx, cy, dp(8.3f) * 0.28f, iconFillPaint);
+                break;
+            case BTN_KEYBOARD:
+                RamblerWaveformPrimitives.drawKeyboardIcon(canvas, cx, cy, dp(9.2f) * 0.96f, dp(9.2f) * 0.68f,
+                        dp(2.3f), dp(1.05f), dp(1.55f), palette.foreground, iconFillPaint, iconStrokePaint, tempRect);
+                break;
+            default: break;
+        }
     }
 
     private void drawLanguageButton(
-            Canvas canvas,
-            RectF rect,
-            boolean pressed,
-            RamblerKeyboardThemeSampler.KeyboardPalette palette) {
-        float chipW = Math.min(rect.width() - dp(4f), dp(44f));
-        float chipH = dp(24f);
-        tempRect.set(
-                rect.centerX() - chipW * 0.5f,
-                rect.centerY() - chipH * 0.5f,
-                rect.centerX() + chipW * 0.5f,
-                rect.centerY() + chipH * 0.5f);
-        int bg = pressed
-                ? blendColor(palette.badgeBg, palette.accent, 0.25f)
-                : palette.badgeBg;
-        badgeBgPaint.setColor(bg);
+            Canvas canvas, RectF rect, boolean pressed, RamblerKeyboardThemeSampler.KeyboardPalette palette) {
+        float chipW = Math.min(rect.width() - dp(4f), dp(44f)), chipH = dp(24f);
+        tempRect.set(rect.centerX() - chipW * 0.5f, rect.centerY() - chipH * 0.5f,
+                rect.centerX() + chipW * 0.5f, rect.centerY() + chipH * 0.5f);
+        badgeBgPaint.setColor(pressed ? RamblerWaveformPrimitives.blendColor(palette.badgeBg, palette.accent, 0.25f) : palette.badgeBg);
         canvas.drawRoundRect(tempRect, chipH * 0.5f, chipH * 0.5f, badgeBgPaint);
-
         badgeBorderPaint.setColor(palette.border);
         canvas.drawRoundRect(tempRect, chipH * 0.5f, chipH * 0.5f, badgeBorderPaint);
 
         String label = activeLanguageBadge;
-        float textSizeDp = label.length() >= 6 ? 8.8f : (label.length() >= 4 ? 9.8f : 10.8f);
-        float maxTextW = Math.max(dp(12f), chipW - dp(6f));
-        badgeTextPaint.setTextSize(dp(textSizeDp));
-        float measured = badgeTextPaint.measureText(label);
-        if (measured > maxTextW && measured > 0f) {
-            float fittedPx = Math.max(dp(6.8f), badgeTextPaint.getTextSize() * (maxTextW / measured));
-            badgeTextPaint.setTextSize(fittedPx);
-        }
+        float desired = dp(label.length() >= 6 ? 8.8f : (label.length() >= 4 ? 9.8f : 10.8f));
+        fitBadgeTextSize(label, desired, dp(6.8f), Math.max(dp(12f), chipW - dp(6f)));
         badgeTextPaint.setColor(palette.badgeFg);
-        Paint.FontMetrics fm = badgeTextPaint.getFontMetrics();
-        float baseline = rect.centerY() - (fm.ascent + fm.descent) * 0.5f;
-        canvas.drawText(label, rect.centerX(), baseline, badgeTextPaint);
-    }
-
-    // ---- Crisp Custom Canvas Vector Icons (ZERO broken Unicode glyphs) ----
-
-    private void drawRamblerMicSparkleIcon(Canvas canvas, float cx, float cy, float size, int color) {
-        iconFillPaint.setColor(color);
-        iconStrokePaint.setColor(color);
-        iconStrokePaint.setStrokeWidth(Math.max(dp(1.5f), size * 0.145f));
-
-        // Slightly shift mic left so 4-point Rambler+ AI sparkle balances cleanly on upper-right
-        float mx = cx - size * 0.14f;
-        float capW = size * 0.44f;
-        float capH = size * 0.86f;
-        float capTop = cy - size * 0.68f;
-        tempRect.set(mx - capW * 0.5f, capTop, mx + capW * 0.5f, capTop + capH);
-        canvas.drawRoundRect(tempRect, capW * 0.5f, capW * 0.5f, iconFillPaint);
-
-        // Cradle arc
-        float cradleR = size * 0.46f;
-        float cradleCy = capTop + capH - capW * 0.45f;
-        tempRect.set(mx - cradleR, cradleCy - cradleR, mx + cradleR, cradleCy + cradleR);
-        canvas.drawArc(tempRect, 12f, 156f, false, iconStrokePaint);
-
-        // Stem + foot
-        float stemTop = cradleCy + cradleR;
-        float stemBot = stemTop + size * 0.30f;
-        canvas.drawLine(mx, stemTop, mx, stemBot, iconStrokePaint);
-        canvas.drawLine(mx - size * 0.28f, stemBot, mx + size * 0.28f, stemBot, iconStrokePaint);
-
-        // 4-point Rambler+ AI sparkle at upper-right
-        float sx = cx + size * 0.56f;
-        float sy = cy - size * 0.46f;
-        float outerR = size * 0.34f;
-        float innerR = outerR * 0.32f;
-        iconPath.reset();
-        iconPath.moveTo(sx, sy - outerR);
-        iconPath.lineTo(sx + innerR, sy - innerR);
-        iconPath.lineTo(sx + outerR, sy);
-        iconPath.lineTo(sx + innerR, sy + innerR);
-        iconPath.lineTo(sx, sy + outerR);
-        iconPath.lineTo(sx - innerR, sy + innerR);
-        iconPath.lineTo(sx - outerR, sy);
-        iconPath.lineTo(sx - innerR, sy - innerR);
-        iconPath.close();
-        canvas.drawPath(iconPath, iconFillPaint);
-    }
-
-    private void drawBackspaceIcon(Canvas canvas, float cx, float cy, float size, int color) {
-        iconStrokePaint.setColor(color);
-        iconStrokePaint.setStrokeWidth(dp(1.65f));
-
-        float left = cx - size * 0.92f;
-        float midLeft = cx - size * 0.38f;
-        float right = cx + size * 0.88f;
-        float top = cy - size * 0.62f;
-        float bot = cy + size * 0.62f;
-
-        iconPath.reset();
-        iconPath.moveTo(midLeft, top);
-        iconPath.lineTo(right, top);
-        iconPath.lineTo(right, bot);
-        iconPath.lineTo(midLeft, bot);
-        iconPath.lineTo(left, cy);
-        iconPath.close();
-        canvas.drawPath(iconPath, iconStrokePaint);
-
-        // Crisp inner 'X'
-        float xCx = cx + size * 0.22f;
-        float xr = size * 0.26f;
-        canvas.drawLine(xCx - xr, cy - xr, xCx + xr, cy + xr, iconStrokePaint);
-        canvas.drawLine(xCx + xr, cy - xr, xCx - xr, cy + xr, iconStrokePaint);
-    }
-
-    private void drawEnterActionIcon(Canvas canvas, float cx, float cy, float size, int color) {
-        iconStrokePaint.setColor(color);
-        iconStrokePaint.setStrokeWidth(dp(1.75f));
-
-        if (currentImeAction == EditorInfo.IME_ACTION_SEARCH) {
-            float r = size * 0.52f;
-            float gx = cx - size * 0.16f;
-            float gy = cy - size * 0.16f;
-            canvas.drawCircle(gx, gy, r, iconStrokePaint);
-            canvas.drawLine(
-                    gx + r * 0.72f, gy + r * 0.72f,
-                    cx + size * 0.78f, cy + size * 0.78f,
-                    iconStrokePaint);
-            return;
-        }
-
-        // Standard Enter return arrow
-        float right = cx + size * 0.68f;
-        float left = cx - size * 0.68f;
-        float top = cy - size * 0.52f;
-        float midY = cy + size * 0.16f;
-        float head = size * 0.34f;
-
-        iconPath.reset();
-        iconPath.moveTo(right, top);
-        iconPath.lineTo(right, midY);
-        iconPath.lineTo(left, midY);
-        canvas.drawPath(iconPath, iconStrokePaint);
-
-        iconPath.reset();
-        iconPath.moveTo(left + head, midY - head);
-        iconPath.lineTo(left, midY);
-        iconPath.lineTo(left + head, midY + head);
-        canvas.drawPath(iconPath, iconStrokePaint);
-    }
-
-    private void drawKeyboardIcon(Canvas canvas, float cx, float cy, float size, int color) {
-        iconStrokePaint.setColor(color);
-        iconStrokePaint.setStrokeWidth(dp(1.55f));
-        iconFillPaint.setColor(color);
-
-        float w = size * 0.96f;
-        float h = size * 0.68f;
-        tempRect.set(cx - w, cy - h, cx + w, cy + h);
-        canvas.drawRoundRect(tempRect, dp(2.3f), dp(2.3f), iconStrokePaint);
-
-        float dotR = dp(1.05f);
-        float row1Y = cy - h * 0.34f;
-        float row2Y = cy + h * 0.04f;
-        for (int col = -2; col <= 2; col++) {
-            float kx = cx + col * (w * 0.34f);
-            canvas.drawCircle(kx, row1Y, dotR, iconFillPaint);
-            if (col >= -1 && col <= 1) {
-                canvas.drawCircle(kx, row2Y, dotR, iconFillPaint);
-            }
-        }
-        float spaceY = cy + h * 0.48f;
-        canvas.drawLine(cx - w * 0.42f, spaceY, cx + w * 0.42f, spaceY, iconStrokePaint);
+        badgeTextPaint.getFontMetrics(fmScratch);
+        canvas.drawText(label, rect.centerX(), rect.centerY() - (fmScratch.ascent + fmScratch.descent) * 0.5f, badgeTextPaint);
     }
 
     private void drawOrientationFlipIcon(Canvas canvas, float cx, float cy, float size, int color) {
         iconStrokePaint.setColor(color);
         iconStrokePaint.setStrokeWidth(dp(1.65f));
-        float span = size * 0.78f;
-        float head = size * 0.34f;
-
+        float span = size * 0.78f, head = size * 0.34f;
+        iconPath.reset();
         if (vertical) {
-            // Double horizontal arrow <-> (switch to Horizontal)
             canvas.drawLine(cx - span, cy, cx + span, cy, iconStrokePaint);
-            iconPath.reset();
-            iconPath.moveTo(cx - span + head, cy - head);
-            iconPath.lineTo(cx - span, cy);
-            iconPath.lineTo(cx - span + head, cy + head);
-            iconPath.moveTo(cx + span - head, cy - head);
-            iconPath.lineTo(cx + span, cy);
-            iconPath.lineTo(cx + span - head, cy + head);
-            canvas.drawPath(iconPath, iconStrokePaint);
+            iconPath.moveTo(cx - span + head, cy - head); iconPath.lineTo(cx - span, cy); iconPath.lineTo(cx - span + head, cy + head);
+            iconPath.moveTo(cx + span - head, cy - head); iconPath.lineTo(cx + span, cy); iconPath.lineTo(cx + span - head, cy + head);
         } else {
-            // Double vertical arrow (switch to Vertical)
             canvas.drawLine(cx, cy - span, cx, cy + span, iconStrokePaint);
-            iconPath.reset();
-            iconPath.moveTo(cx - head, cy - span + head);
-            iconPath.lineTo(cx, cy - span);
-            iconPath.lineTo(cx + head, cy - span + head);
-            iconPath.moveTo(cx - head, cy + span - head);
-            iconPath.lineTo(cx, cy + span);
-            iconPath.lineTo(cx + head, cy + span - head);
-            canvas.drawPath(iconPath, iconStrokePaint);
+            iconPath.moveTo(cx - head, cy - span + head); iconPath.lineTo(cx, cy - span); iconPath.lineTo(cx + head, cy - span + head);
+            iconPath.moveTo(cx - head, cy + span - head); iconPath.lineTo(cx, cy + span); iconPath.lineTo(cx + head, cy + span - head);
         }
-    }
-
-    private void drawShrinkOrbIcon(Canvas canvas, float cx, float cy, float size, int color) {
-        iconStrokePaint.setColor(color);
-        iconStrokePaint.setStrokeWidth(dp(1.55f));
-        iconFillPaint.setColor(color);
-
-        // Outer circular orb ring + centered solid core dot (shrink to Circular Orb)
-        canvas.drawCircle(cx, cy, size * 0.72f, iconStrokePaint);
-        canvas.drawCircle(cx, cy, size * 0.28f, iconFillPaint);
+        canvas.drawPath(iconPath, iconStrokePaint);
     }
 
     static String compactOrbBadge(String raw) {
-        if (raw == null || raw.trim().isEmpty()) {
-            return "EN";
-        }
+        if (raw == null || raw.trim().isEmpty()) return "EN";
         String trimmed = raw.trim();
-        if (isMixedBadge(trimmed)) {
-            return "MIX";
-        }
-        if (trimmed.length() <= 5) {
-            return trimmed;
-        }
-        int cpCount = trimmed.codePointCount(0, trimmed.length());
-        if (cpCount <= 4) {
-            return trimmed;
-        }
-        int end = trimmed.offsetByCodePoints(0, 4);
-        return trimmed.substring(0, end);
+        if (isMixedBadge(trimmed)) return "MIX";
+        if (trimmed.length() <= 5 || trimmed.codePointCount(0, trimmed.length()) <= 4) return trimmed;
+        return trimmed.substring(0, trimmed.offsetByCodePoints(0, 4));
     }
 
     static boolean isMixedBadge(String raw) {
-        if (raw == null) {
-            return false;
-        }
+        if (raw == null) return false;
         String t = raw.trim();
-        return t.contains("\u2192")
-                || "mix".equalsIgnoreCase(t)
-                || "mixed".equalsIgnoreCase(t)
-                || t.toLowerCase(java.util.Locale.US).startsWith("abc");
+        return t.contains("\u2192") || "mix".equalsIgnoreCase(t) || "mixed".equalsIgnoreCase(t)
+                || t.toLowerCase(Locale.US).startsWith("abc");
     }
 
-    static boolean isPureBanglaBadge(String raw) {
-        if (raw == null || isMixedBadge(raw)) {
-            return false;
-        }
-        return raw.contains("\u09ac\u09be\u0982");
-    }
+    static boolean isPureBanglaBadge(String raw) { return raw != null && !isMixedBadge(raw) && raw.contains("\u09ac\u09be\u0982"); }
 
     static int resolveLanguageModeTint(String raw) {
-        if (isMixedBadge(raw)) {
-            return MIXED_MODE_TINT;
-        }
-        if (isPureBanglaBadge(raw)) {
-            return BANGLA_MODE_TINT;
-        }
-        return 0;
+        return isMixedBadge(raw) ? MIXED_MODE_TINT : (isPureBanglaBadge(raw) ? BANGLA_MODE_TINT : 0);
     }
 
     private float computeFrameDtSeconds() {
         long nowNanos = SystemClock.elapsedRealtimeNanos();
-        float dt;
-        if (lastFrameNanos == 0L) {
-            dt = 1f / 60f;
-        } else {
-            dt = (nowNanos - lastFrameNanos) * 1e-9f;
-            if (dt <= 0f || dt > 0.06f) {
-                dt = 1f / 60f;
-            }
-        }
+        float dt = RamblerWaveformPrimitives.stepDtSeconds(nowNanos, lastFrameNanos, 0.06f);
         lastFrameNanos = nowNanos;
         return dt;
     }
@@ -1916,102 +1026,18 @@ public final class RamblerFloatingVoiceToolbarView extends View {
         RamblerWaveformSettings.SettingsSnapshot current = cachedWaveformSettings;
         if (current != null && waveformSettingsFetchedMs != Long.MIN_VALUE) {
             long age = nowMs - waveformSettingsFetchedMs;
-            if (age >= 0L && age < SETTINGS_REFRESH_TTL_MS) {
-                return current;
-            }
+            if (age >= 0L && age < SETTINGS_REFRESH_TTL_MS) return current;
         }
-        RamblerWaveformSettings.SettingsSnapshot fresh =
-                RamblerWaveformSettings.orbBorderSnapshot(getContext());
-        cachedWaveformSettings = fresh;
+        cachedWaveformSettings = RamblerWaveformSettings.orbBorderSnapshot(getContext());
         waveformSettingsFetchedMs = nowMs;
-        return fresh;
+        return cachedWaveformSettings;
     }
 
     private void updateContentDescription() {
-        if (shrunk) {
-            setContentDescription(
-                    "Rambler Voice Orb. Tap to dictate, drag to move anywhere, hold for languages and expand.");
-        } else {
-            setContentDescription("Rambler Floating Voice Toolbar. Drag anywhere to reposition.");
-        }
+        setContentDescription(shrunk
+                ? "Rambler Voice Orb. Tap to dictate, drag to move anywhere, hold for languages and expand."
+                : "Rambler Floating Voice Toolbar. Drag anywhere to reposition.");
     }
 
-    private float dp(float value) {
-        return value * density;
-    }
-
-    private static float clamp(float value, float min, float max) {
-        return Math.max(min, Math.min(max, value));
-    }
-
-    private static int applyAlpha(int color, float factor) {
-        int a = Math.round(Color.alpha(color) * clamp(factor, 0f, 1f));
-        return (color & 0x00FFFFFF) | (a << 24);
-    }
-
-    private static int blendColor(int base, int overlay, float ratio) {
-        float t = clamp(ratio, 0f, 1f);
-        int a = Color.alpha(base);
-        int r = Math.round(Color.red(base) * (1f - t) + Color.red(overlay) * t);
-        int g = Math.round(Color.green(base) * (1f - t) + Color.green(overlay) * t);
-        int b = Math.round(Color.blue(base) * (1f - t) + Color.blue(overlay) * t);
-        return Color.argb(a, r, g, b);
-    }
-
-    private static boolean isLightColor(int color) {
-        int r = Color.red(color);
-        int g = Color.green(color);
-        int b = Color.blue(color);
-        return (0.299f * r + 0.587f * g + 0.114f * b) > 175f;
-    }
-
-    private static boolean isDarkMode(Context context) {
-        if (context == null || context.getResources() == null) {
-            return true;
-        }
-        try {
-            return (context.getResources().getConfiguration().uiMode
-                    & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        } catch (Throwable ignored) {
-            return true;
-        }
-    }
-
-    private static int resolveThemeAccent(Context context) {
-        if (context == null) {
-            return DEFAULT_ACCENT;
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            try {
-                return context.getColor(android.R.color.system_accent1_500);
-            } catch (Throwable ignored) {
-                // Fall back to theme attribute.
-            }
-        }
-        try {
-            TypedValue out = new TypedValue();
-            if (context.getTheme() != null
-                    && context.getTheme().resolveAttribute(android.R.attr.colorAccent, out, true)) {
-                return out.data;
-            }
-        } catch (Throwable ignored) {
-            // Fall back to default accent.
-        }
-        return DEFAULT_ACCENT;
-    }
-
-    private static boolean readReduceMotion(Context context) {
-        if (context == null) {
-            return false;
-        }
-        try {
-            float scale = Settings.Global.getFloat(
-                    context.getContentResolver(),
-                    Settings.Global.ANIMATOR_DURATION_SCALE,
-                    1.0f);
-            return scale <= 0.01f;
-        } catch (Throwable ignored) {
-            return false;
-        }
-    }
+    private float dp(float value) { return value * density; }
 }

@@ -17,6 +17,8 @@ Enable Inline Autofill
 
 Bypass Stock Limit
 
+realOS Feature Inject
+
 ---
 
 ## FAQ

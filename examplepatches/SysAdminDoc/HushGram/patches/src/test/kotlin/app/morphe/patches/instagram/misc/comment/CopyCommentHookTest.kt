@@ -48,6 +48,15 @@ class CopyCommentHookTest {
         }
     }
 
+    /** 459's v7a build merges the stock callback with others; it dismisses for every tag but the one it compares. */
+    @Test fun aMergedCallbackThatDismissesForTheStockRowsTagIsAccepted() {
+        val native = CommentWorld.nativeClasses("First", mergedTagKept = 2)
+        val patch = PatchContexts.of(native + extension())
+        val menu = patch.findCommentMenu()
+        patch.applyCommentMenu(menu)
+        assertWiring(patch, menu)
+    }
+
     @Test fun missingAmbiguousPrivateOrChangedBoundariesRefuseBeforeAnyMutation() {
         val valid = CommentWorld.nativeClasses("First")
         val select = valid.single { it.type.endsWith("Controller;") }
@@ -62,6 +71,8 @@ class CopyCommentHookTest {
             "private resource wrapper" to CommentWorld.nativeClasses("First", labelFlags = AccessFlags.PRIVATE.value),
             "private style base" to CommentWorld.nativeClasses("First", styleTypeFlags = AccessFlags.ABSTRACT.value),
             "non-dismissing callback" to CommentWorld.nativeClasses("First", dismiss = 0),
+            // The stock rows are made with tag 0, which this merged callback keeps open.
+            "merged callback keeping the stock tag open" to CommentWorld.nativeClasses("First", mergedTagKept = 0),
             "missing popup guards" to CommentWorld.nativeClasses("First", guards = false),
             // The selected comment's register is counted back from the list, so a wide value between them moves it.
             "wide renderer parameter" to CommentWorld.nativeClasses("First", wideState = true),
@@ -267,7 +278,11 @@ class CopyCommentHookTest {
                 is TypeReference -> dependencies += reference.type
             }
         }
-        val loaded = (core + FixtureDex.classes(bundle, dependencies).values).distinctBy { it.type }
+        // The JSON input's subclasses: 459's base parser tells the current-token accessors apart (LX/08Yi; on 386513489).
+        val inputs = core.flatMap { it.methods }.filter { it.name == "unsafeParseFromJson" }.mapNotNull { it.parameters().singleOrNull() }.toSet()
+        val bases = mutableListOf<ClassDef>()
+        FixtureDex.forEach(bundle) { dex -> dex.classes.forEach { if (it.superclass in inputs) bases += ImmutableClassDef.of(it) } }
+        val loaded = (core + bases + FixtureDex.classes(bundle, dependencies).values).distinctBy { it.type }
         val classes = (loaded + FixtureDex.classes(bundle, CommentWorld.rowConversionTypes(loaded) - loaded.map { it.type }.toSet()).values)
             .distinctBy { it.type }
         val patch = PatchContexts.of(classes + extension())

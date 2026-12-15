@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen android:title="@string/APKTOOL_DUMMYVAL_0x7f140cc6" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a79"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <com.google.android.libraries.inputmethod.preferencewidgets.ColoredBackgroundSwitchPreference android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140ba9" android:key="@string/APKTOOL_DUMMYVAL_0x7f140979" />
+    <PreferenceCategory android:title="@string/APKTOOL_DUMMYVAL_0x7f1402a1" android:dependency="@string/APKTOOL_DUMMYVAL_0x7f140979">
+        <com.google.android.libraries.inputmethod.preferencewidgets.CustomSelectorWithWidgetPreference android:icon="@drawable/APKTOOL_DUMMYVAL_0x7f08049a" android:persistent="false" android:title="@string/APKTOOL_DUMMYVAL_0x7f140b94" android:key="@string/APKTOOL_DUMMYVAL_0x7f14091f" android:fragment="com.google.android.apps.inputmethod.latin.preference.JetsonVoiceSettingsFragment" />
+        <com.google.android.libraries.inputmethod.preferencewidgets.CustomSelectorWithWidgetPreference android:icon="@drawable/APKTOOL_DUMMYVAL_0x7f08049b" android:persistent="false" android:title="@string/APKTOOL_DUMMYVAL_0x7f1402a3" android:key="@string/APKTOOL_DUMMYVAL_0x7f140920" android:summary="@string/APKTOOL_DUMMYVAL_0x7f1402a2" android:fragment="com.google.android.apps.inputmethod.latin.preference.TraditionalVoiceSettingsFragment" />
+    </PreferenceCategory>
+    <PreferenceCategory android:dependency="@string/APKTOOL_DUMMYVAL_0x7f140979">
+        <SwitchPreferenceCompat android:icon="@drawable/APKTOOL_DUMMYVAL_0x7f080418" android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140cbb" android:key="@string/APKTOOL_DUMMYVAL_0x7f140aa7" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140cba" />
+    </PreferenceCategory>
+</PreferenceScreen>

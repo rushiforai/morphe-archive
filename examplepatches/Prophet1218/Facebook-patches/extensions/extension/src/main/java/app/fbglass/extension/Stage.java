@@ -30,8 +30,19 @@ final class Stage {
         return prefs(c).getInt("stage2", FULL);
     }
 
-    /** Called at start: the stage to run in. */
+    /**
+     * Called at start: the stage to run in. A newly installed app (patched again, or updated)
+     * starts again from full glass: the crash that stepped it down may be fixed there.
+     */
     static int begin(Context c) {
+        try {
+            long installed = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).lastUpdateTime;
+            SharedPreferences p = prefs(c);
+            if (p.getLong("stageInstall", 0L) != installed) {
+                p.edit().putLong("stageInstall", installed).putInt("stage2", FULL).commit();
+            }
+        } catch (Throwable ignored) {
+        }
         return current(c);
     }
 

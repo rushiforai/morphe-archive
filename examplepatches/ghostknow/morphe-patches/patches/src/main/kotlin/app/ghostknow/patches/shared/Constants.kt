@@ -1,4 +1,4 @@
-package app.ghostknow.patches.shared
+﻿package app.ghostknow.patches.shared
 
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
@@ -81,6 +81,34 @@ object Constants {
         ),
     )
 
+    val COMPATIBILITY_HIKINGTRAILHK = Compatibility(
+        name = "香港遠足路線",
+        packageName = "tsoiyatshing.hikingtrailhk",
+        // 香港遠足路線 ships as a split APK archive (.apks).
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x4CAF50,
+        signatures = setOf(
+            // CN=Tsui Yatsing, C=HK (placeholder - update after signing)
+            "0000000000000000000000000000000000000000000000000000000000000000",
+        ),
+        targets = listOf(
+            // Any newer release is accepted experimentally: the fingerprints below match
+            // by shape and by class/method name, so they usually survive minor updates,
+            // but they are not verified against those versions.
+            AppTarget(
+                version = null,
+                minSdk = 24,
+                isExperimental = true,
+            ),
+            // Confirmed working version.
+            AppTarget(
+                version = "10.33",
+                minSdk = 24,
+            ),
+        ),
+        formFactor = FormFactor.MOBILE,
+    )
+
     val COMPATIBILITY_MYTVSUPER_ATV = Compatibility(
         name = "myTV SUPER (Android TV)",
         packageName = "com.tvb.mytvsuper.atv",
@@ -128,5 +156,34 @@ object Constants {
                 minSdk = 24,
             ),
         ),
+    )
+
+    val COMPATIBILITY_APPCLONER = Compatibility(
+        name = "App Cloner Premium & Add-ons",
+        packageName = "com.applisto.appcloner.premium",
+        // Single APK distributed from appcloner.app / Google Play.
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x2196F3,
+        signatures = setOf(
+            // CN=AppListo, O=AppListo, L=Zuchwil, ST=Solothurn, C=CH
+            // (AppListo's own release certificate; SHA-256 of its DER form.)
+            "f76b40a563b1d9d3f6afbb7944c9fa09e5a20ca84573349c54f33c8c32f5827d",
+        ),
+        targets = listOf(
+            // Any newer release is accepted experimentally: the fingerprints below match
+            // by the DexProtector host class shape, which is stable across versions, but
+            // they are not verified against those versions.
+            AppTarget(
+                version = null,
+                minSdk = 23,
+                isExperimental = true,
+            ),
+            // Confirmed working version.
+            AppTarget(
+                version = "4.1.1",
+                minSdk = 23,
+            ),
+        ),
+        formFactor = FormFactor.MOBILE,
     )
 }

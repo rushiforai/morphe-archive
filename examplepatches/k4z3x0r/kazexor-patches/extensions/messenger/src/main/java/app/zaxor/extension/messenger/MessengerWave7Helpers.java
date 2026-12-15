@@ -8,6 +8,8 @@
  */
 package app.zaxor.extension.messenger;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
 import android.annotation.TargetApi;
 import android.app.Activity;
 import android.app.KeyguardManager;
@@ -121,7 +123,9 @@ public final class MessengerWave7Helpers {
      * when the fragment's {@code Bundle} arguments explicitly carry {@code is_view_once_message=true}.
      */
     public static void captureMediaViewIfViewOnce(final Object fragment) {
-        if (fragment == null || !shouldPreventViewOnceExpire()) return;
+        if (fragment == null) return;
+        clearEphemeralSecureFlagForFragment(fragment);
+        if (!shouldPreventViewOnceExpire()) return;
         try {
             java.lang.reflect.Method getArgs = fragment.getClass().getMethod("getArguments");
             Object argsObj = getArgs.invoke(fragment);
@@ -141,7 +145,9 @@ public final class MessengerWave7Helpers {
      * or Meta expires it server-side.
      */
     public static void captureEphemeralViewerToVault(final Object fragment) {
-        if (fragment == null || !shouldPreventViewOnceExpire()) return;
+        if (fragment == null) return;
+        clearEphemeralSecureFlagForFragment(fragment);
+        if (!shouldPreventViewOnceExpire()) return;
         final long nowElapsed = SystemClock.elapsedRealtime();
         if ((nowElapsed - lastViewOnceCaptureElapsedMs) < VIEW_ONCE_CAPTURE_DEDUP_MS) return;
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
@@ -278,10 +284,33 @@ public final class MessengerWave7Helpers {
                 && !MessengerSettings.isActive(MessengerPatchFeature.SECURE_CHAT);
     }
 
+    /** Pure-JVM decision helper for {@link #clearEphemeralSecureFlag(Window)} (unit-tested without Android runtime). */
+    public static boolean shouldClearSecureFlags(int windowFlags, boolean appLockRequiresSecure) {
+        return shouldAllowEphemeralScreenshot()
+                && !appLockRequiresSecure
+                && (windowFlags & WindowManager.LayoutParams.FLAG_SECURE) != 0;
+    }
+
     public static void clearEphemeralSecureFlag(Window window) {
         if (window == null || !shouldAllowEphemeralScreenshot()) return;
+        if (MessengerAppLock.requiresWindowSecure(window)) return;
         try {
-            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            WindowManager.LayoutParams lp = window.getAttributes();
+            if (lp == null || shouldClearSecureFlags(lp.flags, false)) {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    public static void restoreRecentsScreenshotIfAllowed(Activity activity) {
+        if (activity == null || Build.VERSION.SDK_INT < 33) return;
+        if (!shouldAllowEphemeralScreenshot() || MessengerAppLock.isLockEnabled()) return;
+        String name = activity.getClass().getName();
+        if (name.contains("payments") || name.contains("CardForm") || name.contains("MessengerSettings")) {
+            return;
+        }
+        try {
+            activity.setRecentsScreenshotEnabled(true);
         } catch (Throwable ignored) {}
     }
 
@@ -361,11 +390,68 @@ public final class MessengerWave7Helpers {
     // ── 4. Story Freeze At End ──────────────────────────────────────────────
 
     /**
+     * Returns {@code true} when Story Freeze At End is active.
+     */
+    public static boolean isStoryFreezeEnabled() {
+        return MessengerSettings.isActive(MessengerPatchFeature.X0R_STORY_FREEZE_END);
+    }
+
+    /**
+     * Issue #169: Replaces {@code ValueAnimator.addListener(AnimatorListener)} inside
+     * {@code MontageProgressIndicatorView}. Wraps Meta's R8-merged listener so when Story Freeze
+     * is ON, {@code onAnimationEnd} is suppressed cleanly (holding the Story at 100% indefinitely
+     * without advancing to the next card or user, while preserving manual taps/swipes).
+     */
+    public static void addStoryProgressListener(Animator animator, final Animator.AnimatorListener original) {
+        if (animator == null) return;
+        if (original == null) {
+            animator.addListener(null);
+            return;
+        }
+        animator.addListener(new AnimatorListenerAdapter() {
+            private boolean wasCancelled;
+
+            @Override
+            public void onAnimationStart(Animator animation) {
+                wasCancelled = false;
+                original.onAnimationStart(animation);
+            }
+
+            @Override
+            public void onAnimationCancel(Animator animation) {
+                wasCancelled = true;
+                original.onAnimationCancel(animation);
+            }
+
+            @Override
+            public void onAnimationRepeat(Animator animation) {
+                original.onAnimationRepeat(animation);
+            }
+
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                if (!wasCancelled && isStoryFreezeEnabled()) {
+                    return;
+                }
+                original.onAnimationEnd(animation);
+            }
+
+            @Override
+            public void onAnimationEnd(Animator animation, boolean isReverse) {
+                if (!wasCancelled && isStoryFreezeEnabled()) {
+                    return;
+                }
+                original.onAnimationEnd(animation);
+            }
+        });
+    }
+
+    /**
      * Returns {@code true} to hold the current Story on screen when auto-advance fires
      * ({@code AUTO_PLAY} / {@code AUTO_EXIT}), while allowing all manual user taps/swipes.
      */
     public static boolean shouldFreezeStoryAdvance(String triggerReason) {
-        if (!MessengerSettings.isActive(MessengerPatchFeature.X0R_STORY_FREEZE_END)) {
+        if (!isStoryFreezeEnabled()) {
             return false;
         }
         return isAutoAdvanceTrigger(triggerReason);
@@ -374,7 +460,22 @@ public final class MessengerWave7Helpers {
     static boolean isAutoAdvanceTrigger(String triggerReason) {
         if (triggerReason == null || triggerReason.trim().isEmpty()) return false;
         String up = triggerReason.trim().toUpperCase(Locale.ROOT);
-        return "AUTO_PLAY".equals(up) || "AUTO_EXIT".equals(up) || "AUTO_ADVANCE".equals(up);
+        if (up.contains("TAP") || up.contains("SWIPE") || up.contains("CLICK")
+                || up.contains("MANUAL") || up.contains("USER") || up.contains("BACK")
+                || up.contains("CLOSE") || up.contains("DISMISS") || up.contains("PREV")
+                || up.contains("SEND") || up.contains("REPLY")) {
+            return false;
+        }
+        return up.startsWith("AUTO")
+                || up.contains("AUTO_PLAY")
+                || up.contains("AUTO_ADVANCE")
+                || up.contains("AUTO_EXIT")
+                || up.contains("TIMER")
+                || up.contains("TIMEOUT")
+                || up.contains("COMPLETE")
+                || up.contains("EXPIRE")
+                || up.contains("FINISH")
+                || up.endsWith("_END");
     }
 
     // ── 5. Silent Incoming Call Shield ──────────────────────────────────────

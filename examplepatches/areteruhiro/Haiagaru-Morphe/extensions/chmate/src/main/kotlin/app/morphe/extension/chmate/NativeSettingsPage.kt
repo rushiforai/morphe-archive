@@ -29,6 +29,14 @@ object NativeSettingsPage {
     private val nativeHosts = WeakHashMap<Activity, Unit>()
     private val searchCleanup = WeakHashMap<Activity, Application.ActivityLifecycleCallbacks>()
 
+    private val homeRefreshHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val homeRefresh = Runnable { Haiagaru.settingsClosed() }
+
+    internal fun scheduleHomeRefresh() {
+        homeRefreshHandler.removeCallbacks(homeRefresh)
+        homeRefreshHandler.postDelayed(homeRefresh, 300)
+    }
+
     private fun trackSearchBar(host: Activity) {
         if (searchCleanup.containsKey(host)) return
         val callback = object : Application.ActivityLifecycleCallbacks {
@@ -50,7 +58,7 @@ object NativeSettingsPage {
     }
 
     private fun selected(host: Activity): SettingsGroup? {
-        val source = host.intent.getStringExtra(CATEGORY)
+        val source = host.intent.getStringExtra(CATEGORY) ?: return null
         return if (source == DETAILS) detailsGroup else settingsGroups().firstOrNull { it.source == source }
     }
 
@@ -276,12 +284,12 @@ object NativeSettingsPage {
         // Hide that page until the separate settings screen takes over.
         val redirect = root && SettingsAppearance.usesHaiagaru(host)
         if (redirect) view.visibility = View.INVISIBLE
-        view.post {
-            if (!view.isAttachedToWindow || host.isFinishing) return@post
+        val show = Runnable {
+            if (!view.isAttachedToWindow || host.isFinishing) return@Runnable
             val detail = details.remove(fragment)
             if (root && SettingsAppearance.usesHaiagaru(host)) {
                 showHaiagaruFromIndex(host)
-                return@post
+                return@Runnable
             }
             if (redirect) view.visibility = View.VISIBLE
             if (detail != null) {
@@ -301,6 +309,15 @@ object NativeSettingsPage {
                 if (host.window.decorView.findViewWithTag<View>(PREFIX + "editor") == null) mountEditor(host, view)
             } else bindNavigation(host, view, { host.onBackPressed() })
         }
+        if (view.isAttachedToWindow) view.post(show)
+        else view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(attached: View) {
+                attached.removeOnAttachStateChangeListener(this)
+                attached.post(show)
+            }
+
+            override fun onViewDetachedFromWindow(detached: View) = Unit
+        })
     }
 
     private fun offerIntroductions(host: Activity) {
@@ -336,7 +353,7 @@ object NativeSettingsPage {
                 Haiagaru.onSettingsResume(host)
             }
             override fun onViewDetachedFromWindow(view: View) {
-                Haiagaru.settingsClosed()
+                if (controller.hasPreferenceChanges()) scheduleHomeRefresh()
             }
         })
         view.addView(editor, ViewGroup.LayoutParams(-1, -1))

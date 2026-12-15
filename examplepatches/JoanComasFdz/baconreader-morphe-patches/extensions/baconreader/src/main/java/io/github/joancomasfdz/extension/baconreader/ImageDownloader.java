@@ -41,7 +41,8 @@ public final class ImageDownloader {
 
         void onDownloaded(File file);
 
-        void onFailed();
+        /** @param error Why the last attempt failed. */
+        void onFailed(Throwable error);
     }
 
     private static final String CACHE_FOLDER = "revanced_comment_images";
@@ -101,9 +102,9 @@ public final class ImageDownloader {
             }
 
             @Override
-            public void onFailed() {
+            public void onFailed(Throwable error) {
                 IN_PROGRESS.remove(url);
-                for (Listener l : listeners) l.onFailed();
+                for (Listener l : listeners) l.onFailed(error);
             }
         };
         DOWNLOADER.execute(() -> {
@@ -114,7 +115,7 @@ public final class ImageDownloader {
                 trimCache(file.getParentFile());
             } catch (Exception ex) {
                 Logger.printInfo(() -> "Could not download " + url, ex);
-                MAIN.post(all::onFailed);
+                MAIN.post(() -> all.onFailed(ex));
             }
         });
     }
@@ -143,20 +144,22 @@ public final class ImageDownloader {
     private static final class HttpStatusException extends Exception {
         final int status;
 
-        HttpStatusException(int status) {
-            super("HTTP " + status);
+        HttpStatusException(int status, String reason) {
+            super(reason == null || reason.trim().isEmpty() ? "HTTP " + status : "HTTP " + status + " " + reason);
             this.status = status;
         }
     }
 
     private static void fetch(String url, File file, final Listener listener) throws Exception {
-        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+        HttpURLConnection connection = (HttpURLConnection) new URL(ImgurProxyPatch.url(url)).openConnection();
         File partial = new File(file.getPath() + ".part");
         try {
             connection.setConnectTimeout(TIMEOUT_MS);
             connection.setReadTimeout(TIMEOUT_MS);
             int status = connection.getResponseCode();
-            if (status != HttpURLConnection.HTTP_OK) throw new HttpStatusException(status);
+            if (status != HttpURLConnection.HTTP_OK) {
+                throw new HttpStatusException(status, connection.getResponseMessage());
+            }
 
             final long total = connection.getContentLength();
             long received = 0;

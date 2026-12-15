@@ -1,3 +1,49 @@
+## [1.8.0](https://github.com/MrCool-888/mrcool-patches/compare/v1.7.0...v1.8.0) (2026-12-14)
+
+### ✨ New Features
+
+* **Smart Launcher:** port experimental UI patches to build 031 ([4b65347](https://github.com/MrCool-888/mrcool-patches/commit/4b653472dd3225c6149136a8394e9f62c393930c))
+* **Smart Launcher:** publish Enable Pro for build 031 ([6a0c347](https://github.com/MrCool-888/mrcool-patches/commit/6a0c347ae33c7b08bb17c8bd25d4501949e500fa))
+* **Smart Launcher:** suggest build 031 and bypass its signature check ([b950093](https://github.com/MrCool-888/mrcool-patches/commit/b9500934f907026fd4f3fca6be5cb387726898d5))
+* **Smart Launcher:** support build 031 only ([e9ea87d](https://github.com/MrCool-888/mrcool-patches/commit/e9ea87dde56ed09a9b7bbb643014f0193f1fd3b3))
+
+### 🐛 Bug Fixes
+
+* **Smart Launcher:** make Buds widget patch tolerate re-patching a patched APK ([618a451](https://github.com/MrCool-888/mrcool-patches/commit/618a4511a3e16396324d6496a415d3edfb07e2fc))
+* **Smart Launcher:** repair legacy menu hooks when re-patching ([d73b010](https://github.com/MrCool-888/mrcool-patches/commit/d73b010a98c98ffe612ebf52fe36ddef3998cc2d))
+* **Smart Launcher:** stop home screen settings crash from hidden-apps register clobber ([70a5125](https://github.com/MrCool-888/mrcool-patches/commit/70a5125db954a20633e654320e38349d499142cf))
+
+## [1.8.0-dev.5](https://github.com/MrCool-888/mrcool-patches/compare/v1.8.0-dev.4...v1.8.0-dev.5) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **Smart Launcher:** make Buds widget patch tolerate re-patching a patched APK ([618a451](https://github.com/MrCool-888/mrcool-patches/commit/618a4511a3e16396324d6496a415d3edfb07e2fc))
+
+## [1.8.0-dev.4](https://github.com/MrCool-888/mrcool-patches/compare/v1.8.0-dev.3...v1.8.0-dev.4) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **Smart Launcher:** stop home screen settings crash from hidden-apps register clobber ([70a5125](https://github.com/MrCool-888/mrcool-patches/commit/70a5125db954a20633e654320e38349d499142cf))
+
+## [1.8.0-dev.3](https://github.com/MrCool-888/mrcool-patches/compare/v1.8.0-dev.2...v1.8.0-dev.3) (2026-12-14)
+
+### ✨ New Features
+
+* **Smart Launcher:** support build 031 only ([e9ea87d](https://github.com/MrCool-888/mrcool-patches/commit/e9ea87dde56ed09a9b7bbb643014f0193f1fd3b3))
+
+## [1.8.0-dev.2](https://github.com/MrCool-888/mrcool-patches/compare/v1.8.0-dev.1...v1.8.0-dev.2) (2026-12-13)
+
+### ✨ New Features
+
+* **Smart Launcher:** suggest build 031 and bypass its signature check ([b950093](https://github.com/MrCool-888/mrcool-patches/commit/b9500934f907026fd4f3fca6be5cb387726898d5))
+
+## [1.8.0-dev.1](https://github.com/MrCool-888/mrcool-patches/compare/v1.7.0...v1.8.0-dev.1) (2026-12-13)
+
+### ✨ New Features
+
+* **Smart Launcher:** port experimental UI patches to build 031 ([4b65347](https://github.com/MrCool-888/mrcool-patches/commit/4b653472dd3225c6149136a8394e9f62c393930c))
+* **Smart Launcher:** publish Enable Pro for build 031 ([6a0c347](https://github.com/MrCool-888/mrcool-patches/commit/6a0c347ae33c7b08bb17c8bd25d4501949e500fa))
+
 ## [1.7.0](https://github.com/MrCool-888/mrcool-patches/compare/v1.6.1...v1.7.0) (2026-12-11)
 
 ### ✨ New Features

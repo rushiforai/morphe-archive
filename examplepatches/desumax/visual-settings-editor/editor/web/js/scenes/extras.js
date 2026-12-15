@@ -7,6 +7,7 @@ import { SCENES, SCENE_SEL } from "./shared.js";
 import { sheetBackdrop } from "./sheets.js";
 import { DESC } from "./description.js";
 import { EXPLORE, MORE_YT } from "./explore.js";
+import { inVersion } from "../stories/version.js";
 import { pickedFiles } from "../list-render.js";
 
 // Extra adapters on existing scenes, for coverage
@@ -42,7 +43,7 @@ def("seekbar", "style", "fullscreen_large_seekbar");
       ${C("hide_surveys", `<div style="margin:0 12px 14px;padding:10px 12px;border-radius:12px;border:1px solid #333"><div class="t1" style="font-size:13px">How are your recommendations?</div><div style="display:flex;gap:6px;margin-top:8px">${["Great", "OK", "Bad"].map(t => `<span class="chip" style="height:26px">${t}</span>`).join("")}</div></div>`, { blk: 1 })}
       ${C("hide_ticket_shelf", `<div style="margin:0 12px 14px;padding:10px 12px;border-radius:12px;background:#272727"><div class="t1" style="font-size:13px">Tickets · Midnight Tapes live in Oslo</div><div class="t2">Sat, 21 Nov · Rockefeller</div></div>`, { blk: 1 })}$1`));
   wrap("seekbar", html => !V("morphe_custom_seekbar_thumb") ? html : html.replace('<div class="knob" id="knob" style="', `<div class="knob" id="knob" data-thumb="${V("morphe_custom_seekbar_thumb_scale_type") === "ORIGINAL" ? "big" : "fit"}" ${pickedFiles.morphe_custom_seekbar_thumb_file ? `data-img style="--img:url('${pickedFiles.morphe_custom_seekbar_thumb_file}');` : 'style="'}`));
-  wrap("seekbar", html => V("morphe_fullscreen_large_seekbar") ? html.replace('id="seek" style="position:relative;left:0;right:0;height:4px;', 'id="seek" style="position:relative;left:0;right:0;height:9px;') : html);
+  wrap("seekbar", html => inVersion("morphe_fullscreen_large_seekbar") && V("morphe_fullscreen_large_seekbar") ? html.replace('id="seek" style="position:relative;left:0;right:0;height:4px;', 'id="seek" style="position:relative;left:0;right:0;height:9px;') : html);
 }
 
 // Player menu sub-sheets: the header and footer settings belong to the Quality, Captions and

@@ -595,6 +595,43 @@ public final class GboardClipboardRuntimeBehaviorTest {
                 .resolveOverride(null));
     }
 
+    @Test
+    @org.robolectric.annotation.Config(sdk = 33)
+    public void directBootLockedReturnsStockDefaultsAndNullEntryBadgeWithoutReadingCePrefs() {
+        setRuntimePreferences(-1L, 50, 10, true, true, true, "newest_first", 3);
+        GboardClipboardRuntime.registerApplicationContext(context);
+        android.os.UserManager userManager =
+                (android.os.UserManager) context.getSystemService(Context.USER_SERVICE);
+        Assert.assertNotNull(userManager);
+        org.robolectric.Shadows.shadowOf(userManager).setUserUnlocked(false);
+        try {
+            Assert.assertFalse(GboardClipboardRuntime.isClipboardEnabled());
+            Assert.assertFalse(GboardClipboardRuntime.shouldShowExpiryCountdown());
+            Assert.assertFalse(GboardClipboardRuntime.shouldShowCreationTime());
+            Assert.assertEquals(
+                    GboardClipboardRuntimeSupport.DEFAULT_TTL_MINUTES,
+                    GboardClipboardRuntime.configuredRetentionTtlMinutes());
+            Assert.assertEquals(
+                    GboardClipboardRuntimeSupport.DEFAULT_MAX_COUNT,
+                    GboardClipboardRuntime.configuredMaxCount());
+            Assert.assertEquals(
+                    GboardClipboardRuntimeSupport.DEFAULT_PREVIEW_LINES,
+                    GboardClipboardRuntime.configuredPreviewLines());
+            Assert.assertEquals(
+                    GboardClipboardSettings.DEFAULT_CLIPBOARD_COLUMN_COUNT,
+                    GboardClipboardRuntime.configuredColumnCount());
+            Assert.assertNull(new GboardClipboardSettingsFeature().getEntryBadge(context));
+        } finally {
+            org.robolectric.Shadows.shadowOf(userManager).setUserUnlocked(true);
+        }
+
+        Assert.assertEquals("On", new GboardClipboardSettingsFeature().getEntryBadge(context));
+        context.getSharedPreferences(GboardClipboardSettings.PREF_FILE, Context.MODE_PRIVATE)
+                .edit().putBoolean(GboardClipboardSettings.PREF_KEY_CLIPBOARD_ENABLED, false)
+                .commit();
+        Assert.assertEquals("Off", new GboardClipboardSettingsFeature().getEntryBadge(context));
+    }
+
     private GboardClipboardLoaderHookAdapter newLoaderAdapter() {
         GboardClipboardRuntimeSupport support = new GboardClipboardRuntimeSupport();
         return new GboardClipboardLoaderHookAdapter(support,

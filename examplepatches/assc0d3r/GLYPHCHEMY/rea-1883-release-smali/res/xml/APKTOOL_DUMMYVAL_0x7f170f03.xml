@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f1404f0" icon="@attr/APKTOOL_DUMMYVAL_0x7f040186" id="@id/APKTOOL_DUMMYVAL_0x7f0b0a44" />
+    <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f14051c" icon="@attr/APKTOOL_DUMMYVAL_0x7f040193" id="@id/APKTOOL_DUMMYVAL_0x7f0b0a46" />
+    <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f14017f" icon="@attr/APKTOOL_DUMMYVAL_0x7f040170" id="@id/APKTOOL_DUMMYVAL_0x7f0b082e" />
+    <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f140187" icon="@attr/APKTOOL_DUMMYVAL_0x7f040189" id="@id/APKTOOL_DUMMYVAL_0x7f0b0fc9" />
+</framework>

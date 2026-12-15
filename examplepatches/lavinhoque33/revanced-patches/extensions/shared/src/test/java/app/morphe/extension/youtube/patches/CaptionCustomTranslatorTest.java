@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-12-11
  */
 
@@ -107,6 +108,20 @@ public class CaptionCustomTranslatorTest {
 
         assertEquals(first, second);
         assertEquals("cached texts must not be requested again", 1, requestBodies().size());
+    }
+
+    @Test
+    public void numberedLeadingPeriodIsReassignedOnlyForDisplay() {
+        answerOverride = "1: … 끝났습니다\n2: . 하지만";
+        var rows = CaptionSessionTest.generatedRows(0, 2000, 2000, 4300);
+        var session = new CaptionSession(rows, "en", "ko", null, translator, Runnable::run, () -> {}, () -> {});
+        session.demand(0);
+
+        var fit = (CaptionDisplayPlan.Fit) (text, compact) -> false;
+        assertEquals("… 끝났습니다.", session.generatedSnapshot(100, 6000, fit).primary);
+        assertEquals("하지만", session.generatedSnapshot(2000, 6000, fit).primary);
+        assertEquals(". 하지만", translator.cached("en", "ko", rows.get(1).text));
+        assertEquals(1, requestBodies().size());
     }
 
     @Test

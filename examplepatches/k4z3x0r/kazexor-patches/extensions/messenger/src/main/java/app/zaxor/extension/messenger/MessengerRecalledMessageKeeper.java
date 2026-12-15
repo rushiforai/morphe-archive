@@ -420,30 +420,41 @@ public final class MessengerRecalledMessageKeeper {
             }
         }
 
-        // Edit History Vault detection: compare against prior snapshot before overwriting
+        if (!msgId.isEmpty()) LIVE_VSB_CACHE.put(msgId, vsb);
+        if (MessengerRecalledVaultStore.isUsableOfflineId(offlineId)) {
+            LIVE_VSB_CACHE.put("ot:" + offlineId, vsb);
+        }
+
+        MessengerRecalledVaultStore.VaultEntry snap = extractEntryFromVsb(vsb, msgId, offlineId, false);
+
+        // Edit History Vault detection: compare against prior snapshot with strict identity + text normalization
         MessengerRecalledVaultStore.VaultEntry editedEntry = null;
-        if (isText && !rawText.isEmpty()
+        if (isText && !rawText.isEmpty() && snap != null
                 && MessengerSettings.isActive(MessengerPatchFeature.RECALLED_MESSAGE_VAULT)
                 && MessengerSettings.isRecalledEditHistoryEnabled()) {
             MessengerRecalledVaultStore.VaultEntry prior =
                     MessengerRecalledVaultStore.findRecalledOrSnapshot(msgId, offlineId);
             boolean isSelf = invokeBoolean(mT6nIsSelf, vsb);
             if (prior != null
+                    && MessengerRecalledVaultStore.sameMessageIdentity(prior, snap)
                     && (MessengerRecalledVaultStore.TYPE_TEXT.equals(prior.contentType)
                     || MessengerRecalledVaultStore.TYPE_EDITED.equals(prior.contentType))
                     && !prior.text.isEmpty()
-                    && !prior.text.equals(rawText)
+                    && !MessengerRecalledVaultStore.isEquivalentTextForEdit(prior.text, rawText)
                     && (!isSelf || MessengerSettings.isRecalledKeepOwnEnabled())) {
                 editedEntry = MessengerRecalledVaultStore.recordEdited(prior, rawText, System.currentTimeMillis());
             } else {
-                editedEntry = MessengerRecalledVaultStore.findEdited(msgId, offlineId);
+                MessengerRecalledVaultStore.VaultEntry existingEdited =
+                        MessengerRecalledVaultStore.findEdited(msgId, offlineId);
+                if (existingEdited != null
+                        && MessengerRecalledVaultStore.sameMessageIdentity(existingEdited, snap)
+                        && !MessengerRecalledVaultStore.isEquivalentTextForEdit(
+                                existingEdited.originalTextBeforeEdit(), rawText)) {
+                    editedEntry = existingEdited;
+                }
             }
         }
 
-        if (!msgId.isEmpty()) LIVE_VSB_CACHE.put(msgId, vsb);
-        if (!offlineId.isEmpty()) LIVE_VSB_CACHE.put("ot:" + offlineId, vsb);
-
-        MessengerRecalledVaultStore.VaultEntry snap = extractEntryFromVsb(vsb, msgId, offlineId, false);
         if (snap != null) {
             if (editedEntry == null) {
                 MessengerRecalledVaultStore.recordSnapshot(snap);
@@ -497,6 +508,9 @@ public final class MessengerRecalledMessageKeeper {
         // (guaranteed visible even when Messenger's native "Đã chỉnh sửa" header occupies the mustache slot!)
         if (editedEntry != null && editedEntry.isEdited() && MessengerSettings.isRecalledBadgeEnabled()) {
             Object withEditBadge = buildBadgedEditedTextFromLive(vsb, rawText, editedEntry);
+            if (withEditBadge == null) {
+                withEditBadge = attachCustomMustacheToLiveVsb(vsb, formatEditedMustacheBadge(editedEntry));
+            }
             if (withEditBadge != null) {
                 Object finalEdited = withEditBadge;
                 if (!sentBadge.isEmpty()) {
@@ -1161,7 +1175,7 @@ public final class MessengerRecalledMessageKeeper {
 
     static String formatEditedMustacheBadge(MessengerRecalledVaultStore.VaultEntry entry) {
         String orig = entry != null ? entry.originalTextBeforeEdit() : "";
-        if (orig.length() > 72) orig = orig.substring(0, 71) + "…";
+        if (orig.length() > 140) orig = orig.substring(0, 139) + "…";
         orig = orig.replace('\n', ' ');
         return MessengerI18n.t(
                 "[Đã sửa · Gốc: \"" + orig + "\"]",

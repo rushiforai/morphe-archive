@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout style="@style/APKTOOL_DUMMYVAL_0x7f1501ef"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/key_pos_switch_to_symbol" android:layout_weight="840.0" style="@style/APKTOOL_DUMMYVAL_0x7f150701" />
+    <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/A02" android:layout_weight="630.0" style="@style/APKTOOL_DUMMYVAL_0x7f150703" />
+    <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/key_pos_qwerty_globe" android:layout_weight="630.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506ff" />
+    <com.google.android.libraries.inputmethod.widgets.SplittableSoftKeyView android:id="@id/key_pos_space" android:visibility="gone" android:layout_weight="2370.0" style="@style/APKTOOL_DUMMYVAL_0x7f15070f" />
+    <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/A08" android:layout_weight="630.0" style="@style/APKTOOL_DUMMYVAL_0x7f15070a" />
+    <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/key_pos_left_arrow" android:layout_weight="630.0" style="@style/APKTOOL_DUMMYVAL_0x7f150700" />
+    <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/key_pos_right_arrow" android:layout_weight="630.0" style="@style/APKTOOL_DUMMYVAL_0x7f150700" />
+    <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/key_pos_ime_action" android:layout_weight="840.0" style="@style/APKTOOL_DUMMYVAL_0x7f150707" />
+</LinearLayout>

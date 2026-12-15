@@ -22,7 +22,7 @@ import java.util.Map;
 
 import app.morphe.extension.shared.patches.DeviceSpoofHelper;
 import app.morphe.extension.shared.patches.PhenotypeFlagManager;
-import app.morphe.extension.shared.patches.PhenotypeFlagManager.Theme;
+import app.morphe.extension.shared.settings.MorpheUiPrimitives.Theme;
 
 /**
  * Material 3 dialog for Developer Mode Phenotype Flag Snapshots, live Diff, and 1-Tap Rollback.

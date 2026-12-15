@@ -3,9 +3,9 @@ package app.patchlab.obsidian;
 import android.webkit.WebView;
 import org.json.JSONArray;
 import org.json.JSONObject;
-import java.io.BufferedReader;
+import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.ServerSocket;
@@ -127,14 +127,26 @@ public final class PatchLabLocalServer {
         }
     }
 
+    private static String readHeaderLine(BufferedInputStream in) throws Exception {
+        ByteArrayOutputStream lineBuf = new ByteArrayOutputStream(128);
+        int b;
+        while ((b = in.read()) != -1) {
+            if (b == '\n') break;
+            if (b != '\r') lineBuf.write(b);
+            if (lineBuf.size() > 8192) throw new IllegalStateException("HTTP header line too long");
+        }
+        if (b == -1 && lineBuf.size() == 0) return null;
+        return new String(lineBuf.toByteArray(), StandardCharsets.ISO_8859_1);
+    }
+
     private static void handleClient(Socket socket) {
+        String activeCallId = null;
         try (Socket s = socket) {
             s.setSoTimeout(15000);
-            InputStream in = s.getInputStream();
+            BufferedInputStream in = new BufferedInputStream(s.getInputStream());
             OutputStream out = s.getOutputStream();
-            BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
 
-            String reqLine = reader.readLine();
+            String reqLine = readHeaderLine(in);
             if (reqLine == null || reqLine.isEmpty()) return;
             String[] parts = reqLine.split(" ");
             if (parts.length < 2) return;
@@ -144,7 +156,7 @@ public final class PatchLabLocalServer {
             Map<String, String> headers = new HashMap<>();
             String line;
             int contentLength = 0;
-            while ((line = reader.readLine()) != null && !line.isEmpty()) {
+            while ((line = readHeaderLine(in)) != null && !line.isEmpty()) {
                 int idx = line.indexOf(':');
                 if (idx > 0) {
                     String k = line.substring(0, idx).trim().toLowerCase();
@@ -174,14 +186,14 @@ public final class PatchLabLocalServer {
 
             String body = "";
             if (contentLength > 0 && contentLength <= 2 * 1024 * 1024) {
-                char[] buf = new char[contentLength];
+                byte[] buf = new byte[contentLength];
                 int read = 0;
                 while (read < contentLength) {
-                    int n = reader.read(buf, read, contentLength - read);
+                    int n = in.read(buf, read, contentLength - read);
                     if (n < 0) break;
                     read += n;
                 }
-                body = new String(buf, 0, read);
+                body = new String(buf, 0, read, StandardCharsets.UTF_8);
             }
 
             if (path.equals("/api/v1/health")) {
@@ -197,10 +209,10 @@ public final class PatchLabLocalServer {
             rpcReq.put("body", body);
             rpcReq.put("readOnly", readOnly);
 
-            String callId = UUID.randomUUID().toString();
+            activeCallId = UUID.randomUUID().toString();
             CompletableFuture<String> fut = new CompletableFuture<>();
-            PENDING_RPC.put(callId, fut);
-            PatchLabHttpClient.dispatchToJs(activeWebView, "__patchlabOnServerRpc", callId, rpcReq.toString());
+            PENDING_RPC.put(activeCallId, fut);
+            PatchLabHttpClient.dispatchToJs(activeWebView, "__patchlabOnServerRpc", activeCallId, rpcReq.toString());
 
             String respJson = fut.get(12, TimeUnit.SECONDS);
             JSONObject resp = new JSONObject(respJson);
@@ -213,12 +225,28 @@ public final class PatchLabLocalServer {
                 writeHttp(socket.getOutputStream(), 500,
                         "{\"error\":" + JSONObject.quote(PatchLabKeystore.redactText(String.valueOf(t.getMessage()))) + "}");
             } catch (Throwable ignored) {}
+        } finally {
+            if (activeCallId != null) {
+                PENDING_RPC.remove(activeCallId);
+            }
+        }
+    }
+
+    private static String statusReason(int code) {
+        switch (code) {
+            case 200: return "OK";
+            case 400: return "Bad Request";
+            case 401: return "Unauthorized";
+            case 403: return "Forbidden";
+            case 404: return "Not Found";
+            case 429: return "Too Many Requests";
+            default: return code >= 500 ? "Internal Server Error" : "OK";
         }
     }
 
     private static void writeHttp(OutputStream out, int code, String jsonBody) throws Exception {
         byte[] b = jsonBody.getBytes(StandardCharsets.UTF_8);
-        String header = "HTTP/1.1 " + code + " OK\r\n"
+        String header = "HTTP/1.1 " + code + " " + statusReason(code) + "\r\n"
                 + "Content-Type: application/json; charset=utf-8\r\n"
                 + "Content-Length: " + b.length + "\r\n"
                 + "Cache-Control: no-store\r\n"

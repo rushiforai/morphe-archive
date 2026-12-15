@@ -96,8 +96,7 @@ private val alternateAppNameOption = stringOption(
     key = "alternateAppName",
     default = null,
     title = "Alternate app name",
-    description = "Optional second launcher name (up to $ALT_NAME_MAX_LENGTH characters), switchable in Nezumi's " +
-        "Settings. When set, App info, notifications and the share sheet always show it.",
+    description = "Optional second launcher name, up to $ALT_NAME_MAX_LENGTH characters. When set, App info, notifications and the share sheet always show it.",
     required = false,
 )
 
@@ -159,11 +158,7 @@ private class CustomImages(
 @Suppress("unused")
 val customAppIconAndNamePatch = patch(
     name = "Custom app icon and name",
-    description = "Adds launcher icon presets (Original, Nature, Glitch, Pixel, and an optional Custom icon from your " +
-        "own images) that can be switched in Nezumi's Settings. The splash screen and Zalo notifications follow the " +
-        "selected icon. When a Custom icon is supplied, App info shows it regardless of the selected preset. An optional " +
-        "alternate app name can be switched there too; when one is supplied, App info, notifications and the share " +
-        "sheet always show it. Text inside Zalo is not changed.",
+    description = "Adds switchable launcher icon presets, including your own icon, and an optional alternate app name. The splash screen and notifications follow it.",
     default = false,
 ) {
     compatibleWith(appIconCompatibility)

@@ -57,14 +57,14 @@ private val amoledDarkProjectionTargets by lazy {
 
 private val AMOLED_DARK_18_8 = AmoledDarkTargets(
     paletteConstructor = GboardMethodTarget(
-        classType = "Lajeb;",
+        classType = "Lrro;",
         name = "<init>",
         parameterTypes = listOf("Landroid/content/Context;", "Z"),
         returnType = "V",
     ),
-    isLight = GboardFieldTarget(classType = "Lajeb;", name = "a", type = "Z"),
-    surfaceDim = GboardFieldTarget(classType = "Lajeb;", name = "P", type = "I"),
-    surfaceContainer = GboardFieldTarget(classType = "Lajeb;", name = "Q", type = "I"),
-    surfaceContainerLow = GboardFieldTarget(classType = "Lajeb;", name = "R", type = "I"),
-    surfaceContainerLowest = GboardFieldTarget(classType = "Lajeb;", name = "S", type = "I"),
+    isLight = GboardFieldTarget(classType = "Lrro;", name = "a", type = "Z"),
+    surfaceDim = GboardFieldTarget(classType = "Lrro;", name = "P", type = "I"),
+    surfaceContainer = GboardFieldTarget(classType = "Lrro;", name = "Q", type = "I"),
+    surfaceContainerLow = GboardFieldTarget(classType = "Lrro;", name = "R", type = "I"),
+    surfaceContainerLowest = GboardFieldTarget(classType = "Lrro;", name = "S", type = "I"),
 )

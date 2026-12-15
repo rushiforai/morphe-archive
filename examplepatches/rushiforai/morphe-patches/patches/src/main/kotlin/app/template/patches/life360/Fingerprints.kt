@@ -40,20 +40,6 @@ internal val FeatureSetIsEnabledForCircleFingerprint = Fingerprint(
     ),
 )
 
-internal val FeaturesAccessIsEnabledForActiveCircleFingerprint = Fingerprint(
-    definingClass = "Lcom/life360/android/settings/features/FeaturesAccessImpl;",
-    name = "isEnabledForActiveCircle",
-    returnType = "Z",
-    parameters = listOf("Ljava/lang/String;"),
-)
-
-internal val FeaturesAccessIsEnabledForAnyCircleFingerprint = Fingerprint(
-    definingClass = "Lcom/life360/android/settings/features/FeaturesAccessImpl;",
-    name = "isEnabledForAnyCircle",
-    returnType = "Z",
-    parameters = listOf("Ljava/lang/String;"),
-)
-
 internal val FeatureSetIsOnVictimOnlyCollisionDispatchAvailableFingerprint = Fingerprint(
     definingClass = "Lcom/life360/inapppurchase/FeatureSetEntitlementManager;",
     name = "isOnVictimOnlyCollisionDispatchAvailable",
@@ -346,35 +332,36 @@ internal val PremiumTrialForSkuFingerprint = Fingerprint(
 
 internal val PremiumGetAvailableSkusFingerprint = Fingerprint(
     definingClass = "Lcom/life360/inapppurchase/Premium;",
-    name = "getAvailableSkus\$inapppurchase_release",
+    name = "getAvailableSkus\$inapppurchase",
     returnType = "Ljava/util/Set;",
     parameters = emptyList(),
 )
 
-// FeaturesAccessImpl.get(String)I — returns server-side integer feature limit (e.g. place_alerts count).
-// Patching to return MAX_VALUE bypasses all numeric limits gated via FeaturesAccess.get().
+// 26.45.0 replaced FeaturesAccessImpl with the FlagsKit CasperFeaturesCore.
+// getFlag(String)I is the numeric-limit accessor (place alerts count, history days, …).
+// Returning MAX_VALUE bypasses every numeric limit.
 internal val FeaturesAccessGetIntForCircleFingerprint = Fingerprint(
-    definingClass = "Lcom/life360/android/settings/features/FeaturesAccessImpl;",
-    name = "get",
+    definingClass = "Lcom/life360/android/settings/features/internal/CasperFeaturesCore;",
+    name = "getFlag",
     returnType = "I",
     parameters = listOf("Ljava/lang/String;"),
 )
 
-// FeaturesAccessImpl.get(String, String)I — per-circle variant of the numeric limit gate.
+// getFlag(String, String)I — per-circle variant of the numeric limit gate.
 internal val FeaturesAccessGetIntFingerprint = Fingerprint(
-    definingClass = "Lcom/life360/android/settings/features/FeaturesAccessImpl;",
-    name = "get",
+    definingClass = "Lcom/life360/android/settings/features/internal/CasperFeaturesCore;",
+    name = "getFlag",
     returnType = "I",
     parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;"),
 )
 
-// FeaturesAccessImpl.isEnabled(String, String)Z — per-circle boolean feature gate.
-// Server delivers feature flag JSON; this reads it. Returning true unlocks all boolean gates.
+// isFeatureRecognized(String)Z — the flag provider refuses unknown flags. Return true so
+// every flag resolves; getFlag then supplies the (unlimited) value.
 internal val FeaturesAccessIsEnabledFingerprint = Fingerprint(
-    definingClass = "Lcom/life360/android/settings/features/FeaturesAccessImpl;",
-    name = "isEnabled",
+    definingClass = "Lcom/life360/android/settings/features/internal/CasperFeaturesCore;",
+    name = "isFeatureRecognized",
     returnType = "Z",
-    parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;"),
+    parameters = listOf("Ljava/lang/String;"),
 )
 
 // CircleFeatures.isPremium()Z — local DB model used by the circle switcher and map UI.
@@ -396,12 +383,6 @@ internal val PremiumMembershipTierExperienceFingerprint = Fingerprint(
     parameters = emptyList(),
 )
 
-// FeaturesAccessImpl.getLocationUpdateFreq()J — returns location update interval in ms.
-// Free = 300_000ms, Silver = 120_000ms, Gold = 30_000ms, Platinum = 10_000ms (StatsIG).
-// Patch to return 10_000L — Platinum fastest update rate.
-internal val FeaturesAccessGetLocationUpdateFreqFingerprint = Fingerprint(
-    definingClass = "Lcom/life360/android/settings/features/FeaturesAccessImpl;",
-    name = "getLocationUpdateFreq",
-    returnType = "J",
-    parameters = emptyList(),
-)
+// 26.45.0 removed FeaturesAccessImpl.getLocationUpdateFreq(). Location cadence is now
+// derived from the FASTER_LOCATION_UPDATES entitlement, which the entitlement patches
+// force to true, so no direct method patch is needed.

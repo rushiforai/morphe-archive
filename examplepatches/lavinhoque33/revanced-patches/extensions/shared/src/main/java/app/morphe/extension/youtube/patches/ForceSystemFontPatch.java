@@ -4,7 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Ported to RVX by lavinhoque33, 2026-10-15.
- * Modified by lavin33, 2026-12-04
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.youtube.patches;
@@ -101,6 +101,15 @@ public final class ForceSystemFontPatch {
     public static boolean isRegistryTypefaceAvailable(@Nullable String family) {
         return ("youtube-marquee".equals(family) || "youtube_sans".equals(family))
                 && Settings.FORCE_SYSTEM_FONT.get();
+    }
+
+    /**
+     * Injection point for Marquee typography roles. Their legacy weight replaces the Marquee-specific
+     * weight and axes; explicit weights and axes from other callers still go through the registry.
+     */
+    @Nullable
+    public static Typeface getMarqueeRoleTypeface(int legacyWeight) {
+        return Settings.FORCE_SYSTEM_FONT.get() ? create(legacyWeight, false) : null;
     }
 
     /**

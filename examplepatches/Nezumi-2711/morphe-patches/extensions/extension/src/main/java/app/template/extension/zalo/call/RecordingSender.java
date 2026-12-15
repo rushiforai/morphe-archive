@@ -17,7 +17,7 @@ import app.template.extension.zalo.shared.ZaloEnv;
  * conversation with the call peer through Zalo's own send-file use case (no chat UI), and, when
  * asked, deletes the saved recording once Zalo reports the message as sent.
  *
- * Send chain (Zalo 26.12.01, see analysis/zalo/notes/call-recording-auto-send-targets.md):
+ * Send chain (Zalo 26.12.01):
  * mkn (DI) -> cm6.C(bm6(uid, jca, 2), null) builds the file message h04 synchronously ->
  * wln.d(uln(h04, uid), null) stores it and queues the upload. The final state arrives through the
  * patch hook on h04.a7(int): 2..4 = sent, 0 = failed.

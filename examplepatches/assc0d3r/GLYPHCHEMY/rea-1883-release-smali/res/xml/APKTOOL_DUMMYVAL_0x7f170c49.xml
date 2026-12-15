@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <key_mapping state="COMPOSING">
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0ca6" view_id="@id/key_pos_shift" />
+    </key_mapping>
+    <key_mapping state="COMPOSING+SHIFT">
+        <if device="tablet" device_size="large" keyboard_mode="normal">
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2396" view_id="@id/key_pos_shift" />
+        </if>
+        <else>
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2394" view_id="@id/key_pos_shift" />
+        </else>
+    </key_mapping>
+    <key_mapping state="COMPOSING+SHIFT_COMBO">
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2395" view_id="@id/key_pos_shift" />
+    </key_mapping>
+    <if device="tablet" device_size="large" keyboard_mode="normal" />
+    <else>
+        <key_mapping state="COMPOSING+CAPS_LOCK">
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b238f" view_id="@id/key_pos_shift" />
+        </key_mapping>
+    </else>
+    <key_mapping state="COMPOSING+SHUANGPIN_MS_ZIGUANG">
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0ca4" view_id="@id/key_pos_shift" />
+    </key_mapping>
+    <key_mapping state="COMPOSING+SHUANGPIN_MS_ZIGUANG+CAPS_LOCK">
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b238f" view_id="@id/key_pos_shift" />
+    </key_mapping>
+</framework>

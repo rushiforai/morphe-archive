@@ -219,13 +219,12 @@ class HevalControlsTest {
             "block_marketing_notifications", "disable_rating_prompts", "amoled_black", "slower_widget_refresh",
             "turn_off_video_autoplay", "compact_match_lists", "keep_screen_on", "clean_share_links", "disable_screenshot_prompt",
             "animations_off", "animations_fast", "spoiler_free", "spoiler_notifications", "spoiler_lists", "spoiler_widget",
-            "spoiler_match_page", "spoiler_keep_final", "spoiler_events", "spoiler_competitions",
+            "spoiler_match_page", "spoiler_standings", "spoiler_keep_final", "spoiler_events", "spoiler_competitions",
         ) + listOf("favorites", "feed", "fantasy", "games", "featured").map { "hide_main_tab_$it" } +
             listOf("commentary", "crowdsourcing", "media", "graphs", "standings", "cup_tree", "matches").map { "hide_tab_$it" } +
             sports.map { "hide_sport_$it" } +
             listOf("match_of_the_week", "remove_ads", "promotion", "weekly_challenge", "survey", "propose_follow").map { "hide_modal_$it" } +
-            listOf("world_cup", "sofa_season", "referral", "fantasy", "dream_team", "nba", "sfl", "utr", "sevilla_marseille",
-                "in_app_messages", "afcon_tab", "popular_players", "world_cup_calendar").map { "hide_promo_$it" } +
+            listOf("sofa_season", "referral", "fantasy", "dream_team", "in_app_messages").map { "hide_promo_$it" } +
             listOf("hide_popup_translate") +
             listOf("football", "basketball", "tennis", "ice_hockey", "volleyball", "handball", "baseball", "american_football",
                 "cricket", "motorsport", "rugby", "mma", "esports").map { "start_sport_$it" } +
@@ -302,6 +301,20 @@ class HevalControlsTest {
         }
         // The extension's switch ids are the patch's (MatchTabs.switchId = prefix + lower-case key).
         assertEquals(tabs.map { it.id }, app.template.patches.fotmob.matchtabs.HIDEABLE_TABS.map { it.featureId })
+    }
+
+    /** FotMob floating navigation bar (2026-12-14): off by default, a restart applies it, one plain sentence. */
+    @Test
+    fun fotmobFloatingNavigationBarIsPlainAndOptIn() {
+        val feature = app.template.patches.fotmob.navigation.FLOATING_NAVIGATION_BAR
+        assertEquals("fotmob.floating_navigation_bar", feature.id)
+        assertEquals("Floating navigation bar", feature.name)
+        assertEquals(app.template.patches.fotmob.controls.FotMobControlsCategory.TABS, feature.category)
+        assertTrue(!feature.default && !feature.calm, "${feature.id} must be off by default and outside Calm mode")
+        assertTrue(feature.restartRequired, "${feature.id}: the bar is wrapped when the main screen is created")
+        val text = feature.description
+        assertTrue(text.endsWith('.') && ". " !in text && '\n' !in text && text.length <= 90, "${feature.id}: not one short sentence: $text")
+        assertTrue(!Regex("\\b(SDK|API|blur|shader|Material|view)\\b", RegexOption.IGNORE_CASE).containsMatchIn(text), "${feature.id}: technical words: $text")
     }
 
     @Test

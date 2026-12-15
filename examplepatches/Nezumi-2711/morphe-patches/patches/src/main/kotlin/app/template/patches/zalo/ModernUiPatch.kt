@@ -34,13 +34,7 @@ private object MessagesListPaddingFingerprint : Fingerprint(
 @Suppress("unused")
 val modernUiPatch = patch(
     name = "Modern UI",
-    description = "Modern reskin of Zalo's UI. Main screen: flat theme header, " +
-        "the Zalo wordmark and a search bar that folds away while the list scrolls. " +
-        "Chat screen: rounded message bubbles that join along a run, an accent fill with white text for " +
-        "sent messages, tighter spacing and a narrower maximum width, the avatar on the last message of a run, " +
-        "the sender name above the first one, restyled reply cards and bubbleless stickers, message times that appear " +
-        "under a text bubble when it is tapped, the status of the last sent message and plain date separators. " +
-        "Each part can be switched off in Nezumi Settings.",
+    description = "Reskins the main and chat screens: flat header, folding search bar, rounded joined bubbles and tighter spacing. Each part can be turned off.",
     // Off by default until it has had more testing on devices.
     default = false,
 ) {

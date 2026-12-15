@@ -15,12 +15,11 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 // to a .zip with index.html and the photos found on the device. Own hooks: the foreground activity tracker the
 // picker needs, and `ExportBridge.photoPath`, which calls the message's local media path `h04.S0(TRUE)` (types
 // 3, 4 and 31), resolved from the download dispatch fingerprint shared with Chat File Keeper.
-// Evidence: analysis/zalo-26.11.01/notes/issue-85-spec.md, u17.S / h04.p / h04.S0 (Zalo 26.11.01 names yv6.T / vv3.p / vv3.S0; 26.12.01 ported).
+// Evidence: u17.S / h04.p / h04.S0 (Zalo 26.11.01 names yv6.T / vv3.p / vv3.S0; 26.12.01 ported).
 @Suppress("unused")
 val exportChatHistoryPatch = patch(
     name = "Export chat history",
-    description = "Adds an Export chat row to chat info that saves the messages and photos stored on this " +
-        "device as a ZIP file with a chat-style HTML page.",
+    description = "Adds an Export chat row to chat info that saves the messages and photos on this device as a ZIP with a chat-style HTML page.",
     default = true,
 ) {
     compatibleWith(Compatibility(

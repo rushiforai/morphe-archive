@@ -295,6 +295,24 @@ public final class MozkeyBridge {
         return bound ? utf8(nativeAnalyze()) : "";
     }
 
+    private static boolean completeMissing;
+
+    /**
+     * The completion for the sentence's end: "start TAB tail reading TAB key TAB value TAB
+     * sentence reading", "" for none, "\u0018" when a key cancelled it. Worker thread.
+     */
+    static String complete() {
+        if (!bound || completeMissing) return "";
+        try {
+            return utf8(nativeComplete());
+        } catch (UnsatisfiedLinkError e) {  // a libmozkey.so from before completions
+            completeMissing = true;
+            return "";
+        }
+    }
+
+    private static native byte[] nativeComplete();
+
     /** Picks [value] for segment [index] in Gboard's session; returns the new segments or "". */
     static String select(int index, String value) {
         return bound ? utf8(nativeSelect(index, value.getBytes(java.nio.charset.StandardCharsets.UTF_8))) : "";

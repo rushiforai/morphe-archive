@@ -14,19 +14,38 @@ package app.zaxor.extension.spotify;
 import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.content.pm.Signature;
+import android.os.Build;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * Restores Spotify's official signing certificate identity (SHA-256 6505b181...e28ffd)
- * for self-package signature checks on re-signed builds (AdaptiveAuth, ClientIdentity, GMS).
+ * for self-package signature checks on re-signed builds (AdaptiveAuth, ClientIdentity, GMS,
+ * Android 13+ PackageInfoFlags, SigningInfo, and hasSigningCertificate).
  */
 @SuppressWarnings("unused")
 public final class SpotifySignatureTrust {
 
     public static final String STOCK_PACKAGE = "com.spotify.music";
+    private static final int CERT_INPUT_RAW_X509 = 0;
+    private static final int CERT_INPUT_SHA256 = 1;
 
     // Official com.spotify.music X.509 certificate (CN=Spotify, O=Spotify, Stockholm)
     // SHA-256: 6505b181933344f93893d586e399b94616183f04349cb572a9e81a3335e28ffd
     // SHA-1:   d6a6dced4a85f24204bf9505ccc1fce114cadb32
+    private static final byte[] SPOTIFY_CERT_SHA256 = new byte[]{
+            (byte) 0x65, (byte) 0x05, (byte) 0xb1, (byte) 0x81,
+            (byte) 0x93, (byte) 0x33, (byte) 0x44, (byte) 0xf9,
+            (byte) 0x38, (byte) 0x93, (byte) 0xd5, (byte) 0x86,
+            (byte) 0xe3, (byte) 0x99, (byte) 0xb9, (byte) 0x46,
+            (byte) 0x16, (byte) 0x18, (byte) 0x3f, (byte) 0x04,
+            (byte) 0x34, (byte) 0x9c, (byte) 0xb5, (byte) 0x72,
+            (byte) 0xa9, (byte) 0xe8, (byte) 0x1a, (byte) 0x33,
+            (byte) 0x35, (byte) 0xe2, (byte) 0x8f, (byte) 0xfd
+    };
     private static final String SPOTIFY_CERT_B64 =
             "MIIDdzCCAl+gAwIBAgIEZcrEsTANBgkqhkiG9w0BAQsFADBrMQswCQYDVQQGEwJT"
                     + "RTESMBAGA1UECBMJU3RvY2tob2xtMRIwEAYDVQQHEwlTdG9ja2hvbG0xEDAOBgNV"
@@ -50,13 +69,19 @@ public final class SpotifySignatureTrust {
 
     private static volatile byte[] cachedCertBytes;
     private static volatile Signature cachedSignature;
+    private static final String PLAY_STORE_PACKAGE = "com.android.vending";
     private static final ThreadLocal<Boolean> LAST_QUERY_WAS_SELF = new ThreadLocal<>();
+    private static final ThreadLocal<Boolean> LAST_INSTALL_SOURCE_WAS_SELF = new ThreadLocal<>();
+    private static final Map<Object, Boolean> SELF_SIGNING_INFOS =
+            Collections.synchronizedMap(new WeakHashMap<Object, Boolean>());
+    private static final Map<Object, Boolean> SELF_INSTALL_SOURCES =
+            Collections.synchronizedMap(new WeakHashMap<Object, Boolean>());
 
     private SpotifySignatureTrust() {
     }
 
     public static boolean isSpoofEnabled() {
-        return SpotifySettings.isStandaloneOrActive(SpotifyPatchFeature.SPOOF_APK_SIGNATURE);
+        return SpotifySettings.isStandaloneOrEnabledIgnoringPause(SpotifyPatchFeature.SPOOF_APK_SIGNATURE);
     }
 
     public static boolean isSelfPackage(String pkgName) {
@@ -93,7 +118,11 @@ public final class SpotifySignatureTrust {
     public static void spoofPackageInfo(PackageInfo info) {
         boolean self = info != null && isSelfPackage(info.packageName);
         LAST_QUERY_WAS_SELF.set(self);
-        if (!self || !isSpoofEnabled()) return;
+        if (!self) return;
+        if (Build.VERSION.SDK_INT >= 28) {
+            Api28SigningInfoHelper.trackSelfSigningInfo(info, SELF_SIGNING_INFOS);
+        }
+        if (!isSpoofEnabled()) return;
         Signature sig = getSpotifySignature();
         if (sig != null) {
             info.signatures = new Signature[]{sig};
@@ -101,9 +130,72 @@ public final class SpotifySignatureTrust {
     }
 
     public static Signature[] spoofSigners(Signature[] original) {
-        if (!Boolean.TRUE.equals(LAST_QUERY_WAS_SELF.get()) || !isSpoofEnabled()) return original;
+        return spoofSignersForInfo(null, original);
+    }
+
+    public static Signature[] spoofSignersForInfo(Object signingInfo, Signature[] original) {
+        if (!isSpoofEnabled()) return original;
+        boolean matched = (signingInfo != null && Boolean.TRUE.equals(SELF_SIGNING_INFOS.get(signingInfo)))
+                || Boolean.TRUE.equals(LAST_QUERY_WAS_SELF.get());
+        if (!matched) return original;
         Signature sig = getSpotifySignature();
         return sig != null ? new Signature[]{sig} : original;
+    }
+
+    public static boolean spoofHasSigningCertificate(boolean original, String pkgName, byte[] cert, int type) {
+        if (original || cert == null || !isSpoofEnabled() || !isSelfPackage(pkgName)) {
+            return original;
+        }
+        if (type == CERT_INPUT_SHA256) {
+            return Arrays.equals(SPOTIFY_CERT_SHA256, cert);
+        }
+        if (type == CERT_INPUT_RAW_X509) {
+            return Arrays.equals(getSpotifyCertBytes(), cert);
+        }
+        return false;
+    }
+
+    /**
+     * Issue #176: Restores Play Store installer identity ("com.android.vending") for self-package
+     * installer checks on sideloaded / Morphe-patched Spotify builds (Android 15+ anti-sideload guard).
+     */
+    public static String spoofInstallerPackageName(String original, String pkgName) {
+        if (!isSpoofEnabled() || !isSelfPackage(pkgName)) {
+            return original;
+        }
+        return PLAY_STORE_PACKAGE;
+    }
+
+    public static void trackInstallSourceInfo(Object installSourceInfo, String pkgName) {
+        boolean self = isSelfPackage(pkgName);
+        LAST_INSTALL_SOURCE_WAS_SELF.set(self);
+        if (self && installSourceInfo != null) {
+            SELF_INSTALL_SOURCES.put(installSourceInfo, Boolean.TRUE);
+        }
+    }
+
+    public static String spoofInstallSourcePackageName(Object installSourceInfo, String original) {
+        if (!isSpoofEnabled()) {
+            return original;
+        }
+        boolean matched = (installSourceInfo != null && Boolean.TRUE.equals(SELF_INSTALL_SOURCES.get(installSourceInfo)))
+                || Boolean.TRUE.equals(LAST_INSTALL_SOURCE_WAS_SELF.get());
+        return matched ? PLAY_STORE_PACKAGE : original;
+    }
+
+    private static final class Api28SigningInfoHelper {
+        private Api28SigningInfoHelper() {
+        }
+
+        static void trackSelfSigningInfo(PackageInfo info, Map<Object, Boolean> map) {
+            try {
+                Object si = info.signingInfo;
+                if (si != null) {
+                    map.put(si, Boolean.TRUE);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     static byte[] decodeBase64(String b64) {

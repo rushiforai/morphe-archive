@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/4376
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.youtube.patches;
@@ -87,6 +88,24 @@ public class NativeCaptionPairTest {
         state.translation.demand(100);var text=pair.fallback(state.translation.snapshot(100,true));
         assertEquals("tr:source",text.primary());assertEquals("",text.secondary());
     }
+    @Test public void generatedHoldResamplesTheTemplateButDoesNotResurrectAuthoredWindows() {
+        var source = track(List.of(new Cue(0, "source", null)), List.of());
+        var first = track(List.of(new Cue(0, "authored\nline", null)), List.of());
+        var pair = new NativeCaptionPair(new UploadedCaptionPair(first, null), source);
+        var state = new StableCaptionBlocks.State(false);
+        state.nativePair = pair;
+        state.policy = StableCaptionBlockPolicyTest.policy(StableCaptionBlockPolicyTest.p(0, 1000, "source"));
+        state.translation = new CaptionSession(state.policy.sourceBlocks("en"), "en", "en", "ko",
+                (from, to, rows) -> List.of("한국어 문장입니다."), Runnable::run, () -> {}, () -> {}, false, true);
+        state.translation.demand(100);
+
+        assertEquals("authored\nline", ((Cue) pair.at(100, state).get(0)).text());
+        var held = pair.at(1999, state);
+        assertEquals(1, held.size());
+        assertEquals("source", ((Cue) held.get(0)).text());
+        assertTrue(pair.at(2000, state).isEmpty());
+    }
+
     @Test public void expiredFallbackOrSourceGapDoesNotRemoveNativeLanguage() {
         var first=track(List.of(new Cue(0,"native",null)),List.of(new Cue(0,"native",null)));
         var source=track(List.of(new Cue(0,"source",null)),List.of());

@@ -628,7 +628,7 @@ public final class NativeToolTabs {
     private static final class SettingsContent extends Content {
         private static final String SELECTED="haiagaru.native.settings.category";
         final Activity activity;final Bundle args;final LinearLayout root,body;final TextView title;final ScrollView scroll;final FrameLayout categoryHost;final Object fragment;
-        String selected;
+        String selected;boolean settingsChanged;
         final String[] ids=SettingsAppearance.categoryIds();
         final String[] labels=SettingsAppearance.categoryLabels();
         SettingsContent(Activity activity,Bundle args,Bundle restored,Object fragment){
@@ -661,12 +661,12 @@ public final class NativeToolTabs {
                 for(int i=0;i<ids.length;i++){final String id=ids[i];Button button=new Button(activity);button.setText(labels[i]);button.setOnClickListener(v->show(id));body.addView(button,new LinearLayout.LayoutParams(-1,-2));}
                 Button updates=new Button(activity);updates.setText("Haiagaru更新履歴");updates.setOnClickListener(v->UpdateHistory.show(activity));body.addView(updates);
                 Button share=new Button(activity);share.setText("設定を共有");share.setOnClickListener(v->SettingsProfiles.shareChoices(activity));body.addView(share);
-                Button load=new Button(activity);load.setText("設定ファイルを読み込む");load.setOnClickListener(v->{try{fragment.getClass().getMethod("openSettingsFile").invoke(fragment);}catch(Exception error){android.util.Log.e("Haiagaru","Settings picker unavailable",error);Toast.makeText(activity,"ファイル選択画面を開けませんでした",Toast.LENGTH_LONG).show();}});body.addView(load);
+                Button load=new Button(activity);load.setText("設定ファイルを読み込む");load.setOnClickListener(v->{settingsChanged=true;try{fragment.getClass().getMethod("openSettingsFile").invoke(fragment);}catch(Exception error){android.util.Log.e("Haiagaru","Settings picker unavailable",error);Toast.makeText(activity,"ファイル選択画面を開けませんでした",Toast.LENGTH_LONG).show();}});body.addView(load);
                 TextView help=new TextView(activity);help.setText("追加先はオンでホーム側、オフでスレ側のタブ列です。開いているタブは自動では移動しません。");body.addView(help);
             }else{
                 for(int i=0;i<ids.length;i++)if(ids[i].equals(selected))title.setText(labels[i]);
                 // Keep Compose's vertical list bounded by the pane, never inside ScrollView.
-                categoryHost.addView(SettingsTabUi.category(activity,selected),new FrameLayout.LayoutParams(-1,-1));
+                categoryHost.addView(SettingsTabUi.category(activity,selected,()->settingsChanged=true),new FrameLayout.LayoutParams(-1,-1));
             }
             if(selected==null)args.remove(Intent.EXTRA_TEXT);else args.putString(Intent.EXTRA_TEXT,selected);
             scroll.post(()->scroll.scrollTo(0,0));
@@ -676,6 +676,6 @@ public final class NativeToolTabs {
             if(!forward&&selected!=null){show(null);return true;}
             return false;
         }
-        @Override void close(){SettingsTabUi.clear(categoryHost);Haiagaru.settingsClosed();}
+        @Override void close(){SettingsTabUi.clear(categoryHost);if(settingsChanged)Haiagaru.settingsClosed();}
     }
 }

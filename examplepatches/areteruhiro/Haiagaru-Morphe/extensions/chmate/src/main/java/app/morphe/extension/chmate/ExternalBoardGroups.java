@@ -7,6 +7,10 @@ import android.util.Log;
 /** Split native unmatched boards into stable site groups without changing persisted IDs or logs. */
 public final class ExternalBoardGroups {
  public static final String KEY="externalBoardSiteGroups";
+ private static volatile Map<String,String> searchFolders=Collections.emptyMap();
+ private static volatile Map<String,String> searchServers=Collections.emptyMap();
+ static String searchServer(Object id){return searchServers.get(String.valueOf(id));}
+ static String searchFolder(Object id){return searchFolders.get(String.valueOf(id));}
  private static Object field(Object owner,String name)throws Exception{return NativeFields.find(owner.getClass(),name).get(owner);}
  private static String host(Object row,boolean modern)throws Exception{return (String)field(row,modern?"f":"server");}
  private static Object repair(Object row,boolean modern)throws Exception{
@@ -49,9 +53,21 @@ public final class ExternalBoardGroups {
    SiteBoardGateway gateway=context==null?null:SiteBoardGateway.get(context);
    boolean splitSites=context!=null&&context.getSharedPreferences(WacchoiSearchOptions.PREFS,0).getBoolean(KEY,false);
    ArrayList<Object> result=new ArrayList<>();
+   Map<String,String> folders=new HashMap<>(),servers=new HashMap<>();
    for(Object group:source){
     String id=(String)field(group,idField);List<?> original=(List<?>)field(group,rowsField);List<Object> rows=repaired(original,modern,gateway);
     if(rows.isEmpty()&&!original.isEmpty())continue;
+    for(Object row:rows){
+     String boardId=String.valueOf(field(row,modern?"c":"bid"));
+     servers.put(boardId,host(row,modern));
+     Object categories=field(row,modern?"a":"categories");
+     if(categories instanceof String[])categories=Arrays.asList((String[])categories);
+     if(categories instanceof List){
+      ArrayList<String> parts=new ArrayList<>();
+      for(Object category:(List<?>)categories)if(category instanceof String&&!((String)category).isEmpty())parts.add((String)category);
+      if(!parts.isEmpty())folders.put(boardId,String.join(" › ",parts));
+     }
+    }
     if(!splitSites||!"<otherGroup>".equals(id)){
      if(modern){Object kind=field(group,"a");result.add(group.getClass().getConstructor(String.class,String.class,NativeFields.find(group.getClass(),"a").getType(),List.class).newInstance(id,field(group,titleField),kind,rows));}
      else {List<Object> nativeRows=(List<Object>)field(group,rowsField);nativeRows.clear();nativeRows.addAll(rows);result.add(group);}
@@ -61,6 +77,8 @@ public final class ExternalBoardGroups {
     for(Object row:rows){String server=host(row,modern);String key=BbsMenuHtml.siteKey(server);sites.computeIfAbsent(key,k->new ArrayList<>()).add(row);}
     for(Map.Entry<String,List<Object>> entry:sites.entrySet())result.add(make(group,modern,"<haiagaru-external:"+entry.getKey()+">",BbsMenuHtml.siteTitle(entry.getKey()),entry.getValue()));
    }
+   searchFolders=Collections.unmodifiableMap(folders);
+   searchServers=Collections.unmodifiableMap(servers);
    return result;
   }catch(Exception error){Log.w("Haiagaru","External board grouping unavailable",error);return source;}
  }

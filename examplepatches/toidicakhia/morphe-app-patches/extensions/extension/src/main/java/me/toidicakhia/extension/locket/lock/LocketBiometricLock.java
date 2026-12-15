@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Handles biometric lock for Locket.
+
 package me.toidicakhia.extension.locket.lock;
 
 import android.app.Activity;
@@ -29,12 +49,6 @@ import javax.crypto.SecretKey;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
-/**
- * Optional app lock: after the configured timeout in the background,
- * Locket shows a lock screen on resume that needs fingerprint, face, or
- * the device credential. Registered from MainActivity.onCreate by the
- * App biometric lock patch; does nothing while the switch is off.
- */
 public final class LocketBiometricLock {
 
     private static final Object TAG = new Object();
@@ -101,10 +115,7 @@ public final class LocketBiometricLock {
         long timeoutMs = Math.max(0, LocketSettings.getBiometricTimeoutSec()) * 1000L;
         long now = System.currentTimeMillis();
         if (lastUnlockAtMs != 0) {
-            // Only lock again after the app was actually backgrounded for
-            // longer than the timeout. A resume that never backgrounded the
-            // app (rotation, returning from the biometric prompt, an
-            // incidental activity switch) must not re-lock mid-session.
+
             if (lastBackgroundAtMs == 0 || now - lastBackgroundAtMs <= timeoutMs) {
                 return;
             }
@@ -174,6 +185,7 @@ public final class LocketBiometricLock {
     private static void unlock(Activity activity) {
         lastUnlockAtMs = System.currentTimeMillis();
         lastBackgroundAtMs = 0;
+        // 🐉 biometric-lock-9fef15
         lockedActivity = new WeakReference<>(activity);
         View overlay = findOverlay(activity);
         if (overlay != null && overlay.getParent() instanceof ViewGroup) {
@@ -190,12 +202,7 @@ public final class LocketBiometricLock {
                 .setTitle("Unlock Locket")
                 .setSubtitle("Use fingerprint, face, or device PIN");
         if (Build.VERSION.SDK_INT >= 30) {
-            // The Keystore key below can only be gated by a strong biometric
-            // or the device credential (KeyProperties has no weak-biometric
-            // auth type). When neither is usable, a prompt allowing a weak
-            // biometric would succeed but never authorize the cipher, so
-            // mirror the no-authenticator handling further down instead of
-            // trapping the user behind the overlay.
+
             BiometricManager biometricManager =
                     activity.getSystemService(BiometricManager.class);
             if (biometricManager != null
@@ -223,9 +230,7 @@ public final class LocketBiometricLock {
         try {
             cipher = createAuthCipher();
         } catch (Exception e) {
-            // Without a usable CryptoObject there is no secure way to unlock,
-            // and keeping the overlay would trap the user in the app, so take
-            // the same way out as the no-authenticator case below.
+
             LocketLogger.w("LocketBiometricLock", "Cipher setup failed: " + e);
             LocketSettings.setBiometricLockEnabled(activity, false);
             activity.runOnUiThread(() -> unlock(activity));
@@ -248,11 +253,7 @@ public final class LocketBiometricLock {
                                                     + " not unlocking");
                                     return;
                                 }
-                                // The cipher wraps an AndroidKeyStore key that
-                                // requires user authentication for every use, so
-                                // this succeeds only when the system really
-                                // authorized it during the prompt. A hooked
-                                // callback alone cannot produce the proof.
+
                                 byte[] proof = result.getCryptoObject().getCipher()
                                         .doFinal(UNLOCK_PROOF_PLAINTEXT);
                                 if (proof != null && proof.length > 0) {
@@ -263,18 +264,13 @@ public final class LocketBiometricLock {
                                 }
                             } catch (Exception e) {
                                 if (e instanceof KeyPermanentlyInvalidatedException) {
-                                    // e.g. a new biometric was enrolled: drop the
-                                    // dead key so the next prompt generates a fresh
-                                    // one.
+
                                     LocketLogger.w("LocketBiometricLock",
                                             "Auth key invalidated: " + e);
                                     deleteKeyQuietly();
                                     activity.runOnUiThread(() -> prompt(activity));
                                 } else {
-                                    // Authentication did not authorize the key (for
-                                    // example the authenticator strength does not
-                                    // match the key). Stay locked; the Unlock button
-                                    // can retry the prompt.
+
                                     LocketLogger.w("LocketBiometricLock",
                                             "Cipher proof failed: " + e);
                                 }
@@ -285,19 +281,12 @@ public final class LocketBiometricLock {
                         public void onAuthenticationError(int errorCode, CharSequence errString) {
                             LocketLogger.w("LocketBiometricLock",
                                     "Auth error " + errorCode + ": " + errString);
-                            // With no usable authenticator the prompt can never
-                            // succeed; keeping the overlay would trap the user
-                            // out of the app. Drop the lock and turn the switch
-                            // off (the unlock button can retry for transient
-                            // errors such as cancel or lockout).
-                            // Error codes with no usable authenticator (the
-                            // NONE_ENROLLED/NO_HARDWARE constants live on
-                            // BiometricManager, not BiometricPrompt).
+
                             boolean noAuthenticator = errorCode == BiometricPrompt.BIOMETRIC_ERROR_HW_UNAVAILABLE
-                                    || errorCode == 11 // NONE_ENROLLED
-                                    || errorCode == 12 // NO_HARDWARE
+                                    || errorCode == 11
+                                    || errorCode == 12
                                     || errorCode == BiometricPrompt.BIOMETRIC_ERROR_SECURITY_UPDATE_REQUIRED
-                                    || (Build.VERSION.SDK_INT >= 30 && errorCode == 14); // NO_DEVICE_CREDENTIAL
+                                    || (Build.VERSION.SDK_INT >= 30 && errorCode == 14);
                             if (noAuthenticator) {
                                 LocketSettings.setBiometricLockEnabled(activity, false);
                                 activity.runOnUiThread(() -> unlock(activity));
@@ -305,22 +294,13 @@ public final class LocketBiometricLock {
                         }
                     });
         } catch (Throwable error) {
-            // authenticate() throws synchronously without the USE_BIOMETRIC
-            // permission or a usable authenticator. Fail open instead of
-            // crashing, mirroring the no-authenticator handling above.
+
             LocketLogger.e("LocketBiometricLock", "Biometric prompt failed to start", error);
             LocketSettings.setBiometricLockEnabled(activity, false);
             activity.runOnUiThread(() -> unlock(activity));
         }
     }
 
-    /**
-     * Cipher over an AndroidKeyStore key that requires user authentication
-     * for every use. It is passed to the prompt as a CryptoObject, so the
-     * system only authorizes the cryptographic operation after a real
-     * successful authentication; encrypting the known sentinel in the
-     * callback is the unlock proof.
-     */
     private static Cipher createAuthCipher() throws Exception {
         Cipher cipher = Cipher.getInstance(KeyProperties.KEY_ALGORITHM_AES + "/"
                 + KeyProperties.BLOCK_MODE_GCM + "/"
@@ -328,8 +308,7 @@ public final class LocketBiometricLock {
         try {
             cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey());
         } catch (KeyPermanentlyInvalidatedException e) {
-            // Key died since it was created (new biometric enrolled, lock
-            // screen reset, ...): replace it and bind a fresh cipher.
+
             deleteKeyQuietly();
             cipher.init(Cipher.ENCRYPT_MODE, generateKey());
         }

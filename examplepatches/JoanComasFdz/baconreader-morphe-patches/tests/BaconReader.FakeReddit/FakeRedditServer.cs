@@ -180,6 +180,7 @@ public sealed class FakeRedditServer : IAsyncDisposable
         ShareLinks.Map(app, world);
         Info.Map(app, world);
         ImgurApi.Map(app, world);
+        ImageProxies.Map(app, world);
         RedGifsApi.Map(app, world);
         YouTubeOEmbed.Map(app, world);
         XSyndication.Map(app, world);

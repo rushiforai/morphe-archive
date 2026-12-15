@@ -22,7 +22,7 @@ import java.util.List;
 
 import app.morphe.extension.shared.patches.DeviceSpoofHelper;
 import app.morphe.extension.shared.patches.PhenotypeFlagManager;
-import app.morphe.extension.shared.patches.PhenotypeFlagManager.Theme;
+import app.morphe.extension.shared.settings.MorpheUiPrimitives.Theme;
 import app.morphe.extension.shared.patches.backup.PhotosBackupHelper;
 import app.morphe.extension.shared.patches.network.FullSpeedNetworkManager;
 import app.morphe.extension.shared.patches.network.FullSpeedSchedule;

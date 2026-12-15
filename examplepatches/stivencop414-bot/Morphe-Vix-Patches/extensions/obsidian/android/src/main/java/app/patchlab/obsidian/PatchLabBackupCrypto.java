@@ -128,8 +128,9 @@ public final class PatchLabBackupCrypto {
         JSONArray manifestEntries = new JSONArray();
         int count = 0;
         long totalBytes = 0;
+        File rootCanon = vaultRoot.getCanonicalFile();
         try (ZipOutputStream zos = new ZipOutputStream(zipBuf)) {
-            count = zipRecursive(vaultRoot, vaultRoot, zos, manifestEntries, sinceMs);
+            count = zipRecursive(rootCanon, rootCanon, "", zos, manifestEntries, sinceMs);
             for (int i = 0; i < manifestEntries.length(); i++) {
                 totalBytes += manifestEntries.getJSONObject(i).optLong("size", 0);
             }
@@ -162,18 +163,25 @@ public final class PatchLabBackupCrypto {
         return res;
     }
 
-    private static int zipRecursive(File root, File dir, ZipOutputStream zos, JSONArray manifest, long sinceMs) throws Exception {
+    private static int zipRecursive(File rootCanon, File dir, String relPrefix, ZipOutputStream zos, JSONArray manifest, long sinceMs) throws Exception {
         int count = 0;
         File[] children = dir.listFiles();
         if (children == null) return 0;
+        String rootPrefix = rootCanon.getPath();
+        if (!rootPrefix.endsWith(File.separator)) rootPrefix += File.separator;
         for (File f : children) {
             String name = f.getName();
-            if (name.equals(".patchlab-backups") || name.equals(".trash")) continue;
+            if (name.equals(".patchlab-backups") || name.equals(".trash") || name.equals(".git")) continue;
+            if (relPrefix.equals(".obsidian") && name.equals("cache")) continue;
+            String rel = relPrefix.isEmpty() ? name : (relPrefix + "/" + name);
+            if (!PatchLabSecurity.isSafeRelativePath(rel)) continue;
             if (f.isDirectory()) {
-                count += zipRecursive(root, f, zos, manifest, sinceMs);
+                // Guard against symlink cycles escaping vault root
+                String canonDir = f.getCanonicalPath();
+                if (!canonDir.startsWith(rootPrefix)) continue;
+                count += zipRecursive(rootCanon, f, rel, zos, manifest, sinceMs);
             } else if (f.isFile()) {
                 if (sinceMs > 0 && f.lastModified() < sinceMs) continue;
-                String rel = root.toURI().relativize(f.toURI()).getPath();
                 byte[] data = readFileBytes(f);
                 zos.putNextEntry(new ZipEntry(rel));
                 zos.write(data);

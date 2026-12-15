@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<objectAnimator android:interpolator="@interpolator/APKTOOL_DUMMYVAL_0x7f0d0015" android:duration="@integer/APKTOOL_DUMMYVAL_0x7f0c00be" android:valueFrom="@string/APKTOOL_DUMMYVAL_0x7f1407fb" android:valueTo="@string/APKTOOL_DUMMYVAL_0x7f1407fc" android:valueType="pathType" android:propertyName="pathData"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" />

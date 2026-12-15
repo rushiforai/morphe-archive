@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:background="@color/APKTOOL_DUMMYVAL_0x7f060ba3" android:layout_width="fill_parent" android:layout_height="fill_parent" android:contentDescription="@string/APKTOOL_DUMMYVAL_0x7f1411b5"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b29a3" android:layout_width="fill_parent" android:layout_height="fill_parent" android:scaleType="matrix" android:importantForAccessibility="no" />
+    <LinearLayout android:orientation="vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b29a6" android:layout_width="fill_parent" android:layout_height="fill_parent">
+        <FrameLayout android:layout_width="fill_parent" style="@style/APKTOOL_DUMMYVAL_0x7f150b5a">
+            <TextView android:layout_marginBottom="48.0dip" android:text="@string/APKTOOL_DUMMYVAL_0x7f1411b5" style="@style/APKTOOL_DUMMYVAL_0x7f150b5b" />
+        </FrameLayout>
+        <LinearLayout android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="wrap_content">
+            <View android:layout_height="fill_parent" style="@style/APKTOOL_DUMMYVAL_0x7f150b5a" />
+            <View android:id="@id/APKTOOL_DUMMYVAL_0x7f0b29a5" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f08034d" android:layout_width="0.0dip" android:layout_height="0.0dip" />
+            <View android:layout_height="fill_parent" style="@style/APKTOOL_DUMMYVAL_0x7f150b5a" />
+        </LinearLayout>
+        <FrameLayout android:layout_width="fill_parent" style="@style/APKTOOL_DUMMYVAL_0x7f150b5a">
+            <Button android:theme="@style/APKTOOL_DUMMYVAL_0x7f150ac5" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b29a4" android:text="@string/APKTOOL_DUMMYVAL_0x7f1404f5" style="@style/APKTOOL_DUMMYVAL_0x7f150b59" />
+        </FrameLayout>
+    </LinearLayout>
+</FrameLayout>

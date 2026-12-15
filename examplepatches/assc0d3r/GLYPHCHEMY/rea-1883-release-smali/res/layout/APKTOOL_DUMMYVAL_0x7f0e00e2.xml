@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0284" android:layout_width="fill_parent" android:layout_height="fill_parent" android:layout_marginEnd="0.0dip" app:APKTOOL_DUMMYVAL_0x7f040719="com.google.android.apps.inputmethod.libs.search.emoji.standard.EmojiPickerViewScrollingBehavior" style="@style/APKTOOL_DUMMYVAL_0x7f1507d9"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <FrameLayout android:layout_gravity="bottom" android:layout_width="fill_parent" android:layout_height="fill_parent">
+        <com.google.android.libraries.inputmethod.emoji.picker.EmojiPickerBodyRecyclerView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0283" android:layout_width="fill_parent" android:layout_height="fill_parent" />
+        <com.google.android.libraries.inputmethod.emoji.picker.EmojiPickerBodyRecyclerView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0285" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="fill_parent" />
+        <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b07aa" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="fill_parent" />
+    </FrameLayout>
+</LinearLayout>

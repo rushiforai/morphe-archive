@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <ime always_show_suggestions="true" announce_auto_selected_candidate="true" class="com.google.android.apps.inputmethod.libs.chinese.ime.AsyncChineseProcessorBasedIme" display_app_completions="true" indicator_label="注" inline_composing="false" keyevent_interpreter="com.google.android.apps.inputmethod.libs.chinese.PositionBasedKeyEventInterpreter" language="zh-XD" language_specific_settings="@xml/APKTOOL_DUMMYVAL_0x7f17124f" language_tag="zh-Hant-TW-t-i0-bopomofo" string_id="ime_zh_tw_zhuyin" use_ascii_password_keyboard="true">
+        <if physical_keyboard="qwerty">
+            <attrs language_specific_settings="@xml/APKTOOL_DUMMYVAL_0x7f171250" />
+        </if>
+        <if enable_chinese_inline_composing_tw="true">
+            <attrs inline_composing="true" />
+        </if>
+        <keyboard_group layout_theme="@style/APKTOOL_DUMMYVAL_0x7f1503ae" pk_language_tag="en" pk_layout_type="qwerty" supports_split_mode="true" variant="zhuyin" variant_label="@string/APKTOOL_DUMMYVAL_0x7f141693" variant_name_mandatory="true">
+            <layout_specific_settings resource_id="@xml/APKTOOL_DUMMYVAL_0x7f171251" />
+            <keyboard def="@xml/APKTOOL_DUMMYVAL_0x7f1706a6" type="prime">
+                <merge def="@xml/APKTOOL_DUMMYVAL_0x7f1704d4" />
+            </keyboard>
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170914" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ecd" />
+        </keyboard_group>
+        <extra_values>
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02ed" value="true" />
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b0300" value="false" />
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b0305" value="@string/APKTOOL_DUMMYVAL_0x7f14068d" />
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02fe" value="。" />
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02e3" value="@string/APKTOOL_DUMMYVAL_0x7f140936" />
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02fd" value="hmm" />
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02da" res="@xml/APKTOOL_DUMMYVAL_0x7f170908" />
+        </extra_values>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ed5" />
+    </ime>
+</framework>

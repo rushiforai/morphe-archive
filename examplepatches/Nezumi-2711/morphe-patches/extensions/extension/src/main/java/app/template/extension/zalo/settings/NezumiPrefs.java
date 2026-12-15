@@ -170,6 +170,10 @@ public final class NezumiPrefs {
     public static final String STAR_NEXT_DUE = "star_next_due";
     /** Set once the user starred or chose "Don't ask again"; the star prompt never shows again. */
     public static final String STAR_DONE = "star_done";
+    /** Ids (string set) of the What's new entries already shown or skipped; see {@code update.WhatsNew}. */
+    public static final String WHATS_NEW_SEEN = "whats_new_seen";
+    /** The patch-bundle version What's new last ran with; a different one shows its release notes. */
+    public static final String WHATS_NEW_VERSION = "whats_new_version";
     /** Custom name of the Nezumi's Settings entry and page title; absent means the default. See {@link SettingsLabel}. */
     public static final String SETTINGS_LABEL = "settings_label";
     /** Share sheet pinned chats: conversation ids (string set) pinned by hand on top of Zalo's own pins. */

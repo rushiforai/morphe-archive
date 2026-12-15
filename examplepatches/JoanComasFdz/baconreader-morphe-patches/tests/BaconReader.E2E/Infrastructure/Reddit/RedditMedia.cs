@@ -112,6 +112,34 @@ public sealed partial class Reddit
     public void AnswersTheImageOfThePostWithAnError(string title) => AnswersTheMediaOfThePostWith(title, "500 Internal Server Error");
 
     /// <summary>
+    /// "Reddit answers the video of "&lt;title&gt;" with "&lt;status&gt;"": every file of its video, its playlists
+    /// included, fails.
+    /// </summary>
+    public void AnswersTheVideoOfThePostWith(string title, string status)
+    {
+        var video = VideoPath(title);
+        world.AddTrouble(new RequestTrouble((method, asked) => method == "GET" && asked.StartsWith(video, StringComparison.Ordinal), TimeSpan.Zero, StatusCode(status)));
+    }
+
+    /// <summary>
+    /// "Reddit answers the images of "&lt;title&gt;" with "&lt;status&gt;"": the full image of each of the gallery's
+    /// images fails; their previews, which its thumbnail strip shows, don't.
+    /// </summary>
+    public void AnswersTheImagesOfThePostWith(string title, string status)
+    {
+        foreach (var image in PostTitled(title).Media.Values)
+        {
+            world.AddTrouble(new RequestTrouble(Get(FullImagePath(image)), TimeSpan.Zero, StatusCode(status)));
+        }
+    }
+
+    /// <summary>"the address of its image" or "of its video": the path the fake serves the post's media at.</summary>
+    public string TheAddressOfTheMediaOf(string title) => MediaPath(PostTitled(title).Url);
+
+    /// <summary>"the address of the gallery's first image": the path the fake serves its first full image at.</summary>
+    public string TheAddressOfTheFirstImageOf(string title) => FullImagePath(PostTitled(title).Media.Values.First());
+
+    /// <summary>
     /// "Reddit answers the thumbnail of the post "&lt;title&gt;" with "&lt;status&gt;" the first &lt;times&gt; times": a
     /// network hiccup, after which the thumbnail is served.
     /// </summary>
@@ -143,7 +171,7 @@ public sealed partial class Reddit
         return Checked<RedditGalleryRequestsSnapshot>(new(title, [.. post.Media.Values.Select(image =>
         {
             var preview = "/_media/" + image.Path;
-            var full = $"/_media/i.redd.it/{image.Id}.{image.ContentType["image/".Length..]}";
+            var full = FullImagePath(image);
             return new RedditGalleryImageRequests(
                 [.. requests.Where(request => request is { Method: "GET", Status: 200 } && request.Path == preview)
                     .Select(request => PreviewWidth(request.Query)).OfType<int>().Distinct().Order()],
@@ -265,7 +293,7 @@ public sealed partial class Reddit
     private IEnumerable<RecordedRequest> VideoRequestsSinceThePostOpened(string title)
     {
         var post = PostTitled(title);
-        var video = $"/_media/v.redd.it/{post.VideoId ?? throw new InvalidOperationException($"\"{title}\" isn't a video post.")}/";
+        var video = VideoPath(title);
         var requests = world.Requests;
         var opened = requests.LastOrDefault(request => request.Method == "GET" && request.Path.StartsWith($"/comments/{post.Id}", StringComparison.Ordinal))?.At
             ?? throw new InvalidOperationException($"BaconReader hasn't opened the post \"{title}\".");
@@ -286,6 +314,13 @@ public sealed partial class Reddit
         new Uri(url ?? throw new InvalidOperationException("The post has no media URL.")).AbsolutePath;
 
     private static Func<string, string, bool> Get(string path) => (method, asked) => method == "GET" && asked == path;
+
+    // The path the fake serves a gallery image whole at, not as a preview.
+    private static string FullImagePath(UploadedMedia image) => $"/_media/i.redd.it/{image.Id}.{image.ContentType["image/".Length..]}";
+
+    // The folder the fake serves a video post's files from: its playlists and its video and sound tracks.
+    private string VideoPath(string title) =>
+        $"/_media/v.redd.it/{PostTitled(title).VideoId ?? throw new InvalidOperationException($"\"{title}\" isn't a video post.")}/";
 }
 
 /// <summary>A request for a media file: its query ("?width=140&amp;…") and the status Reddit answered.</summary>

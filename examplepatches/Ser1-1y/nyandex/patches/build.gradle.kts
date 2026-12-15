@@ -38,6 +38,7 @@ dependencies {
 
     testImplementation(kotlin("test"))
     testImplementation(libs.kotlinx.coroutines.core)
+    testImplementation(libs.org.json)
     testRuntimeOnly(libs.junit.jupiter.engine)
 }
 

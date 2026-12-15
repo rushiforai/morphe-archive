@@ -68,6 +68,15 @@ public class PromoAlertsTest {
     }
 
     @Test
+    public void thePeriodScoreTableIsASpoilerModule() {
+        // TABLE_VIEW holds every sport's period score table (baseball and ice hockey included).
+        assertTrue(DetailModules.dropsModule("TABLE_VIEW", false, false, true));
+        assertFalse(DetailModules.dropsModule("TABLE_VIEW", true, true, false));
+        assertFalse(DetailModules.hidesMediaBanner(null));
+        assertFalse(DetailModules.hidesMediaBanner(new Object()));
+    }
+
+    @Test
     public void quickLinksAreDroppedByName() {
         assertTrue(DetailModules.dropsQuickLink("TV_SCHEDULE", true, false));
         assertFalse(DetailModules.dropsQuickLink("TV_SCHEDULE", false, true));
@@ -94,9 +103,11 @@ public class PromoAlertsTest {
 
     @Test
     public void newPromoKeysHaveSwitches() {
-        assertTrue("sofascore.hide_promo_afcon_tab".equals(SofascoreControls.promoSectionFeature("featured_tournament_afcon_tab_enabled")));
-        assertTrue("sofascore.hide_promo_popular_players".equals(SofascoreControls.promoSectionFeature("featured_tournament_popular_players_enabled")));
-        assertTrue("sofascore.hide_promo_world_cup_calendar".equals(SofascoreControls.promoSectionFeature("show_world_cup_calendar")));
+        // Removed 2026-12-14 (over or already covered): no switch any more.
+        for (String removed : new String[] {"featured_tournament_afcon_tab_enabled", "featured_tournament_popular_players_enabled",
+                "show_world_cup_calendar", "should_show_world_cup", "nba_banner", "promotion_sfl", "promotion_utr"}) {
+            assertTrue(removed, SofascoreControls.promoSectionFeature(removed) == null);
+        }
         assertTrue("sofascore.hide_popup_translate".equals(SofascoreControls.promoSectionFeature("chat_translate_showDialog")));
         assertTrue("sofascore.hide_promo_air_cash".equals(SofascoreControls.promoStringFeature("air_cash_promotion")));
         assertTrue("sofascore.hide_popup_sign_in".equals(SofascoreControls.promoStringFeature("social_sign_in_prompt_countries")));

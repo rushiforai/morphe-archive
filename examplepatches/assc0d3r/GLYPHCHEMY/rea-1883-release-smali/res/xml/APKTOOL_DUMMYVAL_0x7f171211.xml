@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <if japanese_use_tri_state_mode="true">
+        <softkeys>
+            <softkey alpha="@attr/APKTOOL_DUMMYVAL_0x7f040172" content_description="@string/APKTOOL_DUMMYVAL_0x7f1402f4" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b2456" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0732">
+                <action data="com.google.android.apps.inputmethod.libs.expression.extension.IEmojiOrGifExtension" keycode="OPEN_EXTENSION" type="PRESS" />
+                <icon location="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" value="@drawable/APKTOOL_DUMMYVAL_0x7f080574" />
+            </softkey>
+            <softkey a11y_click_action_label="@string/APKTOOL_DUMMYVAL_0x7f140784" additional_content_description="@string/APKTOOL_DUMMYVAL_0x7f140785" content_description="@string/APKTOOL_DUMMYVAL_0x7f1402f4" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b245a" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0733">
+                <action data="@string/APKTOOL_DUMMYVAL_0x7f1405ed" keycode="POLICY_TRANSPARENCY" type="PRESS" />
+                <icon location="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" value="@drawable/APKTOOL_DUMMYVAL_0x7f080574" />
+            </softkey>
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1402f4" id="@id/APKTOOL_DUMMYVAL_0x7f0b2459" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0733">
+                <icon location="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" value="@drawable/APKTOOL_DUMMYVAL_0x7f080574" />
+            </softkey>
+        </softkeys>
+    </if>
+</framework>

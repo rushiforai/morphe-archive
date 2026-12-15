@@ -472,7 +472,7 @@ public class SettingsActivity extends Activity {
             });
         }
         page.act("Copy report", "Puts the report on the clipboard, to paste into a GitHub issue or a chat. " +
-                "Links and IDs are stripped. A full copy is saved to Downloads/Loki Patches at the same time.",
+                "Links and IDs are stripped. Nothing is saved to a file.",
                 this::copyDiagnosticReport);
         page.act("Share report", "Sends the report to WhatsApp, Gmail, Telegram or any other app.",
                 this::shareDiagnosticReport);
@@ -696,6 +696,11 @@ public class SettingsActivity extends Activity {
         setContentView(buildLayout());
         if (savedInstanceState != null) restoreScreen(savedInstanceState);
         render();
+        // From the Move to free notification: straight to its progress page.
+        if (savedInstanceState == null && getIntent() != null
+                && "free".equals(getIntent().getStringExtra(app.loki.extension.PhotosFreeMoveService.OPEN_PAGE))) {
+            openPhotosPage(FREE);
+        }
     }
 
     @Override
@@ -822,6 +827,12 @@ public class SettingsActivity extends Activity {
         content.removeAllViews();
         if (searching) {
             drawResults();
+        } else if (STORAGE.equals(cardPage)) {
+            drawStorage();
+        } else if (PICK.equals(cardPage)) {
+            drawPick();
+        } else if (FREE.equals(cardPage)) {
+            drawFreeMove();
         } else if ("About".equals(cardPage)) {
             drawAbout();
         } else if ("Credits".equals(cardPage)) {
@@ -1499,21 +1510,15 @@ public class SettingsActivity extends Activity {
         return app.loki.extension.ReportFiles.save(this, appName(), getPackageName(), fullReport());
     }
 
-    /**
-     * Both at once: on the clipboard for a quick paste, and in Downloads/Loki Patches for later. Every app the menu
-     * runs in writes its own file, named after the app, into the same folder.
-     */
+    /** Clipboard only; Save report is the separate button that writes a file. */
     private void copyDiagnosticReport() {
         try {
             ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             clipboard.setPrimaryClip(ClipData.newPlainText(BRAND, shortReport()));
+            toast("Report copied — paste it into your bug report.");
         } catch (Exception e) {
             toast("Couldn't copy the report");
-            return;
         }
-        String where = saveReportCopy();
-        toast(where == null ? "Report copied — paste it into your bug report."
-                : "Report copied, and saved to " + where);
     }
 
     private void shareDiagnosticReport() {
@@ -1573,6 +1578,9 @@ public class SettingsActivity extends Activity {
     private static final int REQUEST_WORDS_BACKUP = 0x4C03;
     private static final int REQUEST_WORDS_RESTORE = 0x4C04;
     private static final int REQUEST_SAVE_REPORT = 0x4C05;
+    private static final int REQUEST_TRASH_OLD = 0x4C06;
+    /** Old files Android was already asked about on this screen, so each is asked once, not on every refresh. */
+    private final java.util.Set<android.net.Uri> trashAsked = new java.util.HashSet<>();
 
     /** Gboard: the apps whose text boxes always get incognito; picked from the apps in the launcher. */
     void pickIncognitoApps() {
@@ -1600,6 +1608,742 @@ public class SettingsActivity extends Activity {
                 })
                 .show());
     }
+
+    // region Google Photos: Backup doctor and Storage audit (full pages, laid out like Patch status)
+
+    /** Google Photos: one page for backup and storage, a picker for Move to free, and its progress page. */
+    static final String STORAGE = "Backup & storage";
+    static final String PICK = "Make photos free";
+    static final String FREE = "Moving to free storage";
+    /** Picked for Move to free (by dedup key). */
+    private final java.util.Set<String> freePicked = new java.util.LinkedHashSet<>();
+    private app.loki.extension.PhotosLibrary.Doctor doctorData;
+    private app.loki.extension.PhotosLibrary.Audit auditData;
+    private boolean photosLoading;
+    private int pickShown = 30;
+    private final java.util.Set<String> photosOpen = new java.util.HashSet<>();
+
+    void openPhotosPage(String which) {
+        navigate(() -> cardPage = which);
+        app.loki.extension.PhotosFreeMove.start(this);
+        app.loki.extension.PhotosFreeMoveService.start(this);
+        if (FREE.equals(which)) return;
+        loadPhotos(false);
+    }
+
+    private void loadPhotos(boolean again) {
+        if (photosLoading || (!again && doctorData != null && auditData != null)) return;
+        photosLoading = true;
+        long started = System.currentTimeMillis();
+        new Thread(() -> {
+            app.loki.extension.PhotosLibrary.Doctor d = null;
+            app.loki.extension.PhotosLibrary.Audit a = null;
+            try {
+                d = app.loki.extension.PhotosLibrary.doctor(this);
+                a = app.loki.extension.PhotosLibrary.audit(this);
+            } catch (Throwable error) {
+                app.loki.extension.LokiLog.note("photos library: " + error);
+            } finally {
+                app.loki.extension.PhotosLibrary.Doctor doctor = d;
+                app.loki.extension.PhotosLibrary.Audit audit = a;
+                app.loki.extension.LokiLog.debug("photos library: read in " + (System.currentTimeMillis() - started) + " ms");
+                runOnUiThread(() -> {
+                    photosLoading = false;
+                    if (doctor != null) doctorData = doctor;
+                    if (audit != null) auditData = audit;
+                    if (doctor == null || audit == null) toast("Couldn't read Photos' library; tap Refresh");
+                    if (!isFinishing() && (STORAGE.equals(cardPage) || PICK.equals(cardPage))) refresh();
+                });
+            }
+        }, "loki-photos-library").start();
+    }
+
+    private int chargedColor() {
+        return dark ? 0xFFF2B45A : 0xFFB26A00;
+    }
+
+    private int failedColor() {
+        return dark ? 0xFFFF7A7A : 0xFFC62828;
+    }
+
+    private int faint(int color) {
+        return (color & 0x00FFFFFF) | 0x40000000;
+    }
+
+    private LinearLayout photosCard() {
+        LinearLayout card = column();
+        card.setPadding(dp(16), dp(14), dp(16), dp(14));
+        card.setBackground(rounded(surface, 20));
+        LinearLayout.LayoutParams params = wide();
+        params.setMargins(dp(16), dp(6), dp(16), dp(6));
+        card.setLayoutParams(params);
+        return card;
+    }
+
+    /** A bar split in proportion; zero parts are left out. */
+    private View photosTrack(int heightDp, long[] parts, int[] colors) {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        GradientDrawable track = new GradientDrawable();
+        track.setCornerRadius(dp(6));
+        track.setColor(faint(inkMuted));
+        bar.setBackground(track);
+        bar.setClipToOutline(true);
+        long sum = 0;
+        for (long part : parts) sum += Math.max(0, part);
+        for (int i = 0; i < parts.length && sum > 0; i++) {
+            if (parts[i] <= 0) continue;
+            View piece = new View(this);
+            if (colors[i] != 0) piece.setBackgroundColor(colors[i]);
+            bar.addView(piece, new LinearLayout.LayoutParams(0, dp(heightDp), (float) parts[i] / sum));
+        }
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(heightDp));
+        params.topMargin = dp(heightDp > 9 ? 12 : 9);
+        params.bottomMargin = dp(4);
+        bar.setLayoutParams(params);
+        return bar;
+    }
+
+    /** Coloured dot, name, value, count. */
+    private View photosLine(int color, String name, String value, String count) {
+        LinearLayout row = stripPlain(0, 4, 0, 4);
+        View dot = new View(this);
+        GradientDrawable circle = new GradientDrawable();
+        circle.setShape(GradientDrawable.OVAL);
+        circle.setColor(color);
+        dot.setBackground(circle);
+        LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dp(9), dp(9));
+        dotParams.rightMargin = dp(9);
+        row.addView(dot, dotParams);
+        row.addView(label(name, 14, ink, false), weightOne());
+        row.addView(label(value, 14, ink, true));
+        if (count != null) {
+            TextView c = label(count, 12, inkMuted, false);
+            c.setGravity(Gravity.END);
+            row.addView(c, new LinearLayout.LayoutParams(dp(64), ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        return row;
+    }
+
+    private View photosTitle(String title, String right, int rightColor, boolean pill) {
+        LinearLayout top = stripPlain(0, 0, 0, 0);
+        top.addView(label(title, 16, ink, true), weightOne());
+        if (right != null) {
+            TextView end = label(right, pill ? 12 : 15, rightColor, true);
+            if (pill) {
+                end.setPadding(dp(10), dp(3), dp(10), dp(3));
+                end.setBackground(rounded((rightColor & 0x00FFFFFF) | 0x2E000000, 40));
+            }
+            top.addView(end);
+        }
+        return top;
+    }
+
+    private TextView photosMuted(String text) {
+        TextView view = label(text, 13, inkMuted, false);
+        view.setPadding(0, dp(4), 0, 0);
+        view.setLineSpacing(0, 1.1f);
+        return view;
+    }
+
+    private View photosChip(String text, boolean on, Runnable tap) {
+        TextView chip = label(text, 14, on ? background : ink, false);
+        chip.setPadding(dp(12), dp(7), dp(12), dp(7));
+        GradientDrawable shape = new GradientDrawable();
+        shape.setCornerRadius(dp(40));
+        if (on) shape.setColor(accent);
+        else shape.setStroke(dp(1), divider);
+        chip.setBackground(shape);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.rightMargin = dp(6);
+        chip.setLayoutParams(params);
+        chip.setOnClickListener(v -> tap.run());
+        return chip;
+    }
+
+    private View photosChips(View... chips) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(dp(16), dp(8), dp(16), dp(4));
+        for (View chip : chips) row.addView(chip);
+        android.widget.HorizontalScrollView scroller = new android.widget.HorizontalScrollView(this);
+        scroller.setHorizontalScrollBarEnabled(false);
+        scroller.addView(row);
+        return scroller;
+    }
+
+    private TextView photosButton(String text, boolean primary, Runnable tap) {
+        TextView button = label(text, 14, primary ? background : ink, true);
+        button.setGravity(Gravity.CENTER);
+        button.setPadding(dp(12), dp(9), dp(12), dp(9));
+        GradientDrawable shape = new GradientDrawable();
+        shape.setCornerRadius(dp(40));
+        if (primary) shape.setColor(accent);
+        else shape.setStroke(dp(1), divider);
+        button.setBackground(shape);
+        button.setOnClickListener(v -> tap.run());
+        return button;
+    }
+
+    private LinearLayout photosButtons(TextView... buttons) {
+        LinearLayout row = stripPlain(0, 12, 0, 0);
+        for (int i = 0; i < buttons.length; i++) {
+            LinearLayout.LayoutParams params = weightOne();
+            if (i > 0) params.leftMargin = dp(8);
+            row.addView(buttons[i], params);
+        }
+        return row;
+    }
+
+    private View photosItem(app.loki.extension.PhotosLibrary.Item item, String detail, String right) {
+        LinearLayout row = stripPlain(0, 9, 0, 9);
+        ImageView thumb = new ImageView(this);
+        thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        thumb.setBackground(rounded(faint(inkMuted), 8));
+        thumb.setClipToOutline(true);
+        if (item.thumb != null) thumb.setImageBitmap(item.thumb);
+        LinearLayout.LayoutParams thumbParams = new LinearLayout.LayoutParams(dp(40), dp(40));
+        thumbParams.rightMargin = dp(12);
+        row.addView(thumb, thumbParams);
+        LinearLayout text = column();
+        TextView name = label(item.name, 14, ink, false);
+        name.setSingleLine(true);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        text.addView(name);
+        text.addView(label(detail, 12, inkMuted, false));
+        row.addView(text, weightOne());
+        if (right != null) row.addView(label(right, 14, ink, true));
+        if (item.uri != null) {
+            row.setBackground(ripple(false));
+            row.setOnClickListener(v -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(item.uri, item.video ? "video/*" : "image/*")
+                            .setPackage(getPackageName()).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+                } catch (Exception e) {
+                    toast("Couldn't open it");
+                }
+            });
+        }
+        return row;
+    }
+
+    private View photosHeader(String text, String which) {
+        LinearLayout row = stripPlain(20, 2, 12, 4);
+        row.addView(label(text, 13, inkMuted, false), weightOne());
+        TextView again = label("Refresh", 13, accent, true);
+        again.setPadding(dp(8), dp(6), dp(8), dp(6));
+        again.setOnClickListener(v -> {
+            loadPhotos(true);
+            refresh();
+        });
+        row.addView(again);
+        return row;
+    }
+
+    private boolean photosWaiting(Object data) {
+        if (data != null && !photosLoading) return false;
+        if (data == null) loadPhotos(false);
+        TextView wait = label("Reading your library\u2026", 15, inkMuted, false);
+        wait.setPadding(dp(20), dp(24), dp(20), dp(24));
+        content.addView(wait);
+        return true;
+    }
+
+    private String clock(long millis) {
+        return new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(millis));
+    }
+
+    private void photosFooter(String note, String title, String text) {
+        if (note != null) {
+            TextView n = label(note, 12, inkMuted, false);
+            n.setPadding(dp(20), dp(6), dp(20), dp(4));
+            content.addView(n);
+        }
+        LinearLayout row = photosButtons(
+                photosButton("Copy report", false, () -> {
+                    try {
+                        ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText(title, text));
+                        toast("Report copied");
+                    } catch (Exception e) {
+                        toast("Couldn't copy the report");
+                    }
+                }),
+                photosButton("Save report", false, () -> {
+                    String where = app.loki.extension.ReportFiles.save(this, appName() + " " + title, getPackageName(), text);
+                    toast(where == null ? "Couldn't save the report" : "Report saved to " + where);
+                }));
+        row.setPadding(dp(16), dp(10), dp(16), dp(16));
+        content.addView(row);
+    }
+
+    private void drawStorage() {
+        app.loki.extension.PhotosLibrary.Doctor d = doctorData;
+        app.loki.extension.PhotosLibrary.Audit a = auditData;
+        if (photosWaiting(d == null || a == null ? null : d)) return;
+        content.addView(photosHeader("Read " + clock(d.readAt), STORAGE));
+
+        // 1. Google storage: what is free, what counts, and the one button that fixes it.
+        LinearLayout storage = photosCard();
+        storage.addView(photosTitle("Google storage", null, 0, false));
+        if (a.error != null) {
+            storage.addView(photosMuted("Could not read Photos' library: " + a.error));
+        } else {
+            app.loki.extension.PhotosLibrary.Split all = a.all;
+            long free = all.free + all.estimate;
+            storage.addView(photosTrack(12, new long[]{free, all.charged}, new int[]{accent, chargedColor()}));
+            storage.addView(photosLine(accent, "Free (does not use your storage)",
+                    (all.estimate > 0 ? "\u2248 " : "") + app.loki.extension.PhotosLibrary.size(free), null));
+            storage.addView(photosLine(chargedColor(), "Uses your storage (" + all.chargedItems + " items)",
+                    app.loki.extension.PhotosLibrary.size(all.charged), null));
+            for (app.loki.extension.PhotosLibrary.Account account : a.accounts) {
+                if (account.usage < 0 || account.limit <= 0) continue;
+                storage.addView(photosMuted("Google account: " + app.loki.extension.PhotosLibrary.size(account.usage)
+                        + " of " + app.loki.extension.PhotosLibrary.size(account.limit) + " used (Photos, Gmail and Drive)"));
+            }
+            String why = app.loki.extension.PhotosFreeMove.unavailable(this);
+            boolean jobs = !app.loki.extension.PhotosFreeMove.snapshot(this).isEmpty();
+            List<TextView> buttons = new ArrayList<>();
+            if (all.chargedItems > 0 && why == null) {
+                buttons.add(photosButton("Make them free", true, () -> openPhotosPage(PICK)));
+            }
+            if (jobs) buttons.add(photosButton("Progress", false, () -> openPhotosPage(FREE)));
+            List<android.net.Uri> oldFiles = app.loki.extension.PhotosFreeMove.oldPhoneFiles(this);
+            if (!oldFiles.isEmpty()) askTrashOnce(oldFiles);
+            if (all.chargedItems > 0) {
+                storage.addView(photosMuted(why != null ? why + "."
+                        : "Make them free: each photo is uploaded again as a free Pixel XL upload, then the old copy goes to Trash."));
+            }
+            if (!buttons.isEmpty()) storage.addView(photosButtons(buttons.toArray(new TextView[0])));
+        }
+        content.addView(storage);
+
+        // 2. This phone: what is not backed up and why.
+        LinearLayout phone = photosCard();
+        phone.addView(photosTitle("This phone", null, 0, false));
+        if (d.error != null) {
+            phone.addView(photosMuted("Could not read Photos' library: " + d.error));
+            content.addView(phone);
+            return;
+        }
+        int failed = d.byKind[app.loki.extension.PhotosLibrary.FAILED];
+        int waiting = d.byKind[app.loki.extension.PhotosLibrary.WAITING];
+        int folder = d.byKind[app.loki.extension.PhotosLibrary.FOLDER_OFF];
+        int other = d.byKind[app.loki.extension.PhotosLibrary.OTHER];
+        int done = Math.max(0, d.onPhone - d.notBackedUp);
+        phone.addView(photosTrack(12, new long[]{done, waiting, failed, folder + other},
+                new int[]{accent, chargedColor(), failedColor(), 0}));
+        phone.addView(photosLine(accent, "Backed up", String.valueOf(done), null));
+        if (waiting > 0) phone.addView(photosLine(chargedColor(), "Waiting to upload", String.valueOf(waiting), null));
+        if (failed > 0) phone.addView(photosLine(failedColor(), "Upload failed", String.valueOf(failed), null));
+        if (other > 0) phone.addView(photosLine(faint(inkMuted), "Not started", String.valueOf(other), null));
+        if (folder > 0) phone.addView(photosLine(faint(inkMuted), "In folders you don't back up", String.valueOf(folder), null));
+        content.addView(phone);
+
+        if (d.notBackedUp > 0) drawBackupGroups(d);
+        photosFooter(null, STORAGE, d.report() + "\n\n" + a.report());
+    }
+
+    private void drawBackupGroups(app.loki.extension.PhotosLibrary.Doctor d) {
+        for (app.loki.extension.PhotosLibrary.Group g : d.groups) {
+            int n = g.items.size();
+            int tone = g.kind == app.loki.extension.PhotosLibrary.FAILED ? failedColor()
+                    : g.kind == app.loki.extension.PhotosLibrary.WAITING ? chargedColor() : inkMuted;
+            String word = g.kind == app.loki.extension.PhotosLibrary.FAILED ? "Failed \u00b7 " + n
+                    : g.kind == app.loki.extension.PhotosLibrary.WAITING ? "Waiting \u00b7 " + n : String.valueOf(n);
+            LinearLayout card = photosCard();
+            card.addView(photosTitle(g.title, word, tone, true));
+            String why = g.why;
+            if (g.nextAttempt > 0) why = "Attempt " + g.attempts + " \u00b7 next try " + clock(g.nextAttempt) + ". " + why;
+            card.addView(photosMuted(why));
+            if (g.kind == app.loki.extension.PhotosLibrary.FOLDER_OFF || g.folders.size() > 1) {
+                StringBuilder where = new StringBuilder();
+                int shown = 0;
+                for (java.util.Map.Entry<String, Integer> e : g.folders.entrySet()) {
+                    if (shown++ == 4) { where.append(" \u00b7 \u2026"); break; }
+                    if (where.length() > 0) where.append(" \u00b7 ");
+                    where.append(e.getKey()).append(" (").append(e.getValue()).append(")");
+                }
+                card.addView(photosMuted(where.toString()));
+            }
+            String key = "d:" + g.title;
+            boolean open = photosOpen.contains(key);
+            int show = open ? Math.min(n, 100) : Math.min(n, 3);
+            LinearLayout list = column();
+            list.setPadding(0, dp(6), 0, 0);
+            for (int i = 0; i < show; i++) {
+                app.loki.extension.PhotosLibrary.Item item = g.items.get(i);
+                list.addView(photosItem(item, item.folder + " \u00b7 " + app.loki.extension.PhotosLibrary.day(item.time)
+                        + (item.bytes > 0 ? " \u00b7 " + app.loki.extension.PhotosLibrary.size(item.bytes) : ""), null));
+            }
+            if (n > 3) {
+                TextView more = label(open ? "Show less" : "Show " + (n - 3) + " more", 14, accent, true);
+                more.setPadding(0, dp(8), 0, 0);
+                more.setOnClickListener(v -> {
+                    if (!photosOpen.remove(key)) {
+                        photosOpen.add(key);
+                        new Thread(() -> {
+                            app.loki.extension.PhotosLibrary.thumbs(this, g.items, 100);
+                            runOnUiThread(this::refresh);
+                        }, "loki-photos-thumbs").start();
+                    }
+                    refresh();
+                });
+                list.addView(more);
+            }
+            card.addView(list, wide());
+            if (g.kind == app.loki.extension.PhotosLibrary.FAILED) {
+                card.addView(photosButtons(photosButton("Retry all " + n, true, () -> photosRetry(g, false)),
+                        photosButton("Open Backup", false, () -> photosOpenBackup(d.account))));
+            } else if (g.nextAttempt > 0) {
+                card.addView(photosButtons(photosButton("Try now", true, () -> photosRetry(g, true))));
+            } else if (g.kind == app.loki.extension.PhotosLibrary.FOLDER_OFF) {
+                card.addView(photosButtons(photosButton("Choose folders to back up", false, () -> {
+                    try {
+                        startActivity(app.loki.extension.PhotosLibrary.folderScreen(this));
+                    } catch (Exception e) {
+                        toast("Open Photos \u203a Backup \u203a Backup device folders");
+                    }
+                })));
+            } else {
+                card.addView(photosButtons(photosButton("Back up now", true, () -> confirmBackUp(g)),
+                        photosButton("Open Backup", false, () -> photosOpenBackup(d.account))));
+            }
+            content.addView(card);
+        }
+    }
+
+    private void photosOpenBackup(int account) {
+        try {
+            startActivity(app.loki.extension.PhotosLibrary.backupScreen(this, account));
+        } catch (Exception e) {
+            toast("Open Photos \u203a Settings \u203a Backup");
+        }
+    }
+
+    private void photosRetry(app.loki.extension.PhotosLibrary.Group group, boolean openAfter) {
+        List<app.loki.extension.PhotosLibrary.Item> items = new ArrayList<>(group.items);
+        new Thread(() -> {
+            int changed = app.loki.extension.PhotosLibrary.retry(this, items);
+            int started = app.loki.extension.PhotosLibrary.lastHandedOver;
+            runOnUiThread(() -> {
+                if (started > 0) {
+                    toast(started + (started == 1 ? " item is" : " items are") + " uploading now (Photos' Back up now)");
+                } else {
+                    toast(changed == 0 ? "Nothing to reset" : changed + (changed == 1 ? " item is" : " items are")
+                            + " back in the upload queue; " + app.loki.extension.PhotosInternals.lastError);
+                }
+                loadPhotos(true);
+            });
+        }, "loki-photos-retry").start();
+    }
+
+    /** Asks first when a tap would upload more than a handful of items. */
+    private void confirmBackUp(app.loki.extension.PhotosLibrary.Group group) {
+        if (group.items.size() <= 5) {
+            photosBackUpNow(group);
+            return;
+        }
+        long bytes = 0;
+        for (app.loki.extension.PhotosLibrary.Item item : group.items) bytes += item.bytes;
+        ask("Back up " + group.items.size() + " items?")
+                .setMessage(tr(app.loki.extension.PhotosLibrary.size(bytes) + " will be uploaded now with Photos' own "
+                        + "Back up now. The folders' backup setting is not changed."))
+                .setPositiveButton(tr("Back up"), (d, w) -> photosBackUpNow(group))
+                .show();
+    }
+
+    /** Photos' own Back up now for a group (one time: the folder's backup setting is not changed). */
+    private void photosBackUpNow(app.loki.extension.PhotosLibrary.Group group) {
+        java.util.Map<Integer, List<String>> keys = new java.util.HashMap<>();
+        for (app.loki.extension.PhotosLibrary.Item item : group.items) {
+            List<String> list = keys.get(item.account);
+            if (list == null) keys.put(item.account, list = new ArrayList<>());
+            list.add(item.dedupKey);
+        }
+        new Thread(() -> {
+            int started = 0;
+            boolean failed = false;
+            for (java.util.Map.Entry<Integer, List<String>> e : keys.entrySet()) {
+                int n = app.loki.extension.PhotosInternals.backUpNow(this, e.getKey(), e.getValue());
+                if (n < 0) failed = true;
+                else started += n;
+            }
+            int total = started;
+            boolean error = failed;
+            runOnUiThread(() -> {
+                toast(error && total == 0 ? "Couldn't start: " + app.loki.extension.PhotosInternals.lastError
+                        : total + (total == 1 ? " item is" : " items are") + " uploading now");
+                loadPhotos(true);
+            });
+        }, "loki-photos-backup-now").start();
+    }
+
+    /** Make photos free: filter, sort, search by name, then tick. */
+    private int pickWhere;   // 0 all, 1 on this phone, 2 only in Google Photos
+    private int pickSort;    // 0 largest, 1 newest, 2 oldest
+    private String pickQuery = "";
+
+    private void drawPick() {
+        app.loki.extension.PhotosLibrary.Audit a = auditData;
+        if (photosWaiting(a)) return;
+        List<app.loki.extension.PhotosLibrary.Item> all = new ArrayList<>();
+        int here = 0;
+        for (app.loki.extension.PhotosLibrary.Item item : a.largest) {
+            if (item.dedupKey == null || (item.uri == null && item.mediaKey == null)) continue;
+            all.add(item);
+            if (item.uri != null) here++;
+        }
+        String q = pickQuery.trim().toLowerCase(Locale.ROOT);
+        List<app.loki.extension.PhotosLibrary.Item> items = new ArrayList<>();
+        for (app.loki.extension.PhotosLibrary.Item item : all) {
+            if (pickWhere == 1 && item.uri == null) continue;
+            if (pickWhere == 2 && item.uri != null) continue;
+            if (!q.isEmpty() && (item.name == null || !item.name.toLowerCase(Locale.ROOT).contains(q))) continue;
+            items.add(item);
+        }
+        if (pickSort == 1) java.util.Collections.sort(items, (x, y) -> Long.compare(y.time, x.time));
+        else if (pickSort == 2) java.util.Collections.sort(items, (x, y) -> Long.compare(x.time, y.time));
+        long bytes = 0;
+        for (app.loki.extension.PhotosLibrary.Item item : all) if (freePicked.contains(item.dedupKey)) bytes += item.bytes;
+        boolean allShownPicked = !items.isEmpty();
+        for (app.loki.extension.PhotosLibrary.Item item : items) if (!freePicked.contains(item.dedupKey)) allShownPicked = false;
+
+        LinearLayout top = photosCard();
+        top.addView(photosTitle(freePicked.size() + " picked", app.loki.extension.PhotosLibrary.size(bytes), chargedColor(), false));
+        top.addView(photosMuted("These use your Google storage. Each picked item is downloaded from Google if it is not "
+                + "on this phone, uploaded again as a free copy, and the old copy goes to Trash only after Google "
+                + "confirms the new one is free."));
+        android.widget.EditText search = new android.widget.EditText(this);
+        search.setSingleLine(true);
+        search.setHint(tr("Search by name, e.g. IMG_20261215"));
+        search.setText(pickQuery);
+        search.setTextColor(ink);
+        search.setHintTextColor(inkMuted);
+        search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        search.setOnEditorActionListener((v, action, event) -> {
+            pickQuery = v.getText().toString();
+            pickShown = 30;
+            refresh();
+            return true;
+        });
+        top.addView(search, wide());
+        List<app.loki.extension.PhotosLibrary.Item> shown = items;
+        long total = bytes;
+        boolean untick = allShownPicked;
+        top.addView(photosButtons(
+                photosButton(untick ? "Untick shown" : "Tick " + items.size() + " shown", false, () -> {
+                    for (app.loki.extension.PhotosLibrary.Item item : shown) {
+                        if (untick) freePicked.remove(item.dedupKey);
+                        else freePicked.add(item.dedupKey);
+                    }
+                    refresh();
+                }),
+                photosButton("Make " + freePicked.size() + " free", true, () -> {
+                    if (freePicked.isEmpty()) {
+                        toast("Tick at least one item");
+                        return;
+                    }
+                    confirmFreeMove(all, total);
+                })));
+        content.addView(top);
+
+        content.addView(photosChips(
+                photosChip("All " + all.size(), pickWhere == 0, () -> { pickWhere = 0; pickShown = 30; refresh(); }),
+                photosChip("On this phone " + here, pickWhere == 1, () -> { pickWhere = 1; pickShown = 30; refresh(); }),
+                photosChip("Not on this phone " + (all.size() - here), pickWhere == 2, () -> { pickWhere = 2; pickShown = 30; refresh(); })));
+        content.addView(photosChips(
+                photosChip("Largest", pickSort == 0, () -> { pickSort = 0; pickShown = 30; refresh(); }),
+                photosChip("Newest", pickSort == 1, () -> { pickSort = 1; pickShown = 30; refresh(); }),
+                photosChip("Oldest", pickSort == 2, () -> { pickSort = 2; pickShown = 30; refresh(); })));
+
+        LinearLayout list = photosCard();
+        if (items.isEmpty()) list.addView(photosMuted(q.isEmpty() ? "Nothing here." : "No name contains \"" + pickQuery.trim() + "\"."));
+        int show = Math.min(items.size(), pickShown);
+        for (int i = 0; i < show; i++) {
+            app.loki.extension.PhotosLibrary.Item item = items.get(i);
+            LinearLayout row = stripPlain(0, 0, 0, 0);
+            android.widget.CheckBox box = new android.widget.CheckBox(this);
+            box.setChecked(freePicked.contains(item.dedupKey));
+            box.setButtonTintList(ColorStateList.valueOf(accent));
+            row.addView(box);
+            String where = item.uri != null ? "On this phone \u00b7 " + item.folder : "Not on this phone \u00b7 in Google Photos";
+            row.addView(photosItem(item, where + " \u00b7 " + app.loki.extension.PhotosLibrary.day(item.time),
+                    app.loki.extension.PhotosLibrary.size(item.bytes)), weightOne());
+            View.OnClickListener toggle = v -> {
+                if (!freePicked.remove(item.dedupKey)) freePicked.add(item.dedupKey);
+                refresh();
+            };
+            box.setOnClickListener(toggle);
+            row.getChildAt(1).setOnClickListener(toggle);
+            list.addView(row, wide());
+        }
+        if (items.size() > show) {
+            TextView more = label("Show " + Math.min(30, items.size() - show) + " more", 14, accent, true);
+            more.setPadding(0, dp(8), 0, 0);
+            more.setOnClickListener(v -> {
+                pickShown += 30;
+                refresh();
+            });
+            list.addView(more);
+        }
+        content.addView(list);
+        // Thumbnails for what is on screen, in the background.
+        List<app.loki.extension.PhotosLibrary.Item> visible = new ArrayList<>(items.subList(0, show));
+        boolean missing = false;
+        for (app.loki.extension.PhotosLibrary.Item item : visible) if (item.thumb == null && !thumbTried.contains(item.dedupKey)) missing = true;
+        if (missing) {
+            for (app.loki.extension.PhotosLibrary.Item item : visible) thumbTried.add(item.dedupKey);
+            new Thread(() -> {
+                app.loki.extension.PhotosLibrary.thumbs(this, visible, visible.size());
+                runOnUiThread(() -> {
+                    if (PICK.equals(cardPage)) refresh();
+                });
+            }, "loki-photos-thumbs").start();
+        }
+    }
+
+    private final java.util.Set<String> thumbTried = new java.util.HashSet<>();
+
+    private void confirmFreeMove(List<app.loki.extension.PhotosLibrary.Item> items, long bytes) {
+        List<app.loki.extension.PhotosLibrary.Item> picked = new ArrayList<>();
+        for (app.loki.extension.PhotosLibrary.Item item : items) if (freePicked.contains(item.dedupKey)) picked.add(item);
+        ask("Make " + picked.size() + " free?")
+                .setMessage(tr("The first photo goes alone as a test. If Google does not store its new copy free, "
+                        + "everything stops and nothing is deleted.\n\n"
+                        + "Not kept on the new copy: albums, favourite, description and people tags.\n\n"
+                        + "When done, empty Trash in Photos to get " + app.loki.extension.PhotosLibrary.size(bytes) + " back."))
+                .setPositiveButton(tr("Start"), (d, w) -> {
+                    int added = app.loki.extension.PhotosFreeMove.add(this, picked);
+                    freePicked.clear();
+                    toast(added + (added == 1 ? " photo" : " photos") + " queued");
+                    openPhotosPage(FREE);
+                })
+                .show();
+    }
+
+    /** Asks Android about old files not asked about yet on this screen (new ones appear as moves finish). */
+    private void askTrashOnce(List<android.net.Uri> old) {
+        if (trashAsked.containsAll(old)) return;
+        trashAsked.addAll(old);
+        content.post(() -> trashOldFiles(old));
+    }
+
+    /** One Android request for all old files; with Photos' "Manage media" access it needs no tap. */
+    private void trashOldFiles(List<android.net.Uri> uris) {
+        try {
+            android.app.PendingIntent request = android.provider.MediaStore.createTrashRequest(getContentResolver(), uris, true);
+            startIntentSenderForResult(request.getIntentSender(), REQUEST_TRASH_OLD, null, 0, 0, 0);
+        } catch (Exception e) {
+            toast("Couldn't move the old files: " + e.getMessage());
+        }
+    }
+
+    private final Runnable freeTick = () -> {
+        if (FREE.equals(cardPage) && !isFinishing()) refresh();
+    };
+
+    private void drawFreeMove() {
+        List<app.loki.extension.PhotosFreeMove.Job> jobs = app.loki.extension.PhotosFreeMove.snapshot(this);
+        String halted = app.loki.extension.PhotosFreeMove.halted(this);
+        boolean running = app.loki.extension.PhotosFreeMove.running();
+        int done = 0, failed = 0, open = 0;
+        long freed = 0, pending = 0;
+        for (app.loki.extension.PhotosFreeMove.Job j : jobs) {
+            if (j.state == app.loki.extension.PhotosFreeMove.DONE && !app.loki.extension.PhotosFreeMove.open(j)) {
+                done++;
+                freed += j.chargedBytes;
+            } else if (j.state == app.loki.extension.PhotosFreeMove.FAILED) {
+                failed++;
+            } else {
+                open++;
+                pending += j.chargedBytes;
+            }
+        }
+        LinearLayout summary = photosCard();
+        summary.setGravity(Gravity.CENTER_HORIZONTAL);
+        summary.addView(label("Moved to free storage", 14, inkMuted, false));
+        summary.addView(label(app.loki.extension.PhotosLibrary.size(freed), 36, accent, true));
+        summary.addView(label(done + " done \u00b7 " + open + " in progress (" + app.loki.extension.PhotosLibrary.size(pending)
+                + ") \u00b7 " + failed + " stopped", 14, inkMuted, false));
+        summary.addView(photosTrack(12, new long[]{done, open, failed}, new int[]{accent, chargedColor(), failedColor()}));
+        summary.addView(label(running ? "Working \u2014 keep Photos open; it carries on next time you open it"
+                : open > 0 ? "Paused" : "Finished", 13, inkMuted, false));
+        content.addView(summary);
+        if (!halted.isEmpty()) {
+            LinearLayout stop = photosCard();
+            stop.addView(photosTitle("Stopped", null, 0, false));
+            stop.addView(photosMuted(halted));
+            content.addView(stop);
+        }
+        app.loki.extension.PhotosFreeMove.oldPhoneFilesTrashed(this);
+        List<android.net.Uri> old = app.loki.extension.PhotosFreeMove.oldPhoneFiles(this);
+        if (!old.isEmpty()) {
+            LinearLayout clean = photosCard();
+            clean.addView(photosTitle("Old phone files", String.valueOf(old.size()), chargedColor(), true));
+            clean.addView(photosMuted("Their free copies are confirmed. The old files go to the phone's Trash (kept 30 "
+                    + "days), and each free copy takes the old file's folder and name."));
+            clean.addView(photosButtons(photosButton("Finish", true, () -> trashOldFiles(old))));
+            content.addView(clean);
+            askTrashOnce(old);
+        }
+        for (app.loki.extension.PhotosFreeMove.Job j : jobs) {
+            LinearLayout card = photosCard();
+            int tone = !app.loki.extension.PhotosFreeMove.open(j) && j.state == app.loki.extension.PhotosFreeMove.DONE ? accent
+                    : j.state == app.loki.extension.PhotosFreeMove.FAILED ? failedColor() : chargedColor();
+            card.addView(photosTitle(j.name, app.loki.extension.PhotosFreeMove.step(j), tone, true));
+            card.addView(photosMuted(app.loki.extension.PhotosLibrary.size(j.chargedBytes) + " charged"
+                    + (j.note.isEmpty() ? "" : " \u00b7 " + j.note)));
+            content.addView(card);
+        }
+        List<TextView> buttons = new ArrayList<>();
+        if (running) {
+            buttons.add(photosButton("Pause", false, () -> {
+                app.loki.extension.PhotosFreeMove.stop();
+                content.postDelayed(this::refresh, 600);
+            }));
+        } else if (open > 0) {
+            buttons.add(photosButton(halted.isEmpty() ? "Continue" : "Try again", true, () -> {
+                if (!halted.isEmpty()) {
+                    ask("Try again?").setMessage(tr("The last copy came back charged. Only continue after checking that "
+                            + "Unlimited backup (Pixel XL) is on and Photos was restarted."))
+                            .setPositiveButton(tr("Continue"), (d, w) -> {
+                                app.loki.extension.PhotosFreeMove.add(this, new ArrayList<>());
+                                refresh();
+                            }).show();
+                    return;
+                }
+                app.loki.extension.PhotosFreeMove.start(this);
+                app.loki.extension.PhotosFreeMoveService.start(this);
+                refresh();
+            }));
+        }
+        if (failed > 0 && !running) {
+            buttons.add(photosButton("Retry stopped", true, () -> {
+                int n = app.loki.extension.PhotosFreeMove.retryStopped(this);
+                toast(n + (n == 1 ? " item" : " items") + " going again");
+                refresh();
+            }));
+        }
+        if (done + failed > 0) {
+            buttons.add(photosButton("Clear finished", false, () -> {
+                app.loki.extension.PhotosFreeMove.clearFinished(this);
+                refresh();
+            }));
+        }
+        if (!buttons.isEmpty()) {
+            LinearLayout row = photosButtons(buttons.toArray(new TextView[0]));
+            row.setPadding(dp(16), dp(10), dp(16), 0);
+            content.addView(row);
+        }
+        photosFooter("Empty Trash in Photos to get the space back. Retry stopped tries the stopped items again; Clear "
+                + "finished removes done and stopped items from this list (nothing in Photos changes).", FREE,
+                app.loki.extension.PhotosFreeMove.report(this));
+        content.removeCallbacks(freeTick);
+        if (running || open > 0) content.postDelayed(freeTick, 5000);
+    }
+
+    // endregion
 
     /** Gboard: how many recent clips the clipboard keeps showing. */
     void pickClipCount() {
@@ -1730,6 +2474,16 @@ public class SettingsActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_TRASH_OLD) {
+            new Thread(() -> {
+                int n = app.loki.extension.PhotosFreeMove.oldPhoneFilesTrashed(this);
+                runOnUiThread(() -> {
+                    if (n > 0) toast(n + (n == 1 ? " old file" : " old files") + " moved to the phone's Trash");
+                    refresh();
+                });
+            }, "loki-photos-old-files").start();
+            return;
+        }
         if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
         Uri file = data.getData();
         if (requestCode == REQUEST_EXPORT) {

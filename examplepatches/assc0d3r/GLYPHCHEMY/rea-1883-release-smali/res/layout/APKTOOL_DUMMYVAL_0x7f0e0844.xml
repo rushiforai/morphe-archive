@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:gravity="center_horizontal" android:orientation="vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2a90" android:paddingTop="?APKTOOL_DUMMYVAL_0x7f040336" android:paddingBottom="?APKTOOL_DUMMYVAL_0x7f040335" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="fill_parent" app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f04072a="@id/APKTOOL_DUMMYVAL_0x7f0b03a5" app:APKTOOL_DUMMYVAL_0x7f04073c="@id/APKTOOL_DUMMYVAL_0x7f0b03a6" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <FrameLayout android:gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginBottom="8.0dip" android:importantForAccessibility="no">
+        <ImageView android:layout_gravity="center" android:layout_width="wrap_content" android:layout_height="66.0dip" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f08025e" android:scaleType="centerInside" android:tint="?APKTOOL_DUMMYVAL_0x7f0404f0" />
+        <ImageView android:layout_gravity="center" android:layout_width="24.0dip" android:layout_height="24.0dip" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f080605" android:tint="?APKTOOL_DUMMYVAL_0x7f0404c1" />
+    </FrameLayout>
+    <com.google.android.apps.inputmethod.libs.jarvis.miscs.ColorfulScrollbarScrollView android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="1.0">
+        <LinearLayout android:orientation="vertical" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginStart="34.0dip" android:layout_marginEnd="34.0dip">
+            <TextView android:textSize="22.0dip" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b29cd" android:text="@string/APKTOOL_DUMMYVAL_0x7f1416f6" style="@style/APKTOOL_DUMMYVAL_0x7f150382" />
+            <TextView android:textSize="14.0dip" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0223" android:layout_marginTop="12.0dip" android:text="@string/APKTOOL_DUMMYVAL_0x7f1416f5" style="@style/APKTOOL_DUMMYVAL_0x7f150382" />
+        </LinearLayout>
+    </com.google.android.apps.inputmethod.libs.jarvis.miscs.ColorfulScrollbarScrollView>
+    <LinearLayout android:gravity="center_horizontal" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2a8f" android:tag=".item-ripple.on-surface.jarvis-keyboard-bottom-button" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f080285" android:layout_width="fill_parent" android:layout_height="50.0dip" android:layout_marginTop="12.0dip" android:layout_marginStart="34.0dip" android:layout_marginEnd="34.0dip">
+        <com.google.android.libraries.inputmethod.widgets.text.TransformationTextView android:tag=".jarvis-keyboard-bottom-button-text" android:text="@string/APKTOOL_DUMMYVAL_0x7f1404ed" android:layout_marginStart="16.0dip" android:layout_marginEnd="20.0dip" style="@style/APKTOOL_DUMMYVAL_0x7f150797" />
+    </LinearLayout>
+</LinearLayout>

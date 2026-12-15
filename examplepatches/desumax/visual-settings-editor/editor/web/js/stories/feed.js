@@ -2,7 +2,7 @@
 // Stories: the home feed.
 import "./kit-more.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { P, esc, ART, AV, def, V } from "../core.js";
+import { P, esc, svgArt, ART, AV, def, V } from "../core.js";
 import { SCN_HOLD, scen, duo7, device, scStretch, situation, later, at, fingerTo, tapF } from "./kit.js";
 import { flash7 } from "./fullscreen.js";
 import { pageRows, cmt7, toast7, sheet7, DLG7_BOX, holdAt, midOf } from "../demos/more.js";
@@ -746,11 +746,23 @@ SCN_HOLD.morphe_dearrow_unblur_thumbnails = 2200;
 // hold and drag do nothing to the thumbnail.
 const SCRUB_LEN = 760; // 12:40
 const scrubTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-SCN_HOLD.morphe_feed_thumbnail_scrub = 4600;
+// what the video shows along its length (the storyboard), one picture per eighth of it: the lake, a boat, the cabin, a
+// campfire, the moon, northern lights
+const SCRUB_PICS = (() => {
+  const bg = (a, b) => `<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="160" height="90" fill="url(#g)"/>`;
+  const boat = svgArt(bg("#f7a35c", "#d4606a") + `<circle cx="118" cy="38" r="15" fill="#ffe9a8"/><rect y="52" width="160" height="38" fill="#2b6f8f"/><path d="M38 56 H98 L86 70 H50Z" fill="#7a3b2e"/><path d="M68 54 V16 L94 50Z" fill="#fff4e0"/>`);
+  const cabin = svgArt(bg("#8fd0c4", "#dff0d0") + `<path d="M0 66 Q80 52 160 66 V90 H0Z" fill="#4f8a4c"/><path d="M50 42 L82 18 L114 42Z" fill="#5a2f26"/><rect x="57" y="42" width="50" height="30" fill="#a8643c"/><rect x="76" y="50" width="13" height="22" fill="#3d211a"/><path d="M14 72 L28 26 L42 72Z M122 72 L136 22 L150 72Z" fill="#1f5a45"/>`);
+  const fire = svgArt(bg("#1a0f14", "#4a1d14") + `<circle cx="80" cy="54" r="40" fill="#ff7a2a" opacity=".28"/><path d="M80 12 Q112 46 98 68 H62 Q48 46 80 12Z" fill="#ff8a1f"/><path d="M80 36 Q96 56 89 68 H71 Q64 56 80 36Z" fill="#ffe07a"/><path d="M48 70 H112 V78 H48Z" fill="#6b3d25"/>`);
+  const moon = svgArt(bg("#0a1230", "#27477f") + `<circle cx="80" cy="34" r="19" fill="#f4f1dc"/><path d="M0 66 L36 46 L70 64 L112 42 L160 66 V90 H0Z" fill="#0c1530"/>`);
+  const lights = svgArt(bg("#06131f", "#0d3340") + `<path d="M0 20 Q40 2 74 24 T160 14 V44 Q116 34 78 54 T0 48Z" fill="#37e0a0" opacity=".75"/><path d="M0 50 Q46 34 92 56 T160 46 V60 Q110 54 80 68 T0 64Z" fill="#8a5cf0" opacity=".6"/><path d="M0 76 L40 64 L90 76 L130 62 L160 72 V90 H0Z" fill="#04090f"/>`);
+  return [ART[0], ART[0], boat, cabin, fire, moon, lights, lights];
+})();
+const scrubPic = x => SCRUB_PICS[Math.min(SCRUB_PICS.length - 1, Math.floor(x * SCRUB_PICS.length))];
+SCN_HOLD.morphe_feed_thumbnail_scrub = 5200;
 scen("feed", "feed_thumbnail_scrub", (box, on) => {
   const dur = `<span class="sd7" style="position:absolute;right:2px;bottom:2px;padding:0 2px;border-radius:1.5px;background:rgba(0,0,0,.8);font-size:5px;line-height:1.5">12:40</span>`;
   const ov = `<div class="so7" style="position:absolute;inset:0;opacity:0;transition:opacity .2s">
-    <span class="sf7" style="position:absolute;inset:-20%;background:${ART[0]};transform-origin:0% 50%;transition:transform .12s linear"></span>
+    <span class="sf7" style="position:absolute;inset:0;background:${ART[0]}"></span>
     <span style="position:absolute;left:0;right:0;top:0;height:30%;background:linear-gradient(rgba(0,0,0,.6),transparent)"></span>
     <span style="position:absolute;left:0;right:0;bottom:0;height:28%;background:linear-gradient(transparent,rgba(0,0,0,.7))"></span>
     <span class="sv7" style="position:absolute;inset:0;background:rgba(0,0,0,.5);opacity:0;transition:opacity .2s"></span>
@@ -759,7 +771,7 @@ scen("feed", "feed_thumbnail_scrub", (box, on) => {
   box.innerHTML = device("port", pageRows(feed7(`<div class="fd7" style="display:grid;gap:5px;transition:opacity .25s">${big7(0, "Lake at dusk, uncut", dur + ov, "height:45px;overflow:hidden")}${row7(4, "Night train to Bodø")}${row7(2, "Lo-fi beats")}</div>`)));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), th = dev.querySelector(".th7");
   const so = dev.querySelector(".so7"), sp = dev.querySelector(".sp7"), st = dev.querySelector(".st7"), sf = dev.querySelector(".sf7");
-  let cancel = false, sec = 0;
+  let cancel = false, sec = 0, shown = "";
   const pill = () => { sp.innerHTML = cancel ? "Release to cancel" : `${ico7("play", 4.5)}<span>${scrubTime(sec)}</span><span style="color:rgba(255,255,255,.72);font-weight:400">/ ${scrubTime(SCRUB_LEN)}</span>`; };
   // the thumb sits under the finger, the frame and time follow it
   const follow = () => {
@@ -767,33 +779,33 @@ scen("feed", "feed_thumbnail_scrub", (box, on) => {
     const x = Math.max(0, Math.min(1, (fr.left + fr.width / 2 - tr.left) / (tr.width || 1)));
     sec = Math.round(x * SCRUB_LEN);
     st.querySelector(".sr7").style.width = x * 100 + "%"; st.querySelector(".sk7").style.left = x * 100 + "%";
-    sf.style.background = x > .55 ? ART[3] : ART[0]; sf.style.transform = `scale(${1 + x * .35}) translateX(${-x * 12}%)`;
+    const pic = scrubPic(x); if (pic !== shown) { shown = pic; sf.style.background = pic; }
     pill();
   };
   const setCancel = c => { cancel = c; so.querySelector(".sv7").style.opacity = c ? 1 : 0; st.querySelectorAll("i").forEach(e => { e.style.background = c ? "rgba(255,255,255,.55)" : "#f03"; }); pill(); };
   at(150, () => fingerOn(dev, f, th, .25, .55));
   at(450, () => f.classList.add("hold"));
-  at(700, () => fingerOn(dev, f, th, .78, .55, 1100));
+  at(700, () => fingerOn(dev, f, th, .78, .55, 1700));
   if (on) {
     at(700, () => { follow(); so.style.opacity = 1; });
-    for (let t = 760; t <= 1860; t += 60) at(t, follow);
+    for (let t = 760; t <= 2460; t += 60) at(t, follow);
     // up, well above the thumbnail: cancel
-    at(2050, () => fingerOn(dev, f, th, .95, -.62, 350));
-    at(2350, () => setCancel(true));
+    at(2650, () => fingerOn(dev, f, th, .95, -.62, 350));
+    at(2950, () => setCancel(true));
     // back onto the thumbnail: the scrub goes on
-    at(2850, () => fingerOn(dev, f, th, .7, .55, 350));
-    at(3100, () => { setCancel(false); follow(); });
+    at(3450, () => fingerOn(dev, f, th, .7, .55, 350));
+    at(3700, () => { setCancel(false); follow(); });
     // let go: the video opens at that time
-    at(3400, () => { f.classList.remove("hold", "show"); so.style.opacity = 0; });
-    at(3550, () => {
+    at(4000, () => { f.classList.remove("hold", "show"); so.style.opacity = 0; });
+    at(4150, () => {
       const at0 = sec, pct = at0 / SCRUB_LEN * 100;
-      dev.querySelector(".pg7").innerHTML = player7(3, `<span style="position:absolute;left:4px;bottom:5px;font-size:5px">${scrubTime(at0)} / ${scrubTime(SCRUB_LEN)}</span><span style="position:absolute;left:0;right:0;bottom:0;height:1.5px;background:rgba(255,255,255,.3)"><i style="position:absolute;left:0;top:0;bottom:0;width:${pct}%;background:#f03"></i></span>`)
+      dev.querySelector(".pg7").innerHTML = player7(3, `<span style="position:absolute;left:4px;bottom:5px;font-size:5px">${scrubTime(at0)} / ${scrubTime(SCRUB_LEN)}</span><span style="position:absolute;left:0;right:0;bottom:0;height:1.5px;background:rgba(255,255,255,.3)"><i style="position:absolute;left:0;top:0;bottom:0;width:${pct}%;background:#f03"></i></span>`).replace(`background:${ART[3]}`, `background:${shown}`)
         + `<b style="font-size:7px;line-height:1.25">Lake at dusk, uncut</b><div style="font-size:5.5px;color:#aaa">Fjord & Timber · 1.2M views</div>` + row7(4, "Night train to Bodø") + row7(2, "Lo-fi beats");
       dev.querySelector(".pg7").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, easing: "ease-out" });
     });
     return "";
   }
-  at(1900, () => f.classList.remove("hold", "show"));
+  at(2500, () => f.classList.remove("hold", "show"));
   return "";
 });
 
@@ -941,11 +953,11 @@ expose({ YOU_MENU: () => YOU_MENU, youFilter: () => youFilter, menuFocus: () => 
   durBadge: () => durBadge, liveGone: () => liveGone, durRows: () => durRows, VIEW_VIDS: () => VIEW_VIDS,
   viewRange: () => viewRange, viewOut: () => viewOut, viewRows: () => viewRows, RYU: () => RYU, ryuName: () => ryuName,
   ryuPage7: () => ryuPage7, POSTIMG7: () => POSTIMG7, DA_TITLES: () => DA_TITLES, UB_ROWS: () => UB_ROWS,
-  ubPic: () => ubPic, SCRUB_LEN: () => SCRUB_LEN, scrubTime: () => scrubTime, post7: () => post7,
-  subsTop7: () => subsTop7, chanTop7: () => chanTop7, WATCHED: () => WATCHED, prog7: () => prog7,
-  watchedPct: () => watchedPct, watchedRows: () => watchedRows, WATCHED_PAGES: () => WATCHED_PAGES,
-  wlPage7: () => wlPage7, hdrBtn7: () => hdrBtn7, subsPick7: () => subsPick7, dailyLimit7: () => dailyLimit7,
-  LC_ALL: () => LC_ALL },
+  ubPic: () => ubPic, SCRUB_LEN: () => SCRUB_LEN, scrubTime: () => scrubTime, SCRUB_PICS: () => SCRUB_PICS,
+  scrubPic: () => scrubPic, post7: () => post7, subsTop7: () => subsTop7, chanTop7: () => chanTop7,
+  WATCHED: () => WATCHED, prog7: () => prog7, watchedPct: () => watchedPct, watchedRows: () => watchedRows,
+  WATCHED_PAGES: () => WATCHED_PAGES, wlPage7: () => wlPage7, hdrBtn7: () => hdrBtn7, subsPick7: () => subsPick7,
+  dailyLimit7: () => dailyLimit7, LC_ALL: () => LC_ALL },
   { menuFocus: v => (menuFocus = v), menuMarks: v => (menuMarks = v), opener: v => (opener = v),
   youMenuScen: v => (youMenuScen = v), carouselScen: v => (carouselScen = v), flyoutScen: v => (flyoutScen = v),
   ryuPage7: v => (ryuPage7 = v), dailyLimit7: v => (dailyLimit7 = v) });

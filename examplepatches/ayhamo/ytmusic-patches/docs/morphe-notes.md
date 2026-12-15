@@ -482,3 +482,14 @@ the template's flow, kept for reference.
     We call its catalog lookup by reflection (`MorpheApple`) and leave its overlay patch out
     (`scripts/patch.ps1` passes `-d "Apple Music animated artwork"`; Manager users turn it off), so the
     two overlays don't draw on top of each other.
+21. **Morphe 2.6.0 renamed the artwork patch and moved its catalog** (checked 2026-12-15): the patch
+    is now "Animated artwork" (Apple, Spotify Canvas, Yandex Music, a full-screen player, glass action
+    buttons; every switch off by default), and `AppleMusicCatalog` moved from `applemusicartwork` to
+    `animatedartwork`. `findMotionArtwork` takes the song length too (`long expectedDurationMs`, a hit
+    more than 5 s off is skipped, 0 never rejects). `MorpheApple`, `UpstreamAppleToken` and the token
+    watcher follow; `scripts/patch.ps1` passes `-d "Animated artwork"`. Also in 2.6.0:
+    `YouTubeMusicBridge.QueueAccess.patch_jamRemove(int)` is gone (use `patch_jamRemoveFrom(0, i)`),
+    `Settings.PLAYBACK_SPEED` is a factor (`FloatSetting`, 1.0) behind `PLAYBACK_SPEED_ENABLED`,
+    Morphe's download hook is a plain `invoke-static` (was `/range`), YT Music 9.30.53 left the target
+    list (we moved to 9.35.54), patcher 2.9.0 is `io.github.morpheapp:morphe-patcher`, and the Gradle
+    plugin is `software.morphe.patches` 2.3.1 from the plugin portal.

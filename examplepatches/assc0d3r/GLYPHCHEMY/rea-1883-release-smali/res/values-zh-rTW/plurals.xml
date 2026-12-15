@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120000">
+        <item quantity="other">%1$d 小時</item>
+        <item quantity="one">%1$d 小時</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120001">
+        <item quantity="other">%1$d 分鐘</item>
+        <item quantity="one">%1$d 分鐘</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120002">
+        <item quantity="other">即將達到 %1$d 分鐘的限制</item>
+        <item quantity="one">即將達到 %1$d 分鐘的限制</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120003">
+        <item quantity="other">將於 %1$d 秒後關閉…</item>
+        <item quantity="one">將於 %1$d 秒後關閉…</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120004">
+        <item quantity="other">已指定 %d 個鍵</item>
+        <item quantity="one">已指定 %d 個鍵</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120006">
+        <item quantity="other">現已安裝%s。</item>
+        <item quantity="one">現已安裝%s。</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120007">
+        <item quantity="other">%d 小時</item>
+        <item quantity="one">%d 小時</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120008">
+        <item quantity="other">已匯入 %d 個字詞</item>
+        <item quantity="one">已匯入 %d 個字詞</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120009">
+        <item quantity="other">最多可新增 %d 個字詞</item>
+        <item quantity="one">最多可新增 %d 個字詞</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f12000a">
+        <item quantity="other">%1$d 顆星 (最高分 %2$d 顆星)</item>
+        <item quantity="one">%1$d 顆星 (最高分 %2$d 顆星)</item>
+    </plurals>
+</resources>

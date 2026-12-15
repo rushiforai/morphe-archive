@@ -1,3 +1,9 @@
+# [0.13.0](https://github.com/titandrive/morphe-catppuccin/releases/tag/catppuccin-v0.13.0) (2026-12-14)
+
+### Updates
+
+* **Boost:** Support Boost 1.14.5 with Patcheddit 2.7.0-dev.1. Update the native theme, font, media-viewer, account-header, link-click, and comment-badge bindings.
+
 # [0.12.1](https://github.com/titandrive/morphe-catppuccin/releases/tag/catppuccin-v0.12.1) (2026-11-25)
 
 ### Fixes

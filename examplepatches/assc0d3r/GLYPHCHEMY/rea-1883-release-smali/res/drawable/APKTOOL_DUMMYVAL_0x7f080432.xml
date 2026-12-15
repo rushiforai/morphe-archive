@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector android:tint="?APKTOOL_DUMMYVAL_0x7f040498" android:height="24.0dip" android:width="24.0dip" android:viewportWidth="960.0" android:viewportHeight="960.0"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <path android:fillColor="@android:color/white" android:pathData="M200,920q-17,0-28.5-11.5T160,880t11.5-28.5T200,840H760q17,0 28.5,11.5T800,880t-11.5,28.5T760,920H200Zm0-800q-17,0-28.5-11.5T160,80t11.5-28.5T200,40H760q17,0 28.5,11.5T800,80t-11.5,28.5T760,120H200ZM480,520q50,0 85-35t35-85t-35-85t-85-35t-85,35t-35,85t35,85t85,35ZM160,800q-33,0-56.5-23.5T80,720V240q0-33 23.5-56.5T160,160H800q33,0 56.5,23.5T880,240V720q0,33-23.5,56.5T800,800H160Zm70-80q45-56 109-88t141-32t141,32t109,88h70V240H160V720h70Zm118,0H612q-29-20-62.5-30T480,680t-69.5,10T348,720ZM451.5,428.5Q440,417 440,400t11.5-28.5T480,360t28.5,11.5T520,400t-11.5,28.5T480,440t-28.5-11.5ZM480,480Z" />
+</vector>

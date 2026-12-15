@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <ime announce_auto_selected_candidate="true" auto_capital="false" class="com.google.android.apps.inputmethod.libs.latin5.LatinIme" display_app_completions="true" language="gez" string_id="ime_geez_dynamic" use_ascii_password_keyboard="true">
+        <include dynamic_layout="geez" href="@xml/APKTOOL_DUMMYVAL_0x7f1706c1" main_def="@xml/APKTOOL_DUMMYVAL_0x7f1706b2" variant="geez_dynamic" variant_label="@string/APKTOOL_DUMMYVAL_0x7f1414f2" />
+        <extra_values>
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02e1" value="true" />
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02e0" value="። " />
+        </extra_values>
+    </ime>
+</framework>

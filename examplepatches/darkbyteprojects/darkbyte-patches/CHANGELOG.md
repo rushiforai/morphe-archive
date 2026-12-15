@@ -1,3 +1,22 @@
+## [1.4.0](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.3.1...v1.4.0) (2026-12-15)
+
+### ✨ New Features
+
+* **Dainik Bhaskar - Unlock Premium:** Adds manual premium switching in news page ([c90b166](https://github.com/darkbyteprojects/darkbyte-patches/commit/c90b1667df2c3d22305879501a538862ed39fcb6))
+* **Divya Bhaskar - Unlock Premium:** Adds manual premium switching in news page ([1b53c9d](https://github.com/darkbyteprojects/darkbyte-patches/commit/1b53c9da8c3864bab952a4cfc587b3161ff7ad56))
+
+## [1.4.0-dev.2](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.4.0-dev.1...v1.4.0-dev.2) (2026-12-14)
+
+### ✨ New Features
+
+* **Divya Bhaskar - Unlock Premium:** Adds manual premium switching in news page ([1b53c9d](https://github.com/darkbyteprojects/darkbyte-patches/commit/1b53c9da8c3864bab952a4cfc587b3161ff7ad56))
+
+## [1.4.0-dev.1](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.3.1...v1.4.0-dev.1) (2026-12-14)
+
+### ✨ New Features
+
+* **Dainik Bhaskar - Unlock Premium:** Adds manual premium switching in news page ([c90b166](https://github.com/darkbyteprojects/darkbyte-patches/commit/c90b1667df2c3d22305879501a538862ed39fcb6))
+
 ## [1.3.1](https://github.com/darkbyteprojects/darkbyte-patches/compare/v1.3.0...v1.3.1) (2026-12-13)
 
 ### 🐛 Bug Fixes

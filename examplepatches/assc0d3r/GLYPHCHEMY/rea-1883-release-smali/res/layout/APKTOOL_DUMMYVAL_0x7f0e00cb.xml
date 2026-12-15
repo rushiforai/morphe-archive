@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b035d" android:layout_width="fill_parent" android:layout_height="fill_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.libraries.inputmethod.emoji.view.EmojiView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b035e" android:layout_width="@dimen/APKTOOL_DUMMYVAL_0x7f070146" android:layout_height="@dimen/APKTOOL_DUMMYVAL_0x7f070146" app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f04073d="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de" />
+    <com.google.android.libraries.inputmethod.emoji.view.EmojiView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b035f" android:layout_width="@dimen/APKTOOL_DUMMYVAL_0x7f070146" android:layout_height="@dimen/APKTOOL_DUMMYVAL_0x7f070146" app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040729="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de" />
+</androidx.constraintlayout.widget.ConstraintLayout>

@@ -33,6 +33,7 @@ internal class ItemPipeline(
     private val link: DownloadLink,
 ) {
     private val resolvedDates = ConcurrentHashMap<String, MediaDate>()
+    private val resolvedOrigins = ConcurrentHashMap<String, LocalOrigin>()
 
     fun stage(
         entry: ExportSessionLedger.Entry,
@@ -42,7 +43,9 @@ internal class ItemPipeline(
         var localMtime = 0L
         val copied =
             if (stageFromDevice(entry, stageFile)) {
-                localMtime = ItemPipelinePolicy.localPath(entry.item.remoteUrl)?.let(::File)?.lastModified() ?: 0L
+                val devicePath = ItemPipelinePolicy.localPath(entry.item.remoteUrl)
+                rememberOrigin(stageFile, devicePath)
+                localMtime = devicePath?.let(::File)?.lastModified() ?: 0L
                 true
             } else {
                 val local = stageFromLocalMedia(entry, stageFile, account)
@@ -53,7 +56,7 @@ internal class ItemPipeline(
                 } else {
                     if (!download(entry, stageFile)) {
                         return StageResult.Missing(
-                            local.exceptionOrNull()?.let { "Local read failed: ${it.message}" }
+                            local.exceptionOrNull()?.let { "Local read failed: ${it.message}" },
                         )
                     }
                     true
@@ -92,9 +95,10 @@ internal class ItemPipeline(
         ) {
             return false
         }
-        val bitmap =
-            runCatching { ThumbnailLoader.fetch(context, entry.item.remoteUrl, account) }
-                .getOrNull()
+        val bitmap = runCatching {
+            ThumbnailLoader.fetch(context, entry.item.remoteUrl, account)
+        }
+            .getOrNull()
         val bytes = bitmap?.let(::jpegBytes) ?: return false
         return runCatching {
                 FileOutputStream(stageFile).use { it.write(bytes) }
@@ -146,16 +150,27 @@ internal class ItemPipeline(
                 !tagged -> PublishedCopy.Untagged
                 else -> PublishedCopy.Original(reuploadKey)
             }
-        entry.published(published, committedBytes, saved)
+        val origin = resolvedOrigins.remove(stageFile.absolutePath) ?: LocalOrigin.CloudOnly
+        entry.published(published, committedBytes, saved, origin)
         return committedBytes
     }
 
-    private fun reuploadKeyOf(stageFile: File): String? =
-        runCatching { BackupFolderEnforcer.dedupKeyOf(stageFile) }
-            .onFailure {
-                Logger.printException({ "Could not compute dedup key for $stageFile" }, it)
-            }
-            .getOrNull()
+    private fun rememberOrigin(stageFile: File, rawLocation: String?) {
+        val key = stageFile.absolutePath
+        if (resolvedOrigins.containsKey(key)) return
+        val origin = LocalFolderRestore.resolveOrigin(context, rawLocation)
+        if (origin is LocalOrigin.LocalFolder) {
+            resolvedOrigins[key] = origin
+        }
+    }
+
+    private fun reuploadKeyOf(stageFile: File): String? = runCatching {
+        BackupFolderEnforcer.dedupKeyOf(stageFile)
+    }
+        .onFailure {
+            Logger.printException({ "Could not compute dedup key for $stageFile" }, it)
+        }
+        .getOrNull()
 
     private fun stageFromDevice(entry: ExportSessionLedger.Entry, stageFile: File): Boolean =
         ItemPipelinePolicy.localPath(entry.item.remoteUrl)
@@ -173,8 +188,10 @@ internal class ItemPipeline(
             if (link.stopRequested) return@runCatching 0L
             val size = probeLocalSize(match.location)
             if (size <= 0L) continue
-            val (w, h) =
-                if (!entry.isVideo) probeImageBounds(match.location) else (0 to 0)
+            // Record the first existing local folder even if we fall back to downloading full
+            // quality.
+            rememberOrigin(stageFile, match.location)
+            val (w, h) = if (!entry.isVideo) probeImageBounds(match.location) else (0 to 0)
             if (
                 !ItemPipelinePolicy.isFullQualityLocalCopy(
                     exactDedupMatch = match.exactDedupMatch,
@@ -203,57 +220,53 @@ internal class ItemPipeline(
         0L
     }
 
-    private fun probeLocalMtime(location: String): Long =
-        runCatching {
-                if (location.startsWith("content://")) {
-                    context.contentResolver
-                        .query(
-                            Uri.parse(location),
-                            arrayOf(MediaStore.MediaColumns.DATE_MODIFIED),
-                            null,
-                            null,
-                            null,
-                        )
-                        ?.use { c ->
-                            if (c.moveToFirst()) c.getLong(0) * 1000L else 0L
-                        } ?: 0L
-                } else {
-                    File(location).takeIf(File::exists)?.lastModified() ?: 0L
-                }
-            }
-            .getOrDefault(0L)
+    private fun probeLocalMtime(location: String): Long = runCatching {
+        if (location.startsWith("content://")) {
+            context.contentResolver
+                .query(
+                    Uri.parse(location),
+                    arrayOf(MediaStore.MediaColumns.DATE_MODIFIED),
+                    null,
+                    null,
+                    null,
+                )
+                ?.use { c ->
+                    if (c.moveToFirst()) c.getLong(0) * 1000L else 0L
+                } ?: 0L
+        } else {
+            File(location).takeIf(File::exists)?.lastModified() ?: 0L
+        }
+    }
+        .getOrDefault(0L)
 
-    private fun openLocalStream(location: String): InputStream? =
-        runCatching {
-                if (location.startsWith("content://")) {
-                    context.contentResolver.openInputStream(Uri.parse(location))
-                } else {
-                    File(location).takeIf(File::canRead)?.let(::FileInputStream)
-                }
-            }
-            .getOrNull()
+    private fun openLocalStream(location: String): InputStream? = runCatching {
+        if (location.startsWith("content://")) {
+            context.contentResolver.openInputStream(Uri.parse(location))
+        } else {
+            File(location).takeIf(File::canRead)?.let(::FileInputStream)
+        }
+    }
+        .getOrNull()
 
-    private fun probeLocalSize(location: String): Long =
-        runCatching {
-                if (location.startsWith("content://")) {
-                    context.contentResolver.openAssetFileDescriptor(Uri.parse(location), "r")?.use {
-                        it.length
-                    } ?: -1L
-                } else {
-                    File(location).takeIf(File::canRead)?.length() ?: -1L
-                }
-            }
-            .getOrDefault(-1L)
+    private fun probeLocalSize(location: String): Long = runCatching {
+        if (location.startsWith("content://")) {
+            context.contentResolver.openAssetFileDescriptor(Uri.parse(location), "r")?.use {
+                it.length
+            } ?: -1L
+        } else {
+            File(location).takeIf(File::canRead)?.length() ?: -1L
+        }
+    }
+        .getOrDefault(-1L)
 
-    private fun probeImageBounds(location: String): Pair<Int, Int> =
-        runCatching {
-                openLocalStream(location)?.use { stream ->
-                    val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    BitmapFactory.decodeStream(stream, null, opts)
-                    opts.outWidth to opts.outHeight
-                } ?: (0 to 0)
-            }
-            .getOrDefault(0 to 0)
+    private fun probeImageBounds(location: String): Pair<Int, Int> = runCatching {
+        openLocalStream(location)?.use { stream ->
+            val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeStream(stream, null, opts)
+            opts.outWidth to opts.outHeight
+        } ?: (0 to 0)
+    }
+        .getOrDefault(0 to 0)
 
     private fun download(entry: ExportSessionLedger.Entry, stageFile: File): Boolean {
         val remote = entry.item.remoteUrl
@@ -285,9 +298,11 @@ internal class ItemPipeline(
     }
 
     private fun tagForReupload(entry: ExportSessionLedger.Entry, stageFile: File): Boolean =
-        runCatching { DedupBreaker.tag(stageFile, "morphe-reupload:${entry.item.dedupKey}") }
-            .onFailure { Logger.printException({ "DedupBreaker tag skipped" }, it) }
-            .getOrDefault(false)
+        runCatching {
+            DedupBreaker.tag(stageFile, "morphe-reupload:${entry.item.dedupKey}")
+        }
+        .onFailure { Logger.printException({ "DedupBreaker tag skipped" }, it) }
+        .getOrDefault(false)
 
     private fun jpegBytes(bitmap: Bitmap): ByteArray =
         ByteArrayOutputStream()

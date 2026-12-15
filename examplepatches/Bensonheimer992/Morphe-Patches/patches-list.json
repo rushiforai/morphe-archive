@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "patches": [
     {
       "name": "Allow portrait orientation",
@@ -79,6 +79,40 @@
           "values": null
         }
       ]
+    },
+    {
+      "name": "Portrait question filter layout",
+      "description": "Shows the tiles of the question filter page below each other in portrait, instead of in one row. Landscape stays as it is.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "de.degener.clicklearn.forms",
+          "name": "360° online 2.0",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#005080",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "25.2.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Portrait question layout",

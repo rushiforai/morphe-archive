@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <key_mapping>
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0e0b" view_id="@id/key_pos_12key_1" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0e0d" view_id="@id/key_pos_12key_2" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0f0b" view_id="@id/key_pos_12key_3" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0e63" view_id="@id/key_pos_12key_4" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0e1f" view_id="@id/key_pos_12key_5" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0eef" view_id="@id/key_pos_12key_6" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0ee0" view_id="@id/key_pos_12key_7" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0e9c" view_id="@id/key_pos_12key_8" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0f01" view_id="@id/key_pos_12key_9" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0ed8" view_id="@id/key_pos_12key_10" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0e69" view_id="@id/key_pos_12key_11" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0cdb" view_id="@id/key_pos_12key_12" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2406" view_id="@id/key_pos_space" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0f0d" view_id="@id/key_pos_left_panel_symbol_1" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b14c2" view_id="@id/key_pos_vowel_switch" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b22c6" view_id="@id/key_pos_left_panel_symbol_2" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1020" view_id="@id/key_pos_12key_switch_to_next_language" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0df7" view_id="@id/key_pos_del" />
+    </key_mapping>
+    <key_mapping state="SUB_CATEGORY_2">
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0e0c" view_id="@id/key_pos_12key_1" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0e0e" view_id="@id/key_pos_12key_2" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0f0c" view_id="@id/key_pos_12key_3" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b14c3" view_id="@id/key_pos_vowel_switch" />
+    </key_mapping>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c46" />
+</framework>

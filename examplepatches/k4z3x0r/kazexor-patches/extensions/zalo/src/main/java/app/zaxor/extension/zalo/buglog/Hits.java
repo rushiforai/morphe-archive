@@ -613,4 +613,12 @@ public final class Hits {
     public static void hiddenZaloFeatures() {
         ZaxorLog.hit(Patch.HIDDEN_ZALO_FEATURES);
     }
+
+    public static void improveCameraCaptureQuality() {
+        ZaxorLog.hit(Patch.IMPROVE_CAMERA_CAPTURE_QUALITY);
+    }
+
+    public static void deleteAllChatMedia() {
+        ZaxorLog.hit(Patch.DELETE_ALL_CHAT_MEDIA);
+    }
 }

@@ -24,7 +24,7 @@ class HighQualityMediaPatchTest {
         assertEquals(2160, highQualityMediaPatch.options["imageUploadSizePx"]?.default)
         assertEquals(92, highQualityMediaPatch.options["imageUploadQualityPercent"]?.default)
         assertEquals(1080, highQualityMediaPatch.options["videoResolutionPx"]?.default)
-        assertEquals(15, highQualityMediaPatch.options["maxRecordingSeconds"]?.default)
+        assertEquals(60, highQualityMediaPatch.options["maxRecordingSeconds"]?.default)
         assertEquals(0, highQualityMediaPatch.options["videoBitrateKbps"]?.default)
     }
 }

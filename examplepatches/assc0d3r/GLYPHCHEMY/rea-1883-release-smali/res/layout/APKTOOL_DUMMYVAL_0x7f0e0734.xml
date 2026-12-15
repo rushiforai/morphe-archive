@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout style="@style/APKTOOL_DUMMYVAL_0x7f15036e"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0735" />
+    <com.google.android.libraries.inputmethod.widgets.text.AutoCenterScaleTextView android:textSize="@dimen/APKTOOL_DUMMYVAL_0x7f070378" android:typeface="sans" android:textColor="@color/APKTOOL_DUMMYVAL_0x7f0600a4" android:layout_gravity="top" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05eb" android:layout_width="wrap_content" android:layout_height="28.0sp" android:layout_marginTop="7.5dip" android:layout_marginBottom="7.5dip" android:paddingStart="8.0dip" android:layout_marginStart="@dimen/APKTOOL_DUMMYVAL_0x7f070379" app:APKTOOL_DUMMYVAL_0x7f04038b="true" app:APKTOOL_DUMMYVAL_0x7f040a23="ja-JP" />
+</LinearLayout>

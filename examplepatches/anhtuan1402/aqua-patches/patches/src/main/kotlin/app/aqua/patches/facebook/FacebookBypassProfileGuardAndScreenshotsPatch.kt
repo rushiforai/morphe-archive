@@ -38,12 +38,15 @@ private object FbActivityFlagSecureHelperFingerprint : Fingerprint(
 )
 
 // 2. Profile Picture Guard query builder (sets should_block_screenshot & should_show_profile_picture_guard).
+// Lives in ProfilePictureMediaQuery (590.0) or PaginatedMediaQuery (590.1+).
 private object FbProfileGuardQueryFingerprint : Fingerprint(
-    definingClass = "Lcom/facebook/photos/mediafetcher/query/ProfilePictureMediaQuery;",
     filters = listOf(
         string("should_block_screenshot"),
         string("should_show_profile_picture_guard"),
     ),
+    custom = { _, classDef ->
+        classDef.type.startsWith("Lcom/facebook/photos/mediafetcher/query/")
+    },
 )
 
 // 3. Fullscreen photo viewer FLAG_SECURE hook.

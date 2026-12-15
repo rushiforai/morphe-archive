@@ -77,7 +77,7 @@ private data class QuickMessageSite(
 @Suppress("unused")
 val unlimitedQuickMessagesPatch = patch(
     name = "Unlimited quick messages",
-    description = "Remove the client-side limit on the number of quick messages, ignoring the server-provided cap.",
+    description = "Removes the client-side limit on the number of quick messages.",
     default = true,
 ) {
     compatibleWith(Compatibility(

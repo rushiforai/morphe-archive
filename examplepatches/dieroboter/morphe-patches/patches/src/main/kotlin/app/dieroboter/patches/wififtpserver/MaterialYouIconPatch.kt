@@ -86,10 +86,17 @@ val materialYouIconPatch = resourcePatch(
 
     execute {
         document("res/values/colors.xml").use { document ->
-            val color = document.createElement("color")
-            color.setAttribute("name", "ic_launcher_background")
+            // Update in place if a future build already defines the color;
+            // appending a duplicate would fail resource encoding.
+            val colors = document.getElementsByTagName("color")
+            val existing = (0 until colors.length)
+                .map { colors.item(it) as Element }
+                .firstOrNull { it.getAttribute("name") == "ic_launcher_background" }
+            val color = existing ?: document.createElement("color").also {
+                it.setAttribute("name", "ic_launcher_background")
+                document.documentElement.appendChild(it)
+            }
             color.textContent = ICON_BLUE
-            document.documentElement.appendChild(color)
         }
 
         fun writeResource(path: String, content: String) {

@@ -778,7 +778,7 @@ final class AnimatedCover {
         try {
             if (!fixed.isEmpty()) url = fixed;
             else if (apple) {
-                String[] found = AppleCanvas.find(title, artist, null, tall);
+                String[] found = AppleCanvas.find(title, artist, null, songMs, tall);
                 if (found != null) {
                     url = found[0];
                     alt = found[1];

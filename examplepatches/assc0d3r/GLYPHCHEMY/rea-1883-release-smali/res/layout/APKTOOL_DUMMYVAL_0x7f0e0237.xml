@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.widgets.SoftKeyboardView android:tag=".keyboard-header-area" android:background="?APKTOOL_DUMMYVAL_0x7f040027" android:layout_height="wrap_content" android:paddingStart="16.0dip" android:paddingEnd="16.0dip" app:APKTOOL_DUMMYVAL_0x7f0405c6="true" style="@style/APKTOOL_DUMMYVAL_0x7f15037e"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <LinearLayout android:orientation="vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b044b" android:paddingTop="8.0dip" android:clipChildren="false" android:clipToPadding="false" android:layout_width="fill_parent" android:layout_height="wrap_content">
+        <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e01a4" />
+        <include android:layout_width="fill_parent" android:layout_height="?APKTOOL_DUMMYVAL_0x7f040343" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e019e" />
+        <include android:visibility="gone" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e019a" />
+        <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0443" android:paddingTop="16.0dip" android:paddingBottom="12.0dip" android:layout_width="fill_parent" android:layout_height="wrap_content">
+            <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e01a9" />
+        </FrameLayout>
+    </LinearLayout>
+</com.google.android.libraries.inputmethod.widgets.SoftKeyboardView>

@@ -1,8 +1,9 @@
 package app.sjshb57.patches.baidumap.taxi
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.getMutableMethod
 import app.morphe.patcher.util.registersUsed
 import app.sjshb57.patches.baidumap.referenceIndex
 import app.sjshb57.patches.baidumap.references
@@ -24,11 +25,11 @@ val hideTaxiMyPromotionsPatch = patch(
         val fields = listOf("discountInfo", "operationInfo").map {
             "${response.removeSuffix(";")}\$Data;->$it:Ljava/util/ArrayList;"
         }
-        val method = mutableClassDefBy(owner).methods.single { candidate ->
+        val method = classDefBy(owner).methods.single { candidate ->
             candidate.returnType == "Ljava/util/ArrayList;" &&
                 candidate.parameterTypes.map(CharSequence::toString) == listOf(response) &&
                 fields.all { candidate.references(it) }
-        }
+        }.getMutableMethod()
         val instructions = checkNotNull(method.implementation).instructions
         val matches = fields.map { field ->
             val index = method.referenceIndex(Opcode.IGET_OBJECT, field)
@@ -40,8 +41,8 @@ val hideTaxiMyPromotionsPatch = patch(
             }
             index to register
         }
-        matches.sortedByDescending { it.first }.forEach { (index, register) ->
-            method.addInstruction(index + 1, "const/4 v$register, 0x0")
+        matches.forEach { (index, register) ->
+            method.replaceInstruction(index, "const/4 v$register, 0x0")
         }
     }
 }

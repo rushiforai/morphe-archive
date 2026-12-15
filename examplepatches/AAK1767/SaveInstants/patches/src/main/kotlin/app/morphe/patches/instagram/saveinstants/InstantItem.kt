@@ -2,8 +2,7 @@
  * Copyright 2026 HushGram contributors
  * https://github.com/SysAdminDoc/HushGram
  *
- * The Instant-item finder and hook from the Save Instants patch, moved out of HushGram's fork
- * unchanged apart from the patch name.
+ * The Instant-item finder and hook from HushGram's Save Instants patch.
  */
 package app.morphe.patches.instagram.saveinstants
 
@@ -12,58 +11,37 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
-import app.morphe.patches.instagram.misc.extension.requireLocals
-import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Method
 
 internal const val SAVE_INSTANTS_PATCH = "Save Instants"
 internal const val SAVE_INSTANTS_HOOK =
     "$EXTENSION_PACKAGE/InstantsVault;->noteMedia(Ljava/lang/Object;)V"
 
-/** Finds Instagram's per-Instant item class by the view modes shared with Piko's original fingerprint. */
-internal fun BytecodePatchContext.findInstantItemType(): String {
-    val candidates = HashSet<ClassDef>()
-    for (marker in listOf("NUX_VIDEO", "ONCE", "PERMANENT", "REPLAYABLE")) {
-        val holders = classesLoadingString(marker).map { it.type }
-        if (candidates.isEmpty()) candidates.addAll(holders.mapNotNull { classDefByOrNull(it) })
-        else candidates.retainAll { it.type in holders }
+/** Finds the Instant data class by its media constructor and the view modes used in its hash. */
+internal fun BytecodePatchContext.findInstantItemType(media: String): String {
+    fun candidates(mode: String) = classesLoadingString(mode).filter { candidate ->
+        candidate.fields.any { it.type == media } && candidate.methods.any { it.isInstantConstructor(media) } &&
+            candidate.methods.any { it.name == "hashCode" && it.parameterTypes.isEmpty() && it.returnType == "I" }
     }
+    val replayable = candidates("REPLAYABLE").mapTo(HashSet()) { it.type }
+    val matches = candidates("ONCE").filter { it.type in replayable }.ifEmpty { candidates("NUX_VIDEO") }
 
-    var matches = candidates.filter { classDef ->
-        classDef.methods.any { method ->
-            method.name == "hashCode" &&
-                method.parameterTypes.isEmpty() &&
-                method.returnType == "I"
-        }
-    }.map { it.type }
-
-    if (matches.isEmpty()) {
-        matches = classesLoadingString("NUX_VIDEO").map { it.type }.filter { type ->
-            classDefByOrNull(type)?.fields?.any { field ->
-                field.type == MEDIA
-            } == true
-        }.filter { type ->
-            classDefByOrNull(type)?.methods?.any { method ->
-                method.name == "hashCode" && method.parameterTypes.isEmpty() && method.returnType == "I"
-            } == true
-        }
-    }
-
-    return matches.singleOrNull()
+    return matches.singleOrNull()?.type
         ?: throw PatchException("$SAVE_INSTANTS_PATCH: expected one Instant item class, found ${matches.size}")
 }
 
-/** Hooks the Instant item's constructor, handing its first Media argument to the extension. */
-internal fun BytecodePatchContext.hookInstantItem(itemType: String) {
-    val constructors = mutableClassDefBy(itemType).methods.filter {
-        it.name == "<init>" && it.parameterTypes.firstOrNull()?.toString() == MEDIA
-    }
+private fun Method.isInstantConstructor(media: String) =
+    name == "<init>" && parameterTypes.firstOrNull()?.toString() == media && implementation != null
+
+/** Prepares the hook that hands the Instant constructor's first argument to the extension. */
+internal fun BytecodePatchContext.instantItemHook(itemType: String, media: String): () -> Unit {
+    val constructors = mutableClassDefBy(itemType).methods.filter { it.isInstantConstructor(media) }
     if (constructors.size != 1) {
         throw PatchException(
-            "$SAVE_INSTANTS_PATCH: expected one $itemType constructor taking $MEDIA first, found ${constructors.size}",
+            "$SAVE_INSTANTS_PATCH: expected one $itemType constructor taking $media first, found ${constructors.size}",
         )
     }
 
     val constructor = constructors.single()
-    constructor.requireLocals(SAVE_INSTANTS_PATCH, 2)
-    constructor.addInstruction(0, "invoke-static/range { p1 .. p1 }, $SAVE_INSTANTS_HOOK")
+    return { constructor.addInstruction(0, "invoke-static/range { p1 .. p1 }, $SAVE_INSTANTS_HOOK") }
 }

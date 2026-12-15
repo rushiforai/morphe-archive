@@ -35,11 +35,10 @@ public final class AdBlockStatus {
     }
 
     static final String WATCHING = "No ads so far";
-    static final String CUTTING = "Waiting for ad-free feed (the ad is cut out)";
+    static final String CUTTING = "No ad-free feed yet, the stream holds its last picture";
     static final String CLIENT_AD = "Stopped an ad the app plays itself";
     static final String BREAK_OVER = "Ad break over";
     static final String PLAYING_AGAIN = "The ad is past, the stream plays again";
-    static final String AD_PLAYS = "No ad-free stream, the ad plays covered with its sound off";
 
     private static final CopyOnWriteArrayList<Listener> LISTENERS = new CopyOnWriteArrayList<>();
     private static volatile Status status = new Status(null, null, null);
@@ -140,17 +139,6 @@ public final class AdBlockStatus {
         Status now = status;
         if (activity.equals(now.activity)) return; // (every poll of the break says it again)
         publish(new Status(activity, now.problem, now.problemDetail));
-    }
-
-    /** No ad-free copy: the ad plays, covered (this break isn't counted as blocked). */
-    public static void adPlays() {
-        synchronized (AdBlockStatus.class) {
-            breakOn = true;
-            breakCounted = true; // (counted only as blocked: it played)
-        }
-        Status now = status;
-        if (AD_PLAYS.equals(now.activity)) return;
-        publish(new Status(AD_PLAYS, now.problem, now.problemDetail));
     }
 
     /** Inside a break, the stream moves again past the ad cut out (the break ends with its segments gone). */

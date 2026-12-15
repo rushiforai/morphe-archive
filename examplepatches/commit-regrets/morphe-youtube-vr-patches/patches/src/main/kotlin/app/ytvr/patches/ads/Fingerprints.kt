@@ -155,10 +155,19 @@ object CuePointListFingerprint : Fingerprint(
  * extra reader (`Lmrz;->get`); `i` is the shorthand. Measured 2026-11-22 with the scratch
  * harness (`Probe192b`): exactly one static method app-wide per shape.
  *
- * The 1.90.05 branch (`Lmit;->c(Lzlo;)Lvpn;` / `Lmit;->d(Lzlo;Ljava/util/List;)Lvpn;`, reading
- * `Lzlo;->n:Lwzv;`) was dropped with that target on 2026-11-22, together with its seek-bar id
- * set; 1.89.09 (`Lmht;->k/l`, reading `Lzmj;->n:Lxau;`) was dropped earlier, and 1.88.10 read
- * `Lzjp;->n:Lwxq;` off the player response before that.
+ * 1.93.10 renamed the pair a fourth time and moved it to a different utility class entirely
+ * (`Llvb;`, the Cronet/network utility the CISA detector now calls):
+ * `Llvb;->f(Lzmk;)Lvon;` and `Llvb;->g(Lzmk;Ljava/util/List;)Lvon;`, both reading
+ * `Lzmk;->n:Lwzu;`. The caller pattern is unchanged a fourth time: `g` is called 3x by the
+ * neutered layout bootstrap (`Lmbi;->a`) and 3x by the unhooked reader (`Lmhi;->r`), plus its
+ * own sibling `j` (the CISA lookup); `f` is the shorthand. Measured 2026-12-07
+ * (`Probe193b`): exactly one static method app-wide per shape.
+ *
+ * The 1.91.10 branch (`Lmiq;->o(Lzoh;)Lvsm;` / `->p(Lzoh;Ljava/util/List;)Lvsm;`, reading
+ * `Lzoh;->n:Lxcp;`) was dropped with that target on 2026-12-14, together with its seek-bar id
+ * set; 1.90.05 (`Lmit;->c/d`, reading `Lzlo;->n:Lwzv;`) was dropped earlier, and 1.89.09
+ * (`Lmht;->k/l`) and 1.88.10 (`Lmgn;->c/d`, reading the placements off the player response)
+ * before that.
  *
  * The class and method names are obfuscated and expected to change between versions, so each
  * supported version gets an explicit branch and a rename fails the patch loudly at patch time
@@ -171,29 +180,29 @@ object CuePointListFingerprint : Fingerprint(
 object AdSlotAccessorFingerprint : Fingerprint(
     custom = { method, _ ->
         val params = method.parameterTypes.map { it.toString() }
+        val is19310 = method.definingClass == "Llvb;" &&
+            method.name == "f" &&
+            params == listOf("Lzmk;") &&
+            method.returnType == "Lvon;"
         val is19211 = method.definingClass == "Lmhq;" &&
             method.name == "i" &&
             params == listOf("Lzrq;") &&
             method.returnType == "Lvue;"
-        val is19110 = method.definingClass == "Lmiq;" &&
-            method.name == "o" &&
-            params == listOf("Lzoh;") &&
-            method.returnType == "Lvsm;"
-        is19211 || is19110
+        is19310 || is19211
     },
 )
 
 object AdSlotTypedAccessorFingerprint : Fingerprint(
     custom = { method, _ ->
         val params = method.parameterTypes.map { it.toString() }
+        val is19310 = method.definingClass == "Llvb;" &&
+            method.name == "g" &&
+            params == listOf("Lzmk;", "Ljava/util/List;") &&
+            method.returnType == "Lvon;"
         val is19211 = method.definingClass == "Lmhq;" &&
             method.name == "j" &&
             params == listOf("Lzrq;", "Ljava/util/List;") &&
             method.returnType == "Lvue;"
-        val is19110 = method.definingClass == "Lmiq;" &&
-            method.name == "p" &&
-            params == listOf("Lzoh;", "Ljava/util/List;") &&
-            method.returnType == "Lvsm;"
-        is19211 || is19110
+        is19310 || is19211
     },
 )

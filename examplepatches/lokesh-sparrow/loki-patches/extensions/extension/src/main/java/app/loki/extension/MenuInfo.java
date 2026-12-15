@@ -71,6 +71,10 @@ public final class MenuInfo {
         } else if (pkg.startsWith("com.google.android.apps.photos")) {
             rows.add(new String[]{"Unlimited backup (Pixel XL)", flag(flags, "app.loki.menu.pixelspoof")});
             rows.add(new String[]{"Only real camera photos count as Camera", flag(flags, "app.loki.menu.dcimcamera")});
+            rows.add(new String[]{"Backup doctor (Google Photos)", flag(flags, "app.loki.menu.backupdoctor")});
+            rows.add(new String[]{"Storage audit (Google Photos)", flag(flags, "app.loki.menu.storageaudit")});
+            rows.add(new String[]{"Clean shares (Google Photos)", flag(flags, "app.loki.menu.cleanshare")});
+            rows.add(new String[]{"Removable storage (Google Photos)", flag(flags, "app.loki.menu.removable")});
             rows.add(new String[]{"GmsCore support (Google Photos)", flag(flags, "app.loki.menu.gmscore")});
         } else if (pkg.startsWith("com.mxtech.videoplayer")) {
             rows.add(new String[]{"All codecs", flag(flags, "app.loki.menu.codec")});

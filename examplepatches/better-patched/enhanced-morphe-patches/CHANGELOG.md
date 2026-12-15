@@ -1,3 +1,9 @@
+## [1.2.0](https://github.com/better-patched/enhanced-morphe-patches/compare/v1.1.1...v1.2.0) (2026-12-14)
+
+### New Features
+
+* add MicroG-RE & GmsCore support patch for Aurora Store ([cbb40ac](https://github.com/better-patched/enhanced-morphe-patches/commit/cbb40acdafad6051e110f903fba7f6991bcadf18))
+
 ## [1.1.1](https://github.com/better-patched/enhanced-morphe-patches/compare/v1.1.0...v1.1.1) (2026-12-08)
 
 ### Bug Fixes

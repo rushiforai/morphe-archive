@@ -15,6 +15,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import kotlin.properties.Delegates
@@ -112,6 +113,31 @@ fun BytecodePatchContext.modelValueType(modelClass: String, jsonKey: String): St
                 it.opcode == Opcode.CONST && (it as NarrowLiteralInstruction).narrowLiteral == hash
             } == true
     }?.parameterTypes?.single()?.toString() ?: throw PatchException("$modelClass has no \"$jsonKey\" setter")
+}
+
+/**
+ * Fails unless [modelClass]'s by-hash accessor answers [jsonKey]: its `(I)Object` method, or the
+ * static `(Self, I)Object` helpers it hands the hash to, switch on or compare with the key's hash.
+ * Unlike [modelValueType] this holds for keys the model answers from its own fields, which have
+ * no setter (the media's "pk" and "id", and the user's "strong_id__" from 459).
+ */
+fun BytecodePatchContext.checkModelAnswersKey(modelClass: String, jsonKey: String) {
+    val hashes = classDefBy(modelClass).methods.filter { method ->
+        val parameters = method.parameterTypes.map { it.toString() }
+        method.returnType == "Ljava/lang/Object;" && (
+            (!AccessFlags.STATIC.isSet(method.accessFlags) && parameters == listOf("I")) ||
+                (AccessFlags.STATIC.isSet(method.accessFlags) && parameters == listOf(modelClass, "I"))
+            )
+    }.flatMap { method ->
+        method.implementation?.instructions?.flatMap { instruction ->
+            when (instruction) {
+                is SwitchPayload -> instruction.switchElements.map { it.key }
+                is NarrowLiteralInstruction -> listOf(instruction.narrowLiteral)
+                else -> emptyList()
+            }
+        } ?: emptyList()
+    }.toSet()
+    if (jsonKey.hashCode() !in hashes) throw PatchException("$modelClass's accessor does not answer \"$jsonKey\"")
 }
 
 /**

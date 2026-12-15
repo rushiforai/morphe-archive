@@ -24,6 +24,7 @@ import android.os.Build;
 public final class LocketVersionSpoof {
 
     private static final String LOCKET_PACKAGE = "com.locket.Locket";
+    private static final ThreadLocal<Boolean> IN_CALL = new ThreadLocal<>();
 
     private LocketVersionSpoof() {
     }
@@ -41,7 +42,15 @@ public final class LocketVersionSpoof {
         if (orig > 0 && LOCKET_PACKAGE.equals(info.packageName)) {
             return orig;
         }
-        return info.versionCode;
+        if (Boolean.TRUE.equals(IN_CALL.get())) {
+            return orig > 0 ? orig : 0;
+        }
+        IN_CALL.set(Boolean.TRUE);
+        try {
+            return info.versionCode;
+        } finally {
+            IN_CALL.remove();
+        }
     }
 
     public static long getVersionCodeLong(PackageInfo info) {
@@ -52,9 +61,17 @@ public final class LocketVersionSpoof {
         if (orig > 0 && LOCKET_PACKAGE.equals(info.packageName)) {
             return orig;
         }
-        if (Build.VERSION.SDK_INT >= 28) {
-            return info.getLongVersionCode();
+        if (Boolean.TRUE.equals(IN_CALL.get())) {
+            return orig > 0 ? (long) orig : 0L;
         }
-        return info.versionCode;
+        IN_CALL.set(Boolean.TRUE);
+        try {
+            if (Build.VERSION.SDK_INT >= 28) {
+                return info.getLongVersionCode();
+            }
+            return info.versionCode;
+        } finally {
+            IN_CALL.remove();
+        }
     }
 }

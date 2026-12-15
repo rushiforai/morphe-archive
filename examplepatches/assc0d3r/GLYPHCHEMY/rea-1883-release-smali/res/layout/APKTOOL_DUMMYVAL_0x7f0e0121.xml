@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView android:scrollbars="vertical" android:layout_width="fill_parent" android:layout_height="fill_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout android:orientation="vertical" android:layout_width="fill_parent" android:layout_height="wrap_content">
+        <TextView android:textSize="20.0pt" android:layout_width="fill_parent" android:layout_height="wrap_content" android:text="@string/APKTOOL_DUMMYVAL_0x7f1403c6" />
+        <TextView android:textSize="10.0pt" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0316" android:layout_width="fill_parent" android:layout_height="wrap_content" />
+        <TextView android:textSize="20.0pt" android:layout_width="fill_parent" android:layout_height="wrap_content" android:text="@string/APKTOOL_DUMMYVAL_0x7f1403c7" />
+        <TextView android:textSize="10.0pt" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0318" android:layout_width="fill_parent" android:layout_height="wrap_content" />
+        <Button android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0319" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/APKTOOL_DUMMYVAL_0x7f1403c5" />
+        <TextView android:textSize="8.0pt" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0317" android:layout_width="fill_parent" android:layout_height="wrap_content" />
+    </LinearLayout>
+</ScrollView>

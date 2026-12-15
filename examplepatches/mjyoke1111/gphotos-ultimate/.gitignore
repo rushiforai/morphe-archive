@@ -93,3 +93,11 @@ morphe-data/
 # Colab build factory outputs (scripts/colab/run_nightly.sh)
 dist/
 scripts/colab/*_output.ipynb
+
+# Native binaries & Rust targets
+rust/*/target/
+*.node
+*.so
+*.dylib
+*.dll
+*.a

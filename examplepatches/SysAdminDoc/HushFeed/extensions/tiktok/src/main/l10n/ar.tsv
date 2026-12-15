@@ -1970,7 +1970,7 @@ Posts	المنشورات
 Show exact counts	إظهار الأعداد الدقيقة
 Show counts as full numbers, like 1,234,567 instead of 1.2M.	عرض الأعداد كأرقام كاملة، مثل 1,234,567 بدلا من 1.2M.
 Play SDR instead of HDR	تشغيل SDR بدلا من HDR
-HDR videos light the screen extra bright. This plays the standard (SDR) version instead, so the screen doesn't jump to full brightness. On Android 13 and later it also draws videos inside TikTok instead of on a layer of their own, so one with no standard version (Dolby Vision, HDR10+) stays at normal brightness. It can use a little more battery.	فيديوهات HDR تجعل الشاشة ساطعة بشكل إضافي. هذا يشغّل النسخة القياسية (SDR) بدلاً منها، حتى لا تقفز الشاشة إلى السطوع الكامل. في Android 13 وما بعده يرسم الفيديوهات أيضًا داخل TikTok بدلًا من طبقة خاصة بها، فيبقى الفيديو الذي لا يملك نسخة قياسية (Dolby Vision، HDR10+) بالسطوع العادي. قد يستهلك بطارية أكثر قليلًا.
+HDR videos light the screen extra bright. This plays the standard (SDR) version instead, so the screen doesn't jump to full brightness.	فيديوهات HDR تجعل الشاشة ساطعة بشكل إضافي. هذا يشغّل النسخة القياسية (SDR) بدلاً منها، حتى لا تقفز الشاشة إلى السطوع الكامل.
 Remove story rings	إزالة حلقات القصص
 Take the story ring off profile pictures on the feed, in comments and on profiles. Tapping a picture opens the profile instead of the story.	إزالة حلقة القصة من صور الملف الشخصي في الخلاصة وفي التعليقات وفي الملفات الشخصية. النقر على صورة يفتح الملف الشخصي بدلاً من القصة.
 Remove the LIVE ring	إزالة حلقة LIVE
@@ -3038,6 +3038,9 @@ Couldn't load your comments. Try again.	تعذر تحميل تعليقاتك. ح
 Loading your comments	جار تحميل تعليقاتك
 No comments to show	لا توجد تعليقات لعرضها
 No text	بلا نص
+[Sticker]	[ملصق]
+[Voice comment]	[تعليق صوتي]
+[No text]	[بدون نص]
 Nothing to remove	لا شيء للإزالة
 Done. %1$d removed.	تم. تمت إزالة %1$d.
 Stopped. %1$d removed.	تم الإيقاف. تمت إزالة %1$d.
@@ -3487,7 +3490,7 @@ Pinned videos take their place in the order instead of staying at the top, so Ne
 Hide or reorder profile tabs	إخفاء علامات تبويب الملف الشخصي أو إعادة ترتيبها
 Pick the tabs to hide from the strip above a profile's videos, such as Reposts or Liked videos, and use the arrows to put the rest in your order. One tab always stays. Restart TikTok to apply this.	اختر علامات التبويب التي تريد إخفاءها من الشريط فوق فيديوهات الملف الشخصي، مثل إعادات النشر أو الفيديوهات التي أعجبتك، واستخدم الأسهم لترتيب البقية كما تريد. تبقى علامة تبويب واحدة دائمًا. أعد تشغيل TikTok لتطبيق هذا.
 Hide tips on your profile	إخفاء التلميحات في ملفك الشخصي
-Hide the Add bio prompt and the tip bubbles TikTok points at things on your own profile. You can still add a bio from Edit profile.	إخفاء مطالبة إضافة نبذة وفقاعات التلميحات التي يوجّهها TikTok إلى عناصر في ملفك الشخصي. يمكنك إضافة نبذة من تعديل الملف الشخصي.
+Hide the Add bio and Add college prompts and the tip bubbles TikTok points at things on your own profile. You can still add them from Edit profile.	إخفاء مطالبتي إضافة نبذة وإضافة كلية وفقاعات التلميحات التي يوجّهها TikTok إلى عناصر في ملفك الشخصي. يمكنك إضافتهما من تعديل الملف الشخصي.
 Show the picture before saving	عرض الصورة قبل حفظها
 With the long press save on, holding a profile picture opens it full screen at full size, with a Save button under it.	مع تشغيل الحفظ بالضغط المطوّل، يفتح الضغط المطوّل على صورة الملف الشخصي الصورة بملء الشاشة وبحجمها الكامل، وتحتها زر حفظ.
 The profile picture couldn't be loaded. Try again.	تعذر تحميل صورة الملف الشخصي. حاول مرة أخرى.
@@ -3517,7 +3520,7 @@ Latency %1$s s	التأخير %1$s ث
 Room ID copied	تم نسخ معرّف الغرفة
 LIVE room ID	معرّف غرفة LIVE
 Hide playable games	إخفاء الألعاب القابلة للعب
-Hide the mini games you can play right in the For You feed.	إخفاء الألعاب الصغيرة التي يمكنك لعبها مباشرة في خلاصة لك.
+Hide the mini games you can play right in the For You feed, and videos that link to a TikTok Minis game.	إخفاء الألعاب الصغيرة التي يمكنك لعبها مباشرة في خلاصة لك، والفيديوهات التي ترتبط بلعبة من TikTok Minis.
 Playable games	ألعاب قابلة للعب
 Hide the pause icon	إخفاء أيقونة الإيقاف المؤقت
 A tap still pauses and plays the video, but the big play icon doesn't show over it.	لا يزال النقر يوقف الفيديو مؤقتاً ويشغّله، لكن أيقونة التشغيل الكبيرة لا تظهر فوقه.
@@ -4259,7 +4262,7 @@ Hide the email prompt	إخفاء دعوة البريد الإلكتروني
 The banner at the top of the Inbox that asks you to subscribe to emails about your account stops showing, and doesn't come back after a few days.	يتوقف عرض الشريط أعلى صندوق الوارد الذي يطلب منك الاشتراك في رسائل بريد إلكتروني عن حسابك، ولا يعود بعد بضعة أيام.
 # context: Comments: hide the sticker sets TikTok itself puts in the sticker panel of comments and chats, which can't be removed there (#640)
 Hide TikTok's sticker sets	إخفاء مجموعات ملصقات TikTok
-The sticker sets TikTok adds to the sticker panel in comments and chats, the ones you can't remove, stop showing. Sets you made or added stay.	تتوقف مجموعات الملصقات التي يضيفها TikTok إلى لوحة الملصقات في التعليقات والدردشات، وهي التي لا يمكنك إزالتها، عن الظهور. تبقى المجموعات التي أنشأتها أو أضفتها.
+TikTok's own sticker sets stop showing in the sticker panel in comments and chats, the ones it adds for you and any from its sticker store. Sets you made stay.	تتوقف مجموعات ملصقات TikTok الخاصة عن الظهور في لوحة الملصقات في التعليقات والدردشات، سواء التي يضيفها لك أو التي من متجر الملصقات. تبقى المجموعات التي أنشأتها.
 # context: Inbox page: switch that hides the full-page prompt to post your own story that TikTok can add after the last story in the full-screen story viewer (#449). Not the Create circle in the tray; follow the existing 'Hide the Create circle in story rows' wording for Create
 Hide the Create a story page	إخفاء صفحة «إنشاء قصة»
 # context: Inbox page: note under 'Hide the Create a story page' (#449). The last sentence matches the existing 'Restart TikTok to apply this' entry
@@ -4460,3 +4463,118 @@ Minimum account age	الحد الأدنى لعمر الحساب
 Days. Zero keeps every account. Hides posts from accounts made more recently, like the brand new ones content farms post from. The age comes from the account's ID, and Creator exceptions still show.	الأيام. الصفر يبقي كل الحسابات. يخفي منشورات الحسابات التي أُنشئت بعد ذلك، مثل الحسابات الجديدة تمامًا التي تنشر منها مزارع المحتوى. يُحسب العمر من معرّف الحساب، وتظل استثناءات صناع المحتوى ظاهرة.
 # context: a reason the feed filter names in its notice: posts hidden by Minimum account age
 Account age	عمر الحساب
+# context: Region page: title of the card that lists what each region signal says (#688)
+Region check	فحص المنطقة
+# context: Region check card line; %1$s is a country name with its code, like Japan (JP)
+SIM country: %1$s	بلد SIM: %1$s
+# context: Region check card line; %1$s is a numeric operator code like 44010, %2$s the country it belongs to
+Operator code %1$s: %2$s	رمز المشغل %1$s: %2$s
+# context: Region check card line: the country Match locale and timezone to country uses
+Locale and time zone: %1$s	اللغة والمنطقة الزمنية: %1$s
+# context: Region check card line; %1$s is a zone name like Asia/Tokyo, %2$s its country
+Time zone %1$s: %2$s	المنطقة الزمنية %1$s: %2$s
+# context: Region check card line when TikTok's own store region file is empty
+TikTok hasn't saved a store region yet	لم يحفظ TikTok منطقة متجر بعد
+# context: Region check card line: the store region TikTok's servers gave, decided by the account
+TikTok's store region: %1$s, from the account	منطقة متجر TikTok: %1$s، من الحساب
+# context: Region check card line: the store region, decided by the device
+TikTok's store region: %1$s, from the device	منطقة متجر TikTok: %1$s، من الجهاز
+# context: Region check card line: the store region, worked out by TikTok on the phone itself
+TikTok's store region: %1$s, worked out on the phone	منطقة متجر TikTok: %1$s، محسوبة على الهاتف
+# context: Region check card line: the store region with no known source
+TikTok's store region: %1$s	منطقة متجر TikTok: %1$s
+# context: Region check card: the user's SIM, operator code and time zone name different countries
+Your own settings point to more than one country. Set them all to the same country, or turn the overrides off.	إعداداتك نفسها تشير إلى أكثر من بلد. اضبطها كلها على البلد نفسه، أو أوقف التجاوزات.
+# context: Region check card: the store region differs from the SIM override because TikTok's servers get the real SIM by default
+TikTok's servers are told your phone's real SIM, so the store region follows the country you're in. That difference is normal with these settings.	تُبلَّغ خوادم TikTok بشريحة SIM الحقيقية في هاتفك، لذا تتبع منطقة المتجر البلد الذي أنت فيه. هذا الاختلاف طبيعي مع هذه الإعدادات.
+# context: Region check card: TikTok's servers get the overridden SIM but still gave another store region
+TikTok's servers are told the SIM above and still kept their own answer. Your IP address or account history can keep a region in place.	تُبلَّغ خوادم TikTok بشريحة SIM أعلاه ومع ذلك احتفظت بإجابتها الخاصة. يمكن لعنوان IP أو سجل حسابك أن يُبقي المنطقة كما هي.
+# context: Region check card: every signal names one country
+These all point to the same country.	كلها تشير إلى البلد نفسه.
+# context: Region check card button: turns Override SIM details off (and with it the region rows)
+Turn overrides off	إيقاف التجاوزات
+# context: Banner with Undo after the Region check card's button turned the overrides off
+Overrides turned off	أُوقفت التجاوزات
+# context: a link on the About your TikTok account card that lists every switch with the red !
+Show them	اعرضها
+# context: a link on the About your TikTok account card that turns off every switch with the red ! that's on
+Turn them all off	أوقفها كلها
+# context: title of the list of every switch with the red !, opened from the About your TikTok account card
+Switches TikTok can see	مفاتيح يستطيع TikTok رؤيتها
+# context: bar with Undo after Turn them all off turned every switch with the red ! off
+Switches TikTok can see are off	تم إيقاف المفاتيح التي يستطيع TikTok رؤيتها
+# context: bar shown when Turn them all off finds no switch with the red ! turned on
+None of them are on	لا يوجد أي منها مفعّل
+# context: bar shown when Show them finds no switch with the red ! in the patched app
+None of them are in this build	لا يوجد أي منها في هذا الإصدار
+# context: Feed screen row (#695). Promote is TikTok's paid boost for your own videos; keep the name Promote as TikTok shows it
+Hide Promote offers on your videos	إخفاء عروض Promote على فيديوهاتك
+Hide the Promote banner and button on videos you posted, the Promote prompt TikTok shows right after you post, and Increase views in their share sheet.	إخفاء شريط Promote وزرّه على الفيديوهات التي نشرتها، وتنبيه Promote الذي يعرضه TikTok بعد النشر مباشرة، وزر Promote في قائمة المشاركة الخاصة بها.
+# context: Downloads page row (#627). For You is TikTok's main feed tab; use the name the other offline rows in this table use for it
+Keep offline videos coming in For You	استمرار ظهور الفيديوهات المحفوظة دون اتصال في «لك»
+For You plays your saved offline videos when it can't load new ones, but only the ones you haven't watched, and it holds some of those back. This hands it every one, and once you've watched them all, it starts over.	يعرض «لك» فيديوهاتك المحفوظة دون اتصال عندما يتعذر عليه تحميل فيديوهات جديدة، لكن فقط تلك التي لم تشاهدها، ويحتفظ ببعضها جانبًا. هذا يعطيه كل واحد منها، وبعد أن تشاهدها كلها يبدأ من جديد.
+# context: Comments page row (#694). Repost is TikTok's own action; use the word this table's Keep Repost row uses for it
+Repost from a comment's menu	إعادة النشر من قائمة التعليق
+Press and hold a comment to find TikTok's Repost in its menu, on accounts TikTok doesn't offer it to. TikTok can still turn a repost down.	اضغط مطولاً على تعليق لتجد إعادة النشر من TikTok في قائمته، حتى في الحسابات التي لا يقدّمها لها TikTok. قد يرفض TikTok إعادة النشر مع ذلك.
+# context: Profile page rows and the Follow history dialog (#689). Name Export followers and following, Unfollow accounts that don't follow you back and Update now by the titles this table gives them; the last four are short notices
+Keep a follow history	الاحتفاظ بسجل المتابعة
+Each time Hushfeed reads your whole followers or following list, it notes who's new and who's gone, with the date. Export followers and following, Unfollow accounts that don't follow you back and Update now under Follow history all read them. It stays on this phone.	في كل مرة يقرأ فيها Hushfeed قائمة متابعيك أو من تتابعهم كاملة، يسجّل من هو جديد ومن غادر، مع التاريخ. تقرأها كلها: تصدير المتابِعين والمتابَعين، وإلغاء متابعة الحسابات التي لا تتابعك، وتحديث الآن في سجل المتابعة. يبقى كل ذلك على هذا الهاتف.
+Follow history	سجل المتابعة
+Who followed you or stopped since the history started, with dates, and who followed you back. It can be saved as a CSV from here.	من تابعك أو توقّف عن متابعتك منذ بدء السجل، مع التواريخ، ومن تابعك بالمثل. يمكن حفظه بصيغة CSV من هنا.
+Update now	تحديث الآن
+Save as CSV	حفظ بصيغة CSV
+Nothing is in the history yet. Update now reads both of your lists to start it.	لا يوجد شيء في السجل بعد. يقرأ تحديث الآن قائمتيك كلتيهما لبدئه.
+Turn on Keep a follow history to start one.	شغّل الاحتفاظ بسجل المتابعة لبدء سجل.
+History started %1$s, last read %2$s	بدأ السجل في %1$s، آخر قراءة في %2$s
+New followers: %1$s	متابعون جدد: %1$s
+Unfollowed you: %1$s	ألغوا متابعتك: %1$s
+Followed you back: %1$s	تابعوك بالمثل: %1$s
+Not following you back: %1$s	لا يتابعونك: %1$s
+And %1$s more	و%1$s غيرهم
+Keep a follow history is off, so new reads aren't noted.	الاحتفاظ بسجل المتابعة متوقف، لذا لا تُسجَّل القراءات الجديدة.
+Follow history started	بدأ سجل المتابعة
+Follow history updated	تم تحديث سجل المتابعة
+Stopped before the end of the list	توقّف قبل نهاية القائمة
+Follow history cleared	تم مسح سجل المتابعة
+# context: Profile page rows and the Your video stats dialog (#690). Name Keep stats of your videos and Your video stats by the titles this table gives them; %1$s to %2$s are clock times; the last one is a short notice
+Keep stats of your videos	الاحتفاظ بإحصاءات فيديوهاتك
+When your profile loads, the views, likes, comments, shares and saves TikTok shows for your videos are noted over time. Your video stats shows how fast each one grew. It stays on this phone.	عند تحميل ملفك الشخصي، تُسجَّل مع الوقت المشاهدات والإعجابات والتعليقات والمشاركات ومرات الحفظ التي يعرضها TikTok لفيديوهاتك. تعرض إحصاءات فيديوهاتك مدى سرعة نمو كل فيديو. يبقى كل ذلك على هذا الهاتف.
+Your video stats	إحصاءات فيديوهاتك
+How fast each of your videos grew, and which times of day your videos did best in their first days. It can be saved as a CSV from here.	مدى سرعة نمو كل فيديو من فيديوهاتك، وأي أوقات اليوم كانت فيها فيديوهاتك الأفضل في أيامها الأولى. يمكن حفظها بصيغة CSV من هنا.
+Nothing is noted yet. Open your profile and your videos' counts are noted as they load.	لم يُسجَّل شيء بعد. افتح ملفك الشخصي وستُسجَّل أعداد فيديوهاتك عند تحميلها.
+Turn on Keep stats of your videos to start.	شغّل الاحتفاظ بإحصاءات فيديوهاتك للبدء.
+Videos noted: %1$s	الفيديوهات المسجّلة: %1$s
+Best times show up once videos are noted in their first %1$s days.	تظهر أفضل الأوقات بعد تسجيل فيديوهات في أول %1$s أيام من نشرها.
+Best times to post, by views an hour in a video's first %1$s days:	أفضل أوقات النشر، حسب المشاهدات في الساعة خلال أول %1$s أيام للفيديو:
+%1$s to %2$s: %3$s views an hour	من %1$s إلى %2$s، المشاهدات في الساعة: %3$s
+Views: %1$s, likes: %2$s	المشاهدات: %1$s، الإعجابات: %2$s
+Views an hour since posting: %1$s	المشاهدات في الساعة منذ النشر: %1$s
+Views in the last day: %1$s	المشاهدات في آخر يوم: %1$s
+Keep stats of your videos is off, so new counts aren't noted.	الاحتفاظ بإحصاءات فيديوهاتك متوقف، لذا لا تُسجَّل الأعداد الجديدة.
+Video stats cleared	تم مسح إحصاءات الفيديو
+# context: Playback page: switch under Play SDR instead of HDR, on Android 13 and later (#698)
+Draw videos inside TikTok	رسم الفيديوهات داخل TikTok
+# context: Playback page: summary of the switch under Play SDR instead of HDR (#698)
+Draws videos inside TikTok instead of on a layer of their own, so a video with no standard version (Dolby Vision, HDR10+) stays at normal brightness too. That takes more work and a little more battery, so turn it off if the feed feels choppy. Needs Play SDR instead of HDR.	يرسم الفيديوهات داخل TikTok بدلًا من طبقة خاصة بها، فيبقى الفيديو الذي لا يملك نسخة قياسية (Dolby Vision، HDR10+) بالسطوع العادي أيضًا. هذا يتطلب عملًا أكثر وبطارية أكثر قليلًا، لذا أوقفه إذا شعرت أن الخلاصة متقطعة. يتطلب تشغيل SDR بدلا من HDR.
+# context: Playback page: switch under Fit the video to the screen (#647)
+Keep the video below the top tabs	إبقاء الفيديو أسفل علامات التبويب العلوية
+# context: Playback page: summary of the switch under Fit the video to the screen (#647)
+With Fit the video to the screen on, a video in the main feed starts under TikTok's top tabs instead of behind them, and gets a little smaller when it has to.	مع تشغيل ملاءمة الفيديو للشاشة، يبدأ الفيديو في الخلاصة الرئيسية أسفل علامات تبويب TikTok العلوية بدلًا من أن يكون خلفها، ويصغر قليلًا عند الحاجة.
+# context: Privacy page: the row that deletes every Activity notification one at a time, its countdown and its running count (#622)
+Remove all notifications	إزالة كل الإشعارات
+Deletes every notification on your Activity page one after another.	يحذف كل إشعار في صفحة النشاط واحدا تلو الآخر.
+Removing all notifications in %1$d	إزالة جميع الإشعارات خلال %1$d
+Removing notifications in %1$d	إزالة الإشعارات خلال %1$d
+Notifications removed: %1$d	الإشعارات المحذوفة: %1$d
+# context: Feed row title: hides the Share with bar with friends' pictures TikTok shows under some videos (#713); Share with is the text TikTok shows in that bar
+Hide the Share with bar	إخفاء شريط «مشاركة مع»
+# context: Summary of the row above
+Takes out the Share with bar with your friends' pictures that TikTok puts under some videos. The share button on the right still works.	يزيل شريط «مشاركة مع» الذي يعرض صور أصدقائك ويضعه TikTok أسفل بعض الفيديوهات. يبقى زر المشاركة على اليمين يعمل.
+# context: Downloads row title: saved photos and videos get the date the post was published instead of the day they were saved (PR #712)
+Date saves by when they were posted	تأريخ المحفوظات بتاريخ نشرها
+# context: Summary of the row above
+Photos and videos you save carry the date the post went up, so your gallery sorts them by that day instead of the day you saved them.	تحمل الصور والفيديوهات التي تحفظها تاريخ نشر المنشور، فيرتّبها معرض الصور حسب ذلك اليوم بدلًا من يوم حفظها.
+# context: Downloads row title: each creator's saves go in a folder named after that creator (#706); creator is the account that posted
+Folder per creator	مجلد لكل صانع محتوى
+# context: Summary of the row above; keep {creator}/ exactly as written
+Each creator's videos and photos go in a folder named after them, inside the destinations above. It's the same as starting a filename with {creator}/.	تُحفظ فيديوهات وصور كل صانع محتوى في مجلد باسمه داخل الوجهات أعلاه. هذا مثل بدء اسم الملف بـ {creator}/.

@@ -137,7 +137,7 @@ class SourceSyncTest {
             "Missing com.w3schools.app.prod in generate_patches_md.py APP_ICONS",
         )
         assertTrue(
-            File(repoRoot, "README.md").readText().contains("PATCHES.md#w3schools-comw3schoolsappprod"),
+            File(repoRoot, "README.md").readText().contains("docs/PATCHES.md#w3schools-comw3schoolsappprod"),
             "Missing W3Schools anchor in README.md",
         )
     }

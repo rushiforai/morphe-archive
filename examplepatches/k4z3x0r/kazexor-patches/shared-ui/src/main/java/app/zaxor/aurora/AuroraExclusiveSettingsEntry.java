@@ -57,6 +57,7 @@ import java.util.Locale;
 public final class AuroraExclusiveSettingsEntry {
 
     public static final String ENTRY_TAG = "kazexor_exclusive_settings_entry";
+    public static final String CANONICAL_LABEL = "k4z3x0r Setting";
     private static final String SUBTITLE_TAG = "kazexor_exclusive_entry_subtitle";
     private static final String DOT_TAG = "kazexor_exclusive_entry_dot";
     private static final String PADDED_LIST_TAG = "kazexor_exclusive_padded_list";
@@ -84,8 +85,8 @@ public final class AuroraExclusiveSettingsEntry {
                 boolean paused,
                 Runnable onClick
         ) {
-            this.title = title != null ? title : "KazeXor X0R";
-            this.subtitle = subtitle != null ? subtitle : "Aurora X0R v5.1";
+            this.title = CANONICAL_LABEL;
+            this.subtitle = subtitle != null ? subtitle : "";
             this.badgeText = badgeText != null && !badgeText.isEmpty() ? badgeText : "X0R";
             this.accentPrimary = accentPrimary;
             this.accentSecondary = accentSecondary;
@@ -95,150 +96,86 @@ public final class AuroraExclusiveSettingsEntry {
     }
 
     /**
-     * Builds a Zalo-style flat, native-looking 1-row Settings item (zero floating elevation bar).
-     * Adapts automatically to Light / Dark / AMOLED host themes with WCAG 2.2 AA contrast.
+     * Builds a sleek, flush 1-row native Settings button (Zalo-style) labeled {@code k4z3x0r Setting}
+     * with zero bulky banner chrome, squircles, or multi-line clutter.
      */
     public static View buildCard(Context context, EntrySpec spec) {
         boolean dark = isNightMode(context);
         DisplayMetrics dm = context.getResources().getDisplayMetrics();
 
-        // Outer wrapper — flat native Settings row container (zero floating margin/shadow)
+        // Outer wrapper — flat native Settings row container (blends cleanly into host background)
         LinearLayout wrapper = new LinearLayout(context);
         wrapper.setTag(ENTRY_TAG);
         wrapper.setOrientation(LinearLayout.VERTICAL);
-        wrapper.setBackgroundColor(dark ? Color.parseColor("#FF0E1117") : Color.parseColor("#FFFFFFFF"));
+        wrapper.setBackgroundColor(Color.TRANSPARENT);
 
-        // Native Settings list item row (Zalo-style flush row)
-        LinearLayout card = new LinearLayout(context);
-        card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setClickable(true);
-        card.setFocusable(true);
-        card.setContentDescription(spec.title + " — " + spec.subtitle);
-        AuroraComponents.setButtonRole(card);
+        // Single-line native Settings list item row (Zalo-style flush row)
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setClickable(true);
+        row.setFocusable(true);
+        row.setContentDescription(CANONICAL_LABEL);
+        AuroraComponents.setButtonRole(row);
         int padH = dp(dm, 16f);
-        int padV = dp(dm, 12f);
-        card.setPadding(padH, padV, padH, padV);
-        card.setMinimumHeight(dp(dm, 58f));
-        card.setBackgroundColor(Color.TRANSPARENT);
+        int padV = dp(dm, 14f);
+        row.setPadding(padH, padV, padH, padV);
+        row.setMinimumHeight(dp(dm, 52f));
 
-        // 1. Left Native Settings Icon Squircle (32dp x 32dp, Zalo-style)
-        TextView emblem = new TextView(context);
-        emblem.setText("X0R");
-        emblem.setTextColor(Color.WHITE);
-        emblem.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f);
-        emblem.setTypeface(Typeface.DEFAULT_BOLD);
-        emblem.setGravity(Gravity.CENTER);
-        emblem.setLetterSpacing(0.04f);
-        GradientDrawable emblemBg = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                new int[]{spec.accentPrimary, spec.accentSecondary}
-        );
-        emblemBg.setCornerRadius(dp(dm, 9f));
-        emblem.setBackground(emblemBg);
-        int emblemSize = dp(dm, 32f);
-        LinearLayout.LayoutParams emblemLp = new LinearLayout.LayoutParams(emblemSize, emblemSize);
-        emblemLp.setMarginEnd(dp(dm, 14f));
-        card.addView(emblem, emblemLp);
+        TypedValue rippleOut = new TypedValue();
+        if (context.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, rippleOut, true)) {
+            row.setBackgroundResource(rippleOut.resourceId);
+        } else {
+            row.setBackgroundColor(Color.TRANSPARENT);
+        }
 
-        // 2. Center Dual-Line Native Settings Copy (Title + micro-tag / Live Subtitle)
-        LinearLayout textCol = new LinearLayout(context);
-        textCol.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams colLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        colLp.setMarginEnd(dp(dm, 8f));
+        // Subtle monochrome gear glyph (Zalo-style clean native icon)
+        TextView iconView = new TextView(context);
+        iconView.setText("\u2699");
+        iconView.setTextColor(dark ? Color.parseColor("#B8C0CC") : Color.parseColor("#525866"));
+        iconView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
+        iconView.setGravity(Gravity.CENTER);
+        iconView.setIncludeFontPadding(false);
+        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(dm, 24f), dp(dm, 24f));
+        iconLp.setMarginEnd(dp(dm, 14f));
+        row.addView(iconView, iconLp);
 
-        LinearLayout titleRow = new LinearLayout(context);
-        titleRow.setOrientation(LinearLayout.HORIZONTAL);
-        titleRow.setGravity(Gravity.CENTER_VERTICAL);
-
+        // Single-line native Settings label ("k4z3x0r Setting")
         TextView titleView = new TextView(context);
-        titleView.setText(spec.title);
-        titleView.setTextColor(dark ? Color.parseColor("#F5F7FA") : Color.parseColor("#0F172A"));
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
-        titleView.setTypeface(Typeface.DEFAULT_BOLD);
-        AuroraTextSafety.configureTitle(titleView, 2);
-        titleRow.addView(titleView, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        titleView.setText(CANONICAL_LABEL);
+        titleView.setTextColor(dark ? Color.parseColor("#F2F4F8") : Color.parseColor("#111827"));
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
+        titleView.setTypeface(Typeface.DEFAULT);
+        titleView.setSingleLine(true);
+        titleView.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        titleLp.setMarginEnd(dp(dm, 8f));
+        row.addView(titleView, titleLp);
 
-        // Subtle inline badge ("X0R")
-        TextView chip = new TextView(context);
-        chip.setText(spec.badgeText.toUpperCase(Locale.ROOT));
-        chip.setTextColor(dark ? blendWithWhite(spec.accentPrimary, 0.55f) : spec.accentPrimary);
-        chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 8.5f);
-        chip.setTypeface(Typeface.DEFAULT_BOLD);
-        chip.setLetterSpacing(0.06f);
-        chip.setPadding(dp(dm, 5f), dp(dm, 1.5f), dp(dm, 5f), dp(dm, 1.5f));
-        GradientDrawable chipBg = new GradientDrawable();
-        chipBg.setCornerRadius(dp(dm, 5f));
-        chipBg.setColor(((dark ? 0x26 : 0x16) << 24) | (spec.accentPrimary & 0x00FFFFFF));
-        chip.setBackground(chipBg);
-        LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        chipLp.setMarginStart(dp(dm, 7f));
-        titleRow.addView(chip, chipLp);
-
-        textCol.addView(titleRow);
-
-        TextView subtitleView = new TextView(context);
-        subtitleView.setTag(SUBTITLE_TAG);
-        subtitleView.setText(spec.subtitle);
-        subtitleView.setTextColor(dark ? Color.parseColor("#9AA4B2") : Color.parseColor("#475569"));
-        subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-        AuroraTextSafety.configureSubtitle(subtitleView, 2);
-        LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        subLp.topMargin = dp(dm, 2f);
-        textCol.addView(subtitleView, subLp);
-
-        card.addView(textCol, colLp);
-
-        // 3. Right Live Status Dot + Native Chevron
-        View dot = new View(context);
-        dot.setTag(DOT_TAG);
-        int dotSize = dp(dm, 7f);
-        GradientDrawable dotBg = new GradientDrawable();
-        dotBg.setShape(GradientDrawable.OVAL);
-        dotBg.setColor(spec.paused ? Color.parseColor("#F59E0B") : Color.parseColor("#22C55E"));
-        dot.setBackground(dotBg);
-        LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(dotSize, dotSize);
-        dotLp.setMarginEnd(dp(dm, 8f));
-        card.addView(dot, dotLp);
-
+        // Subtle native right chevron
         TextView chevron = new TextView(context);
         chevron.setText("\u203A");
-        chevron.setTextColor(dark ? Color.parseColor("#7D8898") : Color.parseColor("#64748B"));
+        chevron.setTextColor(dark ? Color.parseColor("#7D8898") : Color.parseColor("#8A94A6"));
         chevron.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
-        chevron.setTypeface(Typeface.DEFAULT_BOLD);
         chevron.setIncludeFontPadding(false);
-        card.addView(chevron);
+        row.addView(chevron);
 
-        // Native ripple-like press highlight (no floating scale bounce)
-        final int pressColor = dark ? Color.parseColor("#18FFFFFF") : Color.parseColor("#10000000");
-        card.setOnTouchListener((v, ev) -> {
-            int action = ev.getActionMasked();
-            if (action == MotionEvent.ACTION_DOWN) {
-                v.setBackgroundColor(pressColor);
-            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                v.setBackgroundColor(Color.TRANSPARENT);
-            }
-            return false;
-        });
-
-        card.setOnClickListener(v -> {
+        row.setOnClickListener(v -> {
             if (spec.onClick != null) {
                 spec.onClick.run();
             }
         });
 
-        wrapper.addView(card, new LinearLayout.LayoutParams(
+        wrapper.addView(row, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        // Subtle 1px hairline bottom divider (Zalo native Settings row separator)
+        // Thin hairline bottom divider matching native Android Settings lists
         View divider = new View(context);
-        divider.setBackgroundColor(dark ? Color.parseColor("#1FFFFFFF") : Color.parseColor("#18000000"));
+        divider.setBackgroundColor(dark ? Color.parseColor("#1AFFFFFF") : Color.parseColor("#14000000"));
         LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(dm, 0.75f)));
-        divLp.setMarginStart(dp(dm, 62f));
+        divLp.setMarginStart(dp(dm, 54f));
         wrapper.addView(divider, divLp);
 
         return wrapper;

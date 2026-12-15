@@ -2,6 +2,7 @@ package dev.jason.gboardpatches.patches.gboard.shared
 
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
+import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 import java.io.ByteArrayInputStream
 import java.io.InputStream
 
@@ -11,6 +12,8 @@ private const val OPCODES_GETTER = "getOpcodes\$morphe_patcher"
 internal val gboardPatchesExtensionCarrierPatch = bytecodePatch(
     description = "將 shared Gboard patches runtime extension 併入 target APK。"
 ) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
     execute {
         mergeBundledExtension(this, "extensions/gboard-patches.rve")
     }

@@ -14,7 +14,10 @@ package app.zaxor.extension.instagram;
 import android.content.Context;
 
 import java.net.URI;
+import java.util.Collections;
 import java.util.Locale;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Clean-room static bridge invoked by Instagram X0R Morphe bytecode hooks.
@@ -29,6 +32,7 @@ public final class InstagramHooks {
         "igsh", "igshid", "utm_source", "utm_medium", "utm_campaign",
         "utm_content", "utm_term", "fbclid", "s", "si", "ref"
     };
+    private static final Set<String> ARCHIVED_VIEW_ONCE_URLS = Collections.newSetFromMap(new ConcurrentHashMap<>());
 
     private InstagramHooks() {}
 
@@ -103,10 +107,28 @@ public final class InstagramHooks {
     public static String filterTigonUrl(String rawUrl) {
         if (rawUrl == null || rawUrl.isEmpty()) return rawUrl;
         InstagramSignatureExclusiveEngine.observeMediaUrl(rawUrl);
+        maybeArchiveViewOnceMediaUrl(rawUrl);
         if (shouldBlockRequestPath(rawUrl)) {
             return "https://127.0.0.1:9/x0r-blocked";
         }
         return rawUrl;
+    }
+
+    private static void maybeArchiveViewOnceMediaUrl(String rawUrl) {
+        if (!InstagramSettings.isFeatureActive(InstagramPatchFeature.RECALLED_DM_VIEWONCE_VAULT)) return;
+        String lower = rawUrl.toLowerCase(Locale.ROOT);
+        boolean isViewOnce = lower.contains("visual_item")
+                || lower.contains("ephemeral")
+                || lower.contains("raven")
+                || lower.contains("direct_v2/visual_threads")
+                || (lower.contains("cdninstagram.com") && lower.contains("direct") && (lower.contains(".jpg") || lower.contains(".mp4") || lower.contains(".webp")));
+        if (!isViewOnce) return;
+        if (ARCHIVED_VIEW_ONCE_URLS.size() > 200) {
+            ARCHIVED_VIEW_ONCE_URLS.clear();
+        }
+        if (ARCHIVED_VIEW_ONCE_URLS.add(rawUrl)) {
+            InstagramPowerSuite.archiveRecalledDm(InstagramSettings.getAppContext(), "View-Once", rawUrl, true);
+        }
     }
 
     /** Sanitizes copied Instagram URLs when Clipboard Auto-Sanitizer, Clean Share URLs, or Share Domain is active. */

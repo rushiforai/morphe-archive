@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <keyboard class=".latin.keyboard.LatinPasswordKeyboard" popup="@attr/APKTOOL_DUMMYVAL_0x7f040277">
+        <view type="body">
+            <motion_event_handler class=".motioneventhandler.BasicMotionEventHandler" />
+            <motion_event_handler class=".motioneventhandler.scrubmove.ScrubDeleteMotionEventHandler" preference_key="@string/APKTOOL_DUMMYVAL_0x7f140969" reverse_preference="false" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ec4" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f0d" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f15" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171232" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171233" />
+            <if device="tablet" device_size="large" keyboard_mode="normal">
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f06" />
+            </if>
+            <else>
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f05" />
+            </else>
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c46" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c4f" />
+            <if enable_pk_simulator="true" enable_pk_simulator_setting="true">
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c37" />
+            </if>
+            <else>
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c36" />
+            </else>
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c45" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170e32" />
+        </view>
+    </keyboard>
+</framework>

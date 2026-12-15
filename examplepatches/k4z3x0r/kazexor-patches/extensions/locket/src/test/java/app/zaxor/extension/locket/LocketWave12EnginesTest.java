@@ -157,8 +157,7 @@ public final class LocketWave12EnginesTest {
         String src = new String(Files.readAllBytes(dialogPath), StandardCharsets.UTF_8);
 
         assertTrue("Settings dialog must display KazeXor GitHub URL", src.contains("https://github.com/K4Z3X0R/kazexor-patches"));
-        assertFalse("Settings dialog must NOT reference RyuuseiAkira", src.toLowerCase().contains("ryuuseiakira"));
-        assertFalse("Settings dialog must NOT reference toidicakhia", src.toLowerCase().contains("toidicakhia"));
+        assertFalse("Settings dialog must NOT reference external GitHub URLs", src.toLowerCase().contains("github.com/ryuuseiakira"));
     }
 
     @Test

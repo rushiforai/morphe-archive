@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <softkeys>
+        <softkey_template content_description="$desc$" id="@id/APKTOOL_DUMMYVAL_0x7f0b267a" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e070a" multi_touch="false" slide_sensitivity="NORMAL">
+            <action data="$param_data$" keycode="$param_keycode$" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="$param_data$" />
+        </softkey_template>
+        <softkey_list template_id="@id/APKTOOL_DUMMYVAL_0x7f0b267a">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0cb3" param_data=":" param_keycode="PLAIN_TEXT" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b23f5" param_data="/" param_keycode="SLASH" />
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f140899" id="@id/APKTOOL_DUMMYVAL_0x7f0b22e2" param_data="+" param_keycode="PLUS" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0cdb" param_data="," param_keycode="COMMA" />
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f1407af" id="@id/APKTOOL_DUMMYVAL_0x7f0b2019" param_data="-" param_keycode="MINUS" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0fb0" param_data="$" param_keycode="PLAIN_TEXT" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0fd4" param_data="=" param_keycode="PLAIN_TEXT" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b22c3" param_data="%" param_keycode="PLAIN_TEXT" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b22c6" param_data="." param_keycode="PLAIN_TEXT" />
+        </softkey_list>
+        <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b240d" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e070a" multi_touch="false" slide_sensitivity="NORMAL">
+            <action data="*" keycode="STAR" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="*" />
+        </softkey>
+        <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b22e9" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e070a" multi_touch="false" slide_sensitivity="NORMAL">
+            <action data="\#" keycode="POUND" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="\#" />
+        </softkey>
+    </softkeys>
+</framework>

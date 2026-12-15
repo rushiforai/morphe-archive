@@ -48,10 +48,10 @@ public final class AppleCanvas {
      * Prism's rules: every credited artist must match, compilation albums are skipped for the next
      * hit, and without a token or a hit the public album page is read instead.
      */
-    static String[] find(String title, String artist, String album, boolean tall) throws Exception {
+    static String[] find(String title, String artist, String album, long songMs, boolean tall) throws Exception {
         // the square art: Morphe's lookup (Morphe ships it: ours goes); the tall clip only ours has
         if (!tall && MorpheApple.available()) {
-            String url = MorpheApple.find(title, artist, album);
+            String url = MorpheApple.find(title, artist, album, songMs);
             return url == null ? null : trustedPair(url, null);
         }
         String bearer = token();

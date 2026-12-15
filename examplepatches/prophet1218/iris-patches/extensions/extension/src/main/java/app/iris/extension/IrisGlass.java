@@ -29,8 +29,10 @@ import android.view.WindowInsets;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.WeakHashMap;
 
@@ -51,10 +53,14 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
     /** Entry point, injected at the start of InstagramMainActivity.onWindowFocusChanged. */
     public static void onFocus(Activity activity) {
         try {
-            if (activity == null || INSTANCES.containsKey(activity)) return;
+            if (activity == null || activity.isFinishing()) return;
+            IrisGlass g;
+            synchronized (INSTANCES) {
+                if (INSTANCES.containsKey(activity)) return;
+                g = new IrisGlass(activity);
+                INSTANCES.put(activity, g);
+            }
             CrashLog.install(activity);
-            IrisGlass g = new IrisGlass(activity);
-            INSTANCES.put(activity, g);
             g.start();
         } catch (Throwable t) {
             Log.e(TAG, "start failed", t);
@@ -62,7 +68,7 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
     }
 
     private final Activity act;
-    private final float d;
+    private float d;
     private FrameLayout decor;
     private View content;
 
@@ -111,6 +117,32 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
     private View scrollTarget;
     private int stage = Stage.FULL;
 
+    // the tab icons follow Instagram's (red dots, filled / outlined, profile photo)
+    private final List<ImageView> badges = new ArrayList<>();
+    private final List<Shot> shots = new ArrayList<>();
+    private final List<String> tabNames = new ArrayList<>();
+    private int[] tabSigs = new int[0];
+    private final Runnable refreshNow = () -> safe(this::refreshIcons);
+    private final Runnable refreshTick = new Runnable() {
+        @Override
+        public void run() {
+            safe(() -> {
+                if (dock == null) return;
+                if (decor.getWindowVisibility() == View.VISIBLE && dock.getVisibility() == View.VISIBLE) refreshIcons();
+                decor.postDelayed(refreshTick, 2000);
+            });
+        }
+    };
+
+    // the configuration the bar was built for (dark mode, display size)
+    private boolean cfgNight;
+    private int cfgDensity;
+    private boolean disposed = false;
+    private final View.OnAttachStateChangeListener detach = new View.OnAttachStateChangeListener() {
+        @Override public void onViewAttachedToWindow(View v) { }
+        @Override public void onViewDetachedFromWindow(View v) { dispose(); }
+    };
+
     private IrisGlass(Activity a) {
         act = a;
         d = a.getResources().getDisplayMetrics().density;
@@ -143,6 +175,8 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
             return;
         }
         decor.getViewTreeObserver().addOnPreDrawListener(this);
+        // the activity is gone (e.g. recreated after a theme or display size change): let it go
+        decor.addOnAttachStateChangeListener(detach);
         TouchSpy.attach(act.getWindow(), ev -> safe(() -> onWindowTouch(ev)));
         // closing the app normally (or 10 s without trouble) counts as surviving
         decor.postDelayed(() -> Stage.survived(act), 10000);
@@ -224,18 +258,104 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
         }
     }
 
-    /** A picture of the icon in a tab button, cropped to what is drawn. */
-    private Bitmap snapshot(View tab) {
+    /** A tab icon as Instagram draws it now: the icon itself and its red dot, apart. */
+    private static final class Shot {
+        Bitmap icon;
+        /** The red dot (or count) with what is drawn inside it; null if there is none. */
+        Bitmap badge;
+        /** The dot's centre from the icon's centre, in the picture's pixels. */
+        float bdx, bdy;
+        boolean tint;
+        int hash;
+    }
+
+    /** Whether the tab's background draws nothing right now (e.g. a ripple at rest). */
+    private static boolean drawsNothing(Drawable bg, int w, int h) {
+        try {
+            Bitmap t = Bitmap.createBitmap(Math.max(1, w), Math.max(1, h), Bitmap.Config.ARGB_8888);
+            bg.draw(new Canvas(t));
+            int[] px = new int[t.getWidth() * t.getHeight()];
+            t.getPixels(px, 0, t.getWidth(), 0, 0, t.getWidth(), t.getHeight());
+            for (int p : px) if (Color.alpha(p) != 0) return false;
+            return true;
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    /** The tab button drawn without its background. */
+    private Bitmap drawTab(View tab) {
         Bitmap full = Bitmap.createBitmap(tab.getWidth(), tab.getHeight(), Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(full);
         Drawable bg = tab.getBackground();
-        tab.setBackground(null);
-        tab.draw(c);
-        tab.setBackground(bg);
+        if (bg == null || drawsNothing(bg, tab.getWidth(), tab.getHeight())) {
+            // no need to take the background off (that would lay the tab bar out again)
+            tab.draw(c);
+        } else {
+            tab.setBackground(null);
+            try {
+                tab.draw(c);
+            } finally {
+                tab.setBackground(bg);
+            }
+        }
+        return full;
+    }
+
+    private static boolean badgeRed(int a, int r, int g, int b) {
+        return a > 128 && r > 190 && r - g > 110 && r - b > 90;
+    }
+
+    /**
+     * A picture of the icon in a tab button, cropped to what is drawn, with Instagram's red dot
+     * taken out of it (so the dot is neither recoloured nor makes the icon smaller).
+     */
+    private Shot shoot(View tab) {
+        Bitmap full = drawTab(tab);
         int w = full.getWidth(), h = full.getHeight();
-        int l = w, t = h, r = -1, b = -1;
         int[] px = new int[w * h];
         full.getPixels(px, 0, w, 0, 0, w, h);
+        Shot s = new Shot();
+        s.hash = Arrays.hashCode(px);
+        // the red dot, and how colourful the rest is (the profile photo is left as it is)
+        int rl = w, rt = h, rr = -1, rb = -1, rn = 0, n = 0;
+        long sat = 0;
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+            int p = px[y * w + x];
+            int a = Color.alpha(p), r = Color.red(p), g = Color.green(p), b = Color.blue(p);
+            if (badgeRed(a, r, g, b)) {
+                if (x < rl) rl = x;
+                if (x > rr) rr = x;
+                if (y < rt) rt = y;
+                if (y > rb) rb = y;
+                rn++;
+                continue;
+            }
+            if (a < 128 || ((x | y) & 1) != 0) continue;
+            sat += Math.max(Math.abs(r - g), Math.max(Math.abs(g - b), Math.abs(r - b)));
+            n++;
+        }
+        boolean colourful = n > 0 && sat / n > 28;
+        s.tint = !colourful;
+        float maxB = 24 * d;
+        Rect ex = null;
+        if (!colourful && rn >= 4 && rr - rl + 1 <= maxB && rb - rt + 1 <= maxB) {
+            int pad = Math.max(1, Math.round(1.5f * d));
+            ex = new Rect(Math.max(0, rl - pad), Math.max(0, rt - pad), Math.min(w, rr + 1 + pad), Math.min(h, rb + 1 + pad));
+            int bw = ex.width(), bh = ex.height();
+            int[] bp = new int[bw * bh];
+            for (int y = ex.top; y < ex.bottom; y++) for (int x = ex.left; x < ex.right; x++) {
+                int p = px[y * w + x];
+                boolean inside = x >= rl && x <= rr && y >= rt && y <= rb;
+                int r = Color.red(p), g = Color.green(p), b = Color.blue(p);
+                // the dot, its soft edge and the number inside it go to the dot; the ring
+                // around it (the bar's colour) to neither
+                if (inside || (r - g > 80 && r - b > 60)) bp[(y - ex.top) * bw + (x - ex.left)] = p;
+                px[y * w + x] = 0;
+            }
+            s.badge = Bitmap.createBitmap(bp, bw, bh, Bitmap.Config.ARGB_8888);
+        }
+        int l = w, t = h, r = -1, b = -1;
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
             if (Color.alpha(px[y * w + x]) > 24) {
                 if (x < l) l = x;
@@ -244,23 +364,148 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
                 if (y > b) b = y;
             }
         }
-        if (r < l || b < t) return full;
-        return Bitmap.createBitmap(full, l, t, r - l + 1, b - t + 1);
+        if (r < l || b < t) {
+            s.icon = full;
+            l = 0; t = 0; r = w - 1; b = h - 1;
+        } else {
+            if (ex != null) full.setPixels(px, 0, w, 0, 0, w, h);
+            s.icon = Bitmap.createBitmap(full, l, t, r - l + 1, b - t + 1);
+        }
+        if (ex != null) {
+            s.bdx = ex.exactCenterX() - (l + r + 1) / 2f;
+            s.bdy = ex.exactCenterY() - (t + b + 1) / 2f;
+        }
+        return s;
     }
 
-    /** Icons are recoloured like ours; a colourful picture (the profile photo) is left as it is. */
-    private static boolean colourful(Bitmap bm) {
-        int w = bm.getWidth(), h = bm.getHeight();
-        long sum = 0;
-        int n = 0;
-        for (int y = 0; y < h; y += 2) for (int x = 0; x < w; x += 2) {
-            int p = bm.getPixel(x, y);
-            if (Color.alpha(p) < 128) continue;
-            int r = Color.red(p), g = Color.green(p), b = Color.blue(p);
-            sum += Math.max(Math.abs(r - g), Math.max(Math.abs(g - b), Math.abs(r - b)));
-            n++;
+    /** A cheap fingerprint of what a tab shows, to notice when Instagram changes it. */
+    private static int sig(View v, int depth) {
+        int h = v.getVisibility();
+        h = h * 31 + Float.floatToIntBits(v.getAlpha());
+        h = h * 31 + v.getLeft();
+        h = h * 31 + v.getTop();
+        h = h * 31 + v.getWidth();
+        h = h * 31 + v.getHeight();
+        h = h * 31 + (v.isSelected() ? 1 : 0) + (v.isActivated() ? 2 : 0);
+        if (v instanceof ImageView) h = h * 31 + System.identityHashCode(((ImageView) v).getDrawable());
+        if (v instanceof TextView) h = h * 31 + String.valueOf(((TextView) v).getText()).hashCode();
+        if (v instanceof ViewGroup && depth < 6) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) h = h * 31 + sig(g.getChildAt(i), depth + 1);
         }
-        return n > 0 && sum / n > 28;
+        return h;
+    }
+
+    private void readTabNames() {
+        tabNames.clear();
+        for (View t : igTabs) {
+            String n = "";
+            try {
+                if (t.getId() != View.NO_ID) n = act.getResources().getResourceEntryName(t.getId());
+            } catch (Throwable ignored) { }
+            tabNames.add(n);
+        }
+        tabSigs = new int[igTabs.size()];
+        for (int i = 0; i < igTabs.size(); i++) tabSigs[i] = sig(igTabs.get(i), 0);
+    }
+
+    /** Instagram changed a tab (a red dot came or went...): take the pictures again shortly. */
+    private void checkTabs() {
+        if (tabSigs.length != igTabs.size()) return;
+        for (int i = 0; i < igTabs.size(); i++) {
+            int sg = sig(igTabs.get(i), 0);
+            if (sg != tabSigs[i]) {
+                tabSigs[i] = sg;
+                scheduleRefresh(120);
+            }
+        }
+    }
+
+    private void scheduleRefresh(long delay) {
+        if (dock == null) return;
+        decor.removeCallbacks(refreshNow);
+        decor.postDelayed(refreshNow, delay);
+    }
+
+    /** Takes each tab's picture again and shows what changed. */
+    private void refreshIcons() {
+        if (dock == null || igTabs.size() != items.size()) return;
+        boolean changed = false;
+        for (int i = 0; i < igTabs.size(); i++) {
+            View tab = igTabs.get(i);
+            if (!tab.isAttachedToWindow() || tab.getWidth() == 0 || tab.getHeight() == 0) continue;
+            Shot s;
+            try {
+                s = shoot(tab);
+            } catch (Throwable t) {
+                // e.g. a picture only the GPU can draw: keep the icon we have
+                continue;
+            }
+            if (shots.get(i) != null && shots.get(i).hash == s.hash) continue;
+            shots.set(i, s);
+            applyShot(i, s, true);
+            changed = true;
+        }
+        if (changed) visuals();
+    }
+
+    /** Puts a tab's picture and red dot in our bar. */
+    private void applyShot(int i, Shot s, boolean animate) {
+        ImageView iv = icons.get(i), halo = halos.get(i), bv = badges.get(i);
+        iv.setImageDrawable(new BitmapDrawable(act.getResources(), s.icon));
+        halo.setImageDrawable(new BitmapDrawable(act.getResources(), s.icon));
+        int size = dp(s.tint ? 26 : 28);
+        ViewGroup.LayoutParams ilp = iv.getLayoutParams();
+        if (ilp.width != size || ilp.height != size) {
+            ilp.width = size;
+            ilp.height = size;
+            iv.setLayoutParams(ilp);
+        }
+        if (!s.tint) iv.clearColorFilter();
+        tinted.set(i, s.tint);
+        if (i == selected && collapsedIcon != null && collapsedIcon.getVisibility() == View.VISIBLE) {
+            collapsedIcon.setImageDrawable(iv.getDrawable());
+            if (s.tint) collapsedIcon.setColorFilter(night ? Color.WHITE : 0xFF1D1F24, PorterDuff.Mode.SRC_IN);
+            else collapsedIcon.clearColorFilter();
+        }
+        boolean on = bv.getTag() == Boolean.TRUE;
+        if (s.badge != null) {
+            // the icon is fitted into its box: the dot is scaled and placed the same way
+            float k = Math.min(size / (float) s.icon.getWidth(), size / (float) s.icon.getHeight());
+            bv.setImageDrawable(new BitmapDrawable(act.getResources(), s.badge));
+            ViewGroup.LayoutParams blp = bv.getLayoutParams();
+            int bw = Math.max(1, Math.round(s.badge.getWidth() * k)), bh = Math.max(1, Math.round(s.badge.getHeight() * k));
+            if (blp.width != bw || blp.height != bh) {
+                blp.width = bw;
+                blp.height = bh;
+                bv.setLayoutParams(blp);
+            }
+            bv.setTranslationX(s.bdx * k);
+            bv.setTranslationY(s.bdy * k);
+            if (!on) {
+                bv.setTag(Boolean.TRUE);
+                bv.animate().cancel();
+                bv.setVisibility(View.VISIBLE);
+                if (animate) {
+                    bv.setAlpha(0f);
+                    bv.setScaleX(0.4f);
+                    bv.setScaleY(0.4f);
+                    bv.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180)
+                        .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+                } else {
+                    bv.setAlpha(1f);
+                    bv.setScaleX(1f);
+                    bv.setScaleY(1f);
+                }
+            }
+        } else if (on) {
+            // the dot shrinks and fades away instead of vanishing at once
+            bv.setTag(Boolean.FALSE);
+            bv.animate().cancel();
+            bv.animate().alpha(0f).scaleX(0.4f).scaleY(0.4f).setDuration(180)
+                .setInterpolator(new android.view.animation.AccelerateInterpolator())
+                .withEndAction(() -> { if (bv.getTag() != Boolean.TRUE) bv.setVisibility(View.GONE); }).start();
+        }
     }
 
     // ------------------------------------------------------------------ the glass bar
@@ -282,8 +527,8 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
         dock = new FrameLayout(act);
         dock.setClipChildren(false);
         FrameLayout.LayoutParams dlp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56), Gravity.BOTTOM);
-        dlp.leftMargin = dp(16);
-        dlp.rightMargin = dp(16);
+        dlp.leftMargin = dp(16) + navSide(true);
+        dlp.rightMargin = dp(16) + navSide(false);
         dlp.bottomMargin = navBottom() + dp(12);
         decor.addView(dock, dlp);
 
@@ -314,30 +559,37 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
         row.setOrientation(LinearLayout.HORIZONTAL);
         glassBar.addView(row, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         for (View tab : igTabs) {
-            Bitmap bm = snapshot(tab);
-            boolean tint = !colourful(bm);
+            Shot shot = shoot(tab);
             FrameLayout item = new FrameLayout(act);
             item.setClipChildren(false);
             item.setContentDescription(tab.getContentDescription());
             ImageView halo = new ImageView(act);
-            halo.setImageDrawable(new BitmapDrawable(act.getResources(), bm));
             halo.setScaleType(ImageView.ScaleType.FIT_CENTER);
             halo.setAlpha(0f);
             if (Build.VERSION.SDK_INT >= 31) halo.setRenderEffect(RenderEffect.createBlurEffect(5 * d, 5 * d, Shader.TileMode.DECAL));
             item.addView(halo, new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER));
             ImageView iv = new ImageView(act);
-            iv.setImageDrawable(new BitmapDrawable(act.getResources(), bm));
             iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            item.addView(iv, new FrameLayout.LayoutParams(dp(tint ? 26 : 28), dp(tint ? 26 : 28), Gravity.CENTER));
+            item.addView(iv, new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER));
+            // Instagram's red dot, in its own colour, over the icon
+            ImageView bv = new ImageView(act);
+            bv.setScaleType(ImageView.ScaleType.FIT_XY);
+            bv.setVisibility(View.GONE);
+            bv.setTag(Boolean.FALSE);
+            item.addView(bv, new FrameLayout.LayoutParams(1, 1, Gravity.CENTER));
             row.addView(item, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
             items.add(item);
             icons.add(iv);
             halos.add(halo);
-            tinted.add(tint);
+            badges.add(bv);
+            tinted.add(shot.tint);
+            shots.add(shot);
+            applyShot(items.size() - 1, shot, false);
         }
         // the icons as seen through the pressed drop, magnified
         ghostIcons = new GhostIcons(act);
         ghostIcons.icons = icons;
+        ghostIcons.badges = badges;
         glassBar.addView(ghostIcons, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         // the collapsed bar: a glass circle with the current tab's icon
         collapsedIcon = new ImageView(act);
@@ -357,6 +609,11 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
         selected = igSelected();
         if (selected < 0) selected = 0;
         dock.post(() -> safe(() -> placeCapsule(false)));
+        readTabNames();
+        cfgNight = night;
+        cfgDensity = act.getResources().getConfiguration().densityDpi;
+        decor.removeCallbacks(refreshTick);
+        decor.postDelayed(refreshTick, 2000);
     }
 
     private int statusTop() {
@@ -374,11 +631,7 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
      * is scrolled. Not on Reels (full-screen video).
      */
     private boolean statusBandWanted(boolean barShown) {
-        if (!barShown || selected < 0 || selected >= igTabs.size()) return false;
-        try {
-            int id = igTabs.get(selected).getId();
-            if (id != View.NO_ID && "clips_tab".equals(act.getResources().getResourceEntryName(id))) return false;
-        } catch (Throwable ignored) { }
+        if (!barShown || selected < 0 || selected >= igTabs.size() || onReels()) return false;
         if (topList == null || !topList.isAttachedToWindow() || !topList.isShown() || ++topListAge > 20) {
             topListAge = 0;
             topList = findScrollable(content, content.getWidth() / 2, statusTop() + dp(80));
@@ -413,13 +666,18 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
         if (on) applyFit();
     }
 
+    private int[] fitIds;
+
     private void applyFit() {
         if (dock == null || dock.getHeight() == 0) return;
         dock.getLocationInWindow(loc);
         int target = loc[1] - (int) dock.getTranslationY() - dp(10);
-        String[] names = {"layout_container_main", "swipeable_tab_view_pager"};
-        for (String n : names) {
-            int id = act.getResources().getIdentifier(n, "id", act.getPackageName());
+        if (fitIds == null) {
+            String[] names = {"layout_container_main", "swipeable_tab_view_pager"};
+            fitIds = new int[names.length];
+            for (int i = 0; i < names.length; i++) fitIds[i] = act.getResources().getIdentifier(names[i], "id", act.getPackageName());
+        }
+        for (int id : fitIds) {
             if (id == 0) continue;
             View v = decor.findViewById(id);
             if (v == null || !(v.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) continue;
@@ -459,13 +717,8 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
     }
 
     private String tabName() {
-        if (selected < 0 || selected >= igTabs.size()) return "";
-        try {
-            int id = igTabs.get(selected).getId();
-            return id == View.NO_ID ? "" : act.getResources().getResourceEntryName(id);
-        } catch (Throwable t) {
-            return "";
-        }
+        if (selected < 0 || selected >= tabNames.size()) return "";
+        return tabNames.get(selected);
     }
 
     private final java.util.Set<String> dumpedTabs = new java.util.HashSet<>();
@@ -487,13 +740,7 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
     }
 
     private boolean onReels() {
-        if (selected < 0 || selected >= igTabs.size()) return false;
-        try {
-            int id = igTabs.get(selected).getId();
-            return id != View.NO_ID && "clips_tab".equals(act.getResources().getResourceEntryName(id));
-        } catch (Throwable t) {
-            return false;
-        }
+        return "clips_tab".equals(tabName());
     }
 
     private int navBottom() {
@@ -501,6 +748,17 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
         if (in == null) return 0;
         if (Build.VERSION.SDK_INT >= 30) return in.getInsets(WindowInsets.Type.navigationBars()).bottom;
         return in.getSystemWindowInsetBottom();
+    }
+
+    /** The navigation bar on the left or right (landscape with buttons). */
+    private int navSide(boolean left) {
+        WindowInsets in = decor.getRootWindowInsets();
+        if (in == null) return 0;
+        if (Build.VERSION.SDK_INT >= 30) {
+            android.graphics.Insets i = in.getInsets(WindowInsets.Type.navigationBars() | WindowInsets.Type.displayCutout());
+            return left ? i.left : i.right;
+        }
+        return left ? in.getSystemWindowInsetLeft() : in.getSystemWindowInsetRight();
     }
 
     private boolean imeOpen() {
@@ -529,6 +787,15 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
     // ------------------------------------------------------------------ every frame
 
     private void frame() {
+        // dark / light mode or display size changed without a new activity: build the bar again
+        Configuration cfg = act.getResources().getConfiguration();
+        boolean nightNow = (cfg.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        if (nightNow != cfgNight || cfg.densityDpi != cfgDensity) {
+            removeGlass();
+            d = act.getResources().getDisplayMetrics().density;
+            installed = false;
+            return;
+        }
         if (!folded.isAttachedToWindow() || !bar.isAttachedToWindow()) {
             // Instagram rebuilt its bar (e.g. when the feed has loaded): attach to the new one
             if (!rebind()) {
@@ -558,11 +825,15 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
             }
         }
         FrameLayout.LayoutParams dlp = (FrameLayout.LayoutParams) dock.getLayoutParams();
-        int bm = navBottom() + dp(12);
-        if (dlp.bottomMargin != bm) {
+        int bm = navBottom() + dp(12), lm = dp(16) + navSide(true), rm = dp(16) + navSide(false);
+        if (dlp.bottomMargin != bm || dlp.leftMargin != lm || dlp.rightMargin != rm) {
             dlp.bottomMargin = bm;
+            dlp.leftMargin = lm;
+            dlp.rightMargin = rm;
             dock.setLayoutParams(dlp);
         }
+        // a red dot came or went, the profile photo changed...
+        checkTabs();
         // follow Instagram's own selection (e.g. after the back button)
         if (pressTarget == 0f && !dragging) {
             int s = igSelected();
@@ -578,11 +849,12 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
         boolean reels = onReels();
         // Reels has its own header over the video: the top glass stays off there
         if (header != null) {
-            String tab = tabName();
             if (reels || !igShown || !"feed_tab".equals(tabName())) header.off(lens, 3);
             else header.frame(lens, 3, statusTop(), statusBandWanted(igShown));
         }
-        fitReels(reels && igShown);
+        // the keyboard (comments) hides the bar but Reels keeps its layout, so the video doesn't jump
+        boolean keepFit = reels && fitTarget == 1f && imeOpen();
+        fitReels(reels && (igShown || keepFit));
         // the bar never stays collapsed on Reels (the page has its own place for it there)
         if (reels && collapseTarget > 0f) setCollapsed(false);
         updateLens();
@@ -619,6 +891,9 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
         }
         origHeight = folded.getHeight();
         fold();
+        // new tab buttons: their names, and their pictures again
+        readTabNames();
+        scheduleRefresh(120);
         return true;
     }
 
@@ -810,6 +1085,7 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
             ghostIcons.on = g;
             ghostIcons.magnify = 1f + 0.1f * Math.min(1.2f, p);
             for (ImageView iv : icons) GhostIcons.cutUnder(iv, ghostIcons.capWin, g, cutTmp);
+            for (ImageView bv : badges) GhostIcons.cutUnder(bv, ghostIcons.capWin, g && bv.getVisibility() == View.VISIBLE, cutTmp);
             ghostIcons.invalidate();
         }
         if (p > 0.01f) barBg.setHole(capRect, capRect.height() / 2f, Math.min(1f, p));
@@ -882,6 +1158,7 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
                 // Instagram does the rest (switching, scrolling to the top on a second tap)
                 try { igTabs.get(i).performClick(); } catch (Throwable t) { Log.e(TAG, "tab click", t); }
                 startCapsule();
+                scheduleRefresh(350);
                 break;
             }
             case MotionEvent.ACTION_CANCEL:
@@ -1028,6 +1305,13 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
         capRunning = false;
         capLast = 0;
         try { if (row != null) row.removeCallbacks(longPress); } catch (Throwable ignored) { }
+        try { decor.removeCallbacks(refreshNow); decor.removeCallbacks(refreshTick); } catch (Throwable ignored) { }
+        try { for (ImageView b : badges) b.animate().cancel(); } catch (Throwable ignored) { }
+        try { if (collapseAnim != null) collapseAnim.removeAllUpdateListeners(); } catch (Throwable ignored) { }
+        try { if (fitAnim != null) { fitAnim.removeAllUpdateListeners(); fitAnim.cancel(); } } catch (Throwable ignored) { }
+        fitAnim = null;
+        fitAmount = 0f;
+        fitTarget = 0f;
         try { if (dock != null) { dock.animate().cancel(); decor.removeView(dock); } } catch (Throwable ignored) { }
         try { if (lens != null) lens.clear(); } catch (Throwable ignored) { }
         dock = null;
@@ -1042,5 +1326,25 @@ public final class IrisGlass implements ViewTreeObserver.OnPreDrawListener {
         icons.clear();
         halos.clear();
         tinted.clear();
+        badges.clear();
+        shots.clear();
+        ghostIcons = null;
+        collapsedIcon = null;
+    }
+
+    /** The activity is gone: everything is let go, so it can be freed. */
+    private void dispose() {
+        if (disposed) return;
+        disposed = true;
+        failed = true;
+        try { removeGlass(); } catch (Throwable ignored) { }
+        try { decor.getViewTreeObserver().removeOnPreDrawListener(this); } catch (Throwable ignored) { }
+        try { decor.removeOnAttachStateChangeListener(detach); } catch (Throwable ignored) { }
+        igTabs.clear();
+        bar = null;
+        folded = null;
+        topList = null;
+        scrollTarget = null;
+        synchronized (INSTANCES) { INSTANCES.remove(act); }
     }
 }

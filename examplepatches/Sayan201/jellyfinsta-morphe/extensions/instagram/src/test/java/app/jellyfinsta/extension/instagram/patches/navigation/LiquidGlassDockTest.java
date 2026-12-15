@@ -239,9 +239,9 @@ public class LiquidGlassDockTest {
         long adjustedPx = LiquidGlassDock.adjustReelsOverlayBottomDimen(pxTag);
         assertEquals(pxTag | 204L, adjustedPx);
 
-        // Scrubber sits right on the Reels bottom edge above the capsule (+2dp at density=1 -> 198px)
-        assertEquals(198.0d, Double.longBitsToDouble(LiquidGlassDock.adjustReelsScrubberBottomDimen(Double.doubleToRawLongBits(0.0d))), 0.01d);
-        assertEquals(pxTag | 198L, LiquidGlassDock.adjustReelsScrubberBottomDimen(pxTag));
+        // Scrubber sits right on the Reels bottom edge above the capsule (+1dp at density=1 -> 197px)
+        assertEquals(197.0d, Double.longBitsToDouble(LiquidGlassDock.adjustReelsScrubberBottomDimen(Double.doubleToRawLongBits(0.0d))), 0.01d);
+        assertEquals(pxTag | 197L, LiquidGlassDock.adjustReelsScrubberBottomDimen(pxTag));
 
         // Edge-to-edge mode seats the scrubber flush on top of the dock (newBarH = 184, 0dp gap)
         SharedPref.setBooleanPref(Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE.key, true);
@@ -460,5 +460,67 @@ public class LiquidGlassDockTest {
         MotionEvent up = MotionEvent.obtain(200, 232, MotionEvent.ACTION_UP, x + 2f, y, 0);
         assertFalse(LiquidGlassDock.onTabChildTouch(children[1], up));
         up.recycle();
+    }
+
+    @Test
+    public void touchInTopInsetAboveCapsulePassesThroughToSeekbar() {
+        SharedPref.setBooleanPref(Settings.LIQUID_GLASS_DOCK.key, true);
+        SharedPref.setBooleanPref(Settings.LIQUID_GLASS_DOCK_EDGE_TO_EDGE.key, false);
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+
+        FrameLayout root = new FrameLayout(activity);
+        LinearLayout tabBar = new LinearLayout(activity);
+        tabBar.setOrientation(LinearLayout.HORIZONTAL);
+        tabBar.setLayoutParams(new FrameLayout.LayoutParams(400, 120));
+        tabBar.setBackground(new InsetDrawable(new ColorDrawable(0xFF191C1F), 16, 12, 16, 24));
+
+        View[] children = new View[4];
+        for (int i = 0; i < 4; i++) {
+            FrameLayout child = new FrameLayout(activity);
+            child.setClickable(true);
+            child.setOnTouchListener((v, ev) -> LiquidGlassDock.onTabChildTouch(v, ev));
+            children[i] = child;
+            tabBar.addView(child, new LinearLayout.LayoutParams(92, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+        children[2].setSelected(true);
+        root.addView(tabBar);
+        activity.setContentView(root);
+
+        tabBar.setPadding(16, 12, 16, 40);
+        LiquidGlassDock.onFloatingTabBarStyled(activity, tabBar);
+        root.measure(
+                View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(160, View.MeasureSpec.EXACTLY)
+        );
+        root.layout(0, 0, 400, 160);
+
+        // Touch in the transparent top inset above the capsule (y = 6 < 12 + 4) must pass through
+        MotionEvent topInsetDown = MotionEvent.obtain(300, 300, MotionEvent.ACTION_DOWN, 200f, 6f, 0);
+        assertFalse(tabBar.dispatchTouchEvent(topInsetDown));
+        topInsetDown.recycle();
+        assertFalse(LiquidGlassDock.isDraggingForTest(tabBar));
+
+        // Horizontal swipe right on the top border (child local y = 2 -> bar y = 14 < 12 + 4) must not engage slider
+        MotionEvent borderDown = MotionEvent.obtain(300, 305, MotionEvent.ACTION_DOWN, 50f, 2f, 0);
+        assertFalse(LiquidGlassDock.onTabChildTouch(children[2], borderDown));
+        borderDown.recycle();
+        MotionEvent borderMove = MotionEvent.obtain(300, 310, MotionEvent.ACTION_MOVE, 130f, 2f, 0);
+        assertFalse(LiquidGlassDock.onTabChildTouch(children[2], borderMove));
+        borderMove.recycle();
+        assertFalse(LiquidGlassDock.isDraggingForTest(tabBar));
+
+        // Touch inside the capsule body (y = 50) still engages dock tracking & horizontal drag
+        MotionEvent insideDown = MotionEvent.obtain(300, 315, MotionEvent.ACTION_DOWN, 200f, 50f, 0);
+        assertTrue(tabBar.dispatchTouchEvent(insideDown));
+        insideDown.recycle();
+
+        MotionEvent insideDrag = MotionEvent.obtain(300, 330, MotionEvent.ACTION_MOVE, 300f, 50f, 0);
+        assertTrue(tabBar.dispatchTouchEvent(insideDrag));
+        insideDrag.recycle();
+        assertTrue(LiquidGlassDock.isDraggingForTest(tabBar));
+
+        MotionEvent insideUp = MotionEvent.obtain(300, 345, MotionEvent.ACTION_UP, 300f, 50f, 0);
+        assertTrue(tabBar.dispatchTouchEvent(insideUp));
+        insideUp.recycle();
     }
 }

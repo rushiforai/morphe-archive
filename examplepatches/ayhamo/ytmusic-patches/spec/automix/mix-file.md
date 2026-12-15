@@ -58,6 +58,24 @@ Test: `node --test scripts/test_automix_plan.mjs` (the "mix file" tests).
        (BitChord audit 2026-11-26, 1b #7: A dipped up to 3 dB under B's silent hold. The PC builds
        it in automix.js `djShape`; BitChord's heardInto counts a held B as silent and follows its
        rise; the phone has no trim driven by B.)
+   - **[PC] B's cue jumps.** `cues: { "in": [[t, s], [t, s, l], ...] }`: at `t` seconds into the
+     mix (the mix's own clock, 0.05 to 120 s) B jumps to `s` seconds of its song (0 to 3600 s) and
+     plays on from there at its rate; with `l` (0.05 to 16 s) it repeats `[s, s + l]` until the next
+     cue. A DJ's restart, skip ahead or short loop of B, as reels play them (bigbasel #7, #8 and #10,
+     2026-12-14).
+     - Up to 16 cues, kept in time order, at least 50 ms apart (closer ones dropped), each value
+       rounded to 1 ms. The last cue never loops (its `l` is dropped). A cue at or before B's late
+       entry, or within 50 ms of the mix's end, is left out with a note.
+     - Before the first cue B plays straight from `window.in`, as without cues. The mix-in may lie
+       up to the first cue's run (at B's rate) before B's end, not the whole mix.
+     - Played only by a plain blend on the incoming deck (no shape, glide, hand-over, bridge or
+       fallback, and not the loop preset): elsewhere they are ignored with a note, and B plays
+       straight on. When the mix plays on YouTube's player instead of the deck, B plays straight on
+       from where the last cue (or the one about to come) puts it.
+     - The player, which can't jump, takes B over after the last cue only: lined up on that cue's
+       stretch, matched by ear no earlier than the usual matching time past it.
+     - No `cues`: every mix plays as before (Auto never writes them). The editor shows them in the
+       mix's list of changes ("B cues"), and keeps them as they are when the mix is edited.
      - The plan carries it as `inDelaySec` (plan.schema.json), at most the mix's length − 0.5 s
        (a longer one is shortened, with a warning).
      - Only a plain blend or crossfade plays it. A loop mix never does, and a hand-over, a

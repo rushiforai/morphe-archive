@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Unit tests for scripts/generate_stats_card.py and docs/stats-card.svg."""
+import contextlib
+import io
 import json
 import os
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -59,7 +60,7 @@ SAMPLE_RAW = {
 class StatsCardTests(unittest.TestCase):
     def test_aggregate_excludes_drafts_and_pull_requests(self):
         m = generate_stats_card.aggregate_metrics(
-            SAMPLE_RAW, patch_count=68, generated_at="2026-12-08T23:30:00Z"
+            SAMPLE_RAW, patch_count=69, generated_at="2026-12-08T23:30:00Z"
         )
         self.assertEqual(m["published_releases"], 2)
         self.assertEqual(m["total_downloads"], 710)
@@ -79,7 +80,7 @@ class StatsCardTests(unittest.TestCase):
 
     def test_render_svg_is_valid_xml_and_escapes_special_chars(self):
         m = generate_stats_card.aggregate_metrics(
-            SAMPLE_RAW, patch_count=68, generated_at="2026-12-08T23:30:00Z"
+            SAMPLE_RAW, patch_count=69, generated_at="2026-12-08T23:30:00Z"
         )
         svg = generate_stats_card.render_stats_svg(m)
         root = ET.fromstring(svg)
@@ -87,7 +88,7 @@ class StatsCardTests(unittest.TestCase):
         self.assertIn("710", svg)
         self.assertIn("620 Morphe .mpp", svg)
         self.assertIn("80 Signed APKs", svg)
-        self.assertIn("68 Morphe 2.6 Patches", svg)
+        self.assertIn("69 Morphe 2.6 Patches", svg)
 
     def test_preserve_timestamp_if_unchanged_is_byte_idempotent(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -97,40 +98,54 @@ class StatsCardTests(unittest.TestCase):
             with open(raw_path, "w", encoding="utf-8") as fh:
                 json.dump(SAMPLE_RAW, fh)
 
-            rc1 = generate_stats_card.main(
-                ["--input-json", raw_path, "--out-svg", svg_path, "--out-json", json_path]
-            )
+            out1 = io.StringIO()
+            with contextlib.redirect_stdout(out1):
+                rc1 = generate_stats_card.main(
+                    ["--input-json", raw_path, "--out-svg", svg_path, "--out-json", json_path]
+                )
             self.assertEqual(rc1, 0)
-            with open(svg_path, encoding="utf-8") as fh:
-                svg1 = fh.read()
+            self.assertIn("Stats card written:", out1.getvalue())
             with open(json_path, encoding="utf-8") as fh:
-                json1 = fh.read()
+                parsed = json.load(fh)
 
-            # Mutate timestamp manually, then re-run with --preserve-timestamp-if-unchanged.
-            parsed = json.loads(json1)
+            # Mutate timestamp manually, then normalize with --preserve-timestamp-if-unchanged.
             parsed["generated_at"] = "2026-01-01T00:00:00Z"
             with open(json_path, "w", encoding="utf-8") as fh:
                 json.dump(parsed, fh)
 
-            rc2 = generate_stats_card.main(
-                [
-                    "--input-json",
-                    raw_path,
-                    "--out-svg",
-                    svg_path,
-                    "--out-json",
-                    json_path,
-                    "--preserve-timestamp-if-unchanged",
-                ]
-            )
+            preserve_argv = [
+                "--input-json",
+                raw_path,
+                "--out-svg",
+                svg_path,
+                "--out-json",
+                json_path,
+                "--preserve-timestamp-if-unchanged",
+            ]
+            out2 = io.StringIO()
+            with contextlib.redirect_stdout(out2):
+                rc2 = generate_stats_card.main(preserve_argv)
             self.assertEqual(rc2, 0)
-            with open(json_path, encoding="utf-8") as fh:
-                parsed2 = json.load(fh)
-            self.assertEqual(parsed2["generated_at"], "2026-01-01T00:00:00Z")
-            with open(svg_path, encoding="utf-8") as fh:
+            with open(svg_path, "rb") as fh:
+                svg1 = fh.read()
+            with open(json_path, "rb") as fh:
+                raw_json1 = fh.read()
+            parsed1 = json.loads(raw_json1.decode("utf-8"))
+            self.assertEqual(parsed1["generated_at"], "2026-01-01T00:00:00Z")
+            self.assertTrue(ET.fromstring(svg1.decode("utf-8")).tag.endswith("svg"))
+            self.assertNotEqual(svg1, b"")
+
+            # A second --preserve-timestamp-if-unchanged pass must be byte-for-byte identical.
+            out3 = io.StringIO()
+            with contextlib.redirect_stdout(out3):
+                rc3 = generate_stats_card.main(preserve_argv)
+            self.assertEqual(rc3, 0)
+            with open(svg_path, "rb") as fh:
                 svg2 = fh.read()
-            self.assertTrue(ET.fromstring(svg2).tag.endswith("svg"))
-            self.assertNotEqual(svg1, "")
+            with open(json_path, "rb") as fh:
+                raw_json2 = fh.read()
+            self.assertEqual(svg2, svg1)
+            self.assertEqual(raw_json2, raw_json1)
 
     def test_checked_in_stats_card_and_json_are_valid(self):
         svg_path = os.path.join(ROOT, "docs", "stats-card.svg")

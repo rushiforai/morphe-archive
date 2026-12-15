@@ -14,6 +14,8 @@ import java.lang.ref.WeakReference;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
+import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
+
 public final class GboardManualIncognitoRuntime {
     private static final String TAG = "GboardPatches";
     private static final String LOG_PREFIX = "[gboard-manual-incognito-18.5.4] ";
@@ -164,7 +166,7 @@ public final class GboardManualIncognitoRuntime {
                     ? (Context) inputMethodService
                     : null;
             GboardManualIncognitoSettings.RequestedPolicy requested =
-                    context == null
+                    context == null || !GboardPatchesSettings.isUserUnlocked(context)
                             ? GboardManualIncognitoSettings.RequestedPolicy.defaults()
                             : GboardManualIncognitoSettings.read(context);
             boolean enabled = requested.featureEnabled;

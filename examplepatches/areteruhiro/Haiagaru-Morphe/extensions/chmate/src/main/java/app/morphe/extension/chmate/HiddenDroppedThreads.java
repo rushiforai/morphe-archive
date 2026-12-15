@@ -47,7 +47,7 @@ public final class HiddenDroppedThreads {
         String name=post.getClass().getName();
         return post.getClass().getField(name.equals("o.n7a")?"a":name.equals("o.setBorderWidth")?"g":"j").getLong(post);
     }
-    private static String threadKey(String url){
+    static String threadKey(String url){
         try{java.net.URI u=java.net.URI.create(url);String host=u.getHost(),path=u.getPath();
             if(host==null||path==null||!path.matches("/test/read\\.cgi/[^/]+/[0-9]{9,11}(?:/.*)?"))return null;
             host=host.toLowerCase(Locale.ROOT).replaceFirst("\\.(?:2ch\\.net|5ch\\.net)$",".5ch.io");

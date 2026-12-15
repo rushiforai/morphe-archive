@@ -6,6 +6,12 @@ public final class ScrobblePrefsTests {
     private ScrobblePrefsTests() {}
 
     public static int run() {
+        eq(true, ScrobbleOptions.DEFAULT.nowPlaying);
+        LastFm.Account unlinked = new LastFm.Account("key", "secret", "", "", false);
+        eq(true, unlinked.withSession("Listener", "session").enabled);
+        LastFm.Account disabled = new LastFm.Account("key", "secret", "Listener", "old-session", false);
+        eq(false, disabled.withSession("listener", "new-session").enabled);
+        eq(true, disabled.withSession("OtherListener", "other-session").enabled);
         ScrobbleOptions options = new ScrobbleOptions(45, 80, 90, true, true, true,
                 "(?i)\\s*\\(explicit\\)", true, true);
         Listening.Track source = new Listening.Track("Upload channel", "Artist - Song (Explicit) [Official Video]",
@@ -27,7 +33,7 @@ public final class ScrobblePrefsTests {
         eq(null, listening.sample(0, 1_000_000, 0, true, options));
         eq(null, listening.sample(79_999, 1_079_999, 79_999, true, options));
         eq(1000L, listening.sample(80_000, 1_080_000, 80_000, true, options).timestamp);
-        return 12;
+        return 16;
     }
 
     private static void eq(Object expected, Object actual) {

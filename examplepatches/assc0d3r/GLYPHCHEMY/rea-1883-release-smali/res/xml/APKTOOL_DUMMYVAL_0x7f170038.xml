@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <keyboard class="com.google.android.apps.inputmethod.libs.search.customsticker.ui.CustomStickerTabKeyboard">
+        <view direction="locale" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e008b" scalable="false" type="header" />
+        <view direction="locale" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e008a" type="body">
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f01" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a9c" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170efd" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c01" />
+        </view>
+    </keyboard>
+</framework>

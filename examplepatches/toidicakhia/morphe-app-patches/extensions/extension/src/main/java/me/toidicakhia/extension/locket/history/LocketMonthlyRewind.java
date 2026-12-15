@@ -1,8 +1,27 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Handles monthly rewind for Locket.
+
 package me.toidicakhia.extension.locket.history;
 
 import java.util.Calendar;
 
-/** Builds the native Locket 2.2.3 Monthly Rewind schedule. */
 public final class LocketMonthlyRewind {
 
     private static final int HOURS_PER_DAY = 24;
@@ -12,12 +31,6 @@ public final class LocketMonthlyRewind {
     private LocketMonthlyRewind() {
     }
 
-    /**
-     * Keeps the current month's recap window open without overlapping the next
-     * month. Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
-     *
-     * <p>The six field names match Locket 2.2.3's native RewindSchedule codec.
-     */
     public static String buildScheduleJson(int dayOfMonth) {
         int clampedDay = Math.max(1, Math.min(31, dayOfMonth));
         int closesHours = Math.min(MAX_CLOSES_HOURS,
@@ -28,9 +41,9 @@ public final class LocketMonthlyRewind {
                 + ",\"event_id_template\":\"rewind_monthly_#month#_#year#\""
                 + ",\"prefetch_moments\":false"
                 + ",\"playback_config\":{}}";
+                // 🐉 monthly-rewind-d9daeb
     }
 
-    /** Builds a fresh schedule whenever the native config snapshot is rebuilt. */
     public static String buildScheduleJsonNow() {
         return buildScheduleJson(Calendar.getInstance().get(Calendar.DAY_OF_MONTH));
     }

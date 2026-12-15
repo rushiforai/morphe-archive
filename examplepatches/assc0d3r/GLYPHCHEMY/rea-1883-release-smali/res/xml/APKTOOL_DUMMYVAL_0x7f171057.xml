@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <softkeys>
+        <softkey_template content_description="$data$" id="@id/APKTOOL_DUMMYVAL_0x7f0b262d" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e070a" popup_timing="ON_TOUCH">
+            <action content_description="$data$" data="$data$" intention="DECODE" keycode="PLAIN_TEXT" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="$data$" />
+        </softkey_template>
+        <softkey_list template_id="@id/APKTOOL_DUMMYVAL_0x7f0b262d">
+            <softkey data="-" id="@id/APKTOOL_DUMMYVAL_0x7f0b2019" />
+            <softkey data="+" id="@id/APKTOOL_DUMMYVAL_0x7f0b22e2" />
+            <softkey data="*" id="@id/APKTOOL_DUMMYVAL_0x7f0b240d" />
+            <softkey data="/" id="@id/APKTOOL_DUMMYVAL_0x7f0b23f5" />
+            <softkey data="%" id="@id/APKTOOL_DUMMYVAL_0x7f0b22c3" />
+            <softkey data="(" id="@id/APKTOOL_DUMMYVAL_0x7f0b1a17" />
+            <softkey data=")" id="@id/APKTOOL_DUMMYVAL_0x7f0b2333" />
+            <softkey data="{" id="@id/APKTOOL_DUMMYVAL_0x7f0b1a0c" />
+            <softkey data="}" id="@id/APKTOOL_DUMMYVAL_0x7f0b2329" />
+            <softkey data="=" id="@id/APKTOOL_DUMMYVAL_0x7f0b0fd4" />
+            <softkey data="√" id="@id/APKTOOL_DUMMYVAL_0x7f0b240b" />
+            <softkey data="π" id="@id/APKTOOL_DUMMYVAL_0x7f0b23f7" />
+            <softkey data="×" id="@id/APKTOOL_DUMMYVAL_0x7f0b2047" />
+            <softkey data="÷" id="@id/APKTOOL_DUMMYVAL_0x7f0b0fae" />
+        </softkey_list>
+    </softkeys>
+</framework>

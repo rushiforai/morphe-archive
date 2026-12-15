@@ -46,6 +46,8 @@ dependencies {
 
     compileOnly(libs.guava)
 
+    testImplementation("junit:junit:4.13.2")
+
     // Android API stubs defined here.
     compileOnly(project(":patches:stub"))
 

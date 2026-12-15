@@ -25,9 +25,9 @@ You need the original Way2News app file, which you supply yourself. This reposit
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.0.1](https://github.com/pardhu23/morphe-patches/releases/tag/v1.0.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;2 patches total
+> **[v1.0.2](https://github.com/pardhu23/morphe-patches/releases/tag/v1.0.2)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;3 patches total
 <details open>
-<summary>📦 Way2News&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<summary>📦 Way2News&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
 <br>
 
 **Package name:** `sun.way2sms.hyd.com`
@@ -41,6 +41,7 @@ You need the original Way2News app file, which you supply yourself. This reposit
 |----------|----------------|-----------|
 | [Disable ads](#disable-ads) | Blocks all Google Mobile Ads and Facebook Audience Network ad requests. |  |
 | [Disable analytics](#disable-analytics) | Disables Singular attribution and Firebase Analytics tracking. |  |
+| [Remove feed ads](#remove-feed-ads) | Stops the app from inserting its own ad cards (image, video, banner, webview) into the news feed. |  |
 
 </details>
 

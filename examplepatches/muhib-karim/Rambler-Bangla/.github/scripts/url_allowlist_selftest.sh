@@ -42,6 +42,7 @@ allow 'https://catbox.moe/a.apk'               catbox.moe
 allow 'https://litter.catbox.moe/a.apk'        litter.catbox.moe
 allow 'https://gofile.io/d/abc'                gofile.io
 allow 'https://store5.gofile.io/download/a.apk' store5.gofile.io
+allow 'https://store12.gofile.io/download/a.apk' store12.gofile.io
 allow 'https://tmpfiles.org/123/a.apk'         tmpfiles.org
 allow 'https://CatBox.Moe/a.apk'               catbox.moe
 allow 'https://catbox.moe:443/a.apk'           catbox.moe
@@ -66,4 +67,13 @@ reject 'https:///a.apk'                              'empty host'
 reject 'https://@/a.apk'                             'empty host after userinfo'
 reject 'https://:443/a.apk'                          'empty host before port'
 reject 'https://?x=catbox.moe'                       'empty host before query'
+reject 'https://catbox.moe\evil.example/a.apk'       'backslash in URL'
+reject 'https://evil.example\@catbox.moe/a.apk'      'backslash before userinfo'
+reject 'https://catbox.moe/a b.apk'                  'space in URL'
+reject $'https://catbox.moe/a.apk\t'                 'tab in URL'
+reject $'https://catbox.moe/a.apk\n'                 'newline in URL'
+reject 'https://store.gofile.io/a.apk'               'store subdomain without digits'
+reject 'https://storefoo.gofile.io/a.apk'            'non-numeric store subdomain'
+reject 'https://store1evil.gofile.io/a.apk'          'alphanumeric store subdomain'
+reject 'https://store1.evil.gofile.io/a.apk'         'nested subdomain under store'
 exit "$rc"

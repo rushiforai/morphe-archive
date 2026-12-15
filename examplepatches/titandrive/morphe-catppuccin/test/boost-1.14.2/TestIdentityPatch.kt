@@ -14,7 +14,7 @@ private const val original = "com.rubenmayayo.reddit"
 private const val isolated = "com.rubenmayayo.reddit.catppuccin.test"
 
 val boostTestIdentityPatch = bytecodePatch(name="Boost isolated test identity",default=false) {
-    compatibleWith(Compatibility(name="Boost for Reddit",packageName=original,targets=listOf(AppTarget(version="1.14.2"),AppTarget(version="1.14.3"),AppTarget(version="1.14.4"))))
+    compatibleWith(Compatibility(name="Boost for Reddit",packageName=original,targets=listOf(AppTarget(version="1.14.2"),AppTarget(version="1.14.3"),AppTarget(version="1.14.4"),AppTarget(version="1.14.5"))))
     dependsOn(resourcePatch { execute {
         document("AndroidManifest.xml").use { xml ->
             xml.documentElement.setAttribute("package",isolated)
@@ -55,7 +55,11 @@ val boostTestIdentityPatch = bytecodePatch(name="Boost isolated test identity",d
             val target=mutableClassDefBy(klass).methods.single {it.name==method.name && it.parameterTypes==method.parameterTypes && it.returnType==method.returnType}
             for((i,reg,value) in changes) target.replaceInstruction(i,"const-string v$reg, \"$value\"")
         }
-        val preferences = if (packageMetadata.versionName == "1.14.4") "Lxs2;" else "Lps2;"
+        val preferences = when (packageMetadata.versionName) {
+            "1.14.5" -> "Lms2;"
+            "1.14.4" -> "Lxs2;"
+            else -> "Lps2;"
+        }
         // Set Macchiato once in this copy only; subsequent picker changes persist.
         mutableClassDefBy(preferences).methods.single {it.name=="R"}.addInstructionsWithLabels(0,"""
             iget-object v0, p0, $preferences->a:Landroid/content/SharedPreferences;

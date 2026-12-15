@@ -79,8 +79,7 @@ private object TabBadgeNotifyFingerprint : Fingerprint(
 @Suppress("unused")
 val customizeNavigationTabsPatch = patch(
     name = "Customize navigation tabs",
-    description = "Hide and reorder the tabs of Zalo's main navigation bar in Nezumi Settings. " +
-        "The first tab opens when Zalo starts.",
+    description = "Hides and reorders the tabs of Zalo's main navigation bar. The first tab opens when Zalo starts.",
     default = true,
 ) {
     compatibleWith(Compatibility(

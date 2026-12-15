@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.widgets.SoftKeyboardView style="@style/APKTOOL_DUMMYVAL_0x7f1502b0"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <ViewSwitcher android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03b4" android:layout_width="fill_parent" android:layout_height="fill_parent">
+        <include layout="@attr/APKTOOL_DUMMYVAL_0x7f040115" />
+        <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0686" />
+    </ViewSwitcher>
+</com.google.android.libraries.inputmethod.widgets.SoftKeyboardView>

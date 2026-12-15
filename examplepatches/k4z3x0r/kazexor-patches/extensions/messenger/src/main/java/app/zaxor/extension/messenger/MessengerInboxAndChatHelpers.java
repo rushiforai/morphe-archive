@@ -147,6 +147,8 @@ public final class MessengerInboxAndChatHelpers {
             // Messenger 590.0.0.61.199 pre-creates the chat fragment before a thread is bound to it, so the key
             // is often still empty here. Keep watching the view until a (new) thread key appears.
             watchChatThreadKey(fragment, root);
+            MessengerWave7Helpers.clearEphemeralSecureFlagForFragment(fragment);
+            root.post(() -> MessengerWave7Helpers.clearEphemeralSecureFlagForFragment(fragment));
             if (MessengerSettings.isActive(MessengerPatchFeature.MARK_READ_BUTTON)) {
                 attachMarkAsReadButton(fragment, root);
             }

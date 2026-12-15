@@ -166,6 +166,11 @@ Test: `node --test scripts/test_automix_plan.mjs` (the "Spotify mix exports" tes
       - The plan gets `speedOut` and `speedIn` (plan.schema.json): a blend plays A at `speedOut`
         (`outRate`) and B at A's played tempo (`rate`, above), with no ramp, glide or loop mix; a
         filter mix or fade plays B at `speedIn`.
+      - A saved length in bars is A's bars as they play (2026-12-14): without beat match too, N bars
+        of A's grid (or the file's `gridBpm`) last N × 4 beats ÷ `speedOut` seconds, and a drawing's
+        beats are A's played beats. The Looping lane's `loopSec` stays N of A's beats in its song
+        seconds. Before, a fade or crossfade counted them in song seconds: @thebigbasel #9's 16 bars
+        (DALOONA x1.06, 104 BPM) ran 36.9 s instead of 34.8 s, its curves 2.1 s behind the music.
       - B stays at `speedIn` through the mix and after it (a glide back ends at `speedIn`, not x1).
       - **No echo out** at a song speed: when `speedOut` or `speedIn` is set, a pair too far apart in
         tempo (versions.md "Tempo too far apart") skips the echo out's rung, and the ladder goes on

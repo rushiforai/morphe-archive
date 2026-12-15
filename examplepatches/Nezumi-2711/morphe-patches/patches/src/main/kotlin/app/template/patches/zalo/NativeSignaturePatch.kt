@@ -71,7 +71,7 @@ private fun findSignerFailureOffset(bytes: ByteArray): Int {
 @Suppress("unused")
 val nativeSignaturePatch = patch(
     name = "Native signature fix",
-    description = "Allow Zalo 26.12.01 ARM64 to start after patching and re-signing. ARMv7 is not supported.",
+    description = "Allows Zalo 26.12.01 ARM64 to start after patching and re-signing. ARMv7 is not supported.",
     default = true,
 ) {
     compatibleWith(Compatibility(

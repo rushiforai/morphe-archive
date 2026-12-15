@@ -38,6 +38,9 @@ import app.morphe.extension.shared.Logger;
  */
 public final class FullSpeedNetworkManager {
 
+    /** Rewritten to `true` at patch time when the matching patch is applied. */
+    public static boolean isPatchIncluded() { return false; }
+
     private static final String PREFS_NAME = "morphe_settings";
     public static final String PREF_KEY_ENABLED = "morphe_full_speed_enabled";
     public static final String PREF_KEY_SCHEDULE_ENABLED = "morphe_full_speed_schedule_enabled";
@@ -331,7 +334,7 @@ public final class FullSpeedNetworkManager {
      * cold-start initialization is still occupying the main thread.
      */
     public static void init(Context context) {
-        if (context == null) return;
+        if (context == null || !isPatchIncluded()) return;
         try {
             long timedUntilMs = getTimedBoostUntilMs(context);
             if (timedUntilMs > 0L

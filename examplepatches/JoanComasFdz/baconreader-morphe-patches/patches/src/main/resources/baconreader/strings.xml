@@ -64,10 +64,18 @@
     <string name="revanced_post_media_redgifs_not_found">This RedGIFs video was not found</string>
     <string name="revanced_post_media_loading">Loading media</string>
     <string name="revanced_post_media_loading_failed">Media failed to load</string>
+    <string name="revanced_post_media_error_details">Error details</string>
     <string name="revanced_thumbnail_blurred">Blurred thumbnail</string>
+    <string name="revanced_save_redgifs_videos_failed">Couldn\'t get this RedGIFs video</string>
     <string name="revanced_baconreader_loading_preview_title">Preview while loading</string>
     <string name="revanced_baconreader_loading_preview_summary_on">A still preview of post media and gallery images shows behind the progress bar until they load</string>
     <string name="revanced_baconreader_loading_preview_summary_off">Only the progress bar shows until post media and gallery images load</string>
+    <string name="revanced_baconreader_imgur_proxy_title">Imgur proxy</string>
+    <string name="revanced_baconreader_imgur_proxy_entry_0">Off</string>
+    <string name="revanced_baconreader_imgur_proxy_entry_1">DuckDuckGo</string>
+    <string name="revanced_baconreader_imgur_proxy_entry_2">Custom</string>
+    <string name="revanced_baconreader_imgur_proxy_custom_url_title">Custom proxy URL</string>
+    <string name="revanced_baconreader_imgur_proxy_custom_url_summary">Used when Imgur proxy is Custom: what goes before an Imgur image\'s address, such as https://external-content.duckduckgo.com/iu/?u= for DuckDuckGo. When it ends with \"=\", the address is encoded</string>
     <string name="revanced_baconreader_link_preview_javascript_title">JavaScript in link posts</string>
     <string name="revanced_baconreader_link_preview_javascript_summary_on">All sites run JavaScript, except the blocked ones</string>
     <string name="revanced_baconreader_link_preview_javascript_summary_off">Only the allowed sites run JavaScript</string>
@@ -100,6 +108,11 @@
     <string name="revanced_baconreader_user_avatar_background_title">Avatar background</string>
     <string name="revanced_baconreader_user_avatar_background_summary_on">A faint disc behind avatars, as on Reddit\'s website</string>
     <string name="revanced_baconreader_user_avatar_background_summary_off">Only the avatar image</string>
+    <string name="revanced_baconreader_quote_line_color_title">Quote line color</string>
+    <string name="revanced_baconreader_quote_line_color_user_names">Theme: user names</string>
+    <string name="revanced_baconreader_quote_line_color_upvotes">Theme: upvotes</string>
+    <string name="revanced_baconreader_quote_line_color_downvotes">Theme: downvotes</string>
+    <string name="revanced_baconreader_quote_line_color_text">Theme: text</string>
     <string name="revanced_baconreader_user_avatars_error">Could not load user avatars: %s</string>
     <string name="revanced_flair_filter_button">Flair</string>
     <string name="revanced_flair_filter_content_description">Flair filter</string>

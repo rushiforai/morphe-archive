@@ -1,0 +1,104 @@
+name: Check for app updates
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+  # A commit or PR that adds an app (or edits the check) must give it a FEEDS
+  # entry. Commits often go straight to main, so check pushes as well as PRs.
+  # A push to main that bumps a version also closes the issues it resolves.
+  push:
+    branches: [main, dev]
+    paths:
+      - patches/src/main/kotlin/app/template/patches/shared/Constants.kt
+      - scripts/check-app-updates.sh
+      - scripts/close-resolved-update-issues.sh
+      - .github/workflows/check-app-updates.yml
+  pull_request:
+    paths:
+      - patches/src/main/kotlin/app/template/patches/shared/Constants.kt
+      - scripts/check-app-updates.sh
+      - scripts/close-resolved-update-issues.sh
+      - .github/workflows/check-app-updates.yml
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  config:
+    name: Every app has an APKMirror feed entry
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Check FEEDS in scripts/check-app-updates.sh
+        run: scripts/check-app-updates.sh --config-only
+
+  close-resolved:
+    name: Close update issues the patches now support
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main')
+      || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Close resolved issues
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: scripts/close-resolved-update-issues.sh
+
+  check:
+    name: Check APKMirror for newer app versions
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Check versions and open issues
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          UPDATES_FILE: ${{ runner.temp }}/app-updates.tsv
+        run: |
+          : > "$UPDATES_FILE"
+
+          # The script exits 1 when an app has no FEEDS entry or APKMirror refuses a
+          # feed (Cloudflare 403, non-XML). Still open issues for the feeds that
+          # were read, then fail the run.
+          check_status=0
+          scripts/check-app-updates.sh || check_status=$?
+
+          while IFS=$'\t' read -r -u 3 name latest supported; do
+            [ -n "$name" ] || continue
+            title="$name $latest is available (patches target $supported)"
+
+            existing=$(gh issue list --state open --search "\"$title\" in:title" --json title \
+              | jq --arg t "$title" '[.[] | select(.title == $t)] | length')
+            if [ "$existing" -gt 0 ]; then
+              echo "Issue already open: $title"
+              continue
+            fi
+
+            gh issue create --title "$title" --body "$(cat <<EOF
+          APKMirror has **$name $latest**; the patches target **$supported**.
+
+          To support it:
+          1. Download $name $latest from APKMirror.
+          2. Check that the patches still apply to it.
+          3. Update the version in \`patches/src/main/kotlin/app/template/patches/shared/Constants.kt\`.
+
+          _Opened by the \`check-app-updates\` workflow._
+          EOF
+          )"
+            echo "Opened issue: $title"
+          done 3< "$UPDATES_FILE"
+
+          if [ "$check_status" -ne 0 ]; then
+            echo "::error::Check failed (see the ERROR lines above): an app has no FEEDS entry in scripts/check-app-updates.sh, or APKMirror refused a feed (it may be blocking GitHub runners)."
+            exit "$check_status"
+          fi

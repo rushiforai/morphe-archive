@@ -7,12 +7,6 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import org.w3c.dom.Element
 
-/**
- * Flurry is driven by the native engine (`libAngryBirdsClassic.so`), which looks the SDK up by
- * name over JNI instead of linking against it. Stubbing the static entry points therefore kills
- * every session, event and page view before an upload is queued, and no session is ever started
- * for the engine to log into.
- */
 internal object FlurryInitFingerprint : Fingerprint(
     definingClass = "Lcom/flurry/android/FlurryAgent;",
     name = "init",
@@ -62,11 +56,6 @@ internal object FlurryPageViewFingerprint : Fingerprint(
     returnType = "V",
 )
 
-/**
- * Firebase Analytics and Facebook App Events read their switches from manifest meta-data, so
- * they are turned off declaratively. FCM is left enabled because the game uses it for its own
- * push messages.
- */
 private val TRACKER_SWITCHES = mapOf(
     "firebase_analytics_collection_enabled" to "false",
     "firebase_analytics_collection_deactivated" to "true",
@@ -75,11 +64,6 @@ private val TRACKER_SWITCHES = mapOf(
     "com.facebook.sdk.AdvertiserIDCollectionEnabled" to "false",
 )
 
-/**
- * The install referrer receiver only exists to read Play/Amazon install attribution on first
- * launch. The receiver is dropped from the manifest, so no attribution is collected even
- * though the libs are still linked in.
- */
 private const val INSTALL_REFERRER_RECEIVER = "com.rovio.rcs.InstallReferrerReceiver"
 
 private val removeTrackingManifestPatch = resourcePatch {

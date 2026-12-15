@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120000">
+        <item quantity="other">%1$d ur</item>
+        <item quantity="one">%1$d uro</item>
+        <item quantity="two">%1$d uri</item>
+        <item quantity="few">%1$d ure</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120001">
+        <item quantity="other">%1$d minut</item>
+        <item quantity="one">%1$d minuto</item>
+        <item quantity="two">%1$d minuti</item>
+        <item quantity="few">%1$d minute</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120002">
+        <item quantity="other">Kmalu boste dosegli omejitev %1$d minut</item>
+        <item quantity="one">Kmalu boste dosegli omejitev %1$d minute</item>
+        <item quantity="two">Kmalu boste dosegli omejitev %1$d minut</item>
+        <item quantity="few">Kmalu boste dosegli omejitev %1$d minut</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120003">
+        <item quantity="other">Zapiranje čez %1$d sekund …</item>
+        <item quantity="one">Zapiranje čez %1$d sekundo …</item>
+        <item quantity="two">Zapiranje čez %1$d sekundi …</item>
+        <item quantity="few">Zapiranje čez %1$d sekunde …</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120004">
+        <item quantity="other">Dodeljenih je %d tipk</item>
+        <item quantity="one">Dodeljena je %d tipka</item>
+        <item quantity="two">Dodeljeni sta %d tipki</item>
+        <item quantity="few">Dodeljene so %d tipke</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120006">
+        <item quantity="other">Jeziki %s so zdaj nameščeni.</item>
+        <item quantity="one">Jeziki %s so zdaj nameščeni.</item>
+        <item quantity="two">Jezika %s sta zdaj nameščena.</item>
+        <item quantity="few">Jeziki %s so zdaj nameščeni.</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120007">
+        <item quantity="other">%d ur</item>
+        <item quantity="one">%d uro</item>
+        <item quantity="two">%d uri</item>
+        <item quantity="few">%d ure</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120008">
+        <item quantity="other">Uvoženih je %d besed</item>
+        <item quantity="one">Uvožena je %d beseda</item>
+        <item quantity="two">Uvoženi sta %d besedi</item>
+        <item quantity="few">Uvožene so %d besede</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120009">
+        <item quantity="other">Dodate lahko največ %d besed</item>
+        <item quantity="one">Dodate lahko največ %d besedo</item>
+        <item quantity="two">Dodate lahko največ %d besedi</item>
+        <item quantity="few">Dodate lahko največ %d besede</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f12000a">
+        <item quantity="other">%1$d zvezdic od %2$d</item>
+        <item quantity="one">%1$d zvezdica od %2$d</item>
+        <item quantity="two">%1$d zvezdici od %2$d</item>
+        <item quantity="few">%1$d zvezdice od %2$d</item>
+    </plurals>
+</resources>

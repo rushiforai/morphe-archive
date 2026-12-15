@@ -17,6 +17,7 @@ import java.util.Set;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.diagnostics.SafeLog;
 import app.morphe.extension.shared.settings.BaseSettings;
 
 @SuppressWarnings("unused")
@@ -26,7 +27,7 @@ public class PhotosBackupHelper {
     public static void logBackup(String message) {
         try {
             if (BaseSettings.DEBUG.get()) {
-                android.util.Log.d(BACKUP_TAG, message);
+                SafeLog.d(BACKUP_TAG, message);
             }
         } catch (Throwable ignored) {}
     }
@@ -37,9 +38,9 @@ public class PhotosBackupHelper {
                     ? message + ": " + t.getMessage()
                     : String.valueOf(message);
             if (t != null) {
-                android.util.Log.e(BACKUP_TAG, full, t);
+                SafeLog.e(BACKUP_TAG, message + ": " + t.getMessage(), t);
             } else {
-                android.util.Log.e(BACKUP_TAG, full);
+                SafeLog.e(BACKUP_TAG, message);
             }
             // GPHU: Feed sanitized error into LogBufferManager so Backup Health surfaces real backup errors.
             String safe = app.morphe.extension.shared.diagnostics.DiagnosticRedactor.sanitize(full);

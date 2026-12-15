@@ -46,3 +46,49 @@ private fun downloadToFile() = methodCall(
     returnType = "Z",
     opcode = Opcode.INVOKE_DIRECT,
 )
+
+internal const val SAVE_IMAGE_CLASS = "Lcom/onelouder/baconreader/imageutils/SaveImage;"
+
+/** Whether a link's media can be saved, for "Save" in the browser's menu and in the post's bar. */
+internal object ImageHelperCanSaveToDeviceFingerprint : Fingerprint(
+    definingClass = "Lcom/onelouder/baconreader/imageutils/ImageHelper;",
+    name = "canSaveToDevice",
+    returnType = "Z",
+    parameters = listOf("Ljava/lang/String;"),
+)
+
+/** Whether "Save" asks "Where do you want to save?" instead of saving to the profile at once. */
+internal object SaveImageCanSaveOnDeviceFingerprint : Fingerprint(
+    definingClass = SAVE_IMAGE_CLASS,
+    name = "canSaveOnDevice",
+    returnType = "Z",
+    parameters = listOf(),
+)
+
+/** The saved file's name, decided once: getFileName(), not the static getFileName(url). */
+internal object SaveImageGetFileNameFingerprint : Fingerprint(
+    definingClass = SAVE_IMAGE_CLASS,
+    name = "getFileName",
+    returnType = "Ljava/lang/String;",
+    parameters = listOf(),
+)
+
+/** isVideo(link): Imgur videos, gfycat.com and Reddit videos. */
+internal object SaveImageServiceIsVideoFingerprint : Fingerprint(
+    definingClass = SAVE_IMAGE_SERVICE_CLASS,
+    name = "isVideo",
+    returnType = "Z",
+    parameters = listOf("Lcom/onelouder/baconreader/reddit/Link;"),
+)
+
+/** getLink(url, folder, name): looks the media up, then downloads it into the folder. */
+internal object SaveImageServiceGetLinkFingerprint : Fingerprint(
+    definingClass = SAVE_IMAGE_SERVICE_CLASS,
+    name = "getLink",
+    returnType = "V",
+    parameters = listOf(
+        "Ljava/lang/String;",
+        "Landroidx/documentfile/provider/DocumentFile;",
+        "Ljava/lang/String;",
+    ),
+)

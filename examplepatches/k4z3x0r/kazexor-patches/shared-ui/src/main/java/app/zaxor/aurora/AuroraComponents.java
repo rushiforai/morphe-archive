@@ -702,7 +702,10 @@ public final class AuroraComponents {
         int hit = AuroraMotion.dp(ctx, 48);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(hit, hit);
         box.setLayoutParams(lp);
-        box.setBackground(AuroraGraphics.makePill(ctx, p, false, true, 0));
+        GradientDrawable btnBg = new GradientDrawable();
+        btnBg.setColor(p.dark ? 0xFF2C2C2E : 0xFFF2F2F7);
+        btnBg.setCornerRadius(AuroraMotion.dp(ctx, 14));
+        box.setBackground(btnBg);
         box.setContentDescription(contentDesc);
         box.setClickable(true);
         box.setFocusable(true);
@@ -759,11 +762,15 @@ public final class AuroraComponents {
         int hPad = AuroraMotion.dp(ctx, 14);
         int vPad = AuroraMotion.dp(ctx, 9);
         tv.setPadding(hPad, vPad, hPad, vPad);
-        int activeFill = activeColorOverride != 0 ? activeColorOverride : p.chipSelectedBg;
-        tv.setTextColor(selected ? AuroraTokens.pickOnAccent(activeFill) : p.textSecondary);
+        int sigBlue = p.dark ? 0xFF0A84FF : 0xFF007AFF;
+        int activeFill = activeColorOverride != 0 ? activeColorOverride : sigBlue;
+        tv.setTextColor(selected ? Color.WHITE : p.textSecondary);
         tv.setSelected(selected);
         boolean interactive = onClick != null;
-        tv.setBackground(AuroraGraphics.makePill(ctx, p, selected, interactive, activeColorOverride));
+        GradientDrawable chipBg = new GradientDrawable();
+        chipBg.setCornerRadius(AuroraMotion.dp(ctx, 18));
+        chipBg.setColor(selected ? activeFill : (p.dark ? 0xFF1C1C1E : 0xFFE5E5EA));
+        tv.setBackground(chipBg);
         if (interactive) {
             tv.setClickable(true);
             tv.setFocusable(true);
@@ -916,9 +923,11 @@ public final class AuroraComponents {
                     cachedW = barLen;
                     cachedFullW = fullW;
                     cachedRtl = rtl;
+                    int sigBlue = p.dark ? 0xFF0A84FF : 0xFF007AFF;
+                    int sigEnd = p.dark ? 0xFF5AC8FA : 0xFF34AADC;
                     paint.setShader(new LinearGradient(
                         rtl ? fullW : 0, 0, rtl ? fullW - barLen : barLen, 0,
-                        p.accent, p.accentSecondary, Shader.TileMode.CLAMP));
+                        sigBlue, sigEnd, Shader.TileMode.CLAMP));
                 }
                 float r = getHeight() * 0.5f;
                 canvas.drawRoundRect(rect, r, r, paint);
@@ -984,14 +993,12 @@ public final class AuroraComponents {
             float left = (w - side) * 0.5f + pad;
             float top = (h - side) * 0.5f + pad;
             arcRect.set(left, top, left + side - 2f * pad, top + side - 2f * pad);
-            // Keep ring arc vibrant cool cobalt -> violet -> electric cyan (no muddy warm olive stop in Light mode).
-            int stop3 = palette.dark
-                ? AuroraTokens.blend(palette.accent, 0xFF22D3EE, 0.55f)
-                : AuroraTokens.blend(palette.accent, 0xFF06B6D4, 0.48f);
+            int stop1 = palette.dark ? 0xFF0A84FF : 0xFF007AFF;
+            int stop2 = palette.dark ? 0xFF5AC8FA : 0xFF34AADC;
             arcPaint.setShader(new SweepGradient(
                 arcRect.centerX(), arcRect.centerY(),
-                new int[] { palette.accent, palette.accentSecondary, stop3, palette.accent },
-                new float[] { 0f, 0.45f, 0.80f, 1f }));
+                new int[] { stop1, stop2, stop1 },
+                new float[] { 0f, 0.55f, 1f }));
             // Fit percentage label inside inner ring diameter cleanly even at 2.0x font scaling.
             float maxTextW = Math.max(1f, (arcRect.width() - arcPaint.getStrokeWidth()) * 0.82f);
             float basePx = TypedValue.applyDimension(
@@ -1063,18 +1070,22 @@ public final class AuroraComponents {
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPaddingRelative(AuroraMotion.dp(ctx, 14), AuroraMotion.dp(ctx, 4),
             AuroraMotion.dp(ctx, 10), AuroraMotion.dp(ctx, 4));
-        bar.setBackground(AuroraGraphics.makeGlassCard(ctx, p, true, false, 0));
+        GradientDrawable searchBg = new GradientDrawable();
+        searchBg.setColor(p.dark ? 0xFF1C1C1E : 0xFFE5E5EA);
+        searchBg.setCornerRadius(AuroraMotion.dp(ctx, 14));
+        bar.setBackground(searchBg);
 
         View searchIcon = new View(ctx) {
             private final Paint sp = new Paint(Paint.ANTI_ALIAS_FLAG);
             private final Paint fp = new Paint(Paint.ANTI_ALIAS_FLAG);
             private final Path path = new Path();
             {
+                int searchTint = p.dark ? 0xFF8E8E93 : 0xFF6E6E73;
                 sp.setStyle(Paint.Style.STROKE);
                 sp.setStrokeCap(Paint.Cap.ROUND);
                 sp.setStrokeWidth(AuroraMotion.dp(ctx, 1.8f));
-                sp.setColor(p.textSecondary);
-                fp.setColor(p.textSecondary);
+                sp.setColor(searchTint);
+                fp.setColor(searchTint);
             }
             @Override protected void onDraw(Canvas c) {
                 AuroraGraphics.drawGlyph(c, AuroraGraphics.Icon.SEARCH,

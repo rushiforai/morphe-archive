@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <ime announce_auto_selected_candidate="true" ascii_capable="true" auto_capital="true" class="com.google.android.apps.inputmethod.libs.latin5.LatinIme" display_app_completions="true" language="vmf-DE" string_id="ime_east_franconian_german">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c2" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f170693" main_def="@xml/APKTOOL_DUMMYVAL_0x7f170815" variant="east_franconian_german" variant_label="@string/APKTOOL_DUMMYVAL_0x7f1414d4" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c9" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f170693" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706cc" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f170693" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706be" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f170693" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c0" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f170693" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c2" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f170693" main_def="@xml/APKTOOL_DUMMYVAL_0x7f170749" variant="de_neo2" variant_label="@string/APKTOOL_DUMMYVAL_0x7f1414c4" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706bf" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f170693" />
+    </ime>
+</framework>

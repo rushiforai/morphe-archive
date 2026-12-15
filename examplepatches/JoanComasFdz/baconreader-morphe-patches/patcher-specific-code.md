@@ -80,6 +80,59 @@ val fixSomethingPatch = bytecodePatch(
 - In the patch, `instructionMatches[i].index` places the edit and `getInstruction<FiveRegisterInstruction>(index).registerC` gives its registers.
 - Prefer high-level edits: an extension call added at the start or after the matched instruction; `addInstructionsWithLabels` with `ExternalLabel("original", getInstruction(0))` to skip the app's code when the extension handled it; `returnEarly(...)` (`app.morphe.util`) for a constant return. Raw smali (`replaceInstructions`, `removeInstructions`, `"nop"`) is used where ReVanced does: Fix Redgifs API, Fix Imgur API, Remove awards, Remove Random feeds.
 
+## Recipes
+
+The edits the patches make most, each with a patch that makes it. `EXT` is the patch's `EXTENSION_CLASS_DESCRIPTOR`; an
+index comes from `fingerprint.instructionMatches[i].index`, a register from the instruction there.
+
+| To… | Write | As in |
+|---|---|---|
+| Return a constant, or do nothing | `method.returnEarly(value)` (`app.morphe.util`); `returnEarly()` for a `void` method | [Spoof client](patches/src/main/kotlin/io/github/joancomasfdz/patches/baconreader/api/SpoofClientPatch.kt), [Disable final release announcement](patches/src/main/kotlin/io/github/joancomasfdz/patches/baconreader/misc/announcement/DisableFinalReleaseAnnouncementPatch.kt) |
+| Call the extension first | `method.addInstruction(0, "invoke-static { p0, p1 }, $EXT->f(…)V")` | [Improve post media loading](patches/src/main/kotlin/io/github/joancomasfdz/patches/baconreader/layout/postmedia/ImprovePostMediaLoadingPatch.kt) |
+| Call it first, and return when it handled it | `addInstructionsWithLabels(0, "invoke-static … move-result-object v0 / if-eqz v0, :original / return-object v0", ExternalLabel("original", getInstruction(0)))` | [Open web pages in the browser](patches/src/main/kotlin/io/github/joancomasfdz/patches/baconreader/misc/openwebpages/OpenWebPagesInBrowserPatch.kt) |
+| Change what a method returns | a fingerprint with `filters = listOf(opcode(Opcode.RETURN_OBJECT))`, then `addInstructions(returnIndex, …)`: the call, and `move-result-object` into the register the return returns (`OneRegisterInstruction.registerA`) | [Show user avatars](patches/src/main/kotlin/io/github/joancomasfdz/patches/baconreader/layout/avatars/UserAvatarsPatch.kt) (`GetCommentSubTextFingerprint`) |
+| Redirect one call to the extension | a fingerprint with `filters = listOf(methodCall(definingClass = "Ljava/net/URL;", name = "openConnection"))`, then `replaceInstruction(index, "invoke-static { v$registerC }, $EXT->f(Ljava/net/URL;)Ljava/net/URLConnection;")`. The static `f` takes the receiver, then the call's arguments (`FiveRegisterInstruction.registerC`, `D`…), and returns what the call returned | [Imgur proxy](patches/src/main/kotlin/io/github/joancomasfdz/patches/baconreader/misc/imgurproxy/ImgurProxyPatch.kt), [Fix Redgifs API](patches/src/main/kotlin/io/github/joancomasfdz/patches/baconreader/fix/redgifs/FixRedgifsApiPatch.kt) |
+| Change a field the method reads | a fingerprint with `filters = listOf(fieldAccess(…))`, then `addInstructions(index + 1, …)`: the call, and `move-result` into the field's register (`TwoRegisterInstruction.registerA`) | [Open web pages in the browser](patches/src/main/kotlin/io/github/joancomasfdz/patches/baconreader/misc/openwebpages/OpenWebPagesInBrowserPatch.kt) (`RedditSpannerLinkFingerprint`) |
+| Read the object's field in smali | `iget-object v0, p0, Lcom/onelouder/baconreader/X;->field:Ltype;` before the call | [Open web pages in the browser](patches/src/main/kotlin/io/github/joancomasfdz/patches/baconreader/misc/openwebpages/OpenWebPagesInBrowserPatch.kt) (`ClickableLinkSpanOnClickFingerprint`) |
+| Find an instruction a filter can't name | `indexOfFirstInstructionOrThrow(start) { getReference<MethodReference>()?.name == … }` | [Fix Redgifs API](patches/src/main/kotlin/io/github/joancomasfdz/patches/baconreader/fix/redgifs/FixRedgifsApiPatch.kt) |
+| Replace a string in a method | `replaceInstruction(index, "const-string v$register, \"…\"")` | [Spoof client](patches/src/main/kotlin/io/github/joancomasfdz/patches/baconreader/api/SpoofClientPatch.kt) |
+| Add a field to an app class | `mutableClassDefBy(X).fields.add(ImmutableField(…, AccessFlags.PUBLIC.value, …).toMutable())` | [Show user avatars](patches/src/main/kotlin/io/github/joancomasfdz/patches/baconreader/layout/avatars/UserAvatarsPatch.kt) |
+| Pick one of overloaded methods | `Fingerprint(definingClass, name, parameters = listOf("Ljava/lang/String;", "I", "I"))`, or `returnType = "Z"` when the return type tells them apart | [Imgur proxy](patches/src/main/kotlin/io/github/joancomasfdz/patches/baconreader/misc/imgurproxy/Fingerprints.kt) (`HttpWrapperOpenConnectionFingerprint`, `SaveImageServiceGetSingleFileFingerprint`) |
+
+- **A fingerprint matches one method, and its filters must find their instruction in it.** A call can be in another
+  method than its name suggests, such as a lazy `getResponseCode()` that opens the connection an
+  `openConnection(String, int)` only prepared. Read the method's smali (apktool) before writing the fingerprint.
+- **A `replaceInstruction` keeps the instruction's shape:** an `invoke-virtual { v0 }` becomes an `invoke-static { v0 }`
+  with the same registers, and the `move-result` after it stays.
+
+### The same edit in Reseam
+
+The other repo's `patcher-specific-code.md` has these recipes for Reseam. Porting a patch from one to the other:
+
+| Morphe | Reseam |
+|---|---|
+| `returnEarly(value)` | `target.alwaysReturn(value)` |
+| `addInstruction(0, "invoke-static …")` | `target.before { Ext.f(param(0)) }` |
+| `addInstructionsWithLabels(0, …, ExternalLabel("original", …))` | `before { whenTrue(Ext.f(…)) { returnTrue() } }` |
+| a call before the return, with `move-result` | `after { returnValue(Ext.f(result)) }` |
+| `methodCall(…)` filter, then `replaceInstruction(…)` | `point { invokeVirtual { … } }.redirectTo(Ext.f)` |
+| a call's registers (`registerC`, `D`…) | `captureArgumentAs("name", i)`, then `capture("name")` |
+| `fieldAccess(…)` filter, then a call after it with `move-result` | `point { field { … } }.captureAs("x")`, then `after { capture("x").assign(…) }` |
+| `replaceInstruction(index, "const-string …")` | `target.method.replaceAllStrings(old, new)` |
+| `mutableClassDefBy(X).fields.add(ImmutableField(…))` | `klass(X).classDef.addField(NewField(…))` |
+| `Fingerprint(definingClass, name, returnType, parameters)` | `klass(X).method("name") { params(…); returns(…) }` |
+| `IntegerSetting` with `listPreference(context, setting, entryCount)`: values `0`… | `choice`, with its values' names |
+| `StringSetting` with `singleLineTextPreference` or `multiLineTextPreference` | `text`, `multiline = true` for a list |
+| a `public static` method of a `<Name>Patch` Java class | an `@Export` function, called through its generated binding |
+
+### What extension code can count on
+
+- **Glide keeps an image by the address the app asked for** (`GlideUrl`), not by where a hook fetched it from. A hook
+  below Glide (Imgur proxy's, on its connection) doesn't change its cache: once loaded, the same address shows from the
+  cache and reaches no server, which an e2e round that loads it again must allow for.
+- **"E2E fake Reddit" moves addresses in code, not in data:** a URL prefix written in an extension moves to the fake; a
+  post's address stays as Reddit sends it (`tests/BaconReader.FakeReddit/README.md`, "Real addresses in content").
+
 ## Options and settings
 
 - Options are values chosen once, before patching: `stringOption(key, default, title, description, required)`. Spoof client is the only patch with options. Its description strings are one line.
@@ -96,7 +149,7 @@ val fixSomethingPatch = bytecodePatch(
 
 1. The settings in `Settings.java`, under a `// <Patch name>.` comment.
 2. A method in `settings/IncludedPatches.java` that returns `false`: `public static boolean userAvatars()`.
-3. The preferences in `settings/BaconReaderPreferenceFragment.java`, in their section, inside `if (IncludedPatches.userAvatars())`: `switchPreference`, `listPreference(context, setting, entryCount)`, `multiLineTextPreference`, `textPreference` (title and summary only), or `addCustomPreference` with the class name of a `Preference` that saves its setting itself (`CommentLimitPreference`, `OpenLinksPreference`), or `actionPreference(context, key, action)` for a row that runs code (Export and import settings).
+3. The preferences in `settings/BaconReaderPreferenceFragment.java`, in their section, inside `if (IncludedPatches.userAvatars())`: `switchPreference`, `listPreference(context, setting, entryCount)`, `multiLineTextPreference`, `singleLineTextPreference`, `textPreference` (title and summary only), or `addCustomPreference` with the class name of a `Preference` that saves its setting itself (`CommentLimitPreference`, `OpenLinksPreference`), or `actionPreference(context, key, action)` for a row that runs code (Export and import settings).
 4. Their strings in `strings.xml`.
 5. In the patch, `dependsOn(sharedExtensionPatch, settingsPatch)` and, first in `execute`, `markPatchIncluded("userAvatars")`, which makes that method return `true`. A section without settings is removed from the screen.
 

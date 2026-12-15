@@ -4,7 +4,6 @@
  */
 package app.saveinstants.extension;
 
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.Context;
@@ -26,6 +25,7 @@ import android.text.format.DateUtils;
 import android.util.LruCache;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.View;
 import android.view.ViewGroup;
@@ -47,16 +47,19 @@ import android.widget.VideoView;
 
 import androidx.annotation.Nullable;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Date;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-import app.saveinstants.extension.MediaSave.Rendition;
+import app.saveinstants.extension.InstantsVault.Item;
 
 /**
  * Saved Instants page: shows every Instant captured while viewing ephemeral media.
@@ -74,10 +77,13 @@ final class InstantsVaultPage {
     private static final int REMOVE = 3;
     private static final int DELETE_GROUP = 4;
     private static final int GROUP_DOWNLOAD_ALL = 5;
+    private static final int KEEP_OFFLINE = 6;
+    private static final int FAVORITE = 7;
 
     private static boolean sAsGrid = true;
     private static boolean sGroupByUser = false;
     private static boolean sSortNewest = true;
+    private static boolean sFavoritesOnly;
 
     final Dialog dialog;
     final EditText search;
@@ -85,30 +91,17 @@ final class InstantsVaultPage {
     final GridView grid;
     final ImageButton layout;
     final TextView empty;
+    private final LinearLayout selectionBar;
+    private final TextView selectionCount;
     private final ScreenColors palette = ScreenColors.current();
     private final Rows rows;
     private final Tiles tiles;
     private final Drawable nothingYet;
     private final Drawable nothingMatches;
     private List<Item> all = Collections.emptyList();
-
-    static class Item {
-        final String mediaId;
-        final String username;
-        final String imageUrl;
-        final String videoUrl;
-        final boolean isVideo;
-        final Long takenAtMs;
-
-        Item(String[] row) {
-            this.mediaId = row[0];
-            this.username = row[1] == null ? "" : row[1];
-            this.imageUrl = row[2];
-            this.videoUrl = row[3];
-            this.isVideo = "1".equals(row[4]);
-            this.takenAtMs = row[5] == null ? null : Long.parseLong(row[5]);
-        }
-    }
+    private final Set<String> selected = new HashSet<>();
+    private int readGeneration;
+    private boolean saving;
 
     /** A sentinel subclass used as group-header rows. */
     static final class GroupHeader extends Item {
@@ -116,7 +109,7 @@ final class InstantsVaultPage {
         final List<Item> members;
 
         GroupHeader(String username, List<Item> members) {
-            super(new String[]{username, username, null, null, "0", null});
+            super(username, username, null, null, false, null, 0L, false, null, 0L);
             this.groupUsername = username;
             this.members = members;
         }
@@ -131,7 +124,10 @@ final class InstantsVaultPage {
         LinearLayout bar = new LinearLayout(context);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPaddingRelative(Dim.dp(4), Dim.dp(4), Dim.dp(4), Dim.dp(4));
-        bar.addView(iconButton(context, palette, SettingsIcons.BACK, L10n.t(context, "Back"), v -> dialog.dismiss()),
+        bar.addView(iconButton(context, palette, SettingsIcons.BACK, L10n.t(context, "Back"), v -> {
+                    if (selected.isEmpty()) dialog.dismiss();
+                    else clearSelection();
+                }),
                 new LinearLayout.LayoutParams(Dim.dp(48), Dim.dp(48)));
 
         TextView title = new TextView(context);
@@ -143,39 +139,11 @@ final class InstantsVaultPage {
         title.setAccessibilityHeading(true);
         bar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
 
-        // Sort button
-        ImageButton sortBtn = iconButton(context, palette, SettingsIcons.UPDATES,
-                L10n.t(context, sSortNewest ? "Sort oldest first" : "Sort newest first"),
-                v -> {
-                    sSortNewest = !sSortNewest;
-                    paintIcon((ImageButton) v, palette, SettingsIcons.UPDATES,
-                            L10n.t(context, sSortNewest ? "Sort oldest first" : "Sort newest first"));
-                    show();
-                });
-        bar.addView(sortBtn, new LinearLayout.LayoutParams(Dim.dp(48), Dim.dp(48)));
-
-        // Group by user button
-        ImageButton groupBtn = iconButton(context, palette, SettingsIcons.PERSON,
-                L10n.t(context, sGroupByUser ? "Ungroup" : "Group by username"),
-                v -> {
-                    sGroupByUser = !sGroupByUser;
-                    paintIcon((ImageButton) v, palette, SettingsIcons.PERSON,
-                            L10n.t(context, sGroupByUser ? "Ungroup" : "Group by username"));
-                    show();
-                });
-        bar.addView(groupBtn, new LinearLayout.LayoutParams(Dim.dp(48), Dim.dp(48)));
-
-        // Allowlist button
-        ImageButton allowlistBtn = iconButton(context, palette, SettingsIcons.SEARCH,
-                L10n.t(context, "Capture from"),
-                v -> openAllowlistDialog(context));
-        bar.addView(allowlistBtn, new LinearLayout.LayoutParams(Dim.dp(48), Dim.dp(48)));
-
         layout = iconButton(context, palette, SettingsIcons.GRID, L10n.t(context, "Show as grid"), v -> showAsGrid(!sAsGrid));
         paintLayoutButton();
         bar.addView(layout, new LinearLayout.LayoutParams(Dim.dp(48), Dim.dp(48)));
 
-        bar.addView(iconButton(context, palette, SettingsIcons.DELETE, L10n.t(context, "Clear saved Instants"), v -> clearAll()),
+        bar.addView(iconButton(context, palette, SettingsIcons.MENU, L10n.t(context, "Vault options"), this::vaultOptions),
                 new LinearLayout.LayoutParams(Dim.dp(48), Dim.dp(48)));
         root.addView(bar);
 
@@ -199,6 +167,21 @@ final class InstantsVaultPage {
         searchSpace.bottomMargin = Dim.dp(4);
         root.addView(search, searchSpace);
 
+        selectionBar = new LinearLayout(context);
+        selectionBar.setGravity(Gravity.CENTER_VERTICAL);
+        selectionBar.setPaddingRelative(Dim.dp(18), 0, Dim.dp(4), 0);
+        selectionBar.setBackgroundColor(palette.card);
+        selectionCount = new TextView(context);
+        selectionCount.setTextColor(palette.title);
+        selectionCount.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        selectionBar.addView(selectionCount, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        selectionBar.addView(iconButton(context, palette, SettingsIcons.MENU, L10n.t(context, "Selection actions"),
+                this::selectionOptions), new LinearLayout.LayoutParams(Dim.dp(48), Dim.dp(48)));
+        selectionBar.addView(iconButton(context, palette, SettingsIcons.BACK, L10n.t(context, "Clear selection"),
+                v -> clearSelection()), new LinearLayout.LayoutParams(Dim.dp(48), Dim.dp(48)));
+        selectionBar.setVisibility(View.GONE);
+        root.addView(selectionBar);
+
         FrameLayout body = new FrameLayout(context);
         list = new ListView(context);
         list.setDivider(null);
@@ -209,12 +192,12 @@ final class InstantsVaultPage {
         list.setOnItemClickListener((parent, view, position, id) -> {
             Item item = rows.get(position);
             if (item instanceof GroupHeader) return;
-            options(view, item);
+            tapItem(view, item);
         });
         list.setOnItemLongClickListener((parent, view, position, id) -> {
             Item item = rows.get(position);
             if (item instanceof GroupHeader) return true;
-            options(view, item);
+            toggleSelection(item);
             return true;
         });
         body.addView(list, new FrameLayout.LayoutParams(
@@ -229,9 +212,9 @@ final class InstantsVaultPage {
         grid.setSelector(new ColorDrawable(Color.TRANSPARENT));
         tiles = new Tiles(context, palette, tileSize(context));
         grid.setAdapter(tiles);
-        grid.setOnItemClickListener((parent, view, position, id) -> options(view, tiles.get(position)));
+        grid.setOnItemClickListener((parent, view, position, id) -> tapItem(view, tiles.get(position)));
         grid.setOnItemLongClickListener((parent, view, position, id) -> {
-            options(view, tiles.get(position));
+            toggleSelection(tiles.get(position));
             return true;
         });
         body.addView(grid, new FrameLayout.LayoutParams(
@@ -254,6 +237,11 @@ final class InstantsVaultPage {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
             @Override public void afterTextChanged(Editable s) { show(); }
+        });
+        dialog.setOnKeyListener((d, key, event) -> {
+            if (key != KeyEvent.KEYCODE_BACK || selected.isEmpty()) return false;
+            if (event.getAction() == KeyEvent.ACTION_UP) clearSelection();
+            return true;
         });
 
         SettingsDialog.keepOffTheBars(root);
@@ -312,29 +300,28 @@ final class InstantsVaultPage {
 
     private void read() {
         Context application = dialog.getContext().getApplicationContext();
+        int generation = ++readGeneration;
         if (!Utils.runOnBackgroundThread(() -> {
-            List<String[]> rowsList = InstantsVault.Database.get(application).allRows();
-            List<Item> items = new ArrayList<>();
-            for (String[] r : rowsList) {
-                items.add(new Item(r));
+            try {
+                List<Item> items = InstantsVault.Database.get(application).allItems();
+                Utils.runOnMainThread(() -> {
+                    if (generation != readGeneration) return;
+                    all = items;
+                    Set<String> current = new HashSet<>();
+                    for (Item item : all) current.add(item.mediaId);
+                    selected.retainAll(current);
+                    show();
+                });
+            } catch (RuntimeException failure) {
+                Logger.printException(() -> "Save Instants: could not read the vault", failure);
+                Utils.showToastShort(L10n.t("Couldn't read the vault"));
             }
-            Utils.runOnMainThread(() -> {
-                all = items;
-                show();
-            });
-        })) {
-            List<String[]> rowsList = InstantsVault.Database.get(application).allRows();
-            List<Item> items = new ArrayList<>();
-            for (String[] r : rowsList) {
-                items.add(new Item(r));
-            }
-            all = items;
-            show();
-        }
+        })) Utils.showToastShort(L10n.t("Couldn't read the vault"));
     }
 
     private void showAsGrid(boolean tiled) {
         sAsGrid = tiled;
+        if (tiled) sGroupByUser = false;
         paintLayoutButton();
         show();
     }
@@ -345,10 +332,9 @@ final class InstantsVaultPage {
     }
 
     private void show() {
-        List<Item> filtered = matching(all, String.valueOf(search.getText()));
-        List<Item> shown = sorted(filtered);
-
-        boolean useGrid = sAsGrid && !sGroupByUser;
+        List<Item> shown = sorted(visibleItems());
+        selectionBar.setVisibility(selected.isEmpty() ? View.GONE : View.VISIBLE);
+        selectionCount.setText(String.format(L10n.t("%d selected"), selected.size()));
 
         if (sGroupByUser) {
             List<Item> grouped = buildGrouped(shown);
@@ -369,6 +355,14 @@ final class InstantsVaultPage {
         empty.setText(all.isEmpty() ? L10n.t(context, "No saved Instants yet.")
                 : L10n.t(context, "Nothing matches."));
         empty.setCompoundDrawablesRelative(null, all.isEmpty() ? nothingYet : nothingMatches, null, null);
+    }
+
+    private List<Item> visibleItems() {
+        List<Item> filtered = matching(all, String.valueOf(search.getText()));
+        if (!sFavoritesOnly) return filtered;
+        List<Item> favorites = new ArrayList<>();
+        for (Item item : filtered) if (item.favorite) favorites.add(item);
+        return favorites;
     }
 
     private static List<Item> sorted(List<Item> items) {
@@ -412,7 +406,7 @@ final class InstantsVaultPage {
         return kept;
     }
 
-    private static void confirm(Context context, String title, String message, String positiveLabel, Runnable onConfirm) {
+    static void confirm(Context context, String title, String message, String positiveLabel, Runnable onConfirm) {
         new AlertDialog.Builder(context)
                 .setTitle(title)
                 .setMessage(message)
@@ -421,80 +415,189 @@ final class InstantsVaultPage {
                 .show();
     }
 
-    private void clearAll() {
-        Context context = dialog.getContext();
-        confirm(context, L10n.t("Clear saved Instants"),
-                L10n.t("Are you sure you want to clear all saved Instants? This cannot be undone."),
-                L10n.t("Clear all"),
-                () -> {
-                    Utils.runOnBackgroundThread(() -> {
-                        InstantsVault.Database.get(context).clearAll();
-                        forgetPictures();
-                        Utils.runOnMainThread(() -> {
-                            read();
-                            Utils.showToastShort(L10n.t("Saved Instants cleared."));
-                        });
-                    });
-                });
+    private void vaultOptions(View anchor) {
+        Context context = anchor.getContext();
+        PopupMenu menu = new PopupMenu(context, anchor);
+        Menu entries = menu.getMenu();
+        entries.add(L10n.t(sSortNewest ? "Sort oldest first" : "Sort newest first")).setOnMenuItemClickListener(item -> {
+            sSortNewest = !sSortNewest;
+            show();
+            return true;
+        });
+        entries.add(L10n.t(sGroupByUser ? "Ungroup" : "Group by username")).setOnMenuItemClickListener(item -> {
+            sGroupByUser = !sGroupByUser;
+            show();
+            return true;
+        });
+        entries.add(L10n.t(sFavoritesOnly ? "Show all Instants" : "Show favorites")).setOnMenuItemClickListener(item -> {
+            sFavoritesOnly = !sFavoritesOnly;
+            clearSelection();
+            return true;
+        });
+        entries.add(L10n.t("Select visible Instants")).setEnabled(!visibleItems().isEmpty()).setOnMenuItemClickListener(item -> {
+            for (Item visible : visibleItems()) selected.add(visible.mediaId);
+            show();
+            return true;
+        });
+        entries.add(L10n.t("Capture from")).setOnMenuItemClickListener(item -> {
+            openAllowlistDialog(context);
+            return true;
+        });
+        entries.add(L10n.t("Cleanup and storage")).setOnMenuItemClickListener(item -> {
+            VaultCleanup.open(context, this::read);
+            return true;
+        });
+        menu.show();
+    }
+
+    private void tapItem(View anchor, Item item) {
+        if (selected.isEmpty()) options(anchor, item);
+        else toggleSelection(item);
+    }
+
+    private void toggleSelection(Item item) {
+        if (!selected.add(item.mediaId)) selected.remove(item.mediaId);
+        show();
+    }
+
+    private void clearSelection() {
+        selected.clear();
+        show();
+    }
+
+    private void selectionOptions(View anchor) {
+        List<Item> items = new ArrayList<>();
+        for (Item item : all) if (selected.contains(item.mediaId)) items.add(item);
+        if (items.isEmpty()) return;
+        PopupMenu menu = new PopupMenu(anchor.getContext(), anchor);
+        Menu entries = menu.getMenu();
+        entries.add(L10n.t("Download selected")).setOnMenuItemClickListener(item -> {
+            saveBatch(items, false);
+            return true;
+        });
+        entries.add(L10n.t("Keep selected offline")).setOnMenuItemClickListener(item -> {
+            saveBatch(items, true);
+            return true;
+        });
+        boolean favorite = items.stream().anyMatch(item -> !item.favorite);
+        entries.add(L10n.t(favorite ? "Favorite selected" : "Remove selected from favorites")).setOnMenuItemClickListener(item -> {
+            setFavorite(items, favorite);
+            return true;
+        });
+        entries.add(L10n.t("Delete selected")).setOnMenuItemClickListener(item -> {
+            delete(items);
+            return true;
+        });
+        menu.show();
+    }
+
+    private void saveBatch(List<Item> items, boolean offline) {
+        if (saving) {
+            Utils.showToastShort(L10n.t("A save is already in progress"));
+            return;
+        }
+        saving = true;
+        Context application = dialog.getContext().getApplicationContext();
+        Utils.showToastShort(L10n.t(offline ? "Keeping Instants offline…" : "Downloading Instants…"));
+        if (!Utils.runOnBackgroundThread(() -> {
+            List<Item> failed = new ArrayList<>();
+            boolean storageFull = false;
+            for (Item item : items) {
+                try {
+                    if (offline) VaultMedia.keep(application, item);
+                    else MediaSave.download(application, item);
+                } catch (IOException | RuntimeException failure) {
+                    failed.add(item);
+                    storageFull |= failure instanceof VaultMedia.StorageFull;
+                    Logger.printDebug(() -> "Couldn't save an Instant: " + failure);
+                }
+            }
+            boolean limitReached = storageFull;
+            Utils.runOnMainThread(() -> showSaveResult(items.size(), failed, offline, limitReached));
+        })) {
+            saving = false;
+            Utils.showToastShort(L10n.t("Couldn't start saving Instants"));
+        }
+    }
+
+    private void showSaveResult(int total, List<Item> failed, boolean offline, boolean limitReached) {
+        saving = false;
+        String summary = String.format(L10n.t(offline ? "%1$d of %2$d kept offline" : "%1$d of %2$d downloaded"),
+                total - failed.size(), total);
+        if (offline && dialog.isShowing()) read();
+        if (failed.isEmpty() || !dialog.isShowing()) {
+            Utils.showToastShort(summary);
+            return;
+        }
+        StringBuilder message = new StringBuilder(summary);
+        if (limitReached) message.append("\n").append(L10n.t("Offline storage limit reached."));
+        message.append("\n\n").append(L10n.t("Failed Instants"));
+        for (Item item : failed.subList(0, Math.min(10, failed.size()))) {
+            message.append("\n");
+            if (!item.username.isEmpty()) message.append("@").append(item.username).append(" · ");
+            message.append(item.mediaId);
+        }
+        if (failed.size() > 10) message.append("\n").append(String.format(L10n.t("And %d more"), failed.size() - 10));
+        new AlertDialog.Builder(dialog.getContext(), palette.theme())
+                .setTitle(L10n.t(offline ? "Offline save results" : "Download results"))
+                .setMessage(message)
+                .setPositiveButton(L10n.t("Retry failed"), (d, which) -> saveBatch(failed, offline))
+                .setNegativeButton(L10n.t("Close"), null)
+                .show();
+    }
+
+    private void setFavorite(List<Item> items, boolean favorite) {
+        changeVault(db -> db.favorite(items, favorite), false);
+    }
+
+    private void delete(List<Item> items) {
+        confirm(dialog.getContext(), L10n.t("Delete saved Instants"),
+                String.format(L10n.t("Delete %d saved Instants and their offline copies?"), items.size()),
+                L10n.t("Delete"), () -> changeVault(db -> db.delete(items), true));
+    }
+
+    private void changeVault(java.util.function.Consumer<InstantsVault.Database> change, boolean deleted) {
+        Context application = dialog.getContext().getApplicationContext();
+        if (!Utils.runOnBackgroundThread(() -> {
+            try {
+                change.accept(InstantsVault.Database.get(application));
+                if (deleted) forgetPictures();
+                Utils.runOnMainThread(this::read);
+            } catch (RuntimeException failure) {
+                Logger.printException(() -> "Save Instants: could not update the vault", failure);
+                Utils.showToastShort(L10n.t("Couldn't update the vault"));
+            }
+        })) Utils.showToastShort(L10n.t("Couldn't update the vault"));
     }
 
     private void options(View anchor, Item item) {
         PopupMenu menu = new PopupMenu(anchor.getContext(), anchor);
         Menu m = menu.getMenu();
-        m.add(Menu.NONE, VIEW, Menu.NONE, L10n.t("View"));
-        m.add(Menu.NONE, DOWNLOAD, Menu.NONE, L10n.t("Download"));
-        m.add(Menu.NONE, COPY_LINK, Menu.NONE, L10n.t("Copy link"));
+        boolean hasOffline = VaultMedia.offlineFile(anchor.getContext(), item) != null;
+        boolean hasMedia = hasOffline || item.mediaUrl() != null || item.imageUrl != null;
+        m.add(Menu.NONE, VIEW, Menu.NONE, L10n.t("View")).setEnabled(hasMedia);
+        m.add(Menu.NONE, DOWNLOAD, Menu.NONE, L10n.t("Download")).setEnabled(hasMedia);
+        boolean completeCopy = VaultMedia.hasCompleteCopy(anchor.getContext(), item);
+        m.add(Menu.NONE, KEEP_OFFLINE, Menu.NONE, L10n.t(completeCopy ? "Available offline" : "Keep offline"))
+                .setEnabled(!completeCopy && item.mediaUrl() != null);
+        m.add(Menu.NONE, FAVORITE, Menu.NONE, L10n.t(item.favorite ? "Remove from favorites" : "Add to favorites"));
+        if (item.mediaUrl() != null) m.add(Menu.NONE, COPY_LINK, Menu.NONE, L10n.t("Copy link"));
         m.add(Menu.NONE, REMOVE, Menu.NONE, L10n.t("Remove"));
         menu.setOnMenuItemClickListener(entry -> pick(entry.getItemId(), item));
         menu.show();
     }
 
     private void groupOptions(View anchor, GroupHeader header) {
-        Context context = anchor.getContext();
-        PopupMenu menu = new PopupMenu(context, anchor);
+        PopupMenu menu = new PopupMenu(anchor.getContext(), anchor);
         Menu m = menu.getMenu();
         m.add(Menu.NONE, GROUP_DOWNLOAD_ALL, Menu.NONE, L10n.t("Download all"));
         m.add(Menu.NONE, DELETE_GROUP, Menu.NONE, L10n.t("Delete group"));
-        menu.setOnMenuItemClickListener(entry -> pickGroup(entry.getItemId(), header, context));
+        menu.setOnMenuItemClickListener(entry -> {
+            if (entry.getItemId() == GROUP_DOWNLOAD_ALL) saveBatch(header.members, false);
+            else delete(header.members);
+            return true;
+        });
         menu.show();
-    }
-
-    private boolean pickGroup(int id, GroupHeader header, Context context) {
-        switch (id) {
-            case GROUP_DOWNLOAD_ALL:
-                for (Item item : header.members) {
-                    Date posted = item.takenAtMs == null ? null : new Date(item.takenAtMs);
-                    PostDetails details = PostDetails.of(item.mediaId, item.username, posted);
-                    if (item.isVideo && item.videoUrl != null && !item.videoUrl.isEmpty()) {
-                        MediaSave.saveVideo(context, Collections.singletonList(Rendition.of(item.videoUrl)), null, details);
-                    } else if (item.imageUrl != null && !item.imageUrl.isEmpty()) {
-                        MediaSave.savePhoto(context, Collections.singletonList(Rendition.of(item.imageUrl)), details);
-                    }
-                }
-                return true;
-
-            case DELETE_GROUP:
-                String who = header.groupUsername.isEmpty() ? L10n.t("Unknown") : "@" + header.groupUsername;
-                confirm(context, L10n.t("Delete group"),
-                        L10n.t("Delete all saved Instants from ") + who + "?",
-                        L10n.t("Delete"),
-                        () -> {
-                            Utils.runOnBackgroundThread(() -> {
-                                InstantsVault.Database.get(context).deleteByUsername(header.groupUsername);
-                                Utils.runOnMainThread(() -> {
-                                    List<Item> updated = new ArrayList<>(all);
-                                    updated.removeIf(item -> header.groupUsername.equals(item.username));
-                                    all = updated;
-                                    show();
-                                    Utils.showToastShort(L10n.t("Group deleted."));
-                                });
-                            });
-                        });
-                return true;
-
-            default:
-                return false;
-        }
     }
 
     private boolean pick(int id, Item item) {
@@ -503,42 +606,24 @@ final class InstantsVaultPage {
             case VIEW:
                 viewInstant(context, item);
                 return true;
-
             case DOWNLOAD:
-                Date posted = item.takenAtMs == null ? null : new Date(item.takenAtMs);
-                PostDetails details = PostDetails.of(item.mediaId, item.username, posted);
-                if (item.isVideo && item.videoUrl != null && !item.videoUrl.isEmpty()) {
-                    MediaSave.saveVideo(context, Collections.singletonList(Rendition.of(item.videoUrl)), null, details);
-                } else if (item.imageUrl != null && !item.imageUrl.isEmpty()) {
-                    MediaSave.savePhoto(context, Collections.singletonList(Rendition.of(item.imageUrl)), details);
-                } else {
-                    Utils.showToastShort(L10n.t("No media address available."));
-                }
+                saveBatch(Collections.singletonList(item), false);
                 return true;
-
+            case KEEP_OFFLINE:
+                saveBatch(Collections.singletonList(item), true);
+                return true;
+            case FAVORITE:
+                setFavorite(Collections.singletonList(item), !item.favorite);
+                return true;
             case COPY_LINK:
-                String link = item.isVideo && item.videoUrl != null ? item.videoUrl : item.imageUrl;
-                if (link != null && !link.isEmpty()) {
-                    Utils.setClipboard(context, "Instagram", link);
+                if (item.mediaUrl() != null) {
+                    Utils.setClipboard(context, "Instagram", item.mediaUrl());
                     Utils.showToastShort(L10n.t("Copied"));
                 }
                 return true;
-
             case REMOVE:
-                confirm(context, L10n.t("Remove Instant"),
-                        L10n.t("Remove this saved Instant?"),
-                        L10n.t("Remove"),
-                        () -> {
-                            InstantsVault.Database.get(context).delete(item.mediaId);
-                            forgetPicture(item);
-                            List<Item> left = new ArrayList<>(all);
-                            left.remove(item);
-                            all = left;
-                            show();
-                            Utils.showToastShort(L10n.t("Removed"));
-                        });
+                delete(Collections.singletonList(item));
                 return true;
-
             default:
                 return false;
         }
@@ -548,8 +633,9 @@ final class InstantsVaultPage {
         Dialog viewer = new Dialog(context, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
         FrameLayout root = new FrameLayout(context);
         root.setBackgroundColor(Color.BLACK);
+        File offline = VaultMedia.offlineFile(context, item);
 
-        if (item.isVideo && item.videoUrl != null && !item.videoUrl.isEmpty()) {
+        if (offline == null ? item.isVideo && item.videoUrl != null : VaultMedia.isVideo(offline)) {
             VideoView videoView = new VideoView(context);
             FrameLayout.LayoutParams vlp = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER);
@@ -560,7 +646,8 @@ final class InstantsVaultPage {
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
             root.addView(spinner, slp);
 
-            videoView.setVideoURI(Uri.parse(item.videoUrl));
+            videoView.setVideoURI(offline == null ? Uri.parse(item.videoUrl) : Uri.fromFile(offline));
+            viewer.setOnDismissListener(d -> videoView.stopPlayback());
             videoView.setOnPreparedListener(mp -> {
                 spinner.setVisibility(View.GONE);
                 mp.setLooping(true);
@@ -575,7 +662,7 @@ final class InstantsVaultPage {
                 if (videoView.isPlaying()) videoView.pause();
                 else videoView.start();
             });
-        } else if (item.imageUrl != null && !item.imageUrl.isEmpty()) {
+        } else if (offline != null || item.imageUrl != null) {
             ImageView imageView = new ImageView(context);
             imageView.setScaleType(ImageView.ScaleType.FIT_CENTER);
             FrameLayout.LayoutParams ilp = new FrameLayout.LayoutParams(
@@ -595,8 +682,7 @@ final class InstantsVaultPage {
             } else {
                 Context appCtx = context.getApplicationContext() != null ? context.getApplicationContext() : context;
                 Utils.runOnBackgroundThread(() -> {
-                    Bitmap bmp = PictureFetch.fetch(appCtx, item.imageUrl, 2048);
-                    if (bmp != null) PICTURES.put(cacheKey, bmp);
+                    Bitmap bmp = load(appCtx, item, 2048);
                     Utils.runOnMainThread(() -> {
                         spinner.setVisibility(View.GONE);
                         if (bmp != null) {
@@ -669,7 +755,7 @@ final class InstantsVaultPage {
     }
 
     private static String key(Item item, int size) {
-        return item.mediaId + "\t" + size;
+        return item.mediaId + "\t" + item.offlineName + "\t" + size;
     }
 
     @Nullable
@@ -679,8 +765,9 @@ final class InstantsVaultPage {
             String cacheKey = key(item, size);
             Bitmap cached = PICTURES.get(cacheKey);
             if (cached != null) return cached;
-            if (item.imageUrl == null || item.imageUrl.isEmpty()) return null;
-            Bitmap bitmap = PictureFetch.fetch(application, item.imageUrl, size);
+            File offline = VaultMedia.offlineFile(application, item);
+            Bitmap bitmap = offline == null ? null : PictureFetch.offline(offline, VaultMedia.isVideo(offline), size);
+            if (bitmap == null && item.imageUrl != null) bitmap = PictureFetch.fetch(application, item.imageUrl, size);
             if (bitmap != null) PICTURES.put(cacheKey, bitmap);
             return bitmap;
         }
@@ -688,13 +775,6 @@ final class InstantsVaultPage {
 
     static void forgetPictures() {
         PICTURES.evictAll();
-    }
-
-    static void forgetPicture(Item item) {
-        String held = key(item) + "\t";
-        for (String key : PICTURES.snapshot().keySet()) {
-            if (key.startsWith(held) || key.equals(item.mediaId)) PICTURES.remove(key);
-        }
     }
 
     private static void showPicture(Context context, ScreenColors palette, ImageView view, Item item,
@@ -749,6 +829,21 @@ final class InstantsVaultPage {
 
     private static RippleDrawable ripple(ScreenColors palette) {
         return new RippleDrawable(ColorStateList.valueOf(ScreenColors.half(palette.heading)), null, new ColorDrawable(Color.WHITE));
+    }
+
+    private String itemLabel(Context context, Item item) {
+        String who = item.username.isEmpty() ? L10n.t(context, "Instant") : "@" + item.username;
+        if (item.favorite) who = "★ " + who;
+        if (selected.contains(item.mediaId)) who = "✓ " + who;
+        return who;
+    }
+
+    private String mediaStatus(Item item) {
+        if (item.offlineName != null) {
+            return L10n.t(item.isVideo && !item.offlineName.endsWith(".mp4") ? "Photo offline" : "Offline");
+        }
+        if (item.mediaUrl() == null && item.imageUrl == null) return L10n.t("Media unavailable");
+        return "";
     }
 
     final class Rows extends BaseAdapter {
@@ -806,14 +901,15 @@ final class InstantsVaultPage {
                 row = makeItem();
             }
 
-            String who = item.username.isEmpty() ? L10n.t(context, "Instant") : "@" + item.username;
             String type = item.isVideo ? L10n.t(context, "Video") : L10n.t(context, "Photo");
             String ago = item.takenAtMs != null ? DateUtils.getRelativeTimeSpanString(item.takenAtMs,
                     System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString() : "";
             String subtitle = ago.isEmpty() ? type : type + ", " + ago;
+            String status = mediaStatus(item);
+            if (!status.isEmpty()) subtitle += " · " + status;
 
             LinearLayout words = (LinearLayout) row.getChildAt(1);
-            ((TextView) words.getChildAt(0)).setText(who);
+            ((TextView) words.getChildAt(0)).setText(itemLabel(context, item));
             ((TextView) words.getChildAt(1)).setText(subtitle);
 
             ImageView pic = (ImageView) row.getChildAt(0);
@@ -895,7 +991,7 @@ final class InstantsVaultPage {
         }
     }
 
-    static final class Tiles extends BaseAdapter {
+    final class Tiles extends BaseAdapter {
         private final Context context;
         private final ScreenColors palette;
         private final int size;
@@ -923,9 +1019,11 @@ final class InstantsVaultPage {
         @Override public View getView(int position, View reused, ViewGroup parent) {
             Tile tile = reused instanceof Tile ? (Tile) reused : make();
             Item item = shown.get(position);
-            String who = item.username.isEmpty() ? L10n.t(context, "Instant") : "@" + item.username;
-            caption(tile).setText(who);
-            tile.setContentDescription(who);
+            String title = itemLabel(context, item);
+            String status = mediaStatus(item);
+            String caption = status.isEmpty() ? title : title + " · " + status;
+            caption(tile).setText(caption);
+            tile.setContentDescription(caption);
 
             ImageView badge = badge(tile);
             if (item.isVideo) {
@@ -939,15 +1037,15 @@ final class InstantsVaultPage {
             return tile;
         }
 
-        static ImageView picture(FrameLayout tile) {
+        private ImageView picture(FrameLayout tile) {
             return (ImageView) tile.getChildAt(0);
         }
 
-        static TextView caption(FrameLayout tile) {
+        private TextView caption(FrameLayout tile) {
             return (TextView) tile.getChildAt(1);
         }
 
-        static ImageView badge(FrameLayout tile) {
+        private ImageView badge(FrameLayout tile) {
             return (ImageView) tile.getChildAt(2);
         }
 

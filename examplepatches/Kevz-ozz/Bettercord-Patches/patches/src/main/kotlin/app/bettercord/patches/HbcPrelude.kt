@@ -1,5 +1,6 @@
 package app.bettercord.patches
 
+import app.morphe.patcher.patch.PatchException
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -8,13 +9,14 @@ import java.security.MessageDigest
 
 /** Single-load prelude for the SHA-256-pinned HBC98 asset. No rebundling or native JNI hooks. */
 internal object HbcPrelude {
-    // Pinned Discord 355.10 - Stable HBC98 bundle: function count, global function body and string IDs.
-    const val FUNCTION_COUNT = 147102
-    const val GLOBAL_OFFSET = 14989384
-    const val GLOBAL_SIZE = 691540
-    const val GLOBAL_SHA256 = "1fe8f4a2d8a50d0b9267ebba5e9c076694362fb8cd172cb6e5b446900bd7be80"
-    const val JOIN_ID = 158
-    const val EVAL_ID = 34497
+    // Pinned Discord 357.17 - Stable HBC98 bundle: function count, global function body and string IDs.
+    const val FUNCTION_COUNT = 143927
+    const val GLOBAL_OFFSET = 10989800
+    const val GLOBAL_SIZE = 678786
+    const val GLOBAL_SHA256 = "0a881b95939a532fad27efc608804468840e2fcc48d759500afddde9e51573c0"
+    const val JOIN_ID = 150
+    const val EVAL_ID = 13637
+    const val EMPTY_STRING_ID = 255
     /** Longest existing string reused as one prelude piece; longer ones barely shorten the prelude. */
     const val MAX_PIECE = 64
     data class Result(val prefixSize: Int, val originalCodeSize: Int, val codeOffset: Int)
@@ -30,23 +32,29 @@ internal object HbcPrelude {
     }
     private fun hash(bytes: ByteArray) = toHex(MessageDigest.getInstance("SHA-256").digest(bytes))
 
+    private inline fun checkSpec(condition: Boolean, message: () -> String) {
+        if (!condition) throw PatchException(message())
+    }
+
     fun inject(file: File, source: String): Result {
         // No fixed size cap. Each piece becomes one string load and one array store, and every
         // field that records the result (function size, exception range, jump, file length) is 32-bit.
-        require(source.isNotEmpty()) { "Empty bootstrap" }
+        checkSpec(source.isNotEmpty()) { "Empty bootstrap" }
         var result: Result
         RandomAccessFile(file, "rw").use { raf ->
             fun intAt(offset: Long): Int { raf.seek(offset); return Integer.reverseBytes(raf.readInt()) }
             fun putInt(offset: Long, value: Int) { raf.seek(offset); raf.writeInt(Integer.reverseBytes(value)) }
-            require(intAt(8) == 98 && intAt(36) == 0 && intAt(40) == FUNCTION_COUNT)
+            checkSpec(intAt(8) == 98 && intAt(36) == 0 && intAt(40) == FUNCTION_COUNT) {
+                "Unsupported Discord JavaScript bundle header or function count"
+            }
             val oldLength = raf.length().toInt()
-            require(intAt(32) == oldLength)
+            checkSpec(intAt(32) == oldLength) { "Truncated or resized Discord JavaScript bundle" }
             // HBC98 has a 128-byte aligned header and 12-byte compact function headers.
             val small = 128L
             val word0 = intAt(small)
             val word1 = intAt(small + 4)
             raf.seek(small + 11)
-            require(raf.readUnsignedByte() and 0x20 != 0) { "Expected expanded global function header" }
+            checkSpec(raf.readUnsignedByte() and 0x20 != 0) { "Expected expanded global function header" }
             val large = ((word1 ushr 14) and 255).toLong().shl(24) or (word0 and 0x1ffffff).toLong()
             val offset = intAt(large)
             val size = intAt(large + 12)
@@ -57,13 +65,19 @@ internal object HbcPrelude {
             val cacheNewObjects = raf.readUnsignedByte()
             val privateNames = raf.readUnsignedByte()
             val flags = raf.readUnsignedByte()
-            require(frame == 30 && reads == 25 && flags and 8 == 0)
+            checkSpec(frame == 30 && reads == 25 && flags and 8 == 0) {
+                "Global function header ABI changed (frame=$frame reads=$reads flags=$flags)"
+            }
             // This APK uses Hermes V1's 40-byte expanded header (not the legacy 36-byte parser layout).
             // The relocated global's old PC debug map is invalid after prefixing; other functions keep theirs.
-            require(size == GLOBAL_SIZE && offset == GLOBAL_OFFSET)
+            checkSpec(size == GLOBAL_SIZE && offset == GLOBAL_OFFSET) {
+                "Global function body moved (offset=$offset size=$size)"
+            }
             raf.seek(offset.toLong())
             val original = ByteArray(size).also { raf.readFully(it) }
-            require(hash(original) == GLOBAL_SHA256)
+            checkSpec(hash(original) == GLOBAL_SHA256) {
+                "Discord global function SHA-256 mismatch; expected 355.10 - Stable"
+            }
             val table = 128L + intAt(40).toLong() * 12 + intAt(44).toLong() * 4 + intAt(48).toLong() * 4
             val count = intAt(52)
             val storage = table + count.toLong() * 4 + intAt(56).toLong() * 8
@@ -75,6 +89,19 @@ internal object HbcPrelude {
             val words = java.nio.ByteBuffer.wrap(entries).order(java.nio.ByteOrder.LITTLE_ENDIAN)
             val storageSize = intAt(60)
             val storageBytes = ByteArray(storageSize).also { raf.seek(storage); raf.readFully(it) }
+            fun asciiStringAt(id: Int): String? {
+                if (id !in 0 until count) return null
+                val entry = words.getInt(id * 4)
+                val len = entry ushr 24
+                if (entry and 1 != 0 || len == 255) return null
+                val start = (entry ushr 1) and 0x7fffff
+                if (start + len > storageSize) return null
+                return String(storageBytes, start, len, Charsets.US_ASCII)
+            }
+            checkSpec(asciiStringAt(JOIN_ID) == "join" && asciiStringAt(EVAL_ID) == "eval" &&
+                asciiStringAt(EMPTY_STRING_ID) == "") {
+                "HBC98 core string IDs changed (join=${asciiStringAt(JOIN_ID)}, eval=${asciiStringAt(EVAL_ID)}, empty=${asciiStringAt(EMPTY_STRING_ID)})"
+            }
             // The runtime's two lazily eval'd chunks are huge string literals that never run at boot, yet the boot-time
             // eval had to scan them as part of the runtime's text. Build them as their own strings and pass them to the
             // header as parameters (splitChunks), so that eval only scans the ~7 KB header.
@@ -86,7 +113,7 @@ internal object HbcPrelude {
             var fill = 0
             for (segment in segments) for (i in 0 until segment.length) {
                 val ch = segment[i].code
-                require(ch in 0..127) { "Bootstrap contains unsupported characters" }
+                checkSpec(ch in 0..127) { "Bootstrap contains unsupported characters" }
                 srcBytes[fill++] = ch.toByte()
             }
             // A piece never crosses from one segment into the next.
@@ -218,7 +245,7 @@ internal object HbcPrelude {
                         }
                     }
                 }
-                require(bestId >= 0) { "Bootstrap contains unsupported characters" }
+                checkSpec(bestId >= 0) { "Bootstrap contains unsupported characters" }
                 cost[i] = bestCost
                 nextLen[i] = bestLen
                 nextId[i] = bestId
@@ -251,7 +278,7 @@ internal object HbcPrelude {
             // Builds one string into r11 from its pieces.
             fun build(parts: IntArray) {
                 val blockCount = (parts.size + 65534) / 65535
-                require(blockCount in 1..256) { "Bootstrap too large for HBC98" }
+                checkSpec(blockCount in 1..256) { "Bootstrap too large for HBC98" }
                 emit(8, 14, blockCount and 255, blockCount ushr 8) // NewArray r14: one string per block
                 for (block in 0 until blockCount) {
                     val first = block * 65535
@@ -264,12 +291,12 @@ internal object HbcPrelude {
                     }
                     // Cache slots are per function. Never reuse the original global's 0..24 caches.
                     emit(69, 12, 11, reads, JOIN_ID and 255, JOIN_ID ushr 8) // GetById join
-                    string(13, 255) // empty delimiter
+                    string(13, EMPTY_STRING_ID) // empty delimiter
                     emit(110, 11, 12, 11, 13) // Call2 join -> r11
                     emit(90, 14, 11, block) // DefineOwnInDenseArray r14[block] = r11
                 }
                 emit(69, 12, 14, reads, JOIN_ID and 255, JOIN_ID ushr 8) // GetById join
-                string(13, 255)
+                string(13, EMPTY_STRING_ID)
                 emit(110, 11, 12, 14, 13) // Call2 join -> r11
             }
             emit(61, 10) // GetGlobalObject r10
@@ -290,7 +317,7 @@ internal object HbcPrelude {
             emit(147, 15); emit(147, 16) // LoadConstUndefined r15, r16 on both paths: the original global starts clean
             val prelude = prefix.toByteArray()
             // The only real ceiling: the relocated global function and the file must stay 32-bit addressable.
-            require(prelude.size.toLong() + original.size < Int.MAX_VALUE) { "Bootstrap too large for HBC98" }
+            checkSpec(prelude.size.toLong() + original.size < Int.MAX_VALUE) { "Bootstrap too large for HBC98" }
             raf.setLength((oldLength - 20).toLong()) // remove old SHA-1 footer
             var bodyOffset = oldLength - 20
             while (bodyOffset % 4 != 0) { raf.seek(bodyOffset++.toLong()); raf.write(0) }
@@ -299,7 +326,7 @@ internal object HbcPrelude {
             raf.write(original)
             while (raf.filePointer % 4 != 0L) raf.write(0)
             val newHeader = raf.filePointer
-            require(newHeader < 0x100000000L)
+            checkSpec(newHeader < 0x100000000L) { "HBC98 header offset exceeded 32-bit address space" }
             raf.seek(large)
             val expanded = ByteArray(40).also { raf.readFully(it) }
             raf.seek(newHeader)

@@ -142,7 +142,7 @@ public final class FastNotifications {
             releaseWakeLockIfHeld();
             resetReconnectClampStreak();
         }
-        syncKeepAliveService(context, enabled && isKeepAlivePreferenceEnabled(context));
+        syncKeepAliveService(context, isKeepAliveEnabled(context));
     }
 
     public static void setKeepAliveEnabled(Context context, boolean keepAlive) {
@@ -155,6 +155,20 @@ public final class FastNotifications {
     public static void invalidateCache() {
         cachedEnabled = null;
         cachedKeepAlivePref = null;
+    }
+
+    /**
+     * Called by {@link ZaxorPrefs#setMasterPaused(Context, boolean)} so enabling Master Pause
+     * immediately tears down any active Keep-Alive foreground service, releases any held FCM
+     * wake lock, and resets reconnect clamping state instead of leaving background workers active.
+     */
+    public static void onMasterPauseChanged(Context context, boolean paused) {
+        invalidateCache();
+        if (paused) {
+            releaseWakeLockIfHeld();
+            resetReconnectClampStreak();
+        }
+        syncKeepAliveService(context, !paused && isKeepAliveEnabled(context));
     }
 
     /** Called by {@code SettingsReset} when restoring defaults. */
@@ -304,9 +318,7 @@ public final class FastNotifications {
      */
     public static int clampReconnectDelayMs(Context context, int delayMs) {
         try {
-            Boolean cached = cachedEnabled;
-            boolean enabled = cached != null ? cached : isEnabled(context);
-            if (!enabled || delayMs <= MAX_RECONNECT_DELAY_MS) {
+            if (!isEnabled(context) || delayMs <= MAX_RECONNECT_DELAY_MS) {
                 if (delayMs > 0 && delayMs <= MAX_RECONNECT_DELAY_MS) {
                     CONSECUTIVE_CLAMPS.set(0);
                 }
@@ -378,7 +390,8 @@ public final class FastNotifications {
         try {
             RECONNECT_EXECUTOR.execute(() -> {
                 try {
-                    if (ZaloEnv.currentAccount(Patch.FAST_NOTIFICATIONS) == null) return;
+                    if (!isEnabled(ZaloEnv.appContext(Patch.FAST_NOTIFICATIONS))
+                            || ZaloEnv.currentAccount(Patch.FAST_NOTIFICATIONS) == null) return;
                     resolveSocketReflection();
                     Field instanceField = cachedSocketInstanceField;
                     Method checkReconnect = cachedSocketReconnectMethod;

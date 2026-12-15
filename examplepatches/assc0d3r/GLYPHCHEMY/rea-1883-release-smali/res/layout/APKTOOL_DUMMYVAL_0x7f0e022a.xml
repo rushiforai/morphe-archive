@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:layout_width="fill_parent" android:layout_height="fill_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout android:layout_gravity="center" android:orientation="vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03ab" android:layout_width="wrap_content" android:layout_height="wrap_content">
+        <ScrollView android:layout_width="wrap_content" android:layout_height="0.0dip" android:layout_weight="1.0">
+            <TextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03ac" style="@style/APKTOOL_DUMMYVAL_0x7f150324" />
+        </ScrollView>
+        <Space android:layout_width="0.0dip" android:layout_height="48.0dip" />
+    </LinearLayout>
+    <com.google.android.apps.inputmethod.libs.handwriting.keyboard.HandwritingOverlayView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03aa" android:tag=".track.for-handwriting" android:layout_width="fill_parent" android:layout_height="fill_parent" android:contentDescription="@string/APKTOOL_DUMMYVAL_0x7f14046d" animation_delay_ms="@integer/APKTOOL_DUMMYVAL_0x7f0c005b" animation_mode="SCROLL_TO_LEFT" animation_time="@integer/APKTOOL_DUMMYVAL_0x7f0c005c" max_stroke_width="@dimen/APKTOOL_DUMMYVAL_0x7f07033b" min_stroke_width="@dimen/APKTOOL_DUMMYVAL_0x7f07033c" scrollout_remainder_fraction="@fraction/APKTOOL_DUMMYVAL_0x7f0a0002" stroke_color="@color/APKTOOL_DUMMYVAL_0x7f060004" style="@style/APKTOOL_DUMMYVAL_0x7f150325" />
+</FrameLayout>

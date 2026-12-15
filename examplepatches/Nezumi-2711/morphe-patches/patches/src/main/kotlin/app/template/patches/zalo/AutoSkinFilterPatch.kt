@@ -41,8 +41,7 @@ private fun Method.reads(predicate: (FieldReference) -> Boolean) = implementatio
 @Suppress("unused")
 val autoSkinFilterPatch = patch(
     name = "Auto skin smoothing in video calls",
-    description = "Turns on Zalo's skin smoothing (\"Mịn da\") automatically when a 1-1 video call starts, " +
-        "so you don't have to switch it on from the call menu every time. Can be turned off in Nezumi's Settings.",
+    description = "Turns on Zalo's skin smoothing automatically when a 1-1 video call starts.",
 ) {
     compatibleWith(Compatibility(
         name = "Zalo",

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:layout_width="fill_parent" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:card_view="http://schemas.android.com/apk/res-auto">
+    <com.google.android.libraries.inputmethod.widgets.FocusRingFrameLayout android:layout_gravity="top" android:addStatesFromChildren="true" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_margin="16.0dip" android:foreground="@drawable/APKTOOL_DUMMYVAL_0x7f080334">
+        <com.google.android.material.card.MaterialCardView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0797" android:addStatesFromChildren="true" android:layout_width="fill_parent" android:layout_height="wrap_content" card_view:APKTOOL_DUMMYVAL_0x7f040429="?APKTOOL_DUMMYVAL_0x7f0404e5" card_view:APKTOOL_DUMMYVAL_0x7f04042a="28.0dip" card_view:APKTOOL_DUMMYVAL_0x7f04042b="0.0dip" card_view:APKTOOL_DUMMYVAL_0x7f040987="0.0dip">
+            <android.support.v7.widget.Toolbar android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0795" android:addStatesFromChildren="true" android:layout_width="fill_parent" android:layout_height="52.0dip" android:layout_marginEnd="32.0dip" card_view:APKTOOL_DUMMYVAL_0x7f040529="0.0dip" card_view:APKTOOL_DUMMYVAL_0x7f04052a="0.0dip">
+                <ImageView android:layout_gravity="center_vertical" android:focusable="false" android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="?APKTOOL_DUMMYVAL_0x7f0401a8" android:importantForAccessibility="no" android:paddingStart="16.0dip" android:paddingEnd="8.0dip" />
+                <EditText android:textSize="20.0sp" android:textColor="?APKTOOL_DUMMYVAL_0x7f0404b9" android:textColorHint="?APKTOOL_DUMMYVAL_0x7f0404bd" android:ellipsize="end" android:layout_gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0794" android:background="@null" android:layout_width="fill_parent" android:layout_height="fill_parent" android:hint="@string/APKTOOL_DUMMYVAL_0x7f140b17" android:singleLine="true" android:inputType="text" android:paddingStart="4.0dip" android:paddingEnd="4.0dip" android:importantForAutofill="no" />
+            </android.support.v7.widget.Toolbar>
+            <FrameLayout android:layout_gravity="end|center" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="6.0dip">
+                <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b018d" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f080299" android:padding="6.0dip" android:visibility="gone" android:layout_width="36.0dip" android:layout_height="36.0dip" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f0806b8" android:tint="?APKTOOL_DUMMYVAL_0x7f0404bd" android:contentDescription="@string/APKTOOL_DUMMYVAL_0x7f14017c" />
+            </FrameLayout>
+        </com.google.android.material.card.MaterialCardView>
+    </com.google.android.libraries.inputmethod.widgets.FocusRingFrameLayout>
+    <FrameLayout android:id="@android:id/list_container" android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="1.0" />
+</LinearLayout>

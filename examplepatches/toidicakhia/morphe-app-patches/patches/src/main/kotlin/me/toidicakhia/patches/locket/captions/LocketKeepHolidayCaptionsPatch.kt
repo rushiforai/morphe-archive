@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Keep holiday captions.
+
 package me.toidicakhia.patches.locket.captions
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -9,13 +29,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Keeps holiday and other dated Remote Config captions available outside
- * their date window. The date-window fields are stripped from the native
- * overlay catalog while this patch is applied (see
- * `LocketRuntime.addOverlayItemsConfigConstant`), so the catalog's own date
- * filter no longer excludes them. Applies after restart.
- */
 @Suppress("unused")
 val locketKeepHolidayCaptionsPatch = bytecodePatch(
     name = "Keep holiday captions",
@@ -30,6 +43,7 @@ val locketKeepHolidayCaptionsPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
+    // 🐉 keep-holiday-captions-72e006
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
             addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $SETTINGS->markKeepHolidayCaptionsPatchApplied()V")

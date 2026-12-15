@@ -1,3 +1,9 @@
+## [1.3.0](https://github.com/Prophet1218/Facebook-patches/compare/v1.2.2...v1.3.0) (2026-12-15)
+
+### ✨ New Features
+
+* support Facebook 589.0.0.103.55 and Messenger 590.0.0.61.199 ([8cad6c4](https://github.com/Prophet1218/Facebook-patches/commit/8cad6c40305e0fd5299fece2b63fea141346581d))
+
 ## [1.2.2](https://github.com/Prophet1218/Facebook-patches/compare/v1.2.1...v1.2.2) (2026-12-05)
 
 ### 🐛 Bug Fixes

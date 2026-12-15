@@ -21,8 +21,8 @@ private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
 fun main(args: Array<String>) {
     val groups = listOf(HbcPrivacy.analytics, HbcPrivacy.telemetry, HbcPrivacy.crash)
     val natives = NativePrivacy.crash + NativePrivacy.telemetry + NativePrivacy.attribution + NativePrivacy.advertising
-    check(natives.size == 120 && natives.distinct().size == natives.size)
-    check(groups.flatten().size == 101 && groups.flatten().map { it.offset }.distinct().size == 101)
+    check(natives.size == 119 && natives.distinct().size == natives.size)
+    check(groups.flatten().size == 105 && groups.flatten().map { it.offset }.distinct().size == 105)
     check(HbcPrivacy.resolvedPromise.last() == 6.toByte())
     // Cross-check every opcode constant against scripts/hbc/ops.txt (Hermes 250829098 BytecodeList.def)
     // so an opcode number typo like LoadParam=52 (DivN) instead of 137 can never pass build validation.
@@ -102,7 +102,7 @@ fun main(args: Array<String>) {
     val methods = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes.flatMap { it.methods } }
     // Assemble the shared loader in isolation and verify that it cannot select a file/OTA loader.
     val loaderMethod = methods.single { it.definingClass == LOADER_TASK && it.name == "a" &&
-        it.parameterTypes.map { p -> p.toString() } == listOf("Llp/g;") && it.returnType == "Ljava/lang/Object;" }
+        it.parameterTypes.map { p -> p.toString() } == listOf("Ldq/g;") && it.returnType == "Ljava/lang/Object;" }
     val loaderBefore = loaderMethod.implementation!!.instructions.toList()
     val loader = MutableMethod(loaderMethod)
     pinPackagedDiscordBundle(loader)
@@ -117,7 +117,7 @@ fun main(args: Array<String>) {
     check(((loaderAfter[pinAt + BUNDLE_PIN_SIZE] as ReferenceInstruction).reference as MethodReference).name == "loadScript") { "next=${loaderAfter[pinAt + BUNDLE_PIN_SIZE].opcode}" }
     // Launch OTA checks return no Future; a check with a callback runs Discord's own code unchanged.
     val otaMethod = methods.single { it.definingClass == BUNDLE_UPDATER && it.name == "b" &&
-        it.parameterTypes.map { p -> p.toString() } == listOf("Ll9/z;", "I", "Lzh/b;", "I") }
+        it.parameterTypes.map { p -> p.toString() } == listOf("Lq9/a0;", "I", "Lo30/g;", "I") }
     val otaUntouched = otaMethod.implementation!!.instructions.map { it.opcode }
     val ota = MutableMethod(otaMethod)
     skipLaunchOtaChecks(ota)
@@ -149,7 +149,7 @@ fun main(args: Array<String>) {
         check(at + ins.codeOffset == guardUnits) { "Guard branch $idx: at=$at off=${ins.codeOffset} units=$guardUnits" }
     }
     val calls = guard.mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference) }
-    check(calls.map { it.definingClass + "->" + it.name } == listOf("$OKHTTP_HEADERS->a", "Ljava/lang/String;->startsWith", "$OKHTTP_CHAIN->b"))
+    check(calls.map { it.definingClass + "->" + it.name } == listOf("$OKHTTP_CHAIN->a", "$OKHTTP_HEADERS->a", "Ljava/lang/String;->startsWith", "$OKHTTP_CHAIN->c"))
     for (call in calls.filter { it.definingClass != "Ljava/lang/String;" })
         check(methods.any { it.definingClass == call.definingClass && it.name == call.name && it.returnType == call.returnType &&
             it.parameterTypes.map { p -> p.toString() } == call.parameterTypes.map { p -> p.toString() } }) { "Unresolved host call $call" }
@@ -224,8 +224,8 @@ fun main(args: Array<String>) {
     for (field in replyGuard.mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference })
         check(dexClasses.any { c -> c.type == field.definingClass && c.fields.any { it.name == field.name && it.type == field.type } }) { "Unresolved reply guard field $field" }
     checkBranches(reply, "Reply guard")
-    // Message highlights (#60) and Bulk delete (#94): assembled on Discord's real HighlightedMessageDrawer (Ll9/b;->b).
-    val gutterMethod = methods.single { it.definingClass == HIGHLIGHT_DRAWER && it.name == "b" &&
+    // Message highlights (#60) and Bulk delete (#94): assembled on Discord's real HighlightedMessageDrawer (com.discord.nativeapp.voice.e1->c).
+    val gutterMethod = methods.single { it.definingClass == HIGHLIGHT_DRAWER && it.name == "c" &&
         it.parameterTypes.map { p -> p.toString() } == listOf("Landroid/graphics/Canvas;", "Landroid/view/View;") }
     val gutterOriginal = gutterMethod.implementation!!.instructions.map { it.opcode }
     val gutter = MutableMethod(gutterMethod)
@@ -240,6 +240,7 @@ fun main(args: Array<String>) {
         check(instruction.registerA in 0..2) { "Gutter guard writes outside v0-v2" }
     for (field in gutterGuard.mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference })
         check(dexClasses.any { c -> c.type == field.definingClass && c.fields.any { it.name == field.name && it.type == field.type } }) { "Unresolved gutter guard field $field" }
+    check(((gutterGuard[0] as ReferenceInstruction).reference as FieldReference).let { it.definingClass == HIGHLIGHT_DRAWER && it.name == "i" }) { "Gutter guard must read e1->i (gutterColor)" }
     checkBranches(gutter, "Gutter guard")
     check(try { scaleMessageGutterWidth(gutter); false } catch (_: app.morphe.patcher.patch.PatchException) { true }) { "A second gutter guard was accepted" }
     // Passkey hint: assembled on Discord's one security key reject (a detached fixture, not a Patcher run).
@@ -265,7 +266,7 @@ fun main(args: Array<String>) {
         r.definingClass == SECURITY_KEY_MODULE && r.name == "reject" && r.parameterTypes.size == 3 } == true } == true }.map { it.definingClass + "->" + it.name }.toSet()
     check(rejectCallers == setOf("$SECURITY_KEY_MODULE->reject", "$SECURITY_KEY_MODULE->reject\$default", "$SECURITY_KEY_MODULE->access\$reject")) { "Security key reject callers changed: $rejectCallers" }
     // Force system emojis: the one native emoji picture lookup, its reopen bridge and the launch-time setting read.
-    val emojiMethod = methods.single { it.definingClass == SURROGATES && it.name == "S" &&
+    val emojiMethod = methods.single { it.definingClass == SURROGATES && it.name == "D" &&
         it.parameterTypes.map { p -> p.toString() } == listOf("Ljava/lang/String;") && it.returnType == "Ljava/lang/String;" }
     check(emojiMethod.accessFlags and 8 != 0) { "toAssetUrl-impl is no longer static" }
     val emojiOriginal = emojiMethod.implementation!!.instructions.map { it.opcode }
@@ -282,7 +283,7 @@ fun main(args: Array<String>) {
     check(((emojiGuard[2] as ReferenceInstruction).reference as MethodReference).let { it.definingClass == SYSTEM_EMOJI && it.name == "url" })
     checkBranches(emoji, "Emoji guard")
     val emojiCallers = methods.filter { m -> m.implementation?.instructions?.any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { r ->
-        r.definingClass == SURROGATES && r.name == "S" } == true } == true }.map { it.definingClass + "->" + it.name }.sorted()
+        r.definingClass == SURROGATES && r.name == "D" } == true } == true }.map { it.definingClass + "->" + it.name }.sorted()
     check(emojiCallers.isNotEmpty()) { "Emoji lookup callers missing" }
     val videoOriginal = methods.single { it.definingClass == FILE_MODULE && it.name == "getVideoDimensions" }
     check(videoOriginal.implementation!!.instructions.any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "getVideoDimensions is only supported on iOS" }) { "getVideoDimensions now does real work on Android" }
@@ -473,7 +474,7 @@ fun main(args: Array<String>) {
             checkBranches(method, "${site.owner}->${site.name}")
         }
         // Every hands-free call Discord's audio code makes is covered, so none still reaches Android directly.
-        val all = methods.filter { it.definingClass.startsWith("Lz8/") || it.definingClass.startsWith("La6/") || it.definingClass.startsWith("Lor/") }.flatMap { m -> (m.implementation?.instructions ?: emptyList()).mapNotNull {
+        val all = methods.filter { it.definingClass.startsWith("Le9/") || it.definingClass.startsWith("Lb4/") }.flatMap { m -> (m.implementation?.instructions ?: emptyList()).mapNotNull {
             ((it as? ReferenceInstruction)?.reference as? MethodReference)?.takeIf { r -> r.definingClass == AUDIO_MANAGER && r.name in handsfreeNames }?.let { m } } }
         check(all.size == HANDSFREE_SITES.sumOf { it.calls }) { "Discord makes ${all.size} hands-free calls; Bettercord covers ${HANDSFREE_SITES.sumOf { it.calls }}" }
         val created = MutableMethod(appCreate)
@@ -487,9 +488,25 @@ fun main(args: Array<String>) {
         it.definingClass == ref.definingClass && it.name == ref.name && it.returnType == ref.returnType &&
             it.parameterTypes.map { parameter -> parameter.toString() } == ref.parameterTypes.map { parameter -> parameter.toString() } && it.accessFlags and 1 != 0
     }
+    // Guarded R8-merged JankSessionRecorder Runnable: case 5 returns early while WebView/Appearance cases run untouched.
+    val jankMethod = methods.single { it.definingClass == JANK_RUNNABLE && it.name == "run" && it.parameterTypes.isEmpty() && it.returnType == "V" }
+    val jankOriginal = jankMethod.implementation!!.instructions.map { it.opcode }
+    val jank = MutableMethod(jankMethod)
+    guardJankRunnable(jank)
+    val jankCode = jank.implementation!!.instructions.toList()
+    val jankTail = jankCode.drop(JANK_RUNNABLE_GUARD_SIZE).map { it.opcode }
+    check(kotlin.math.abs(jankTail.size - jankOriginal.size) <= 1 &&
+        jankTail.filter { it != Opcode.NOP } == jankOriginal.filter { it != Opcode.NOP }) { "Jank runnable guard shifted Discord code" }
+    check(jankCode[JANK_RUNNABLE_GUARD_SIZE - 1].opcode == Opcode.NOP)
+    checkBranches(jank, "Jank runnable guard")
     for (target in natives) {
         val originalMethod = methods.single { target.matches(it) }
         check(originalMethod.name != "<init>" && originalMethod.name != "<clinit>")
+        // Prevent R8-merged switch dispatchers from ever receiving a blanket stub that drops unrelated switch cases.
+        val originalCls = dexClasses.first { it.type == originalMethod.definingClass }
+        val hasSwitchPayload = originalMethod.implementation!!.instructions.any { it is SwitchPayload }
+        val hasSynthInt = originalCls.fields.any { it.type == "I" && (it.accessFlags and 0x1000) != 0 }
+        check(!(hasSwitchPayload && hasSynthInt)) { "Blanket NativePrivacy stub on R8-merged switch class ${originalMethod.definingClass}->${originalMethod.name}" }
         val fixture = MutableMethod(originalMethod)
         target.install(fixture) // Detached assembler fixture, not a Patcher invocation.
         val instructions = fixture.implementation!!.instructions
@@ -624,7 +641,7 @@ fun main(args: Array<String>) {
             check(calls.single().definingClass == "Ljava/lang/Throwable;" && calls.single().name == "toString")
         } else check(calls.isEmpty())
     }
-    println("PASS: 101 pinned HBC targets (none sharing a body with another function), all 7 HBC selection combinations, valid footers, unchanged unrelated bytes, rejection of changed inputs, 139 exact native ABIs and assembled register-safe early-return/Promise/callback guards, native result shapes, 64 dependency selections, cached-bundle pinning, corrupt-header/footer rejection combined prelude compatibility the Quest Completer desktop User-Agent guard, the Force system font guards, the passkey error hint and one branch-safe guard per FileModule bridge (getSize, fileExists, readAsset); no APK patched")
+    println("PASS: ${groups.flatten().size} pinned HBC targets (none sharing a body with another function), all 7 HBC selection combinations, valid footers, unchanged unrelated bytes, rejection of changed inputs, ${natives.size} exact native ABIs and assembled register-safe early-return/Promise/callback guards, native result shapes, 64 dependency selections, cached-bundle pinning, corrupt-header/footer rejection combined prelude compatibility the Quest Completer desktop User-Agent guard, the Force system font guards, the passkey error hint and one branch-safe guard per FileModule bridge (getSize, fileExists, readAsset); no APK patched")
 }
 
 

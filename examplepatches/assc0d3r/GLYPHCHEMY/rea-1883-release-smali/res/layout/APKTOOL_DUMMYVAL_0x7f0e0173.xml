@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.apps.inputmethod.libs.handwriting.keyboard.HandwritingOverlayView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03aa" android:tag=".track.for-handwriting" android:background="@android:color/transparent" android:layout_width="fill_parent" android:layout_height="fill_parent" animation_mode="FADE_OUT" animation_time="@integer/APKTOOL_DUMMYVAL_0x7f0c005a" max_stroke_width="@dimen/APKTOOL_DUMMYVAL_0x7f07033b" min_stroke_width="@dimen/APKTOOL_DUMMYVAL_0x7f07033c"
+  xmlns:android="http://schemas.android.com/apk/res/android" />

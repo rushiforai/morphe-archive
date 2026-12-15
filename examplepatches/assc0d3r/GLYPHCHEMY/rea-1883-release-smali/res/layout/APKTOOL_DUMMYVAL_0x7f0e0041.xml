@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:clipChildren="false" android:clipToPadding="false" android:layout_width="147.0dip" android:layout_height="147.0dip"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.libraries.inputmethod.widgets.RingAnimationView android:layout_gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0737" android:layout_width="147.0dip" android:layout_height="147.0dip" app:APKTOOL_DUMMYVAL_0x7f0403a0="@layout/APKTOOL_DUMMYVAL_0x7f0e0042" app:APKTOOL_DUMMYVAL_0x7f040806="147.0dip" app:APKTOOL_DUMMYVAL_0x7f040819="75.0dip" app:APKTOOL_DUMMYVAL_0x7f040947="?APKTOOL_DUMMYVAL_0x7f04083f" />
+    <View android:layout_gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0735" android:layout_width="75.0dip" android:layout_height="75.0dip" />
+    <ImageView android:layout_gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0736" android:background="?android:selectableItemBackgroundBorderless" android:focusable="true" android:clickable="true" android:layout_width="32.0dip" android:layout_height="32.0dip" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f0805ee" android:tint="?APKTOOL_DUMMYVAL_0x7f0404b2" android:contentDescription="@string/APKTOOL_DUMMYVAL_0x7f140061" />
+</FrameLayout>

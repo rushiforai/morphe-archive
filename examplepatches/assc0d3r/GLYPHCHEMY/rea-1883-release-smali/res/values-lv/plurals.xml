@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120000">
+        <item quantity="other">%1$d stundas</item>
+        <item quantity="zero">%1$d stundu</item>
+        <item quantity="one">%1$d stunda</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120001">
+        <item quantity="other">%1$d minūtes</item>
+        <item quantity="zero">%1$d minūšu</item>
+        <item quantity="one">%1$d minūte</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120002">
+        <item quantity="other">Drīz tiks sasniegts %1$d minūšu ierobežojums</item>
+        <item quantity="zero">Drīz tiks sasniegts %1$d minūšu ierobežojums</item>
+        <item quantity="one">Drīz tiks sasniegts %1$d minūtes ierobežojums</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120003">
+        <item quantity="other">Tiks aizvērts pēc %1$d sekundēm…</item>
+        <item quantity="zero">Tiks aizvērts pēc %1$d sekundēm…</item>
+        <item quantity="one">Tiks aizvērts pēc %1$d sekundes…</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120004">
+        <item quantity="other">%d taustiņi piešķirti</item>
+        <item quantity="zero">%d taustiņi piešķirti</item>
+        <item quantity="one">%d taustiņš piešķirts</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120006">
+        <item quantity="other">Tagad ir instalētas šādas valodas: %s.</item>
+        <item quantity="zero">Tagad ir instalētas šādas valodas: %s.</item>
+        <item quantity="one">Tagad ir instalētas šādas valodas: %s.</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120007">
+        <item quantity="other">%d stundas</item>
+        <item quantity="zero">%d stundu</item>
+        <item quantity="one">%d stunda</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120008">
+        <item quantity="other">Importēti %d vārdi</item>
+        <item quantity="zero">Importēti %d vārdi</item>
+        <item quantity="one">Importēts %d vārds</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120009">
+        <item quantity="other">Varat pievienot ne vairāk kā %d vārdus.</item>
+        <item quantity="zero">Varat pievienot ne vairāk kā %d vārdus.</item>
+        <item quantity="one">Varat pievienot ne vairāk kā %d vārdus.</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f12000a">
+        <item quantity="other">Zvaigznīšu skaits: %1$d no %2$d</item>
+        <item quantity="zero">Zvaigznīšu skaits: %1$d no %2$d</item>
+        <item quantity="one">Zvaigznīšu skaits: %1$d no %2$d</item>
+    </plurals>
+</resources>

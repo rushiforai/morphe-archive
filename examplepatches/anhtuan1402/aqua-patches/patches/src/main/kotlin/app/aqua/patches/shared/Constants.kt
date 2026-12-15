@@ -3,6 +3,7 @@ package app.aqua.patches.shared
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.SupportedAbi
 
 object Constants {
     val COMPATIBILITY_ZALO = Compatibility(
@@ -19,9 +20,10 @@ object Constants {
     val COMPATIBILITY_MESSENGER = Compatibility(
         name = "Messenger",
         packageName = "com.facebook.orca",
-        apkFileType = ApkFileType.APK,
+        apkFileType = ApkFileType.APKM,
         appIconColor = 0x0084FF,
         targets = listOf(
+            AppTarget(version = "590.0.0.61.199", minSdk = 28),
             AppTarget(version = "589.0.0.118.98", minSdk = 28),
         ),
     )
@@ -29,10 +31,20 @@ object Constants {
     val COMPATIBILITY_FACEBOOK = Compatibility(
         name = "Facebook",
         packageName = "com.facebook.katana",
-        apkFileType = ApkFileType.APKS,
+        apkFileType = ApkFileType.APKM,
         appIconColor = 0x0866FF,
         targets = listOf(
-            AppTarget(version = "590.0.0.3.111", minSdk = 30),
+            AppTarget(
+                version = "590.1.0.55.111",
+                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 708024899),
+                minSdk = 30,
+                description = "Android 11+ (480dpi, arm64-v8a)",
+            ),
+            AppTarget(
+                version = "590.0.0.3.111",
+                minSdk = 30,
+                description = "Android 11+",
+            ),
         ),
     )
 }

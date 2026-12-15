@@ -62,10 +62,27 @@ final class DrawnTabs extends TabSource {
     Bitmap snapshot(int i) {
         Rect r = place(i);
         if (r == null || r.isEmpty()) return null;
-        Bitmap full = Bitmap.createBitmap(bar.getWidth(), bar.getHeight(), Bitmap.Config.ARGB_8888);
-        bar.draw(new Canvas(full));
+        Bitmap full = barPicture();
+        if (r.right > full.getWidth() || r.bottom > full.getHeight()) return null;
         Bitmap tab = Bitmap.createBitmap(full, r.left, r.top, r.width(), r.height());
         return keyOut(tab);
+    }
+
+    private Bitmap full;
+    private long fullAt;
+
+    /**
+     * One picture of the whole bar for all the tabs of a refresh, instead of drawing the bar
+     * again for each tab.
+     */
+    private Bitmap barPicture() {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (full == null || now - fullAt > 100 || full.getWidth() != bar.getWidth() || full.getHeight() != bar.getHeight()) {
+            full = Bitmap.createBitmap(bar.getWidth(), bar.getHeight(), Bitmap.Config.ARGB_8888);
+            bar.draw(new Canvas(full));
+            fullAt = now;
+        }
+        return full;
     }
 
     @Override

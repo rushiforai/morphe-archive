@@ -2076,7 +2076,14 @@ private val SMALI_CLASS_1 = """
 .method public onClick(Landroid/content/DialogInterface;I)V
     .locals 1
     iget-object p1, p0, Lapp/patchlab/music/PatchLabMusicMenu${'$'}1;->val${'$'}context:Landroid/content/Context;
+    invoke-static {}, Lapp/patchlab/music/PatchLabMusicPrefs;->isSpanishUi()Z
+    move-result v0
+    if-eqz v0, :cond_pl_en_save_toast
     const-string p2, "PatchLab: reinicia la app para aplicar cambios de inicio/cach\u00e9"
+    goto :goto_pl_save_toast
+    :cond_pl_en_save_toast
+    const-string p2, "PatchLab: restart the app to apply startup/cache changes"
+    :goto_pl_save_toast
     const/4 v0, 0x0
     invoke-static {p1, p2, v0}, Landroid/widget/Toast;->makeText(Landroid/content/Context;Ljava/lang/CharSequence;I)Landroid/widget/Toast;
     move-result-object p1
@@ -2118,6 +2125,39 @@ private val SMALI_CLASS_2 = """
 .end method
 """.trimIndent()
 
+private val SMALI_CLASS_MENU_LANG = """
+.class Lapp/patchlab/music/PatchLabMusicMenu${'$'}3;
+.super Ljava/lang/Object;
+.source "PatchLabMusicMenu.java"
+.implements Landroid/content/DialogInterface${'$'}OnClickListener;
+.annotation system Ldalvik/annotation/EnclosingMethod;
+    value = Lapp/patchlab/music/PatchLabMusicMenu;->show(Landroid/content/Context;)V
+.end annotation
+.annotation system Ldalvik/annotation/InnerClass;
+    accessFlags = 0x0
+    name = null
+.end annotation
+.field final synthetic val${'$'}context:Landroid/content/Context;
+.method constructor <init>(Landroid/content/Context;)V
+    .locals 0
+    .annotation system Ldalvik/annotation/Signature;
+        value = {
+            "()V"
+        }
+    .end annotation
+    iput-object p1, p0, Lapp/patchlab/music/PatchLabMusicMenu${'$'}3;->val${'$'}context:Landroid/content/Context;
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+    return-void
+.end method
+.method public onClick(Landroid/content/DialogInterface;I)V
+    .locals 0
+    invoke-static {}, Lapp/patchlab/music/PatchLabMusicPrefs;->cycleUiLanguage()Ljava/lang/String;
+    iget-object p1, p0, Lapp/patchlab/music/PatchLabMusicMenu${'$'}3;->val${'$'}context:Landroid/content/Context;
+    invoke-static {p1}, Lapp/patchlab/music/PatchLabMusicMenu;->show(Landroid/content/Context;)V
+    return-void
+.end method
+""".trimIndent()
+
 private val SMALI_CLASS_3 = """
 .class public final Lapp/patchlab/music/PatchLabMusicMenu;
 .super Ljava/lang/Object;
@@ -2125,6 +2165,7 @@ private val SMALI_CLASS_3 = """
 .field private static final DEFAULTS:[Z
 .field private static final KEYS:[Ljava/lang/String;
 .field private static final LABELS:[Ljava/lang/String;
+.field private static final LABELS_EN:[Ljava/lang/String;
 .method static bridge synthetic -${'$'}${'$'}Nest${'$'}sfgetKEYS()[Ljava/lang/String;
     .locals 1
     sget-object v0, Lapp/patchlab/music/PatchLabMusicMenu;->KEYS:[Ljava/lang/String;
@@ -2215,6 +2256,39 @@ private val SMALI_CLASS_3 = """
     const-string v1, "Puente AI DJ (MediaSession / AudioFocus)"
     aput-object v1, v0, v17
     sput-object v0, Lapp/patchlab/music/PatchLabMusicMenu;->LABELS:[Ljava/lang/String;
+    const/16 v0, 0xf
+    new-array v0, v0, [Ljava/lang/String;
+    const-string v1, "Block audio and video ads"
+    aput-object v1, v0, v3
+    const-string v1, "Background playback"
+    aput-object v1, v0, v4
+    const-string v1, "Song / Video switch & audio-only"
+    aput-object v1, v0, v5
+    const-string v1, "Hide ad UI in player"
+    aput-object v1, v0, v6
+    const-string v1, "Hide promotional banners (Mealbar)"
+    aput-object v1, v0, v7
+    const-string v1, "Optimize RAM & Glide cache (0.5x)"
+    aput-object v1, v0, v8
+    const-string v1, "Optimize startup, CPU & battery"
+    aput-object v1, v0, v9
+    const-string v1, "Disable analytics & telemetry"
+    aput-object v1, v0, v10
+    const-string v1, "Clean shared links (si/utm)"
+    aput-object v1, v0, v11
+    const-string v1, "Optimize network (no ad hints / NQE)"
+    aput-object v1, v0, v12
+    const-string v1, "Disable QUIC protocol (UDP)"
+    aput-object v1, v0, v13
+    const-string v1, "Disable DRC audio compression"
+    aput-object v1, v0, v14
+    const-string v1, "Disable pause/ducking on alerts"
+    aput-object v1, v0, v15
+    const-string v1, "Allow screenshots"
+    aput-object v1, v0, v16
+    const-string v1, "AI DJ bridge (MediaSession / AudioFocus)"
+    aput-object v1, v0, v17
+    sput-object v0, Lapp/patchlab/music/PatchLabMusicMenu;->LABELS_EN:[Ljava/lang/String;
     return-void
     :array_0
     .array-data 1
@@ -2241,7 +2315,7 @@ private val SMALI_CLASS_3 = """
     return-void
 .end method
 .method public static show(Landroid/content/Context;)V
-    .locals 4
+    .locals 5
     if-nez p0, :cond_0
     return-void
     :cond_0
@@ -2287,20 +2361,38 @@ private val SMALI_CLASS_3 = """
     goto :goto_0
     :cond_1
     :try_start_0
+    invoke-static {}, Lapp/patchlab/music/PatchLabMusicPrefs;->isSpanishUi()Z
+    move-result v4
     new-instance v1, Landroid/app/AlertDialog${'$'}Builder;
     invoke-direct {v1, p0}, Landroid/app/AlertDialog${'$'}Builder;-><init>(Landroid/content/Context;)V
     const-string v2, "PatchLab Music"
     invoke-virtual {v1, v2}, Landroid/app/AlertDialog${'$'}Builder;->setTitle(Ljava/lang/CharSequence;)Landroid/app/AlertDialog${'$'}Builder;
     move-result-object v1
+    if-eqz v4, :cond_pl_en_labels
     sget-object v2, Lapp/patchlab/music/PatchLabMusicMenu;->LABELS:[Ljava/lang/String;
+    goto :goto_pl_labels_ready
+    :cond_pl_en_labels
+    sget-object v2, Lapp/patchlab/music/PatchLabMusicMenu;->LABELS_EN:[Ljava/lang/String;
+    :goto_pl_labels_ready
     new-instance v3, Lapp/patchlab/music/PatchLabMusicMenu${'$'}2;
     invoke-direct {v3}, Lapp/patchlab/music/PatchLabMusicMenu${'$'}2;-><init>()V
     invoke-virtual {v1, v2, v0, v3}, Landroid/app/AlertDialog${'$'}Builder;->setMultiChoiceItems([Ljava/lang/CharSequence;[ZLandroid/content/DialogInterface${'$'}OnMultiChoiceClickListener;)Landroid/app/AlertDialog${'$'}Builder;
     move-result-object v0
+    if-eqz v4, :cond_pl_en_save
     const-string v1, "Guardar"
+    goto :goto_pl_save_ready
+    :cond_pl_en_save
+    const-string v1, "Save"
+    :goto_pl_save_ready
     new-instance v2, Lapp/patchlab/music/PatchLabMusicMenu${'$'}1;
     invoke-direct {v2, p0}, Lapp/patchlab/music/PatchLabMusicMenu${'$'}1;-><init>(Landroid/content/Context;)V
     invoke-virtual {v0, v1, v2}, Landroid/app/AlertDialog${'$'}Builder;->setPositiveButton(Ljava/lang/CharSequence;Landroid/content/DialogInterface${'$'}OnClickListener;)Landroid/app/AlertDialog${'$'}Builder;
+    move-result-object v0
+    invoke-static {}, Lapp/patchlab/music/PatchLabMusicPrefs;->uiLanguageButtonLabel()Ljava/lang/String;
+    move-result-object v1
+    new-instance v2, Lapp/patchlab/music/PatchLabMusicMenu${'$'}3;
+    invoke-direct {v2, p0}, Lapp/patchlab/music/PatchLabMusicMenu${'$'}3;-><init>(Landroid/content/Context;)V
+    invoke-virtual {v0, v1, v2}, Landroid/app/AlertDialog${'$'}Builder;->setNeutralButton(Ljava/lang/CharSequence;Landroid/content/DialogInterface${'$'}OnClickListener;)Landroid/app/AlertDialog${'$'}Builder;
     move-result-object p0
     invoke-virtual {p0}, Landroid/app/AlertDialog${'$'}Builder;->show()Landroid/app/AlertDialog;
     :try_end_0
@@ -3597,7 +3689,134 @@ private val SMALI_CLASS_5 = """
     :goto_0
     return-object p0
 .end method
+.method public static getUiLanguage()Ljava/lang/String;
+    .locals 3
+    const-string v0, "auto"
+    sget-object v1, Lapp/patchlab/music/PatchLabMusicPrefs;->sPrefs:Landroid/content/SharedPreferences;
+    if-nez v1, :cond_pl_has_prefs
+    return-object v0
+    :cond_pl_has_prefs
+    :try_start_pl_lang
+    const-string v2, "ui_language"
+    invoke-interface {v1, v2, v0}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v1
+    if-eqz v1, :cond_pl_ret_auto
+    const-string v2, "en"
+    invoke-virtual {v2, v1}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
+    move-result v2
+    if-eqz v2, :cond_pl_chk_es
+    const-string v1, "en"
+    return-object v1
+    :cond_pl_chk_es
+    const-string v2, "es"
+    invoke-virtual {v2, v1}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
+    move-result v2
+    if-eqz v2, :cond_pl_ret_auto
+    const-string v1, "es"
+    return-object v1
+    :try_end_pl_lang
+    .catchall {:try_start_pl_lang .. :try_end_pl_lang} :catchall_pl_lang
+    :catchall_pl_lang
+    :cond_pl_ret_auto
+    return-object v0
+.end method
+.method public static isSpanishUi()Z
+    .locals 3
+    invoke-static {}, Lapp/patchlab/music/PatchLabMusicPrefs;->getUiLanguage()Ljava/lang/String;
+    move-result-object v0
+    const-string v1, "es"
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v2
+    if-eqz v2, :cond_pl_chk_en
+    const/4 v0, 0x1
+    return v0
+    :cond_pl_chk_en
+    const-string v2, "en"
+    invoke-virtual {v2, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v2
+    if-eqz v2, :cond_pl_auto
+    const/4 v0, 0x0
+    return v0
+    :cond_pl_auto
+    :try_start_pl_loc
+    invoke-static {}, Ljava/util/Locale;->getDefault()Ljava/util/Locale;
+    move-result-object v0
+    if-eqz v0, :cond_pl_not_es
+    invoke-virtual {v0}, Ljava/util/Locale;->getLanguage()Ljava/lang/String;
+    move-result-object v0
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
+    move-result v0
+    return v0
+    :try_end_pl_loc
+    .catchall {:try_start_pl_loc .. :try_end_pl_loc} :catchall_pl_loc
+    :catchall_pl_loc
+    :cond_pl_not_es
+    const/4 v0, 0x0
+    return v0
+.end method
+.method public static cycleUiLanguage()Ljava/lang/String;
+    .locals 3
+    invoke-static {}, Lapp/patchlab/music/PatchLabMusicPrefs;->getUiLanguage()Ljava/lang/String;
+    move-result-object v0
+    const-string v1, "auto"
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v2
+    if-eqz v2, :cond_pl_was_en
+    const-string v0, "en"
+    goto :goto_pl_save
+    :cond_pl_was_en
+    const-string v2, "en"
+    invoke-virtual {v2, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v2
+    if-eqz v2, :cond_pl_to_auto
+    const-string v0, "es"
+    goto :goto_pl_save
+    :cond_pl_to_auto
+    move-object v0, v1
+    :goto_pl_save
+    sget-object v1, Lapp/patchlab/music/PatchLabMusicPrefs;->sPrefs:Landroid/content/SharedPreferences;
+    if-eqz v1, :cond_pl_done
+    :try_start_pl_save
+    invoke-interface {v1}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences${'$'}Editor;
+    move-result-object v1
+    const-string v2, "ui_language"
+    invoke-interface {v1, v2, v0}, Landroid/content/SharedPreferences${'$'}Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences${'$'}Editor;
+    move-result-object v1
+    invoke-interface {v1}, Landroid/content/SharedPreferences${'$'}Editor;->apply()V
+    :try_end_pl_save
+    .catchall {:try_start_pl_save .. :try_end_pl_save} :catchall_pl_save
+    :catchall_pl_save
+    :cond_pl_done
+    return-object v0
+.end method
+.method public static uiLanguageButtonLabel()Ljava/lang/String;
+    .locals 2
+    invoke-static {}, Lapp/patchlab/music/PatchLabMusicPrefs;->getUiLanguage()Ljava/lang/String;
+    move-result-object v0
+    const-string v1, "en"
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v1
+    if-eqz v1, :cond_pl_lbl_es
+    const-string v0, "Language: English"
+    return-object v0
+    :cond_pl_lbl_es
+    const-string v1, "es"
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v1
+    if-eqz v1, :cond_pl_lbl_auto
+    const-string v0, "Idioma: Espa\u00f1ol"
+    return-object v0
+    :cond_pl_lbl_auto
+    invoke-static {}, Lapp/patchlab/music/PatchLabMusicPrefs;->isSpanishUi()Z
+    move-result v0
+    if-eqz v0, :cond_pl_lbl_auto_en
+    const-string v0, "Idioma: Auto"
+    return-object v0
+    :cond_pl_lbl_auto_en
+    const-string v0, "Language: Auto"
+    return-object v0
+.end method
 """.trimIndent()
 
 internal fun patchLabMusicSettingsDex(): InputStream =
-    assembleSmaliClassesToDex(SMALI_CLASS_0, SMALI_CLASS_1, SMALI_CLASS_2, SMALI_CLASS_3, SMALI_CLASS_4, SMALI_CLASS_5, SMALI_CLASS_BRIDGE_INNER_0)
+    assembleSmaliClassesToDex(SMALI_CLASS_0, SMALI_CLASS_1, SMALI_CLASS_2, SMALI_CLASS_MENU_LANG, SMALI_CLASS_3, SMALI_CLASS_4, SMALI_CLASS_5, SMALI_CLASS_BRIDGE_INNER_0)

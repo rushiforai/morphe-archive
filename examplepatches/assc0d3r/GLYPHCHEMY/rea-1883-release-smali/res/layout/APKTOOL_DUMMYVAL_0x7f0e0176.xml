@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:layout_width="0.0dip" android:layout_height="0.0dip"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <com.google.android.libraries.inputmethod.emoji.view.CustomImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03e4" android:tag=".emoji-picker-item" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f08070e" android:layout_width="fill_parent" android:layout_height="fill_parent" android:contentDescription="@null" android:importantForAccessibility="yes" android:paddingHorizontal="5.0dip" android:paddingVertical="5.0dip" />
+</FrameLayout>

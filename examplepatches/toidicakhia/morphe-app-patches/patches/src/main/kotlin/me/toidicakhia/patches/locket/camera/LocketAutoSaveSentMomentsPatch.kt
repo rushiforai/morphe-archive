@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Auto-save sent moments.
+
 package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -16,14 +36,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Copies finished photo moments into DCIM/Locket after the stock
- * writers move them into place (storage writer main files and
- * draft-media outputs; thumbnails are skipped). Controlled by a
- * Locket Extra switch that defaults to off.
- *
- * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
- */
 @Suppress("unused")
 val locketAutoSaveSentMomentsPatch = bytecodePatch(
     name = "Auto-save sent moments",
@@ -37,6 +49,7 @@ val locketAutoSaveSentMomentsPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
+    // 🐉 auto-save-sent-7c28b1
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
             addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $SETTINGS->markAutoSaveSentPatchApplied()V")
@@ -53,8 +66,7 @@ private fun saveAfterMove(mutable: MutableMethod, writerName: String) {
         (body[index] as? ReferenceInstruction)?.reference?.toString()
             ?.contains("Ljava/nio/file/Files;->move") == true
     } ?: throw PatchException("Could not locate the Files.move step in the $writerName.")
-    // Files.move(Path source, Path target, ...) — target is the second
-    // argument register (D in the 35c encoding).
+
     val targetRegister = (body[moveIndex] as FiveRegisterInstruction).registerD
     val resultIndex = (moveIndex + 1..minOf(body.lastIndex, moveIndex + 3))
         .firstOrNull { candidate -> body[candidate].opcode == Opcode.MOVE_RESULT_OBJECT }

@@ -4,8 +4,6 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageManager;
-import android.content.pm.ResolveInfo;
 import android.net.Uri;
 import android.text.InputFilter;
 import android.widget.EditText;
@@ -77,6 +75,7 @@ public final class Problems {
                 "It loads but looks wrong",
                 "An Imgur link does not work",
                 "Saving the picture failed",
+                "Dragging the picture into another app does not work",
         }),
         VIDEO("Video", new String[]{
                 "The video will not play",
@@ -86,6 +85,7 @@ public final class Problems {
                 "A RedGifs or Gfycat link does not work",
                 "A YouTube video will not play",
                 "Downloading the video failed",
+                "The small window does not appear or misbehaves",
         }),
         POSTS("Posts", new String[]{
                 "The post's text is drawn wrongly",
@@ -111,6 +111,7 @@ public final class Problems {
                 "A random subreddit will not open",
                 "Swiping a post away shows the wrong thing",
                 "A link typed into search did not open",
+                "The navigation pill skips, misses, or covers something",
         }),
         APP("The app itself", new String[]{
                 "The app crashes",
@@ -588,7 +589,7 @@ public final class Problems {
      * browser at all is better off with the app and a title than with nothing.
      */
     private static void inABrowser(Context where, String url) {
-        String browser = aBrowser(where);
+        String browser = app.morphe.extension.syncforreddit.api.Browsers.find(where);
         if (browser != null) {
             try {
                 Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
@@ -616,31 +617,6 @@ public final class Problems {
      *         chooser — which is what answers when there are several browsers and no default,
      *         and which would put the GitHub app back on the list.
      */
-    @Nullable
-    private static String aBrowser(Context where) {
-        try {
-            Intent anywhere = new Intent(Intent.ACTION_VIEW, Uri.parse("https://sync-up.invalid/"));
-            anywhere.addCategory(Intent.CATEGORY_BROWSABLE);
-
-            PackageManager packages = where.getPackageManager();
-            ResolveInfo preferred = packages.resolveActivity(anywhere, 0);
-            if (preferred != null && preferred.activityInfo != null
-                    && !"android".equals(preferred.activityInfo.packageName)) {
-                return preferred.activityInfo.packageName;
-            }
-
-            for (ResolveInfo each : packages.queryIntentActivities(anywhere, 0)) {
-                if (each.activityInfo != null
-                        && !"android".equals(each.activityInfo.packageName)) {
-                    return each.activityInfo.packageName;
-                }
-            }
-        } catch (Throwable ex) {
-            Logger.printInfo(() -> "problem: could not find a browser: " + ex);
-        }
-        return null;
-    }
-
     private static void add(StringBuilder url, String field, String value)
             throws UnsupportedEncodingException {
         url.append('&').append(field).append('=').append(URLEncoder.encode(value, "UTF-8"));

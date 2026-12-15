@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f17091a" />
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170918" />
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f17091c" />
+    <key_mapping state="SHUANGPIN_MS_ZIGUANG">
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b080e" view_id="@id/key_pos_9key_1" />
+    </key_mapping>
+    <key_mapping state="SHIFT,CAPS">
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0814" view_id="@id/key_pos_9key_1" />
+    </key_mapping>
+</framework>

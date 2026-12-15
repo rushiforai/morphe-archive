@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-12-05.
  *
  * The seekbar hook was moved out of the SponsorBlock patch (Copyright (C) 2026 anddea)
@@ -12,6 +13,7 @@ package app.morphe.patches.youtube.utils.seekbar
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.youtube.utils.extension.Constants.SHARED_PATH
 import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
@@ -33,8 +35,17 @@ private const val ANDROID_VIEW_DESCRIPTOR = "Landroid/view/View;"
 /**
  * Whether the Shorts seekbar hook was installed. Read by patches that cannot work without it.
  */
-internal var shortsSeekbarHooked = false
-    private set
+internal val shortsSeekbarHooked
+    get() = shortsSeekCompleteMethod != null
+
+private var shortsSeekCompleteMethod: MutableMethod? = null
+
+/**
+ * Observes the committed time before dispatch can synchronously update the seekbar.
+ */
+internal fun hookShortsSeekCommit(observer: String) {
+    shortsSeekCompleteMethod?.addInstruction(0, "invoke-static/range { p0 .. p2 }, $observer")
+}
 
 /**
  * Lets the extension seek the active Short through the Shorts seekbar and know where that seekbar is.
@@ -48,7 +59,7 @@ val shortsSeekbarPatch = bytecodePatch(
     dependsOn(sharedExtensionPatch)
 
     execute {
-        shortsSeekbarHooked = false
+        shortsSeekCompleteMethod = null
 
         // Resolve every target before changing any bytecode.
         val seekbarClass = seekbarFingerprint.second.classDefOrNull
@@ -107,6 +118,6 @@ val shortsSeekbarPatch = bytecodePatch(
         )
 
         updatePatchStatus(EXTENSION_SHORTS_SEEKBAR_CLASS_DESCRIPTOR, "isHookInstalled")
-        shortsSeekbarHooked = true
+        shortsSeekCompleteMethod = seekComplete
     }
 }

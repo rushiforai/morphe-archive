@@ -1,0 +1,380 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.1.1",
+  "patches": [
+    {
+      "name": "Clean share links",
+      "description": "Removes tracking parameters (utm_*, fbclid, ...) from links the app shares or copies. Ad links become https://www.chotot.com/<id>.htm. Switchable in 'Cài đặt patch'.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.chotot.vn",
+          "name": "Cho Tot",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FFBA00",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.58.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.59.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Customize bottom navigation",
+      "description": "Lets you hide bottom navigation tabs (except Home) in the 'Cài đặt patch' shortcut.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.chotot.vn",
+          "name": "Cho Tot",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FFBA00",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.58.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.59.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Dark mode",
+      "description": "Adds a dark mode using Android Force Dark. Choose Off / Follow system / Always in the 'Cài đặt patch' shortcut.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.chotot.vn",
+          "name": "Cho Tot",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FFBA00",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.58.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.59.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Firebase Performance Monitoring",
+      "description": "Turns off Firebase Performance traces (network request and screen frame instrumentation) and its logcat output, which is enabled in the release build.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.chotot.vn",
+          "name": "Cho Tot",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FFBA00",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.58.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.59.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable home feed video autoplay",
+      "description": "Stops video/GIF previews from auto-playing while scrolling the home feed. Videos still play when a listing is opened. Can be switched off in 'Cài đặt patch'.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.chotot.vn",
+          "name": "Cho Tot",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FFBA00",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.58.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.59.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide ads",
+      "description": "Stops Google banner and interstitial ads from loading, hides their views, and stops sponsored ad slots from being inserted into listing feeds. Can be switched off in the 'Cài đặt patch' shortcut.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.chotot.vn",
+          "name": "Cho Tot",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FFBA00",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.58.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.59.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide floating buttons",
+      "description": "Hides the floating 'Điểm danh nhận quà' rewards button on the home page and the floating button on the Jobs home page. Switchable in 'Cài đặt patch'.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.chotot.vn",
+          "name": "Cho Tot",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FFBA00",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.58.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.59.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide viewed ads",
+      "description": "Stops the home 'Dành cho bạn' feed from recommending ads you already opened. Viewed ids are sent as exclude_list_ids (the app's own parameter) and filtered on the client. Switchable, with a 'clear history' button, in 'Cài đặt patch'.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.chotot.vn",
+          "name": "Cho Tot",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FFBA00",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.58.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.59.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Patch settings in Account menu",
+      "description": "Adds 'Cài đặt patch' to Tài khoản → Khác (before Đăng xuất).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.chotot.vn",
+          "name": "Cho Tot",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FFBA00",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.58.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.59.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove telemetry",
+      "description": "Stops analytics, marketing attribution and crash-report uploads (Chợ Tốt ECS/CTS, Firebase Analytics, Google Tag Manager forwarding, Airbridge, Facebook App Events, Google Ads conversion tracking, Crashlytics). Login, anti-fraud and Remote Config are not touched. Switchable at runtime in 'Cài đặt patch'.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.chotot.vn",
+          "name": "Cho Tot",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FFBA00",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.58.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.59.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip Google Ads SDK initialization",
+      "description": "Does not initialize the Google Mobile Ads SDK while ads are hidden. Can be switched off in the 'Cài đặt patch' shortcut.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.chotot.vn",
+          "name": "Cho Tot",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FFBA00",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.58.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.59.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

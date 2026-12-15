@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.libraries.inputmethod.widgets.text.AutoCenterScaleTextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" android:paddingTop="?APKTOOL_DUMMYVAL_0x7f04021f" app:APKTOOL_DUMMYVAL_0x7f0405c4="true" app:APKTOOL_DUMMYVAL_0x7f0405c5="false" app:APKTOOL_DUMMYVAL_0x7f0408f9="APKTOOL_DUMMYVAL_0x7f0b0781" style="@style/APKTOOL_DUMMYVAL_0x7f1503f6" />
+    <TextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05f0" style="?APKTOOL_DUMMYVAL_0x7f040222" />
+    <com.google.android.libraries.inputmethod.widgets.text.AutoCenterScaleTextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05f7" android:paddingTop="?APKTOOL_DUMMYVAL_0x7f04021f" android:visibility="gone" app:APKTOOL_DUMMYVAL_0x7f0405c4="true" app:APKTOOL_DUMMYVAL_0x7f0405c5="false" app:APKTOOL_DUMMYVAL_0x7f0408f9="APKTOOL_DUMMYVAL_0x7f0b0781" style="@style/APKTOOL_DUMMYVAL_0x7f1503f6" />
+</merge>

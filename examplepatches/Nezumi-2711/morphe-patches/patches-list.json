@@ -1,10 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.0.0-dev.3",
+  "version": "2.0.0-dev.4",
   "patches": [
     {
       "name": "AMOLED dark theme",
-      "description": "Use true-black backgrounds in Zalo's dark mode, with slightly lifted popups, sheets and chat bubbles, and a dimmed call screen that can be made true black in Nezumi's Settings.",
+      "description": "Uses true-black backgrounds in Zalo's dark mode, with slightly lifted popups, sheets and chat bubbles.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -31,7 +31,7 @@
     },
     {
       "name": "Auto skin smoothing in video calls",
-      "description": "Turns on Zalo's skin smoothing (\"Mịn da\") automatically when a 1-1 video call starts, so you don't have to switch it on from the call menu every time. Can be turned off in Nezumi's Settings.",
+      "description": "Turns on Zalo's skin smoothing automatically when a 1-1 video call starts.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -58,7 +58,7 @@
     },
     {
       "name": "Backup frequency",
-      "description": "Adds an auto-backup frequency option to Nezumi Settings (every 1, 2, 6 or 12 hours) for chat and media backups. Zalo's own interval is used when it is shorter.",
+      "description": "Adds auto-backup intervals of 1, 2, 6 or 12 hours for chat and media backups.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -85,7 +85,7 @@
     },
     {
       "name": "Bug log",
-      "description": "Adds a Debugging section to Nezumi's Settings with a local log the user can export and share with the developer. Errors, crashes and ANRs are always recorded and named by patch; detailed logging and turning the log off completely are options.",
+      "description": "Adds a local log of errors, crashes and ANRs, named by patch, that can be exported and shared with the developer.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -112,7 +112,7 @@
     },
     {
       "name": "Bypass conversation protection",
-      "description": "Unblock screenshots, screen recording, forwarding, copying and saving media in protected conversations when enabled in Nezumi Settings.",
+      "description": "Allows screenshots, screen recording, forwarding, copying and saving media in protected conversations.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -139,7 +139,7 @@
     },
     {
       "name": "Call recording",
-      "description": "Adds a record button to the Zalo call screen for 1-1 and group calls, with options to auto-record voice, video and/or group calls and to auto-send each 1-1 recording to the other person. Voice recordings are saved as m4a (AAC) or ogg (Opus) in Music/ZaloRecordings; video calls (1-1, and group calls while a camera is on) can be recorded with picture as mp4 in Movies/ZaloRecordings, optionally without your own camera. A popup shows how each recording is processed, saved and sent; it can be hidden into a chip and reopened.",
+      "description": "Adds a record button to 1-1 and group calls, with optional auto-recording of voice and video calls and auto-sending of 1-1 recordings.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -166,7 +166,7 @@
     },
     {
       "name": "Chat File Keeper",
-      "description": "Experimental: this patch is still being tested and may not work correctly yet. Backs up chat photos, videos, voice messages and files, encrypted, to your own S3 server and shows them again in the chat after Zalo deletes them from its servers. Set up in Nezumi Settings.",
+      "description": "Experimental. Backs up chat media and files, encrypted, to your own S3 server and shows them again after Zalo deletes them. Requires S3 setup.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -193,7 +193,7 @@
     },
     {
       "name": "Chat heads instead of Android bubbles",
-      "description": "Use Zalo's overlay chat heads rather than native Android bubbles on Android 11 and newer.",
+      "description": "Uses Zalo's overlay chat heads instead of native Android bubbles on Android 11 and newer.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -220,7 +220,7 @@
     },
     {
       "name": "Chat reaction picker",
-      "description": "Allow the enabled chat reaction UI without a matching subscription package.",
+      "description": "Enables the chat reaction picker without the matching subscription package.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -247,7 +247,7 @@
     },
     {
       "name": "Clone package",
-      "description": "Install an ARM64 Zalo clone alongside the original with a custom package and app name. Separate accounts are required.",
+      "description": "Installs an ARM64 Zalo clone alongside the original with a custom package and app name. Separate accounts are required.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -293,7 +293,7 @@
     },
     {
       "name": "Conversation labels",
-      "description": "Unlocks Zalo's built-in conversation labels (Thẻ phân loại): show, assign, manage and filter by label, synced with Zalo Web/PC. Adds a liquid glass tab bar to the top of Messages: All, Other, Unread, Personal, Groups and one tab per label (long-press a label tab to edit it, + creates a label). Tabs are arranged, and the bar switched off, in Nezumi Settings.",
+      "description": "Unlocks Zalo's conversation labels, synced with Zalo Web/PC, and adds a glass tab bar to filter Messages by label, unread, personal or groups.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -320,7 +320,7 @@
     },
     {
       "name": "Custom accent color",
-      "description": "Choose Zalo's accent color and light header gradient in Nezumi's Settings (Android 11+). Buttons, links, tabs, checkmarks and the header follow it, with white or black text picked for contrast. Applied after restarting Zalo.",
+      "description": "Changes Zalo's accent color and light header gradient, with text contrast picked automatically. Android 11+, applied after restarting Zalo.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -347,7 +347,7 @@
     },
     {
       "name": "Custom app icon and name",
-      "description": "Adds launcher icon presets (Original, Nature, Glitch, Pixel, and an optional Custom icon from your own images) that can be switched in Nezumi's Settings. The splash screen and Zalo notifications follow the selected icon. When a Custom icon is supplied, App info shows it regardless of the selected preset. An optional alternate app name can be switched there too; when one is supplied, App info, notifications and the share sheet always show it. Text inside Zalo is not changed.",
+      "description": "Adds switchable launcher icon presets, including your own icon, and an optional alternate app name. The splash screen and notifications follow it.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -419,7 +419,7 @@
         {
           "key": "alternateAppName",
           "title": "Alternate app name",
-          "description": "Optional second launcher name (up to 30 characters), switchable in Nezumi's Settings. When set, App info, notifications and the share sheet always show it.",
+          "description": "Optional second launcher name, up to 30 characters. When set, App info, notifications and the share sheet always show it.",
           "required": false,
           "type": "kotlin.String",
           "default": null,
@@ -429,7 +429,7 @@
     },
     {
       "name": "Custom font",
-      "description": "Choose a font in Nezumi's Settings for Zalo's text, chat messages, info card, options, and contacts.",
+      "description": "Changes the font of Zalo's text, chat messages, info card, options and contacts.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -456,7 +456,7 @@
     },
     {
       "name": "Custom gallery picker",
-      "description": "Always shows the gallery button in the chat picker and lets it open any installed gallery or file app instead of Google Photos; the picked files join the picker's selection to review and send. Asks which app on first use; long-press the button to change it. A default app can be set in the patch options.",
+      "description": "Lets the chat picker's gallery button open any installed gallery or file app instead of Google Photos. Long-press the button to change the app.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -483,7 +483,7 @@
         {
           "key": "photosPackage",
           "title": "Default gallery app",
-          "description": "Package name of the app the chat picker's gallery button opens by default, for example app.morphe.android.apps.photos. Leave empty to be asked on first use. An app picked in the chat picker (long-press the button to change it) overrides it.",
+          "description": "Package name of the gallery app to open by default, e.g. app.morphe.android.apps.photos. Leave empty to be asked on first use.",
           "required": false,
           "type": "kotlin.String",
           "default": "",
@@ -493,7 +493,7 @@
     },
     {
       "name": "Custom sounds",
-      "description": "Choose custom notification and incoming-call sounds in Nezumi's Settings.",
+      "description": "Sets custom notification and incoming-call sounds.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -520,7 +520,7 @@
     },
     {
       "name": "Customize navigation tabs",
-      "description": "Hide and reorder the tabs of Zalo's main navigation bar in Nezumi Settings. The first tab opens when Zalo starts.",
+      "description": "Hides and reorders the tabs of Zalo's main navigation bar. The first tab opens when Zalo starts.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -547,7 +547,7 @@
     },
     {
       "name": "Delete all media",
-      "description": "Adds a Delete all item to the Media Store menu in chat info, per tab (photos & videos, links, files, voice messages), that deletes every item of the tab from the chat for you, in batches, after a confirmation.",
+      "description": "Adds a Delete all item to each Media Store tab in chat info that deletes every photo, video, link, file or voice message in it after a confirmation.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -574,7 +574,7 @@
     },
     {
       "name": "Export chat history",
-      "description": "Adds an Export chat row to chat info that saves the messages and photos stored on this device as a ZIP file with a chat-style HTML page.",
+      "description": "Adds an Export chat row to chat info that saves the messages and photos on this device as a ZIP with a chat-style HTML page.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -601,7 +601,7 @@
     },
     {
       "name": "Fix video call volume",
-      "description": "Fixes very low incoming voice volume on video calls by re-applying the speaker route after the call connects. Only enable this if your video calls are too quiet on speaker.",
+      "description": "Fixes very low incoming voice volume on speaker in video calls. Only enable it if your video calls are too quiet.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -628,7 +628,7 @@
     },
     {
       "name": "Hide Business Box in Messages",
-      "description": "Hide the Business Box row in Messages when enabled in Nezumi Settings.",
+      "description": "Hides the Business Box row in Messages.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -655,7 +655,7 @@
     },
     {
       "name": "Hide Media Box in Messages",
-      "description": "Hide the Media Box row in Messages when enabled in Nezumi Settings.",
+      "description": "Hides the Media Box row in Messages.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -682,7 +682,7 @@
     },
     {
       "name": "Hide OA accounts in Messages",
-      "description": "Hide OA accounts in Messages and/or mute their notifications. Both options are configurable in Nezumi Settings.",
+      "description": "Hides OA accounts in Messages and/or mutes their notifications.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -709,7 +709,7 @@
     },
     {
       "name": "Hide Zalo Video ads",
-      "description": "Stop Zalo Video from loading sponsored videos, overlay, comment and outstream ads when enabled in Nezumi Settings.",
+      "description": "Stops Zalo Video from loading sponsored videos and overlay, comment and outstream ads.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -736,7 +736,7 @@
     },
     {
       "name": "Hide ads in Messages",
-      "description": "Hide Z Instant Ads rows in Zalo's Messages page when enabled in Nezumi Settings.",
+      "description": "Hides Z Instant Ads rows in Zalo's Messages page.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -763,7 +763,7 @@
     },
     {
       "name": "Hide delivery receipts",
-      "description": "Suppress outgoing message delivery ACKs when enabled in Nezumi Settings.",
+      "description": "Stops sending delivery receipts for received messages.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -790,7 +790,7 @@
     },
     {
       "name": "Hide feed ads",
-      "description": "Remove sponsored and advertising items from Zalo's user feed when enabled in Nezumi Settings.",
+      "description": "Removes sponsored and advertising items from Zalo's user feed.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -817,7 +817,7 @@
     },
     {
       "name": "Hide read receipts",
-      "description": "Keep outgoing read receipts private while retaining delivery ACKs when enabled in Nezumi Settings. Adds a Mark as read button to the chat toolbar for sending a read receipt on demand; the button can be hidden in Nezumi Settings.",
+      "description": "Stops sending read receipts while keeping delivery receipts, and adds a Mark as read button to the chat toolbar to send one on demand.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -844,7 +844,7 @@
     },
     {
       "name": "Hide text typing",
-      "description": "Hide outgoing text typing in direct and group chats when enabled in Nezumi Settings.",
+      "description": "Hides your typing indicator in direct and group chats.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -871,7 +871,7 @@
     },
     {
       "name": "Improve camera capture quality",
-      "description": "Fixes overexposed or blurry photos taken with Zalo's in-app camera: takes a real full-resolution photo instead of a snapshot of the preview, and makes CameraX prioritise quality over shutter speed. Both can be switched off in Nezumi Settings.",
+      "description": "Fixes overexposed or blurry photos from Zalo's in-app camera by taking real full-resolution photos and prioritising quality over shutter speed.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -898,7 +898,7 @@
     },
     {
       "name": "Keep recalled messages",
-      "description": "Keep received messages and locally available photos after another user recalls them, when enabled in Nezumi Settings.",
+      "description": "Keeps received messages and locally available photos after the sender recalls them.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -925,7 +925,7 @@
     },
     {
       "name": "Liquid glass navigation bar",
-      "description": "Turn the main-screen tab bar into a floating glass pill that content scrolls behind. Can be switched off in Nezumi Settings.",
+      "description": "Turns the main-screen tab bar into a floating glass pill that content scrolls behind.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -952,7 +952,7 @@
     },
     {
       "name": "Lock chats",
-      "description": "Lock individual chats behind your fingerprint or screen lock. Locked chats open only after you authenticate, and stay open until you leave the app or turn the screen off (optionally a few minutes longer). Adds a Lock chat row to chat info and a Locked chats list to Nezumi's Settings.",
+      "description": "Locks individual chats behind your fingerprint or screen lock, with a Lock chat row in chat info. Locked chats stay open until you leave Zalo.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -979,7 +979,7 @@
     },
     {
       "name": "Mark as read from notifications",
-      "description": "Adds Mark as read to chat, reaction, message error and missed Zalo call notifications, and Mark all as read when two or more conversations have notifications. Read receipts follow the Hide read receipts setting.",
+      "description": "Adds Mark as read to chat, reaction and missed call notifications, and Mark all as read when several conversations have notifications.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1006,7 +1006,7 @@
     },
     {
       "name": "Message input lines",
-      "description": "Adds a setting to change how many lines the chat message input shows before scrolling.",
+      "description": "Changes how many lines the chat message input shows before scrolling.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1033,7 +1033,7 @@
     },
     {
       "name": "Modern UI",
-      "description": "Modern reskin of Zalo's UI. Main screen: flat theme header, the Zalo wordmark and a search bar that folds away while the list scrolls. Chat screen: rounded message bubbles that join along a run, an accent fill with white text for sent messages, tighter spacing and a narrower maximum width, the avatar on the last message of a run, the sender name above the first one, restyled reply cards and bubbleless stickers, message times that appear under a text bubble when it is tapped, the status of the last sent message and plain date separators. Each part can be switched off in Nezumi Settings.",
+      "description": "Reskins the main and chat screens: flat header, folding search bar, rounded joined bubbles and tighter spacing. Each part can be turned off.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -1060,7 +1060,7 @@
     },
     {
       "name": "Mute @All notifications",
-      "description": "Block @All and forced notifications in muted group chats. Configurable in Nezumi Settings and per group in the group options.",
+      "description": "Blocks @All and forced notifications in muted group chats, configurable per group in the group options.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1087,7 +1087,7 @@
     },
     {
       "name": "Native signature fix",
-      "description": "Allow Zalo 26.12.01 ARM64 to start after patching and re-signing. ARMv7 is not supported.",
+      "description": "Allows Zalo 26.12.01 ARM64 to start after patching and re-signing. ARMv7 is not supported.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1114,7 +1114,7 @@
     },
     {
       "name": "Notification keyword filter",
-      "description": "Hides notifications whose content contains one of your keywords. Messages that mention you are still notified. Keywords are set in Nezumi Settings.",
+      "description": "Hides notifications that contain one of your keywords, set in Nezumi Settings. Messages that mention you are still notified.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -1140,8 +1140,35 @@
       "options": []
     },
     {
+      "name": "Open documents in app",
+      "description": "Opens PDF, text and HTML files from chats in a built-in viewer instead of another app.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Open links in external browser",
-      "description": "Applies Zalo's \"Mở bằng trình duyệt web\" choice (Settings > Privacy > Chọn cách mở link) to all links, including link-preview video cards, feed and comment links, group board/My Cloud links and scanned QR links. Zalo's own links (zalo.me) still open in Zalo. You must select \"Mở bằng trình duyệt web\" in that setting; with the default \"Mở bằng Zalo\" nothing changes.",
+      "description": "Applies Zalo's \"Open in web browser\" link setting to all links, including video cards, feed, My Cloud and QR links. That setting must be selected.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1168,7 +1195,7 @@
     },
     {
       "name": "Passcode relock grace",
-      "description": "Adds 5, 10 and 30 minute options to Zalo's passcode lock timeout, plus a \"When app closes or screen turns off\" option that keeps Zalo unlocked while you switch apps and locks it when the screen turns off or Zalo is closed.",
+      "description": "Adds 5, 10 and 30 minute passcode lock timeouts, plus an option to lock only when Zalo closes or the screen turns off.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -1195,7 +1222,7 @@
     },
     {
       "name": "Replace Google services via microG",
-      "description": "Use microG for Google Drive photo backup and Google Maps. Requires microG (app.revanced.android.gms).",
+      "description": "Uses microG for Google Drive photo backup and Google Maps. Requires microG (app.revanced.android.gms).",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1222,7 +1249,7 @@
     },
     {
       "name": "Rich text formatting",
-      "description": "Adds a formatting toolbar (Aa) to the message composer and sends bold, italic, underline, strikethrough, size, color, lists and indent as rich text that the Zalo app and Zalo Web display. Copying a formatted message or composer text and pasting it into the composer keeps the formatting. Toggle in Nezumi's Settings.",
+      "description": "Adds a formatting toolbar to the message composer for bold, italic, underline, size, color and lists, shown in the Zalo app and Zalo Web.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1249,7 +1276,7 @@
     },
     {
       "name": "Save media",
-      "description": "Adds Save to Gallery for profile avatar, profile cover, Story, Zalo Video, feed videos, and post videos and photos.",
+      "description": "Adds Save to Gallery for avatars, profile covers, Stories, Zalo Video, and feed and post photos and videos.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1276,7 +1303,7 @@
     },
     {
       "name": "Send photos in original quality",
-      "description": "Unlocks Zalo's native original-photo quality option and selects it by default while preserving its normal quality picker.",
+      "description": "Unlocks Zalo's original-photo quality option and selects it by default, keeping the normal quality picker.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1303,7 +1330,7 @@
     },
     {
       "name": "Share sheet pinned chats",
-      "description": "Adds a Pinned section at the top of the share and forward sheet with your pinned chats (Zalo's own pins plus chats you pin by hand). Adds a Pin to share sheet switch to chat info.",
+      "description": "Adds your pinned chats to the top of the share and forward sheet, plus a Pin to share sheet switch in chat info.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1330,7 +1357,7 @@
     },
     {
       "name": "Unlimited quick messages",
-      "description": "Remove the client-side limit on the number of quick messages, ignoring the server-provided cap.",
+      "description": "Removes the client-side limit on the number of quick messages.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1357,7 +1384,7 @@
     },
     {
       "name": "View online status privately",
-      "description": "Hide your activity and show confirmed current-online status in the individual chat header when available.",
+      "description": "Hides your activity status and shows the other person's confirmed online status in the chat header when available.",
       "default": true,
       "category": null,
       "compatiblePackages": [

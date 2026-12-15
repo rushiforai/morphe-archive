@@ -11,9 +11,12 @@ import android.webkit.WebView;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.lang.ref.WeakReference;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Main entrypoints invoked from Morphe bytecode hooks in md.obsidian.MainActivity
@@ -21,7 +24,9 @@ import java.util.Map;
  */
 public final class PatchLabRuntime {
     private static final String TAG = "PatchLabObsidian";
+    private static final Pattern APP_JS_TAG = Pattern.compile("<script\\b[^>]*\\bsrc=[\"']app\\.js[\"'][^>]*>\\s*</script>", Pattern.CASE_INSENSITIVE);
     private static volatile long bootTimestampMs = System.currentTimeMillis();
+    private static volatile WeakReference<Activity> currentActivity = new WeakReference<>(null);
     private static volatile WebView currentWebView;
     private static volatile Context appContext;
 
@@ -35,6 +40,7 @@ public final class PatchLabRuntime {
         if (activity == null) return;
         bootTimestampMs = System.currentTimeMillis();
         appContext = activity.getApplicationContext();
+        currentActivity = new WeakReference<>(activity);
         currentWebView = webView;
         try {
             PatchLabPrefs.init(activity);
@@ -88,7 +94,11 @@ public final class PatchLabRuntime {
 
     public static void onActivityDestroy(Activity activity) {
         try {
-            PatchLabLocalServer.stop();
+            Activity active = currentActivity.get();
+            if (activity == null || (activity == active && activity.isFinishing())) {
+                PatchLabLocalServer.stop();
+                currentWebView = null;
+            }
         } catch (Throwable ignored) {}
     }
 
@@ -127,16 +137,28 @@ public final class PatchLabRuntime {
                 byte[] htmlBytes = readStream(originalResponse.getData());
                 String html = new String(htmlBytes, StandardCharsets.UTF_8);
                 if (!html.contains("patchlab-runtime.js")) {
-                    html = html.replace(
-                            "</head>",
-                            "\t<link href=\"patchlab/patchlab.css\" type=\"text/css\" rel=\"stylesheet\"/>\n</head>"
-                    );
-                    html = html.replace(
-                            "<script type=\"text/javascript\" defer src=\"app.js\"></script>",
-                            "<script type=\"text/javascript\" src=\"patchlab/patchlab-preboot.js\"></script>\n"
-                                    + "<script type=\"text/javascript\" defer src=\"app.js\"></script>\n"
-                                    + "<script type=\"text/javascript\" defer src=\"patchlab/patchlab-runtime.js\"></script>"
-                    );
+                    if (html.contains("</head>")) {
+                        html = html.replace(
+                                "</head>",
+                                "\t<link href=\"patchlab/patchlab.css\" type=\"text/css\" rel=\"stylesheet\"/>\n</head>"
+                        );
+                    }
+                    Matcher m = APP_JS_TAG.matcher(html);
+                    if (m.find()) {
+                        String orig = m.group();
+                        html = html.replace(
+                                orig,
+                                "<script type=\"text/javascript\" src=\"patchlab/patchlab-preboot.js\"></script>\n"
+                                        + orig + "\n"
+                                        + "<script type=\"text/javascript\" defer src=\"patchlab/patchlab-runtime.js\"></script>"
+                        );
+                    } else if (html.contains("</body>")) {
+                        html = html.replace(
+                                "</body>",
+                                "<script type=\"text/javascript\" src=\"patchlab/patchlab-preboot.js\"></script>\n"
+                                        + "<script type=\"text/javascript\" defer src=\"patchlab/patchlab-runtime.js\"></script>\n</body>"
+                        );
+                    }
                 }
                 Map<String, String> headers = new HashMap<>();
                 if (originalResponse.getResponseHeaders() != null) {

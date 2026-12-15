@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.widgets.SoftKeyboardView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2912" android:layout_width="fill_parent" android:layout_height="fill_parent" xmlns:app="http://schemas.android.com/apk/res-auto"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <com.google.android.apps.inputmethod.libs.stylus.LowLatencyHandwritingOverlayView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03aa" android:background="@android:color/transparent" android:layout_width="fill_parent" android:layout_height="fill_parent" animation_delay_ms="@integer/APKTOOL_DUMMYVAL_0x7f0c00eb" animation_delay_ms_pref_key="@string/APKTOOL_DUMMYVAL_0x7f140a60" animation_mode="ZOOM_OUT" animation_time="@integer/APKTOOL_DUMMYVAL_0x7f0c00ec" max_stroke_width="@dimen/APKTOOL_DUMMYVAL_0x7f07092d" min_stroke_width="@dimen/APKTOOL_DUMMYVAL_0x7f07092e" stroke_color="@color/APKTOOL_DUMMYVAL_0x7f060b75" />
+</com.google.android.libraries.inputmethod.widgets.SoftKeyboardView>

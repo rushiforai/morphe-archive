@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
 class LocketWave13FeaturesTest {
 
     @Test
-    fun `all 10 Wave 13 and unified Now-Playing patches default ON with valid Locket compatibility including 1_247_3`() {
+    fun `all 10 Wave 13 patches default ON and declare all supported Locket versions`() {
         val w13 = listOf(
             proColorToneStudioPatch,
             textStatusStudioPatch,
@@ -41,7 +41,7 @@ class LocketWave13FeaturesTest {
             val compat = p.compatibility?.singleOrNull()
             assertEquals("com.locket.Locket", compat?.packageName)
             val versions = compat?.targets?.mapNotNull { it.version }.orEmpty().toSet()
-            assertEquals(setOf("2.2.3"), versions, "Expected single latest stable 2.2.3 target on ${p.name}")
+            assertEquals(setOf("2.5.0", "2.4.1", "2.2.3"), versions, "Unexpected Locket versions for ${p.name}")
         }
     }
 

@@ -13,6 +13,8 @@ final class RemoteConfigRules {
         {"betting_insight_enabled", "fotmob.hide_betting_content", "0"},
         // Live match notification: false makes FotMob treat the feature as unavailable.
         {"android_enable_live_update_notifications", "fotmob.disable_live_match_notification", "0"},
+        // FotMob+ resubscribe sheet for lapsed subscribers: false makes FotMob skip it ("not enabled").
+        {"fotmobplus_show_expire_sheet", "fotmob.disable_plus_promo_popup", "0"},
     };
 
     private RemoteConfigRules() {

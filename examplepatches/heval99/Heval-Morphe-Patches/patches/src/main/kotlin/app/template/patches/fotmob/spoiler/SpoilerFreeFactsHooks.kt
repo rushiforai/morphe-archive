@@ -1,7 +1,12 @@
 package app.template.patches.fotmob.spoiler
 
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.util.findFreeRegister
+import app.morphe.patcher.util.smali.ExternalLabel
+import app.template.patches.shared.addInstructionsWithLabelsChecked
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.template.patches.fotmob.models.Text
@@ -41,13 +46,13 @@ private const val OBJECT_PAIR = "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lan
 private fun FieldReference.same(other: FieldReference) = definingClass == other.definingClass && name == other.name
 
 /** The one class whose toString starts with [start] (R8 keeps those texts). */
-private fun BytecodePatchContext.dataClass(start: String): ClassDef {
+internal fun BytecodePatchContext.dataClass(start: String): ClassDef {
     val types = toStringStartingWith(start).matchAllOrNull().orEmpty().map { it.method.definingClass }.distinct()
     val type = types.singleOrNull() ?: throw PatchException("${types.size} classes have a toString starting with \"$start\", expected one")
     return classDefBy(type)
 }
 
-private fun Instruction.jumpTargets(): List<Int> = when (this) {
+internal fun Instruction.jumpTargets(): List<Int> = when (this) {
     is BuilderOffsetInstruction ->
         if (opcode == Opcode.PACKED_SWITCH || opcode == Opcode.SPARSE_SWITCH) emptyList() else listOf(target.location.index)
     is SwitchPayload -> switchElements.mapNotNull { (it as? BuilderSwitchElement)?.target?.location?.index }
@@ -276,6 +281,56 @@ internal fun BytecodePatchContext.teamWidgetHooks(): () -> Unit {
                 """,
             )
         }
+    }
+}
+
+/** The start of the Compose bracket's score data class toString (mainScore, aggregateScore, showAggregate). */
+internal const val SCORE_DISPLAY_DATA = "ScoreDisplayData(mainScore="
+
+/**
+ * The Compose knockout bracket's score builder (245: bk1.i(PlayOffMatchups, Match, Match, Z) returning
+ * the [SCORE_DISPLAY_DATA] class): it builds the node's score texts from the tie, its live leg and its
+ * other leg. The tie parameter is overwritten early and every local is busy, so the builder is gated at
+ * entry: while any leg of the tie has its score hidden (SpoilerFree.hidesBracketScore, match lists
+ * switch) it returns `ScoreDisplayData(null, null, false)`, the same data it builds for a missing tie.
+ */
+internal fun BytecodePatchContext.composeBracketHook(): () -> Unit {
+    val data = dataClass(SCORE_DISPLAY_DATA)
+    val ctorTypes = listOf("Ljava/lang/String;", "Ljava/lang/String;", "Z")
+    if (data.methods.none { it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == ctorTypes }) {
+        throw PatchException("${data.type}: no (String, String, Z) constructor")
+    }
+    val builder = Fingerprint(
+        returnType = data.type,
+        parameters = listOf(PLAYOFF, MATCH_TYPE, MATCH_TYPE, "Z"),
+        custom = { method, _ -> AccessFlags.STATIC.isSet(method.accessFlags) },
+    ).method
+    val where = "${builder.definingClass}->${builder.name}"
+    fun Instruction.buildsData() = opcode == Opcode.INVOKE_DIRECT && methodRef()?.let {
+        it.definingClass == data.type && it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == ctorTypes
+    } == true
+    if (builder.instructions.none { it.buildsData() }) throw PatchException("$where: does not build ${data.type}")
+    val locals = builder.implementation!!.registerCount - 4
+    val tie = locals
+    val result = builder.findFreeRegister(0, tie)
+    val zero = builder.findFreeRegister(0, tie, result)
+    if (result !in 0 until locals || zero !in 0 until locals || result > 15 || zero > 15) {
+        throw PatchException("$where: no two free low locals at entry (got v$result, v$zero)")
+    }
+    return {
+        builder.addInstructionsWithLabelsChecked(
+            0,
+            """
+                invoke-static/range { v$tie .. v$tie }, $SPOILER_FREE->hidesBracketScore(Ljava/lang/Object;)Z
+                move-result v$result
+                if-eqz v$result, :spoiler_stock
+                new-instance v$result, ${data.type}
+                const/4 v$zero, 0x0
+                invoke-direct { v$result, v$zero, v$zero, v$zero }, ${data.type}-><init>(Ljava/lang/String;Ljava/lang/String;Z)V
+                return-object v$result
+            """,
+            ExternalLabel("spoiler_stock", builder.getInstruction(0)),
+        )
     }
 }
 

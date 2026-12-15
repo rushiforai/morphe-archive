@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <ime announce_auto_selected_candidate="true" auto_capital="true" class="com.google.android.apps.inputmethod.libs.latin5.LatinIme" display_app_completions="true" language="ru-BY" string_id="ime_russian_belarus">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c2" main_def="@xml/APKTOOL_DUMMYVAL_0x7f1708a7" support_a11y_keyboard="true" variant="russian" variant_label="@string/APKTOOL_DUMMYVAL_0x7f14160d" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c2" main_def="@xml/APKTOOL_DUMMYVAL_0x7f1708a8" support_a11y_keyboard="true" variant="russian_yawert" variant_label="@string/APKTOOL_DUMMYVAL_0x7f141610" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c2" main_def="@xml/APKTOOL_DUMMYVAL_0x7f1708a9" support_a11y_keyboard="true" variant="russian_yazhert" variant_label="@string/APKTOOL_DUMMYVAL_0x7f141611" />
+    </ime>
+</framework>

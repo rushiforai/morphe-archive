@@ -60,6 +60,7 @@ private fun installNezumiCore() {
     }) return
 
     bakeStringStub(NEZUMI_BUILD_INFO, "version", nezumiBundleVersion())
+    bakeStringStub(NEZUMI_BUILD_INFO, "releaseNotes", nezumiReleaseNotes())
     // The page's GitHub/report links and the update dialog open pages through Browser.open.
     // Done here rather than as a dependsOn of every settings-row patch; idempotent like browserQueriesPatch.
     addBrowserQueries()
@@ -103,5 +104,10 @@ private fun nezumiBundleVersion(): String = runCatching {
         }
     }
 }.getOrNull() ?: "unknown"
+
+/** This bundle version's release notes (markdown), bundled by the releaseNotes Gradle task; empty when absent. */
+private fun nezumiReleaseNotes(): String = runCatching {
+    NezumiCoreMarker::class.java.getResourceAsStream("/nezumi/release-notes.md")?.use { it.readBytes().toString(Charsets.UTF_8) }
+}.getOrNull().orEmpty()
 
 private object NezumiCoreMarker

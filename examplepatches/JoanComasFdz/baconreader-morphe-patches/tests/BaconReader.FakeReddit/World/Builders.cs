@@ -67,6 +67,19 @@ public sealed class PostBuilder
     }
 
     /// <summary>
+    /// An image post linking to a JPEG on Imgur at Imgur's own address (<see cref="Imgur.AddImageAtImgursAddress"/>), as
+    /// Reddit sends one: its preview on preview.redd.it, and its thumbnail on b.thumbs.redditmedia.com.
+    /// </summary>
+    public PostBuilder WithImgurImage()
+    {
+        var id = world.NewId();
+        LinkingTo(world.Imgur.AddImageAtImgursAddress());
+        Post.Thumbnail = world.AddMedia($"b.thumbs.redditmedia.com/{id}e2ethumbnail.jpg", MediaAsset.Jpeg.ContentType, MediaAsset.Jpeg.Bytes);
+        Post.PreviewImages.Add(world.AddMedia($"preview.redd.it/{id}e2eimgur.jpg", MediaAsset.Jpeg.ContentType, MediaAsset.Jpeg.Bytes));
+        return this;
+    }
+
+    /// <summary>
     /// A GIF post, uploaded to i.redd.it, as Reddit sends one: a still of it as preview, another as thumbnail on
     /// b.thumbs.redditmedia.com, and the GIF in the preview's <c>variants.gif</c>. <see cref="MediaAsset.LargeGif"/>
     /// unless <paramref name="gif"/> says otherwise.

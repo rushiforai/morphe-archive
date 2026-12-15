@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector android:height="@dimen/APKTOOL_DUMMYVAL_0x7f070804" android:width="@dimen/APKTOOL_DUMMYVAL_0x7f070805" android:viewportWidth="@integer/APKTOOL_DUMMYVAL_0x7f0c00c2" android:viewportHeight="@integer/APKTOOL_DUMMYVAL_0x7f0c00c1"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <path android:name="outline" android:pathData="@string/APKTOOL_DUMMYVAL_0x7f1407fd" android:strokeColor="?APKTOOL_DUMMYVAL_0x7f0404c6" android:strokeWidth="2.0" />
+</vector>

@@ -5,6 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.getReference
@@ -35,6 +36,9 @@ private const val WATCH_METHOD = "watch(Landroid/app/Application;)V"
 private const val STARTING_METHOD = "startingAnother(Landroid/app/Activity;)V"
 
 private const val ENTERED_METHOD = "entered(Landroid/app/Activity;)V"
+
+private const val SCRIM_METHOD =
+    "scrimAtStart(Landroid/widget/FrameLayout;Landroid/graphics/drawable/ColorDrawable;)V"
 
 /**
  * Offers the supported call before Sync reaches for the hidden one, and leaves Sync's own attempt
@@ -89,6 +93,7 @@ val swipeBackPatch = bytecodePatch(
             "$EXTENSION_CLASS_DESCRIPTOR->$WATCH_METHOD",
             "$EXTENSION_CLASS_DESCRIPTOR->$STARTING_METHOD",
             "$EXTENSION_CLASS_DESCRIPTOR->$ENTERED_METHOD",
+            "$EXTENSION_CLASS_DESCRIPTOR->$SCRIM_METHOD",
         )
 
         becomeTranslucentFingerprint.method.offerOurOwnFirst(SHOW_METHOD)
@@ -175,5 +180,27 @@ val swipeBackPatch = bytecodePatch(
                 )
             },
         )
+        // The shade a drag lays behind the screen is opaque black until the drag first moves:
+        // Sync works its alpha out only as the screen scrolls, and puts it behind the screen as
+        // the drag starts. A window that is see-through therefore showed a black band for a
+        // frame or two before the screen beneath. Its alpha is settled before it goes behind.
+        Fingerprint(
+            returnType = "V",
+            parameters = emptyList(),
+            strings = listOf("Starting drag"),
+        ).method.apply {
+            val at = instructions.indexOfFirst {
+                it.getReference<MethodReference>()?.name == "setBackgroundDrawable"
+            }
+            if (at < 0) {
+                throw PatchException("A drag no longer puts a shade behind the screen")
+            }
+            val call = getInstruction<FiveRegisterInstruction>(at)
+            addInstruction(
+                at,
+                "invoke-static { v${call.registerC}, v${call.registerD} }, " +
+                    "$EXTENSION_CLASS_DESCRIPTOR->$SCRIM_METHOD",
+            )
+        }
     }
 }

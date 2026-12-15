@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170498" />
+    <keyboard>
+        <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0271" override="motion_event_handler" type="body">
+            <motion_event_handler class=".libs.latin5.handler.LatinMotionEventHandler" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ec5" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170bf4" />
+            <if enable_korean_composition_mode="false">
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a59" />
+            </if>
+            <else>
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a6d" />
+            </else>
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a6c" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a8c" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a8b" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c43" />
+        </view>
+    </keyboard>
+    <if enable_number_row="true">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170714" />
+    </if>
+</framework>

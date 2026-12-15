@@ -50,6 +50,13 @@ private class LibraryPatch(
     val constructorSlot: Long? = null,
     val constructorExpected: Long? = null,
     val constructorReplacement: Long? = null,
+    /**
+     * Disables every constructor the library declares in `DT_INIT_ARRAY` instead of listing them
+     * one by one. Their prologues differ (most start with `push {r4-r7, lr}`, but at least one
+     * starts with a literal load), so a list that also pins the first instruction refuses a
+     * library that is in fact correct.
+     */
+    val disableAllConstructors: Boolean = false,
 )
 
 private class Rewrite(val address: Long, val width: Int, val expected: Long, val replacement: Long)
@@ -224,6 +231,10 @@ private fun patchLibrary(lib: File, target: LibraryPatch) {
         redirectConstructor(data, segments, target)
     }
 
+    if (target.disableAllConstructors) {
+        disableConstructors(data, segments, is64Bit, target)
+    }
+
     for (rewrite in target.rewrites) {
         val offset = segments.offsetOf(rewrite.address)
         val found = u(data, offset, rewrite.width)
@@ -299,6 +310,59 @@ private fun redirectConstructor(data: ByteArray, segments: List<Segment>, target
 }
 
 private class Segment(val type: Long, val offset: Long, val vaddr: Long, val fileSize: Long)
+
+/**
+ * Turns every constructor of the library into `bx lr`.
+ *
+ * The list comes from the library itself: `DT_INIT_ARRAY` holds the addresses the loader calls,
+ * so no offset has to be guessed and no prologue has to be assumed. The library is still
+ * identified by [LibraryPatch.guardAddress], which is checked before this runs.
+ */
+private fun disableConstructors(
+    data: ByteArray,
+    segments: List<Segment>,
+    is64Bit: Boolean,
+    target: LibraryPatch,
+) {
+    val dynamic = segments.firstOrNull { it.type == PT_DYNAMIC }
+        ?: throw PatchException("${target.path} has no PT_DYNAMIC segment")
+
+    // The dynamic table is an array of (tag, value) pairs; both halves are pointer-sized.
+    val fieldWidth = if (is64Bit) 8 else 4
+    val entryWidth = fieldWidth * 2
+
+    var initArray = -1L
+    var initArraySize = -1L
+
+    var offset = dynamic.offset.toInt()
+    val end = offset + dynamic.fileSize.toInt()
+    while (offset < end) {
+        val tag = u(data, offset, fieldWidth)
+        if (tag == DT_NULL) break
+
+        val value = u(data, offset + fieldWidth, fieldWidth)
+        when (tag) {
+            DT_INIT_ARRAY -> initArray = value
+            DT_INIT_ARRAYSZ -> initArraySize = value
+        }
+        offset += entryWidth
+    }
+
+    if (initArray < 0 || initArraySize <= 0) {
+        throw PatchException("${target.path} declares no INIT_ARRAY")
+    }
+
+    val array = segments.offsetOf(initArray)
+    val count = (initArraySize / 4).toInt()
+
+    for (index in 0 until count) {
+        // The slot holds a Thumb address: the low bit selects the instruction set, not the byte.
+        val entry = u(data, array + index * 4, 4) and 0xFFFFFFFEL
+        w(data, segments.offsetOf(entry), 2, BX_LR_16)
+    }
+
+    println("[native] disabled $count constructors in ${target.path}")
+}
 
 private fun elfIs64Bit(data: ByteArray, name: String): Boolean {
     if (data.size < 64 ||
@@ -384,6 +448,8 @@ private const val DT_NULL = 0L
 private const val DT_RELA = 7L
 private const val DT_RELASZ = 8L
 private const val DT_RELAENT = 9L
+private const val DT_INIT_ARRAY = 25L
+private const val DT_INIT_ARRAYSZ = 27L
 
 /**
  * The 3.9.0 build (versionCode 435).
@@ -452,17 +518,8 @@ private val ARM32_39 = LibraryPatch(
     guardAddress = 0x359BC0,
     guardWidth = 2,
     guardExpected = 0xB5F0L,
+    disableAllConstructors = true,
     rewrites = listOf(
-        Rewrite(0x308440, 2, 0xB5F0L, BX_LR_16),
-        Rewrite(0x34BBF0, 2, 0xB5F0L, BX_LR_16),
-        Rewrite(0x359BC0, 2, 0xB5F0L, BX_LR_16),
-        Rewrite(0x35E520, 2, 0xB5F0L, BX_LR_16),
-        Rewrite(0x361664, 2, 0xB5F0L, BX_LR_16),
-        Rewrite(0x362CF0, 2, 0xB5F0L, BX_LR_16),
-        Rewrite(0x364750, 2, 0xB5F0L, BX_LR_16),
-        Rewrite(0x368D14, 2, 0xB5F0L, BX_LR_16),
-        Rewrite(0x375830, 2, 0xB5F0L, BX_LR_16),
-        Rewrite(0x4BBBF0, 2, 0xB5F0L, BX_LR_16),
         // pthread_mutex_destroy: the stub returns instead of destroying.
         Rewrite(0x7C78A0, 4, 0xE28FC600L, 0xE3A00000L),
         Rewrite(0x7C78A4, 4, 0xE28CCA4AL, 0xE12FFF1EL),
@@ -487,6 +544,7 @@ private val ARM32_39_SUPPORT = LibraryPatch(
     guardAddress = 0x8EFF20,
     guardWidth = 4,
     guardExpected = 0xE28FC600L,
+    disableAllConstructors = true,
     rewrites = listOf(
         Rewrite(0x8EFF20, 4, 0xE28FC600L, 0xE3A00000L),
         Rewrite(0x8EFF24, 4, 0xE28CCA49L, 0xE12FFF1EL),
@@ -500,20 +558,10 @@ private val ARM32_39_SUPPORT = LibraryPatch(
         Rewrite(0x8E2BD8, 4, 0xE5BCF03CL, 0xE1A00000L),
         // The engine loads this very library at run time with System.load(path) from inside its
         // start-up coroutine, and a constructor there kills the process before the call returns.
-        // Every constructor therefore returns at once. Without them the ADB server dies before it
+        // Every constructor therefore returns at once (disableAllConstructors), listed from the
+        // library's own INIT_ARRAY: their prologues are not all the same, so pinning one of them
+        // refused a library that was in fact correct. Without this the ADB server dies before it
         // ever creates its listening socket.
-        Rewrite(0x38B040, 2, 0xB5F0L, BX_LR_16),
-        Rewrite(0x3C5FCC, 2, 0xB5F0L, BX_LR_16),
-        Rewrite(0x3E4F88, 2, 0xB5F0L, BX_LR_16),
-        Rewrite(0x3E9BEC, 2, 0xB5F0L, BX_LR_16),
-        Rewrite(0x3F0AD0, 2, 0xB5F0L, BX_LR_16),
-        Rewrite(0x3F1534, 2, 0xB5F0L, BX_LR_16),
-        Rewrite(0x3F21D0, 2, 0xB5F0L, BX_LR_16),
-        Rewrite(0x3F6568, 2, 0xB5F0L, BX_LR_16),
-        Rewrite(0x402048, 2, 0xB5F0L, BX_LR_16),
-        Rewrite(0x6641D0, 2, 0xB5F0L, BX_LR_16),
-        Rewrite(0x68486C, 2, 0xB5F0L, BX_LR_16),
-        Rewrite(0x68C53C, 2, 0xB5F0L, BX_LR_16),
         // nativeControl() is a status message: it looks a callback up by name and aborts the whole
         // runtime when the lookup fails (JNI "mid == null"). Returning at the entry removes the
         // abort without touching the input path. nativeDispatch/nativeCursor/nativeRender are the

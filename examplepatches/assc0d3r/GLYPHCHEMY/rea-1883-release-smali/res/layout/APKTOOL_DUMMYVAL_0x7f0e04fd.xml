@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout style="@style/APKTOOL_DUMMYVAL_0x7f1501ef"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout android:orientation="horizontal" android:layout_width="0.0dip" android:layout_height="fill_parent" android:layout_weight="114.0">
+        <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/key_pos_shift" android:layout_weight="38.0" style="@style/APKTOOL_DUMMYVAL_0x7f150700">
+            <LinearLayout android:orientation="vertical" android:duplicateParentState="true" android:layout_width="fill_parent" android:layout_height="fill_parent" android:weightSum="800.0">
+                <FrameLayout android:id="@id/host" android:paddingTop="?APKTOOL_DUMMYVAL_0x7f04024e" android:visibility="invisible" android:duplicateParentState="true" android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="600.0" />
+                <ImageView android:src="@drawable/APKTOOL_DUMMYVAL_0x7f080302" android:layout_weight="200.0" style="@style/APKTOOL_DUMMYVAL_0x7f1504c8" />
+            </LinearLayout>
+        </com.google.android.libraries.inputmethod.widgets.SoftKeyView>
+        <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/key_pos_morse_hint_card" android:visibility="gone" android:layout_weight="38.0" style="@style/APKTOOL_DUMMYVAL_0x7f150700">
+            <LinearLayout android:orientation="vertical" android:duplicateParentState="true" android:layout_width="fill_parent" android:layout_height="fill_parent" android:weightSum="800.0">
+                <FrameLayout android:id="@id/host" android:paddingTop="?APKTOOL_DUMMYVAL_0x7f04024e" android:visibility="invisible" android:duplicateParentState="true" android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="600.0" />
+                <ImageView android:src="@drawable/APKTOOL_DUMMYVAL_0x7f080300" android:layout_weight="200.0" style="@style/APKTOOL_DUMMYVAL_0x7f1504c8" />
+            </LinearLayout>
+        </com.google.android.libraries.inputmethod.widgets.SoftKeyView>
+        <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/key_pos_switch_to_next_language" android:visibility="gone" android:layout_weight="38.0" app:APKTOOL_DUMMYVAL_0x7f040391="true" style="@style/APKTOOL_DUMMYVAL_0x7f150700" xmlns:app="http://schemas.android.com/apk/res-auto">
+            <LinearLayout android:gravity="top" android:orientation="vertical" android:duplicateParentState="true" android:layout_width="fill_parent" android:layout_height="fill_parent" android:weightSum="800.0">
+                <FrameLayout android:id="@id/host" android:visibility="invisible" android:duplicateParentState="true" android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="?APKTOOL_DUMMYVAL_0x7f040255" />
+            </LinearLayout>
+        </com.google.android.libraries.inputmethod.widgets.SoftKeyView>
+    </LinearLayout>
+    <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/key_pos_space" android:layout_weight="126.0" style="@style/APKTOOL_DUMMYVAL_0x7f15070e">
+        <LinearLayout android:orientation="vertical" android:duplicateParentState="true" android:layout_width="fill_parent" android:layout_height="fill_parent" android:weightSum="800.0">
+            <FrameLayout android:id="@id/host" android:paddingTop="?APKTOOL_DUMMYVAL_0x7f04024e" android:visibility="invisible" android:duplicateParentState="true" android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="600.0" />
+            <ImageView android:src="@drawable/APKTOOL_DUMMYVAL_0x7f080303" android:layout_weight="200.0" style="@style/APKTOOL_DUMMYVAL_0x7f1504c8" />
+        </LinearLayout>
+    </com.google.android.libraries.inputmethod.widgets.SoftKeyView>
+    <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/key_pos_del" android:layout_weight="57.0" style="@style/APKTOOL_DUMMYVAL_0x7f150700">
+        <LinearLayout android:orientation="vertical" android:duplicateParentState="true" android:layout_width="fill_parent" android:layout_height="fill_parent" android:weightSum="800.0">
+            <FrameLayout android:id="@id/host" android:paddingTop="?APKTOOL_DUMMYVAL_0x7f04024e" android:visibility="invisible" android:duplicateParentState="true" android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="600.0" />
+            <ImageView android:src="@drawable/APKTOOL_DUMMYVAL_0x7f0802fc" android:layout_weight="200.0" style="@style/APKTOOL_DUMMYVAL_0x7f1504c8" />
+        </LinearLayout>
+    </com.google.android.libraries.inputmethod.widgets.SoftKeyView>
+    <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/key_pos_ime_action" android:layout_weight="57.0" style="@style/APKTOOL_DUMMYVAL_0x7f150709" />
+</LinearLayout>

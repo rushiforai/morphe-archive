@@ -1,0 +1,104 @@
+name: Release
+
+on:
+  push:
+    branches: [dev, main]
+  workflow_dispatch:
+    inputs:
+      publish_stable:
+        description: 'Publish stable release on main after release gate approval (unchecked = dry run)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  packages: read
+
+concurrency:
+  group: release-mpp
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install locked release dependencies
+        run: |
+          set -euo pipefail
+          git config --global url.https://github.com/.insteadOf ssh://git@github.com/
+          git config --global --add url.https://github.com/.insteadOf git@github.com:
+          npm ci --ignore-scripts
+
+      - name: Check version baseline
+        run: |
+          set -euo pipefail
+          baseline=056d334c7e1fbc58089c11cb42ac8841dba87439
+          git merge-base --is-ancestor "$baseline" HEAD
+          if git rev-parse --verify --quiet refs/tags/v0.1.49 >/dev/null; then
+            test "$(git rev-list -n1 v0.1.49)" = "$baseline"
+          else
+            git tag v0.1.49 "$baseline"
+          fi
+          git push origin refs/tags/v0.1.49
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          chmod +x ./gradlew
+
+      - name: Preview stable release
+        if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_dispatch' || !inputs.publish_stable)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ./node_modules/.bin/semantic-release --dry-run
+
+      - name: Release signed MPP
+        if: github.ref == 'refs/heads/dev' || (github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_stable)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          test -s morphe-signing.pub || { echo "::error::Missing public signing key"; exit 1; }
+          test -n "$MORPHE_SIGNING_KEY" || { echo "::error::Missing signing secret"; exit 1; }
+          ./node_modules/.bin/semantic-release
+
+  sync-stable-to-dev:
+    needs: release
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_stable && needs.release.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout latest main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Fast-forward dev after stable release
+        run: |
+          set -euo pipefail
+          git fetch origin dev
+          if ! git merge-base --is-ancestor origin/dev HEAD; then
+            echo "::error::dev has diverged; merge main into dev manually before the next development release"
+            exit 1
+          fi
+          git push origin HEAD:dev

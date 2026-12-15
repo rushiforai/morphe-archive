@@ -4,7 +4,18 @@
 // old code is not churned. Both fail buildAndroid, the task the CI gate runs.
 plugins {
     id("com.diffplug.spotless") version "8.12.0"
-    id("io.gitlab.arturbosch.detekt") version "1.23.8"
+}
+
+repositories {
+    mavenCentral()
+}
+
+// detekt 1.23.8 is the latest stable release, but its Gradle plugin still calls the deprecated
+// ReportingExtension.file and Configuration.setVisible APIs. Run the stable CLI directly so the
+// build stays free of Gradle deprecation warnings without moving to an alpha plugin.
+val detektCli = configurations.create("detekt")
+dependencies {
+    detektCli("io.gitlab.arturbosch.detekt:detekt-cli:1.23.8")
 }
 
 spotless {
@@ -25,12 +36,6 @@ spotless {
     }
 }
 
-detekt {
-    buildUponDefaultConfig = true
-    baseline = file("config/detekt/baseline.xml")
-    source.setFrom(fileTree("patches/src/main/kotlin") { include("**/*.kt") })
-}
-
 project(":patches") {
     tasks.named("buildAndroid") {
         dependsOn(rootProject.tasks.named("spotlessCheck"), rootProject.tasks.named("detekt"))
@@ -38,4 +43,36 @@ project(":patches") {
         // rather than needing its own invocation to be remembered.
         dependsOn(":patches:test")
     }
+}
+
+val detektInput = layout.projectDirectory.dir("patches/src/main/kotlin")
+val detektBaselineFile = layout.projectDirectory.file("config/detekt/baseline.xml")
+
+tasks.register<JavaExec>("detekt") {
+    group = "verification"
+    description = "Runs detekt over the patch sources with the committed baseline."
+    classpath = detektCli
+    mainClass.set("io.gitlab.arturbosch.detekt.cli.Main")
+    args(
+        "--input",
+        detektInput.asFile.absolutePath,
+        "--baseline",
+        detektBaselineFile.asFile.absolutePath,
+        "--build-upon-default-config",
+    )
+}
+
+tasks.register<JavaExec>("detektBaseline") {
+    group = "verification"
+    description = "Regenerates the detekt baseline from the patch sources."
+    classpath = detektCli
+    mainClass.set("io.gitlab.arturbosch.detekt.cli.Main")
+    args(
+        "--input",
+        detektInput.asFile.absolutePath,
+        "--baseline",
+        detektBaselineFile.asFile.absolutePath,
+        "--build-upon-default-config",
+        "--create-baseline",
+    )
 }

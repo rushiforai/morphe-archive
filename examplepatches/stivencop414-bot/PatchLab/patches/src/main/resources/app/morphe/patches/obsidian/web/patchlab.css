@@ -68,13 +68,15 @@ body.patchlab-external-display .workspace-split.mod-horizontal {
   position: fixed; inset: 0; z-index: 9999;
   background: rgba(0, 0, 0, 0.78);
   display: flex; align-items: center; justify-content: center;
-  padding: 12px;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  box-sizing: border-box;
 }
 .pl-modal {
-  width: min(960px, 96vw); max-height: 90vh;
-  background: var(--background-primary, #0a0a0f);
-  color: var(--text-normal, #ececf1);
-  border: 1px solid var(--background-modifier-border, #262634);
+  width: min(960px, 96vw);
+  max-height: calc(100vh - max(24px, env(safe-area-inset-top) + env(safe-area-inset-bottom) + 16px));
+  background: #0a0a0f;
+  color: #ececf1;
+  border: 1px solid #262634;
   border-radius: 14px;
   display: flex; flex-direction: column; overflow: hidden;
   box-shadow: 0 20px 60px rgba(0,0,0,0.65);
@@ -94,10 +96,6 @@ body.patchlab-external-display .workspace-split.mod-horizontal {
   border-right: 1px solid #222230; padding: 8px;
   background: #07070c;
 }
-@media (max-width: 640px) {
-  .pl-modal-body { flex-direction: column; }
-  .pl-sidebar { width: 100%; max-height: 112px; display: flex; flex-wrap: nowrap; overflow-x: auto; border-right: none; border-bottom: 1px solid #222230; gap: 6px; }
-}
 .pl-cat-btn {
   display: block; width: 100%; text-align: left; white-space: nowrap;
   padding: 8px 10px; margin-bottom: 4px; border-radius: 8px;
@@ -106,6 +104,28 @@ body.patchlab-external-display .workspace-split.mod-horizontal {
 }
 .pl-cat-btn.active {
   background: var(--interactive-accent, #7c3aed); color: #fff; font-weight: 600;
+}
+@media (max-width: 640px) {
+  .pl-modal-body { flex-direction: column; }
+  .pl-sidebar {
+    width: 100%; min-width: 0; max-height: 54px;
+    display: flex; flex-wrap: nowrap; align-items: center;
+    overflow-x: auto; overflow-y: hidden;
+    border-right: none; border-bottom: 1px solid #222230;
+    gap: 6px; padding: 6px 8px; flex-shrink: 0;
+    -webkit-overflow-scrolling: touch;
+  }
+  .pl-cat-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: auto; flex: 0 0 auto; margin-bottom: 0;
+    padding: 7px 12px; min-height: 34px;
+    background: #14141f; border: 1px solid #262638;
+  }
+  .pl-cat-btn.active {
+    background: var(--interactive-accent, #7c3aed);
+    border-color: var(--interactive-accent, #7c3aed);
+    color: #fff;
+  }
 }
 .pl-content {
   flex: 1; overflow-y: auto; padding: 14px 16px;
@@ -159,7 +179,10 @@ body.patchlab-external-display .workspace-split.mod-horizontal {
 .pl-diff-add { color: #4ade80; font-family: monospace; font-size: 11px; }
 .pl-diff-del { color: #f87171; font-family: monospace; font-size: 11px; }
 .pl-fab {
-  position: fixed; right: 14px; bottom: 72px; z-index: 900;
+  position: fixed;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: calc(72px + env(safe-area-inset-bottom));
+  z-index: 900;
   width: 44px; height: 44px; border-radius: 22px;
   background: var(--interactive-accent, #7c3aed); color: #fff;
   border: 1px solid rgba(255,255,255,0.2); font-weight: 700;

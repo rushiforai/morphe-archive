@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <extra_values>
+        <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02f7" value="true" />
+        <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02fa" value="20" />
+        <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02ed" value="true" />
+        <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02e2" value="false" />
+        <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02da" res="@xml/APKTOOL_DUMMYVAL_0x7f1706e4" />
+    </extra_values>
+</framework>

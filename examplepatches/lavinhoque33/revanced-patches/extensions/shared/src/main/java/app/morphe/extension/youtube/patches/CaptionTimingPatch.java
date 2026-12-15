@@ -4,7 +4,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  *
  * Written by lavinhoque33, 2026-12-11
- * Modified by lavin33, 2026-12-04
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.youtube.patches;
@@ -111,6 +111,18 @@ public final class CaptionTimingPatch {
      */
     static long sourceTime(long playbackMs, boolean automaticTrack) {
         return CaptionTimingPolicy.toSourceTime(playbackMs, trackOffset(automaticTrack));
+    }
+
+    static boolean hasSeparateAuthoredClock() {
+        return trackOffset(false) != trackOffset(true);
+    }
+
+    static long sampleTime(long playbackMs, boolean automaticTrack) {
+        return CaptionTimingPolicy.toSampleSourceTime(playbackMs, trackOffset(automaticTrack));
+    }
+
+    static long playbackTime(long sourceMs, boolean automaticTrack) {
+        return CaptionTimingPolicy.shiftEnd(sourceMs, trackOffset(automaticTrack));
     }
 
     private static int trackOffset(@Nullable Boolean automaticTrack) {

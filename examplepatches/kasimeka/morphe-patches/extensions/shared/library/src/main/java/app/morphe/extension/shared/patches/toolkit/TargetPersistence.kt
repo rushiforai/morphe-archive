@@ -56,6 +56,7 @@ internal data class SavedTarget(
     val copy: PublishedCopy,
     val file: CopyFile,
     val row: OriginalRow,
+    val origin: LocalOrigin = LocalOrigin.CloudOnly,
 )
 
 /** Maps a [State] to and from the saved queue's fields; the only place that does. */
@@ -157,6 +158,7 @@ internal object TargetPersistence {
             export.copy,
             export.file,
             row,
+            export.origin,
         )
 
     private fun exported(saved: SavedTarget, originalKey: String): State {
@@ -166,7 +168,7 @@ internal object TargetPersistence {
                 it == ExportSessionLedger.Entry.UNTAGGED_NOTE ||
                     it == ExportSessionLedger.Entry.NOT_TRASHED_NOTE
             }
-        val export = Export(saved.copy, saved.file, saved.progress, note)
+        val export = Export(saved.copy, saved.file, saved.progress, note, saved.origin)
         val reupload =
             (saved.copy as? PublishedCopy.Original)
                 ?.reuploadKey

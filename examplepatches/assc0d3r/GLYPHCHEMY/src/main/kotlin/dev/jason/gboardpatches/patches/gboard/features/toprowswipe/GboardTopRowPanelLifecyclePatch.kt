@@ -16,11 +16,12 @@ internal val gboardTopRowPanelLifecyclePatch = bytecodePatch(
     dependsOn(gboardPatchesExtensionCarrierPatch)
     execute {
         GboardEditingAccessPointsTargets.validate(this)
-        GboardEditingAccessPointsTargets.resetMethods.forEach { target ->
+        val ot = GboardEditingAccessPointsTargets.getOwnerTargets(this)
+        ot.resetMethods.forEach { target ->
             findMutableMethodOrThrow(target)
                 .applyEntryLifecycleDelegate(RuntimeCallId.TOP_ROW_PANEL_END)
         }
-        findMutableMethodOrThrow(GboardEditingAccessPointsTargets.startView)
+        findMutableMethodOrThrow(ot.startView)
             .applyVoidExitLifecycleDelegate(RuntimeCallId.TOP_ROW_PANEL_START, "p0 .. p0")
     }
 }

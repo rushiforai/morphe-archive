@@ -44,7 +44,7 @@
         "prepareCmd": "./gradlew :patches:buildAndroid \
           && ./gradlew generatePatchesList \
           && jq '.version=\"${nextRelease.version}\"' patches-list.json > patches-list.json.tmp && mv patches-list.json.tmp patches-list.json \
-          && python3 .github/scripts/generate_patches_md.py $GITHUB_REPOSITORY $GITHUB_REF_NAME patches-list.json PATCHES.md"
+          && python3 .github/scripts/generate_patches_md.py $GITHUB_REPOSITORY $GITHUB_REF_NAME patches-list.json docs/PATCHES.md"
       }
     ],
     [
@@ -55,7 +55,7 @@
           "gradle.properties",
           "patches-bundle.json",
           "patches-list.json",
-          "PATCHES.md"
+          "docs/PATCHES.md"
         ],
         "message": "chore: Release v${nextRelease.version} [skip ci]\n\n${nextRelease.notes}"
       }

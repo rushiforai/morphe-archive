@@ -4,6 +4,7 @@ import app.morphe.patcher.patch.PatchException
 import app.template.patches.shared.addInstructionsChecked
 import app.template.patches.shared.hevalcontrols.HevalFeature
 import app.template.patches.shared.hevalcontrols.featurePatch
+import app.template.patches.shared.hevalcontrols.hevalReturnEarly
 import app.template.patches.shared.requireNoBranchTargetAt
 import app.template.patches.sofascore.controls.SOFASCORE_CONTROLS
 import app.template.patches.sofascore.controls.SofascoreControlsCategory
@@ -93,6 +94,10 @@ val skipTipsPatch = sofascoreControls.featurePatch(
         if (register > 255) throw PatchException("Skip tips: ${read.key} is read into v$register")
         Triple(method, read, register)
     }
+    // The feed's "make it your home tab" prompt (2026-12-14): its check answers false while the switch is on.
+    val feedPrompt = FeedPrimaryTabPromptFingerprint.method
+    if (feedPrompt.implementation == null) throw PatchException("Skip tips: the feed home tab prompt check has no body")
+
     sites.forEach { (method, read, register) ->
         method.addInstructionsChecked(
             read.moveResult + 1,
@@ -102,4 +107,5 @@ val skipTipsPatch = sofascoreControls.featurePatch(
             """,
         )
     }
+    feedPrompt.hevalReturnEarly(SKIP_TIPS.id, false)
 }

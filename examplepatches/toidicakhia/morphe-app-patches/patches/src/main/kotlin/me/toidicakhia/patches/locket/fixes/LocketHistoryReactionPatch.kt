@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Fix reactions in History.
+
 package me.toidicakhia.patches.locket.fixes
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -6,7 +26,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
-import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
@@ -14,17 +33,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Moments opened from History are past moments ("memory recap"), so a
- * reaction sent from History must carry `from_memory: true`; without the
- * flag the server treats it as a live reaction and the reaction is not
- * registered for the recipient. The native request builder supports the
- * flag but the History sender never sets it.
- *
- * <p>The History sender marks the next request before launching the shared
- * reactToMoment coroutine, and the request constructor consumes the mark
- * by setting its `from_memory` field.
- */
 @Suppress("unused")
 val locketHistoryReactionPatch = bytecodePatch(
     name = "Fix reactions in History",
@@ -43,14 +51,13 @@ val locketHistoryReactionPatch = bytecodePatch(
             addInstruction(1, "invoke-static {}, $SETTINGS->markHistoryReactionPatchApplied()V")
         }
 
-        // Mark History origin right before the shared reaction coroutine is
-        // constructed by the History sender.
         val senderMethod = LocketHistoryReactionSenderFingerprint.matchSingle().method
         val senderBody = senderMethod.instructions.toList()
         val launchIndex = senderBody.indexOfFirst { instruction ->
             (instruction as? ReferenceInstruction)?.reference?.toString()
                 ?.contains("Lfr5;-><init>") == true
         }
+        // 🐉 history-reaction-patch-ab1f5d
         if (launchIndex < 0) {
             throw PatchException("Could not locate the History reaction launch.")
         }
@@ -59,8 +66,6 @@ val locketHistoryReactionPatch = bytecodePatch(
             "invoke-static {}, $SETTINGS->markHistoryReactionContext()V"
         )
 
-        // Consume the mark in the request constructor: set the from_memory
-        // mask bit and supply Boolean.TRUE as the wrapped value.
         LocketReactToMomentRequestFingerprint.matchSingle().method.addInstructions(
             0,
             """

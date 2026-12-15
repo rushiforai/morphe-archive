@@ -42,10 +42,10 @@ So after any fingerprint change, verify *which* method was modified:
    of the **one-parameter** constructor, not the two-parameter sibling. For `pqy`, the patch's own
    edit must be visible as `this.c = false;` (the `instance-of` replaced by `const/4`).
 
-   At 1.90.05 (re-derived 2026-11-01) the same bundle changes exactly 33 classes, verified two ways
-   with `apk/scratch/VerifyPatched.java` (a bytecode diff against the stock dex): the set is
-   role-for-role identical to the same bundle's 1.89.09 set, and the method-level dump
-   (`VerifyMethods.java`) shows each hook at instruction 0 of the intended method. The 1.90.05 name
+   At 1.90.05 (re-derived 2026-11-01) the same bundle changes exactly 33 classes, verified two
+   ways with a bytecode diff against the stock dex (the `smali-dexlib2` harness described at the
+   bottom of this file): the set is role-for-role identical to the same bundle's 1.89.09 set, and
+   the method-level dump shows each hook at instruction 0 of the intended method. The 1.90.05 name
    map, where it differs from 1.89.09:
 
    | 1.89.09 | 1.90.05 | hook |
@@ -137,10 +137,10 @@ So after any fingerprint change, verify *which* method was modified:
    At 1.92.11 (re-derived 2026-11-22) the bundle changes **32** classes with default options
    (33 with diagnostics — the 33rd is `Lowv;`, the diagnostics-gated innertube route log),
    verified with `VerifyPatched` against the same harness discipline: role-for-role identical
-   to the 1.91.10 set, each hook at instruction 0 of the intended method, the two injected
-   early returns and the three generated bridges read back correct, and the full audit clean
-   against the generated `tools/dexaudit/roles/1.92.11.json` (28 sites, same count as
-   1.91.10). The 1.92.11 name map, where it differs from 1.91.10:
+   to the 1.91.10 set apart from the seek hook, each hook at instruction 0 of the intended method,
+   the two injected early returns and the three generated bridges read back correct, and the full audit clean
+   against the generated `tools/dexaudit/roles/1.92.11.json` (29 sites: the 28-site 1.91.10 set plus
+   the seek hook). The 1.92.11 name map, where it differs from 1.91.10:
 
    | 1.91.10 | 1.92.11 | hook |
    |---|---|---|
@@ -161,7 +161,7 @@ So after any fingerprint change, verify *which* method was modified:
    | `Lmye;` | `Lmvj;` | PlayerBytes slot detector |
    | `Lmyj;` | `Lmvo;` | ad-break renderer |
    | `Lntd;` | `Lnqk;` | QUIC engine gate |
-   | `Lofe;` | `Loez;` | version spoofs |
+   | `Lohk;` | `Loez;` | version spoofs (left cell corrected 2026-12-07, caught by FingerprintsNameMapTest: `Lofe;` was the stale 1.90.05 name; measured: the class holding `pref_override_build_version_name` is `Lohk;` on the 1.91.10 dex and `Loez;` on the 1.92.11 dex) |
    | `Lovo;` | `Lotp;` | streaming-data ctor (`<init>(Lzrq;)`, the one-parameter successor; both hooks verified at instruction 0; a two-parameter overload exists and is not matched) |
    | `Loys;` | `Lowv;` | innertube URI builder (`l()`, diagnostics-gated: the 33rd class) |
    | `Lpwp;` | `Lpuu;` | media-data-source ctor (the `"ump"` literal) |
@@ -184,6 +184,85 @@ So after any fingerprint change, verify *which* method was modified:
    bar's first sibling). The flip dropped the 1.90.05 target in the same change, together with
    its fingerprint branches (`Lmit;->c/d`, the ad-slot accessors) and the `0x7f0b0a3b...`
    seek-bar id set.
+
+   At 1.93.10 (re-derived 2026-12-07) the bundle changes **32** classes with default options
+   (33 with diagnostics — the 33rd is `Lonh;`, the diagnostics-gated innertube route log),
+   verified with `VerifyPatched`: role-for-role identical to the 1.92.11 set, the full audit
+   clean against the generated `tools/dexaudit/roles/1.93.10.json` (29 sites since the seek hook;
+   same set as 1.92.11), and the bare `check-apk` gate green for both supported APKs. Three anchors
+   broke, and one of them is structural:
+
+   - **The ad-slot accessors renamed a fourth time AND moved house**: `Llvb;->f(Lzmk;)Lvon;` /
+     `->g(Lzmk;Ljava/util/List;)Lvon;` — `Llvb;` is the Cronet/network utility the CISA detector
+     (`Lmkt;->a(Lokf;)Z`) calls now, not a dedicated ad-scheduling class. Both read
+     `Lzmk;->n:Lwzu;`. The caller pattern is unchanged a fourth time: `g` 3x from the neutered
+     bootstrap (`Lmbi;->a`) and 3x from the unhooked reader (`Lmhi;->r`), plus sibling `j`; `f`
+     is the shorthand. Measured (`Probe193b`): exactly one static app-wide per shape. The
+     renderer's empty-list singleton is `Lvsr;->a:Lvon;`.
+   - **`PlatypusEnablingManager` is gone.** Six releases of readable library class ended: the
+     class left the `platypus` package entirely, and its nested `DecisionWithReason` enum became
+     the top-level `Lpyp;`. The SABR decision survives as `Lcfv;->Q(Lojv;Loka;):Lpyp;` with the
+     documented body structure intact (first a no-arg boolean on parameter 0 — the forced-SABR
+     flag this patch neutralises — then `Loka;->C()Z` the premium test, then the disable branch,
+     and the same `Optional.isEmpty()`/`Uri.getAuthority()` noise calls). The fingerprint keys
+     on `returnType == "Lpyp;"` + two parameters, measured as the app's only `Lpyp;`-returning
+     method outside the enum itself (`Probe193e`). The re-derivation recipe, if it moves again:
+     the enum holding `DISABLED_BY_SABR_STREAMING_URI` (a stable protocol-constant name), then
+     the sole external method returning it.
+   - **The seek-bar binder changed shape**: `Lgrq;-><init>(View, Lgqp;, Lipf;, Z, Lgjo;, Lfvz;)`
+     — six parameters, down from eight — with the id window moved up ~0x2b (`0x7f0b0a4a`
+     seekbar … `0x7f0b0a51` thumb; bg `0x7f0b0a4b` layout-only as always). `e(JJJJ)` remains the
+     timeline (setLayoutParams) and `k(JJJJ)` the untouched 2-insn bridge, same as every build
+     since 1.88.10.
+   - Also moved: the skip-card bridge host (`Lgbv;` → **`Lfuh;`**, the app's `youtubevrjni`
+     activity base — `YtvrSbMakeSkipCard`/`YtvrSbSkipCardVisible` live there now, found by
+     scanning the patched dex for `Ytvr*` methods in non-extension classes); the two settings
+     back bridges stay on the live holder (`Lftf;`, `YtvrSbScreenClass`/`YtvrSbGoBack`).
+
+   The 1.93.10 name map, where it differs from 1.92.11:
+
+   | 1.92.11 | 1.93.10 | hook |
+   |---|---|---|
+   | `Lahts;` | `Lahsl;` | user-agent spoof |
+   | `Laxo;` | `Laur;` | DataSpec build (method `a()` kept) |
+   | `Lcgp;` | `Lcbx;` | the extension settings-bridge hide hook (`h()`) |
+   | `PlatypusEnablingManager;` | `Lcfv;` | SABR decision (`Q(Lojv;Loka;)` → `Lpyp;`; see above) |
+   | `Lfob;` | `Lfhm;` | skip-ad countdown 1 (`b(I)` kept) |
+   | `Lfol;` | `Lfhw;` | parallel settings-stack fragment (`W`, `aD`) |
+   | `Lfrd;` | `Lfkp;` | parallel settings click handler (`aC`; opens `Lfhw;` through the peer `Lfkr;->c`) |
+   | `Lgad;` | `Lfsq;` | live-stack fragment (`W`, `aC`, `aD`; reads holder `Lftf;`) |
+   | `Lgas;` | `Lftf;` | live-stack holder (`ad`/`onSettingsShown`) + the two back bridges |
+   | `Lgap;` | `Lftc;` | live-stack settings click handler (`aC`; opens `Lfsq;`, reads own holder field `as:Lftf;`) |
+   | `Lgbv;` | `Lfuh;` | skip-card bridge host (the `youtubevrjni` activity base) |
+   | `Lgxj;` | `Lgrn;` | skip-Ad-button ctor + skip-ad countdown 2 |
+   | `Lgxl;` | `Lgrq;` | seek-bar binder (6-param ctor; `e` timeline, `k` bridge) |
+   | `Lmiq;`/`Lmhq;` | `Llvb;` | ad-slot accessors `f`/`g` (fourth rename, new host class) |
+   | `Lmow;`/`Lmmb;` | `Lmbi;` | PlayerBytes layout bootstrap |
+   | `Lmye;`/`Lmvj;` | `Lmkt;` | PlayerBytes slot detector |
+   | `Lmyj;`/`Lmvo;` | `Lmkx;` | ad-break renderer |
+   | `Lntd;`/`Lnqk;` | `Lngf;` | QUIC engine gate |
+   | `Lohk;`/`Loez;` | `Lnva;` | version spoofs |
+   | `Lovo;`/`Lotp;` | `Lojy;` | streaming-data ctor (`<init>(Lzmk;)`) |
+   | `Loys;`/`Lowv;` | `Lonh;` | innertube URI builder (`l()`, diagnostics-gated) |
+   | `Lpwp;`/`Lpuu;` | `Lplr;` | media-data-source ctor (the `"ump"` literal) |
+   | `Lqak;`/`Lpyj;` | `Lppj;` | events delegator (`m`/`r`/`x`/`z`) |
+   | `Lqal;`/`Lpyk;` | `Lppk;` | player wrapper (`k` loadVideo, `f` snapshot, the three bridges) |
+   | `Lsff;`/`Lsel;` | `Lryj;` | video-quality ctor |
+   | `Lshx;`/`Lskj;`/`Lsjo;` | `Lsdg;` | playability |
+   | `Lubp;`/`Lueg;`/`Lues;` | `Ltyv;` | ad-break request (`q`) |
+   | seek-bar ids `0x7f0b0a1f/20/21/22/25/26` | `0x7f0b0a4a/4b/4c/4d/50/51` | `SEEKBAR_SETS` |
+   | settings xml ids `0x7f180013` / `0x7f180011` | **unchanged** | `SETTINGS_PREFS_IDS` |
+   | `Lvyi;->a:Lvue;` | `Lvsr;->a:Lvon;` | the renderer's empty-list singleton (mined) |
+
+   The 1.93.10 target was flipped to a **normal** (verified) target on 2026-12-14, the same week it
+   was re-derived: the device check passed on the first install — launch clean with an empty crash
+   buffer and no Guardian block, `SponsorBlock: playing` (onPlaying), the spoof accepted
+   (`augment: spoofed streamingData` → `ad slots: the app's response carries none (size=0)`), the
+   SponsorBlock fetch and seekbar markers working (`bridges resolved on ppk`), and the on-device
+   seekbar dump naming the new id set (0x7f0b0a4d container / 0x7f0b0a4a track / 0x7f0b0a50
+   position / 0x7f0b0a4c buffered / 0x7f0b0a51 thumb, with 0x7f0b0a4b as the played bar's first
+   sibling). The flip dropped the 1.91.10 target in the same change, together with its fingerprint
+   branches (`Lmiq;->o/p`, the ad-slot accessors) and the `0x7f0b0a3e...` seek-bar id set.
 
    The patcher's other silent traps — `parameters` semantics, comparing opcodes by enum rather than by
    the smali mnemonic, and the rest — are listed in [INTERNALS.md](INTERNALS.md).
@@ -306,8 +385,9 @@ dex files, 27,722 classes and their methods) rather than against the decompiled 
 desugared classes jadx folds away). The counts come from a small `smali-dexlib2` harness over every
 method of every dex, because the anchors that matter are opcode-level conjunctions — a constant
 immediately before a call — and the patcher's own matcher cannot report ambiguity at all. The
-scratch harness lives in `apk/scratch/` (gitignored) and is ~200 lines over the dexlib2/guava jars
-already in the Gradle cache; rebuild it if it is gone.
+harness that produced these counts was ~200 lines of `smali-dexlib2` over the dexlib2/guava jars
+already in the Gradle cache — hand-written scratch under the gitignored `apk/` tree, since
+removed; rewrite it from this description when a measurement needs redoing.
 
 That "ambiguity is silent" failure mode was measured under the 1.x patcher the incident happened
 on. The 2.x matcher this bundle now compiles against (`app.morphe:morphe-patcher:2.0.0`) throws on
@@ -373,10 +453,10 @@ same harness discipline; "matches" is what the anchor as written measures:
 
 | target | anchor | matches |
 |---|---|---|
-| the settings click handler(s) | `(Preference)Z` method holding the literal `developer_settings`, enumerated via `classDefByStrings` (the patcher 2.x name of `getAllClassesWithString`; the hidden method delegates to it) (2 stacks: `fzb`, `fqa` in 1.88.10; `fzc`, `fqa` in 1.90.05; `gao`, `frf` in 1.91.10; `gap`, `frd` in 1.92.11 — measured: both hold the literal, `gap.aC` opens `gad`, and `gap`'s `as:Lgas;` holder field supplies the type the live-stack discriminator below looks for — `gad.W` reads `gad->at:Lgas;`, while `fol.W` reads the peer `for.a:Lfol;` and does not read a `Lgas` field; `frd.aC` opens `fol` through the peer `frf.c`) | 2, both intended |
-| the fragment the branch opens | the `const-class` after that literal, validated by requiring its class to hold the `"Developer Settings"` title literal | 1 per stack (`fyp` / `fnj`; 1.91.10 `gac` / `fon`; 1.92.11 `gad` / `fol`) |
-| the sub-screen's title site | the class's methods holding `"Developer Settings"` | 1 per class (`fyp.W`, `fnj.W`; 1.91.10 `gac.W`, `fon.W`; 1.92.11 `gad.W`, `fol.W`) |
-| the sub-screen's wiring skip | the class's only `()V` method with exactly one `0x7f1800xx` literal (the `xml` id window), patched after the single-int call that follows it (`o(I)`) | 1 per class (`fyp.aD`, `fnj.aD`; 1.91.10 `gac.aD`, `fon.aD`; 1.92.11 `gad.aD`, `fol.aD`) |
+| the settings click handler(s) | `(Preference)Z` method holding the literal `developer_settings`, enumerated via `classDefByStrings` (the patcher 2.x name of `getAllClassesWithString`; the hidden method delegates to it) (2 stacks: `fzb`, `fqa` in 1.88.10; `fzc`, `fqa` in 1.90.05; `gao`, `frf` in 1.91.10; `gap`, `frd` in 1.92.11; `ftc`, `fkp` in 1.93.10 — measured: both hold the literal, and the live-stack discriminator is how the handler reaches its holder: the live handler reads a holder-typed field of its **own** class (`gap.as:Lgas;` 1.92.11, `ftc.as:Lftf;` 1.93.10), the parallel one through a peer (`frf.c:Lfrd;` 1.92.11, `fkr.c:Lfkp;` 1.93.10). The live handler opens the live fragment (`gap.aC` → `gad`, `ftc.aC` → `fsq`), the parallel one the parallel fragment (`frd.aC` → `fol`, `fkp.aC` → `fhw`) — note 1.93.10's *names* sit crossed to their roles' 1.92.11 intuition: `fsq` is the live fragment, `fkp` the parallel handler; measured, not inferred (`Probe193j`)) | 2, both intended |
+| the fragment the branch opens | the `const-class` after that literal, validated by requiring its class to hold the `"Developer Settings"` title literal | 1 per stack (`fyp` / `fnj`; 1.91.10 `gac` / `fon`; 1.92.11 `gad` / `fol`; 1.93.10 `fsq` / `fhw`) |
+| the sub-screen's title site | the class's methods holding `"Developer Settings"` | 1 per class (`fyp.W`, `fnj.W`; 1.91.10 `gac.W`, `fon.W`; 1.92.11 `gad.W`, `fol.W`; 1.93.10 `fsq.W`, `fhw.W`) |
+| the sub-screen's wiring skip | the class's only `()V` method with exactly one `0x7f1800xx` literal (the `xml` id window), patched after the single-int call that follows it (`o(I)`) | 1 per class (`fyp.aD`, `fnj.aD`; 1.91.10 `gac.aD`, `fon.aD`; 1.92.11 `gad.aD`, `fol.aD`; 1.93.10 `fsq.aD`, `fhw.aD`) |
 
 The `0x7f1800xx` window is this build's `xml` resource-type block — if a future build reorders
 resource types, the patch fails loudly at the uniqueness check instead of returning early from the

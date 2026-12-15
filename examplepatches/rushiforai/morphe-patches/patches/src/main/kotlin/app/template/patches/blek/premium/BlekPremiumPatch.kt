@@ -65,6 +65,8 @@ val blekPremiumPatch = bytecodePatch(
     dependsOn(blekPairIpBypassPatch)
 
     execute {
+        UnsupportedVersionFingerprint.method.returnEarly()
+
         // Layer 1: force jh4 StateFlow initial ordinal → 3 (PURCHASED_AND_ACKNOWLEDGED)
         val getIntIndex = SkuStateInitFingerprint.instructionMatches[1].index
         val moveResultIndex = getIntIndex + 1

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0086" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="fill_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <com.google.android.libraries.inputmethod.accesspoint.widget.AccessPointCustomizeHintView style="@style/APKTOOL_DUMMYVAL_0x7f15024b">
+        <TextView style="@style/APKTOOL_DUMMYVAL_0x7f15024a" />
+    </com.google.android.libraries.inputmethod.accesspoint.widget.AccessPointCustomizeHintView>
+    <com.google.android.libraries.inputmethod.widgets.ScrollViewInSoftKeyboard android:scrollbars="none" android:layout_width="fill_parent" android:layout_height="fill_parent">
+        <com.google.android.libraries.inputmethod.accesspoint.widget.AccessPointsPanelEditPage android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0085" android:tag=".access-point-customized-state-indicator" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f080249" android:padding="?APKTOOL_DUMMYVAL_0x7f040010" android:layout_marginHorizontal="?APKTOOL_DUMMYVAL_0x7f04000f" style="@style/APKTOOL_DUMMYVAL_0x7f150007" />
+    </com.google.android.libraries.inputmethod.widgets.ScrollViewInSoftKeyboard>
+</LinearLayout>

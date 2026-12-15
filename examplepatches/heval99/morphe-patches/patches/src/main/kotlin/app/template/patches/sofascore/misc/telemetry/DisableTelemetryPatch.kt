@@ -151,5 +151,14 @@ val disableTelemetryPatch = bytecodePatch(
                 return-object v0
             """,
         ) ?: throw PatchException("EmojiCompatInitializer has no create(Context)Object with a body")
+
+        // 8. Facebook app events (2026-12-14): the app's explicit AppEventsLogger sender returns at once. Disable
+        // Facebook SDK only turns automatic logging and the advertiser id off, so these explicit events (valuable
+        // user and others) were still sent. Every caller ignores it (void); its own opt-out path also just returns.
+        // Facebook Login does not use it, so sign-in is unaffected.
+        FacebookAppEventFingerprint.method.apply {
+            if (implementation == null) throw PatchException("Facebook app-event sender has no body")
+            returnEarly()
+        }
     }
 }

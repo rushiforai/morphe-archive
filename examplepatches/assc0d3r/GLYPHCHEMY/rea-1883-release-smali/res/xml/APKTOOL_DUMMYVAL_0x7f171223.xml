@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <softkeys>
+        <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0cdb" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e073f" multi_touch="false">
+            <action data="," keycode="COMMA" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="," />
+        </softkey>
+        <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b238a" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e073f" multi_touch="false">
+            <action data="." keycode="PERIOD" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="." />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1407af" id="@id/APKTOOL_DUMMYVAL_0x7f0b2019" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e073f" multi_touch="false">
+            <action data="-" keycode="MINUS" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="−" />
+        </softkey>
+        <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b23f6" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e073f" multi_touch="false" popup_timing="ON_TOUCH">
+            <action data="/" intention="COMMIT" keycode="SLASH" type="PRESS" />
+            <action action_on_down="true" data=":" intention="COMMIT" keycode="PLAIN_TEXT" type="LONG_PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="/ :" />
+        </softkey>
+        <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b23f5" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e073f" multi_touch="false">
+            <action data="/" intention="COMMIT" keycode="SLASH" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="/" />
+        </softkey>
+        <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0cb3" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e073f" multi_touch="false">
+            <action data=":" intention="COMMIT" keycode="PLAIN_TEXT" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value=":" />
+        </softkey>
+        <softkey_list splitter=",">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b238b" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e073f" multi_touch="false" popup_timing="ON_TOUCH">
+                <action data="." intention="COMMIT" keycode="PERIOD" type="PRESS" />
+                <action data="PM,AM" intention="C,C" keycode="PLAIN_TEXT" popup_label="PM,AM" popup_layout="@attr/APKTOOL_DUMMYVAL_0x7f04027e" type="LONG_PRESS" />
+                <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="." />
+            </softkey>
+        </softkey_list>
+    </softkeys>
+</framework>

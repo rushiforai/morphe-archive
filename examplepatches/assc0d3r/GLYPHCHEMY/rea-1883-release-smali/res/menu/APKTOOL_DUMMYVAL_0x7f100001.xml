@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item android:icon="@drawable/APKTOOL_DUMMYVAL_0x7f0806cf" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0663" android:title="@string/APKTOOL_DUMMYVAL_0x7f14002a" app:APKTOOL_DUMMYVAL_0x7f04092f="APKTOOL_DUMMYVAL_0x7f0b068b" />
+    <item android:icon="@drawable/APKTOOL_DUMMYVAL_0x7f0806cc" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0664" android:title="@string/APKTOOL_DUMMYVAL_0x7f14002c" app:APKTOOL_DUMMYVAL_0x7f04092f="APKTOOL_DUMMYVAL_0x7f0b068b" />
+    <item android:icon="@drawable/APKTOOL_DUMMYVAL_0x7f0806cb" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0661" android:title="@string/APKTOOL_DUMMYVAL_0x7f140028" app:APKTOOL_DUMMYVAL_0x7f04092f="APKTOOL_DUMMYVAL_0x7f0b068b" />
+    <item android:icon="@drawable/APKTOOL_DUMMYVAL_0x7f0806bb" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b075b" android:title="@string/APKTOOL_DUMMYVAL_0x7f140c05" app:APKTOOL_DUMMYVAL_0x7f04092f="APKTOOL_DUMMYVAL_0x7f0b068b" />
+</menu>

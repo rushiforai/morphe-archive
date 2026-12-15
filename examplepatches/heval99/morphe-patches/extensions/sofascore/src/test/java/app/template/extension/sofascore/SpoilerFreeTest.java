@@ -197,7 +197,7 @@ public class SpoilerFreeTest {
         tabs.add("not a tab");
         SpoilerFree.removeSpoilerTabs(tabs);
         assertEquals(java.util.Arrays.<Object>asList(Tab.DETAILS, Tab.CROWDSOURCING, Tab.PREMATCH_LINEUPS,
-            Tab.BASEBALL_PREMATCH_LINEUPS, Tab.STANDINGS, Tab.CUP_TREE, Tab.PREMATCH_ODDS, Tab.MATCHES,
+            Tab.BASEBALL_PREMATCH_LINEUPS, Tab.PREMATCH_ODDS, Tab.MATCHES,
             Tab.ADDITIONAL_ODDS, Tab.ADDITIONAL_ODDS_COMPARISON, "not a tab"), tabs);
     }
 
@@ -209,6 +209,9 @@ public class SpoilerFreeTest {
         assertFalse(SpoilerFree.dropsTab("DETAILS"));
         assertFalse(SpoilerFree.dropsTab(null));
         assertTrue(SpoilerFree.dropsTab("STATISTICS"));
+        // A live match moves its competition's table; the knockout tree shows aggregates (2026-12-14).
+        assertTrue(SpoilerFree.dropsTab("STANDINGS"));
+        assertTrue(SpoilerFree.dropsTab("CUP_TREE"));
     }
 
     @Test

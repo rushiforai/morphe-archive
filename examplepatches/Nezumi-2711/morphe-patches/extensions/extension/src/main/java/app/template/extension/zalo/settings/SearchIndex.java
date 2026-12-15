@@ -300,6 +300,17 @@ public final class SearchIndex {
         return ZaloEnv.isVietnamese(Patch.CORE, context);
     }
 
+    /** Whether {@code key} names a row; no stand-in, no log. */
+    public static boolean has(String key) {
+        return BY_KEY.containsKey(key);
+    }
+
+    /** Whether the row of {@code key} exists in this APK (its patch was applied). False for an unknown key. */
+    public static boolean isApplied(String key) {
+        Entry entry = BY_KEY.get(key);
+        return entry != null && entry.applies(appliedMask());
+    }
+
     // ---------------------------------------------------------------------------------------------
     // Applied features
     // ---------------------------------------------------------------------------------------------

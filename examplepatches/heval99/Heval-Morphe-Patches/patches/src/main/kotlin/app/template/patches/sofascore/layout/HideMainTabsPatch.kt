@@ -7,6 +7,8 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.COMPATIBILITY_SOFASCORE
 import app.template.patches.shared.addInstructionsAtControlFlowLabelChecked
 import app.template.patches.shared.hevalcontrols.HevalFeature
+import app.template.patches.shared.hevalcontrols.addHevalGate
+import app.template.patches.shared.hevalcontrols.hevalReturnEarly
 import app.template.patches.sofascore.controls.SOFASCORE_CONTROLS
 import app.template.patches.sofascore.controls.SofascoreControlsCategory
 import app.template.patches.sofascore.controls.sofascoreControls
@@ -36,12 +38,15 @@ internal val MAIN_TAB_FEATURES: List<HevalFeature> = listOf(
     HevalFeature(
         id = "sofascore.hide_main_tab_$id",
         name = "Hide $title tab",
-        description = "Hides the $what from the bottom bar.",
+        // The Games switch also stops the Games reminders (2026-12-14).
+        description = if (id == "games") "Hides the $what from the bottom bar and stops its reminders." else "Hides the $what from the bottom bar.",
         category = SofascoreControlsCategory.MAIN_TABS,
         default = false,
         restartRequired = true,
     )
 }
+
+internal const val HIDE_GAMES_TAB_ID = "sofascore.hide_main_tab_games"
 
 private fun ClassDef.isMainTabEnum() = superclass == "Ljava/lang/Enum;" && methods.any { method ->
     method.name == "<clinit>" && method.implementation?.instructions?.mapNotNull {
@@ -86,6 +91,13 @@ val hideMainTabsPatch = bytecodePatch(
         val returns = builder.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_OBJECT }.map { it.index }
         if (returns.isEmpty()) throw PatchException("The main tab list builder has no return-object")
 
+        // Games reminders (2026-12-14), validated before the first edit: the reminder check and the work itself.
+        val remindersEnabled = GamesRemindersEnabledFingerprint.method
+        if (remindersEnabled.implementation == null) throw PatchException("The Games reminder check has no body")
+        val reminderWork = mutableClassDefBy(GAMES_REMINDER_WORKER).methods.singleOrNull {
+            it.name == "doWork" && it.returnType == "Ljava/lang/Object;" && it.parameterTypes.size == 1 && it.implementation != null
+        } ?: throw PatchException("$GAMES_REMINDER_WORKER has no doWork(Continuation) with a body")
+
         // Back to front, so the earlier indices stay valid. At the label: jumps to the return land
         // on the filter too.
         returns.sortedDescending().forEach { ret ->
@@ -97,6 +109,19 @@ val hideMainTabsPatch = bytecodePatch(
                     move-result-object v$register
                 """.trimIndent(),
             )
+        }
+
+        // With the Games tab hidden its reminders stop too: (a) the check both schedulers ask answers false, so
+        // no reminder work is scheduled, and (b) work scheduled before the switch was turned on finishes at once
+        // with Result.success(), the stock "nothing to do" answer, without posting a notification.
+        val games = MAIN_TAB_FEATURES.single { it.id == HIDE_GAMES_TAB_ID }.id
+        remindersEnabled.hevalReturnEarly(games, false)
+        reminderWork.addHevalGate(games) { v ->
+            """
+                invoke-static {}, Landroidx/work/ListenableWorker${'$'}Result;->success()Landroidx/work/ListenableWorker${'$'}Result;
+                move-result-object $v
+                return-object $v
+            """
         }
 
         MAIN_TAB_FEATURES.forEach { sofascoreControls.register(it) }

@@ -18,21 +18,37 @@
     <string name="jellyfinsta_liquid_glass_dock_reset">Reset glass dock settings</string>
     <string name="jellyfinsta_liquid_glass_dock_reset_done">Glass dock settings reset to defaults</string>
 
+    <!-- Reels & Video -->
+    <string name="jellyfinsta_category_video">Reels &amp; Video</string>
+    <string name="jellyfinsta_force_video_seekbar">Force video seekbar</string>
+    <string name="jellyfinsta_force_video_seekbar_desc">Show the scrubbable seekbar on every Reel and video, including short clips and saved-audio Reels</string>
+    <string name="jellyfinsta_seekbar_glow_dot">Seekbar playhead glow dot</string>
+    <string name="jellyfinsta_seekbar_glow_dot_desc">Draw a subtle glowing white dot at the current playback position along video and Reels seekbars</string>
+
     <!-- Messages & Preview Chats -->
     <string name="jellyfinsta_category_messages">Messages</string>
     <string name="jellyfinsta_preview_chats">Preview chats</string>
     <string name="jellyfinsta_preview_chats_desc">Long press a chat in your messages and tap Preview to read its newest messages without opening it or sending Seen</string>
+    <string name="jellyfinsta_preview_chats_ghost_open">Open media &amp; chat in Ghost Mode</string>
+    <string name="jellyfinsta_preview_chats_ghost_open_desc">Tap shared Reels, Posts, or Open chat in Preview to view the full thread without sending read receipts; normal chat opens mark as seen</string>
     <string name="jellyfinsta_preview_chats_reply">Quick reply box</string>
     <string name="jellyfinsta_preview_chats_reply_desc">Show a message input box in the preview popup to reply without opening the chat</string>
     <string name="jellyfinsta_preview_chats_mark_read">Mark as read button</string>
     <string name="jellyfinsta_preview_chats_mark_read_desc">Show a Mark as read button in the preview popup to send Seen up to the newest previewed message</string>
     <string name="jellyfinsta_preview_chats_timestamps">Show timestamps</string>
-    <string name="jellyfinsta_preview_chats_timestamps_desc">Display the date and time below each message bubble in the preview popup</string>
+    <string name="jellyfinsta_preview_chats_timestamps_desc">Display grouped message timestamps in the preview popup</string>
     <string name="jellyfinsta_preview_chats_hide_action_logs">Hide system notices</string>
     <string name="jellyfinsta_preview_chats_hide_action_logs_desc">Hide Instagram action-log notices such as reactions from the preview message list</string>
     <string name="jellyfinsta_preview_chats_menu_placement">Keep chat menu above dock</string>
     <string name="jellyfinsta_preview_chats_menu_placement_desc">Open a chat\'s long-press menu above the chat when it wouldn\'t fit above the navigation dock</string>
+    <string name="jellyfinsta_preview_chats_hide_upsell">Hide Instagram Plus upsell</string>
+    <string name="jellyfinsta_preview_chats_hide_upsell_desc">Hide the Instagram Plus preview promotion window and See preview row in the chat long-press menu</string>
     <string name="jellyfinsta_preview_label">Preview</string>
+    <string name="jellyfinsta_preview_ghost_badge">Ghost Mode</string>
+    <string name="jellyfinsta_preview_open_chat">Open chat</string>
+    <string name="jellyfinsta_preview_ghost_active">Ghost preview • Read receipts paused</string>
+    <string name="jellyfinsta_preview_ghost_ended">Exited Ghost preview • Read receipts resumed</string>
+    <string name="jellyfinsta_preview_tap_to_view">Tap to view without read receipt</string>
     <string name="jellyfinsta_preview_loading">Loading</string>
     <string name="jellyfinsta_preview_write_hint">Write a message</string>
     <string name="jellyfinsta_preview_send">Send</string>

@@ -276,7 +276,7 @@ internal val websitePreviewsPatch = bytecodePatch(
             (asked + 1 until body.size).firstNotNullOfOrNull { at ->
                 body[at].takeIf { it.opcode == Opcode.IPUT }?.getReference<FieldReference>()
             }
-        } ?: throw PatchException("The website preview card is told no text colour")
+        } ?: throw PatchException("The website preview card is told no text color")
 
         // **The picture**, which is the only thing a `Drawable` is kept in: the card is handed
         // one to keep and two icons it builds itself, and only the one it is handed arrives as a
@@ -307,11 +307,11 @@ internal val websitePreviewsPatch = bytecodePatch(
         // **The colour of the card itself**, which is the first thing its own brush is set to.
         val colours = drawn.indexOfFirst { it.asks("Landroid/graphics/Paint;", "setColor") }
         if (colours < 0) {
-            throw PatchException("The website preview card sets no colour")
+            throw PatchException("The website preview card sets no color")
         }
         val panel = (colours - 1 downTo 0).firstNotNullOfOrNull { at ->
             drawn[at].takeIf { it.opcode == Opcode.IGET }?.getReference<FieldReference>()
-        } ?: throw PatchException("The website preview card is drawn in no colour of its own")
+        } ?: throw PatchException("The website preview card is drawn in no color of its own")
 
         val spare = drawing.registerCount - draws.parameters.size - 1
         if (spare < 4) {

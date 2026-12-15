@@ -52,8 +52,8 @@ private const val THE_VIEWER_PHOTO_VIEW = "Luk/co/senab/photoview/PhotoView;"
  */
 @Suppress("unused")
 val transparentPicturesPatch = bytecodePatch(
-    name = "Back a see-through picture with grey",
-    description = "Draws a grey backdrop behind a picture whose ink is dark and whose " +
+    name = "Back a see-through picture with gray",
+    description = "Draws a gray backdrop behind a picture whose ink is dark and whose " +
         "background is transparent, which would otherwise be invisible against the viewer.",
     default = true,
 ) {

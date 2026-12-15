@@ -29,12 +29,17 @@ final class DataAssets {
     static final String ZENZ_ASSET_PATH = "mozkey/zenz.gguf";
 
     static final String MOZC_DOWNLOAD_URL =
-        "https://github.com/nanbeimerco/Panta-Morphe/releases/download/v1.0.0/mozc.data";
+        "https://github.com/nanbeimerco/Panta-Morphe/releases/download/native-libs-v20/mozc.data";
     static final String ZENZ_DOWNLOAD_URL =
         "https://github.com/nanbeimerco/Panta-Morphe/releases/download/v1.0.0/zenz-v3.2-small-Q5_K_M.gguf";
 
     static final String MOZC_EXPECTED_SHA256 =
-        "049fabea9f05ea845f547090d080aab0ae53daf36cf7ec9b74fd961913500fa4";
+        "1d2f3878f31ae252f71b932dfdaf7eaa2a29fc5ddf2cc12aeeab02d28d506005";
+    /**
+     * Size of the dictionary at MOZC_DOWNLOAD_URL. An installed mozc.data of another size is
+     * an older one (v1.0.0's 19 MB) or the user's own: the settings offer the current one.
+     */
+    static final long MOZC_EXPECTED_BYTES = 45_634_668L;
     static final String ZENZ_EXPECTED_SHA256 =
         "29c223d4c23327b80fd13ebb5ab2555057a46317997d5da391584ffbef0db673";
 
@@ -75,15 +80,18 @@ final class DataAssets {
 
     static File resolveMozcData(Context ctx) {
         File f = mozcFile(ctx);
-        if (f.isFile() && f.length() >= MIN_VALID_BYTES) {
-            return f;
-        }
+        // A build that bundles mozc.data (the patch's mozc_data_path option) brings its own
+        // dictionary: after each install of it, the bundled file replaces the one in use
+        // (extractAsset's stamp makes that once per install).
         if (hasAsset(ctx, MOZC_ASSET_PATH)) {
             try {
                 return extractAsset(ctx, MOZC_ASSET_PATH, f);
             } catch (Throwable t) {
                 Log.w(TAG, "Failed extracting bundled mozc.data", t);
             }
+        }
+        if (f.isFile() && f.length() >= MIN_VALID_BYTES) {
+            return f;
         }
         return null;
     }

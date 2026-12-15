@@ -22,6 +22,8 @@ Actions画面から実行すると、未署名APK3つ、パッチJAR、パッチ
 
 ## リリース
 
+公開前に [Issue #13 の動作確認表](templates/issue-13-regression.md) と [Issue #15・#16 の動作確認表](templates/issue-15-16-regression.md) で回帰を確認する。新版対応時は [新版対応の完了条件](hook-analysis.md#新版対応の完了条件) に沿って、静的検証と実際の動作確認の結果を分けて残す。
+
 バージョンメタデータとリリースノートを準備し、MPPを検証してコミットする。そのコミットにバージョンタグをpushするとReleaseが公開される。
 
 ```sh

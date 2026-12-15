@@ -25,6 +25,18 @@ object SofascoreAnalyticsEventFingerprint : Fingerprint(
     ),
 )
 
+// The app's own Facebook app-event sender (ak0.P in 26.11.30): a static (Context, FirebaseBundle,
+// String event)V that hands the bundle to a coroutine logging it through AppEventsLogger
+// (valuable-user and other explicit events). The message it reports when the SDK is not ready is
+// held by this method only. It only logs events: Facebook Login never calls it.
+object FacebookAppEventFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("Landroid/content/Context;", "Lcom/sofascore/model/FirebaseBundle;", "Ljava/lang/String;"),
+    strings = listOf(
+        string("FacebookSdk not initialized while attempting logging", StringComparisonType.STARTS_WITH),
+    ),
+)
+
 // Firebase In-App Messaging: DataCollectionHelper.isAutomaticDataCollectionEnabled() (R8-renamed,
 // p5d.T in 26.10.19, a merged class), which FIAM asks before it fetches campaigns and before it
 // logs impressions. It is the only no-arg boolean reading both the manifest key

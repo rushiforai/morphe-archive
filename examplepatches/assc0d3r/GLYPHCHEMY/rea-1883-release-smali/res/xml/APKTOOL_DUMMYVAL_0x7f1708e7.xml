@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <keyboard class="com.google.android.apps.inputmethod.libs.translate.TranslateKeyboard">
+        <view layout="@attr/APKTOOL_DUMMYVAL_0x7f040308" type="header" />
+        <view direction="locale" scalable="false" type="header">
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171243" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170e9a" />
+        </view>
+    </keyboard>
+</framework>

@@ -17,6 +17,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.text.InputType;
 import android.util.Base64;
+import android.view.SurfaceView;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.EditText;
@@ -44,12 +45,46 @@ public final class InstagramAppLock {
         if (activity == null) return;
         Window w = activity.getWindow();
         if (w == null) return;
+        if (InstagramSettings.isFeatureActive(InstagramPatchFeature.ALLOW_SCREENSHOTS_UNLOCK)) {
+            w.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            return;
+        }
         boolean shield = InstagramSettings.isFeatureActive(InstagramPatchFeature.RECENTS_PRIVACY_SHIELD);
         if (shield) {
             w.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         } else {
             w.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
         }
+    }
+
+    /** Bytecode hook bridge for {@code Window.addFlags(int)} — strips FLAG_SECURE when Screenshot Unlocker is active (#205). */
+    public static void guardedAddFlags(Window w, int flags) {
+        if (w == null) return;
+        if (InstagramSettings.isFeatureActive(InstagramPatchFeature.ALLOW_SCREENSHOTS_UNLOCK)) {
+            flags &= ~WindowManager.LayoutParams.FLAG_SECURE;
+            w.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            if (flags == 0) return;
+        }
+        w.addFlags(flags);
+    }
+
+    /** Bytecode hook bridge for {@code Window.setFlags(int, int)} — strips FLAG_SECURE when Screenshot Unlocker is active (#205). */
+    public static void guardedSetFlags(Window w, int flags, int mask) {
+        if (w == null) return;
+        if (InstagramSettings.isFeatureActive(InstagramPatchFeature.ALLOW_SCREENSHOTS_UNLOCK)) {
+            flags &= ~WindowManager.LayoutParams.FLAG_SECURE;
+        }
+        w.setFlags(flags, mask);
+    }
+
+    /** Bytecode hook bridge for {@code SurfaceView.setSecure(boolean)} — prevents secure surfaces from blacking out screenshots (#205). */
+    public static void guardedSetSecure(SurfaceView sv, boolean isSecure) {
+        if (sv == null) return;
+        if (isSecure && InstagramSettings.isFeatureActive(InstagramPatchFeature.ALLOW_SCREENSHOTS_UNLOCK)) {
+            sv.setSecure(false);
+            return;
+        }
+        sv.setSecure(isSecure);
     }
 
     public static void onActivityResumed(final Activity activity) {

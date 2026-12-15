@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="520" viewBox="0 0 1280 520" role="img" aria-labelledby="title desc">
-  <title id="title">Rambler Bangla v40.12.0 — Floating Voice Toolbar, Circular Orb &amp; GTA 5 Radial Wheel</title>
-  <desc id="desc">Three-panel visual product storyboard showcasing Rambler Bangla v40.12.0 AI Studio 2.0: Reorderable Free-Drag Floating Voice Toolbar (Full-Bar Toolbar Glow, Vertical Dark/AMOLED + Horizontal Light theme sync, customizable Settings gear defaulting to Gboard Settings, and + Langs hold), Shrinkable 58dp Circular Rambler+ Orb with Auto-Hide Split Wings (Backspace + Enter), Same-Cursor Tap Wake, Idle Dim Slider, Side-Dock Handle, and live EN + Bangla voice commands, and the 185 ms GTA 5 Radial Selection Wheel with Top-Split Toolbar &amp; Settings.</desc>
+  <title id="title">Rambler Bangla v40.16.0 — Floating Voice Toolbar, Circular Orb &amp; GTA 5 Radial Wheel</title>
+  <desc id="desc">Three-panel visual product storyboard showcasing Rambler Bangla v40.16.0 AI Studio 2.0: Reorderable Free-Drag Floating Voice Toolbar (Full-Bar Toolbar Glow, Vertical Dark/AMOLED + Horizontal Light theme sync, customizable Settings gear defaulting to Gboard Settings, and + Langs hold), Shrinkable 58dp Circular Rambler+ Orb with Auto-Hide Split Wings (Backspace + Enter), Same-Cursor Tap Wake, Idle Dim Slider, Side-Dock Handle, and live EN + Bangla voice commands, and the 185 ms GTA 5 Radial Selection Wheel with Top-Split Toolbar &amp; Settings.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#050A14"/>
@@ -37,11 +37,11 @@
   <rect x="0.75" y="0.75" width="1278.5" height="518.5" rx="21.25" fill="none" stroke="#1E3A5F" stroke-width="1.5"/>
 
   <!-- Section Header -->
-  <text x="36" y="42" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="700" fill="#38BDF8" letter-spacing="1.4">AI STUDIO 2.0  ·  v40.12.0</text>
+  <text x="36" y="42" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="700" fill="#38BDF8" letter-spacing="1.4">AI STUDIO 2.0  ·  v40.16.0</text>
   <text x="36" y="76" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="28" font-weight="800" fill="#F8FAFC" letter-spacing="-0.6">Floating Toolbar, Circular Orb &amp; GTA 5 Radial Wheel</text>
-  <rect x="1084" y="44" width="160" height="30" rx="15" fill="#0E223F" stroke="#34D399" stroke-opacity="0.5"/>
-  <circle cx="1101" cy="59" r="4" fill="#34D399"/>
-  <text x="1113" y="63.5" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="700" fill="#A7F3D0">Zero Overlay Perms</text>
+  <rect x="1064" y="44" width="180" height="30" rx="15" fill="#0E223F" stroke="#34D399" stroke-opacity="0.5"/>
+  <circle cx="1081" cy="59" r="4" fill="#34D399"/>
+  <text x="1093" y="63.5" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="700" fill="#A7F3D0">Zero Overlay Perms</text>
 
   <!-- ==================== PANEL 1: FREE-DRAG FLOATING TOOLBAR ==================== -->
   <g>
@@ -132,10 +132,10 @@
       <path d="M -5.5 0.3 L -1.6 4.2 L 6.0 -4.2" fill="none" stroke="#34D399" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
     </g></g>
     <text x="202" y="346" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#A7F3D0">Zero Bottom Popup Bar</text>
-    <text x="202" y="363" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="10.5" font-weight="500" fill="#94A3B8">Drag anywhere · Never hides chat</text>
+    <text x="202" y="363" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="9.6" font-weight="500" fill="#94A3B8">Drag anywhere · Never hides chat</text>
 
     <!-- Panel 1 Caption -->
-    <text x="56" y="434" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="18.5" font-weight="800" fill="#F8FAFC">1 · Reorderable Floating Toolbar</text>
+    <text x="56" y="434" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="17" font-weight="800" fill="#F8FAFC">1 · Reorderable Floating Toolbar</text>
     <text x="56" y="458" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="500" fill="#94A3B8">Full-Bar Glow, 8 drag-reorderable buttons,</text>
     <text x="56" y="476" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="500" fill="#94A3B8">customizable ⚙ Settings &amp; + Langs hold.</text>
   </g>
@@ -233,7 +233,7 @@
     </g>
 
     <!-- Panel 2 Caption -->
-    <text x="466" y="434" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="18.5" font-weight="800" fill="#F8FAFC">2 · Circular Orb + Auto-Hide Wings</text>
+    <text x="466" y="434" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="17" font-weight="800" fill="#F8FAFC">2 · Circular Orb + Auto-Hide Wings</text>
     <text x="466" y="458" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="500" fill="#94A3B8">Auto-hide [ ⌫ ] / [ ↵ ] Enter wings, same-cursor</text>
     <text x="466" y="476" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="500" fill="#94A3B8">wake, 20–95% dim slider &amp; live voice commands.</text>
   </g>
@@ -271,7 +271,7 @@
     </g></g><text x="998.3" y="327.9" text-anchor="middle" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="8.6" font-weight="700" fill="#C7D2FE">Undo</text><path d="M 952.29 307.50 A 108.00 108.00 0 0 1 1002.30 170.12 L 1034.51 232.26 A 38.00 38.00 0 0 0 1016.92 280.60 Z" fill="#0F1F3A" stroke="#25426B" stroke-width="1.15"/><text x="982.5" y="245.7" text-anchor="middle" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" font-weight="800" fill="#E2E8F0">EN</text><circle cx="1052" cy="266" r="35" fill="#0A172D" stroke="#38BDF8" stroke-width="2"/><text x="1052" y="267" text-anchor="middle" font-family="'Noto Sans Bengali', 'Google Sans Text', 'DejaVu Sans', sans-serif" font-size="14" font-weight="700" fill="#FBBF24">বাংলা</text><text x="1052" y="281" text-anchor="middle" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="8.2" font-weight="700" fill="#94A3B8">SELECTED</text>
 
     <!-- Panel 3 Caption -->
-    <text x="876" y="434" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="18.5" font-weight="800" fill="#F8FAFC">3 · Top-Split GTA 5 Radial Wheel</text>
+    <text x="876" y="434" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="17" font-weight="800" fill="#F8FAFC">3 · Top-Split GTA 5 Radial Wheel</text>
     <text x="876" y="458" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="500" fill="#94A3B8">Top-split Toolbar + Settings, zero-flash languages,</text>
     <text x="876" y="476" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" font-weight="500" fill="#94A3B8">Full Keyboard, plus optional Undo &amp; Enter.</text>
   </g>

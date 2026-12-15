@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "patches": [
     {
       "name": "Glass over videos",
@@ -17,6 +17,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "459.0.0.47.68",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Build 386513489"
+            },
             {
               "version": "457.0.0.55.73",
               "versionCodes": null,
@@ -38,7 +45,7 @@
     },
     {
       "name": "Liquid glass tab bar",
-      "description": "Replaces the bottom tab bar with the floating liquid glass bar of the Iris app (refraction, colour-adapting edge light, spring capsule, magnifying drop on press).",
+      "description": "Replaces the bottom tab bar with the floating liquid glass bar of the Iris app (refraction, colour-adapting edge light, spring capsule, magnifying drop on press) that collapses while scrolling, and gives Home a fixed full-width glass header and status bar. Profile, search and messages stay as Instagram made them.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -51,6 +58,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "459.0.0.47.68",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Build 386513489"
+            },
             {
               "version": "457.0.0.55.73",
               "versionCodes": null,

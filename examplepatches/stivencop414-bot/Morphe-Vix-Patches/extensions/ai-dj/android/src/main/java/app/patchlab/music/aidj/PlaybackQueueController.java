@@ -385,10 +385,10 @@ public final class PlaybackQueueController {
      */
     public synchronized AdvanceResult requestAdvanceToNextTrack(Context ctx, boolean allowForegroundFallback) {
         if (!DjSettings.isAllowQueueAutomation()) {
-            return new AdvanceResult(false, null, "blocked", "Automatización de cola desactivada en Ajustes");
+            return new AdvanceResult(false, null, "blocked", DjI18n.t("Automatización de cola desactivada en Ajustes", "Queue automation disabled in Settings"));
         }
         if (pendingAdvanceTrack != null) {
-            return new AdvanceResult(false, pendingAdvanceTrack, "pending", "Ya se está cargando una canción");
+            return new AdvanceResult(false, pendingAdvanceTrack, "pending", DjI18n.t("Ya se está cargando una canción", "A track is already loading"));
         }
         SessionTrack next = null;
         int nextIdx = -1;
@@ -401,7 +401,7 @@ public final class PlaybackQueueController {
             }
         }
         if (next == null) {
-            return new AdvanceResult(false, null, "empty", "No hay más pistas pendientes en el bloque");
+            return new AdvanceResult(false, null, "empty", DjI18n.t("No hay más pistas pendientes en el bloque", "No more pending tracks in block"));
         }
 
         // Mark pending first; if dispatch fails immediately, mark FAILED and preserve rest of block
@@ -455,9 +455,9 @@ public final class PlaybackQueueController {
         }
         if (!allowForegroundFallback) {
             return new AdvanceResult(false, track, "deferred",
-                    "Abre YouTube Music para continuar con la mezcla del DJ");
+                    DjI18n.t("Abre YouTube Music para continuar con la mezcla del DJ", "Open YouTube Music to continue the DJ mix"));
         }
-        return new AdvanceResult(false, track, "none", "No se pudo abrir la canción en YouTube Music");
+        return new AdvanceResult(false, track, "none", DjI18n.t("No se pudo abrir la canción en YouTube Music", "Could not open track in YouTube Music"));
     }
 
     /**

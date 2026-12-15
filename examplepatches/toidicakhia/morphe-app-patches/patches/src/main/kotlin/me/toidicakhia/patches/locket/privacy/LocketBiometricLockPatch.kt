@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// App biometric lock.
+
 package me.toidicakhia.patches.locket.privacy
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -15,10 +35,6 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val BIOMETRIC_LOCK =
     "Lme/toidicakhia/extension/locket/lock/LocketBiometricLock;"
 
-/**
- * BiometricPrompt.authenticate() throws SecurityException without the
- * USE_BIOMETRIC permission, which stock Locket never declares.
- */
 private val locketBiometricPermissionPatch = resourcePatch {
     execute {
         document(ANDROID_MANIFEST).use { manifest ->
@@ -27,14 +43,6 @@ private val locketBiometricPermissionPatch = resourcePatch {
     }
 }
 
-/**
- * Locks Locket behind fingerprint, face, or device PIN after the
- * configured timeout in the background (default 1 minute, adjustable
- * in Locket Extra). Off by default until enabled in Locket Extra.
- * Requires Android 8.1+ with biometric support; no-op below that.
- *
- * Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
- */
 @Suppress("unused")
 val locketBiometricLockPatch = bytecodePatch(
     name = "App biometric lock",
@@ -42,6 +50,7 @@ val locketBiometricLockPatch = bytecodePatch(
         "timeout in the background. Off by default; enable it in Locket Extra.",
     default = false
 ) {
+// 🐉 biometric-lock-patch-bf6d6f
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.PRIVACY)
     dependsOn(locketBiometricPermissionPatch)

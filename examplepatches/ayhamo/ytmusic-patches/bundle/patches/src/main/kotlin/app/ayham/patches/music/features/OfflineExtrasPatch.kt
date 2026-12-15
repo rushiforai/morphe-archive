@@ -69,7 +69,8 @@ val offlineExtrasPatch = patch(
         // free after the nop (Morphe's block used v0-v2 too), but only when it is not one of p0-p2.
         ResolveCommandFingerprint.methodOrNull?.takeIf { (it.implementation?.registerCount ?: 0) > 3 }?.apply {
             val call = instructions.indexOfFirst {
-                it.opcode == Opcode.INVOKE_STATIC_RANGE &&
+                // Morphe 2.6.0 writes a plain invoke-static, up to 2.5.0 a /range one
+                (it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE) &&
                     ((it as ReferenceInstruction).reference as MethodReference).let { r ->
                         r.definingClass == MORPHE_DOWNLOADS && r.name == "replaceDownloadCommand"
                     }

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.apps.inputmethod.libs.japanese.keyboard.widget.MultiLabelPopupView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b06fb" android:layout_width="wrap_content" android:layout_height="wrap_content" android:alpha="0.0" app:APKTOOL_DUMMYVAL_0x7f0400a3="false" app:APKTOOL_DUMMYVAL_0x7f040284="?APKTOOL_DUMMYVAL_0x7f04023f" hide_animation="@animator/APKTOOL_DUMMYVAL_0x7f02002f" show_animation="@animator/APKTOOL_DUMMYVAL_0x7f020055"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <LinearLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0715" style="@style/APKTOOL_DUMMYVAL_0x7f1504b2">
+        <FrameLayout style="@style/APKTOOL_DUMMYVAL_0x7f1504a5">
+            <TextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0710" android:visibility="gone" android:layout_marginRight="?APKTOOL_DUMMYVAL_0x7f040216" style="@style/APKTOOL_DUMMYVAL_0x7f1504af" />
+            <TextView android:textSize="?APKTOOL_DUMMYVAL_0x7f0402fa" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0711" android:visibility="gone" style="@style/APKTOOL_DUMMYVAL_0x7f1504af" />
+            <TextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0712" android:visibility="gone" android:layout_marginLeft="?APKTOOL_DUMMYVAL_0x7f040217" style="@style/APKTOOL_DUMMYVAL_0x7f1504af" />
+        </FrameLayout>
+    </LinearLayout>
+</com.google.android.apps.inputmethod.libs.japanese.keyboard.widget.MultiLabelPopupView>

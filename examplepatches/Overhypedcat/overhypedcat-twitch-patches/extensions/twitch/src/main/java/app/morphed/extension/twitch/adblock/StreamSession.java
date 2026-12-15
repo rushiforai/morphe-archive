@@ -29,8 +29,6 @@ final class StreamSession {
         /** The newest segment's number of the newest playlist handled (-1: none yet), and whether it was an ad. */
         long newestSequence = -1;
         boolean newestWasAd;
-        /** An ad of this break went to the player (nothing ad-free in its place): its segments are the player's. */
-        boolean adPlayed;
     }
 
     /** How long a quality can go without a poll before it counts as left. */
@@ -45,6 +43,10 @@ final class StreamSession {
     final Map<String, QualityState> qualities = new HashMap<>();
     /** Backup master playlist per player type, reused until it turns out stale. */
     final Map<String, String> backupMasters = new ConcurrentHashMap<>();
+    /** When each of backupMasters was asked for ahead (clock ms): renewed once older than BackupStreamFinder.RENEW_MS. */
+    final Map<String, Long> backupMastersAt = new ConcurrentHashMap<>();
+    /** Asking ahead is kept up for this session (one round every AdBlocker.KEEP_AHEAD_MS while it's kept). */
+    final AtomicBoolean keptAhead = new AtomicBoolean();
     /** Per player type: its master playlist being asked for (ahead of a break, or by a search), not asked again. */
     final Map<String, Future<String>> pendingMasters = new ConcurrentHashMap<>();
     /** When the stream's playlist list came: asked ahead only once it was played since. */
@@ -176,14 +178,6 @@ final class StreamSession {
         return true;
     }
 
-    /** An ad of this break played on any quality: none is held back (a quality switched to mid-break would freeze). */
-    boolean breakAdPlayed() {
-        for (QualityState state : qualities.values()) {
-            if (state.adPlayed) return true;
-        }
-        return false;
-    }
-
     /** A search for an ad-free copy still runs (it outlived the poll that started it). */
     boolean searchRunning() {
         synchronized (searchLock) {
@@ -193,7 +187,6 @@ final class StreamSession {
 
     /** @param polledKey the quality being polled now: its stitcher hands back to Twitch's playlist itself */
     private void resetAfterBreak(String polledKey, long now) {
-        for (QualityState state : qualities.values()) state.adPlayed = false; // (the next break starts afresh)
         // No quality is in a break any more: the next one starts with a fresh search, and searches
         // still running from this break drop their results.
         breakGeneration.incrementAndGet();

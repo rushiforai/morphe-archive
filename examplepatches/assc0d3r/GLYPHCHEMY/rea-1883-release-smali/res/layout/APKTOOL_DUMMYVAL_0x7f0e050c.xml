@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:weightSum="1000.0" style="@style/APKTOOL_DUMMYVAL_0x7f150360"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout android:orientation="vertical" android:layout_width="0.0dip" android:layout_height="fill_parent" android:weightSum="500.0" android:layout_weight="158.0">
+        <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/key_pos_shift" android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="100.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506e3" />
+        <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/E01" android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="100.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506e3" />
+        <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/D01" android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="200.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506e8" />
+        <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/B00" android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="100.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506e5" />
+    </LinearLayout>
+    <LinearLayout android:orientation="vertical" android:layout_width="0.0dip" android:layout_height="fill_parent" android:layout_weight="684.0">
+        <LinearLayout android:weightSum="600.0" style="@style/APKTOOL_DUMMYVAL_0x7f1503b9">
+            <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/F02" android:layout_height="fill_parent" android:layout_weight="100.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506fd" />
+            <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/F03" android:layout_height="fill_parent" android:layout_weight="100.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506fc" />
+            <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/F04" android:layout_height="fill_parent" android:layout_weight="100.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506fc" />
+            <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/F05" android:layout_height="fill_parent" android:layout_weight="100.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506fc" />
+            <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/F06" android:layout_height="fill_parent" android:layout_weight="100.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506fc" />
+            <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/F07" android:layout_height="fill_parent" android:layout_weight="100.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506fe" />
+        </LinearLayout>
+        <LinearLayout android:weightSum="600.0" style="@style/APKTOOL_DUMMYVAL_0x7f1503b9">
+            <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/E02" android:layout_height="fill_parent" android:layout_weight="100.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506fc" />
+            <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/E03" android:layout_height="fill_parent" android:layout_weight="100.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506fc" />
+            <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/E04" android:layout_height="fill_parent" android:layout_weight="100.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506fc" />
+            <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/E05" android:layout_height="fill_parent" android:layout_weight="100.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506fc" />
+            <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/E06" android:layout_height="fill_parent" android:layout_weight="100.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506fc" />
+            <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/E07" android:layout_height="fill_parent" android:layout_weight="100.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506fc" />
+        </LinearLayout>
+        <LinearLayout android:weightSum="600.0" style="@style/APKTOOL_DUMMYVAL_0x7f1503b9">
+            <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/D02" android:layout_height="fill_parent" android:layout_weight="100.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506fc" />
+            <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/D03" android:layout_height="fill_parent" android:layout_weight="100.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506fc" />
+            <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/D04" android:layout_height="fill_parent" android:layout_weight="100.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506fc" />
+            <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/D05" android:layout_height="fill_parent" android:layout_weight="100.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506fc" />
+            <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/D06" android:layout_height="fill_parent" android:layout_weight="100.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506fc" />
+            <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/D07" android:layout_height="fill_parent" android:layout_weight="100.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506fc" />
+        </LinearLayout>
+        <LinearLayout android:weightSum="600.0" style="@style/APKTOOL_DUMMYVAL_0x7f1503b9">
+            <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/C02" android:layout_height="fill_parent" android:layout_weight="100.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506fc" />
+            <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/C03" android:layout_height="fill_parent" android:layout_weight="100.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506fc" />
+            <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/C04" android:layout_height="fill_parent" android:layout_weight="100.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506fc" />
+            <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/C05" android:layout_height="fill_parent" android:layout_weight="100.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506fc" />
+            <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/C06" android:layout_height="fill_parent" android:layout_weight="100.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506fc" />
+            <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/C07" android:layout_height="fill_parent" android:layout_weight="100.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506fc" />
+        </LinearLayout>
+        <LinearLayout android:weightSum="600.0" style="@style/APKTOOL_DUMMYVAL_0x7f1503b9">
+            <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/B01" android:layout_height="fill_parent" android:layout_weight="100.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506fa" />
+            <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/B02" android:layout_height="fill_parent" android:layout_weight="100.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506fc" />
+            <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/B03" android:layout_height="fill_parent" android:layout_weight="100.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506fc" />
+            <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/B04" android:layout_height="fill_parent" android:layout_weight="100.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506fc" />
+            <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/B05" android:layout_height="fill_parent" android:layout_weight="100.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506fc" />
+            <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/B06" android:layout_height="fill_parent" android:layout_weight="100.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506fb" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:orientation="vertical" android:layout_width="0.0dip" android:layout_height="fill_parent" android:weightSum="500.0" android:layout_weight="158.0">
+        <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/F08" android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="200.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506e9" />
+        <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/D08" android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="200.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506e8" />
+        <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/key_pos_ime_action" android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="100.0" style="@style/APKTOOL_DUMMYVAL_0x7f1506e6" />
+    </LinearLayout>
+</LinearLayout>

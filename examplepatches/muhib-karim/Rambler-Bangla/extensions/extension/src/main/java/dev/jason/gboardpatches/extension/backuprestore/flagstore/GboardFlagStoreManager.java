@@ -15,7 +15,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import javax.xml.XMLConstants;
+import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.parsers.ParserConfigurationException;
+
+import org.xml.sax.SAXException;
 
 /**
  * Version-neutral target-context module for inspecting, staging, and atomically replacing
@@ -83,6 +88,11 @@ public final class GboardFlagStoreManager {
         }
         List<String> staged = stagedFiles(staging);
         if (staged.isEmpty()) {
+            try {
+                deleteIfExists(new File(staging, PENDING_MARKER));
+            } catch (Throwable ignored) {
+                // Best effort so cold start does not loop forever.
+            }
             writeLastResult(staging, "failed: pending marker has no staged files");
             return;
         }
@@ -122,6 +132,8 @@ public final class GboardFlagStoreManager {
                     } else if (absent.isFile()) {
                         deleteIfExists(target);
                     }
+                    deleteIfExists(rollback);
+                    deleteIfExists(absent);
                 } catch (Throwable rollbackFailure) {
                     if (rollbackFailures.length() > 0) {
                         rollbackFailures.append("; ");
@@ -130,6 +142,18 @@ public final class GboardFlagStoreManager {
                             .append(rollbackFailure.getClass().getSimpleName())
                             .append(": ").append(String.valueOf(rollbackFailure.getMessage()));
                 }
+            }
+            for (String name : staged) {
+                try {
+                    deleteIfExists(new File(staging, name));
+                } catch (Throwable ignored) {
+                    // Best effort cleanup so cold start does not retry a broken payload.
+                }
+            }
+            try {
+                deleteIfExists(new File(staging, PENDING_MARKER));
+            } catch (Throwable ignored) {
+                // Best effort cleanup so cold start does not loop forever.
             }
             String result = "failed: " + failure.getClass().getSimpleName()
                     + ": " + String.valueOf(failure.getMessage());
@@ -149,14 +173,44 @@ public final class GboardFlagStoreManager {
             validateProto(data);
             return;
         }
-        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-        factory.setNamespaceAware(false);
-        String rootName = factory.newDocumentBuilder()
+        DocumentBuilderFactory factory = createHardenedDocumentBuilderFactory();
+        DocumentBuilder builder = factory.newDocumentBuilder();
+        builder.setEntityResolver((publicId, systemId) -> {
+            throw new SAXException("External XML entities are not allowed");
+        });
+        String rootName = builder
                 .parse(new ByteArrayInputStream(data))
                 .getDocumentElement()
                 .getTagName();
         if (!"map".equals(rootName)) {
             throw new IllegalArgumentException("SharedPreferences XML root must be <map>");
+        }
+    }
+
+    private static DocumentBuilderFactory createHardenedDocumentBuilderFactory() {
+        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        factory.setNamespaceAware(false);
+        factory.setExpandEntityReferences(false);
+        trySetFeature(factory, XMLConstants.FEATURE_SECURE_PROCESSING, true);
+        trySetFeature(factory, "http://apache.org/xml/features/disallow-doctype-decl", true);
+        trySetFeature(factory, "http://xml.org/sax/features/external-general-entities", false);
+        trySetFeature(factory, "http://xml.org/sax/features/external-parameter-entities", false);
+        trySetFeature(factory, "http://apache.org/xml/features/nonvalidating/load-external-dtd",
+                false);
+        try {
+            factory.setXIncludeAware(false);
+        } catch (UnsupportedOperationException | IllegalArgumentException ignored) {
+            // Some Android XML parser implementations do not support XInclude configuration.
+        }
+        return factory;
+    }
+
+    private static void trySetFeature(DocumentBuilderFactory factory, String feature,
+            boolean enabled) {
+        try {
+            factory.setFeature(feature, enabled);
+        } catch (ParserConfigurationException | UnsupportedOperationException ignored) {
+            // Android's parser may not recognize every Xerces-specific feature URI.
         }
     }
 

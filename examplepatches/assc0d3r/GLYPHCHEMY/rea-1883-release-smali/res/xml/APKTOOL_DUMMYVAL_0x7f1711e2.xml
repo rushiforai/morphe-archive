@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ef9" />
+    <softkeys>
+        <softkey_list splitter="," template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2669">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0da7" press_data="е" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d51" press_data="Е" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d9c" press_data="г" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d46" press_data="Г" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0da1" press_data="х" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0d4b" press_data="Х" />
+        </softkey_list>
+    </softkeys>
+</framework>

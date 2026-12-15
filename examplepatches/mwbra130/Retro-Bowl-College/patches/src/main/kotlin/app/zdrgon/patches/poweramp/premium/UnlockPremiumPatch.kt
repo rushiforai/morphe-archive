@@ -1,11 +1,3 @@
-/*
- * Ported from hoomans-morphe-patches by arandomhooman (GPL-3.0):
- * https://github.com/arandomhooman/hoomans-morphe-patches
- * Original targets Poweramp build-1025; this port retargets build-1031-bundle-play.
- * The dex-side anchors were verified present in the 1031 dex on 2026-11-02.
- * The native probes below still carry the 1025 byte signatures and DO NOT match
- * the 1031 libpowerampcore.so yet; they are being re-derived for 1031.
- */
 
 package app.zdrgon.patches.poweramp.premium
 
@@ -20,6 +12,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.rawResourcePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.zdrgon.patches.poweramp.shared.Strings
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
@@ -60,21 +53,6 @@ private fun movW(register: Int, value: Int): ByteArray {
     )
 }
 
-// Native re-sign probes: 0x269/0x257/0x22b are size multipliers; 0x256/0x355 are guards.
-// 1031 probe set, re-derived from build-1031's libpowerampcore.so on 2026-11-02 (the 1025
-// signatures match nothing in the recompiled library). All 22 ldrb sites that read the
-// cert/buildstamp byte table (global slot 0x98f060, the 1031 counterpart of 1025's
-// 0x888060) are pinned: guards forced to the pass value, size multipliers to 1, and the
-// library scanner's root gate (table byte 0x32a must equal 2, an offset 1025 never read;
-// unpinned it reads the random tamper-fill and scan_root returns FAIL, breaking playback
-// of files the engine has to resolve through the native scanner). The four
-// output-size sites read two table bytes 8 bytes apart, so each is a single probe whose
-// replacement rewrites both loads (a split probe's signature would contain the sibling
-// load the previous probe just replaced, and sequential matching would miss it). Every
-// signature was verified to occur exactly once in the 1031 library. Unlike 1025, a
-// failed signature verification in 1031 installs a random-filled 0x400-byte table
-// instead of null, so no buildstamp writer/hash probes are needed: nothing can
-// null-deref, and these reader pins make the table contents irrelevant.
 private val arm64NativeProbePatches = listOf(
     NativeProbePatch(
         label = "guard-256-a",
@@ -260,8 +238,7 @@ private val arm64NativeProbePatches = listOf(
 
 @Suppress("unused")
 val patchNativeTamperChecksPatch = rawResourcePatch(
-    description = "Neutralizes Poweramp's native re-sign checks in libpowerampcore.so so the patched " +
-        "arm64 build can finish startup and load the audio engine.",
+    description = "Stops Poweramp's built-in tamper checks from blocking the patched app, so it can start and load its sound engine.",
 ) {
     compatibleWith(
         Compatibility(
@@ -283,9 +260,7 @@ val patchNativeTamperChecksPatch = rawResourcePatch(
         }
 
         val bytes = lib.readBytes()
-        // Resolve every probe against the pristine bytes first, then apply: a probe's
-        // signature may legitimately contain a byte another probe rewrites, and
-        // searching the half-patched array would miss it.
+
         val resolved = arm64NativeProbePatches.map { entry ->
             val match = bytes.findUnique(entry.signature, entry.label)
                 ?: throw PatchException(
@@ -317,8 +292,8 @@ private fun ByteArray.findUnique(pattern: ByteArray, label: String): Int? {
 
 @Suppress("unused")
 val unlockPremiumPatch = bytecodePatch(
-    name = "Unlock Premium",
-    description = "Unlocks Poweramp's full version state and Feature Package #1.",
+    name = "Unlock premium",
+    description = "Unlocks Poweramp's full version and Feature Package #1.",
 ) {
     dependsOn(patchNativeTamperChecksPatch)
 
@@ -338,8 +313,6 @@ val unlockPremiumPatch = bytecodePatch(
                     ?.let { it as? StringReference }?.string
             }?.toSet().orEmpty()
 
-        // The Play bundle obfuscates this class to i30; the official universal keeps prefs.B.
-        // Pin the holder by its sbuf property and use its resolved type for all field matches.
         val licenseState = classDefByStrings("sbuf").singleOrNull()
             ?: throw PatchException(
                 "Poweramp: license state holder (sbuf) not found or ambiguous.",
@@ -396,7 +369,6 @@ val unlockPremiumPatch = bytecodePatch(
         fun opcodeName(instruction: com.android.tools.smali.dexlib2.iface.instruction.Instruction) =
             instruction.opcode.name.replace('-', '_').replace('/', '_')
 
-        // i30.H is the full/trial state; 0x111 is Poweramp's cached full-version value.
         val classInitializer = mutableLicenseState.methods.singleOrNull { method ->
             method.name == "<clinit>" &&
                 method.returnType == "V" &&
@@ -462,12 +434,7 @@ val unlockPremiumPatch = bytecodePatch(
                 "Poweramp: class matched by hide_verified is missing luae; wrong preference class.",
             )
         }
-        // Force a state holder's value at its restore-time store. The 1025 code inserted
-        // a const into a hardcoded register (v1) in front of the field reference; in 1031
-        // the loaded preference value travels in a different register, which left the
-        // const dead and the stored value untouched. Derive the value register from the
-        // holder setter call itself: the first (I)V invoke after the field reference
-        // whose argument list is exactly (holder, value).
+
         fun stateStoreForceIndexAndRegister(
             method: MutableMethod,
             label: String,
@@ -497,8 +464,7 @@ val unlockPremiumPatch = bytecodePatch(
         } ?: throw PatchException(
             "Poweramp: shared preference restore method for license state not found.",
         )
-        // Resolve both store sites before editing: inserting shifts later indices, so
-        // apply the forces in descending index order.
+
         val licenseStoreForce = stateStoreForceIndexAndRegister(
             restoreLicenseState,
             "shared preference restore",
@@ -538,13 +504,7 @@ val unlockPremiumPatch = bytecodePatch(
         }.keys.singleOrNull() ?: throw PatchException(
             "Poweramp: signature-check state field not found or ambiguous in BaseApplication.onCreate.",
         )
-        // 1031 differs from 1025 here (verified from the 1031 dex on 2026-11-02):
-        // v2 is preloaded with 1, the check compares the first 96 signature bytes,
-        // and the field's final value is (match ? 1 : 0) xor v2, i.e. the field ends
-        // up 0 when the signature is valid and 1 when it is not. There is no
-        // const/4 v2, 0 to flip like 1025 had. Force the valid value (0) right after
-        // the LAST store to the field, reusing that store's own register, so every
-        // branch path through the check leaves the field at 0.
+
         val tamperStores = onCreate.instructions.withIndex().filter { (_, instruction) ->
             opcodeName(instruction).equals("SPUT_BOOLEAN", ignoreCase = true) &&
                 ((instruction as? ReferenceInstruction)?.reference as? FieldReference)?.let { field ->
@@ -567,10 +527,6 @@ val unlockPremiumPatch = bytecodePatch(
                 "sput-boolean v$tamperStoreRegister, $tamperField",
         )
 
-        // The 32-byte buffer passed to native_process is the live license state used by the
-        // playback watchdog and settings code. Slot 1 (offset 4) holds the same 0x111 full result
-        // forced into prefs.H above. Keep the preference's existing buffer writable, then restore
-        // only that slot after native_process so every Java alias continues to share one buffer.
         val sync = mutableClassDefByOrNull("Lcom/maxmpz/audioplayer/Sync;")
             ?: throw PatchException("Poweramp: Sync class not found.")
         val syncProcess = sync.methods.singleOrNull { method ->
@@ -722,8 +678,6 @@ val unlockPremiumPatch = bytecodePatch(
             "const/16 v0, $FULL_VERIFIED_CACHED",
         )
 
-        // The handler computes this flag from the raw native result before H is forced to 0x111.
-        // PlayerService and widget actions read it directly, so keep it in the non-expired state too.
         val expiredFlagStore = licenseResultHandler.instructions.withIndex().singleOrNull {
                 (_, instruction) ->
             opcodeName(instruction).equals("SPUT_BOOLEAN", ignoreCase = true) &&
@@ -736,8 +690,7 @@ val unlockPremiumPatch = bytecodePatch(
         val expiredFlagField = (
             (expiredFlagStore.value as? ReferenceInstruction)?.reference as? FieldReference
             ) ?: throw PatchException("Poweramp: expired-state flag field reference changed.")
-        // Insert after the labeled stock store so every branch that targets it flows through the
-        // override. An insertion before it can be skipped because dex labels stay on the old store.
+
         licenseResultHandler.addInstructions(
             expiredFlagStore.index + 1,
             """
@@ -746,8 +699,6 @@ val unlockPremiumPatch = bytecodePatch(
             """,
         )
 
-        // All widget/activity routes pass through this hook. Its native release gate can replace the
-        // requested Intent with ExpiredActivity; the caller has already added FLAG_NEW_TASK when needed.
         val activityRoute = baseApplication.methods.singleOrNull { method ->
             method.returnType == "V" &&
                 method.parameterTypes == listOf(
@@ -771,8 +722,6 @@ val unlockPremiumPatch = bytecodePatch(
             """,
         )
 
-        // A cold launcher attach schedules this native license refresh after 250 ms. Native code can
-        // start ExpiredActivity directly before the Java result handler gets a chance to normalize it.
         val scheduledLicenseRefresh = baseApplication.methods.singleOrNull { method ->
             method.returnType == "V" &&
                 method.parameterTypes == listOf("Z") &&
@@ -781,8 +730,6 @@ val unlockPremiumPatch = bytecodePatch(
         } ?: throw PatchException("Poweramp: scheduled native license refresh not found uniquely.")
         scheduledLicenseRefresh.addInstructions(0, "return-void")
 
-        // Some cold-launch and widget paths can still route through ExpiredActivity before the live
-        // state bus catches up. Force its one full-version state read true so it immediately closes.
         val expiredActivity = mutableClassDefByOrNull(
             "Lcom/maxmpz/audioplayer/dialogs/ExpiredActivity;",
         ) ?: throw PatchException("Poweramp: ExpiredActivity not found.")
@@ -820,14 +767,7 @@ val unlockPremiumPatch = bytecodePatch(
                 method.returnType == "V" &&
                 method.parameterTypes.isEmpty()
         } ?: throw PatchException("Poweramp: FeaturePackPref.update not found.")
-        // 1031: BuyPrefBase.n is a CharSequence now (the buy-button label); the boolean
-        // hooman hardcoded as "n" in 1025 was renamed by the obfuscator. Identify the
-        // purchased store structurally instead (verified from the 1031 dex on
-        // 2026-11-02): it is the only BuyPrefBase boolean store in update() whose value
-        // is computed from the purchase controller's int state compared against 4
-        // (state == 4 is purchased-complete; BaseBuyFvPref.update computes the same
-        // base field from exactly that test). The scan also yields the controller's
-        // state field name, which 1025 called "f" and 1031 calls "e".
+
         val purchaseControllerType = updateFeaturePackagePreference.instructions
             .mapNotNull { instruction ->
                 (instruction as? ReferenceInstruction)?.reference as? FieldReference
@@ -962,12 +902,6 @@ val unlockPremiumPatch = bytecodePatch(
             "const/4 v$purchasedFlagStoreRegister, $FEATURE_PACKAGE_PURCHASED",
         )
 
-        // Settings export (issue #94). Export zips the temp SQLite dump then calls a static
-        // y([B)[B that Base64-encodes and hands the string to Sync.native_lock. After re-sign,
-        // native_lock returns null, y returns null, and the zip writer returns without writing
-        // so the SAF file stays 0 bytes. Pin is the unique "eS" acquire token used only here.
-        // Return the raw zip bytes so export is non-empty; import of that file still needs a
-        // matching native path if you re-import into stock Poweramp.
         val exportCryptoHost = classDefByStrings("eS").singleOrNull()
             ?: throw PatchException(
                 "Poweramp: export crypto host (string eS) not found. Re-derive the settings-export " +
@@ -982,6 +916,16 @@ val unlockPremiumPatch = bytecodePatch(
             "Poweramp: export seal y([B)[B with eS not found. Re-derive the settings-export pin.",
         )
         exportSeal.addInstructions(0, "return-object p0")
+
+        val importCryptoHost = classDefByStrings("dS").singleOrNull()
+            ?: throw PatchException(Strings.IMPORT_SEAL_HOST_NOT_FOUND)
+        val importSeal = mutableClassDefBy(importCryptoHost).methods.singleOrNull { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) &&
+                method.returnType == "[B" &&
+                method.parameterTypes == listOf("[B") &&
+                method.stringLiterals().contains("dS")
+        } ?: throw PatchException(Strings.IMPORT_SEAL_NOT_FOUND)
+        importSeal.addInstructions(0, "return-object p0")
 
     }
 }

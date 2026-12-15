@@ -128,10 +128,7 @@ final class NativeCheck {
     private static void findNextTrack(Context ctx) {
         try {
             // The audio/video switch capture is not in this build; the Jam bridge's is.
-            Class<?> bridge = Class.forName(MORPHE_JAM_BRIDGE);
-            java.lang.reflect.Field f = bridge.getDeclaredField("queue");
-            f.setAccessible(true);
-            Object access = ((java.lang.ref.WeakReference<?>) f.get(null)).get();
+            Object access = app.ayham.extension.music.automix.MorpheQueue.access();
             if (access == null) {
                 if (++queueTries <= 24) {
                     if (queueTries == 1) Log.w(TAG, "Morphe queue accessor not captured yet, retrying");

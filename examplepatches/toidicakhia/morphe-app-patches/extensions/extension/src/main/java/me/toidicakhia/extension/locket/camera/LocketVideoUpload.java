@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Handles video upload for Locket.
+
 package me.toidicakhia.extension.locket.camera;
 
 import android.content.Context;
@@ -26,53 +46,22 @@ import java.util.concurrent.TimeUnit;
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
-/**
- * Lets Locket's gallery button pick videos as well as photos and sends them
- * through the recorded-video pipeline.
- *
- * <p>The patch widens the camera picker to images+videos and intercepts
- * its result before the stock photo handler launches the image cropper.
- * A picked video is copied into a fresh draft directory, given a poster
- * frame, finalized through the stock draft store (`sm4.c`, which writes
- * the manifest and returns the LocalDraft) and installed as the capture
- * state's draft with the poster as its preview — the same transition the
- * recorder's finished flow performs, so the review screen, captions and
- * send pipeline treat it exactly like a recorded video (camera-source draft,
- * since the draft store's LIBRARY+video manifest cannot be reloaded).
- * Photos keep the stock cropper flow untouched.
- */
 @SuppressWarnings("unused")
 public final class LocketVideoUpload {
 
     private static final String TAG = "LocketVideoUpload";
     private static final long MAX_BYTES = 512L * 1024L * 1024L;
-    /** Firebase Storage rejects video uploads at/above the 6 MiB rule. */
+
     private static final long MAX_UPLOAD_BYTES = 5_600_000L;
     private static final long TRANSCODE_TIMEOUT_MS = 10L * 60L * 1000L;
-    /**
-     * The stock recorder caps video at 60 s and the send backend applies the
-     * same limit to the draft metadata it receives. Long gallery imports keep
-     * their real media length (the send-time length limit is removed by the
-     * Skip redundant video crop patch, which widens the local allowance) but
-     * must still report this cap in the draft metadata or the upload is
-     * rejected. This backend metadata cap is unchanged by that widening and
-     * is independent of the maximum recording time in Locket Extra, which
-     * only caps camera recordings. Gallery picks are deliberately not
-     * rejected by length at import time; a long pick still transcodes under
-     * the size budget and sends without a length limit.
-     */
+
     private static final long MAX_DRAFT_DURATION_MS = 60_000L;
-    /** `hl` mode byte for the camera-library-import result callback. */
+
     private static final byte PICK_RESULT_MODE = 6;
 
     private LocketVideoUpload() {
     }
 
-    /**
-     * Called from the picker result dispatcher (`hl.d`) before the stock
-     * handler runs. Returns true when the pick was a video and has been
-     * handed off to the background draft builder.
-     */
     public static boolean onPickResult(Object dispatcher, Object uriObject) {
         try {
             if (dispatcher == null || !(uriObject instanceof Uri)) {
@@ -91,10 +80,11 @@ public final class LocketVideoUpload {
             try {
                 type = context.getContentResolver().getType(uri);
             } catch (Throwable ignored) {
-                // Fall through to the stock handler.
+
             }
+            LocketLogger.d(TAG, "Gallery pick result type=" + type + " uri=" + uri);
             if (type == null || !type.startsWith("video/")) {
-                return false;
+                return handleMotionPhoto(context, uri, dispatcher);
             }
             Object captureVm = findCaptureViewModel(dispatcher);
             if (captureVm == null) {
@@ -111,7 +101,43 @@ public final class LocketVideoUpload {
         }
     }
 
-    private static void buildDraft(Context context, Uri uri, Object captureVm) {
+    private static boolean handleMotionPhoto(Context context, Uri uri, Object dispatcher) {
+        try {
+            if (!LocketSettings.isMotionPhotoVideoActive()) {
+                return false;
+            }
+            String type = null;
+            try {
+                type = context.getContentResolver().getType(uri);
+            } catch (Throwable ignored) {
+
+            }
+            if (type != null && !type.startsWith("image/")) {
+                return false;
+            }
+            long declaredLength = LocketMotionPhoto.probeVideoLength(context, uri);
+            LocketLogger.d(TAG, "Motion photo probe type=" + type
+                    + " declaredLength=" + declaredLength + " uri=" + uri);
+            if (declaredLength == -2) {
+                return false;
+            }
+            Object captureVm = findCaptureViewModel(dispatcher);
+            if (captureVm == null) {
+                LocketLogger.w(TAG, "No capture view-model reachable from motion photo pick");
+                return false;
+            }
+            Thread worker = new Thread(
+                    () -> LocketMotionPhoto.extractAndSubmit(context, uri, captureVm, declaredLength),
+                    "locket-motion-photo");
+            worker.start();
+            return true;
+        } catch (Throwable error) {
+            LocketLogger.w(TAG, "Motion photo pick handling failed", error);
+            return false;
+        }
+    }
+
+    static void buildDraft(Context context, Uri uri, Object captureVm) {
         File draftDir = null;
         try {
             Object draftStore = readField(captureVm, "b");
@@ -133,11 +159,7 @@ public final class LocketVideoUpload {
             File pendingPoster = new File(draftDir, "capture.pending.jpg");
             copyUri(context, uri, rawVideo);
             long durationMs = probeDurationMs(rawVideo);
-            // Deliberately no length rejection here: picking a long gallery
-            // video imports and transcodes it under the size budget. The
-            // send-time length limit is removed by the Skip redundant video
-            // crop patch, and the Extra maximum recording time only caps
-            // camera recordings, so no length gate applies to gallery picks.
+
             int targetSize = LocketVideoCrop.targetSizeForDurationMs(durationMs);
             boolean transcoded = false;
             try {
@@ -148,10 +170,7 @@ public final class LocketVideoUpload {
                 LocketLogger.w(TAG, "Stock video transcode failed", error);
             }
             if (!transcoded) {
-                // The stock transformer removes its input on success and can
-                // leave a partial output on failure. Fall back to the raw
-                // import only when it is still present and within the
-                // storage ceiling.
+
                 deleteQuietly(pendingVideo);
                 deleteQuietly(pendingPoster);
                 if (!rawVideo.isFile() || rawVideo.length() <= 0L
@@ -184,15 +203,6 @@ public final class LocketVideoUpload {
         }
     }
 
-    /**
-     * Runs the recorded-video path's own Media3 transformer (`ege.g`) on the
-     * imported file. The camera flow crops every video to a square before the
-     * draft reaches review and the send action only unlocks for that shape;
-     * without this pass the review screen's send button stays inert for any
-     * non-square or large gallery video. The transformer's suspending call is
-     * driven with a continuation adapter (`ps7` forwards straight to a plain
-     * completion), so the import thread can wait for the result.
-     */
     private static boolean transcodeForDraft(
             Context context,
             Object captureVm,
@@ -202,9 +212,7 @@ public final class LocketVideoUpload {
             long durationMs,
             int targetSize) throws Exception {
         Object dispatchers = readField(captureVm, "c");
-        // The recorded-video flow runs the transformer on the app's main
-        // dispatcher; Media3 binds itself to that looper and rejects access
-        // from any other thread. uj9.a is Dispatchers.Main in 2.4.1.
+
         Object coroutineContext = Class.forName("uj9").getField("a").get(null);
         ClassLoader loader = LocketVideoUpload.class.getClassLoader();
         Class<?> continuationClass = Class.forName("al3");
@@ -239,9 +247,7 @@ public final class LocketVideoUpload {
         final Throwable[] failure = new Throwable[1];
         LocketLogger.i(TAG, "Preparing gallery video: " + source.length()
                 + " bytes, " + durationMs + " ms, target " + targetSize + "x" + targetSize);
-        // Media3's Transformer captures the main looper and refuses access
-        // from any other thread, so start the stock transform there and
-        // wait for it from the import thread.
+
         new Handler(Looper.getMainLooper()).post(() -> {
             try {
                 Object transformer = Class.forName("hjd")
@@ -294,11 +300,6 @@ public final class LocketVideoUpload {
         return ok;
     }
 
-    /**
-     * The stock transformer sometimes throws from its own teardown after the
-     * output has already been written (Media3's wrong-thread check). Accept a
-     * completed square output in that case instead of discarding the import.
-     */
     private static boolean isUsableOutput(
             File output, File poster, long durationMs, int targetSize) {
         if (!output.isFile() || output.length() <= 0L
@@ -331,7 +332,7 @@ public final class LocketVideoUpload {
             try {
                 metadata.release();
             } catch (Throwable ignored) {
-                // Nothing to release.
+
             }
         }
     }
@@ -379,19 +380,17 @@ public final class LocketVideoUpload {
                 LocketLogger.w(TAG, "Could not delete " + file.getName());
             }
         } catch (Throwable ignored) {
-            // Best effort cleanup.
+
         }
     }
 
-    /** Mirrors `sm4.c`: moves pending files to final names and writes the manifest. */
     private static Object finalizeDraft(
             Object draftStore, UUID draftId, UUID session, File pendingPoster, File pendingVideo)
             throws Exception {
+            // 🐉 video-upload-826f9f
         Class<?> jmaClass = Class.forName("i7b");
         Class<?> sourceClass = Class.forName("rm4");
-        // Source CAMERA (not LIBRARY): o54.c writes LIBRARY+video manifests as
-        // type 3, but sm4.e only parses video fields for type 2 and rejects
-        // the leftover bytes, so the send's local-media check would fail.
+
         Object source = sourceClass.getField("a").get(null);
         Object capture = jmaClass
                 .getConstructor(UUID.class, UUID.class, File.class, File.class, sourceClass)
@@ -404,7 +403,7 @@ public final class LocketVideoUpload {
                 unitField = unitClass.getField(name);
                 break;
             } catch (NoSuchFieldException ignored) {
-                // Try the next candidate name.
+
             }
         }
         Object unit = unitField != null ? unitField.get(null) : null;
@@ -417,15 +416,6 @@ public final class LocketVideoUpload {
         return finalize.invoke(draftStore, capture, callback);
     }
 
-    /**
-     * The stock draft store leaves the draft's crop rectangle (`icb`) and
-     * capture facts (`pf2`) null; the recorder fills both before its draft
-     * reaches the review screen, and the send action silently no-ops
-     * without them. Supply neutral values (center square crop, gallery
-     * capture method, probed duration) via the draft's copy method,
-     * mirroring the recorder's finish transition. Any reflection failure
-     * keeps the original draft.
-     */
     private static Object ensureDraftMetadata(Object draft, long durationMs) {
         long draftDurationMs = durationMs > 0L
                 ? Math.min(durationMs, MAX_DRAFT_DURATION_MS)
@@ -448,8 +438,7 @@ public final class LocketVideoUpload {
                 return draft;
             }
             factsCtor.setAccessible(true);
-            // The capture-facts copy method null-checks its trigger-method
-            // enum field, so supply SOFTWARE_TAP via the first enum constant.
+
             Object triggerMethod = null;
             try {
                 triggerMethod = iraClass.getClassLoader().loadClass("fl2")
@@ -500,28 +489,42 @@ public final class LocketVideoUpload {
             try {
                 metadata.release();
             } catch (Throwable ignored) {
-                // Nothing to release.
+
             }
         }
     }
 
-    /** Installs the draft as the capture state's current draft with its poster preview. */
     private static void installDraft(Object captureVm, Object draft, Bitmap preview,
                                      long durationMs)
             throws Exception {
-        // In 2.4.1 the capture VM's state field holds the StateFlow directly
-        // (in 2.2.3 it held a wrapper whose field `a` was the flow).
-        Object stateFlow = readField(captureVm, "p");
-        try {
-            Object inner = readField(stateFlow, "a");
-            if (inner != null && inner.getClass().getMethod("getValue") != null) {
-                stateFlow = inner;
-            }
-        } catch (Throwable ignored) {
-            // The field itself is the flow.
-        }
-        Object current = invokeNoArg(stateFlow, "getValue");
+
         Class<?> captureStateClass = Class.forName("el2");
+        // 2.4.1: the VM's el2 CaptureState flow is field "m" (exposed read-only
+        // as "n"); field "p" is an unrelated ovc holder flow (null in photo
+        // mode). Pick the first candidate flow whose value is an el2.
+        Object stateFlow = null;
+        Object current = null;
+        for (String field : new String[]{"m", "p"}) {
+            Object candidate = readField(captureVm, field);
+            try {
+                Object inner = readField(candidate, "a");
+                if (inner != null && inner.getClass().getMethod("getValue") != null) {
+                    candidate = inner;
+                }
+            } catch (Throwable ignored) {
+
+            }
+            Object value = invokeNoArg(candidate, "getValue");
+            if (stateFlow == null) {
+                stateFlow = candidate;
+                current = value;
+            }
+            if (value != null && captureStateClass.isInstance(value)) {
+                stateFlow = candidate;
+                current = value;
+                break;
+            }
+        }
         Class<?> draftClass = Class.forName("s79");
         Class<?> provisionalClass = Class.forName("eyb");
         Class<?> phaseClass = Class.forName("m9g");
@@ -536,11 +539,7 @@ public final class LocketVideoUpload {
                 phaseClass,
                 boolean.class,
                 int.class);
-        // Mirror the recorder finish transition (mask 261622 in the stock
-        // code): besides draft (bit 8) and preview (bit 2048), the first
-        // flag (bit 1) clears and the Long field (bit 512) receives the
-        // clip duration. Keeping the idle camera values for those two
-        // left the review screen's send actions permanently disabled.
+
         int keepMask = 2 | 4 | 16 | 32 | 4096 | 32768 | 131072;
         Object next = copy.invoke(null, current, false, draft,
                 durationMs > 0L ? Long.valueOf(durationMs) : null,
@@ -584,7 +583,7 @@ public final class LocketVideoUpload {
                     rotation = Integer.parseInt(value);
                 }
             } catch (Throwable ignored) {
-                // Unrotated frame is fine.
+
             }
             frame = metadata.getFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
             if (frame == null) {
@@ -628,23 +627,88 @@ public final class LocketVideoUpload {
             try {
                 metadata.release();
             } catch (Throwable ignored) {
-                // Nothing to release.
+
             }
         }
     }
 
-    /**
-     * Finds the capture view-model (`ql2`) from the picker's result callback:
-     * the dispatcher holds a state whose value is the camera screen's pick
-     * handler lambda, which captures the view-model in one of its fields.
-     */
     private static Object findCaptureViewModel(Object dispatcher) {
         try {
             Object state = readField(dispatcher, "b");
-            Object callback = state != null ? invokeNoArg(state, "getValue") : null;
-            return findTyped(callback, "ql2", 3);
+            Object callback = null;
+            try {
+                callback = state != null ? invokeNoArg(state, "getValue") : null;
+            } catch (Throwable ignored) {
+
+            }
+            Object found = findTyped(callback, "ql2", 3);
+            if (found != null) {
+                return found;
+            }
+            // Version-drift fallback: locate the capture view-model
+            // structurally — an object whose "b" field is a draft store
+            // whose "a" function returns the draft root directory.
+            return findCaptureViewModelStructural(state != null ? state : dispatcher);
         } catch (Throwable ignored) {
             return null;
+        }
+    }
+
+    private static Object findCaptureViewModelStructural(Object root) {
+        java.util.ArrayDeque<Object[]> queue = new java.util.ArrayDeque<>();
+        java.util.Set<Object> visited =
+                java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        queue.add(new Object[]{root, 0});
+        int budget = 600;
+        while (!queue.isEmpty() && budget-- > 0) {
+            Object[] entry = queue.poll();
+            Object node = entry[0];
+            int depth = (Integer) entry[1];
+            if (node == null || depth > 5 || !visited.add(node)) {
+                continue;
+            }
+            if (isCaptureViewModel(node)) {
+                LocketLogger.d(TAG, "Capture view-model located structurally: "
+                        + node.getClass().getSimpleName());
+                return node;
+            }
+            if (depth == 5) {
+                continue;
+            }
+            Class<?> type = node.getClass();
+            while (type != null && type != Object.class) {
+                for (Field field : type.getDeclaredFields()) {
+                    Object value;
+                    try {
+                        field.setAccessible(true);
+                        value = field.get(node);
+                    } catch (Throwable ignored) {
+                        continue;
+                    }
+                    if (value == null || value instanceof CharSequence
+                            || value instanceof Number || value instanceof Boolean
+                            || value instanceof java.util.Collection
+                            || value.getClass().isArray()) {
+                        continue;
+                    }
+                    queue.add(new Object[]{value, depth + 1});
+                }
+                type = type.getSuperclass();
+            }
+        }
+        return null;
+    }
+
+    private static boolean isCaptureViewModel(Object node) {
+        try {
+            Object store = readField(node, "b");
+            if (store == null) {
+                return false;
+            }
+            Object root = invokeFunction0(readField(store, "a"));
+            return root instanceof File;
+        } catch (Throwable ignored) {
+            return false;
         }
     }
 
@@ -738,7 +802,7 @@ public final class LocketVideoUpload {
             }
             file.delete();
         } catch (Throwable ignored) {
-            // Best effort cleanup.
+
         }
     }
 }

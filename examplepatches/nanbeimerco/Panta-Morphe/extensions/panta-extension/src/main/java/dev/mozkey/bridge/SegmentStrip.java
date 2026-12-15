@@ -38,6 +38,10 @@ public final class SegmentStrip {
     private static final int LOW_GAP = 900;
     private static final long ANALYZE_DELAY_MS = 250;
     private static final Object ANALYZE_TOKEN = new Object();
+    private static final Object COMPLETE_TOKEN = new Object();
+    private static final long COMPLETE_DELAY_MS = 300;
+    /** The completion shown after the sentence: {start, tail, key, value, reading}, or null. */
+    private static String[] completion;
 
     private static final Handler main = new Handler(Looper.getMainLooper());
     private static final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -75,6 +79,8 @@ public final class SegmentStrip {
     // app's insets never change, so the app does not jump. Later a setting (this preference).
     private static boolean hideCandidates = true;
     private static boolean autoShowUserDict = true;
+    /** Settings.STRIP_COMPLETION: the rest of a word shown at the strip's end. */
+    private static boolean completionOn = true;
     private static final Object CALLBACK_TOKEN = new Object();
     private static final Object THREE_ZENZ_TOKEN = new Object();
     private static int headerHeight;   // Gboard's candidate row (0: not found)
@@ -240,7 +246,11 @@ public final class SegmentStrip {
             }
             applyRaise();
             int top = (raised ? highTop : lowTop) + loc[1];  // touchable from the strip's resting place
-            insets.contentTopInsets = header == 0 ? keyboardTop : Math.min(low, keyboardTop);
+            // Room above the keyboard only while the strip shows something: idle, the part of
+            // the strip taller than Gboard's toolbar row was still taken from the app, a blank
+            // band (the IME window's color) that cut off the app's last line.
+            boolean idle = strip.getVisibility() != View.VISIBLE;
+            insets.contentTopInsets = header == 0 || idle ? keyboardTop : Math.min(low, keyboardTop);
             insets.visibleTopInsets = Math.min(insets.visibleTopInsets, insets.contentTopInsets);
             boolean needTouch = strip.getVisibility() == View.VISIBLE && top < keyboardTop;
             if (needTouch) {
@@ -718,6 +728,8 @@ public final class SegmentStrip {
             }
             generation++;
             segments.clear();
+            completion = null;
+            main.removeCallbacksAndMessages(COMPLETE_TOKEN);
             analyzedReadings = null;
             chosen.clear();
             tempAscii = false;
@@ -740,7 +752,9 @@ public final class SegmentStrip {
         }
         segments.clear();
         segments.addAll(now);
+        if (completion != null && !completion[4].equals(currentReading())) completion = null;
         render();
+        scheduleComplete(gen);
         scheduleCallback();
         scheduleThreeZenz();
         main.removeCallbacksAndMessages(ANALYZE_TOKEN);
@@ -808,6 +822,95 @@ public final class SegmentStrip {
                 });
             });
         }, THREE_ZENZ_TOKEN, due);
+    }
+
+    /** After a short pause in typing: the completion for the sentence's end (worker thread). */
+    private static void scheduleComplete(int gen) {
+        main.removeCallbacksAndMessages(COMPLETE_TOKEN);
+        if (!completionOn || segments.isEmpty() || tempAscii) return;
+        for (String[] s : segments) if ("1".equals(s[2])) return;  // a segment is picked
+        final String reading = currentReading();
+        if (completion != null && completion[4].equals(reading)) return;
+        main.postAtTime(() -> worker.execute(() -> {
+            String r = MozkeyBridge.complete();
+            if ("\u0018".equals(r)) return;  // a key came: the next refresh asks again
+            main.post(() -> {
+                if (gen != generation || !reading.equals(currentReading())) return;
+                String[] f = r.isEmpty() ? null : r.split("\t", -1);
+                completion = completionOn && f != null && f.length >= 5 && f[4].equals(reading) ? f : null;
+                if (completion != null) MozkeyBridge.trace("strip completion " + completion[3]);
+                render();
+            });
+        }), COMPLETE_TOKEN, SystemClock.uptimeMillis() + COMPLETE_DELAY_MS);
+    }
+
+    /**
+     * The completion as shown: {text, "1" when it replaces the end}. The rest of the word
+     * when the end, as shown, is where the word starts; else the whole word (it changes what
+     * is shown: 気まぐれお -> 気まぐれオレンジロード), after an arrow.
+     */
+    private static String[] completionShown() {
+        if (completion == null || segments.isEmpty() || tempAscii) return null;
+        int start;
+        try { start = Integer.parseInt(completion[0]); } catch (NumberFormatException e) { return null; }
+        if (start < 0 || start >= segments.size()) return null;
+        StringBuilder shown = new StringBuilder();
+        for (int i = start; i < segments.size(); i++) {
+            if ("1".equals(segments.get(i)[2])) return null;
+            shown.append(segments.get(i)[0]);
+        }
+        String value = completion[3];
+        String end = shown.toString();
+        if (value.equals(end)) return null;
+        if (value.startsWith(end)) return new String[] {value.substring(end.length()), "0", null};
+        // It replaces the end (気まぐれ -> きまぐれオレンジ☆ロード): the part of the word for
+        // what is typed goes first, small (the head), then the rest as a plain completion.
+        int split = untypedStart(value, completion[2].substring(Math.min(completion[2].length(), completion[1].length())));
+        if (split <= 0) return new String[] {value, "1", null};
+        return new String[] {value.substring(split), "1", value.substring(0, split)};
+    }
+
+    /**
+     * Where in [value] the part for [untyped] (the reading not typed yet) starts: matched from
+     * the end, kana for kana (katakana as hiragana), symbols (☆, ・) passed over. -1 when the
+     * end of the word is not written in kana (東京 for とうきょう...).
+     */
+    static int untypedStart(String value, String untyped) {
+        int[] want = untyped.codePoints().toArray();
+        int j = want.length - 1;
+        if (j < 0) return -1;
+        int i = value.length();
+        while (i > 0) {
+            int cp = value.codePointBefore(i);
+            int at = i - Character.charCount(cp);
+            int h = (cp >= 0x30A1 && cp <= 0x30F6) ? cp - 0x60 : cp;
+            if (h == want[j]) {
+                if (--j < 0) return at;
+            } else if (Character.isLetterOrDigit(cp)) {
+                return -1;
+            }
+            i = at;
+        }
+        return -1;
+    }
+
+    /** The completion was tapped: type the rest of its reading and set the end to it. */
+    private static void onCompletionTapped() {
+        String[] c = completion;
+        if (c == null || service == null || !c[4].equals(currentReading())) return;
+        int start;
+        try { start = Integer.parseInt(c[0]); } catch (NumberFormatException e) { return; }
+        if (start < 0 || start > segments.size() || !c[2].startsWith(c[1])) return;
+        StringBuilder spec = new StringBuilder();
+        spec.append("C\t").append(c[2].substring(c[1].length())).append('\t').append(c[4]).append('\n');
+        for (int i = 0; i < start; i++) {
+            String[] seg = segments.get(i);
+            if (chosen.contains(i)) spec.append("K\t").append(seg[1]).append('\t').append(seg[0]).append('\n');
+            else spec.append("A\t").append(seg[1]).append('\n');
+        }
+        spec.append("K\t").append(c[2]).append('\t').append(c[3]).append('\n');
+        completion = null;
+        onSegmentsChosen(spec.toString(), 0, "strip completion taken " + c[3]);
     }
 
     private static void analyze(int gen) {
@@ -1337,6 +1440,11 @@ public final class SegmentStrip {
             public void bandResized() {
                 if (flowScroll != null) flowScroll.requestLayout();
             }
+
+            @Override
+            public void tapGhost() {
+                onCompletionTapped();
+            }
         });
         strip.addView(flowScroll, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         kanaButton = new TextView(ctx);
@@ -1366,6 +1474,11 @@ public final class SegmentStrip {
     private static void loadSettings(Context ctx) {
         hideCandidates = Settings.bool(ctx, Settings.STRIP_HIDE_CANDIDATES, true);
         autoShowUserDict = Settings.bool(ctx, Settings.STRIP_AUTO_SHOW_USER_DICT, true);
+        completionOn = Settings.bool(ctx, Settings.STRIP_COMPLETION, true);
+        if (!completionOn) {
+            completion = null;
+            main.removeCallbacksAndMessages(COMPLETE_TOKEN);
+        }
         maxLines = Math.max(1, Math.min(4, Settings.integer(ctx, Settings.STRIP_MAX_LINES, 2)));
         dragLines = Math.max(1, Math.min(6, Settings.integer(ctx, Settings.STRIP_DRAG_LINES, 3)));
     }
@@ -1533,6 +1646,8 @@ public final class SegmentStrip {
         boolean[] lowFlags = new boolean[segments.size()];
         for (int i = 0; i < segments.size(); i++) lowFlags[i] = isLow(i);
         segBand.setDragLines(Math.max(dragLines, maxLines));
+        String[] ghost = focusedNow >= 0 ? null : completionShown();
+        segBand.setGhost(ghost == null ? null : ghost[2], ghost == null ? null : ghost[0]);
         segBand.setData(segments, lowFlags, chipH, multi);
         fitLines(ctx, multi, focusedNow);
         if (plusView != null) {

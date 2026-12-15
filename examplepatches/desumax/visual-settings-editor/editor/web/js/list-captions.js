@@ -227,6 +227,7 @@ function capReset(scope) {
   }
   capRender({ grow: true });
 }
+const capAskShut = () => { const ask = $("capAsk"); ask.hidden = true; ask.innerHTML = ""; };
 function capAsk() {
   const ask = $("capAsk"), open = scope => {
     const label = capStr(scope === "primary" ? "reset_primary" : scope === "secondary" ? "reset_secondary" : CAPE.dual ? "reset_bilingual" : "reset_single");
@@ -272,7 +273,8 @@ function captionDialog() {
     if (sb) {
       const seg = sb.closest(".capseg"), id = seg.dataset.capseg, v = +sb.dataset.capv; if (sb.getAttribute("aria-checked") === "true") return;
       capSegPick(seg, v);
-      if (id === "profile") { CAPE.dual = v === 1; CAPE.sec = false; capRender({ grow: true }); }
+      // (a Reset question still up was about the other profile, and its Reset then reset this one)
+      if (id === "profile") { CAPE.dual = v === 1; CAPE.sec = false; capAskShut(); capRender({ grow: true }); }
       else if (id === "tab") { const was = CAPE.tab; CAPE.tab = v; capRender({ slide: v > was ? 1 : -1 }); }
       else if (id === "lang") { CAPE.sec = v === 1; capRender({ grow: true }); }
       else if (id === "order") { capPut("BILINGUAL_PRIMARY_BELOW", v === 1); capPreview(); capResetChk(); }
@@ -281,7 +283,7 @@ function captionDialog() {
     const tg = e.target.closest("[data-captg]");
     if (tg) {
       const id = tg.dataset.captg, on = tg.getAttribute("aria-checked") !== "true", was = tg.dataset.at; tapFeel("toggle");
-      if (id === "independent") { capPut("BILINGUAL_CAPTION_INDEPENDENT", on); if (!on) CAPE.sec = false; }
+      if (id === "independent") { capPut("BILINGUAL_CAPTION_INDEPENDENT", on); if (!on) CAPE.sec = false; capAskShut(); }
       else if (id === "automatic_width") capPut(capMode(), on ? 1 : 0);
       else if (id === "automatic_position") { const f = capPos(), cur = capNum(f); if (on) CAPE.posMem[f] = cur; capPut(f, on ? -1 : CAPE.posMem[f] ?? 100); }
       else if (id === "default_opacity") {
@@ -302,7 +304,7 @@ function captionDialog() {
     if (e.target.closest('[data-capact="match"]')) { capPut("BILINGUAL_SECONDARY_CAPTION_STYLE", ""); capPut("BILINGUAL_SECONDARY_CAPTION_SCALE", -1); tapFeel("tick"); capRender({ grow: true }); return; }
     const sc = e.target.closest("[data-capscope]"); if (sc) { $("capAsk")._open(sc.dataset.capscope); return; }
     const rs = e.target.closest("[data-capreset]");
-    if (rs) { const ask = $("capAsk"); ask.hidden = true; ask.innerHTML = ""; if (rs.dataset.capreset) { tapFeel("tick"); capReset(rs.dataset.capreset); } }
+    if (rs) { capAskShut(); if (rs.dataset.capreset) { tapFeel("tick"); capReset(rs.dataset.capreset); } }
   };
   box.oninput = e => {
     const r = e.target.closest("[data-caprange]"); if (!r || !CAPE) return;
@@ -333,8 +335,8 @@ expose({ CAPF: () => CAPF, CAPF_MAX: () => CAPF_MAX, CAP_EXPLICIT_DEFAULT: () =>
   capRgba: () => capRgba, capEdgeCss: () => capEdgeCss, capLineCss: () => capLineCss, capPreview: () => capPreview,
   capPlaceThumb: () => capPlaceThumb, capSegPick: () => capSegPick, capHeader: () => capHeader,
   capRender: () => capRender, CAP_PAD: () => CAP_PAD, capPin: () => capPin, capUnpin: () => capUnpin,
-  capResetChk: () => capResetChk, capAllDefault: () => capAllDefault, capReset: () => capReset, capAsk: () => capAsk,
-  capSave: () => capSave, captionDialog: () => captionDialog },
+  capResetChk: () => capResetChk, capAllDefault: () => capAllDefault, capReset: () => capReset,
+  capAskShut: () => capAskShut, capAsk: () => capAsk, capSave: () => capSave, captionDialog: () => captionDialog },
   { capDecode: v => (capDecode = v), CAPE: v => (CAPE = v), capApply: v => (capApply = v),
   capColors: v => (capColors = v), capTiles: v => (capTiles = v), capOpacity: v => (capOpacity = v),
   capControls: v => (capControls = v), capEdgeCss: v => (capEdgeCss = v), capLineCss: v => (capLineCss = v),

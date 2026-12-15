@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-13T04:12:55",
-  "description": "## 3.9.0 (2026-12-13)\n\n### New Features\n- **Cricbuzz:** Cricbuzz 16.12.00 is supported.\n- **Truecaller:** Hide the bottom bar's tabs, plain caller announcement, stop contact upload.\n- Copy and save the diagnostic report in every app.\n- The Loki screen lists the new Truecaller and Cricbuzz switches.\n\n### Fixes\n- **ChatGPT:** Temporary chats by default finds the new-chat builder in every build.\n- **LinkedIn:** Expand posts and Anonymous profile viewing keep working on 4.1.1283.\n- The Loki screen follows the app's own light or dark theme.\n\n### Updated App Support\n- **ChatGPT:** ChatGPT 1.2026.342 is supported, replacing 1.2026.328.\n- **Google Photos:** Google Photos 8.4.0.1038368332 is supported, next to 8.2.1.1030356022.\n- **LinkedIn:** LinkedIn 4.1.1283 is supported, replacing 4.1.1276.\n\n**83 patches for 14 apps.** Full list in the [README](https://github.com/lokesh-sparrow/loki-patches#apps).",
-  "download_url": "https://github.com/lokesh-sparrow/loki-patches/releases/download/v3.9.0/patches-3.9.0.mpp",
+  "created_at": "2026-12-15T17:06:34",
+  "description": "## 3.10.0 (2026-12-15)\n\n### New Features\n- **Google Photos:** Move charged photos to free storage, Backup & storage, removable storage and clean shares.\n- The Loki screen opens the Google Photos pages, and Copy report only copies.\n\n### Updated App Support\n- **Cricbuzz:** Cricbuzz 16.13.00 is supported, next to 16.12.00.\n- **Gboard:** Gboard 18.8.4.1022711984 is supported, replacing 18.6.10.1002251336.\n- **Splitwise:** Splitwise 26.12.1 is supported, next to 26.11.3.\n\n**87 patches for 14 apps.** Full list in the [README](https://github.com/lokesh-sparrow/loki-patches#apps).",
+  "download_url": "https://github.com/lokesh-sparrow/loki-patches/releases/download/v3.10.0/patches-3.10.0.mpp",
   "signature_download_url": "",
-  "version": "3.9.0"
+  "version": "3.10.0"
 }

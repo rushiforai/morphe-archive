@@ -4,6 +4,9 @@ import java.io.ByteArrayInputStream;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.security.KeyStore;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
 import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SSLContext;
@@ -27,9 +30,82 @@ final class ClipboardSyncHttpsSocketFactory {
         SSLServerSocket socket = (SSLServerSocket) sslContext()
                 .getServerSocketFactory()
                 .createServerSocket();
+        hardenServerSocket(socket);
         socket.setReuseAddress(true);
         socket.bind(new InetSocketAddress(port));
         return socket;
+    }
+
+    static void hardenServerSocket(SSLServerSocket socket) {
+        if (socket == null) {
+            return;
+        }
+        String[] protocols = selectAllowedProtocols(socket.getSupportedProtocols());
+        if (protocols.length > 0) {
+            socket.setEnabledProtocols(protocols);
+        }
+        String[] ciphers = selectAllowedCipherSuites(socket.getSupportedCipherSuites());
+        if (ciphers.length > 0) {
+            socket.setEnabledCipherSuites(ciphers);
+        }
+    }
+
+    static String[] selectAllowedProtocols(String[] supportedProtocols) {
+        if (supportedProtocols == null || supportedProtocols.length == 0) {
+            return new String[0];
+        }
+        List<String> selected = new ArrayList<>(2);
+        boolean hasTls13 = false;
+        boolean hasTls12 = false;
+        for (String protocol : supportedProtocols) {
+            if ("TLSv1.3".equals(protocol)) {
+                hasTls13 = true;
+            } else if ("TLSv1.2".equals(protocol)) {
+                hasTls12 = true;
+            }
+        }
+        if (hasTls13) {
+            selected.add("TLSv1.3");
+        }
+        if (hasTls12) {
+            selected.add("TLSv1.2");
+        }
+        return selected.toArray(new String[0]);
+    }
+
+    static String[] selectAllowedCipherSuites(String[] supportedCiphers) {
+        if (supportedCiphers == null || supportedCiphers.length == 0) {
+            return new String[0];
+        }
+        List<String> selected = new ArrayList<>();
+        for (String suite : supportedCiphers) {
+            if (isAllowedCipherSuite(suite)) {
+                selected.add(suite);
+            }
+        }
+        return selected.toArray(new String[0]);
+    }
+
+    private static boolean isAllowedCipherSuite(String suite) {
+        if (suite == null || suite.isEmpty()) {
+            return false;
+        }
+        String upper = suite.toUpperCase(Locale.US);
+        if (upper.contains("_NULL_")
+                || upper.contains("_EXPORT_")
+                || upper.contains("_ANON_")
+                || upper.contains("_DES_")
+                || upper.contains("_RC4_")
+                || upper.contains("_MD5")
+                || upper.endsWith("_SHA")) {
+            return false;
+        }
+        if (upper.startsWith("TLS_AES_") || upper.startsWith("TLS_CHACHA20_")) {
+            return true;
+        }
+        boolean ephemeral = upper.contains("_ECDHE_") || upper.contains("_DHE_");
+        boolean aead = upper.contains("_GCM_") || upper.contains("_CHACHA20_");
+        return ephemeral && aead;
     }
 
     private static SSLContext sslContext() throws Exception {

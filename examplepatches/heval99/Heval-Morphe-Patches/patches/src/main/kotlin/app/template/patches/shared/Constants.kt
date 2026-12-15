@@ -350,6 +350,44 @@ object Constants {
     // (system/emoji fallbacks are not changed); bold, condensed and score digits use the same file.
     // SofascoreSmokeTest (a stock TTF as the custom file; all nine emitted fonts equal it) and CLI without -f;
     // runtime NOT_RUN.
+    // 2026-12-14 (no AppTarget change): removed the "Hide Sevilla and Marseille promotion" switch. Its key only gates a
+    // PromotionBannerView on the Sevilla (2833) and Marseille (1641) team pages, and Block marketing notifications already
+    // keeps every PromotionBannerView GONE.
+    // 2026-12-14 (no AppTarget change, static only, runtime NOT_RUN): removed six more Hide promo sections switches, read
+    // on 26.11.30 with dexindex. nba_banner (lui.e), promotion_sfl and promotion_utr (lui.f/h via lui.a): behind the
+    // Promotions setting (Hide betting content forces it off) they only feed PromotionBannerView (lfs.E/G) and, for
+    // SFL/UTR, the "Promotion modal" sheet; Block marketing notifications keeps that view GONE and dismisses the sheet.
+    // featured_tournament_afcon_tab_enabled (window 2025-12-12..2026-01-21 in the AFCON enum) and
+    // featured_tournament_popular_players_enabled (tournament 270 only): AFCON 2025 is over. should_show_world_cup (it
+    // adds the WORLD_CUP main tab, covered by Hide main tabs' featured switch) and show_world_cup_calendar: the 2026
+    // World Cup is over. The Sofa Season key check and the other promo switches stay.
+    // 2026-12-14 (no AppTarget change, 26.11.30; runtime NOT_RUN): four additions, anchors read with dexindex and smali.
+    // (1) Hide betting content: every read of the one static BrandingConfig field (jz6.c; 8 reads in 8 methods: the getter
+    // jz6.m, FeedFragment.onResume, pb5/yx coroutines, l7a.S, nue.b/c/d; the two writers are skipped) passes through
+    // SofascoreControls.sponsorBranding, null while the switch is on; each read sits behind the reader's own branding
+    // check whose failed path already yields null. Found by field type, not by the check's strings (u8p.z and u8p.K look
+    // alike). (2) Hide Games tab: the reminder check gcb.d (static (Context)Z holding "games_reminders_enabled") answers
+    // false and GamesReminderWorker.doWork returns Result.success(). (3) Skip tips: the feed home-tab prompt check hf9.B
+    // (PRIMARY_TAB_PROMPT_DISMISSED + NUMBER_OF_FEED_OPENINGS) answers false. (4) Disable telemetry: the app's Facebook
+    // app-event sender ak0.P (STARTS_WITH "FacebookSdk not initialized while attempting logging") returns at once; it
+    // only logs events, Facebook Login does not use it.
+    // 2026-12-14 (no AppTarget change, static only on 26.11.30, runtime NOT_RUN): Spoiler-free mode phase 6. The
+    // Details module filter also drops TABLE_VIEW (period score tables of every sport) and now reveals at full time
+    // unless final scores stay hidden; the match page tab filter also drops STANDINGS and CUP_TREE; EventDetailsFragment's
+    // media highlight banner (anchor: the one call to a static (Context, IRecent, MediaHighlightSummaryResponse) builder,
+    // the requireContext() and if-eqz before it) is skipped on a hidden page. Competition and team page standings parked.
+    // 2026-12-15 (no AppTarget change, static only on 26.11.30, runtime NOT_RUN): Spoiler-free mode phase 7, new switch
+    // sofascore.spoiler_standings (on, depends on the master). Anchor: the kept model getter
+    // StandingsResponse.getStandings (the only reader of the table list; StandingsTable is deserialized only inside
+    // StandingsResponse); its return passes through SpoilerStandings.standings, which drops a table while a marked
+    // match of its competition and teams is live (row live column liveMatchWinnerCodeColumn, or last seen live), a marked
+    // competition's table while any row is live, and both after full time only with final scores kept hidden. Marks now
+    // store the teams, competition and kickoff next to the event id (old marks are filled in when the match is next seen).
+    // 2026-12-15 (later, same switch, static only on 26.11.30, runtime NOT_RUN): knockout trees. Anchor: the kept model
+    // getter CupTreesResponse.getCupTrees (CupTree is deserialized only inside CupTreesResponse; component1/setCupTrees
+    // have no app callers); SpoilerStandings.cupTrees drops a whole tree holding a marked match's tie (event id or both
+    // teams) while the tie is live (CupTreeBlock.eventInProgress) or the match was seen live, or from kick-off on with
+    // final scores kept hidden; a marked competition's tree while any tie is live (unknown competition counts as marked).
     val COMPATIBILITY_SOFASCORE = Compatibility(
         name = "Sofascore", // App name as it appears in the Android launcher.
         packageName = "com.sofascore.results",
@@ -1082,6 +1120,19 @@ object Constants {
     //   (green_04..green_70) stay green; the dark palette's second slot that held #00985f (the Compose switch
     //   track) gets the night variant, see above; the light theme's bi5 slot that held #33c771 is untouched. Compose slots mapped by simulating the clinit
     //   (register moves), not observed on a device.
+    // 2026-12-14 (245.18750.20261204; runtime NOT_RUN, no emulator approval): "Floating navigation bar" (opt-in
+    //   patch, switch fotmob.floating_navigation_bar off by default, restart required): one invoke-static
+    //   FloatingNavigationBar.install(bar) right after MainActivity.onCreate's iput-object of the
+    //   findViewById(id/bottomNavigationView) result (check-cast BottomNavigationView, after setContentView),
+    //   with the iput's value register. At run time (Android 12L+) the bar leaves linearLayout_listColumn for a
+    //   glass FrameLayout at the bottom of activity_main's root FrameLayout; no placeholder keeps its id (Hide
+    //   main tabs and the Snackbar anchor find the real bar), its layer-list background is replaced by the
+    //   surface layer (no divider), the glass hides with the bar when FotMob shows the navigation rail, the
+    //   bottom inset FotMob's rootView insets listener gives the bar is taken off again, and scrolling lists in
+    //   main_fragment get bottom padding (clipToPadding off) above the glass. No layout or resource edits; the
+    //   fotmob extension keeps its default minSdk (Java 17 language level only). Glass code shared with
+    //   Truecaller's port of hxreborn/morphe-patches 55f4dc7 (GPL-3.0, §7(b) credit kept, see NOTICE); any glass
+    //   failure falls back to the stock bar.
     val COMPATIBILITY_FOTMOB = Compatibility(
         name = "FotMob",
         packageName = "com.mobilefootie.wc2010",
@@ -1189,6 +1240,26 @@ object Constants {
     // sign-in-only); CLI without -f applied all 24 (output
     // 8B1B6382243D4DC7363A7D0452AD6E010A12999A0515C79479362ED5485CDC53); independent apply
     // byte-identical. Runtime NOT_RUN.
+            // 2026-12-14 (245.18750.20261204, static only, runtime NOT_RUN): "Hide match facts cards" (11 switches,
+            //   all off) passes each Facts card through MatchFactsCards right after the builder's read (yh8.invokeSuspend,
+            //   found by "Should show new insight card"; fields from the MatchCards / OneTimeDownloadCards toString
+            //   labels); insights and referee are hooked where their two sources meet. Every card is null-checked or
+            //   goes through the null-safe hp.d list helper on both paths (read from the smali). "Hide Predictor promos"
+            //   nulls the "predictor_onboarding" object in xh8.invokeSuspend (null = no Predictor link on the poll
+            //   card). "Start on Following" became the "Start tab" choice (Following keeps fotmob.start_on_following;
+            //   Leagues, News added). "Disable FotMob+ promo popup" also forces fotmobplus_show_expire_sheet false
+            //   (resubscribe sheet, mfc.b) through the RemoteConfigRules table.
+            // 2026-12-15 (245.18750.20261204, static only, runtime NOT_RUN): Spoiler-free mode hides league tables
+            //   (owner 2026-12-14). FotMob's Table is built only by the table parser and reaches the screen only through
+            //   LeagueTable's sub-table list and its two extra Table fields (dexindex xrefs on 245: readers bl7.a0,
+            //   pfe.b, fi8.b0, xh8, xu5, kvd.emit, nu0, kle, ta9 and LeagueTable.a(I); copies mk7.emit and the parser).
+            //   Every read outside the model's own methods and the LeagueTable builders goes through
+            //   SpoilerFree.leagueTables|leagueTable1|leagueTable2 (empty / null while hidden); each reader already
+            //   size-checks, null-checks or iterates (read from the smali), so each shows its stock "no table" state.
+            //   Fields by anchor: LeagueTable.id after the toString label "', id=", its single List field, its two
+            //   Table fields, Match.matchDate after ",matchDateEx:"; a Table's live matches are found at runtime by
+            //   element type (com.fotmob.models.Match). Marks stay plain match ids; league, parent and kickoff go to
+            //   a side record (heval_fotmob_spoiler_marks) for "Keep final scores hidden".
             AppTarget(
                 version = "245.18750.20261204",
                 versionCode = 18750
@@ -2252,6 +2323,23 @@ object Constants {
     //     writes after the Play purchases query (or the debug flag), so if that query never answers on a device
     //     (no Play Store) the flag may never be written; not checked on a device. All fingerprints OK-unique on
     //     the real matcher (FingerprintProbe: flashscore.ads, .misc.update, .premium).
+    // 2026-12-15 (26.12.1, no AppTarget change; FlashscoreSmokeTest; runtime NOT_RUN): more remote-config keys,
+    // forced through the existing config-value helper chain (anchor "USER_PREFS_CONFIG_KEY-"; keys by enum name
+    // in the ml3 <clinit>). Hide news also answers false for MATCH_REPORTS_ENABLED (ml3.M), MATCH_PREVIEWS_ENABLED
+    // (ml3.N) and BREAKING_NEWS (ml3.v0); all three use the "1"/"0" boolean parser (rt8.p / rt8.A with ze4.m) and
+    // are read through the value's get() (stored lazies tu8.q, tu8.r, tu8.P). New "Hide TV listings" (Manager
+    // default off, switch flashscore.hide_tv_listings) answers false for DETAIL_BROADCASTING_ENABLE (ml3.l, the
+    // match-detail Configuration's broadcastingEnabled via ifi.c()). Left out, dead in 26.12.1:
+    // PUSH_NOTIFICATION_NEWS_ENABLED (qu8 case 5) and DETAIL_HIGHLIGHTS_ENABLE (ou8 case 13): tu8's constructor
+    // builds both lazies and discards them, and no other code reads either key, so a "Hide highlights" switch on
+    // that key would change nothing.
+    // 2026-12-15 (26.12.1 / 530, same APK SHA-256 86d0abc7...d1f4, merged; signer 2c8830db... from the original
+    // base split per provenance; FlashscoreSmokeTest; runtime NOT_RUN): Spoiler-free mode stage C. Anchors: the
+    // match page tab, standings and match page fragments by kept class names (onCreateView returns), the header
+    // fillers by shape D(Context, Object, Object)V plus the kept field name homeResult, the header holder by its
+    // kept name DuelViewHolder, the stage type by the stage enum's kept names (Scheduled, Live, Finished = 3) and the
+    // EventModel ()Z method that passes the int field to it, the league's stage and season ids by the feed-key enum
+    // names HEADER_ID and TOURNAMENT_ID (the same switch as Hide competitions' TEMPLATE_ID).
     val COMPATIBILITY_FLASHSCORE = Compatibility(
         name = "Flashscore",
         packageName = "eu.livesport.FlashScore_com",
@@ -3176,13 +3264,17 @@ object Constants {
     // and the MobileAds/load methods disassemble to an immediate return. 2026-11-03 emulator (patched build of the release batch, stock control): two cold starts, no crash.
     // 2026-11-11: updated to the 6.7.1 rebuild with versionCode 23005546 (Play arm64 via gplaydl, same
     // signer); anchors unchanged; BeSoccerSmokeTest passes.
+    // 2026-12-14: updated to version 6.8.0 (versionCode 23005556, Play merged, same signer); smoke test passes,
+    // FingerprintProbe N/A (no Fingerprint declarations), CLI 2.7.0 without -f applied both patches with --validate;
+    // comparison: 53 of 53 targeted methods changed (MobileAds and Companion, every void ad load,
+    // LicenseClient.checkLicense), no other method changed.
     val COMPATIBILITY_BESOCCER = Compatibility(
         name = "BeSoccer",
         packageName = "com.resultadosfutbol.mobile",
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x2E7D32,
         signatures = setOf("97f9d6deb3d9d3ca623528b77dddc530c49516c90e948628e0354bb530cc3b6f"), // CN=Alejandro Sanchez Blanes, O=Resultados-Futbol.com
-        targets = listOf(AppTarget(version = "6.7.1", versionCode = 23005546))
+        targets = listOf(AppTarget(version = "6.8.0", versionCode = 23005556))
     )
 
     // Verified 2026-10-07 against com.rawcam.app 1.4.3 (versionCode 55, APKPure split bundle
@@ -3333,7 +3425,10 @@ object Constants {
         // 2026-12-11: updated to 2.2.454 (49395, Play arm64-v8a, same signer). BlueMailSmokeTest 1/0;
         // CLI 2/2 (output 594EE8F18818D08ED8B811E82312DC55B284DF9E4B27D3FDABBF4DE9C2013AC8); independent
         // verification PASS (byte-identical output); rc=0 without -f. Runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "2.2.454", versionCode = 49395))
+        // 2026-12-14: updated to version 2.2.456 (versionCode 49517, Play merged, same signer). BlueMailSmokeTest passes,
+        // real probe PASS, CLI 2.7.0 without -f applied both patches; full comparison 20/20 methods, none unintended;
+        // independent semantic review PASS. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "2.2.456", versionCode = 49517))
     )
 
     // Verified 2026-10-12 against com.truecaller 26.39.6 (versionCode 2639006, APKMirror bundle
@@ -3548,6 +3643,7 @@ object Constants {
     // crash; the new patches' effects were not observed, because the Calls, after-call and home UI
     // need SMS registration, which the emulator cannot do. Without MicroG RE, GmsCore support makes
     // "Get started" fail with "Age verification failed" (stock reaches the dialer-role prompt).
+    // (Cause corrected 2026-12-14: Spoof signature exposes a Remote Config age check; see the 2026-12-14 note below.)
     //   - Disable auto-launch (default on): "featureAutoAppLaunchPassive" off. That server
     //     experiment opens the app (VIEW deep link, FLAG_ACTIVITY_NEW_TASK) while the screen is off
     //     for passive users after N inactive days; off keeps everyone in the control group.
@@ -3985,6 +4081,51 @@ object Constants {
     //   (the same decision as the rules entry hook) true returns before anything is shown.
     //   Fixture for both (#234, #232): Play merged 26.48.7, base sha256 0b888a9a246390c444f53956bd5113e5804f6eb20709509fca17e10c91a88805.
     //   FingerprintProbe on it: 70 rows, 66 OK-unique, 4 known multi-matches, 0 missing.
+    // 2026-12-14 (#165, 26.48.7; runtime NOT_RUN): "Floating navigation bar" (opt-in, id
+    //   truecaller.floating_navigation_bar, restart required): one invoke-static
+    //   FloatingNavigationBar.install(bar) right after TruecallerInit.onCreate's single iput-object into
+    //   BottomBarView (after setContentView). At run time the bar moves into a glass FrameLayout and a GONE,
+    //   save-disabled placeholder with the bar's id and stock layout params keeps the constraints; no layout
+    //   or resource edits. Glass code ported from hxreborn/morphe-patches 55f4dc7 (GPL-3.0, §7(b) credit
+    //   kept, see NOTICE). Real probe OK-unique, smoke test, CLI without -f + full comparison; any glass
+    //   failure falls back to the stock bar. The emulator cannot reach the main screen (phone verification).
+    // 2026-12-14 (26.48.7; correction to the 2026-10-22 line "Without MicroG RE, GmsCore support makes 'Get
+    //   started' fail with 'Age verification failed'"): an emulator bisect showed the cause is Spoof signature
+    //   (pulled in by GmsCore support). With the original certificate Firebase Remote Config fetches and turns
+    //   on "featureAgeVerification_MBF_90" (stock default ENABLED_ALPHA_DEBUG, so off in release builds without
+    //   Remote Config); the sign-up gate (tuw.invokeSuspend) then runs Play's age signals check (q8x.c), and with
+    //   a stub or unreachable Play Store the check throws an error code that the mapper (q8x.a(I)) turns into
+    //   "Age verification failed" (-1,-2,-4..-7), "Something went wrong" (-3,-8,0,-100) or "Update required"
+    //   (-10), only for US/BR users. Fix (narrow, owner 2026-12-14): an unnamed dependency of Truecaller's Spoof
+    //   signature (misc/ageverification) puts `goto` to the mapper's own pass branch (the switch default and
+    //   not-US/BR target, bn1.a) at index 0, so any error passes as it does stock elsewhere; the userStatus
+    //   success path and the toggle stay stock. Anchors: the class whose <clinit> holds Play's error names
+    //   (PLAY_STORE_NOT_FOUND, PLAY_STORE_VERSION_OUTDATED, APP_NOT_OWNED, SDK_VERSION_OUTDATED), its public
+    //   final (I)L method with "US"/"BR"; the patch checks the switch default and the country branch agree.
+    //   Verified: real probe OK-unique (2/2), TruecallerAgeSignalsSmokeTest, CLI 2.7.0 without -f + full
+    //   comparison (only q8x.a changed vs the v3.4.0-dev.11 defaults), emulator en-US / SIM us: "Get started"
+    //   reaches the phone-number page with Spoof signature only, with the defaults, and with defaults + the bar.
+    // 2026-12-14 (#249, 26.48.7 same fixture; bytecode only, runtime NOT_RUN): "Hide inbox categories"
+    //   (truecaller.hide_inbox_categories, Contacts & business, patch off by default, switch on once patched).
+    //   Business Home only (the Messages tab's Compose list, s77.invoke, found by its item key
+    //   "available-filters"); the classic inbox's filter chips are not touched. Before the stock
+    //   filters.isEmpty() if-nez the builder also asks BusinessHomeScreenState.morpheHideInboxCategories
+    //   (reads the recents field, mapped through toString ", recents="; extension InboxCategories), so
+    //   the tiles are skipped only while the switch is on and Recents is non-empty. With no recents the
+    //   "View all" link is not shown and the tiles stay. The filters list itself is unchanged.
+    // 2026-12-14 (owner survey, 26.48.7 same fixture; no AppTarget change; runtime NOT_RUN): Disable telemetry
+    //   step 9 makes the first-party analytics tracker drop every event (found by its constructor's exact
+    //   CoroutineName "Analytics" + CoroutineScope; track(event) and dispatch(result) return-void, the suspending
+    //   track returns the kotlin.Unit instance), and step 8 reads seven more reporting toggles as off
+    //   (featureTrackWearables_50625, trackOtherVerificationApps_62593, featureViewImpressionPixels,
+    //   featureFireClickCoordinateEventPixel, featureDiagnosticContactDataCollection, featureBackgroundWorkMetrics,
+    //   featureLogSharedPrefsStats). Hide promotions adds ShowSocialProofBanner_60490 and EnableACSPremiumPromo_45105,
+    //   Hide family button featureFamilyPlan, Disable nags featureMessagingShortcutNudge, Hide Assistant tab the two
+    //   EnableAssistantHintFor*Calls experiments (all through the shared toggle override, read check included).
+    //   Parked keys and the reasons: docs/patch-candidates.md (owner survey 2026-12-14).
+    //   Verified 2026-12-15: CLI 2.7.0 without -f 16/16; vs the batch build exactly 7 methods changed (the three
+    //   toggle resolvers with 13 new forced-off keys each, the tracker's three methods, the controls registry text);
+    //   resources identical. The dispatch early return also drops the tracker's Firebase logEvent branch.
     val COMPATIBILITY_TRUECALLER = Compatibility(
         name = "Truecaller",
         packageName = "com.truecaller",
@@ -5907,7 +6048,10 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x0B6E69,
         signatures = setOf("fe9b87e61648c71b5ecc586907a04698334f953c450bfc076c518d50f9112117"),
-        targets = listOf(AppTarget(version = "10.0.2", versionCode = 440))
+        // 2026-12-14: updated to version 10.0.5 (versionCode 442, Play merged, same signer). RteNewsSmokeTest passes, real
+        // probe PASS, CLI 2.7.0 without -f applied Disable ads; full comparison 2/2 methods (the ad block composable and
+        // its loadAd call), none unintended; independent semantic review PASS. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "10.0.5", versionCode = 442))
     )
 
     // Verified 2026-10-26 against se.footballaddicts.livescore 6.15.10 (versionCode 731,
@@ -6266,7 +6410,10 @@ object Constants {
         // the hidden inner holder reports an empty entry at adapter position -1, so the analytics row position of that page can be
         // off by one (no functional impact). A blank margin may remain on some pages (runtime not run). Not covered: the entitlement
         // code is DR's server-side account/offer model.
-        targets = listOf(AppTarget(version = "4.40.5", versionCode = 440500))
+        // 2026-12-14: updated to version 4.40.6 (versionCode 440600, Play merged, same signer); smoke test and real probe
+        // pass, CLI 2.7.0 without -f applied all 3 default patches with --validate; comparison: 9 of 9 targeted methods
+        // changed as intended, target bodies identical to 4.40.5, no other method changed.
+        targets = listOf(AppTarget(version = "4.40.6", versionCode = 440600))
     )
 
     // Verified 2026-10-29 against com.viaplay.android 26.42.1 (versionCode 2642010, user-supplied
@@ -6962,7 +7109,13 @@ object Constants {
         // 2026-12-11: updated to 9.26.1 (240092601, Play arm64-v8a, same signer). ListonicSmokeTest 1/0;
         // CLI 2.1.1 without -f applied both (output F4EAEBFD353B1032F425EFC8901DEC048E6D057AB7A45904EFBE4DFC4274C3A1);
         // independent verification PASS (byte-identical output). Runtime NOT_RUN.
-        targets = listOf(AppTarget(version = "9.26.1", versionCode = 240092601))
+        // 2026-12-14: updated to version 9.27.0 (versionCode 240092700, Play merged, same signer). The eager ad-SDK warm-up
+        // is initializeEager$AdCompanion_core now (Kotlin name mangling); since 9.26.0 the optional step had silently
+        // matched nothing, so the warm-up still started. The fingerprint now accepts both names and the step is required.
+        // ListonicSmokeTest passes (asserts the warm-up returns early), real probe PASS, CLI 2.7.0 without -f applied
+        // both patches; after the fix CLI 2.7.0 without -f + full comparison: 25/25 methods changed as intended (the 24
+        // earlier ones plus initializeEager$AdCompanion_core), none unintended; independent semantic review of the rest. Runtime NOT_RUN.
+        targets = listOf(AppTarget(version = "9.27.0", versionCode = 240092700))
     )
 
     // 2026-11-26 (GitHub #180): My Talking Tom 26.5.4.9664 (merged Play splits, arm64; signer
@@ -7323,6 +7476,42 @@ object Constants {
         // button (EIB_rewards, gone in the stock layout, shown from MainActivity.onCreate); the tab patches' expected
         // bar list includes it and leaves it untouched. EyeconSmokeTest PASS, FingerprintProbe 21/21 OK-unique, CLI 2.7.0
         // without -f applied every patch, full stock-vs-patched comparison and semantic review PASS. Runtime NOT_RUN.
+        // 2026-12-14 (same build, issue #206): "Hide Rewards tab" (off by default). EIB_rewards is GONE in the layout and
+        // only shown by the keypad-position method (the one Hide Premium tab patches, found here by "rewards_tab_enabled",
+        // read nowhere else but the remote-config defaults): the remote flag shows Rewards, sets EIB_spam GONE and moves
+        // the keypad above the bar. The patch forces the flag's move-result register to 0 right after the read, so the app
+        // builds its Rewards-off bar (Spam back, keypad from its own setting); the bar is a weight-1 LinearLayout, no gap.
+        // Deep links can still open the Rewards screen.
+        // Same day, "Hide Spam tab" fixed: the 2026-12-01 note "Nothing in the smali sets their visibility" no longer holds
+        // for 816. The keypad-position method (called from onCreate and onActivityResult) sets EIB_spam VISIBLE whenever the
+        // Rewards flag is off, which undid the layout edit at runtime. Hide Spam tab keeps the layout edit (covers the time
+        // before that method runs) and now also inserts findViewById(id/EIB_spam).setVisibility(8) before each return-void
+        // of it, through the same helper as Hide Premium tab (v0/v1 only, locals dead at a return; both steps can sit in
+        // front of one return in either order). No other code sets EIB_spam's visibility (field and id xrefs checked);
+        // HistoryFragment and the Spam-fragment highlight read getVisibility and fall back to their non-Spam branch.
+        // The keypad-position fingerprint is now KeypadPositionFingerprint (was PremiumTabFingerprint, same anchors).
+        // EyeconSmokeTest PASS with Premium + Spam + Rewards applied together (both GONE steps before every return-void,
+        // the forced flag, every other instruction of the method identical to stock); FingerprintProbe on eyecon.ui:
+        // KeypadPositionFingerprint, RewardsTabFingerprint and AiButtonFingerprint OK-unique. (With the flag on, W0 also
+        // shows Premium.) Morphe CLI 2.7.0 without -f (--validate) applied defaults + Spam, + Premium + Rewards, and Spam
+        // alone; whole-APK comparison vs stock and vs the v3.4.0-dev.11 build (same selection): only MainActivity.W0
+        // differs from dev.11 (the Spam GONE steps and the forced Rewards flag), resources identical to dev.11.
+        // Runtime NOT_RUN.
+        // 2026-12-15 (same build, issue #239): "Disable contact upload" gap closed. DBContacts' server sync
+        // (ContactsServerSyncFingerprint: kept class DBContacts, (String, ArrayList x3, Z)V, "DBContacts.updateServer:")
+        // posted the removed contacts (removecontacts.jsp, number@name pairs) before it asks the upload gate: when p3 is
+        // not empty it builds a Runnable over p3 and hands it to a static (executor, int, Runnable)V dispatch. The patch
+        // removes only that dispatch call (found as the call right after the constructor that carries the move-object copy
+        // of p3, before the log string; void, no result read, no branch target), so no register changes; the Runnable
+        // class itself (an R8-merged 18-case switch) is not hooked. New opt-in "Skip contacts consent prompt": the kept
+        // RegistrationActivity's ()Z check reading "SP_KEY_DID_EYECON_CONSENT_APPROVED" (ConsentPromptCheckFingerprint)
+        // returns false, the answer after consent; its three callers (A0, a0, b0) then take their stock go-on branch.
+        // Unlike Continue, this skips the Pakistan-only GPS region request that the dialog's continuation runs, and the
+        // consent key stays unset. EyeconSmokeTest PASS (server sync = stock minus that call, same registers and branch
+        // targets; consent check forced false, callers branch if-eqz on it); FingerprintProbe 24/24 OK-unique; CLI 2.7.0
+        // without -f 7/7, and the whole APK vs the previous verified build with the same selection changes only
+        // DBContacts.j0 (one dispatch call removed, branch targets kept) and RegistrationActivity.O0 (returns false);
+        // resources identical to stock. Runtime NOT_RUN.
         targets = listOf(AppTarget(version = "4.2026.12.10.1545", versionCode = 816))
     )
 

@@ -107,39 +107,52 @@ public final class PatchLabDiagnostics {
 
         SharedPreferences sp = ctx != null ? ctx.getSharedPreferences(DIAG_PREFS, Context.MODE_PRIVATE) : null;
         int crashes = sp != null ? sp.getInt("crash_count", 0) : 0;
-        String lastMod = sp != null ? sp.getString("last_crash_module", "Ninguno") : "Ninguno";
+        String noneLabel = PatchLabPrefs.tr("Ninguno", "None");
+        String lastMod = sp != null ? sp.getString("last_crash_module", noneLabel) : noneLabel;
+        if ("Ninguno".equals(lastMod) || "none".equalsIgnoreCase(lastMod)) lastMod = noneLabel;
 
         StringBuilder sb = new StringBuilder();
         sb.append("PatchLab Bundle: v").append(PatchLabPrefs.BUNDLE_VERSION).append('\n');
         sb.append("YouTube: ").append(PatchLabPrefs.getHostAppVersion(ctx)).append('\n');
         sb.append("Android SDK: ").append(Build.VERSION.SDK_INT)
                 .append(" (").append(Build.VERSION.RELEASE).append(", ").append(Build.SUPPORTED_ABIS[0]).append(")\n");
-        sb.append("Dispositivo: ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append('\n');
-        sb.append("Memoria JVM: ").append(usedMb).append(" / ").append(maxMb).append(" MB | Nativa: ").append(nativeMb).append(" MB\n");
-        sb.append("Perfil rendimiento: ").append(PatchLabPrefs.getPerfProfile())
-                .append(" | Red: ").append(PerformanceEngine.getConnectionLabel())
-                .append(" | RAM clase: ").append(PerformanceEngine.getMemoryClassMb()).append(" MB")
-                .append(" | Caché HTTP: ").append(PerformanceEngine.getActiveHttpDiskCacheMb()).append(" MB")
-                .append(" | QUIC ads bloq.: ").append(PerformanceEngine.getBlockedQuicHints())
-                .append(" | Telemetría omitida: ").append(PerformanceEngine.getTelemetryListenersSkipped())
+        sb.append(PatchLabPrefs.tr("Dispositivo: ", "Device: "))
+                .append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append('\n');
+        sb.append(PatchLabPrefs.tr("Memoria JVM: ", "JVM Memory: "))
+                .append(usedMb).append(" / ").append(maxMb)
+                .append(PatchLabPrefs.tr(" MB | Nativa: ", " MB | Native: "))
+                .append(nativeMb).append(" MB\n");
+        sb.append(PatchLabPrefs.tr("Perfil rendimiento: ", "Performance profile: ")).append(PatchLabPrefs.getPerfProfile())
+                .append(PatchLabPrefs.tr(" | Red: ", " | Network: ")).append(PerformanceEngine.getConnectionLabel())
+                .append(PatchLabPrefs.tr(" | RAM clase: ", " | RAM class: ")).append(PerformanceEngine.getMemoryClassMb()).append(" MB")
+                .append(PatchLabPrefs.tr(" | Caché HTTP: ", " | HTTP Cache: ")).append(PerformanceEngine.getActiveHttpDiskCacheMb()).append(" MB")
+                .append(PatchLabPrefs.tr(" | QUIC ads bloq.: ", " | QUIC ads blocked: ")).append(PerformanceEngine.getBlockedQuicHints())
+                .append(PatchLabPrefs.tr(" | Telemetría omitida: ", " | Telemetry skipped: ")).append(PerformanceEngine.getTelemetryListenersSkipped())
                 .append(" | TrimMem: ").append(PerformanceEngine.getTrimEventsHandled()).append('\n');
         sb.append("Audio: ").append(AudioEngine.getAudioRouteSummary(ctx)).append('\n');
-        sb.append("RYD caché: ").append(RydEngine.getCacheSize()).append(" videos\n");
-        sb.append("Descargas: ").append(DownloadsEngine.getActiveCount()).append(" activas, ")
-                .append(DownloadsEngine.getCompletedCount()).append(" completadas (")
+        sb.append(PatchLabPrefs.tr("RYD caché: ", "RYD cache: ")).append(RydEngine.getCacheSize()).append(" videos\n");
+        sb.append(PatchLabPrefs.tr("Descargas: ", "Downloads: ")).append(DownloadsEngine.getActiveCount())
+                .append(PatchLabPrefs.tr(" activas, ", " active, "))
+                .append(DownloadsEngine.getCompletedCount())
+                .append(PatchLabPrefs.tr(" completadas (", " completed ("))
                 .append(PatchLabPrefs.getDownloadsParallelThreads()).append("x)\n");
-        sb.append("Promos/Premium bloqueadas: ").append(PromoBlocker.getBlockedCount()).append('\n');
-        sb.append("Smart Feed filtrados: ").append(SmartFeedEngine.getFilteredCount()).append('\n');
-        sb.append("Parches activos (").append(patches.size()).append("): ").append(patches.toString()).append('\n');
-        sb.append("Crashes registrados: ").append(crashes).append(" | Último módulo: ").append(lastMod).append('\n');
+        sb.append(PatchLabPrefs.tr("Promos/Premium bloqueadas: ", "Promos/Premium blocked: "))
+                .append(PromoBlocker.getBlockedCount()).append('\n');
+        sb.append(PatchLabPrefs.tr("Smart Feed filtrados: ", "Smart Feed filtered: "))
+                .append(SmartFeedEngine.getFilteredCount()).append('\n');
+        sb.append(PatchLabPrefs.tr("Parches activos (", "Active patches ("))
+                .append(patches.size()).append("): ").append(patches.toString()).append('\n');
+        sb.append(PatchLabPrefs.tr("Crashes registrados: ", "Recorded crashes: ")).append(crashes)
+                .append(PatchLabPrefs.tr(" | Último módulo: ", " | Last module: ")).append(lastMod).append('\n');
         return sb.toString();
     }
 
     public static String getLastCrashTrace(Context ctx) {
-        if (ctx == null) return "Sin errores registrados.";
+        String emptyMsg = PatchLabPrefs.tr("Sin errores registrados.", "No crashes recorded.");
+        if (ctx == null) return emptyMsg;
         SharedPreferences sp = ctx.getSharedPreferences(DIAG_PREFS, Context.MODE_PRIVATE);
         String trace = sp.getString("last_crash_trace", "");
-        return trace.isEmpty() ? "Sin errores registrados." : trace;
+        return trace.isEmpty() ? emptyMsg : trace;
     }
 
     public static void clearCrashLogs(Context ctx) {

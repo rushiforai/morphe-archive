@@ -478,9 +478,7 @@ private object CallNotificationTitleFingerprint : Fingerprint(
 @Suppress("unused")
 val customAccentColorPatch = patch(
     name = "Custom accent color",
-    description = "Choose Zalo's accent color and light header gradient in Nezumi's Settings (Android 11+). " +
-        "Buttons, links, tabs, checkmarks and the header follow it, with white or black text picked for contrast. " +
-        "Applied after restarting Zalo.",
+    description = "Changes Zalo's accent color and light header gradient, with text contrast picked automatically. Android 11+, applied after restarting Zalo.",
     default = false,
 ) {
     compatibleWith(accentCompatibility)

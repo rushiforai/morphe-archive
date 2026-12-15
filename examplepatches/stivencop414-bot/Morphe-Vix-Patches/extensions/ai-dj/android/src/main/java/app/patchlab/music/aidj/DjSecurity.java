@@ -243,27 +243,30 @@ public final class DjSecurity {
      */
     public static String validateEndpointUrl(String rawUrl, boolean allowLocalHttp) {
         if (rawUrl == null || rawUrl.trim().isEmpty()) {
-            return "URL vacía";
+            return DjI18n.t("URL vacía", "Empty URL");
         }
         try {
             URI uri = new URI(rawUrl.trim());
             String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
             String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.ROOT);
-            if (host.isEmpty()) return "Host inválido en URL";
+            if (host.isEmpty()) return DjI18n.t("Host inválido en URL", "Invalid host in URL");
             if (uri.getUserInfo() != null || uri.getFragment() != null) {
-                return "La URL no debe incluir credenciales ni fragmentos";
+                return DjI18n.t("La URL no debe incluir credenciales ni fragmentos",
+                        "URL must not include credentials or fragments");
             }
             if ("https".equals(scheme)) return null;
             if ("http".equals(scheme)) {
                 if (!allowLocalHttp) {
-                    return "Se requiere HTTPS (activa 'Permitir HTTP local' solo para servidores locales)";
+                    return DjI18n.t("Se requiere HTTPS (activa 'Permitir HTTP local' solo para servidores locales)",
+                            "HTTPS is required (enable 'Allow local HTTP' only for local servers)");
                 }
                 if (isLocalOrLanHost(host)) return null;
-                return "HTTP solo está permitido en hosts locales/LAN (127.0.0.1, localhost, 10.x, 192.168.x, 172.16-31.x)";
+                return DjI18n.t("HTTP solo está permitido en hosts locales/LAN (127.0.0.1, localhost, 10.x, 192.168.x, 172.16-31.x)",
+                        "HTTP is only allowed for local/LAN hosts (127.0.0.1, localhost, 10.x, 192.168.x, 172.16-31.x)");
             }
-            return "Protocolo no soportado: " + scheme;
+            return DjI18n.t("Protocolo no soportado: ", "Unsupported protocol: ") + scheme;
         } catch (Throwable t) {
-            return "URL mal formada";
+            return DjI18n.t("URL mal formada", "Malformed URL");
         }
     }
 

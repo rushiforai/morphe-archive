@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120000">
+        <item quantity="other">%1$d ώρες</item>
+        <item quantity="one">%1$d ώρα</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120001">
+        <item quantity="other">%1$d λεπτά</item>
+        <item quantity="one">%1$d λεπτό</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120002">
+        <item quantity="other">Πλησιάζετε το όριο των %1$d λεπτών</item>
+        <item quantity="one">Πλησιάζετε το όριο του %1$d λεπτού</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120003">
+        <item quantity="other">Κλείσιμο σε %1$d δευτερόλεπτα…</item>
+        <item quantity="one">Κλείσιμο σε %1$d δευτερόλεπτο…</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120004">
+        <item quantity="other">Αντιστοιχίστηκαν %d πλήκτρα</item>
+        <item quantity="one">Αντιστοιχίστηκε %d πλήκτρο</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120006">
+        <item quantity="other">Τα %s εγκαταστάθηκαν.</item>
+        <item quantity="one">Τα %s εγκαταστάθηκαν.</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120007">
+        <item quantity="other">%d ώρες</item>
+        <item quantity="one">%d ώρα</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120008">
+        <item quantity="other">Έγινε εισαγωγή %d λέξεων</item>
+        <item quantity="one">Έγινε εισαγωγή %d λέξης</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120009">
+        <item quantity="other">Μπορείτε να προσθέσετε έως και %d λέξεις</item>
+        <item quantity="one">Μπορείτε να προσθέσετε έως και %d λέξη</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f12000a">
+        <item quantity="other">%1$d στα %2$d αστέρια</item>
+        <item quantity="one">%1$d στα %2$d αστέρια</item>
+    </plurals>
+</resources>

@@ -183,4 +183,40 @@ assert.ok(oauthRefreshCalls >= 5, "OAuth auto-refresh must be invoked prior to D
 // 4. MCP Read-Only write guard
 await assert.rejects(() => PL.McpServer.executeTool("create_note", { path: "x.md", content: "hi" }, true), (e) => /Read-Only/.test(String(e)));
 
+// 5. Bilingual UI language selector (Auto / English / Español)
+assert.equal(PL.getUiLanguage(), "auto");
+PL.setUiLanguage("en");
+assert.equal(PL.getUiLanguage(), "en");
+assert.equal(PL.isSpanishUi(), false);
+assert.equal(PL.tr("Settings", "Ajustes"), "Settings");
+PL.setUiLanguage("es");
+assert.equal(PL.getUiLanguage(), "es");
+assert.equal(PL.isSpanishUi(), true);
+assert.equal(PL.tr("Settings", "Ajustes"), "Ajustes");
+PL.setUiLanguage("auto");
+assert.equal(PL.getUiLanguage(), "auto");
+
+// 6. Bugfix regression checks: HTML escaping, UTF-8 Base64, nested segment encoding, Gemini header auth
+assert.equal(PL.escapeHtml(`<script>"a"&'b'</script>`), "&lt;script&gt;&quot;a&quot;&amp;&#39;b&#39;&lt;/script&gt;");
+assert.equal(PL.encodePathSegments("Daily/2026/Note #1 & Café.md"), "Daily/2026/Note%20%231%20%26%20Caf%C3%A9.md");
+const utf8Sample = "Hola 🌍 canción ñandú — 100% seguro";
+assert.equal(PL.base64ToUtf8(PL.utf8ToBase64(utf8Sample)), utf8Sample);
+
+// GitHub nested path must keep '/' unescaped while encoding segment characters
+PL.setPref("sync_github_repo", "tester/vault-one");
+await gh.upload("Daily/Notas & Ideas.md", utf8Sample);
+const ghPut = httpCalls.find((c) => c.method === "PUT" && c.url.includes("api.github.com/repos/tester/vault-one/contents/"));
+assert.ok(ghPut && ghPut.url.endsWith("/contents/Daily/Notas%20%26%20Ideas.md"), "GitHub contents URL must preserve '/' between path segments");
+
+// Gemini AI request must use x-goog-api-key header instead of URL ?key= query string
+const gemSpec = PL.AI.buildRequestSpec(PL.AI.DEFAULT_PROFILES.gemini, [{ role: "user", content: "hi" }], false);
+assert.ok(!gemSpec.url.includes("key="), "Gemini API key must not be placed in URL query string");
+assert.equal(gemSpec.headers["x-goog-api-key"], "{{SECRET:ai_key_gemini}}");
+
+// Local version history snapshot storage works cleanly and deduplicates
+PL.Storage.saveSnapshot("Inbox/Test.md", "v1");
+PL.Storage.saveSnapshot("Inbox/Test.md", "v1");
+PL.Storage.saveSnapshot("Inbox/Test.md", "v2");
+assert.equal(PL.Storage.loadHistory()["Inbox/Test.md"].length, 2);
+
 console.log(`ALL PATCHLAB RUNTIME TESTS PASSED (oauthRefreshes=${oauthRefreshCalls}, httpCalls=${httpCalls.length})`);

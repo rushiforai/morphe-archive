@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <FrameLayout style="@style/APKTOOL_DUMMYVAL_0x7f1502f7">
+        <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/key_pos_search_header_search" android:foreground="@drawable/APKTOOL_DUMMYVAL_0x7f080297" style="@style/APKTOOL_DUMMYVAL_0x7f1502f8" />
+    </FrameLayout>
+    <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0258" android:layout_width="0.0dip" android:layout_height="fill_parent" android:layout_weight="1.0" />
+    <FrameLayout style="@style/APKTOOL_DUMMYVAL_0x7f150cfc">
+        <com.google.android.libraries.inputmethod.widgets.SoftKeyView android:id="@id/key_pos_search_header_cancel" android:foreground="@drawable/APKTOOL_DUMMYVAL_0x7f080297" style="@style/APKTOOL_DUMMYVAL_0x7f150329" />
+    </FrameLayout>
+</merge>

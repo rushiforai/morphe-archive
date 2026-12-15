@@ -52,7 +52,10 @@ private val PRESS = """
     move-result v1
     const/4 v2, 0x0
     cmpg-float v3, v0, v2
+    if-ltz v3, :no_button
+    cmpg-float v3, v1, v2
     if-gez v3, :have_button
+    :no_button
     return-void
     :have_button
     move-object/from16 v3, p0

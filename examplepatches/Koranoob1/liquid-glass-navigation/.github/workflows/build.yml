@@ -1,0 +1,257 @@
+name: Build Liquid Glass
+on:
+  push:
+    branches: [main, dev]
+    paths-ignore:
+      - patches-bundle.json
+      - CHANGELOG.md
+  workflow_dispatch:
+  pull_request:
+    branches: [main, dev]
+permissions:
+  contents: read
+  packages: read
+concurrency:
+  group: liquid-glass-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    outputs:
+      upstream: ${{ steps.target.outputs.upstream }}
+    steps:
+      - name: Resolve published official release
+        id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHANNEL: ${{ github.base_ref || github.ref_name }}
+        run: |
+          set -euo pipefail
+          case "$CHANNEL" in main|dev) ;; *) exit 1 ;; esac
+          version=$(gh api "repos/MorpheApp/morphe-patches/contents/patches-bundle.json?ref=$CHANNEL" --jq .content | base64 -d | jq -er .version)
+          if [ "$CHANNEL" = main ]; then
+            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          else
+            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-dev\.[0-9]+)?$ ]]
+          fi
+          tag="v$version"
+          gh api "repos/MorpheApp/morphe-patches/releases/tags/$tag" | jq -e --arg tag "$tag" --arg asset "patches-$version.mpp" '.tag_name == $tag and .draft == false and any(.assets[]; .name == $asset and .state == "uploaded")' >/dev/null
+          echo "upstream=$tag" >> "$GITHUB_OUTPUT"
+          echo "Official $CHANNEL release: $tag"
+  build:
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: custom
+          persist-credentials: false
+      - name: Test signing protocol before compiling
+        run: python3 custom/liquid-glass/sign_mpp.py selftest
+      - uses: actions/checkout@v6
+        with:
+          repository: MorpheApp/morphe-patches
+          ref: ${{ needs.resolve.outputs.upstream }}
+          path: upstream
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            upstream/**/*.gradle*
+            upstream/gradle/libs.versions.toml
+            upstream/gradle/wrapper/gradle-wrapper.properties
+      - name: Use preinstalled Android SDK
+        run: |
+          test -d "$ANDROID_HOME"
+          if [ ! -d "$ANDROID_HOME/platforms/android-36" ]; then
+            sdkmanager 'platforms;android-36'
+          fi
+          ls "$ANDROID_HOME/platforms"
+      - name: Apply and verify overlay
+        run: |
+          git -C upstream rev-parse HEAD
+          python3 custom/liquid-glass/apply.py upstream
+          python3 custom/liquid-glass/apply.py upstream
+          rm -f upstream/morphe-signing.pub
+          printf '\nUnofficial Liquid Glass Navigation derivative. Not affiliated with MorpheApp.\n' >> upstream/NOTICE
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("upstream/patches/build.gradle.kts")
+          s = p.read_text()
+          import re
+          for field, value in {"description": "Unofficial Liquid Glass Navigation derivative of Morphe Patches", "source": "https://github.com/Koranoob1/liquid-glass-navigation", "website": "https://github.com/Koranoob1/liquid-glass-navigation", "author": "Liquid Glass Navigation contributors; based on MorpheApp"}.items():
+              s, n = re.subn(r'(?m)^(\s*'+field+r'\s*=\s*)[^\n]+', lambda m: m[1]+'"'+value+'"', s, count=1)
+              if n != 1:
+                  raise ValueError("Missing upstream metadata: "+field)
+          p.write_text(s)
+          PY
+      - name: Assign bundle version
+        id: version
+        env:
+          UPSTREAM: ${{ needs.resolve.outputs.upstream }}
+        run: |
+          # Project-owned monotonic numbering, independent of upstream SemVer.
+          # Starting at 3.0 avoids downgrades from the historical 2.x custom versions.
+          if [ "${{ github.base_ref || github.ref_name }}" = main ]; then
+            version="3.0.$GITHUB_RUN_NUMBER"
+          else
+            version="3.0.$GITHUB_RUN_NUMBER-dev.1"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          sed -i -E "s/^version[[:space:]]*=.*/version = $version/" upstream/gradle.properties
+      - name: Build MPP
+        working-directory: upstream
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MORPHE_PACKAGES_TOKEN: ${{ secrets.MORPHE_PACKAGES_TOKEN }}
+          MORPHE_PACKAGES_USER: ${{ vars.MORPHE_PACKAGES_USER }}
+        run: |
+          chmod +x gradlew
+          set -o pipefail
+          for attempt in 1 2 3; do
+            if ./gradlew :patches:buildAndroid -PpatchesName="Liquid Glass Navigation (unofficial)" --no-daemon --warning-mode all 2>&1 | tee "$RUNNER_TEMP/gradle-build.log"; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ] || ! grep -Eiq 'Plugin .* was not found|Could not resolve|Could not GET|Could not HEAD|Read timed out|Connection reset|HTTP (429|5[0-9][0-9])|status code (429|5[0-9][0-9])' "$RUNNER_TEMP/gradle-build.log"; then
+              exit 1
+            fi
+            echo "::warning::Dependency resolution failed; retry $((attempt + 1))/3."
+            sleep "$((attempt * 15))"
+          done
+          test -n "$(find patches/build/libs -maxdepth 1 -name '*.mpp' -print -quit)"
+      - name: Archive complete corresponding source
+        run: |
+          mkdir -p output
+          shopt -s nullglob
+          files=(upstream/patches/build/libs/*.mpp)
+          test "${#files[@]}" -eq 1
+          cp "${files[0]}" "output/patches-${{ steps.version.outputs.version }}.mpp"
+          printf '%s\n' '${{ steps.version.outputs.version }}' > output/version.txt
+          printf '%s\n' '${{ needs.resolve.outputs.upstream }}' > output/upstream.txt
+          git -C upstream rev-parse HEAD > output/upstream-commit.txt
+          # Official changelog for the Manager changelog entry; not a release asset.
+          cp upstream/CHANGELOG.md output/upstream-CHANGELOG.md || : > output/upstream-CHANGELOG.md
+          python3 - <<'PY'
+          import pathlib, zipfile
+          p, = pathlib.Path("output").glob("*.mpp")
+          with zipfile.ZipFile(p) as z:
+              assert z.testzip() is None
+              assert "classes.dex" in z.namelist()
+          PY
+          cp upstream/LICENSE upstream/NOTICE output/
+          cp custom/liquid-glass/LICENSE-APACHE-2.0 custom/liquid-glass/THIRD_PARTY.md output/
+          git -C upstream ls-files -z -- ':!morphe-signing.pub' | tar -C upstream --null -T - -cf output/source.tar
+          tar -C upstream -rf output/source.tar extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/ui/glass/LiquidGlassRenderer.java patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/LiquidGlassNavigationPatch.kt
+          tar -C upstream -rf output/source.tar extensions/youtube/src/main/java/app/morphe/extension/youtube/settings/preference/LiquidGlassSettingsDialog.java extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/LiquidGlassTabClip.java
+          tar -C upstream -rf output/source.tar extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/ui/glass/LiquidGlassMotion.java
+          tar -C upstream -rf output/source.tar extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/patches/glassmenus/LiquidGlassMenuStyle.java patches/src/main/kotlin/app/morphe/patches/youtube/layout/glassmenus/LiquidGlassMenusPatch.kt
+          tar -C upstream -rf output/source.tar extensions/youtube/src/main/java/app/morphe/extension/youtube/patches/LiquidGlassButtons.java patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/LiquidGlassButtonsPatch.kt
+          tar -C custom -rf output/source.tar liquid-glass .github/workflows/build.yml
+          gzip output/source.tar
+      - uses: actions/upload-artifact@v6
+        with:
+          name: liquid-glass-bundle
+          path: output/
+          if-no-files-found: error
+
+  publish:
+    name: Publish Manager update
+    needs: [resolve, build]
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CHANNEL: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v7
+        with:
+          name: liquid-glass-bundle
+          path: dist
+      - name: Sign MPP and verify pinned signer
+        env:
+          MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          python3 liquid-glass/sign_mpp.py selftest
+          git fetch origin +refs/heads/main:refs/remotes/origin/main +refs/heads/dev:refs/remotes/origin/dev
+          for branch in main dev; do
+            if git show "origin/$branch:patches-bundle.json" > "$RUNNER_TEMP/pinned-$branch.json"; then
+              python3 -m json.tool "$RUNNER_TEMP/pinned-$branch.json" >/dev/null
+            else
+              rm -f "$RUNNER_TEMP/pinned-$branch.json"
+            fi
+          done
+          version=$(cat dist/version.txt)
+          python3 liquid-glass/sign_mpp.py sign "dist/patches-$version.mpp" --key-out dist/signing.pub --pin-manifest "$RUNNER_TEMP/pinned-main.json" --pin-manifest "$RUNNER_TEMP/pinned-dev.json"
+          python3 liquid-glass/sign_mpp.py verify "dist/patches-$version.mpp" --expected "$(cat dist/signing.pub)"
+      - name: Publish immutable release and advance source manifest
+        run: |
+          set -euo pipefail
+          # Never publish a stale build after a newer source commit.
+          git fetch origin "$CHANNEL"
+          if [ "$(git rev-parse "origin/$CHANNEL")" != "$GITHUB_SHA" ]; then
+            echo 'Branch advanced; skip stale publication.'
+            exit 0
+          fi
+          version=$(cat dist/version.txt)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-dev\.[0-9]+)?$ ]]
+          tag="v$version"
+          asset="patches-$version.mpp"
+          test -s "dist/$asset"
+          test -s dist/source.tar.gz
+          flags=()
+          if [ "$CHANNEL" = dev ]; then flags+=(--prerelease --latest=false); else flags+=(--latest); fi
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release tag already exists; refusing to replace immutable assets."
+            exit 1
+          fi
+          upstream=$(cat dist/upstream.txt)
+          upstream_commit=$(cat dist/upstream-commit.txt)
+          test "$upstream" = "${{ needs.resolve.outputs.upstream }}"
+          [[ "$upstream_commit" =~ ^[0-9a-f]{40}$ ]]
+          # Morphe Manager reads the branch CHANGELOG.md; the Release notes are its new entry.
+          python3 liquid-glass/release_notes.py --own-changelog liquid-glass/CHANGELOG.md \
+            --upstream-changelog dist/upstream-CHANGELOG.md --root-changelog CHANGELOG.md \
+            --notes-out "$RUNNER_TEMP/release-notes.md" --version "$version" --date "$(date -u +%F)" \
+            --channel "$CHANNEL" --repository "$GITHUB_REPOSITORY" --upstream-tag "$upstream" \
+            --upstream-commit "$upstream_commit" --source-sha "$GITHUB_SHA"
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Liquid Glass $version" --notes-file "$RUNNER_TEMP/release-notes.md" "${flags[@]}" "dist/$asset" dist/source.tar.gz dist/LICENSE dist/NOTICE dist/LICENSE-APACHE-2.0 dist/THIRD_PARTY.md dist/signing.pub
+          # Verify the expected release asset exists before publishing its URL.
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx "$asset"
+          mkdir -p "$RUNNER_TEMP/verified-release"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$asset" --dir "$RUNNER_TEMP/verified-release"
+          python3 liquid-glass/sign_mpp.py verify "$RUNNER_TEMP/verified-release/$asset" --expected "$(cat dist/signing.pub)"
+          cmp "dist/$asset" "$RUNNER_TEMP/verified-release/$asset"
+          export VERSION="$version" ASSET="$asset" RELEASE_NOTES_FILE="$RUNNER_TEMP/release-notes.md" PUBLIC_KEY="$(cat dist/signing.pub)" UPSTREAM_TAG="$upstream" UPSTREAM_COMMIT="$upstream_commit"
+          python3 - <<'PY'
+          import json, os
+          from datetime import datetime, timezone
+          from pathlib import Path
+          v=os.environ["VERSION"]
+          manifest={
+              "version":v,
+              "download_url":f'https://github.com/{os.environ["GITHUB_REPOSITORY"]}/releases/download/v{v}/{os.environ["ASSET"]}',
+              "created_at":datetime.now(timezone.utc).isoformat(timespec="seconds"),
+              "description":Path(os.environ["RELEASE_NOTES_FILE"]).read_text(encoding="utf-8"),
+              "signature_download_url":"",
+              "public_key":os.environ["PUBLIC_KEY"],
+              "upstream_tag":os.environ["UPSTREAM_TAG"],
+              "upstream_commit":os.environ["UPSTREAM_COMMIT"],
+          }
+          Path("patches-bundle.json").write_text(json.dumps(manifest,indent=2)+"\n")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add patches-bundle.json CHANGELOG.md
+          git commit -m "chore(release): update Manager manifest to $version [skip ci]"
+          git push origin "HEAD:$CHANNEL"

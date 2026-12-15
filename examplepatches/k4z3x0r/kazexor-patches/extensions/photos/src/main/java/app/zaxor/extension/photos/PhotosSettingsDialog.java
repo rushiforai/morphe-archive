@@ -330,6 +330,20 @@ public final class PhotosSettingsDialog extends Dialog {
                 active, applied, isViUi(), this::rebuildUi, this::dismiss);
         heroHolder.addView(hero, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        heroHolder.addView(AuroraComponents.makeButton(host, aurora,
+                isViUi() ? "🧪 Mở Menu Ẩn Google Photos Developer Settings" : "🧪 Open Hidden Google Photos Developer Settings",
+                1, v -> {
+                    try {
+                        android.content.Intent i = new android.content.Intent();
+                        i.setClassName(host.getPackageName(), "com.google.android.libraries.social.debug.settings.DeveloperSettingsActivity");
+                        host.startActivity(i);
+                    } catch (Throwable ignored) {
+                        android.widget.Toast.makeText(host,
+                                isViUi() ? "Menu ẩn Developer Settings bị hạn chế trên bản build này" : "Hidden Developer Settings restricted on this build",
+                                android.widget.Toast.LENGTH_SHORT).show();
+                    }
+                }), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     private View buildCloudMediaCounterCard() {

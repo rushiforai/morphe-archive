@@ -119,9 +119,22 @@ for input in old new; do
   cp -- "$discovery" "$report/$input.json"
 done
 bash "$ROOT/scripts/compare-discovery.sh" "$report/old.json" "$report/new.json" > "$report/hook-diff.txt"
-printf '\n[Candidate differences](hook-diff.txt) · [Previous candidates](old.json) · [Current candidates](new.json)\n' >> "$report/REPORT.md"
-printf '\nReview DEX instructions, branches, registers and match counts before adding a profile.\n' >> "$report/REPORT.md"
+{
+  printf '\n[Candidate differences](hook-diff.txt) · [Previous candidates](old.json) · [Current candidates](new.json)\n'
+  printf '\nReview DEX instructions, branches, registers and match counts before adding a profile.\n'
+  # Keep manual results separate from REPORT.md, which --verify regenerates.
+  printf '\n## Runtime verification\n\nRecord each app pair and MPP separately. Static checks do not cover these tests.\n\n'
+} >> "$report/REPORT.md"
 printf 'REPORT %s\n' "$report/REPORT.md"
+for issues in 13 15-16; do
+  name="issue-$issues-regression.md"
+  checklist="$report/$name"
+  if [[ ! -e "$checklist" ]]; then
+    cp "$ROOT/docs/templates/$name" "$checklist"
+  fi
+  printf -- '- [Issue #%s checklist](%s)\n' "$issues" "$name" >> "$report/REPORT.md"
+  printf 'CHECKLIST %s\n' "$checklist"
+done
 
 if [[ $# -eq 1 ]]; then
   profile="$ROOT/docs/versions/$package/$version.json"

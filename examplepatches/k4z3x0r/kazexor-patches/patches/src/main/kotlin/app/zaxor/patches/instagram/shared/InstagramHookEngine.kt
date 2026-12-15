@@ -34,7 +34,10 @@ private const val TIGON_BUILDER_TYPE = "Lcom/facebook/tigon/iface/TigonRequestBu
 private const val LOCATION_PLUGIN_TYPE = "Lcom/instagram/location/impl/LocationPluginImpl;"
 private const val SYSTEM_CHAT_ENGINE_CLASS = "${InstagramConstants.EXTENSION_PREFIX}InstagramSystemAndChatEngine;"
 private const val RECALLED_DM_KEEPER_CLASS = "${InstagramConstants.EXTENSION_PREFIX}InstagramRecalledDmKeeper;"
+private const val APP_LOCK_CLASS = "${InstagramConstants.EXTENSION_PREFIX}InstagramAppLock;"
 private const val SQLITE_DB_TYPE = "Landroid/database/sqlite/SQLiteDatabase;"
+private const val WINDOW_TYPE = "Landroid/view/Window;"
+private const val SURFACE_VIEW_TYPE = "Landroid/view/SurfaceView;"
 
 /**
  * Ensures a register-isolated {@code private static zaxorIgBootstrap(Context)V} helper exists on
@@ -176,15 +179,19 @@ internal fun BytecodePatchContext.ensureInstagramLocationSpoofHook() {
 }
 
 /**
- * Intercepts {@code SQLiteDatabase.delete(String, String, String[])I} calls inside
- * {@code com.instagram.direct.*} (zero hardcoded R8 names) and routes them through
- * {@code InstagramRecalledDmKeeper.guardedSqliteDelete(...)} so single-message unsends
- * remain preserved in SQLite and render inline with {@code [Đã thu hồi • HH:mm]}.
+ * Intercepts {@code SQLiteDatabase.delete(String, String, String[])I} calls across Instagram DEX
+ * (including R8-minified {@code LX/} and {@code com.instagram.direct.}, zero hardcoded R8 names)
+ * and routes them through {@code InstagramRecalledDmKeeper.guardedSqliteDelete(...)} so single-message
+ * unsends remain preserved in SQLite and render inline with {@code [Đã thu hồi • HH:mm]}.
  */
 internal fun BytecodePatchContext.ensureInstagramRecalledDmSqliteHook() {
     val targetClasses = mutableListOf<String>()
     classDefForEach { cls ->
-        if (!cls.type.startsWith("Lcom/instagram/direct/")) return@classDefForEach
+        if (cls.type.startsWith(InstagramConstants.EXTENSION_PREFIX) ||
+            cls.type.startsWith("Lapp/zaxor/")
+        ) {
+            return@classDefForEach
+        }
         val hasDelete = cls.methods.any { m ->
             m.implementation?.instructions?.any { ins ->
                 (ins.opcode == Opcode.INVOKE_VIRTUAL || ins.opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
@@ -231,6 +238,74 @@ internal fun BytecodePatchContext.ensureInstagramRecalledDmSqliteHook() {
                         idx,
                         "invoke-static/range {v$start .. v$end}, $sig",
                     )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Intercepts {@code Window.addFlags(I)V}, {@code Window.setFlags(II)V}, and
+ * {@code SurfaceView.setSecure(Z)V} across Instagram DEX (zero hardcoded R8 names) so
+ * {@code Screenshot & Flag-Secure Unlocker} reliably strips {@code FLAG_SECURE} on View-Once,
+ * Vanish Mode, and protected DM screens (#205).
+ */
+internal fun BytecodePatchContext.ensureInstagramFlagSecureUnlockHook() {
+    val targetClasses = mutableListOf<String>()
+    classDefForEach { cls ->
+        if (cls.type.startsWith(InstagramConstants.EXTENSION_PREFIX) ||
+            cls.type.startsWith("Lapp/zaxor/")
+        ) {
+            return@classDefForEach
+        }
+        val hasSecureCall = cls.methods.any { m ->
+            m.implementation?.instructions?.any { ins ->
+                (ins.opcode == Opcode.INVOKE_VIRTUAL || ins.opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
+                    ins is ReferenceInstruction &&
+                    (ins.reference as? MethodReference)?.let { ref ->
+                        (ref.definingClass == WINDOW_TYPE &&
+                            ref.returnType == "V" &&
+                            ((ref.name == "addFlags" && ref.parameterTypes.map { it.toString() } == listOf("I")) ||
+                                (ref.name == "setFlags" && ref.parameterTypes.map { it.toString() } == listOf("I", "I")))) ||
+                            (ref.definingClass == SURFACE_VIEW_TYPE &&
+                                ref.name == "setSecure" &&
+                                ref.returnType == "V" &&
+                                ref.parameterTypes.map { it.toString() } == listOf("Z"))
+                    } == true
+            } == true
+        }
+        if (hasSecureCall) targetClasses += cls.type
+    }
+
+    for (clsType in targetClasses) {
+        val mutCls = mutableClassDefBy(clsType)
+        for (m in mutCls.methods) {
+            val insns = m.implementation?.instructions?.toList() ?: continue
+            for (idx in insns.indices) {
+                val ins = insns[idx]
+                if (ins !is ReferenceInstruction) continue
+                val ref = ins.reference as? MethodReference ?: continue
+                val params = ref.parameterTypes.map { it.toString() }
+                val sig = when {
+                    ref.definingClass == WINDOW_TYPE && ref.name == "addFlags" && ref.returnType == "V" && params == listOf("I") ->
+                        "$APP_LOCK_CLASS->guardedAddFlags(${WINDOW_TYPE}I)V"
+                    ref.definingClass == WINDOW_TYPE && ref.name == "setFlags" && ref.returnType == "V" && params == listOf("I", "I") ->
+                        "$APP_LOCK_CLASS->guardedSetFlags(${WINDOW_TYPE}II)V"
+                    ref.definingClass == SURFACE_VIEW_TYPE && ref.name == "setSecure" && ref.returnType == "V" && params == listOf("Z") ->
+                        "$APP_LOCK_CLASS->guardedSetSecure(${SURFACE_VIEW_TYPE}Z)V"
+                    else -> continue
+                }
+                if (ins.opcode == Opcode.INVOKE_VIRTUAL && ins is FiveRegisterInstruction) {
+                    val regs = when (params.size) {
+                        1 -> "v${ins.registerC}, v${ins.registerD}"
+                        2 -> "v${ins.registerC}, v${ins.registerD}, v${ins.registerE}"
+                        else -> continue
+                    }
+                    m.replaceInstruction(idx, "invoke-static {$regs}, $sig")
+                } else if (ins.opcode == Opcode.INVOKE_VIRTUAL_RANGE && ins is RegisterRangeInstruction) {
+                    val start = ins.startRegister
+                    val end = start + ins.registerCount - 1
+                    m.replaceInstruction(idx, "invoke-static/range {v$start .. v$end}, $sig")
                 }
             }
         }

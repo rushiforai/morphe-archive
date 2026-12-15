@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:gravity="center" android:layout_gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b064c" android:layout_width="?APKTOOL_DUMMYVAL_0x7f040248" android:layout_height="?APKTOOL_DUMMYVAL_0x7f040248"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <ImageView android:tag=".background-icon.for-mic-protection" android:padding="@dimen/APKTOOL_DUMMYVAL_0x7f070724" android:layout_width="fill_parent" android:layout_height="fill_parent" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f080293" android:importantForAccessibility="no" />
+    <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b064e" android:tag=".background-icon.for-sticky-mic" android:padding="@dimen/APKTOOL_DUMMYVAL_0x7f070724" android:layout_width="fill_parent" android:layout_height="fill_parent" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f080293" android:importantForAccessibility="no" />
+    <com.google.android.libraries.search.p6glow.AssistantP6GlowView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b064d" android:layout_width="fill_parent" android:layout_height="fill_parent" android:layout_margin="@dimen/APKTOOL_DUMMYVAL_0x7f070724" app:APKTOOL_DUMMYVAL_0x7f0405d3="180.0" app:APKTOOL_DUMMYVAL_0x7f040676="0.45" app:APKTOOL_DUMMYVAL_0x7f040707="APKTOOL_DUMMYVAL_0x7f0b0071" app:APKTOOL_DUMMYVAL_0x7f04076c="@dimen/APKTOOL_DUMMYVAL_0x7f070723" />
+</FrameLayout>

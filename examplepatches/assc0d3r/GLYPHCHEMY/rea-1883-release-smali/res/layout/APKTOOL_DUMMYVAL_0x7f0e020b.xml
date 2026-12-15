@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.widgets.SoftKeyboardView style="@style/APKTOOL_DUMMYVAL_0x7f150327"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.libraries.inputmethod.widgets.scaledkeyboard.ScaledKeyboardViewInner style="@style/APKTOOL_DUMMYVAL_0x7f15032f">
+        <FrameLayout android:id="@id/key_pos_header_access_points_menu_placeholder" android:visibility="visible" android:paddingEnd="?APKTOOL_DUMMYVAL_0x7f0402d7" app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f04073d="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de" style="@style/APKTOOL_DUMMYVAL_0x7f15079c">
+            <FrameLayout style="@style/APKTOOL_DUMMYVAL_0x7f15023b">
+                <ImageView android:gravity="center" android:layout_gravity="center" android:tag=".keyboard-free-cursor-icon.pseudo-header" android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f080567" android:scaleType="centerInside" />
+            </FrameLayout>
+        </FrameLayout>
+        <ViewStub android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0363" android:visibility="gone" android:layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0146" android:inflatedId="@id/APKTOOL_DUMMYVAL_0x7f0b0363" android:layout_width="0.0dip" android:layout_height="fill_parent" app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f04072a="@id/key_pos_header_power_key_placeholder" app:APKTOOL_DUMMYVAL_0x7f04073c="@id/key_pos_header_access_points_menu_placeholder" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de" />
+        <FrameLayout android:id="@id/key_pos_header_power_key_placeholder" android:visibility="visible" android:paddingStart="?APKTOOL_DUMMYVAL_0x7f0402d7" app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040729="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de" style="@style/APKTOOL_DUMMYVAL_0x7f15079e">
+            <ImageView android:layout_gravity="center" android:tag=".keyboard-free-cursor-bg.pseudo-header" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f08029c" style="@style/APKTOOL_DUMMYVAL_0x7f15023b" />
+        </FrameLayout>
+    </com.google.android.libraries.inputmethod.widgets.scaledkeyboard.ScaledKeyboardViewInner>
+</com.google.android.libraries.inputmethod.widgets.SoftKeyboardView>

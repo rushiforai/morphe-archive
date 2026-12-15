@@ -181,6 +181,63 @@ public class SettingsThemeTest {
         assertEquals("the card's corners", dp(14), card.getCornerRadii()[0], 0.5f);
     }
 
+    /**
+     * Tiles by meaning: Pause, backup and diagnostics leads with Pause, which the template and
+     * HushGram's Pause and diagnostics give green, with the pause glyph.
+     */
+    @Test public void thePauseCategoryWearsPausesGreen() {
+        assertEquals(0xFF46CC68, tileColor(rowView("section_Pause, backup and diagnostics")));
+        Preference pause = rows().get(position("section_Pause, backup and diagnostics"));
+        // Each glyph is decoded once, so a row wearing it holds this very bitmap.
+        android.graphics.Bitmap glyph = ((android.graphics.drawable.BitmapDrawable) SettingsIcons.icon(
+                org.robolectric.RuntimeEnvironment.getApplication(), SettingsIcons.PAUSE, 0xFFFFFFFF)).getBitmap();
+        assertTrue("the row doesn't wear the pause glyph",
+                glyph == ((android.graphics.drawable.BitmapDrawable) pause.getIcon()).getBitmap());
+    }
+
+    /**
+     * A row that can't be used yet dims its content, never its card's edge: the stroke straddles
+     * the fill's edge, so a dimmed one let the black page through as a seam above and below it.
+     */
+    @Test public void aGreyedOutRowKeepsItsCardEdge() {
+        ScreenColors colors = ScreenColors.current();
+        int height = dp(64);
+        int[] edge = new int[2];
+        for (int pass = 0; pass < 2; pass++) {
+            boolean enabled = pass == 0;
+            android.widget.LinearLayout row = new android.widget.LinearLayout(controller.get());
+            colors.paintSurface(row, new Preference(controller.get()), true, true, false);
+            row.setEnabled(enabled);
+            row.measure(View.MeasureSpec.makeMeasureSpec(780, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+            row.layout(0, 0, 780, height);
+            android.graphics.Bitmap shot = android.graphics.Bitmap.createBitmap(780, height,
+                    android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas canvas = new android.graphics.Canvas(shot);
+            canvas.drawColor(colors.background);
+            row.draw(canvas);
+            // The card's left edge, halfway down: the outer half of its stroke.
+            edge[pass] = shot.getPixel(dp(ScreenColors.CARD_SIDE_DP), height / 2);
+            shot.recycle();
+        }
+        assertEquals("a greyed-out row's card edge isn't an enabled one's",
+                Integer.toHexString(edge[0]), Integer.toHexString(edge[1]));
+        assertFalse("no card edge drawn, so this proves nothing", edge[0] == colors.background);
+    }
+
+    /** HushGram's group names: quiet small capitals over each card, lined up with the cards' text. */
+    @Test public void theGroupLabelsAreSmallCapsLinedUpWithTheCardsText() {
+        for (int group = 0; group < 5; group++) {
+            View label = rowView("hushfacebook_category_group_" + group);
+            TextView title = label.findViewById(android.R.id.title);
+            assertTrue("group " + group + " isn't in capitals", title.isAllCaps());
+            assertEquals(sp(13), title.getTextSize(), 0.5f);
+            assertTrue("group " + group + " is bold", title.getTypeface() == null || !title.getTypeface().isBold());
+            assertEquals("group " + group + " doesn't line up with the cards' text",
+                    dp(SettingsHeader.sideDp()), label.getPaddingStart());
+        }
+    }
+
     @Test public void theMainPageEndsWithReportTheViewsBackupSuspendedAndSupport() {
         List<String> keys = new ArrayList<>();
         for (Preference row : rows()) keys.add(row.getKey());
@@ -208,6 +265,35 @@ public class SettingsThemeTest {
                 String.valueOf(rows().get(help).getSummary()));
         tap(SUSPENDED);
         assertEquals(-1, position(SUSPENDED_HELP));
+    }
+
+    /**
+     * Only HushGram's rows end the main page: Report a problem, the two view switches on a card of
+     * their own, Export and Import, Switches Meta can see on its own card where HushGram has its
+     * Settings Meta can see, If your account gets suspended and Support. Restart Facebook, which
+     * the green button stands in for while a change waits, and Switches that are on wait on
+     * Pause, backup and diagnostics.
+     */
+    @Test public void onlyHushGramsRowsEndTheMainPageAndTheOthersMoveToThePausePage() {
+        List<String> keys = new ArrayList<>();
+        for (Preference row : rows()) keys.add(row.getKey());
+        int report = keys.indexOf(SettingsNavigation.REPORT);
+        int support = keys.indexOf(HushfacebookPages.SUPPORT);
+        assertTrue(keys.toString(), report > 0 && support > report);
+        assertEquals(Arrays.asList(SettingsNavigation.REPORT, LIST_TOGGLE, GRID_TOGGLE,
+                SettingsBackupPreference.keyFor(SettingsBackupPreference.EXPORT),
+                SettingsBackupPreference.keyFor(SettingsBackupPreference.IMPORT), MetaSeesScreen.ROW, SUSPENDED,
+                HushfacebookPages.SUPPORT), keys.subList(report, support + 1));
+        float round = dp(ScreenColors.CARD_RADIUS_DP);
+        assertEquals("Report a problem has a card of its own", round, card(rowView(SettingsNavigation.REPORT)).getCornerRadii()[4], 0.5f);
+        assertEquals("the view switches' card goes on past them", round, card(rowView(GRID_TOGGLE)).getCornerRadii()[4], 0.5f);
+        float[] meta = card(rowView(MetaSeesScreen.ROW)).getCornerRadii();
+        assertEquals("Switches Meta can see joins the card above", round, meta[0], 0.5f);
+        assertEquals("Switches Meta can see joins the card below", round, meta[4], 0.5f);
+
+        tap("section_Pause, backup and diagnostics");
+        assertTrue("Restart Facebook isn't on Pause, backup and diagnostics", position(SettingsNavigation.RESTART_NOW) >= 0);
+        assertTrue("Switches that are on isn't on Pause, backup and diagnostics", position(FavoriteSwitchesScreen.ROW) >= 0);
     }
 
     @Test public void quickSetupsAreGone() {
@@ -274,19 +360,25 @@ public class SettingsThemeTest {
 
     @Test public void resetToDefaultsPutsThePageBackAndUndoReturnsIt() {
         Settings.HIDE_SPONSORED_POSTS.save(false);
-        page.navigation.navigate("News feed");
-        assertEquals("Reset to defaults", String.valueOf(rows().get(position(RESET)).getTitle()));
-        tap(RESET);
-        assertTrue(Settings.HIDE_SPONSORED_POSTS.get());
-        View undoBar = root().findViewWithTag(UNDO_BAR);
-        assertNotNull(undoBar);
-        assertEquals(View.VISIBLE, undoBar.getVisibility());
-        View undo = withText(undoBar, "Undo");
-        assertNotNull(undo);
-        assertTrue(undo.performClick());
-        ShadowLooper.idleMainLooper();
-        assertFalse(Settings.HIDE_SPONSORED_POSTS.get());
-        assertEquals(View.GONE, undoBar.getVisibility());
+        try {
+            page.navigation.navigate("News feed");
+            assertEquals("Reset to defaults", String.valueOf(rows().get(position(RESET)).getTitle()));
+            tap(RESET);
+            assertTrue(Settings.HIDE_SPONSORED_POSTS.get());
+            View undoBar = root().findViewWithTag(UNDO_BAR);
+            assertNotNull(undoBar);
+            assertEquals(View.VISIBLE, undoBar.getVisibility());
+            View undo = withText(undoBar, "Undo");
+            assertNotNull(undo);
+            assertTrue(undo.performClick());
+            ShadowLooper.idleMainLooper();
+            assertFalse(Settings.HIDE_SPONSORED_POSTS.get());
+            assertEquals(View.GONE, undoBar.getVisibility());
+        } finally {
+            // Undo leaves it off, and a setting keeps its value for the whole sandbox: a later
+            // class (SettingsNavigationTest's paused page) read the switch as changed by the pause.
+            Settings.HIDE_SPONSORED_POSTS.resetToDefault();
+        }
     }
 
     /**

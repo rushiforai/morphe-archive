@@ -25,9 +25,6 @@ configurations.compileClasspath {
 java {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
-    toolchain {
-        languageVersion.set(JavaLanguageVersion.of(17))
-    }
 }
 
 kotlin {
@@ -72,6 +69,9 @@ tasks {
             "extensions/shared-youtube.mpe",
             "extensions/shared.mpe",
             "extensions/reddit.mpe",
+            "extensions/assistant.mpe",
+            "extensions/shared-assistant.mpe",
+            "extensions/assistant/**",
             "extensions/all/**"
         )
     }

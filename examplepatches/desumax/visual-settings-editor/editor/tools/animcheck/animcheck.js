@@ -62,7 +62,8 @@ async function openPage(browser, url, { size = [VW, VH], scripts = [], dpr = 1 }
 }
 const same = (a, b) => String(a) === String(b);
 async function runJob(P, job, info, sheetDir) {
-  const { page, step, run, ev, errors } = P; errors.length = 0;
+  // (a page's first job keeps what the page threw while it loaded; it was wiped here and never reported)
+  const { page, step, run, ev, errors } = P; if (P.ran) errors.length = 0; P.ran = true;
   const res = { ...job, v: [], how: "" };
   await ev("prepare", job); await run(1300, 100);
   await ev("rest", job); await run(900, 100);

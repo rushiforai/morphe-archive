@@ -1,46 +1,21 @@
 {
   "repo": "muhib-karim/Rambler-Bangla",
-  "generated_at": "2026-12-13T21:07:57Z",
+  "generated_at": "2026-12-15T10:28:13Z",
   "stars": 12,
   "forks": 0,
-  "published_releases": 68,
-  "total_downloads": 11441,
-  "mpp_downloads": 10579,
-  "apk_downloads": 557,
-  "other_downloads": 305,
-  "latest_tag": "v40.12.0",
-  "latest_downloads": 1397,
-  "issues_closed": 8,
-  "issues_open": 2,
+  "published_releases": 73,
+  "total_downloads": 12236,
+  "mpp_downloads": 11261,
+  "apk_downloads": 626,
+  "other_downloads": 349,
+  "latest_tag": "v40.16.0",
+  "latest_downloads": 8,
+  "issues_closed": 10,
+  "issues_open": 0,
   "issues_total": 10,
-  "issue_resolution_pct": 80,
-  "patch_count": 68,
+  "issue_resolution_pct": 100,
+  "patch_count": 69,
   "recent_releases": [
-    {
-      "tag": "v40.5.0",
-      "date": "2026-12-09",
-      "downloads": 135
-    },
-    {
-      "tag": "v40.6.0",
-      "date": "2026-12-09",
-      "downloads": 77
-    },
-    {
-      "tag": "v40.7.0",
-      "date": "2026-12-09",
-      "downloads": 138
-    },
-    {
-      "tag": "v40.8.0",
-      "date": "2026-12-09",
-      "downloads": 127
-    },
-    {
-      "tag": "v40.9.0",
-      "date": "2026-12-09",
-      "downloads": 153
-    },
     {
       "tag": "v40.10.0",
       "date": "2026-12-09",
@@ -54,7 +29,32 @@
     {
       "tag": "v40.12.0",
       "date": "2026-12-10",
-      "downloads": 1397
+      "downloads": 1597
+    },
+    {
+      "tag": "v40.13.0",
+      "date": "2026-12-14",
+      "downloads": 219
+    },
+    {
+      "tag": "v40.14.0",
+      "date": "2026-12-15",
+      "downloads": 119
+    },
+    {
+      "tag": "v40.14.1",
+      "date": "2026-12-15",
+      "downloads": 123
+    },
+    {
+      "tag": "v40.15.0",
+      "date": "2026-12-15",
+      "downloads": 126
+    },
+    {
+      "tag": "v40.16.0",
+      "date": "2026-12-15",
+      "downloads": 8
     }
   ]
 }

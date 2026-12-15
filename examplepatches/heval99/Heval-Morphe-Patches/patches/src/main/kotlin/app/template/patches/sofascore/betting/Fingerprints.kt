@@ -66,6 +66,11 @@ internal object SpainGamblingWarningFingerprint : Fingerprint(
     strings = listOf("SpainGamblingMessageDialog", "SPAIN_GAMBLING_MESSAGE_INDEX"),
 )
 
+// The server's sponsor branding config (a kept model): the betting partner's odds tab, boosted odds,
+// partner, AI-analyst and fantasy events and the Never Miss media tab. The app keeps the current config in
+// one static field (jz6.c in 26.11.30), found by its type.
+internal const val BRANDING_CONFIG = "Lcom/sofascore/local_persistance/BrandingConfig;"
+
 // EventHeadFlags is a kept @Serializable model; its getters are the only readers of these
 // flags outside the class (the match page's tab builders).
 internal val EVENT_HEAD_ODDS_FLAGS = listOf(

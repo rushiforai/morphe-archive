@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:layout_gravity="center" android:layout_width="fill_parent" android:layout_height="fill_parent" android:layout_marginTop="@dimen/APKTOOL_DUMMYVAL_0x7f0700ef" android:layout_marginBottom="@dimen/APKTOOL_DUMMYVAL_0x7f0700ef" android:layout_marginHorizontal="@dimen/APKTOOL_DUMMYVAL_0x7f0700e9"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e00c1" />
+</FrameLayout>

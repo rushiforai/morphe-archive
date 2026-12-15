@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f17049a" />
+    <keyboard class="com.google.android.apps.inputmethod.latin.keyboard.LatinKeyboardWithNumberMode">
+        <if device="tablet" device_size="large" keyboard_mode="normal">
+            <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e01c3" type="body" />
+        </if>
+        <else_if keyboard_mode="split">
+            <if split_keyboard_handedness_zh="right">
+                <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e01d0" type="body" />
+            </if>
+            <else>
+                <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e01ce" type="body" />
+            </else>
+        </else_if>
+        <else>
+            <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e01be" type="body" />
+        </else>
+        <view override="motion_event_handler" type="body">
+            <motion_event_handler class=".motioneventhandler.BasicMotionEventHandler" />
+            <motion_event_handler class=".inlinesuggestion.InlineSuggestionScrubSpaceMotionEventHandler" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ec4" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a73" />
+            <if device="tablet" device_size="large" keyboard_mode="normal">
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170e2f" />
+            </if>
+            <else_if keyboard_mode="split">
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f10" />
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171227" />
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170aa4" />
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170e73" />
+            </else_if>
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c33" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c4c" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c0a" />
+            <if device="tablet" device_size="large" keyboard_mode="normal">
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f05" />
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170919" />
+            </if>
+            <else_if keyboard_mode="split">
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c4d" />
+            </else_if>
+        </view>
+    </keyboard>
+</framework>

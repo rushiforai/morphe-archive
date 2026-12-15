@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout android:tag=".keytop.for-action-key" style="@style/APKTOOL_DUMMYVAL_0x7f15038a"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e016b" />
+    <com.google.android.libraries.inputmethod.widgets.NonLinearScaleImageView android:tag=".background-icon.for-action-key.non-linear-scale" app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040737="@id/APKTOOL_DUMMYVAL_0x7f0b0466" app:APKTOOL_DUMMYVAL_0x7f04073b="@id/APKTOOL_DUMMYVAL_0x7f0b0466" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de" style="@style/APKTOOL_DUMMYVAL_0x7f15034c" />
+    <com.google.android.libraries.inputmethod.widgets.NonLinearScaleAndAutoMirroredImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" android:tag=".icon.for-action-key.non-linear-scale" app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040737="@id/APKTOOL_DUMMYVAL_0x7f0b0466" app:APKTOOL_DUMMYVAL_0x7f04073b="@id/APKTOOL_DUMMYVAL_0x7f0b0466" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de" style="@style/APKTOOL_DUMMYVAL_0x7f150340" />
+</androidx.constraintlayout.widget.ConstraintLayout>

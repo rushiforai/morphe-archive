@@ -72,7 +72,12 @@ public final class DjConsoleSheet {
         main.post(() -> showOnMain(ctx, main));
     }
 
+    private static String t(String es, String en) {
+        return DjI18n.t(es, en);
+    }
+
     private static void showOnMain(final Context ctx, final Handler main) {
+        DjI18n.init(ctx);
         Dialog prev = activeDialogRef.get();
         if (prev != null && prev.isShowing()) {
             return;
@@ -140,7 +145,7 @@ public final class DjConsoleSheet {
         titleLine.setGravity(Gravity.CENTER_VERTICAL);
         titleLine.addView(makeText(ctx, "DJ", 18, Color.WHITE, true));
 
-        final TextView statusChip = makeText(ctx, "En vivo", 11, MINT, true);
+        final TextView statusChip = makeText(ctx, t("En vivo", "Live"), 11, MINT, true);
         statusChip.setPadding((int) (8 * dp), (int) (2 * dp), (int) (8 * dp), (int) (2 * dp));
         LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -158,13 +163,13 @@ public final class DjConsoleSheet {
         headerRow.addView(titleCol);
 
         // Circular 44dp Settings & Close icon buttons
-        FrameLayout settingsBtn = makeCircularIconButton(ctx, DjBrandViews.IconType.SETTINGS, 44, dp, "Ajustes del DJ");
+        FrameLayout settingsBtn = makeCircularIconButton(ctx, DjBrandViews.IconType.SETTINGS, 44, dp, t("Ajustes del DJ", "DJ settings"));
         settingsBtn.setOnClickListener(v -> DjSettingsDialog.showBrainVoice(ctx));
         LinearLayout.LayoutParams setLp = (LinearLayout.LayoutParams) settingsBtn.getLayoutParams();
         setLp.rightMargin = (int) (8 * dp);
         headerRow.addView(settingsBtn);
 
-        FrameLayout closeBtn = makeCircularIconButton(ctx, DjBrandViews.IconType.CLOSE, 44, dp, "Cerrar panel del DJ");
+        FrameLayout closeBtn = makeCircularIconButton(ctx, DjBrandViews.IconType.CLOSE, 44, dp, t("Cerrar panel del DJ", "Close DJ panel"));
         closeBtn.setOnClickListener(v -> dialog.dismiss());
         headerRow.addView(closeBtn);
         sheet.addView(headerRow);
@@ -191,8 +196,9 @@ public final class DjConsoleSheet {
 
         // ---- CARD 1: AMBIENTE DEL DJ + FRECUENCIA SEPARADA ----
         LinearLayout ambientCard = makeCard(ctx, SURFACE_CARD, BORDER_SUBTLE, dp);
-        ambientCard.addView(makeText(ctx, "Ambiente del DJ", 16, Color.WHITE, true));
-        TextView ambientSub = makeText(ctx, "Elige el tono y la energía con la que anima tu música.", 12, 0xCC94A3B8, false);
+        ambientCard.addView(makeText(ctx, t("Ambiente del DJ", "DJ Vibe"), 16, Color.WHITE, true));
+        TextView ambientSub = makeText(ctx, t("Elige el tono y la energía con la que anima tu música.",
+                "Pick the tone and energy for hosting your music."), 12, 0xCC94A3B8, false);
         ambientSub.setPadding(0, (int) (2 * dp), 0, (int) (12 * dp));
         ambientCard.addView(ambientSub);
 
@@ -200,7 +206,10 @@ public final class DjConsoleSheet {
                 DjSettings.Mood.AUTO, DjSettings.Mood.PARTY, DjSettings.Mood.RELAX, DjSettings.Mood.NIGHT,
                 DjSettings.Mood.WORKOUT, DjSettings.Mood.TRAVEL, DjSettings.Mood.FOCUS, DjSettings.Mood.NOSTALGIA
         };
-        String[] moodLabels = { "Auto", "Fiesta", "Chill", "Noche", "Entreno", "Viaje", "Enfoque", "Nostalgia" };
+        String[] moodLabels = {
+                t("Auto", "Auto"), t("Fiesta", "Party"), t("Chill", "Chill"), t("Noche", "Night"),
+                t("Entreno", "Workout"), t("Viaje", "Travel"), t("Enfoque", "Focus"), t("Nostalgia", "Nostalgia")
+        };
         DjBrandViews.IconType[] moodIcons = {
                 DjBrandViews.IconType.SPARKLES, DjBrandViews.IconType.BOLT, DjBrandViews.IconType.CLOUD, DjBrandViews.IconType.MOON,
                 DjBrandViews.IconType.FLAME, DjBrandViews.IconType.MAP, DjBrandViews.IconType.TARGET, DjBrandViews.IconType.CLOCK
@@ -267,14 +276,14 @@ public final class DjConsoleSheet {
         LinearLayout midTextCol = new LinearLayout(ctx);
         midTextCol.setOrientation(LinearLayout.VERTICAL);
         midTextCol.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        midTextCol.addView(makeText(ctx, "Intervenir a medio tema", 13, TEXT_PRIMARY, true));
-        midTextCol.addView(makeText(ctx, "Comentarios breves durante la canción", 11, 0xBF94A3B8, false));
+        midTextCol.addView(makeText(ctx, t("Intervenir a medio tema", "Speak mid-song"), 13, TEXT_PRIMARY, true));
+        midTextCol.addView(makeText(ctx, t("Comentarios breves durante la canción", "Brief remarks during the song"), 11, 0xBF94A3B8, false));
         midRow.addView(midTextCol);
 
         final Switch midSongSwitch = new Switch(ctx);
         midSongSwitch.setChecked(DjSettings.isAllowMidSongInterrupt());
         styleMintSwitch(midSongSwitch);
-        midSongSwitch.setContentDescription("Intervenir a medio tema");
+        midSongSwitch.setContentDescription(t("Intervenir a medio tema", "Speak mid-song"));
         midRow.addView(midSongSwitch);
         ambientCard.addView(midRow);
 
@@ -287,7 +296,7 @@ public final class DjConsoleSheet {
         rhLp.topMargin = (int) (12 * dp);
         rhythmRow.setLayoutParams(rhLp);
 
-        TextView rhythmLbl = makeText(ctx, "Ritmo de intervención", 13, TEXT_PRIMARY, true);
+        TextView rhythmLbl = makeText(ctx, t("Ritmo de intervención", "Speaking cadence"), 13, TEXT_PRIMARY, true);
         rhythmLbl.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         rhythmRow.addView(rhythmLbl);
 
@@ -319,7 +328,7 @@ public final class DjConsoleSheet {
         prLp.topMargin = (int) (10 * dp);
         promptRow.setLayoutParams(prLp);
 
-        TextView promptLbl = makeText(ctx, "Indicación al DJ", 13, TEXT_PRIMARY, true);
+        TextView promptLbl = makeText(ctx, t("Indicación al DJ", "DJ request"), 13, TEXT_PRIMARY, true);
         LinearLayout.LayoutParams plLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         plLp.rightMargin = (int) (10 * dp);
@@ -335,7 +344,7 @@ public final class DjConsoleSheet {
         promptPill.setFocusable(true);
         promptPill.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        final TextView promptValTv = makeText(ctx, "Pedir estilo o tema…", 12, TEXT_SLATE, false);
+        final TextView promptValTv = makeText(ctx, t("Pedir estilo o tema…", "Ask for a vibe or topic…"), 12, TEXT_SLATE, false);
         promptValTv.setSingleLine(true);
         promptValTv.setEllipsize(TextUtils.TruncateAt.END);
         promptValTv.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -356,11 +365,11 @@ public final class DjConsoleSheet {
         LinearLayout nowTop = new LinearLayout(ctx);
         nowTop.setOrientation(LinearLayout.HORIZONTAL);
         nowTop.setGravity(Gravity.CENTER_VERTICAL);
-        TextView nowKicker = makeKicker(ctx, "SONANDO AHORA", MINT);
+        TextView nowKicker = makeKicker(ctx, t("SONANDO AHORA", "NOW PLAYING"), MINT);
         nowKicker.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         nowTop.addView(nowKicker);
 
-        final TextView speakingBanner = makeText(ctx, "● Hablando sobre la pista…", 11, MINT, true);
+        final TextView speakingBanner = makeText(ctx, t("● Hablando sobre la pista…", "● Speaking over track…"), 11, MINT, true);
         speakingBanner.setVisibility(View.GONE);
         nowTop.addView(speakingBanner);
         nowCard.addView(nowTop);
@@ -398,11 +407,11 @@ public final class DjConsoleSheet {
         LinearLayout metaCol = new LinearLayout(ctx);
         metaCol.setOrientation(LinearLayout.VERTICAL);
         metaCol.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        final TextView nowTitleTv = makeText(ctx, "Sin canción en reproducción", 14, Color.WHITE, true);
+        final TextView nowTitleTv = makeText(ctx, t("Sin canción en reproducción", "No track playing"), 14, Color.WHITE, true);
         nowTitleTv.setMaxLines(1);
         nowTitleTv.setEllipsize(TextUtils.TruncateAt.END);
         metaCol.addView(nowTitleTv);
-        final TextView nowArtistTv = makeText(ctx, "Reproduce música en YouTube Music", 12, TEXT_SLATE, false);
+        final TextView nowArtistTv = makeText(ctx, t("Reproduce música en YouTube Music", "Play music in YouTube Music"), 12, TEXT_SLATE, false);
         nowArtistTv.setMaxLines(1);
         nowArtistTv.setEllipsize(TextUtils.TruncateAt.END);
         metaCol.addView(nowArtistTv);
@@ -463,8 +472,8 @@ public final class DjConsoleSheet {
         LinearLayout nextKickerRow = new LinearLayout(ctx);
         nextKickerRow.setOrientation(LinearLayout.HORIZONTAL);
         nextKickerRow.setGravity(Gravity.CENTER_VERTICAL);
-        nextKickerRow.addView(makeKicker(ctx, "A CONTINUACIÓN", 0xCC94A3B8));
-        final TextView prefetchBadge = makeText(ctx, "⚡ Lista", 10, MINT, true);
+        nextKickerRow.addView(makeKicker(ctx, t("A CONTINUACIÓN", "UP NEXT"), 0xCC94A3B8));
+        final TextView prefetchBadge = makeText(ctx, t("⚡ Lista", "⚡ Ready"), 10, MINT, true);
         prefetchBadge.setPadding((int) (6 * dp), (int) (1 * dp), (int) (6 * dp), (int) (1 * dp));
         styleRounded(prefetchBadge, MINT_SOFT, MINT_BORDER, 999f * dp, dp);
         LinearLayout.LayoutParams pfLp = new LinearLayout.LayoutParams(
@@ -474,14 +483,14 @@ public final class DjConsoleSheet {
         prefetchBadge.setVisibility(View.GONE);
         nextKickerRow.addView(prefetchBadge);
         nextCol.addView(nextKickerRow);
-        final TextView nextLineTv = makeText(ctx, "Sin siguiente canción detectada", 13, TEXT_PRIMARY, false);
+        final TextView nextLineTv = makeText(ctx, t("Sin siguiente canción detectada", "No upcoming track detected"), 13, TEXT_PRIMARY, false);
         nextLineTv.setMaxLines(1);
         nextLineTv.setEllipsize(TextUtils.TruncateAt.END);
         nextLineTv.setPadding(0, (int) (2 * dp), (int) (8 * dp), 0);
         nextCol.addView(nextLineTv);
         nextRow.addView(nextCol);
 
-        // "Reproductor ↗" link button
+        // "Reproductor / Player ↗" link button
         LinearLayout toPlayerBtn = new LinearLayout(ctx);
         toPlayerBtn.setOrientation(LinearLayout.HORIZONTAL);
         toPlayerBtn.setGravity(Gravity.CENTER_VERTICAL);
@@ -489,7 +498,7 @@ public final class DjConsoleSheet {
         styleRounded(toPlayerBtn, Color.TRANSPARENT, Color.TRANSPARENT, 8f * dp, dp);
         toPlayerBtn.setClickable(true);
         toPlayerBtn.setFocusable(true);
-        toPlayerBtn.addView(makeText(ctx, "Reproductor", 12, 0xFFCBD5E1, true));
+        toPlayerBtn.addView(makeText(ctx, t("Reproductor", "Player"), 12, 0xFFCBD5E1, true));
         DjBrandViews.DjIconView extIcon = new DjBrandViews.DjIconView(ctx, DjBrandViews.IconType.EXTERNAL, TEXT_SLATE);
         int exPx = (int) (14 * dp);
         LinearLayout.LayoutParams exLp = new LinearLayout.LayoutParams(exPx, exPx);
@@ -517,7 +526,13 @@ public final class DjConsoleSheet {
                 FeedbackLearningEngine.Action.LESS_ENERGY,
                 FeedbackLearningEngine.Action.AVOID_ARTIST
         };
-        String[] steerLabels = { "Más así", "Cambiar vibra", "+ Energía", "- Energía", "Evitar artista" };
+        String[] steerLabels = {
+                t("Más así", "More like this"),
+                t("Cambiar vibra", "Switch vibe"),
+                t("+ Energía", "+ Energy"),
+                t("- Energía", "- Energy"),
+                t("Evitar artista", "Avoid artist")
+        };
         for (int i = 0; i < steerActions.length; i++) {
             final FeedbackLearningEngine.Action act = steerActions[i];
             TextView pill = makeText(ctx, steerLabels[i], 11, 0xFFCBD5E1, true);
@@ -560,7 +575,7 @@ public final class DjConsoleSheet {
         slidersIc.setLayoutParams(slLp);
         volHeader.addView(slidersIc);
 
-        TextView volTitle = makeText(ctx, "Volúmenes de la mezcla", 14, TEXT_PRIMARY, true);
+        TextView volTitle = makeText(ctx, t("Volúmenes de la mezcla", "Mix volumes"), 14, TEXT_PRIMARY, true);
         volTitle.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         volHeader.addView(volTitle);
 
@@ -582,7 +597,7 @@ public final class DjConsoleSheet {
         LinearLayout vLblRow = new LinearLayout(ctx);
         vLblRow.setOrientation(LinearLayout.HORIZONTAL);
         vLblRow.setPadding(0, (int) (12 * dp), 0, (int) (4 * dp));
-        TextView vName = makeText(ctx, "Voz del DJ", 12, 0xFFCBD5E1, false);
+        TextView vName = makeText(ctx, t("Voz del DJ", "DJ voice"), 12, 0xFFCBD5E1, false);
         vName.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         final TextView vPctTv = makeText(ctx, DjSettings.getDjVoicePercent() + "%", 12, MINT, true);
         vLblRow.addView(vName);
@@ -605,7 +620,7 @@ public final class DjConsoleSheet {
         LinearLayout dLblRow = new LinearLayout(ctx);
         dLblRow.setOrientation(LinearLayout.HORIZONTAL);
         dLblRow.setPadding(0, (int) (12 * dp), 0, (int) (4 * dp));
-        TextView dName = makeText(ctx, "Música al hablar (Ducking)", 12, 0xFFCBD5E1, false);
+        TextView dName = makeText(ctx, t("Música al hablar (Ducking)", "Music while speaking (Ducking)"), 12, 0xFFCBD5E1, false);
         dName.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         final TextView dPctTv = makeText(ctx, DjSettings.getMusicDuckPercent() + "%", 12, MINT, true);
         dLblRow.addView(dName);
@@ -629,7 +644,7 @@ public final class DjConsoleSheet {
         LinearLayout sLblRow = new LinearLayout(ctx);
         sLblRow.setOrientation(LinearLayout.HORIZONTAL);
         sLblRow.setPadding(0, (int) (12 * dp), 0, (int) (4 * dp));
-        TextView sName = makeText(ctx, "Velocidad de locución (1.00x natural)", 12, 0xFFCBD5E1, false);
+        TextView sName = makeText(ctx, t("Velocidad de locución (1.00x natural)", "Speech speed (1.00x natural)"), 12, 0xFFCBD5E1, false);
         sName.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         final TextView sValTv = makeText(ctx, String.format(Locale.US, "%.2fx", DjSettings.getVoiceSpeed()), 12, MINT, true);
         sLblRow.addView(sName);
@@ -656,8 +671,9 @@ public final class DjConsoleSheet {
         LinearLayout fadeTextCol = new LinearLayout(ctx);
         fadeTextCol.setOrientation(LinearLayout.VERTICAL);
         fadeTextCol.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        fadeTextCol.addView(makeText(ctx, "Transición suave entre pistas", 12, TEXT_PRIMARY, true));
-        fadeTextCol.addView(makeText(ctx, "Fade-out y fade-in progresivos al cambiar de tema", 11, 0xBF94A3B8, false));
+        fadeTextCol.addView(makeText(ctx, t("Transición suave entre pistas", "Smooth track transitions"), 12, TEXT_PRIMARY, true));
+        fadeTextCol.addView(makeText(ctx, t("Fade-out y fade-in progresivos al cambiar de tema",
+                "Gradual fade-out and fade-in when switching tracks"), 11, 0xBF94A3B8, false));
         fadeRow.addView(fadeTextCol);
         final Switch smoothFadeSw = new Switch(ctx);
         smoothFadeSw.setChecked(DjSettings.isSmoothTrackFadesEnabled());
@@ -671,7 +687,7 @@ public final class DjConsoleSheet {
         styleRow.setOrientation(LinearLayout.HORIZONTAL);
         styleRow.setGravity(Gravity.CENTER_VERTICAL);
         styleRow.setPadding(0, (int) (12 * dp), 0, 0);
-        TextView stLbl = makeText(ctx, "Estilo en cabina", 12, 0xFFCBD5E1, false);
+        TextView stLbl = makeText(ctx, t("Estilo en cabina", "Booth style"), 12, 0xFFCBD5E1, false);
         stLbl.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         styleRow.addView(stLbl);
 
@@ -692,22 +708,22 @@ public final class DjConsoleSheet {
         stylePick.setOnClickListener(v -> {
             DjSettings.InterventionStyle[] styles = DjSettings.InterventionStyle.values();
             String[] labels = new String[styles.length];
-            for (int i = 0; i < styles.length; i++) labels[i] = styles[i].labelEs;
+            for (int i = 0; i < styles.length; i++) labels[i] = styles[i].label();
             new AlertDialog.Builder(ctx, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                    .setTitle("Estilo de intervención en cabina")
+                    .setTitle(t("Estilo de intervención en cabina", "Booth intervention style"))
                     .setItems(labels, (d, which) -> {
                         DjSettings.setInterventionStyle(styles[which]);
                         styleValTv.setText(shortStyleLabel(styles[which]));
-                        Toast.makeText(ctx, "Estilo: " + shortStyleLabel(styles[which]), Toast.LENGTH_SHORT).show();
+                        Toast.makeText(ctx, t("Estilo: ", "Style: ") + shortStyleLabel(styles[which]), Toast.LENGTH_SHORT).show();
                     })
-                    .setNegativeButton("Cancelar", null)
+                    .setNegativeButton(t("Cancelar", "Cancel"), null)
                     .show();
         });
         styleRow.addView(stylePick);
         volBody.addView(styleRow);
 
         // Quick live mix preview button right in the Mixer accordion
-        TextView testMixBtn = makeText(ctx, "Probar mezcla en vivo", 12, MINT, true);
+        TextView testMixBtn = makeText(ctx, t("Probar mezcla en vivo", "Test live mix"), 12, MINT, true);
         testMixBtn.setGravity(Gravity.CENTER);
         testMixBtn.setPadding((int) (12 * dp), (int) (9 * dp), (int) (12 * dp), (int) (9 * dp));
         styleRounded(testMixBtn, MINT_SOFT, MINT_BORDER, 10f * dp, dp);
@@ -719,10 +735,10 @@ public final class DjConsoleSheet {
         testMixBtn.setLayoutParams(tmLp);
         testMixBtn.setOnClickListener(v -> {
             testMixBtn.setEnabled(false);
-            testMixBtn.setText("Probando mezcla…");
+            testMixBtn.setText(t("Probando mezcla…", "Testing mix…"));
             core.testOfflineDuckingMixAsync((ok, msg) -> main.post(() -> {
                 testMixBtn.setEnabled(true);
-                testMixBtn.setText("Probar mezcla en vivo");
+                testMixBtn.setText(t("Probar mezcla en vivo", "Test live mix"));
                 Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show();
             }));
         });
@@ -772,11 +788,11 @@ public final class DjConsoleSheet {
         micIcon.setLayoutParams(miLp);
         speakNowBtn.addView(micIcon);
 
-        final TextView speakNowLabel = makeText(ctx, "Hablar ahora", 14, SURFACE_BASE, true);
+        final TextView speakNowLabel = makeText(ctx, t("Hablar ahora", "Speak now"), 14, SURFACE_BASE, true);
         speakNowBtn.addView(speakNowLabel);
         actionRow.addView(speakNowBtn);
 
-        // Secondary Dark Tonal: "Pausar DJ" / "Reanudar DJ" / "Activar DJ"
+        // Secondary Dark Tonal: "Pause DJ" / "Resume DJ" / "Enable DJ"
         final LinearLayout pauseBtn = new LinearLayout(ctx);
         pauseBtn.setOrientation(LinearLayout.HORIZONTAL);
         pauseBtn.setGravity(Gravity.CENTER);
@@ -786,13 +802,13 @@ public final class DjConsoleSheet {
         styleRounded(pauseBtn, SURFACE_CONTROL, 0x16FFFFFF, 12f * dp, dp);
         pauseBtn.setLayoutParams(new LinearLayout.LayoutParams(0, (int) (48 * dp), 1f));
 
-        final TextView pauseBtnLabel = makeText(ctx, "Pausar DJ", 14, TEXT_PRIMARY, true);
+        final TextView pauseBtnLabel = makeText(ctx, t("Pausar DJ", "Pause DJ"), 14, TEXT_PRIMARY, true);
         pauseBtn.addView(pauseBtnLabel);
         actionRow.addView(pauseBtn);
         footer.addView(actionRow);
 
-        // Discreet destructive text link centered below: "Desactivar DJ"
-        final TextView deactivateBtn = makeText(ctx, "Desactivar DJ", 12, DANGER, true);
+        // Discreet destructive text link centered below: "Disable DJ"
+        final TextView deactivateBtn = makeText(ctx, t("Desactivar DJ", "Disable DJ"), 12, DANGER, true);
         deactivateBtn.setGravity(Gravity.CENTER);
         deactivateBtn.setPadding((int) (16 * dp), (int) (10 * dp), (int) (16 * dp), (int) (4 * dp));
         deactivateBtn.setClickable(true);
@@ -825,22 +841,22 @@ public final class DjConsoleSheet {
                 headerEq.setBarColor(MINT);
                 headerEq.setMode(DjBrandViews.DjEqualizerBarsView.MODE_SPEAKING);
                 styleCircle(headerIconCircle, MINT_SOFT, MINT, dp);
-                stylePillChip(statusChip, "Hablando…", MINT, Color.TRANSPARENT, SURFACE_BASE, dp);
+                stylePillChip(statusChip, t("Hablando…", "Speaking…"), MINT, Color.TRANSPARENT, SURFACE_BASE, dp);
             } else if (isPaused) {
                 headerEq.setBarColor(0xFFCBD5E1);
                 headerEq.setMode(DjBrandViews.DjEqualizerBarsView.MODE_PAUSED);
                 styleCircle(headerIconCircle, SURFACE_CONTROL, 0x22FFFFFF, dp);
-                stylePillChip(statusChip, "En pausa", SURFACE_CONTROL, 0x1AFFFFFF, 0xFFCBD5E1, dp);
+                stylePillChip(statusChip, t("En pausa", "Paused"), SURFACE_CONTROL, 0x1AFFFFFF, 0xFFCBD5E1, dp);
             } else if (isActive) {
                 headerEq.setBarColor(MINT);
                 headerEq.setMode(DjBrandViews.DjEqualizerBarsView.MODE_LIVE);
                 styleCircle(headerIconCircle, MINT_SOFT, 0x4D10D9A0, dp);
-                stylePillChip(statusChip, "En vivo", MINT_SOFT, 0x4010D9A0, MINT, dp);
+                stylePillChip(statusChip, t("En vivo", "Live"), MINT_SOFT, 0x4010D9A0, MINT, dp);
             } else {
                 headerEq.setBarColor(TEXT_SLATE);
                 headerEq.setMode(DjBrandViews.DjEqualizerBarsView.MODE_PAUSED);
                 styleCircle(headerIconCircle, SURFACE_CONTROL, 0x1AFFFFFF, dp);
-                stylePillChip(statusChip, "Inactivo", SURFACE_CONTROL, 0x1AFFFFFF, TEXT_SLATE, dp);
+                stylePillChip(statusChip, t("Inactivo", "Inactive"), SURFACE_CONTROL, 0x1AFFFFFF, TEXT_SLATE, dp);
             }
 
             // 2. Error banner
@@ -885,7 +901,7 @@ public final class DjConsoleSheet {
                 styleRounded(promptPill, MINT_SOFT, MINT_BORDER, 12f * dp, dp);
                 clearPromptTv.setVisibility(View.VISIBLE);
             } else {
-                promptValTv.setText("Pedir estilo o tema…");
+                promptValTv.setText(t("Pedir estilo o tema…", "Ask for a vibe or topic…"));
                 promptValTv.setTextColor(TEXT_SLATE);
                 promptValTv.setTypeface(Typeface.DEFAULT);
                 styleRounded(promptPill, SURFACE_CONTROL, 0x16FFFFFF, 12f * dp, dp);
@@ -933,8 +949,8 @@ public final class DjConsoleSheet {
                     progressBar.setProgress(0);
                 }
             } else {
-                nowTitleTv.setText("Sin canción en reproducción");
-                nowArtistTv.setText("Reproduce música en YouTube Music");
+                nowTitleTv.setText(t("Sin canción en reproducción", "No track playing"));
+                nowArtistTv.setText(t("Reproduce música en YouTube Music", "Play music in YouTube Music"));
                 posTimeTv.setText("0:00");
                 durTimeTv.setText("--:--");
                 progressBar.setProgress(0);
@@ -954,7 +970,7 @@ public final class DjConsoleSheet {
                 nextDiv.setVisibility(View.VISIBLE);
                 nextRow.setVisibility(View.VISIBLE);
             } else {
-                nextLineTv.setText("Cola de YouTube Music");
+                nextLineTv.setText(t("Cola de YouTube Music", "YouTube Music queue"));
                 nextDiv.setVisibility(View.VISIBLE);
                 nextRow.setVisibility(View.VISIBLE);
             }
@@ -979,9 +995,9 @@ public final class DjConsoleSheet {
                 if (speedSeek.getProgress() != spProg) speedSeek.setProgress(spProg);
             }
 
-            // 7. Bottom action hierarchy (primary toggles cleanly into active "Detener voz" while speaking!)
+            // 7. Bottom action hierarchy (primary toggles cleanly into active "Stop voice" while speaking!)
             if (isSpeaking) {
-                speakNowLabel.setText("Detener voz");
+                speakNowLabel.setText(t("Detener voz", "Stop voice"));
                 speakNowLabel.setTextColor(DANGER);
                 micIcon.setIconType(DjBrandViews.IconType.STOP);
                 micIcon.setTintColor(DANGER);
@@ -989,7 +1005,7 @@ public final class DjConsoleSheet {
                 speakNowBtn.setEnabled(true);
                 speakNowBtn.setAlpha(1.0f);
             } else {
-                speakNowLabel.setText("Hablar ahora");
+                speakNowLabel.setText(t("Hablar ahora", "Speak now"));
                 speakNowLabel.setTextColor(SURFACE_BASE);
                 micIcon.setIconType(DjBrandViews.IconType.MIC);
                 micIcon.setTintColor(SURFACE_BASE);
@@ -999,11 +1015,11 @@ public final class DjConsoleSheet {
             }
 
             if (!isActive) {
-                pauseBtnLabel.setText("Activar DJ");
+                pauseBtnLabel.setText(t("Activar DJ", "Enable DJ"));
             } else if (isPaused) {
-                pauseBtnLabel.setText("Reanudar DJ");
+                pauseBtnLabel.setText(t("Reanudar DJ", "Resume DJ"));
             } else {
-                pauseBtnLabel.setText("Pausar DJ");
+                pauseBtnLabel.setText(t("Pausar DJ", "Pause DJ"));
             }
             deactivateBtn.setVisibility(isActive ? View.VISIBLE : View.GONE);
         };
@@ -1016,7 +1032,7 @@ public final class DjConsoleSheet {
             if (chip != null) {
                 chip.setOnClickListener(v -> {
                     DjSettings.setSessionMood(m);
-                    Toast.makeText(ctx, "Ambiente: " + lbl, Toast.LENGTH_SHORT).show();
+                    Toast.makeText(ctx, t("Ambiente: ", "Vibe: ") + lbl, Toast.LENGTH_SHORT).show();
                     applyLiveUi.run();
                 });
             }
@@ -1025,7 +1041,9 @@ public final class DjConsoleSheet {
         midSongSwitch.setOnCheckedChangeListener((b, checked) -> {
             if (syncingSwitch[0]) return;
             DjSettings.setAllowMidSongInterrupt(checked);
-            Toast.makeText(ctx, checked ? "Intervenciones a medio tema activadas" : "Solo hablará al cambiar de canción",
+            Toast.makeText(ctx, checked
+                    ? t("Intervenciones a medio tema activadas", "Mid-song remarks enabled")
+                    : t("Solo hablará al cambiar de canción", "Will only speak between tracks"),
                     Toast.LENGTH_SHORT).show();
         });
 
@@ -1037,20 +1055,20 @@ public final class DjConsoleSheet {
                 DjSettings.Frequency.ON_DEMAND
         };
         final String[] freqLabels = {
-                "Cada canción",
-                "Cada 2 canciones (recomendado)",
-                "Cada 3 canciones",
-                "Cada 4 canciones",
-                "Solo cuando toque Hablar"
+                t("Cada canción", "Every track"),
+                t("Cada 2 canciones (recomendado)", "Every 2 tracks (recommended)"),
+                t("Cada 3 canciones", "Every 3 tracks"),
+                t("Cada 4 canciones", "Every 4 tracks"),
+                t("Solo cuando toque Hablar", "Only when I tap Speak")
         };
         rhythmSelect.setOnClickListener(v -> new AlertDialog.Builder(ctx, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Ritmo de intervención")
+                .setTitle(t("Ritmo de intervención", "Speaking cadence"))
                 .setItems(freqLabels, (d, which) -> {
                     DjSettings.setFrequency(freqOpts[which]);
-                    Toast.makeText(ctx, "Ritmo: " + shortFreqLabel(freqOpts[which]), Toast.LENGTH_SHORT).show();
+                    Toast.makeText(ctx, t("Ritmo: ", "Cadence: ") + shortFreqLabel(freqOpts[which]), Toast.LENGTH_SHORT).show();
                     applyLiveUi.run();
                 })
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(t("Cancelar", "Cancel"), null)
                 .show());
 
         clearPromptTv.setOnClickListener(v -> {
@@ -1058,7 +1076,7 @@ public final class DjConsoleSheet {
             if (DjSettings.getMusicMode() == DjSettings.MusicMode.CUSTOM_AI_SESSION) {
                 DjSettings.setMusicMode(DjSettings.MusicMode.SMART_MIX);
             }
-            Toast.makeText(ctx, "Indicación personalizada limpiada", Toast.LENGTH_SHORT).show();
+            Toast.makeText(ctx, t("Indicación personalizada limpiada", "Custom request cleared"), Toast.LENGTH_SHORT).show();
             applyLiveUi.run();
         });
 
@@ -1068,11 +1086,11 @@ public final class DjConsoleSheet {
             if (core.getStateMachine().isSpeakingOrDucking() || core.getAudioMixer().isDucking()) {
                 if (orch != null) orch.cancelSpeechNow();
                 showInlineStatus(inlineFeedbackTv, "");
-                Toast.makeText(ctx, "Voz detenida · música al 100%", Toast.LENGTH_SHORT).show();
+                Toast.makeText(ctx, t("Voz detenida · música al 100%", "Voice stopped · music at 100%"), Toast.LENGTH_SHORT).show();
                 applyLiveUi.run();
                 return;
             }
-            showInlineStatus(inlineFeedbackTv, "DJ preparando intervención…");
+            showInlineStatus(inlineFeedbackTv, t("DJ preparando intervención…", "DJ preparing remark…"));
             core.triggerDjNowAsync((ok, msg) -> main.post(() -> {
                 showInlineStatus(inlineFeedbackTv, ok ? "" : msg);
                 if (!ok && msg != null && !msg.isEmpty()) Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show();
@@ -1084,23 +1102,23 @@ public final class DjConsoleSheet {
             boolean active = (orch != null && orch.isSessionActive()) || DjSettings.isEnabled();
             if (!active) {
                 core.startDjSessionAsync((ok, msg) -> main.post(() -> {
-                    Toast.makeText(ctx, ok ? "DJ activado" : msg, Toast.LENGTH_SHORT).show();
+                    Toast.makeText(ctx, ok ? t("DJ activado", "DJ enabled") : msg, Toast.LENGTH_SHORT).show();
                     applyLiveUi.run();
                 }));
             } else if (orch != null && orch.isSessionPaused()) {
                 core.resumeDjSession();
-                Toast.makeText(ctx, "DJ reanudado", Toast.LENGTH_SHORT).show();
+                Toast.makeText(ctx, t("DJ reanudado", "DJ resumed"), Toast.LENGTH_SHORT).show();
                 applyLiveUi.run();
             } else {
                 core.pauseDjSession();
-                Toast.makeText(ctx, "DJ en pausa · tu música sigue", Toast.LENGTH_SHORT).show();
+                Toast.makeText(ctx, t("DJ en pausa · tu música sigue", "DJ paused · your music keeps playing"), Toast.LENGTH_SHORT).show();
                 applyLiveUi.run();
             }
         });
 
         deactivateBtn.setOnClickListener(v -> {
             core.endDjSession();
-            Toast.makeText(ctx, "DJ desactivado", Toast.LENGTH_SHORT).show();
+            Toast.makeText(ctx, t("DJ desactivado", "DJ disabled"), Toast.LENGTH_SHORT).show();
             applyLiveUi.run();
         });
 
@@ -1248,36 +1266,38 @@ public final class DjConsoleSheet {
         switch (st) {
             case RADIO_FM: return "Radio FM";
             case CLUB_DROP: return "Club / Drop";
-            case VINTAGE_RADIO: return "Vinilo Retro";
-            case CLEAN_DUCK: return "Cabina limpia";
+            case VINTAGE_RADIO: return t("Vinilo Retro", "Retro Vinyl");
+            case CLEAN_DUCK: return t("Cabina limpia", "Clean Booth");
             default: return "Radio FM";
         }
     }
 
     private static String shortFreqLabel(DjSettings.Frequency f) {
-        if (f == null) return "Cada 2";
+        if (f == null) return t("Cada 2", "Every 2");
         switch (f) {
-            case EVERY_TRACK: return "Cada canción";
-            case VERY_FREQUENT: return "Cada 2";
-            case FREQUENT: return "Cada 3";
-            case MODERATE: return "Cada 4";
-            case ON_DEMAND: return "Solo manual";
-            case SILENT: return "Silencio";
-            default: return "Inteligente";
+            case EVERY_TRACK: return t("Cada canción", "Every track");
+            case VERY_FREQUENT: return t("Cada 2", "Every 2");
+            case FREQUENT: return t("Cada 3", "Every 3");
+            case MODERATE: return t("Cada 4", "Every 4");
+            case ON_DEMAND: return t("Solo manual", "Manual only");
+            case SILENT: return t("Silencio", "Silent");
+            default: return t("Inteligente", "Smart");
         }
     }
 
     private static String buildEngineSubtitle(DjOrchestrator orch) {
         String voice = DjPersonalityEngine.getActiveVoice();
         DjSettings.VoiceProvider vp = DjSettings.getVoiceProvider();
-        String voiceShort = (vp == DjSettings.VoiceProvider.ANDROID_LOCAL) ? "Voz Android" : ("Voz " + voice);
+        String voiceShort = (vp == DjSettings.VoiceProvider.ANDROID_LOCAL)
+                ? t("Voz Android", "Android Voice")
+                : (t("Voz ", "Voice ") + voice);
         if (orch != null && orch.hasConfiguredBrain()) {
             LlmProviderConfig cfg = DjSettings.getBrainPrimaryConfig();
             String model = cfg != null && cfg.modelId != null ? cfg.modelId.trim() : "";
             if (model.length() > 22) model = model.substring(0, 21) + "…";
-            return (!model.isEmpty() ? model : "Cerebro IA") + " · " + voiceShort;
+            return (!model.isEmpty() ? model : t("Cerebro IA", "AI Brain")) + " · " + voiceShort;
         }
-        return "Modo local · " + voiceShort + " · Configura IA ⚙";
+        return t("Modo local · ", "Local mode · ") + voiceShort + t(" · Configura IA ⚙", " · Set up AI ⚙");
     }
 
     private static void showCustomPromptDialog(
@@ -1289,7 +1309,8 @@ public final class DjConsoleSheet {
         wrap.setPadding(pad, (int) (12 * dp), pad, (int) (4 * dp));
 
         final EditText input = new EditText(ctx);
-        input.setHint("Ej: Radio FM noventera, chill nocturno, datos cortos…");
+        input.setHint(t("Ej: Radio FM noventera, chill nocturno, datos cortos…",
+                "e.g. 90s FM radio, late-night chill, quick artist facts…"));
         input.setText(DjSettings.getCustomSessionPrompt());
         input.setTextColor(Color.WHITE);
         input.setHintTextColor(0xFF94A3B8);
@@ -1310,10 +1331,10 @@ public final class DjConsoleSheet {
         LinearLayout chipsRow = new LinearLayout(ctx);
         chipsRow.setOrientation(LinearLayout.HORIZONTAL);
         String[] suggestions = {
-                "Radio FM noventera",
-                "Vibe nocturno íntimo",
-                "Energía latina arriba",
-                "Datos breves del artista"
+                t("Radio FM noventera", "90s FM radio"),
+                t("Vibe nocturno íntimo", "Intimate late-night vibe"),
+                t("Energía latina arriba", "High-energy party host"),
+                t("Datos breves del artista", "Quick artist trivia")
         };
         for (int i = 0; i < suggestions.length; i++) {
             final String sug = suggestions[i];
@@ -1334,9 +1355,9 @@ public final class DjConsoleSheet {
         wrap.addView(chipsScroll);
 
         new AlertDialog.Builder(ctx, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Indicación para el DJ")
+                .setTitle(t("Indicación para el DJ", "DJ request"))
                 .setView(wrap)
-                .setPositiveButton("Aplicar", (d, w) -> {
+                .setPositiveButton(t("Aplicar", "Apply"), (d, w) -> {
                     String text = DjSecurity.sanitizeMetadata(input.getText().toString(), 260);
                     DjSettings.setCustomSessionPrompt(text);
                     if (!text.isEmpty() && DjSettings.isAllowQueueAutomation()) {
@@ -1345,20 +1366,22 @@ public final class DjConsoleSheet {
                             onUpdated.run();
                         }));
                     } else {
-                        Toast.makeText(ctx, text.isEmpty() ? "Indicación limpiada" : "Indicación aplicada al DJ",
+                        Toast.makeText(ctx, text.isEmpty()
+                                ? t("Indicación limpiada", "Request cleared")
+                                : t("Indicación aplicada al DJ", "Request applied to DJ"),
                                 Toast.LENGTH_SHORT).show();
                         onUpdated.run();
                     }
                 })
-                .setNeutralButton("Limpiar", (d, w) -> {
+                .setNeutralButton(t("Limpiar", "Clear"), (d, w) -> {
                     DjSettings.setCustomSessionPrompt("");
                     if (DjSettings.getMusicMode() == DjSettings.MusicMode.CUSTOM_AI_SESSION) {
                         DjSettings.setMusicMode(DjSettings.MusicMode.SMART_MIX);
                     }
-                    Toast.makeText(ctx, "Indicación limpiada", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(ctx, t("Indicación limpiada", "Request cleared"), Toast.LENGTH_SHORT).show();
                     onUpdated.run();
                 })
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(t("Cancelar", "Cancel"), null)
                 .show();
     }
 

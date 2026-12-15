@@ -9,6 +9,11 @@ on, HushGram (https://github.com/SysAdminDoc/HushGram), which is released under 
 General Public License v3.0 with additional Section 7 terms. This project is released under
 the same terms.
 
+The Instants camera gallery feature adapts the GPL-3.0-only Instagram upload patch
+from Meta Patches, based on Wagg13Patch_Morphe by Wagg13.
+https://github.com/hemk651/meta-patches/tree/7a761eb3341ee9dd384b816aec6385f630f6fd6f
+https://github.com/WaggBR/Wagg13Patch_Morphe
+
 HushGram's own NOTICE follows in full. It is the notice Morphe requires to be carried in
 derivative works and shown to the person using the software, so it is reachable in the app
 too: open Instagram's Settings and activity, then Save Instants, then Licenses.

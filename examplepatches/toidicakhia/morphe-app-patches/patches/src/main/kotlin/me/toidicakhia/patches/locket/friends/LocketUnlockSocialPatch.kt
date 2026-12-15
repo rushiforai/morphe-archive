@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Unlock Groups, Rollcall & Birthday.
+
 package me.toidicakhia.patches.locket.friends
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -9,16 +29,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Unlocks Groups chat/creation, Rollcall and Birthday frames in 2.4.1.
- *
- * The native gates read `groups_feature_mode` ("enabled" allows creation),
- * `android_rollcall_enabled` and the `birthday_feature_config` JSON
- * (`profile_menu` / `show_frame`) from the feature-configuration snapshot.
- * [locketConfigConstantsPatch] publishes those keys through
- * `LocketRuntime.addUnlockSocialConfigConstants` while this patch is
- * applied and Locket Extra is not paused.
- */
 @Suppress("unused")
 val locketUnlockSocialPatch = bytecodePatch(
     name = "Unlock Groups, Rollcall & Birthday",
@@ -33,6 +43,7 @@ val locketUnlockSocialPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
+    // 🐉 unlock-social-patch-80ca30
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
             addInstruction(1, "invoke-static {}, $SETTINGS->markUnlockSocialPatchApplied()V")
         }

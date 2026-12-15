@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f17049a" />
+    <keyboard>
+        <if enable_pk_simulator="true" enable_pk_simulator_setting="true">
+            <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e04f8" type="body" />
+        </if>
+        <else_if device="tablet" device_size="large" keyboard_mode="normal">
+            <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0429" type="body" />
+        </else_if>
+        <else_if zhuyin_use_staggered_layout="true">
+            <if keyboard_mode="split">
+                <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e03d6" type="body" />
+            </if>
+            <else>
+                <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e03d5" type="body" />
+            </else>
+        </else_if>
+        <else_if keyboard_mode="split">
+            <if split_with_duplicate_keys="true">
+                <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0285" type="body" />
+            </if>
+            <else>
+                <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0286" type="body" />
+            </else>
+        </else_if>
+        <else>
+            <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0284" type="body" />
+        </else>
+        <view override="motion_event_handler" type="body">
+            <motion_event_handler class=".motioneventhandler.SpatialModelMotionEventHandler" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ec6" />
+            <motion_event_handler class="com.google.android.apps.inputmethod.libs.zhuyin.ZhuyinKeyboardLayoutHandler" preference_key="@string/APKTOOL_DUMMYVAL_0x7f140946" reverse_preference="false" />
+            <motion_event_handler class=".inlinesuggestion.InlineSuggestionScrubSpaceMotionEventHandler" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ec4" />
+            <if enable_pk_simulator="true" enable_pk_simulator_setting="true">
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171228" />
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171224" />
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170fd8" />
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171209" />
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f17120c" />
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f1710d5" />
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170ff6" />
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f17122d" />
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ab0" />
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dfc" />
+            </if>
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ebb" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a91" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c33" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c4e" />
+            <if>
+                <any_of>
+                    <cond device="tablet" device_size="large" keyboard_mode="normal" />
+                    <cond enable_pk_simulator="true" enable_pk_simulator_setting="true" />
+                </any_of>
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a89" />
+            </if>
+            <else_if zhuyin_use_staggered_layout="true">
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c0a" />
+            </else_if>
+            <else>
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a8d" />
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c05" />
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c03" />
+            </else>
+        </view>
+    </keyboard>
+</framework>

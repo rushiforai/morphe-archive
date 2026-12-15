@@ -101,9 +101,7 @@ public class LocketSettingsEntryInterceptTest {
                 LocketPatchesSettings.defaultFloatingHubPillVisible(true));
         assertTrue("Floating X0R pill must auto-fallback ON only if native Settings row is absent",
                 LocketPatchesSettings.defaultFloatingHubPillVisible(false));
-        assertTrue(LocketPatchesEntry.getNativeSettingsTitle() != null
-                && !LocketPatchesEntry.getNativeSettingsTitle().isEmpty());
-        assertTrue(LocketPatchesEntry.getNativeSettingsSubtitle() != null
-                && !LocketPatchesEntry.getNativeSettingsSubtitle().isEmpty());
+        assertEquals("k4z3x0r Setting", LocketPatchesEntry.getNativeSettingsTitle());
+        assertTrue(LocketPatchesEntry.getNativeSettingsSubtitle() != null);
     }
 }

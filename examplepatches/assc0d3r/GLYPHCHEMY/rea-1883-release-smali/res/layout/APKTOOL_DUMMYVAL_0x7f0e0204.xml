@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.apps.inputmethod.libs.expression.navbar.FixedHeightNavigationRow android:layout_gravity="bottom" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b02c7" android:tag="?APKTOOL_DUMMYVAL_0x7f04011c" android:background="@color/APKTOOL_DUMMYVAL_0x7f060566" android:paddingBottom="?APKTOOL_DUMMYVAL_0x7f040104" android:layout_width="fill_parent" android:layout_height="0.0dip" android:elevation="20.0dip" android:paddingHorizontal="?APKTOOL_DUMMYVAL_0x7f040108" app:APKTOOL_DUMMYVAL_0x7f040719="com.google.android.apps.inputmethod.libs.expression.navbar.HideFooterOnScrollBehavior"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0205" />
+</com.google.android.apps.inputmethod.libs.expression.navbar.FixedHeightNavigationRow>

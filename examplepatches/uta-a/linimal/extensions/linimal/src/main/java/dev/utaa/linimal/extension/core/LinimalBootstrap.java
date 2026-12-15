@@ -3,6 +3,7 @@ package dev.utaa.linimal.extension.core;
 import android.content.Context;
 
 import dev.utaa.linimal.extension.config.LinimalConfigBootstrap;
+import dev.utaa.linimal.extension.features.PremiumHooks;
 import dev.utaa.linimal.extension.features.readwithoutreceipt.ChatListMenuHooks;
 import dev.utaa.linimal.extension.features.theme.AmoledThemeHooks;
 import dev.utaa.linimal.extension.features.unsend.KeepUnsentMessagesHooks;
@@ -32,6 +33,11 @@ public final class LinimalBootstrap {
             LinimalConfigBootstrap.initialize(context);
         } catch (Throwable ignored) {
             // 設定を読めない場合も元の動作へ委ねます。
+        }
+        try {
+            PremiumHooks.initialize(context);
+        } catch (Throwable ignored) {
+            // 期限超過の通知を出せない場合は公式の案内を残します。
         }
         try {
             SettingsEntryHooks.initialize(context);

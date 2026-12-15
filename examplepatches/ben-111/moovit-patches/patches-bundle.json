@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-14T14:02:43",
+  "description": "## [1.0.1](https://github.com/ben-111/moovit-patches/compare/v1.0.0...v1.0.1) (2026-12-14)\n\n### 🐛 Bug Fixes\n\n* enable the default Moovit patches ([7b8d055](https://github.com/ben-111/moovit-patches/commit/7b8d055982d65d64e4e807b014a458e6b10c1925))",
+  "download_url": "https://github.com/ben-111/moovit-patches/releases/download/v1.0.1/patches-1.0.1.mpp",
+  "signature_download_url": "",
+  "version": "1.0.1"
+}

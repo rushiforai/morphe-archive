@@ -99,6 +99,8 @@ public final class ZaloUi {
 
     /** Lock-free caches eliminating hundreds of Binder IPC, reflection, and resources.arsc scans on Settings open. */
     private static final ConcurrentHashMap<String, Integer> ZDS_ICON_ID_CACHE = new ConcurrentHashMap<>(128);
+    private static final ConcurrentHashMap<String, Drawable.ConstantState> ZDS_ICON_STATE_CACHE = new ConcurrentHashMap<>(128);
+    private static final ConcurrentHashMap<String, Integer> CHEVRON_ID_CACHE = new ConcurrentHashMap<>(4);
     private static final ConcurrentHashMap<String, Integer> COLOR_RES_ID_CACHE = new ConcurrentHashMap<>(32);
     private static volatile String cachedHostVersion;
     private static volatile Constructor<?> cachedRobotoCtor;
@@ -106,7 +108,7 @@ public final class ZaloUi {
     private static volatile AuroraTokens.AuroraPalette cachedPalette;
     private static volatile boolean cachedPaletteDark;
     private static volatile long cachedPaletteTimestampMs;
-    private static final long PALETTE_CACHE_TTL_MS = 250L;
+    private static final long PALETTE_CACHE_TTL_MS = 1500L;
 
     /** Clears the short-lived Aurora palette cache immediately after a theme/language change. */
     public static void invalidatePaletteCache() {
@@ -347,28 +349,7 @@ public final class ZaloUi {
     }
 
     private static TextView label(Context context, String value, boolean darkMode) {
-        TextView text = null;
-        if (!robotoCtorResolved) {
-            robotoCtorResolved = true;
-            try {
-                cachedRobotoCtor = Class.forName("com.zing.zalo.ui.widget.RobotoTextView")
-                        .getConstructor(Context.class);
-            } catch (ReflectiveOperationException | ClassCastException | SecurityException failure) {
-                ZaxorLog.swallowedOnce(Patch.CORE, "ZaloUi", "RobotoTextView unavailable, using TextView", failure);
-                cachedRobotoCtor = null;
-            }
-        }
-        Constructor<?> ctor = cachedRobotoCtor;
-        if (ctor != null) {
-            try {
-                text = (TextView) ctor.newInstance(context);
-            } catch (ReflectiveOperationException | ClassCastException | SecurityException failure) {
-                ZaxorLog.swallowedOnce(Patch.CORE, "ZaloUi", "RobotoTextView instantiation failed, using TextView", failure);
-            }
-        }
-        if (text == null) {
-            text = new TextView(context);
-        }
+        TextView text = new TextView(context);
         text.setText(ZaloEnv.localizeIfTurkish(context, value));
         text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         text.setTextColor(textColor(context, darkMode));
@@ -435,8 +416,16 @@ public final class ZaloUi {
         wrapper.setTag(ROW_TITLE_KEY, text);
         if (chevron) {
             ImageView trailing = new ImageView(context);
-            int chevronId = context.getResources().getIdentifier(
-                    "zds_ic_chevron_right_line_16", "drawable", context.getPackageName());
+            String pkgName = context.getPackageName();
+            Integer cachedChevron = CHEVRON_ID_CACHE.get(pkgName);
+            int chevronId;
+            if (cachedChevron != null) {
+                chevronId = cachedChevron;
+            } else {
+                chevronId = context.getResources().getIdentifier(
+                        "zds_ic_chevron_right_line_16", "drawable", pkgName);
+                CHEVRON_ID_CACHE.putIfAbsent(pkgName, chevronId);
+            }
             if (chevronId != 0) {
                 trailing.setImageResource(chevronId);
                 if (p != null) {
@@ -945,7 +934,17 @@ public final class ZaloUi {
         }
         if (id == 0) return null;
         try {
-            Drawable icon = context.getDrawable(id);
+            Drawable.ConstantState state = ZDS_ICON_STATE_CACHE.get(cacheKey);
+            Drawable icon;
+            if (state != null) {
+                icon = state.newDrawable(context.getResources());
+            } else {
+                icon = context.getDrawable(id);
+                if (icon != null) {
+                    Drawable.ConstantState cs = icon.getConstantState();
+                    if (cs != null) ZDS_ICON_STATE_CACHE.putIfAbsent(cacheKey, cs);
+                }
+            }
             if (icon == null) return null;
             icon = icon.mutate();
             icon.setTint(accentColor(darkMode));
@@ -1064,7 +1063,8 @@ public final class ZaloUi {
         screen.setOrientation(LinearLayout.VERTICAL);
         String effLang = app.zaxor.aurora.AuroraI18n.resolveForAurora(context, ZaloEnv.isVietnamese(Patch.CORE, context));
         app.zaxor.aurora.AuroraI18n.applyLayoutDirection(screen, effLang);
-        screen.setBackground(AuroraGraphics.makeCanvasBackground(p));
+        int calmCanvas = p.dark ? 0xFF000000 : 0xFFF2F2F7;
+        screen.setBackgroundColor(calmCanvas);
         screen.setOnApplyWindowInsetsListener((view, insets) -> {
             view.setPadding(0, insets.getSystemWindowInsetTop(), 0, insets.getSystemWindowInsetBottom());
             return insets;
@@ -1072,43 +1072,28 @@ public final class ZaloUi {
 
         LinearLayout bar = new LinearLayout(context);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPaddingRelative(dp(context, 8), dp(context, 4), dp(context, 12), dp(context, 4));
-        bar.setBackgroundColor(AuroraTokens.withAlpha(p.dockBg, p.dark ? 220 : 235));
+        bar.setPaddingRelative(dp(context, 8), dp(context, 6), dp(context, 14), dp(context, 6));
+        bar.setBackgroundColor(calmCanvas);
 
         View backBtn = AuroraComponents.makeIconButton(context, p, AuroraGraphics.Icon.BACK,
             p.textPrimary, app.zaxor.aurora.AuroraI18n.s(effLang, app.zaxor.aurora.AuroraGlobalStrings.K_BACK),
             v -> page.dismiss());
-        LinearLayout.LayoutParams backLp = new LinearLayout.LayoutParams(dp(context, 48), dp(context, 48));
-        backLp.setMarginEnd(dp(context, 10));
+        backBtn.setBackground(null);
+        LinearLayout.LayoutParams backLp = new LinearLayout.LayoutParams(dp(context, 42), dp(context, 42));
+        backLp.setMarginEnd(dp(context, 4));
         bar.addView(backBtn, backLp);
 
         TextView pageTitle = label(context, title, darkMode);
-        pageTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17.5f);
-        pageTitle.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        pageTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f);
+        pageTitle.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD));
+        if (Build.VERSION.SDK_INT >= 21) pageTitle.setLetterSpacing(-0.02f);
         pageTitle.setTextColor(p.textPrimary);
         pageTitle.setSingleLine(true);
         pageTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
         pageTitle.setTag(PAGE_TITLE_TAG);
         bar.addView(pageTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
 
-        TextView badge = new TextView(context);
-        badge.setText("Aurora v5");
-        badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f);
-        badge.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        badge.setTextColor(p.accentInk);
-        badge.setPadding(dp(context, 9), dp(context, 3), dp(context, 9), dp(context, 3));
-        GradientDrawable badgeBg = new GradientDrawable();
-        badgeBg.setColor(AuroraTokens.withAlpha(p.accent, p.dark ? 40 : 26));
-        badgeBg.setCornerRadius(dp(context, 10));
-        badgeBg.setStroke(Math.max(1, px(context, 0.8f)), AuroraTokens.withAlpha(p.accent, 115));
-        badge.setBackground(badgeBg);
-        bar.addView(badge);
-
         screen.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 56)));
-
-        View topHairline = new View(context);
-        topHairline.setBackgroundColor(p.divider);
-        screen.addView(topHairline, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, px(context, 0.75f))));
 
         ScrollView scroll = new ScrollView(context);
         scroll.setBackgroundColor(0x00000000);

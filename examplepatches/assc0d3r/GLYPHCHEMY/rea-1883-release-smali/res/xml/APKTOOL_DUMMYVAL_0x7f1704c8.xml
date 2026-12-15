@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f17049a" />
+    <keyboard class="com.google.android.apps.inputmethod.latin.keyboard.LatinKeyboardWithNumberMode">
+        <if device="tablet" device_size="large" keyboard_mode="normal">
+            <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e01c3" type="body" />
+        </if>
+        <else_if keyboard_mode="split">
+            <if split_keyboard_handedness_zh="right">
+                <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e01c1" type="body" />
+            </if>
+            <else>
+                <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e01bf" type="body" />
+            </else>
+        </else_if>
+        <else>
+            <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e01be" type="body" />
+        </else>
+        <view override="motion_event_handler" type="body">
+            <motion_event_handler class=".motioneventhandler.BasicMotionEventHandler" />
+            <motion_event_handler class="com.google.android.apps.inputmethod.libs.pinyin.Pinyin9KeyGestureHandler" preference_key="@string/APKTOOL_DUMMYVAL_0x7f140946" reverse_preference="false" />
+            <motion_event_handler class="com.google.android.apps.inputmethod.libs.pinyin.Pinyin9KeyKeyboardLayoutHandler" preference_key="@string/APKTOOL_DUMMYVAL_0x7f140946" reverse_preference="false" />
+            <motion_event_handler class=".inlinesuggestion.InlineSuggestionScrubSpaceMotionEventHandler" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ec4" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a51" />
+            <if keyboard_mode="split">
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f10" />
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171227" />
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170cac" />
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170aa2" />
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f17091b" />
+            </if>
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c33" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c4b" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c0a" />
+            <if device="tablet" device_size="large" keyboard_mode="normal">
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f05" />
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170919" />
+            </if>
+        </view>
+    </keyboard>
+</framework>

@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Handles zoom picker for Locket.
+
 package me.toidicakhia.extension.locket.camera;
 
 import android.app.Activity;
@@ -18,22 +38,6 @@ import java.util.Locale;
 
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
-/**
- * Zoom button embedded in the camera preview.
- *
- * <p>Stock Locket only shows its zoom button on devices whose main lens
- * reports a usable range, and tapping it merely toggles between the
- * minimum and neutral ratios. This button replaces it (the patch
- * silences the stock composable) in the same corner: tapping it advances
- * to the next ratio (0.5x, 1x, 2x, 3x, 5x limited to the active lens's
- * range), wrapping back to the first ratio after the highest one. No list
- * is shown. Like the microphone toggle it is embedded as a child of the
- * preview host so it lives and dies with the capture preview, mirrors the
- * camera controls' visibility, and in video mode sits below the
- * microphone button. The active lens and its zoom state are read from
- * Locket's camera UI state, so the button keeps working after flipping
- * cameras.
- */
 @SuppressWarnings("unused")
 public final class LocketZoomPicker {
 
@@ -41,10 +45,6 @@ public final class LocketZoomPicker {
     private static final String CONTAINER_TAG = "locket_zoom_picker";
     private static final float[] OPTIONS = {0.5f, 1.0f, 2.0f, 3.0f, 5.0f};
 
-    /**
-     * Zoom tap stops in effect: the custom list from Locket Extra while
-     * the Custom zoom tap stops patch is active, otherwise the stock set.
-     */
     public static float[] tapStops() {
         if (me.toidicakhia.extension.locket.LocketSettings.isZoomTapStopsActive()) {
             java.util.List<Float> custom = me.toidicakhia.extension.locket.LocketSettings
@@ -60,23 +60,18 @@ public final class LocketZoomPicker {
         return OPTIONS;
     }
 
-    /** Stock camera buttons sit 24dp inside the preview corners. */
     private static final float PREVIEW_INSET_DP = 24f;
     private static final float TOUCH_TARGET_DP = 48f;
     private static final float BUTTON_DIAMETER_DP = 34f;
     private static final long POSITION_POLL_MS = 200L;
-    /** Tolerance for treating a ratio as matching an option / the range. */
+
     private static final float EPSILON = 0.01f;
-    /**
-     * How long after a tap the last applied ratio wins over the
-     * controller's reported ratio, which may not have caught up yet.
-     */
+
     private static final long PENDING_RATIO_MS = 500L;
 
     private LocketZoomPicker() {
     }
 
-    /** Installs the zoom button overlay. Called from MainActivity.onCreate. */
     public static void install(Activity activity) {
         if (activity == null || activity.isFinishing()) {
             return;
@@ -100,13 +95,13 @@ public final class LocketZoomPicker {
     private static final class PickerViews {
         final FrameLayout container;
         final TextView trigger;
-        /** Last ratio applied by a tap, until the controller reports it. */
+
         float lastAppliedRatio = Float.NaN;
         long lastTapUptimeMs;
-        /** Lens the last ratio belongs to, so a flip starts a fresh cycle. */
+
         boolean hasFacing;
         boolean lastFrontFacing;
-        /** Ratio currently shown on the trigger; NaN when none shown yet. */
+
         float shownRatio = Float.NaN;
 
         PickerViews(Context context) {
@@ -125,7 +120,6 @@ public final class LocketZoomPicker {
             container.addView(trigger, triggerParams);
         }
 
-        /** Starts a fresh cycle when the preview switches lenses. */
         void noteFacing(boolean frontFacing) {
             if (hasFacing && lastFrontFacing != frontFacing) {
                 lastAppliedRatio = Float.NaN;
@@ -134,7 +128,6 @@ public final class LocketZoomPicker {
             lastFrontFacing = frontFacing;
         }
 
-        /** Advances to the next ratio in the cycle, wrapping at the top. */
         void cycleToNext() {
             boolean frontFacing = LocketCameraControls.isFrontFacing();
             noteFacing(frontFacing);
@@ -142,8 +135,7 @@ public final class LocketZoomPicker {
             float maxZoom = LocketCameraZoom.capturedMaxZoom(frontFacing);
             if (Float.isNaN(minZoom) || Float.isNaN(maxZoom)
                     || minZoom <= 0f || maxZoom <= 0f) {
-                // CameraX has not been captured yet; Locket's camera state
-                // still reports the active lens's range.
+
                 minZoom = LocketCameraControls.zoomMinRatio();
                 maxZoom = LocketCameraControls.zoomMaxRatio();
             }
@@ -163,17 +155,10 @@ public final class LocketZoomPicker {
             }
         }
 
-        /**
-         * Ratio the next tap counts from: the ratio of the last tap while
-         * the controller may not have caught up (rapid taps), otherwise
-         * the controller's current ratio (pinch-to-zoom included), falling
-         * back to 1x when neither is known.
-         */
         float basisRatio(boolean frontFacing) {
             float current = LocketCameraZoom.currentRatio(frontFacing);
             if (Float.isNaN(current)) {
-                // The controller may not be constructed yet; the UI state
-                // still knows the active lens's ratio.
+
                 current = LocketCameraControls.zoomRatio();
             }
             if (!Float.isNaN(lastAppliedRatio)) {
@@ -182,6 +167,7 @@ public final class LocketZoomPicker {
                 }
                 boolean rapidTap = SystemClock.uptimeMillis() - lastTapUptimeMs
                         <= PENDING_RATIO_MS;
+                        // 🐉 zoom-picker-95d1a2
                 if (rapidTap && Math.abs(current - lastAppliedRatio) > EPSILON) {
                     return lastAppliedRatio;
                 }
@@ -189,7 +175,6 @@ public final class LocketZoomPicker {
             return Float.isNaN(current) ? 1.0f : current;
         }
 
-        /** Re-labels the button from the controller's current ratio. */
         void syncTriggerText(boolean frontFacing) {
             noteFacing(frontFacing);
             float current = LocketCameraZoom.currentRatio(frontFacing);
@@ -203,19 +188,17 @@ public final class LocketZoomPicker {
                 }
                 return;
             }
-            // The poll runs 5x/s; skip the string formatting while the
-            // settled ratio has not moved.
+
             if (current == shownRatio) {
                 return;
             }
             if (!Float.isNaN(lastAppliedRatio)
                     && Math.abs(current - lastAppliedRatio) > EPSILON) {
                 if (SystemClock.uptimeMillis() - lastTapUptimeMs <= PENDING_RATIO_MS) {
-                    // Controller has not caught up with the tap yet; keep
-                    // showing the ratio the tap applied.
+
                     return;
                 }
-                // Zoom changed elsewhere (pinch-to-zoom): follow it.
+
                 lastAppliedRatio = Float.NaN;
             }
             String text = formatRatio(current);
@@ -247,16 +230,8 @@ public final class LocketZoomPicker {
         }
     }
 
-    /**
-     * Next ratio after {@code current} in the cycle: the first option
-     * above it within the captured range, wrapping to the first option
-     * past the highest one. {@code NaN} when no option falls in a known
-     * range; an unknown range keeps every option, as the old list did.
-     */
     static float nextRatio(float current, float minZoom, float maxZoom) {
-        // A positive min/max pair is a known range even when the lens does
-        // not zoom past 1x (front cameras); only NaN/zero ranges (not
-        // captured yet) keep the whole option list.
+
         boolean knownRange = maxZoom > 0f && minZoom > 0f && maxZoom >= minZoom;
         float first = Float.NaN;
         for (float option : tapStops()) {
@@ -281,19 +256,11 @@ public final class LocketZoomPicker {
         return formatted + "x";
     }
 
-    /**
-     * Embeds the button container as a child of the camera preview host at
-     * its top-right corner: at the stock zoom button's spot in photo mode,
-     * below the microphone button in video mode. Re-attaches whenever the
-     * preview is (re)created and hides with the stock camera controls.
-     */
     private static void embedInPreview(Activity activity, ViewGroup decor, PickerViews views) {
         if (activity.isFinishing() || activity.isDestroyed()) {
             return;
         }
-        // Fast path: the container's parent is the preview host once
-        // embedded. Reuse it while attached instead of walking the decor
-        // tree on every 200 ms poll (same optimization as the mic button).
+
         View parent = views.container.getParent() instanceof View
                 ? (View) views.container.getParent() : null;
         View host = parent != null && parent.isAttachedToWindow()
@@ -315,7 +282,7 @@ public final class LocketZoomPicker {
                 params.setMargins(0, targetInset, targetInset, 0);
                 views.container.setTag(CONTAINER_TAG);
                 ((ViewGroup) host).addView(views.container, params);
-                // Fresh host starts with stock controls shown; see mic.
+
                 LocketCameraControls.setControlsVisible(true);
             }
             boolean show = LocketCameraControls.isControlsVisible();
@@ -324,7 +291,7 @@ public final class LocketZoomPicker {
                 views.container.setVisibility(wantVisibility);
             }
             if (show) {
-                // Sit below the mic button while in video mode.
+
                 float density = activity.getResources().getDisplayMetrics().density;
                 int targetInset = Math.round(
                         (PREVIEW_INSET_DP - (TOUCH_TARGET_DP - BUTTON_DIAMETER_DP) / 2f) * density);

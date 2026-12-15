@@ -1,6 +1,6 @@
 # LinkedIn
 
-Patches for the LinkedIn app (`com.linkedin.android`, versions `4.1.1264`, `4.1.1267`, `4.1.1269`, `4.1.1270`, `4.1.1272`, `4.1.1275`, `4.1.1276`, `4.1.1278`, `4.1.1280`, `4.1.1281`, `4.1.1282.1` and `4.1.1283`, APKM from APKMirror).
+Patches for the LinkedIn app (`com.linkedin.android`, versions `4.1.1264`, `4.1.1267`, `4.1.1269`, `4.1.1270`, `4.1.1272`, `4.1.1275`, `4.1.1276`, `4.1.1278`, `4.1.1280`, `4.1.1281`, `4.1.1282.1`, `4.1.1283` and `4.1.1284`, APKM from APKMirror).
 
 ## Patches
 
@@ -43,7 +43,7 @@ Morphe Manager groups them by category, named after the pages of Fakh Patches.
 | Navigation bar | Glass navigation bar | On | Draws the navigation bar as a floating, translucent capsule with a sliding selection pill, in the style of the glass navigation bar of [Morphe Patches](https://github.com/MorpheApp/morphe-patches). Slide a finger along the bar to switch tabs, with a haptic tick for each tab. **Background blur** blurs what's behind the bar and bends it at the edges on Android 12 and newer. The pill takes the wallpaper accent with Material You and stays neutral gray without it. |
 | Navigation bar | Material icons in the navigation bar | On | Material icons for the Home, My Network, Notifications, Jobs, Video and Messaging tabs, filled when selected. |
 | Navigation bar | Always show navigation bar | On | Keeps the navigation bar on screen while you scroll instead of sliding it away. |
-| Navigation bar | Hide top bar buttons | On | Hides the Post and Messaging buttons of the top bar, and shows or hides the Feed sort button (Most relevant or Most recent), which LinkedIn only shows in the EU. |
+| Navigation bar | Hide top bar buttons | On | Hides the Post and Messaging buttons of the top bar, and shows or hides the Feed sort button (Most relevant or Most recent) and the video viewer's "Sort videos by" option, which LinkedIn only shows in the EU. |
 | Navigation bar | More tab | On | Hides items of the More tab (Puzzle games, Groups, Events, Newsletters). |
 | Navigation bar | Show More tab items in profile menu | On | Lists the items of the More tab at the bottom of the profile menu. |
 | Navigation bar | Puzzle games shortcut | On | Adds Puzzle games to the shortcuts of the LinkedIn app icon (long press the icon). |

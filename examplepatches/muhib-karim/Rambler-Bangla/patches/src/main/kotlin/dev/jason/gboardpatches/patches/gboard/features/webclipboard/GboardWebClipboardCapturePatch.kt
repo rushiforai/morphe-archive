@@ -5,6 +5,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -400,23 +401,11 @@ private fun Instruction.mentionedRegisters(): Set<Int> = when (this) {
     else -> emptySet()
 }
 
-private fun Instruction.definesRegister(register: Int): Boolean {
-    val opcode = normalizedOpcode()
-    return when (this) {
-        is TwoRegisterInstruction ->
-            registerA == register && (
-                opcode.startsWith("MOVE_") ||
-                    opcode.startsWith("MOVE_WIDE") ||
-                    opcode.startsWith("MOVE_OBJECT")
-                )
-        is OneRegisterInstruction ->
-            registerA == register && DESTINATION_REGISTER_PREFIXES.any(opcode::startsWith)
-        else -> false
-    }
-}
-
-private fun Instruction.normalizedOpcode(): String =
-    opcode.name.uppercase().replace('-', '_').replace('/', '_')
+private fun Instruction.definesRegister(register: Int): Boolean =
+    this is OneRegisterInstruction &&
+        opcode != Opcode.CHECK_CAST &&
+        opcode.setsRegister() &&
+        (registerA == register || (opcode.setsWideRegister() && registerA + 1 == register))
 
 private const val RECEIVER_SAVE = "move-object v10, p0"
 private val CAPTURE_BOOTSTRAP_DELEGATE =
@@ -616,12 +605,3 @@ private fun Instruction?.isExactProviderInsertDelegate(): Boolean =
         PROVIDER_SAVED_RECEIVER_REGISTER,
         PROVIDER_VALUES_REGISTER,
     ) == true
-
-private val DESTINATION_REGISTER_PREFIXES = listOf(
-    "CONST",
-    "IGET",
-    "MOVE_EXCEPTION",
-    "MOVE_RESULT",
-    "NEW_INSTANCE",
-    "SGET",
-)

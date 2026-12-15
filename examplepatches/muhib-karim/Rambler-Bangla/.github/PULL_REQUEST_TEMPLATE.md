@@ -5,9 +5,9 @@
 ## Type of change
 
 - [ ] Morphe bundle & Android extensions (`patches/`, `extensions/`)
-- [ ] Legacy 18.3.1 patcher / runtime (`standalone-patcher/`, `extension-src/`, `fingerprints/`)
-- [ ] Tests or fixture (`tests/`, `fixtures/`)
-- [ ] Tooling (`scripts/`, `rename/`, `tools-src/`)
+- [ ] Legacy 18.3.1 patcher / runtime (`legacy/standalone-patcher/`, `legacy/extension-src/`, `legacy/fingerprints/`)
+- [ ] Tests or fixture (`tests/`, `legacy/fixtures/`)
+- [ ] Tooling (`scripts/`, `legacy/rename/`, `legacy/tools-src/`)
 - [ ] Documentation or site (`docs/`, `README.md`)
 
 ## Testing

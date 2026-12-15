@@ -3,6 +3,8 @@ package dev.jason.gboardpatches.extension.calculator;
 import org.junit.Assert;
 import org.junit.Test;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.Locale;
 
 public final class GboardCalculatorSuggestionTest {
@@ -162,6 +164,53 @@ public final class GboardCalculatorSuggestionTest {
                 Locale.TRADITIONAL_CHINESE, "zh-text", "bn-text", "en-text"));
         Assert.assertEquals("en-text", GboardCalculatorText.localizedFor(
                 Locale.US, "zh-text", "bn-text", "en-text"));
+    }
+
+    @Test
+    public void explicitTrailingEqualsBypassesDatePhoneHeuristicsAndTrimsSpaceBeforeEquals()
+            throws Exception {
+        // Without '=', 3-4 hyphen pattern and dates stay suppressed.
+        Assert.assertNull(GboardCalculatorSuggestion.fromTextBeforeCursor("500-1000"));
+        Assert.assertNull(GboardCalculatorSuggestion.fromTextBeforeCursor(
+                "\u09eb\u09e6\u09e6-\u09e7\u09e6\u09e6\u09e6"));
+        Assert.assertNull(GboardCalculatorSuggestion.fromTextBeforeCursor("2026-12-05"));
+
+        // With explicit trailing '=', user intent is unambiguous: evaluate cleanly.
+        GboardCalculatorSuggestion.Candidate asciiSub = candidate("500-1000=");
+        Assert.assertEquals("-500", asciiSub.getResult());
+        Assert.assertEquals("500-1000=-500", asciiSub.getEquation());
+
+        GboardCalculatorSuggestion.Candidate bnSub =
+                candidate("\u09eb\u09e6\u09e6-\u09e7\u09e6\u09e6\u09e6=");
+        Assert.assertEquals("-\u09eb\u09e6\u09e6", bnSub.getResult());
+        Assert.assertEquals(
+                "\u09eb\u09e6\u09e6-\u09e7\u09e6\u09e6\u09e6=-\u09eb\u09e6\u09e6",
+                bnSub.getEquation());
+
+        Assert.assertEquals("2009", candidate("2026-12-05=").getResult());
+
+        // Single trailing space before '=' is trimmed from the equation while still deleted.
+        GboardCalculatorSuggestion.Candidate spacedEq = candidate("10+20 =");
+        Assert.assertEquals("10+20=30", spacedEq.getEquation());
+        Assert.assertEquals("30", spacedEq.getResult());
+        Assert.assertEquals(7, spacedEq.getDeleteBeforeCursorCount());
+        Assert.assertNull(GboardCalculatorSuggestion.fromTextBeforeCursor("10+20  ="));
+
+        // Non-ASCII, non-Bengali digits are rejected by suggestion extraction.
+        Assert.assertNull(GboardCalculatorSuggestion.fromTextBeforeCursor("\u0662+\u0663"));
+        Assert.assertNull(GboardCalculatorSuggestion.fromTextBeforeCursor("\u0968+\u0969"));
+
+        // Suggestion bar width caps at host width on narrow displays while staying usable when unmeasured.
+        Assert.assertEquals(180, GboardCalculatorSuggestionView.computeAvailableWidth(180, 240, 96));
+        Assert.assertEquals(240, GboardCalculatorSuggestionView.computeAvailableWidth(300, 240, 96));
+        Assert.assertEquals(304, GboardCalculatorSuggestionView.computeAvailableWidth(400, 240, 96));
+        Assert.assertEquals(240, GboardCalculatorSuggestionView.computeAvailableWidth(0, 240, 96));
+
+        // Runtime cross-thread weak references must be volatile.
+        Field suggestionField = GboardCalculatorRuntime.class.getDeclaredField("activeSuggestion");
+        Field displayField = GboardCalculatorRuntime.class.getDeclaredField("activeDisplay");
+        Assert.assertTrue(Modifier.isVolatile(suggestionField.getModifiers()));
+        Assert.assertTrue(Modifier.isVolatile(displayField.getModifiers()));
     }
 
     private static GboardCalculatorSuggestion.Candidate candidate(String value) {

@@ -92,9 +92,9 @@ private val CONSTANTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST)
 private const val BOUNCY_UFI_BUTTON = "Lcom/instagram/ui/widget/bouncyufibutton/IgBouncyUfiButtonImageView;"
 private const val UFI_COUNT = "Lcom/instagram/common/ui/base/IgTextView;"
 
-/** Feed's inflated repost icon and count in Instagram 458 (`reposts_ufi_icon`, `reposts_ufi_count`; 0x7f0b361b and 0x7f0b361a in 457, 0x7f0b3636 and 0x7f0b3635 in 456, 0x7f0b362b and 0x7f0b362a in 455, 0x7f0b35ec and 0x7f0b35eb in 454). */
-internal const val REPOSTS_UFI_ICON_ID = 0x7f0b3642
-internal const val REPOSTS_UFI_COUNT_ID = 0x7f0b3641
+/** Feed's inflated repost icon and count in Instagram 459, the same on all three builds (`reposts_ufi_icon`, `reposts_ufi_count`; 0x7f0b3642 and 0x7f0b3641 in 458, 0x7f0b361b and 0x7f0b361a in 457, 0x7f0b3636 and 0x7f0b3635 in 456, 0x7f0b362b and 0x7f0b362a in 455, 0x7f0b35ec and 0x7f0b35eb in 454). */
+internal const val REPOSTS_UFI_ICON_ID = 0x7f0b3638
+internal const val REPOSTS_UFI_COUNT_ID = 0x7f0b3637
 
 /**
  * The role the component renderer gives the Repost button. Its label is a string resource, and
@@ -156,7 +156,7 @@ internal fun BytecodePatchContext.repostHookMethods(
     component: FeedRepostComponent,
 ): Map<String, Set<String>> = mapOf(
     STATE_HOOK to state.writes.map { methodKey(it.owner, it.name, it.parameters) }.toSet(),
-    "the getter guard" to setOf(sites.getter?.let { methodKey(MEDIA, it, emptyList()) } ?: methodKey(MEDIA, sites.held!!.refresh.name, listOf(MEDIA, "[I"))),
+    "the getter guard" to setOf(sites.getter?.let { methodKey(MEDIA, it, emptyList()) } ?: sites.held!!.refresh.let { methodKey(MEDIA, it.name, it.parameterTypes.map(CharSequence::toString)) }),
     READ_FILTER to sites.reads.map { methodKey(it.type, it.name, it.parameters) }.toSet(),
     "the Feed UFI hook" to setOf(methodKey(feedUfi.type, feedUfi.name, feedUfi.parameters)),
     "the Feed component hook" to setOf(

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <keygroup_mapping group_view_id="@id/APKTOOL_DUMMYVAL_0x7f0b14cc">
+        <key key_id="@id/APKTOOL_DUMMYVAL_0x7f0b22ef" />
+        <key key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1025" />
+        <key key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0fcb" />
+        <key key_id="@id/APKTOOL_DUMMYVAL_0x7f0b286b" />
+        <key key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0cb6" />
+        <key key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2389" />
+        <key key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2019" />
+        <key key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0974" />
+        <key key_id="@id/APKTOOL_DUMMYVAL_0x7f0b23f5" />
+        <key key_id="@id/APKTOOL_DUMMYVAL_0x7f0b22f2" />
+        <key key_id="@id/APKTOOL_DUMMYVAL_0x7f0b22c3" />
+    </keygroup_mapping>
+</framework>

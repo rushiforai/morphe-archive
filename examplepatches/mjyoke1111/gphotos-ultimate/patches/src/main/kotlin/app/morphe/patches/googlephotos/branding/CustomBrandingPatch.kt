@@ -4,7 +4,6 @@ import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.patches.shared.misc.gms.PackageNameConfig
 import app.morphe.util.ResourceGroup
 import app.morphe.util.copyResources
 import org.w3c.dom.Element
@@ -58,21 +57,6 @@ val customBrandingPatch = resourcePatch(
         required = false,
     )
 
-    val packageNameOption = stringOption(
-        key = "package-name",
-        default = "app.morphe.android.apps.photos",
-        values = mapOf(
-            "Morphe default" to "app.morphe.android.apps.photos",
-            "Official package" to "com.google.android.apps.photos",
-            "Clone variant" to "app.morphe.android.apps.photos.clone",
-        ),
-        title = "Package name",
-        description = "Select a preset or tap the field to type a custom package name. " +
-            "Presets: Morphe default (app.morphe.android.apps.photos), " +
-            "Official (com.google.android.apps.photos), Clone (app.morphe.android.apps.photos.clone).",
-        required = false,
-    )
-
     val changeIconOption = booleanOption(
         key = "change-icon",
         default = true,
@@ -82,25 +66,6 @@ val customBrandingPatch = resourcePatch(
     )
 
     execute {
-        val resolvedPackageName = packageNameOption.value
-            ?.trim()
-            ?.takeIf { it.isNotEmpty() }
-            ?: "app.morphe.android.apps.photos"
-
-        require(Regex("^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+$").matches(resolvedPackageName)) {
-            "Invalid package name: \"$resolvedPackageName\". " +
-                "It must contain at least two dot-separated segments, each starting with a letter."
-        }
-
-        if (resolvedPackageName == "com.google.android.apps.photos") {
-            PackageNameConfig.useOfficialPackageName = true
-            PackageNameConfig.customPackageName = ""
-        } else {
-            PackageNameConfig.useOfficialPackageName = false
-            PackageNameConfig.customPackageName =
-                if (resolvedPackageName == "app.morphe.android.apps.photos") "" else resolvedPackageName
-        }
-
         // Replace application name across all base and localized strings
         val appName = appNameOption.value?.takeIf { it.isNotBlank() } ?: appNameOption.default
         if (appName != null) {

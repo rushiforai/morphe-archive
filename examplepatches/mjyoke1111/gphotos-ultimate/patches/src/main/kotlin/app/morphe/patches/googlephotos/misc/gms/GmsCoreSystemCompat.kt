@@ -11,8 +11,10 @@ import app.morphe.util.getReference
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
@@ -94,7 +96,10 @@ internal fun BytecodePatchContext.applyGmsCoreSystemCompat() {
                     !ref.definingClass.startsWith("Ljava/")
             } == true
         }
-        val clearMethodRef = getInstruction(clearSelectedAccountIndex).getReference<MethodReference>()!!
+        val origInstr = getInstruction(clearSelectedAccountIndex)
+        val clearMethodRef = origInstr.getReference<MethodReference>()!!
+        val receiverReg = (origInstr as? FiveRegisterInstruction)?.registerC
+            ?: (origInstr as? RegisterRangeInstruction)?.startRegister
         val accountHandlerClass = clearMethodRef.definingClass
         val accountHandlerDef = classDefByOrNull(accountHandlerClass)
         // Resolve the ()V wrapper that delegates solely to clearMethodRef (e.g. p()V -> o(-1)V)
@@ -110,9 +115,16 @@ internal fun BytecodePatchContext.applyGmsCoreSystemCompat() {
         }?.name ?: "p"
 
         Logger.getLogger("GmsCoreSystemCompat").info(
-            "Bound GmsCoreSystemCompat (avm=${avmClass.type}->${checkAccountMethod.name}, frictionless=${frictionlessClass.type}->${eligibilityMethod.name}, clear=$accountHandlerClass->${clearMethodRef.name} => $noArgClearMethodName)",
+            "Bound GmsCoreSystemCompat (avm=${avmClass.type}->${checkAccountMethod.name}, frictionless=${frictionlessClass.type}->${eligibilityMethod.name}, clear=$accountHandlerClass->${clearMethodRef.name} => $noArgClearMethodName, reg=$receiverReg)",
         )
-        replaceInstruction(clearSelectedAccountIndex, "invoke-virtual {p0}, $accountHandlerClass->$noArgClearMethodName()V")
+        if (receiverReg != null) {
+            val invokeOp = if (origInstr.opcode == Opcode.INVOKE_INTERFACE || origInstr.opcode == Opcode.INVOKE_INTERFACE_RANGE) {
+                if (receiverReg >= 16) "invoke-interface/range { v$receiverReg .. v$receiverReg }" else "invoke-interface { v$receiverReg }"
+            } else {
+                if (receiverReg >= 16) "invoke-virtual/range { v$receiverReg .. v$receiverReg }" else "invoke-virtual { v$receiverReg }"
+            }
+            replaceInstruction(clearSelectedAccountIndex, "$invokeOp, $accountHandlerClass->$noArgClearMethodName()V")
+        }
     }
 
     // 4. Bypass concurrent permission request crash guard (Cannot request permissions X when already requested Y)

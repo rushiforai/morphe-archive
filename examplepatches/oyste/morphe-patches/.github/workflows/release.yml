@@ -1,0 +1,167 @@
+name: Release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '37 6 * * *'
+
+concurrency:
+  group: publish-main
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      target: ${{ steps.slack.outputs.target }}
+      changed: ${{ steps.slack.outputs.changed }}
+      verified: ${{ steps.real.outputs.verified }}
+      real: ${{ steps.real.outcome }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Test issue reporting
+        run: node --test tests/report.test.cjs
+
+      - name: Check Slack Android release notes
+        id: slack
+        run: |
+          set -eo pipefail
+          curl --fail --silent --show-error --location --retry 3 --max-time 60 \
+            https://slack.com/release-notes/android | python3 .github/scripts/slack_release.py
+          echo "target=$(cat slack-release.txt)" >> "$GITHUB_OUTPUT"
+          if ! git diff --quiet -- slack-release.txt; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Select the published bundle or build changed sources
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(awk '/^version =/ {print $3}' gradle.properties)
+          asset="patches-$version.mpp"
+          tag="v$version"
+          if git diff --quiet "$tag" HEAD -- patches gradle gradle.properties gradlew '*.gradle.kts'; then
+            echo "Testing the published $asset"
+            bundle="$RUNNER_TEMP/$asset"
+            digest=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" \
+              --jq ".assets[] | select(.name == \"$asset\") | .digest")
+            [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+            gh release download "$tag" --pattern "$asset" --output "$bundle"
+            echo "${digest#sha256:}  $bundle" | sha256sum -c -
+          else
+            ./gradlew :patches:buildAndroid || { sleep 20; ./gradlew :patches:buildAndroid; }
+            bundle="patches/build/libs/$asset"
+          fi
+          echo "BUNDLE=$bundle" >> "$GITHUB_ENV"
+
+      - name: Check the patch on a test APK
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          if [[ ! -f "$ANDROID_HOME/platforms/android-37.0/android.jar" || ! -x "$ANDROID_HOME/build-tools/36.0.0/d8" ]]; then
+            sdkmanager "platforms;android-37.0" "build-tools;36.0.0"
+          fi
+          (cd "$RUNNER_TEMP" && bash "$GITHUB_WORKSPACE/tests/morphe.sh")
+          export MORPHE_JAR="$RUNNER_TEMP/morphe.jar"
+          bash tests/smoke.sh "$BUNDLE"
+          echo "MORPHE_JAR=$MORPHE_JAR" >> "$GITHUB_ENV"
+
+      - name: Patch and inspect the signed Slack release
+        id: real
+        run: python3 tests/slack.py "$BUNDLE"
+
+  report:
+    needs: check
+    if: "!cancelled() && github.ref == 'refs/heads/main'"
+    permissions:
+      contents: read
+      issues: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/github-script@v8
+        env:
+          RESULT: ${{ needs.check.result }}
+          TARGET: ${{ needs.check.outputs.target }}
+          VERIFIED: ${{ needs.check.outputs.verified }}
+          REAL: ${{ needs.check.outputs.real }}
+        with:
+          script: |
+            await require('./.github/scripts/report.cjs')(github, context, process.env)
+
+  # Rebuild from the same commit on a fresh runner. No test APK or unsigned
+  # patch bundle crosses into the job that holds the signing key.
+  release:
+    needs: check
+    # Retry any previously blocked release even when the notes have not changed.
+    # semantic-release skips publication when there are no release commits.
+    if: needs.check.result == 'success'
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Require the tested revision
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+          cache: npm
+
+      - name: Install release tools
+        run: npm ci
+
+      - name: Record newly verified Slack release
+        if: needs.check.outputs.changed == 'true'
+        env:
+          TARGET: ${{ needs.check.outputs.target }}
+        run: |
+          [[ "$TARGET" =~ ^[0-9]{2}\.[0-9]{2}\.[0-9]{1,3}$ ]]
+          echo "$TARGET" > slack-release.txt
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add slack-release.txt
+          git commit -m "bump: Verified native emoji and side-by-side patches on Slack $TARGET"
+          git push origin HEAD:main
+
+      - name: Sign and publish
+        uses: cycjimmy/semantic-release-action@v8
+        id: release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
+
+      - name: Attest bundle
+        if: steps.release.outputs.new_release_published == 'true'
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: patches/build/libs/patches-${{ steps.release.outputs.new_release_version }}.mpp

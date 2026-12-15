@@ -1,53 +1,57 @@
 package app.morphed.extension.twitch.adblock;
 
-import static org.junit.Assert.assertEquals;
-
 import org.junit.Test;
+
+import static org.junit.Assert.assertEquals;
 
 public class AdCountdownTest {
     @Test
     public void countsDownToTheAdsEndByTheClock() {
-        AdCountdown c = new AdCountdown();
-        c.told(62_000, 0);
-        assertEquals("Ad ends in 1:02", c.text(0));
-        assertEquals("Ad ends in 1:01", c.text(1_000));
-        assertEquals("Ad ends in 0:01", c.text(61_500));
-        assertEquals("past its count it waits for the stream", "Ad over, waiting for the stream", c.text(62_000));
+        AdCountdown count = new AdCountdown();
+        count.told(62_000, 0);
+        assertEquals("ad ends in 1:02", count.text(0));
+        assertEquals("ad ends in 0:32", count.text(30_000));
+        assertEquals("ad ending, the stream is coming back", count.text(62_000));
     }
 
     @Test
-    public void aNewCountWithinASegmentOrSoIsNotNewsARealChangeIsTaken() {
-        AdCountdown c = new AdCountdown();
-        c.told(30_000, 0);
-        c.told(27_500, 0); // 2.5 s shorter: the playlist's unevenness
-        assertEquals("Ad ends in 0:30", c.text(0));
-        c.told(30_900, 0); // 0.9 s longer
-        assertEquals("Ad ends in 0:30", c.text(0));
-        c.told(31_000, 0); // a second longer: taken (the count mustn't end before the ad)
-        assertEquals("Ad ends in 0:31", c.text(0));
-        c.told(20_000, 0); // the break's next ad told shorter: taken
-        assertEquals("Ad ends in 0:20", c.text(0));
+    public void itNeverGoesUp() {
+        AdCountdown count = new AdCountdown();
+        count.told(30_000, 0);
+        count.told(40_000, 2_000); // (a poll says longer: the count stays)
+        assertEquals("ad ends in 0:28", count.text(2_000));
+        count.told(29_000, 2_000); // (a little shorter: the playlist's unevenness, no jump)
+        assertEquals("ad ends in 0:28", count.text(2_000));
+        count.told(10_000, 4_000); // (much shorter: a real correction, down)
+        assertEquals("ad ends in 0:10", count.text(4_000));
+    }
+
+    @Test
+    public void pastItsEndItStaysAStateUntilCleared() {
+        AdCountdown count = new AdCountdown();
+        count.told(5_000, 0);
+        count.told(20_000, 6_000); // (the ad's still on past the count: no new number)
+        assertEquals("ad ending, the stream is coming back", count.text(6_000));
+        assertEquals(-1, count.nextTick(6_000));
+        count.clear();
+        count.told(20_000, 7_000);
+        assertEquals("ad ends in 0:20", count.text(7_000));
     }
 
     @Test
     public void anEndNotGivenKeepsTheRunningCountOrSaysItWaitsForIt() {
-        AdCountdown c = new AdCountdown();
-        c.told(Long.MIN_VALUE, 0);
-        assertEquals("Waiting for the ad to end", c.text(0));
-        assertEquals(-1, c.nextTick(0));
-        c.told(10_000, 0);
-        c.told(Long.MIN_VALUE, 1_000);
-        assertEquals("Ad ends in 0:09", c.text(1_000));
-        c.clear();
-        assertEquals("Waiting for the ad to end", c.text(1_000));
+        AdCountdown count = new AdCountdown();
+        count.told(Long.MIN_VALUE, 0);
+        assertEquals("waiting for the ad to end", count.text(0));
+        count.told(20_000, 0);
+        count.told(Long.MIN_VALUE, 5_000);
+        assertEquals("ad ends in 0:15", count.text(5_000));
     }
 
     @Test
-    public void ticksAtTheNextSecond() {
-        AdCountdown c = new AdCountdown();
-        c.told(10_000, 0);
-        assertEquals(1_005, c.nextTick(0));
-        assertEquals(305, c.nextTick(700));
-        assertEquals(-1, c.nextTick(10_000));
+    public void ticksAtTheNextWholeSecond() {
+        AdCountdown count = new AdCountdown();
+        count.told(10_500, 0);
+        assertEquals(505, count.nextTick(0));
     }
 }

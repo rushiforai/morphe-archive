@@ -19,6 +19,7 @@ import app.morphe.extension.facebook.download.SendLink;
 import app.morphe.extension.facebook.feed.FoldLines;
 import app.morphe.extension.facebook.feed.SeenPosts;
 import app.morphe.extension.facebook.media.BufferSize;
+import app.morphe.extension.facebook.menu.MenuBloks;
 import app.morphe.extension.facebook.media.PlaybackQuality;
 import app.morphe.extension.facebook.media.RecentlyWatched;
 import app.morphe.extension.facebook.media.SurfaceQuality;
@@ -42,6 +43,7 @@ import app.morphe.extension.facebook.feed.ReactionCeiling;
 import app.morphe.extension.facebook.theme.AccentColor;
 import app.morphe.extension.facebook.navigation.StartTab;
 import app.morphe.extension.facebook.notifications.QuietHour;
+import app.morphe.extension.facebook.profile.ProfileNotes;
 import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.EnumSetting;
@@ -768,7 +770,12 @@ public class Settings extends BaseSettings {
      * lays the profile out, so a change shows the next time a profile opens.
      */
     public static final BooleanSetting HIDE_PROFILE_NOTES =
-            new BooleanSetting("hushfacebook_hide_profile_notes", FALSE);
+            new BooleanSetting("hushfacebook_hide_profile_notes", FALSE) {
+                @Override
+                protected void onValueChanged() {
+                    ProfileNotes.SWITCHES.changed();
+                }
+            };
 
     /**
      * The Send a gift button on other people's profiles, left out of the profile's Bloks layout the
@@ -776,7 +783,12 @@ public class Settings extends BaseSettings {
      * each time Facebook lays the profile out, so a change shows the next time a profile opens.
      */
     public static final BooleanSetting HIDE_PROFILE_GIFTS =
-            new BooleanSetting("hushfacebook_hide_profile_gifts", FALSE);
+            new BooleanSetting("hushfacebook_hide_profile_gifts", FALSE) {
+                @Override
+                protected void onValueChanged() {
+                    ProfileNotes.SWITCHES.changed();
+                }
+            };
 
     /**
      * The Message button at the top of profiles and Pages, Send a message included, left out of the
@@ -785,7 +797,12 @@ public class Settings extends BaseSettings {
      * Facebook lays the profile out, so a change shows the next time a profile opens.
      */
     public static final BooleanSetting HIDE_PROFILE_MESSAGE =
-            new BooleanSetting("hushfacebook_hide_profile_message", FALSE);
+            new BooleanSetting("hushfacebook_hide_profile_message", FALSE) {
+                @Override
+                protected void onValueChanged() {
+                    ProfileNotes.SWITCHES.changed();
+                }
+            };
 
     /**
      * Add friend at the top of profiles, left out the same way, only while a friend request can go out:
@@ -793,14 +810,24 @@ public class Settings extends BaseSettings {
      * #564). Starts off.
      */
     public static final BooleanSetting HIDE_PROFILE_ADD_FRIEND =
-            new BooleanSetting("hushfacebook_hide_profile_add_friend", FALSE);
+            new BooleanSetting("hushfacebook_hide_profile_add_friend", FALSE) {
+                @Override
+                protected void onValueChanged() {
+                    ProfileNotes.SWITCHES.changed();
+                }
+            };
 
     /**
      * Follow at the top of profiles and Pages, Following included, left out the same way. A Page's
      * Like stays ({@link app.morphe.extension.facebook.profile.ProfileButtons}, #564). Starts off.
      */
     public static final BooleanSetting HIDE_PROFILE_FOLLOW =
-            new BooleanSetting("hushfacebook_hide_profile_follow", FALSE);
+            new BooleanSetting("hushfacebook_hide_profile_follow", FALSE) {
+                @Override
+                protected void onValueChanged() {
+                    ProfileNotes.SWITCHES.changed();
+                }
+            };
 
     /**
      * Show your profile is verified, the Meta Verified offer in the menu behind the three dots on your
@@ -3155,7 +3182,12 @@ public class Settings extends BaseSettings {
      * Off until it's turned on. Like Upgrades, it waits for a restart.
      */
     public static final BooleanSetting HIDE_MENU_SHORTCUTS =
-            new BooleanSetting("hushfacebook_hide_menu_shortcuts", FALSE, true);
+            new BooleanSetting("hushfacebook_hide_menu_shortcuts", FALSE, true) {
+                @Override
+                protected void onValueChanged() {
+                    MenuBloks.SWITCHES.changed();
+                }
+            };
 
     /**
      * The Create Facebook Page row under the profile card at the top of Facebook's Menu, drawn inside
@@ -3163,7 +3195,12 @@ public class Settings extends BaseSettings {
      * Upgrades, it waits for a restart.
      */
     public static final BooleanSetting HIDE_MENU_CREATE_PAGE =
-            new BooleanSetting("hushfacebook_hide_menu_create_page", FALSE, true);
+            new BooleanSetting("hushfacebook_hide_menu_create_page", FALSE, true) {
+                @Override
+                protected void onValueChanged() {
+                    MenuBloks.SWITCHES.changed();
+                }
+            };
 
     /**
      * Keeps the Settings and privacy section of Facebook's Menu, the group Facebook types SETTINGS,
@@ -3447,6 +3484,15 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_SEARCH_PEOPLE_YOU_MAY_KNOW =
             new BooleanSetting("hushfacebook_hide_search_people_you_may_know", FALSE);
+
+    /**
+     * The grid of reels Facebook suggests on the search screen before anything is typed, found by the
+     * module name Facebook gives its entry (Null_State_Reels_Grid), the same way as For you. Recent
+     * searches, the suggestions while typing and the reels among search results stay. Part of Hide
+     * suggested and promoted posts, off until picked.
+     */
+    public static final BooleanSetting HIDE_SEARCH_REELS =
+            new BooleanSetting("hushfacebook_hide_search_reels", FALSE);
 
     /**
      * People you may know in the Friends tab (#600): its section header and the person rows under it,
@@ -3923,7 +3969,12 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_notifications_tab_badge", FALSE);
 
     public static final BooleanSetting HIDE_MENU_TAB_BADGE =
-            new BooleanSetting("hushfacebook_hide_menu_tab_badge", FALSE);
+            new BooleanSetting("hushfacebook_hide_menu_tab_badge", FALSE) {
+                @Override
+                protected void onValueChanged() {
+                    MenuBloks.SWITCHES.changed();
+                }
+            };
 
     public static final BooleanSetting HIDE_GROUPS_TAB_BADGE =
             new BooleanSetting("hushfacebook_hide_groups_tab_badge", FALSE);
@@ -4262,6 +4313,17 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_search_tab", FALSE, true);
 
     /**
+     * The tab bar Facebook built for its newer layout, Reels first, a Feed tab and the profile where
+     * Menu was, goes back to the classic one: Home first, Reels second and Menu in the profile's place
+     * (#724, {@link app.morphe.extension.facebook.navigation.ClassicTabs}). Facebook draws Home's house
+     * and its logo in the top bar again once Reels isn't the first tab, and the Menu button leaves the
+     * top bar once Menu is a tab. Off by default. Facebook builds the tab bar as the main screen starts,
+     * so a change waits for a restart.
+     */
+    public static final BooleanSetting CLASSIC_TABS =
+            new BooleanSetting("hushfacebook_classic_tabs", FALSE, true);
+
+    /**
      * Pressing and holding the top bar's search button opens Google Lens (#245,
      * {@link app.morphe.extension.facebook.search.PictureSearch}). The long press is set as the bar
      * makes the button, so turning it on waits for a restart.
@@ -4486,6 +4548,15 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting REACTIONS_ON_LIKE_BUTTON =
             new BooleanSetting("hushfacebook_reactions_on_like_button", FALSE);
+
+    /**
+     * With {@link #REACTIONS_ON_LIKE_BUTTON} on, a Like button with no count, on a post nobody reacted
+     * to or one whose count is hidden, shows the blue Like face the counted posts show instead of
+     * Facebook's plain thumb, or the viewer's own reaction once they react (#541). Off by default. A
+     * change shows on the posts drawn after it.
+     */
+    public static final BooleanSetting LIKE_FACE_WITHOUT_COUNT =
+            new BooleanSetting("hushfacebook_like_face_without_count", FALSE);
 
     /**
      * The friend bubbles over a post's photo or video, each a friend's picture with the reaction they
@@ -4792,6 +4863,14 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting PHOTO_CAROUSEL =
             new BooleanSetting("hushfacebook_photo_carousel", FALSE);
+
+    /**
+     * The frame a post's photo, album or video sits in gets rounded corners
+     * ({@link app.morphe.extension.facebook.feed.RoundedFeedMedia}, #690). Off by default. A change
+     * shows on the posts drawn after it.
+     */
+    public static final BooleanSetting ROUNDED_FEED_MEDIA =
+            new BooleanSetting("hushfacebook_rounded_feed_media", FALSE);
 
     /**
      * Posts, comments and reel captions keep the language they were written in, with Facebook's See

@@ -32,6 +32,7 @@ internal fun explainPasskeyError(method: MutableMethod) {
         implementation.registerCount - 4 < 2)
         throw PatchException("SecurityKeyManagerModule.reject ABI changed")
     requireUnpatched(method, "Passkeys and security keys")
+    requireLowRegisters(method)
     method.addInstructions(0, """
         move-object v0, p2
         if-nez v0, :bettercord_passkey_message

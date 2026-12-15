@@ -190,6 +190,8 @@ internal object PatchId {
     const val COMPACT_INBOX_LAYOUT = "compact-inbox-layout"
     const val HIDE_QUICK_MEDIA_BUTTONS = "hide-quick-media-buttons"
     const val HIDDEN_ZALO_FEATURES = "hidden-zalo-features"
+    const val IMPROVE_CAMERA_CAPTURE_QUALITY = "improve-camera-capture-quality"
+    const val DELETE_ALL_CHAT_MEDIA = "delete-all-chat-media"
 }
 
 private class BugLogRegistry {

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout style="@style/APKTOOL_DUMMYVAL_0x7f15078d"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <FrameLayout android:duplicateParentState="true" style="@style/APKTOOL_DUMMYVAL_0x7f15078f">
+        <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b28fc" style="@style/APKTOOL_DUMMYVAL_0x7f15078e" />
+    </FrameLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>

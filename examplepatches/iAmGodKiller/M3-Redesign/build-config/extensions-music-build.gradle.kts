@@ -12,6 +12,9 @@ dependencies {
     compileOnly(project(":extensions:shared-youtube:stub"))
     compileOnly(project(":extensions:shared:library"))
     compileOnly(project(":extensions:youtube:stub"))
+    if (rootProject.findProject(":extensions:assistant:library") != null) {
+        compileOnly(project(":extensions:assistant:library"))
+    }
     compileOnly(libs.annotation)
     compileOnly(libs.protobuf.javalite)
 }

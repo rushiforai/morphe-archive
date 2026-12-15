@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.5.0",
+  "version": "1.6.3",
   "patches": [
     {
       "name": "Unlock Premium (Root)",
@@ -94,6 +94,32 @@
           "targets": [
             {
               "version": "4.10.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Pro",
+      "description": "Unlocks Tovo Pro surfaces computed on the device (paywall bypass, Pro badge, garage and tracking features gated behind the subscription) by reporting the Superwall subscription as active and running the app's paywall callbacks immediately. The six Statistiche dashboards are filled from the drives Tovo already recorded on the device. Features Tovo serves only to subscribed accounts from its backend can still stay locked.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.worldexia.convoy",
+          "name": "Tovo",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#0E1A16",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.0.3",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

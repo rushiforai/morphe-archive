@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <ime always_show_suggestions="true" auto_capital="false" class="com.google.android.apps.inputmethod.libs.hmmhandwriting.HmmHandwritingIme" display_app_completions="true" indicator_label="粵寫" language="zh-HK" language_specific_settings="@xml/APKTOOL_DUMMYVAL_0x7f17124a" string_id="ime_zh_hk_handwriting" use_ascii_password_keyboard="true">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c6" main_def="@xml/APKTOOL_DUMMYVAL_0x7f1706d3" resource_id="@xml/APKTOOL_DUMMYVAL_0x7f17124d" supports_one_handed_mode="false" />
+        <extra_values>
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02ed" value="true" />
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b0305" value="@string/APKTOOL_DUMMYVAL_0x7f140682" />
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02fe" value="。" />
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02e3" value="@string/APKTOOL_DUMMYVAL_0x7f140936" />
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02fd" value="hmm" />
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b0307" value="false" />
+        </extra_values>
+    </ime>
+</framework>

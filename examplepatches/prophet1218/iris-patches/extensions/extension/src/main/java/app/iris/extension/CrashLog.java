@@ -14,7 +14,8 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * Writes errors of the glass bar to Download/iris_glass_error.txt. A crash that comes from the
- * patch's own code is also written there before the app closes, so it can be fixed.
+ * patch's own code is also written there before the app closes, so it can be fixed (Instagram's
+ * own crashes are not).
  */
 final class CrashLog {
     private static boolean installed = false;
@@ -28,13 +29,31 @@ final class CrashLog {
         final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((th, e) -> {
             try {
-                // every crash is written down, with the safety stage the glass bar was running in
-                write(app, e);
-                Stage.crashed(app);
+                // only a crash in the patch's own code is written down and moves the safety stage;
+                // Instagram's own crashes are left alone
+                if (ours(e)) {
+                    write(app, e);
+                    Stage.crashed(app);
+                }
             } catch (Throwable ignored) {
             }
             if (prev != null) prev.uncaughtException(th, e);
         });
+    }
+
+    /**
+     * Whether the patch's code is in the crash's stack. TouchSpy only passes touches on (every
+     * touch goes through it), so it doesn't count.
+     */
+    static boolean ours(Throwable e) {
+        for (int depth = 0; e != null && depth < 8; depth++, e = e.getCause()) {
+            for (StackTraceElement f : e.getStackTrace()) {
+                String c = f.getClassName();
+                if (c.startsWith("app.iris.extension.") && !c.startsWith("app.iris.extension.TouchSpy")
+                    && !c.startsWith("app.iris.extension.CrashLog")) return true;
+            }
+        }
+        return false;
     }
 
     private static String stack(Throwable t) {

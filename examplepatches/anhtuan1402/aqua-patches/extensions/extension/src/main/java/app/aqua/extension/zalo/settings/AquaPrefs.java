@@ -19,6 +19,11 @@ public final class AquaPrefs {
     public static final String KEEP_RECALLED_MESSAGES = "keep_recalled_messages";
     public static final String HIDE_ONLINE_STATUS = "hide_online_status";
     public static final String LIQUID_GLASS_NAV_BAR = "liquid_glass_nav_bar";
+    public static final String LIQUID_GLASS_STYLE = "liquid_glass_style";
+    public static final String LIQUID_GLASS_TRANSPARENCY = "liquid_glass_transparency";
+
+    public static final int GLASS_STYLE_CLASSIC = 0;
+    public static final int GLASS_STYLE_LIQUID = 1;
     public static final String UNLOCK_ORIGINAL_PHOTOS = "unlock_original_photos";
     public static final String HIDE_TYPING_INDICATOR = "hide_typing_indicator";
     public static final String CONFIRM_BEFORE_CALLING = "confirm_before_calling";
@@ -43,6 +48,8 @@ public final class AquaPrefs {
     // Online status toggle syncs server-side sharing preference when turned on in Aqua Settings.
     public static final boolean DEFAULT_HIDE_ONLINE_STATUS = false;
     public static final boolean DEFAULT_LIQUID_GLASS_NAV_BAR = true;
+    public static final int DEFAULT_LIQUID_GLASS_STYLE = GLASS_STYLE_LIQUID;
+    public static final int DEFAULT_LIQUID_GLASS_TRANSPARENCY = 85;
     public static final boolean DEFAULT_UNLOCK_ORIGINAL_PHOTOS = true;
     public static final boolean DEFAULT_HIDE_TYPING_INDICATOR = true;
     public static final boolean DEFAULT_CONFIRM_BEFORE_CALLING = true;
@@ -60,5 +67,9 @@ public final class AquaPrefs {
     /** Reads a boolean option; a missing context means the option is treated as off. */
     public static boolean bool(Context context, String key, boolean fallback) {
         return context != null && of(context).getBoolean(key, fallback);
+    }
+
+    public static int getInt(Context context, String key, int fallback) {
+        return context == null ? fallback : of(context).getInt(key, fallback);
     }
 }

@@ -1,3 +1,9 @@
+## [1.8.6](https://github.com/6zev/morphe-patches/compare/v1.8.5...v1.8.6) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **native:** take the 3.9 constructors from INIT_ARRAY, not a prologue ([81cfed8](https://github.com/6zev/morphe-patches/commit/81cfed80723821d0f39b62bc6ae0c8a79cf261ba)), closes [#16](https://github.com/6zev/morphe-patches/issues/16)
+
 ## [1.8.5](https://github.com/6zev/morphe-patches/compare/v1.8.4...v1.8.5) (2026-12-13)
 
 ### 🐛 Bug Fixes

@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<inset android:drawable="@drawable/APKTOOL_DUMMYVAL_0x7f0802e2" android:insetLeft="@dimen/APKTOOL_DUMMYVAL_0x7f070707" android:insetRight="@dimen/APKTOOL_DUMMYVAL_0x7f070708" android:insetTop="@dimen/APKTOOL_DUMMYVAL_0x7f070709" android:insetBottom="@dimen/APKTOOL_DUMMYVAL_0x7f070706"
+  xmlns:android="http://schemas.android.com/apk/res/android" />

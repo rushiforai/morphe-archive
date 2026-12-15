@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:layout_gravity="end|center" android:orientation="horizontal" android:layout_width="wrap_content" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.material.button.MaterialButton android:textSize="@dimen/APKTOOL_DUMMYVAL_0x7f0700d5" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b01b6" android:tag=".tooltip.outlined_button.clipboard" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="@dimen/APKTOOL_DUMMYVAL_0x7f0700d3" android:text="@string/APKTOOL_DUMMYVAL_0x7f1404eb" app:APKTOOL_DUMMYVAL_0x7f04065f="?APKTOOL_DUMMYVAL_0x7f04015c" style="?APKTOOL_DUMMYVAL_0x7f0407c1" />
+    <com.google.android.material.button.MaterialButton android:id="@id/APKTOOL_DUMMYVAL_0x7f0b01b7" android:text="@string/APKTOOL_DUMMYVAL_0x7f1404ed" style="@style/APKTOOL_DUMMYVAL_0x7f150214">
+        <tag android:value="true" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b021d" />
+    </com.google.android.material.button.MaterialButton>
+</LinearLayout>

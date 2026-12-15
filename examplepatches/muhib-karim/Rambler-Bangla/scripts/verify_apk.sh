@@ -21,7 +21,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-TOOLS="${TOOLS_DIR:-./tools}"
+TOOLS="${TOOLS_DIR:-$ROOT/tools}"
 if [ -z "${JAVA_HOME:-}" ]; then
   jdk_dir="$(find "$TOOLS" -maxdepth 1 -type d -name 'jdk-21*' 2>/dev/null | head -n 1 || true)"
   if [ -n "$jdk_dir" ]; then
@@ -145,7 +145,17 @@ pkg = a.get_package()
 print("  package:", pkg)
 print("  versionCode:", a.get_androidversion_code(), " versionName:", a.get_androidversion_name())
 print("  minSdk:", a.get_min_sdk_version(), " targetSdk:", a.get_target_sdk_version())
-print("  abis:", sorted({f.split("/")[1] for f in a.get_files() if f.startswith("lib/")}) or "none")
+print(
+    "  abis:",
+    sorted({
+        parts[1]
+        for f in a.get_files()
+        if f.startswith("lib/")
+        for parts in (f.split("/"),)
+        if len(parts) > 1 and parts[1]
+    })
+    or "none",
+)
 
 extract_native_libs = None
 manifest_xml = a.get_android_manifest_xml() if hasattr(a, "get_android_manifest_xml") else None
@@ -208,7 +218,7 @@ PY
 
   if [ -n "$profile" ]; then
     rm -rf "$VERIFY_TMPDIR/analyze"
-    if ! python3 "$ROOT/standalone-patcher/dex_patch.py" analyze --apk "$apk" \
+    if ! python3 "$ROOT/legacy/standalone-patcher/dex_patch.py" analyze --apk "$apk" \
       --profile "$profile" --workdir "$VERIFY_TMPDIR/analyze" \
       | python3 -c "
 import json, sys

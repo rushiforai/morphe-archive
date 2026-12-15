@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Handles settings for Locket.
+
 package me.toidicakhia.extension.locket;
 
 import android.content.Context;
@@ -8,7 +28,6 @@ import java.util.List;
 
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
-/** Persistent switches for the Locket Extra menu. */
 public final class LocketSettings {
 
     private static final String PREFERENCES_NAME = "morphe_extra";
@@ -26,6 +45,7 @@ public final class LocketSettings {
     public static final String KEY_BACK_CAMERA = "locket_extra_back_camera";
     public static final String KEY_RECORD_VIDEO = "locket_extra_record_video";
     public static final String KEY_MICROPHONE = "locket_extra_microphone";
+    public static final String KEY_MIC_PERMISSION_REQUESTED = "locket_extra_mic_permission_requested";
     public static final String KEY_PHOTO_QUALITY = "locket_extra_photo_quality";
     public static final String KEY_VIDEO_BITRATE = "locket_extra_video_bitrate";
     public static final String KEY_DISABLE_TELEMETRY = "locket_extra_disable_telemetry";
@@ -46,6 +66,25 @@ public final class LocketSettings {
     public static final String KEY_GOLD_COLOR = "locket_extra_gold_color";
     public static final String KEY_WIDGET_REFRESH_MINUTES = "locket_extra_widget_refresh_minutes";
     public static final String KEY_VIDEO_SIZE = "locket_extra_video_size";
+    public static final String KEY_VIDEO_NO_CROP = "locket_extra_video_no_crop";
+    public static final String KEY_PHOTO_NO_CROP = "locket_extra_photo_no_crop";
+    public static final String KEY_MOTION_PHOTO_VIDEO = "locket_extra_motion_photo_video";
+    public static final String KEY_UNLOCK_ALL_GATED = "locket_extra_unlock_all_gated";
+    public static final String KEY_CAMERA_FILM_STYLE = "locket_extra_camera_film_style";
+    public static final String KEY_FILM_TOOLTIP_SHOWN = "locket_extra_film_tooltip_shown";
+    public static final String KEY_FILM_BUTTON_ENABLED = "locket_extra_film_button_enabled";
+    public static final String KEY_STREAK_SPOOF_ENABLED = "locket_extra_streak_spoof_enabled";
+    public static final String KEY_STREAK_SPOOF_DAYS = "locket_extra_streak_spoof_days";
+    public static final String KEY_LOCATION_SPOOF_ENABLED = "locket_extra_location_spoof_enabled";
+    public static final String KEY_SPOOF_LATITUDE = "locket_extra_spoof_latitude";
+    public static final String KEY_SPOOF_LONGITUDE = "locket_extra_spoof_longitude";
+    public static final String KEY_TIME_SPOOF_ENABLED = "locket_extra_time_spoof_enabled";
+    public static final String KEY_TIME_SPOOF_MILLIS = "locket_extra_time_spoof_millis";
+    public static final String KEY_CAMERA_TIMER_ENABLED = "locket_extra_camera_timer_enabled";
+    public static final String KEY_TIMER_SECONDS = "locket_extra_timer_seconds";
+    public static final String KEY_HIDE_ACCOUNT_DETAILS = "locket_extra_hide_account_details";
+    public static final String KEY_CONFIG_OVERRIDES = "locket_extra_config_overrides";
+    public static final String KEY_CONFIG_OVERRIDES_ENABLED = "locket_extra_config_overrides_enabled";
     public static final String KEY_MAX_VIDEO_LENGTH_SECONDS = "locket_extra_max_video_length_seconds";
     public static final String KEY_ACCOUNT_DATA_EXPORT = "locket_extra_account_data_export";
     public static final String KEY_MONTHLY_REWIND = "locket_extra_monthly_rewind";
@@ -92,11 +131,6 @@ public final class LocketSettings {
     public static final int VIDEO_BITRATE_STEP_KBPS = 50;
     public static final int DEFAULT_VIDEO_BITRATE_KBPS = 1000;
 
-    /**
-     * Stock Gold accent as raw ARGB. The theme initializer packs the stock
-     * colour (`#FFB703`) through Compose's colour conversion before storing
-     * it, and the Gold colour patch packs this value the same way.
-     */
     public static final long STOCK_GOLD_ARGB = 0xFFFFB703L;
     public static final String STOCK_GOLD_COLOR = "#FFB703";
 
@@ -104,18 +138,11 @@ public final class LocketSettings {
     public static final int MAX_WIDGET_REFRESH_MINUTES = 60;
     public static final int DEFAULT_WIDGET_REFRESH_MINUTES = 8;
 
-    /** Square video side 0 keeps the adaptive (Auto) sizing. */
     public static final int VIDEO_SIZE_AUTO = 0;
 
-    /**
-     * Maximum camera recording time chosen in Locket Extra, in seconds. The
-     * preference key keeps its original name so existing choices survive
-     * updates.
-     */
     public static final int MIN_MAX_VIDEO_LENGTH_SECONDS = 1;
     public static final int MAX_MAX_VIDEO_LENGTH_SECONDS = 60;
     public static final int DEFAULT_MAX_VIDEO_LENGTH_SECONDS = 60;
-
 
     private static volatile Context appContext;
     private static volatile SharedPreferences cachedPreferences;
@@ -162,6 +189,7 @@ public final class LocketSettings {
     private static volatile boolean highRefreshRatePatchApplied;
     private static volatile boolean cameraBrightnessBoostPatchApplied;
     private static volatile boolean cameraGridOverlayPatchApplied;
+    private static volatile boolean compactPreviewPatchApplied;
     private static volatile boolean removeShareWatermarksPatchApplied;
     private static volatile boolean backCameraPatchApplied;
     private static volatile boolean recordVideoPatchApplied;
@@ -204,92 +232,74 @@ public final class LocketSettings {
         LocketLogger.init(appContext);
     }
 
-    /** Application context used by extension hooks that have no activity. */
     public static Context getAppContext() {
         return appContext;
     }
 
-    /** Called only by the Unlock Locket Gold patch. */
     public static void markGoldPatchApplied() {
         goldPatchApplied = true;
     }
 
-    /** Whether the Gold hooks exist in this APK. */
     public static boolean isGoldPatchApplied() {
         return goldPatchApplied;
     }
 
-    /** Called only by the Unlock Groups, Rollcall & Birthday patch. */
     public static void markUnlockSocialPatchApplied() {
         unlockSocialPatchApplied = true;
     }
 
-    /** Whether the social-unlock hook exists in this APK. */
     public static boolean isUnlockSocialPatchApplied() {
         return unlockSocialPatchApplied;
     }
 
-    /** Called only by the Hide Locket in recents patch. */
     public static void markHideFromRecentsPatchApplied() {
         hideFromRecentsPatchApplied = true;
     }
 
-    /** Whether the hide-from-recents hook exists in this APK. */
     public static boolean isHideFromRecentsPatchApplied() {
         return hideFromRecentsPatchApplied;
     }
 
-    /** Called only by the Hide UI clutter patch. */
     public static void markHideClutterPatchApplied() {
         hideClutterPatchApplied = true;
     }
 
-    /** Whether the hide-clutter hook exists in this APK. */
     public static boolean isHideClutterPatchApplied() {
         return hideClutterPatchApplied;
     }
 
-    /** Called only by the Streak silencer patch. */
     public static void markStreakSilencerPatchApplied() {
         streakSilencerPatchApplied = true;
     }
 
-    /** Whether the streak-silencer hook exists in this APK. */
     public static boolean isStreakSilencerPatchApplied() {
         return streakSilencerPatchApplied;
     }
 
-    /** Called only by the Account data export patch. */
     public static void markAccountDataExportPatchApplied() {
         accountDataExportPatchApplied = true;
     }
 
-    /** Whether the account-export config hook exists in this APK. */
     public static boolean isAccountDataExportPatchApplied() {
         return accountDataExportPatchApplied;
     }
 
-    /** Called only by the Monthly Rewind 24/7 patch. */
     public static void markMonthlyRewindPatchApplied() {
         monthlyRewindPatchApplied = true;
     }
 
-    /** Whether the monthly-rewind config hook exists in this APK. */
     public static boolean isMonthlyRewindPatchApplied() {
         return monthlyRewindPatchApplied;
     }
 
-    /** Called only by the Bypass reCAPTCHA gates patch. */
     public static void markBypassRecaptchaPatchApplied() {
         bypassRecaptchaPatchApplied = true;
     }
 
-    /** Whether the native reCAPTCHA config hook exists in this APK. */
     public static boolean isBypassRecaptchaPatchApplied() {
         return bypassRecaptchaPatchApplied;
     }
 
-    /** Called only by the Unlock Catch Up deck patch. */
     public static void markCatchUpDeckPatchApplied() {
         catchUpDeckPatchApplied = true;
     }
@@ -298,7 +308,6 @@ public final class LocketSettings {
         return catchUpDeckPatchApplied;
     }
 
-    /** Called only by the Privacy Choices setting patch. */
     public static void markPrivacyChoicesPatchApplied() {
         privacyChoicesPatchApplied = true;
     }
@@ -307,7 +316,6 @@ public final class LocketSettings {
         return privacyChoicesPatchApplied;
     }
 
-    /** Called only by the Raise friend limit patch. */
     public static void markRaiseFriendLimitPatchApplied() {
         raiseFriendLimitPatchApplied = true;
     }
@@ -316,7 +324,6 @@ public final class LocketSettings {
         return raiseFriendLimitPatchApplied;
     }
 
-    /** Called only by the Username suggestions patch. */
     public static void markUsernameSuggestionsPatchApplied() {
         usernameSuggestionsPatchApplied = true;
     }
@@ -325,7 +332,6 @@ public final class LocketSettings {
         return usernameSuggestionsPatchApplied;
     }
 
-    /** Called only by the Ultrawide camera patch. */
     public static void markUltrawideCameraPatchApplied() {
         ultrawideCameraPatchApplied = true;
     }
@@ -334,7 +340,6 @@ public final class LocketSettings {
         return ultrawideCameraPatchApplied;
     }
 
-    /** Called only by the Year of the Horse icon patch. */
     public static void markYearOfHorseIconPatchApplied() {
         yearOfHorseIconPatchApplied = true;
     }
@@ -343,7 +348,6 @@ public final class LocketSettings {
         return yearOfHorseIconPatchApplied;
     }
 
-    /** Called only by the Upload failure notifications patch. */
     public static void markUploadFailureNotificationsPatchApplied() {
         uploadFailureNotificationsPatchApplied = true;
     }
@@ -352,7 +356,6 @@ public final class LocketSettings {
         return uploadFailureNotificationsPatchApplied;
     }
 
-    /** Called only by the High-quality JPEG thumbnails patch. */
     public static void markHqThumbnailsPatchApplied() {
         hqThumbnailsPatchApplied = true;
     }
@@ -361,7 +364,6 @@ public final class LocketSettings {
         return hqThumbnailsPatchApplied;
     }
 
-    /** Called only by the Larger History cache & pages patch. */
     public static void markHistoryCacheBoostPatchApplied() {
         historyCacheBoostPatchApplied = true;
     }
@@ -370,7 +372,6 @@ public final class LocketSettings {
         return historyCacheBoostPatchApplied;
     }
 
-    /** Called only by the Hide tips & discovery popups patch. */
     public static void markHideTipsPatchApplied() {
         hideTipsPatchApplied = true;
     }
@@ -379,7 +380,6 @@ public final class LocketSettings {
         return hideTipsPatchApplied;
     }
 
-    /** Called only by the Disable daily reminders patch. */
     public static void markDailyReminderSilencerPatchApplied() {
         dailyReminderSilencerPatchApplied = true;
     }
@@ -388,7 +388,6 @@ public final class LocketSettings {
         return dailyReminderSilencerPatchApplied;
     }
 
-    /** Called only by the Disable store review prompts patch. */
     public static void markStoreReviewSilencerPatchApplied() {
         storeReviewSilencerPatchApplied = true;
     }
@@ -397,7 +396,6 @@ public final class LocketSettings {
         return storeReviewSilencerPatchApplied;
     }
 
-    /** Called only by the Friends-of-friends suggestions patch. */
     public static void markFofSuggestionsPatchApplied() {
         fofSuggestionsPatchApplied = true;
     }
@@ -406,7 +404,6 @@ public final class LocketSettings {
         return fofSuggestionsPatchApplied;
     }
 
-    /** Called only by the Custom quick reactions patch. */
     public static void markCustomQuickReactionsPatchApplied() {
         customQuickReactionsPatchApplied = true;
     }
@@ -415,7 +412,6 @@ public final class LocketSettings {
         return customQuickReactionsPatchApplied;
     }
 
-    /** Called only by the Unlock all caption overlays patch. */
     public static void markUnlockAllOverlaysPatchApplied() {
         unlockAllOverlaysPatchApplied = true;
     }
@@ -424,7 +420,6 @@ public final class LocketSettings {
         return unlockAllOverlaysPatchApplied;
     }
 
-    /** Called only by the Hide rewarded referral popups patch. */
     public static void markHideReferralPopupsPatchApplied() {
         hideReferralPopupsPatchApplied = true;
     }
@@ -433,7 +428,6 @@ public final class LocketSettings {
         return hideReferralPopupsPatchApplied;
     }
 
-    /** Called only by the Hide Gold subscribe button patch. */
     public static void markHideGoldButtonPatchApplied() {
         hideGoldButtonPatchApplied = true;
     }
@@ -442,7 +436,6 @@ public final class LocketSettings {
         return hideGoldButtonPatchApplied;
     }
 
-    /** Called only by the All History share destinations patch. */
     public static void markAllShareDestinationsPatchApplied() {
         allShareDestinationsPatchApplied = true;
     }
@@ -451,7 +444,6 @@ public final class LocketSettings {
         return allShareDestinationsPatchApplied;
     }
 
-    /** Called only by the Fresher friend & profile cache patch. */
     public static void markFresherCachePatchApplied() {
         fresherCachePatchApplied = true;
     }
@@ -460,7 +452,6 @@ public final class LocketSettings {
         return fresherCachePatchApplied;
     }
 
-    /** Called only by the Camera orientation rotation patch. */
     public static void markCameraRotationPatchApplied() {
         cameraRotationPatchApplied = true;
     }
@@ -469,7 +460,6 @@ public final class LocketSettings {
         return cameraRotationPatchApplied;
     }
 
-    /** Called only by the Groups heartbeat (data saver) patch. */
     public static void markGroupsHeartbeatPatchApplied() {
         groupsHeartbeatPatchApplied = true;
     }
@@ -478,7 +468,6 @@ public final class LocketSettings {
         return groupsHeartbeatPatchApplied;
     }
 
-    /** Called only by the Remote Config explorer patch. */
     public static void markRemoteConfigExplorerPatchApplied() {
         remoteConfigExplorerPatchApplied = true;
     }
@@ -487,7 +476,6 @@ public final class LocketSettings {
         return remoteConfigExplorerPatchApplied;
     }
 
-    /** Called only by the Auto-save sent moments patch. */
     public static void markAutoSaveSentPatchApplied() {
         autoSaveSentPatchApplied = true;
     }
@@ -496,7 +484,6 @@ public final class LocketSettings {
         return autoSaveSentPatchApplied;
     }
 
-    /** Called only by the App biometric lock patch. */
     public static void markBiometricLockPatchApplied() {
         biometricLockPatchApplied = true;
     }
@@ -505,7 +492,6 @@ public final class LocketSettings {
         return biometricLockPatchApplied;
     }
 
-    /** Called only by the Custom zoom tap stops patch. */
     public static void markZoomTapStopsPatchApplied() {
         zoomTapStopsPatchApplied = true;
     }
@@ -514,7 +500,6 @@ public final class LocketSettings {
         return zoomTapStopsPatchApplied;
     }
 
-    /** Called only by the Volume key zoom patch. */
     public static void markVolumeZoomPatchApplied() {
         volumeZoomPatchApplied = true;
     }
@@ -523,7 +508,6 @@ public final class LocketSettings {
         return volumeZoomPatchApplied;
     }
 
-    /** Called only by the Flashlight toggle patch. */
     public static void markFlashlightPatchApplied() {
         flashlightPatchApplied = true;
     }
@@ -532,7 +516,6 @@ public final class LocketSettings {
         return flashlightPatchApplied;
     }
 
-    /** Called only by the Notification privacy shield patch. */
     public static void markNotificationShieldPatchApplied() {
         notificationShieldPatchApplied = true;
     }
@@ -541,7 +524,6 @@ public final class LocketSettings {
         return notificationShieldPatchApplied;
     }
 
-    /** Retains a copy of the latest feature-config snapshot for the explorer. */
     public static void captureSnapshot(java.util.Map<String, String> values) {
         if (values != null) {
             lastSnapshot = java.util.Collections.unmodifiableMap(new java.util.HashMap<>(values));
@@ -552,152 +534,123 @@ public final class LocketSettings {
         return lastSnapshot;
     }
 
-    /** Called only by the Faster camera shutter patch. */
     public static void markFastCameraPatchApplied() {
         fastCameraPatchApplied = true;
     }
 
-    /** Whether the camera-capture hooks exist in this APK. */
     public static boolean isFastCameraPatchApplied() {
         return fastCameraPatchApplied;
     }
 
-    /** Called only by the Keep screen awake patch. */
     public static void markKeepScreenAwakePatchApplied() {
         keepScreenAwakePatchApplied = true;
     }
 
-    /** Whether the keep-screen-awake hook exists in this APK. */
     public static boolean isKeepScreenAwakePatchApplied() {
         return keepScreenAwakePatchApplied;
     }
 
-    /** Called only by the Disable haptic feedback patch. */
     public static void markDisableHapticsPatchApplied() {
         disableHapticsPatchApplied = true;
     }
 
-    /** Whether the disable-haptics hook exists in this APK. */
     public static boolean isDisableHapticsPatchApplied() {
         return disableHapticsPatchApplied;
     }
 
-    /** Called only by the High refresh rate patch. */
     public static void markHighRefreshRatePatchApplied() {
         highRefreshRatePatchApplied = true;
     }
 
-    /** Whether the high-refresh-rate hook exists in this APK. */
     public static boolean isHighRefreshRatePatchApplied() {
         return highRefreshRatePatchApplied;
     }
 
-    /** Called only by the Camera brightness boost patch. */
     public static void markCameraBrightnessBoostPatchApplied() {
         cameraBrightnessBoostPatchApplied = true;
     }
 
-    /** Whether the brightness-boost hook exists in this APK. */
     public static boolean isCameraBrightnessBoostPatchApplied() {
         return cameraBrightnessBoostPatchApplied;
     }
 
-    /** Called only by the Camera grid overlay patch. */
     public static void markCameraGridOverlayPatchApplied() {
         cameraGridOverlayPatchApplied = true;
     }
 
-    /** Whether the grid-overlay hook exists in this APK. */
     public static boolean isCameraGridOverlayPatchApplied() {
         return cameraGridOverlayPatchApplied;
     }
 
-    /** Called only by the Remove share watermarks patch. */
+    public static void markCompactPreviewPatchApplied() {
+        compactPreviewPatchApplied = true;
+    }
+
+    public static boolean isCompactPreviewPatchApplied() {
+        return compactPreviewPatchApplied;
+    }
+
+
     public static void markRemoveShareWatermarksPatchApplied() {
         removeShareWatermarksPatchApplied = true;
     }
 
-    /** Whether the watermark getter hook exists in this APK. */
     public static boolean isRemoveShareWatermarksPatchApplied() {
         return removeShareWatermarksPatchApplied;
     }
 
-    /** Called only by the Default to back camera patch. */
     public static void markBackCameraPatchApplied() {
         backCameraPatchApplied = true;
     }
 
-    /** Whether the initial-camera-facing hooks exist in this APK. */
     public static boolean isBackCameraPatchApplied() {
         return backCameraPatchApplied;
     }
 
-    /** Called only by the Record video patch. */
     public static void markRecordVideoPatchApplied() {
         recordVideoPatchApplied = true;
     }
 
-    /** Whether the video-recording hooks exist in this APK. */
     public static boolean isRecordVideoPatchApplied() {
         return recordVideoPatchApplied;
     }
 
-    /** Called only by the Faster photo fallback patch. */
     public static void markPhotoQualityPatchApplied() {
         photoQualityPatchApplied = true;
     }
 
-    /** Whether the photo-quality hook exists in this APK. */
     public static boolean isPhotoQualityPatchApplied() {
         return photoQualityPatchApplied;
     }
 
-    /** Called only by the Force-silent shutter patch. */
     public static void markSilentShutterPatchApplied() {
         silentShutterPatchApplied = true;
     }
 
-    /** Whether the silent-shutter hook exists in this APK. */
     public static boolean isSilentShutterPatchApplied() {
         return silentShutterPatchApplied;
     }
 
-    /** Called only by the Cap camera photo resolution patch. */
     public static void markPhotoResolutionPatchApplied() {
         photoResolutionPatchApplied = true;
     }
 
-    /** Whether the photo-resolution cap hook exists in this APK. */
     public static boolean isPhotoResolutionPatchApplied() {
         return photoResolutionPatchApplied;
     }
 
-    /** Called only by the Music caption patch. */
     public static void markMusicCaptionPatchApplied() {
         musicCaptionPatchApplied = true;
     }
 
-    /** Whether the Music caption patch exists in this APK. */
     public static boolean isMusicCaptionPatchApplied() {
         return musicCaptionPatchApplied;
     }
 
-    /** Called only by the Unsend any message patch. */
     public static void markUnsendAnyMessagePatchApplied() {
         unsendAnyMessagePatchApplied = true;
     }
 
-    /** Whether the Unsend any message patch exists in this APK. */
-    public static boolean isUnsendAnyMessagePatchApplied() {
-        return unsendAnyMessagePatchApplied;
-    }
-
-    /**
-     * Native (2.2.3) 24-hour-window override: while the Unsend any message
-     * patch is applied, eligibility is just message ownership (sender field
-     * `b` equals the current uid), ignoring the timestamp window. Returns
-     * null when the stock window check should run.
-     */
     public static Boolean unsendAnyOwnOnly(Object message, String uid) {
         if (!unsendAnyMessagePatchApplied || message == null || uid == null) {
             return null;
@@ -712,75 +665,50 @@ public final class LocketSettings {
         }
     }
 
-    /** Called only by the Show email login patch. */
     public static void markEmailLoginPatchApplied() {
         emailLoginPatchApplied = true;
     }
 
-    /** Whether the Show email login patch exists in this APK. */
     public static boolean isEmailLoginPatchApplied() {
         return emailLoginPatchApplied;
     }
 
-    /** Called only by the Extra caption presets patch. */
     public static void markPresetCaptionsPatchApplied() {
         presetCaptionsPatchApplied = true;
     }
 
-    /** Whether the Extra caption presets patch exists in this APK. */
     public static boolean isPresetCaptionsPatchApplied() {
         return presetCaptionsPatchApplied;
     }
 
-    /** Called only by the Keep holiday captions patch. */
     public static void markKeepHolidayCaptionsPatchApplied() {
         keepHolidayCaptionsPatchApplied = true;
     }
 
-    /** Whether the Keep holiday captions patch exists in this APK. */
     public static boolean isKeepHolidayCaptionsPatchApplied() {
         return keepHolidayCaptionsPatchApplied;
     }
 
-    /** Called only by the Fix reactions in History patch. */
     public static void markHistoryReactionPatchApplied() {
         historyReactionPatchApplied = true;
     }
 
-    /** Whether the History-reaction hook exists in this APK. */
-    public static boolean isHistoryReactionPatchApplied() {
-        return historyReactionPatchApplied;
-    }
-
-    /** Marks the next reactToMoment request as originating from History. */
     public static void markHistoryReactionContext() {
         if (historyReactionPatchApplied) {
             historyReactionPending = true;
         }
     }
 
-    /** Consumes the History-origin mark for the next reactToMoment request. */
     public static boolean consumeHistoryReaction() {
         boolean pending = historyReactionPending;
         historyReactionPending = false;
         return pending;
     }
 
-    /** Called only by the Keep Gold badge toggle state local patch. */
     public static void markGoldBadgePatchApplied() {
         goldBadgePatchApplied = true;
     }
 
-    /** Whether the Gold badge local-state hook exists in this APK. */
-    public static boolean isGoldBadgePatchApplied() {
-        return goldBadgePatchApplied;
-    }
-
-    /**
-     * Native (2.2.3) Gold badge state: while the local toggle is pending,
-     * the server value must not overwrite it, so the badge keeps showing
-     * the locally chosen state (which also works without a subscription).
-     */
     public static Boolean goldBadgeServerValue(Boolean server, Boolean pending) {
         if (goldBadgePatchApplied && pending != null) {
             return pending;
@@ -788,17 +716,14 @@ public final class LocketSettings {
         return server;
     }
 
-    /** Called only by the Gold colour patch. */
     public static void markGoldColorPatchApplied() {
         goldColorPatchApplied = true;
     }
 
-    /** Whether the Gold colour hook exists in this APK. */
     public static boolean isGoldColorPatchApplied() {
         return goldColorPatchApplied;
     }
 
-    /** Gold accent colour chosen in Locket Extra; stock yellow by default. */
     public static String getGoldColor() {
         SharedPreferences preferences = preferences();
         String color = preferences == null
@@ -837,12 +762,6 @@ public final class LocketSettings {
         }
     }
 
-    /**
-     * Raw ARGB Gold accent chosen in Locket Extra, packed into Compose's
-     * colour format by the patch during theme class initialization.
-     * Pausing Extra (or a missing preference store before {@link #init} has
-     * run) keeps the stock colour.
-     */
     public static long goldAccentArgb() {
         if (isPaused()) {
             return STOCK_GOLD_ARGB;
@@ -856,17 +775,14 @@ public final class LocketSettings {
         }
     }
 
-    /** Called only by the Widget refresh interval patch. */
     public static void markWidgetRefreshPatchApplied() {
         widgetRefreshPatchApplied = true;
     }
 
-    /** Whether the widget-refresh hooks exist in this APK. */
     public static boolean isWidgetRefreshPatchApplied() {
         return widgetRefreshPatchApplied;
     }
 
-    /** Widget polling interval chosen in Locket Extra, in minutes. */
     public static int getWidgetRefreshMinutes() {
         SharedPreferences preferences = preferences();
         int minutes = preferences == null
@@ -888,7 +804,6 @@ public final class LocketSettings {
         }
     }
 
-    /** Widget polling interval in milliseconds; stock eight minutes while paused. */
     public static long getWidgetRefreshIntervalMs() {
         if (isPaused()) {
             return DEFAULT_WIDGET_REFRESH_MINUTES * 60_000L;
@@ -896,17 +811,14 @@ public final class LocketSettings {
         return getWidgetRefreshMinutes() * 60_000L;
     }
 
-    /** Called only by the Skip redundant video crop patch. */
     public static void markVideoCropPatchApplied() {
         videoCropPatchApplied = true;
     }
 
-    /** Whether the video-crop hooks exist in this APK. */
     public static boolean isVideoCropPatchApplied() {
         return videoCropPatchApplied;
     }
 
-    /** Square video side chosen in Locket Extra, or 0 for Auto. */
     public static int getVideoSizePx() {
         SharedPreferences preferences = preferences();
         int size = preferences == null
@@ -940,11 +852,445 @@ public final class LocketSettings {
         }
     }
 
-    /**
-     * Video size for the transformer entry: the Extra choice when set,
-     * otherwise the stock parameter (the caller's size on first entry, 0 on
-     * coroutine resumes). Pausing Extra keeps the stock parameter.
-     */
+    public static boolean isVideoNoCropEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_VIDEO_NO_CROP, false);
+    }
+
+    public static void setVideoNoCropEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_VIDEO_NO_CROP, enabled);
+    }
+
+    public static boolean isVideoNoCropActive() {
+        return !isPaused() && isVideoNoCropEnabled();
+    }
+
+    private static volatile boolean photoNoCropPatchApplied;
+
+    public static void markPhotoNoCropPatchApplied() {
+        photoNoCropPatchApplied = true;
+    }
+
+    public static boolean isPhotoNoCropPatchApplied() {
+        return photoNoCropPatchApplied;
+    }
+
+    public static boolean isPhotoNoCropEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_PHOTO_NO_CROP, false);
+    }
+
+    public static void setPhotoNoCropEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_PHOTO_NO_CROP, enabled);
+    }
+
+    public static boolean isPhotoNoCropActive() {
+        return photoNoCropPatchApplied && !isPaused() && isPhotoNoCropEnabled();
+    }
+
+    private static volatile boolean motionPhotoVideoPatchApplied;
+
+    public static void markMotionPhotoVideoPatchApplied() {
+        motionPhotoVideoPatchApplied = true;
+    }
+
+    public static boolean isMotionPhotoVideoPatchApplied() {
+        return motionPhotoVideoPatchApplied;
+    }
+
+    public static boolean isMotionPhotoVideoEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_MOTION_PHOTO_VIDEO, false);
+    }
+
+    public static void setMotionPhotoVideoEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_MOTION_PHOTO_VIDEO, enabled);
+    }
+
+    public static boolean isMotionPhotoVideoActive() {
+        return motionPhotoVideoPatchApplied && !isPaused() && isMotionPhotoVideoEnabled();
+    }
+
+    private static volatile boolean cameraFilmStylePatchApplied;
+
+    public static void markCameraFilmStylePatchApplied() {
+        cameraFilmStylePatchApplied = true;
+    }
+
+    public static boolean isCameraFilmStylePatchApplied() {
+        return cameraFilmStylePatchApplied;
+    }
+
+    public static String getCameraFilmStyle() {
+        SharedPreferences preferences = preferences();
+        if (preferences == null) {
+            return me.toidicakhia.extension.locket.camera.LocketFilmStyle.ORIGINAL_ID;
+        }
+        String style = preferences.getString(KEY_CAMERA_FILM_STYLE,
+                me.toidicakhia.extension.locket.camera.LocketFilmStyle.ORIGINAL_ID);
+        return me.toidicakhia.extension.locket.camera.LocketFilmStyle.isValidId(style)
+                ? style
+                : me.toidicakhia.extension.locket.camera.LocketFilmStyle.ORIGINAL_ID;
+    }
+
+    public static void setCameraFilmStyle(Context context, String styleId) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            String valid = me.toidicakhia.extension.locket.camera.LocketFilmStyle
+                    .isValidId(styleId)
+                    ? styleId
+                    : me.toidicakhia.extension.locket.camera.LocketFilmStyle.ORIGINAL_ID;
+            preferences.edit().putString(KEY_CAMERA_FILM_STYLE, valid).apply();
+        }
+    }
+
+    public static boolean isFilmTooltipShown() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_FILM_TOOLTIP_SHOWN, false);
+    }
+
+    public static void setFilmTooltipShown(Context context) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            preferences.edit().putBoolean(KEY_FILM_TOOLTIP_SHOWN, true).apply();
+        }
+    }
+
+    public static boolean isFilmButtonEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_FILM_BUTTON_ENABLED, false);
+    }
+
+    public static void setFilmButtonEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_FILM_BUTTON_ENABLED, enabled);
+    }
+
+    public static boolean isCameraFilmStyleActive() {
+        return cameraFilmStylePatchApplied && !isPaused()
+                && !me.toidicakhia.extension.locket.camera.LocketFilmStyle.ORIGINAL_ID
+                        .equals(getCameraFilmStyle());
+    }
+
+    private static volatile boolean streakSpoofPatchApplied;
+    private static volatile boolean locationSpoofPatchApplied;
+    private static volatile boolean timeSpoofPatchApplied;
+    private static volatile boolean cameraTimerPatchApplied;
+    private static volatile boolean hideAccountDetailsPatchApplied;
+
+    public static void markStreakSpoofPatchApplied() {
+        streakSpoofPatchApplied = true;
+    }
+
+    public static boolean isStreakSpoofPatchApplied() {
+        return streakSpoofPatchApplied;
+    }
+
+    public static void markLocationSpoofPatchApplied() {
+        locationSpoofPatchApplied = true;
+    }
+
+    public static boolean isLocationSpoofPatchApplied() {
+        return locationSpoofPatchApplied;
+    }
+
+    public static void markTimeSpoofPatchApplied() {
+        timeSpoofPatchApplied = true;
+    }
+
+    public static boolean isTimeSpoofPatchApplied() {
+        return timeSpoofPatchApplied;
+    }
+
+    public static void markCameraTimerPatchApplied() {
+        cameraTimerPatchApplied = true;
+    }
+
+    public static boolean isCameraTimerPatchApplied() {
+        return cameraTimerPatchApplied;
+    }
+
+    public static void markHideAccountDetailsPatchApplied() {
+        hideAccountDetailsPatchApplied = true;
+    }
+
+    public static boolean isHideAccountDetailsPatchApplied() {
+        return hideAccountDetailsPatchApplied;
+    }
+
+    public static boolean isStreakSpoofEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_STREAK_SPOOF_ENABLED, false);
+    }
+
+    public static void setStreakSpoofEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_STREAK_SPOOF_ENABLED, enabled);
+    }
+
+    public static boolean isStreakSpoofActive() {
+        return streakSpoofPatchApplied && !isPaused() && isStreakSpoofEnabled();
+    }
+
+    /** 0 = unset: show the user's real streak count. */
+    public static int getStreakSpoofDays() {
+        SharedPreferences preferences = preferences();
+        int days = preferences == null ? 0 : preferences.getInt(KEY_STREAK_SPOOF_DAYS, 0);
+        return Math.max(0, Math.min(days, 36500));
+    }
+
+    public static void setStreakSpoofDays(Context context, int days) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            preferences.edit()
+                    .putInt(KEY_STREAK_SPOOF_DAYS, Math.max(0, Math.min(days, 36500)))
+                    .apply();
+        }
+    }
+
+    public static boolean isLocationSpoofEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_LOCATION_SPOOF_ENABLED, false);
+    }
+
+    public static void setLocationSpoofEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_LOCATION_SPOOF_ENABLED, enabled);
+    }
+
+    public static boolean isLocationSpoofActive() {
+        return locationSpoofPatchApplied && !isPaused() && isLocationSpoofEnabled();
+    }
+
+    /** NaN = unset: use the user's real location. */
+    public static double getSpoofLatitude() {
+        SharedPreferences preferences = preferences();
+        String value = preferences == null ? null : preferences.getString(KEY_SPOOF_LATITUDE, null);
+        try {
+            if (value == null || value.isEmpty()) {
+                return Double.NaN;
+            }
+            double parsed = Double.parseDouble(value);
+            return Math.max(-90.0, Math.min(90.0, parsed));
+        } catch (NumberFormatException ignored) {
+            return Double.NaN;
+        }
+    }
+
+    /** NaN = unset: use the user's real location. */
+    public static double getSpoofLongitude() {
+        SharedPreferences preferences = preferences();
+        String value = preferences == null ? null : preferences.getString(KEY_SPOOF_LONGITUDE, null);
+        try {
+            if (value == null || value.isEmpty()) {
+                return Double.NaN;
+            }
+            double parsed = Double.parseDouble(value);
+            return Math.max(-180.0, Math.min(180.0, parsed));
+        } catch (NumberFormatException ignored) {
+            return Double.NaN;
+        }
+    }
+
+    public static boolean hasSpoofCoordinates() {
+        return !Double.isNaN(getSpoofLatitude()) && !Double.isNaN(getSpoofLongitude());
+    }
+
+    public static void setSpoofCoordinates(Context context, double latitude, double longitude) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            preferences.edit()
+                    .putString(KEY_SPOOF_LATITUDE, String.valueOf(latitude))
+                    .putString(KEY_SPOOF_LONGITUDE, String.valueOf(longitude))
+                    .apply();
+        }
+    }
+
+    public static boolean isTimeSpoofEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_TIME_SPOOF_ENABLED, false);
+    }
+
+    public static void setTimeSpoofEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_TIME_SPOOF_ENABLED, enabled);
+    }
+
+    public static boolean isTimeSpoofActive() {
+        return timeSpoofPatchApplied && !isPaused() && isTimeSpoofEnabled()
+                && getTimeSpoofMillis() > 0;
+    }
+
+    public static long getTimeSpoofMillis() {
+        SharedPreferences preferences = preferences();
+        return preferences == null ? 0L : preferences.getLong(KEY_TIME_SPOOF_MILLIS, 0L);
+    }
+
+    public static void setTimeSpoofMillis(Context context, long millis) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            preferences.edit().putLong(KEY_TIME_SPOOF_MILLIS, millis).apply();
+        }
+    }
+
+    public static boolean isCameraTimerEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_CAMERA_TIMER_ENABLED, false);
+    }
+
+    public static void setCameraTimerEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_CAMERA_TIMER_ENABLED, enabled);
+    }
+
+    public static boolean isCameraTimerActive() {
+        return cameraTimerPatchApplied && !isPaused() && isCameraTimerEnabled();
+    }
+
+    public static int getTimerSeconds() {
+        SharedPreferences preferences = preferences();
+        int seconds = preferences == null ? 3 : preferences.getInt(KEY_TIMER_SECONDS, 3);
+        return seconds == 5 || seconds == 10 || seconds == 3 ? seconds : 3;
+    }
+
+    public static void setTimerSeconds(Context context, int seconds) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            preferences.edit()
+                    .putInt(KEY_TIMER_SECONDS, seconds == 5 || seconds == 10 ? seconds : 3)
+                    .apply();
+        }
+    }
+
+    public static boolean isHideAccountDetailsEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_HIDE_ACCOUNT_DETAILS, false);
+    }
+
+    public static void setHideAccountDetailsEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_HIDE_ACCOUNT_DETAILS, enabled);
+    }
+
+    public static boolean isHideAccountDetailsActive() {
+        return hideAccountDetailsPatchApplied && !isPaused() && isHideAccountDetailsEnabled();
+    }
+
+    private static volatile boolean configEditorPatchApplied;
+
+    public static void markConfigEditorPatchApplied() {
+        configEditorPatchApplied = true;
+    }
+
+    public static boolean isConfigEditorPatchApplied() {
+        return configEditorPatchApplied;
+    }
+
+    public static boolean isConfigOverridesEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences == null || preferences.getBoolean(KEY_CONFIG_OVERRIDES_ENABLED, true);
+    }
+
+    public static void setConfigOverridesEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_CONFIG_OVERRIDES_ENABLED, enabled);
+    }
+
+    public static boolean isConfigOverridesActive() {
+        return configEditorPatchApplied && !isPaused() && isConfigOverridesEnabled();
+    }
+
+    static java.util.Map<String, String> parseConfigOverrides(String stored) {
+        java.util.LinkedHashMap<String, String> overrides = new java.util.LinkedHashMap<>();
+        if (stored == null || stored.isEmpty()) {
+            return overrides;
+        }
+        for (String line : stored.split("\n")) {
+            int separator = line.indexOf('=');
+            if (separator <= 0) {
+                continue;
+            }
+            String key = line.substring(0, separator).trim();
+            String value = line.substring(separator + 1);
+            if (key.matches("[A-Za-z0-9_.\\-]{1,128}")) {
+                overrides.put(key, value);
+            }
+        }
+        return overrides;
+    }
+
+    static String serializeConfigOverrides(java.util.Map<String, String> overrides) {
+        StringBuilder out = new StringBuilder();
+        for (java.util.Map.Entry<String, String> entry : overrides.entrySet()) {
+            if (out.length() > 0) {
+                out.append('\n');
+            }
+            out.append(entry.getKey()).append('=').append(entry.getValue());
+        }
+        return out.toString();
+    }
+
+    public static java.util.Map<String, String> getConfigOverrides() {
+        SharedPreferences preferences = preferences();
+        return parseConfigOverrides(
+                preferences == null ? null : preferences.getString(KEY_CONFIG_OVERRIDES, null));
+    }
+
+    public static void setConfigOverride(Context context, String key, String value) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences == null || key == null) {
+            return;
+        }
+        java.util.Map<String, String> overrides = getConfigOverrides();
+        if (value == null) {
+            overrides.remove(key);
+        } else {
+            String trimmed = value.length() > 8192 ? value.substring(0, 8192) : value;
+            overrides.put(key, trimmed.replace("\n", " "));
+        }
+        preferences.edit().putString(KEY_CONFIG_OVERRIDES,
+                serializeConfigOverrides(overrides)).apply();
+    }
+
+    public static void clearConfigOverrides(Context context) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            preferences.edit().remove(KEY_CONFIG_OVERRIDES).apply();
+        }
+    }
+
+    public static android.graphics.Bitmap applyCameraFilmStyle(android.graphics.Bitmap bitmap) {
+        if (bitmap == null || !isCameraFilmStyleActive()) {
+            return bitmap;
+        }
+        return me.toidicakhia.extension.locket.camera.LocketFilmStyle.apply(
+                bitmap, getCameraFilmStyle());
+    }
+
+    private static volatile boolean unlockAllGatedPatchApplied;
+
+    public static void markUnlockAllGatedPatchApplied() {
+        unlockAllGatedPatchApplied = true;
+    }
+
+    public static boolean isUnlockAllGatedPatchApplied() {
+        return unlockAllGatedPatchApplied;
+    }
+
+    public static boolean isUnlockAllGatedEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_UNLOCK_ALL_GATED, false);
+    }
+
+    public static void setUnlockAllGatedEnabled(Context context, boolean enabled) {
+        setBoolean(context, KEY_UNLOCK_ALL_GATED, enabled);
+    }
+
+    public static boolean isUnlockAllGatedActive() {
+        return unlockAllGatedPatchApplied && !isPaused() && isUnlockAllGatedEnabled();
+    }
+
     public static int effectiveVideoSize(int stock) {
         if (isPaused()) {
             return stock;
@@ -953,7 +1299,6 @@ public final class LocketSettings {
         return size > 0 ? size : stock;
     }
 
-    /** Maximum recording time chosen in Locket Extra, in seconds. */
     public static int getMaxVideoLengthSeconds() {
         SharedPreferences preferences = preferences();
         int seconds = preferences == null
@@ -976,15 +1321,6 @@ public final class LocketSettings {
         }
     }
 
-    /**
-     * Camera recording duration for the Record video patch: the Extra
-     * maximum recording time while Extra is active, otherwise the stock
-     * duration already in the register. Gallery imports are not capped by
-     * this value (the Skip redundant video crop patch removes the send-time
-     * length limit). Before LocketSettings is initialized the preference read
-     * falls back to the 60-second default, matching the previous hardcoded
-     * recording limit.
-     */
     public static long effectiveRecordingDurationMs(long stockMs) {
         if (isPaused()) {
             return stockMs;
@@ -992,97 +1328,78 @@ public final class LocketSettings {
         return getMaxVideoLengthSeconds() * 1000L;
     }
 
-    /** Called only by the Disable all telemetry patch. */
     public static void markTelemetryPatchApplied() {
         telemetryPatchApplied = true;
     }
 
-    /** Whether the telemetry hooks exist in this APK. */
     public static boolean isTelemetryPatchApplied() {
         return telemetryPatchApplied;
     }
 
-    /** Called only by the Disable History ads patch. */
     public static void markHistoryAdsPatchApplied() {
         historyAdsPatchApplied = true;
     }
 
-    /** Whether the History-ad hooks exist in this APK. */
     public static boolean isHistoryAdsPatchApplied() {
         return historyAdsPatchApplied;
     }
 
-    /** Called only by the Enable unsend message patch. */
     public static void markUnsendMessagePatchApplied() {
         unsendMessagePatchApplied = true;
     }
 
-    /** Whether the unsend-message hook exists in this APK. */
     public static boolean isUnsendMessagePatchApplied() {
         return unsendMessagePatchApplied;
     }
 
-    /** Called only by the Ghost chat patch. */
     public static void markGhostChatPatchApplied() {
         ghostChatPatchApplied = true;
     }
 
-    /** Whether the chat ghost-mode hook exists in this APK. */
     public static boolean isGhostChatPatchApplied() {
         return ghostChatPatchApplied;
     }
 
-    /** Called only by the Ghost Lockets patch. */
     public static void markGhostLocketsPatchApplied() {
         ghostLocketsPatchApplied = true;
     }
 
-    /** Whether the Locket ghost-mode hook exists in this APK. */
     public static boolean isGhostLocketsPatchApplied() {
         return ghostLocketsPatchApplied;
     }
 
-    /** Called only by the Screenshot privacy patch. */
     public static void markScreenshotPrivacyPatchApplied() {
         screenshotPrivacyPatchApplied = true;
     }
 
-    /** Whether the screenshot-privacy hooks exist in this APK. */
     public static boolean isScreenshotPrivacyPatchApplied() {
         return screenshotPrivacyPatchApplied;
     }
 
-    /** Called only by the QR scanner patch. */
     public static void markQrScannerPatchApplied() {
         qrScannerPatchApplied = true;
     }
 
-    /** Whether the QR scanner hook exists in this APK. */
     public static boolean isQrScannerPatchApplied() {
         return qrScannerPatchApplied;
     }
 
-    /** Called only by the Upload debug patch. */
     public static void markUploadDebugPatchApplied() {
         uploadDebugPatchApplied = true;
     }
 
-    /** Whether the upload-size debug hook exists in this APK. */
     public static boolean isUploadDebugPatchApplied() {
         return uploadDebugPatchApplied;
     }
 
-    /** Called only by the Mirror front camera patch. */
     public static void markMirrorFrontPatchApplied() {
         mirrorFrontPatchApplied = true;
     }
 
-    /** Whether the mirror hook exists in this APK. */
     public static boolean isMirrorFrontPatchApplied() {
         return mirrorFrontPatchApplied;
     }
 
-    /** Whether the front camera preview and photo should be mirrored. */
     public static boolean isMirrorFrontEnabled() {
         SharedPreferences preferences = preferences();
         return preferences == null || preferences.getBoolean(KEY_MIRROR_FRONT, true);
@@ -1092,22 +1409,18 @@ public final class LocketSettings {
         setBoolean(context, KEY_MIRROR_FRONT, enabled);
     }
 
-    /** True when the front lens should be mirrored. */
     public static boolean isMirrorFrontActive() {
         return mirrorFrontPatchApplied && !isPaused() && isMirrorFrontEnabled();
     }
 
-    /** Called only by the Default quick reaction patch. */
     public static void markDefaultReactionPatchApplied() {
         defaultReactionPatchApplied = true;
     }
 
-    /** Whether the quick-reaction hook exists in this APK. */
     public static boolean isDefaultReactionPatchApplied() {
         return defaultReactionPatchApplied;
     }
 
-    /** Emoji placed first in the quick-reaction row; empty keeps Locket's order. */
     public static String getDefaultReaction() {
         SharedPreferences preferences = preferences();
         return preferences == null ? "" : preferences.getString(KEY_DEFAULT_REACTION, "");
@@ -1121,22 +1434,15 @@ public final class LocketSettings {
         }
     }
 
-    /** True when the quick-reaction config should use the chosen emoji. */
-    public static boolean isDefaultReactionActive() {
-        return defaultReactionPatchApplied && !isPaused() && !getDefaultReaction().isEmpty();
-    }
-
-    /** Called only by the Custom font patch. */
     public static void markCustomFontPatchApplied() {
+    // 🐉 settings-6e6933
         customFontPatchApplied = true;
     }
 
-    /** Whether the font hooks exist in this APK. */
     public static boolean isCustomFontPatchApplied() {
         return customFontPatchApplied;
     }
 
-    /** Font family chosen in Locket Extra; empty keeps Locket's own fonts. */
     public static String getCustomFont() {
         SharedPreferences preferences = preferences();
         return preferences == null ? "" : preferences.getString(KEY_CUSTOM_FONT, "");
@@ -1150,7 +1456,6 @@ public final class LocketSettings {
         }
     }
 
-    /** True when Locket's text should use the chosen system font. */
     public static boolean isCustomFontActive() {
         return customFontPatchApplied && !isPaused() && !getCustomFont().isEmpty();
     }
@@ -1219,7 +1524,6 @@ public final class LocketSettings {
         setBoolean(context, KEY_ACCOUNT_DATA_EXPORT, enabled);
     }
 
-    /** True when the native account-export gate should be unlocked. */
     public static boolean isAccountDataExportActive() {
         return accountDataExportPatchApplied && !isPaused() && isAccountDataExportEnabled();
     }
@@ -1233,7 +1537,6 @@ public final class LocketSettings {
         setBoolean(context, KEY_MONTHLY_REWIND, enabled);
     }
 
-    /** True when the native monthly schedule should use the 24/7 window. */
     public static boolean isMonthlyRewindActive() {
         return monthlyRewindPatchApplied && !isPaused() && isMonthlyRewindEnabled();
     }
@@ -1247,7 +1550,6 @@ public final class LocketSettings {
         setBoolean(context, KEY_BYPASS_RECAPTCHA, enabled);
     }
 
-    /** True when supported native reCAPTCHA actions should be skipped. */
     public static boolean isBypassRecaptchaActive() {
         return bypassRecaptchaPatchApplied && !isPaused() && isBypassRecaptchaEnabled();
     }
@@ -1435,7 +1737,6 @@ public final class LocketSettings {
         setBoolean(context, KEY_CUSTOM_QUICK_REACTIONS_ENABLED, enabled);
     }
 
-    /** Splits the stored custom-reaction text into a deduped emoji list (max 20). */
     public static List<String> getCustomQuickReactionsList() {
         List<String> reactions = new ArrayList<>();
         SharedPreferences preferences = preferences();
@@ -1587,10 +1888,6 @@ public final class LocketSettings {
         return autoSaveSentPatchApplied && !isPaused() && isAutoSaveSentEnabled();
     }
 
-    /**
-     * Hook used by the Auto-save sent moments patch after a moment file
-     * is written: copies main uploads into DCIM/Locket.
-     */
     public static void saveSentMomentPath(java.nio.file.Path path) {
         if (path != null && isAutoSaveSentActive()) {
             me.toidicakhia.extension.locket.camera.LocketAutoSave.save(path);
@@ -1623,7 +1920,6 @@ public final class LocketSettings {
         }
     }
 
-    /** Parses a zoom-stop list: floats in [0.1, 20], deduped in order, max 8. */
     public static List<Float> parseZoomTapStops(String text) {
         List<Float> stops = new ArrayList<>();
         if (text == null) {
@@ -1640,7 +1936,7 @@ public final class LocketSettings {
                     stops.add(value);
                 }
             } catch (NumberFormatException ignored) {
-                // Skip unparsable tokens.
+
             }
         }
         return stops;
@@ -1779,11 +2075,6 @@ public final class LocketSettings {
         setBoolean(context, KEY_CAMERA_GRID_OVERLAY, enabled);
     }
 
-    /**
-     * Native (2.2.3) share-watermark gate: swaps the watermark bitmap for a
-     * 1x1 transparent bitmap while the switch is on, so the stock
-     * drawBitmap call draws nothing. Pausing Extra restores the watermark.
-     */
     public static android.graphics.Bitmap applyShareWatermarkSetting(android.graphics.Bitmap bitmap) {
         if (bitmap == null
                 || !removeShareWatermarksPatchApplied
@@ -1821,7 +2112,6 @@ public final class LocketSettings {
         setBoolean(context, KEY_FAST_CAMERA, enabled);
     }
 
-    /** Whether the camera screen should start with the rear lens. */
     public static boolean isBackCameraDefault() {
         SharedPreferences preferences = preferences();
         return preferences == null || preferences.getBoolean(KEY_BACK_CAMERA, true);
@@ -1831,32 +2121,18 @@ public final class LocketSettings {
         setBoolean(context, KEY_BACK_CAMERA, enabled);
     }
 
-    /** True when the back-camera default should be applied at launch. */
     public static boolean isBackCameraActive() {
         return backCameraPatchApplied && !isPaused() && isBackCameraDefault();
     }
 
-    /**
-     * Front-facing flag carried by the most recent native camera state.
-     * Updated on every construction, including the copies Locket makes for
-     * manual flips and recovery, so the last user-selected lens is known.
-     */
     private static volatile boolean latestFrontFacing;
     private static volatile boolean latestFrontFacingKnown;
 
-    /** Records the facing carried by a native camera state construction. */
     public static void noteCameraState(boolean frontFacing) {
         latestFrontFacing = frontFacing;
         latestFrontFacingKnown = true;
     }
 
-    /**
-     * Chooses the lens a newly created camera controller starts with. The
-     * first controller after launch uses the rear lens while the switch is
-     * active; controllers re-created later, such as after visiting the
-     * History or Chat tab, keep the facing the user last selected instead of
-     * Locket's stock front camera.
-     */
     public static boolean applyInitialFacing(boolean frontFacing) {
         if (!isBackCameraActive()) {
             return frontFacing;
@@ -1867,7 +2143,6 @@ public final class LocketSettings {
         return false;
     }
 
-    /** Whether Locket may show and record videos. Enabled by default. */
     public static boolean isRecordVideoEnabled() {
         SharedPreferences preferences = preferences();
         return preferences == null || preferences.getBoolean(KEY_RECORD_VIDEO, true);
@@ -1877,12 +2152,19 @@ public final class LocketSettings {
         setBoolean(context, KEY_RECORD_VIDEO, enabled);
     }
 
-    /** True when the video hooks should force the video modes on. */
     public static boolean isRecordVideoActive() {
         return !isPaused() && isRecordVideoEnabled();
     }
 
-    /** Whether the next video recording should include audio. */
+    public static boolean hasRequestedMicPermission() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean(KEY_MIC_PERMISSION_REQUESTED, false);
+    }
+
+    public static void markMicPermissionRequested(Context context) {
+        setBoolean(context, KEY_MIC_PERMISSION_REQUESTED, true);
+    }
+
     public static boolean isMicrophoneEnabled() {
         SharedPreferences preferences = preferences();
         return preferences == null || preferences.getBoolean(KEY_MICROPHONE, true);
@@ -1892,7 +2174,6 @@ public final class LocketSettings {
         setBoolean(context, KEY_MICROPHONE, enabled);
     }
 
-    /** JPEG quality percentage chosen in Locket Extra. */
     public static int getPhotoQualityPercent() {
         SharedPreferences preferences = preferences();
         int quality = preferences == null
@@ -1912,7 +2193,6 @@ public final class LocketSettings {
         }
     }
 
-    /** Video bitrate chosen in Locket Extra, in kbps. */
     public static int getVideoBitrateKbps() {
         SharedPreferences preferences = preferences();
         int bitrate = preferences == null
@@ -1932,7 +2212,6 @@ public final class LocketSettings {
         }
     }
 
-    /** Whether the user has set a quality and Extra is not paused. */
     public static boolean isPhotoQualityOverridden() {
         if (isPaused()) {
             return false;
@@ -1941,15 +2220,10 @@ public final class LocketSettings {
         return preferences != null && preferences.contains(KEY_PHOTO_QUALITY);
     }
 
-    /** Quality passed to CameraX when the user override is active. */
     public static double getPhotoQuality() {
         return getPhotoQualityPercent() / 100.0d;
     }
 
-    /**
-     * JPEG quality to write into the capture config: the Extra percentage when
-     * the user override is active, otherwise Locket's stock value.
-     */
     public static int effectiveJpegQuality(int stock) {
         if (isPhotoQualityPatchApplied() && isPhotoQualityOverridden()) {
             return getPhotoQualityPercent();
@@ -1967,7 +2241,6 @@ public final class LocketSettings {
         return preferences == null || preferences.getBoolean(KEY_DISABLE_TELEMETRY, true);
     }
 
-    /** True when the telemetry hooks should block their SDK. Pausing Extra restores stock behaviour. */
     public static boolean isTelemetryBlocked() {
         return !isPaused() && isTelemetryDisabled();
     }
@@ -1986,7 +2259,6 @@ public final class LocketSettings {
         return preferences == null || preferences.getBoolean(KEY_DISABLE_HISTORY_ADS, true);
     }
 
-    /** True when the History-ad hook should block in-feed ads. Pausing Extra restores stock. */
     public static boolean isHistoryAdsBlocked() {
         return !isPaused() && isHistoryAdsDisabled();
     }
@@ -1995,7 +2267,6 @@ public final class LocketSettings {
         setBoolean(context, KEY_DISABLE_HISTORY_ADS, disabled);
     }
 
-    /** Whether Locket may show Undo Send for chat messages. Enabled by default. */
     public static boolean isUnsendMessageEnabled() {
         SharedPreferences preferences = preferences();
         return preferences == null || preferences.getBoolean(KEY_UNSEND_MESSAGE, true);
@@ -2005,19 +2276,10 @@ public final class LocketSettings {
         setBoolean(context, KEY_UNSEND_MESSAGE, enabled);
     }
 
-    /**
-     * True when the unsend hook should keep Undo Send visible. Unsending is a
-     * stock feature that defaults to on, so pausing Extra must not hide it.
-     */
     public static boolean isUnsendMessageActive() {
         return isPaused() || isUnsendMessageEnabled();
     }
 
-    /**
-     * Native (2.2.3) gate for chat message actions: the Undo Send action
-     * ("unsend" id) follows the Extra switch while every other action keeps
-     * its stock enabled state.
-     */
     public static boolean applyUnsendGate(String actionId, boolean enabled) {
         if (!unsendMessagePatchApplied || !"unsend".equals(actionId)) {
             return enabled;
@@ -2025,7 +2287,6 @@ public final class LocketSettings {
         return isUnsendMessageActive();
     }
 
-    /** Whether chat read receipts should be suppressed. */
     public static boolean isGhostChatEnabled() {
         SharedPreferences preferences = preferences();
         return preferences != null && preferences.getBoolean(KEY_GHOST_CHAT, false);
@@ -2035,12 +2296,10 @@ public final class LocketSettings {
         setBoolean(context, KEY_GHOST_CHAT, enabled);
     }
 
-    /** True when the chat-receipt hooks should stay silent. */
     public static boolean isGhostChatActive() {
         return ghostChatPatchApplied && !isPaused() && isGhostChatEnabled();
     }
 
-    /** Whether Locket view receipts should be suppressed. */
     public static boolean isGhostLocketsEnabled() {
         SharedPreferences preferences = preferences();
         return preferences != null && preferences.getBoolean(KEY_GHOST_LOCKETS, false);
@@ -2050,12 +2309,33 @@ public final class LocketSettings {
         setBoolean(context, KEY_GHOST_LOCKETS, enabled);
     }
 
-    /** True when the view-receipt hook should stay silent. */
     public static boolean isGhostLocketsActive() {
         return ghostLocketsPatchApplied && !isPaused() && isGhostLocketsEnabled();
     }
 
-    /** Whether screenshots and screen recording should be allowed everywhere. */
+    private static volatile boolean exifScrubberPatchApplied;
+
+    public static void markExifScrubberPatchApplied() {
+        exifScrubberPatchApplied = true;
+    }
+
+    public static boolean isExifScrubberPatchApplied() {
+        return exifScrubberPatchApplied;
+    }
+
+    public static boolean isExifScrubberEnabled() {
+        SharedPreferences preferences = preferences();
+        return preferences != null && preferences.getBoolean("exif_scrubber", false);
+    }
+
+    public static void setExifScrubberEnabled(Context context, boolean enabled) {
+        setBoolean(context, "exif_scrubber", enabled);
+    }
+
+    public static boolean isExifScrubberActive() {
+        return exifScrubberPatchApplied && !isPaused() && isExifScrubberEnabled();
+    }
+
     public static boolean isScreenshotPrivacyEnabled() {
         SharedPreferences preferences = preferences();
         return preferences == null || preferences.getBoolean(KEY_SCREENSHOT_PRIVACY, true);
@@ -2065,12 +2345,10 @@ public final class LocketSettings {
         setBoolean(context, KEY_SCREENSHOT_PRIVACY, enabled);
     }
 
-    /** True when the live screenshot-privacy hooks are active. */
     public static boolean isScreenshotPrivacyActive() {
         return screenshotPrivacyPatchApplied && !isPaused() && isScreenshotPrivacyEnabled();
     }
 
-    /** Whether uploads show their file size while sending. */
     public static boolean isUploadDebugEnabled() {
         SharedPreferences preferences = preferences();
         return preferences != null && preferences.getBoolean(KEY_UPLOAD_DEBUG, false);
@@ -2080,12 +2358,10 @@ public final class LocketSettings {
         setBoolean(context, KEY_UPLOAD_DEBUG, enabled);
     }
 
-    /** True when the upload-size debug hook is active. */
     public static boolean isUploadDebugActive() {
         return uploadDebugPatchApplied && !isPaused() && isUploadDebugEnabled();
     }
 
-    /** Whether the in-camera QR scanner and profile QR sheet are enabled. */
     public static boolean isQrScannerEnabled() {
         SharedPreferences preferences = preferences();
         return preferences == null || preferences.getBoolean(KEY_QR_SCANNER, true);
@@ -2095,7 +2371,6 @@ public final class LocketSettings {
         setBoolean(context, KEY_QR_SCANNER, enabled);
     }
 
-    /** True when the QR scanner config should be enabled. */
     public static boolean isQrScannerActive() {
         return qrScannerPatchApplied && !isPaused() && isQrScannerEnabled();
     }
@@ -2112,11 +2387,6 @@ public final class LocketSettings {
         }
     }
 
-    /**
-     * Blocks until pending switch writes reach disk. The setters use apply(),
-     * and the process exits right after a restart, so the writes must be
-     * committed first.
-     */
     public static boolean flush(Context context) {
         init(context);
         SharedPreferences preferences = preferences();
@@ -2140,9 +2410,7 @@ public final class LocketSettings {
         if (context == null) {
             return null;
         }
-        // Cache the store: the menu reads ~150 keys per open and several
-        // hooks read on camera compositions, so avoid the per-call
-        // getSharedPreferences lookup on those paths.
+
         preferences = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE);
         cachedPreferences = preferences;
         return preferences;

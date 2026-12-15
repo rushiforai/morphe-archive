@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <keyboard class=".latin.keyboard.LatinSymbolsKeyboard" popup="@attr/APKTOOL_DUMMYVAL_0x7f040277" recent_key_layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0741" recent_key_popup_layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0622">
+        <ifnot keyboard_mode="floating_panel">
+            <view direction="locale" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e053a" scalable="false" type="header">
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f0d" />
+            </view>
+        </ifnot>
+        <if keyboard_mode="split">
+            <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e050f" type="body" />
+        </if>
+        <else_if device="foldable|tablet" keyboard_mode="normal">
+            <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0511" type="body" />
+        </else_if>
+        <else>
+            <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0510" type="body" />
+        </else>
+        <view type="body">
+            <motion_event_handler class=".motioneventhandler.BasicMotionEventHandler" />
+            <motion_event_handler class=".motioneventhandler.scrubmove.ScrubDeleteMotionEventHandler" preference_key="@string/APKTOOL_DUMMYVAL_0x7f140969" reverse_preference="false" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ec4" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170fd8" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171234" />
+            <if language="zh">
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171226" />
+            </if>
+            <else>
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171224" />
+            </else>
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171225" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f0d" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f15" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f11" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171229" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170efd" />
+            <if device="foldable|tablet" keyboard_mode="normal|split">
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a7b" />
+            </if>
+            <else_if device="phone" keyboard_mode="split">
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a7b" />
+            </else_if>
+            <else>
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a7a" />
+            </else>
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c41" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c3a" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c3c" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c3d" />
+        </view>
+    </keyboard>
+</framework>

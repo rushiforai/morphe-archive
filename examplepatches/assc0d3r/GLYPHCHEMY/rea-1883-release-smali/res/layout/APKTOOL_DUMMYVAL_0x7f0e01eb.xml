@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05c0" android:clipChildren="false" android:layout_width="fill_parent" android:layout_height="fill_parent" android:splitMotionEvents="false"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <com.google.android.libraries.inputmethod.keyboardmode.MultiTargetTouchDelegateView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05c3" android:layout_width="fill_parent" android:layout_height="fill_parent" />
+    <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05c5" android:layout_width="wrap_content" android:layout_height="wrap_content" android:splitMotionEvents="false" style="@style/APKTOOL_DUMMYVAL_0x7f150396">
+        <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05ce" android:layout_width="fill_parent" android:layout_height="fill_parent" android:layout_marginLeft="@dimen/APKTOOL_DUMMYVAL_0x7f0701b6" android:layout_marginTop="@dimen/APKTOOL_DUMMYVAL_0x7f0701b7" android:layout_marginRight="@dimen/APKTOOL_DUMMYVAL_0x7f0701b6" android:layout_marginBottom="@dimen/APKTOOL_DUMMYVAL_0x7f0701b5" android:scaleType="fitCenter" android:adjustViewBounds="true" android:importantForAccessibility="no" />
+        <ImageView android:layout_gravity="center|left|top" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05c7" android:contentDescription="@string/APKTOOL_DUMMYVAL_0x7f14039b" android:pointerIcon="top_left_diagonal_double_arrow" style="@style/APKTOOL_DUMMYVAL_0x7f1502e0" />
+        <ImageView android:layout_gravity="bottom|center|left" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05c6" android:contentDescription="@string/APKTOOL_DUMMYVAL_0x7f140399" android:rotation="270.0" android:pointerIcon="top_right_diagonal_double_arrow" style="@style/APKTOOL_DUMMYVAL_0x7f1502e0" />
+        <ImageView android:layout_gravity="center|right|top" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05c9" android:contentDescription="@string/APKTOOL_DUMMYVAL_0x7f14039e" android:rotation="90.0" android:pointerIcon="top_right_diagonal_double_arrow" style="@style/APKTOOL_DUMMYVAL_0x7f1502e0" />
+        <ImageView android:layout_gravity="bottom|center|right" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05c8" android:contentDescription="@string/APKTOOL_DUMMYVAL_0x7f14039c" android:rotation="180.0" android:pointerIcon="top_left_diagonal_double_arrow" style="@style/APKTOOL_DUMMYVAL_0x7f1502e0" />
+    </FrameLayout>
+</FrameLayout>

@@ -12,10 +12,16 @@ import app.template.patches.shared.requireNoBranchTargetAt
 import app.template.patches.sofascore.controls.sofascoreControls
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
@@ -42,6 +48,8 @@ internal val DETAIL_MODULE_SPOILER_NAMES = listOf(
     // Phase 5 (2026-12-01): the live match tracker, highlights and streams, featured players, odds and MMA results.
     "LIVE_ACTION_WIDGET", "HIGHLIGHTED_MEDIA_ITEM", "STREAM_VIDEO", "FEATURED_PLAYERS", "FEATURED_ODDS", "ODDS_BUTTON",
     "MMA_POSTMATCH_VOTING", "MMA_STRIKE_ZONES", "PREMATCH_STANDINGS",
+    // 2026-12-14: the period score table of every sport (baseball and ice hockey included).
+    "TABLE_VIEW",
 )
 
 /** Quick link enum constants the extension drops by name (DetailModules). */
@@ -105,6 +113,89 @@ internal val detailModulesHookPatch = bytecodePatch(
             """,
         )
     }
+}
+
+private const val MEDIA_SUMMARY = "Lcom/sofascore/model/network/response/MediaHighlightSummaryResponse;"
+private const val I_RECENT = "Lcom/sofascore/model/mvvm/IRecent;"
+
+/**
+ * The media highlight banner block of EventDetailsFragment's state observer (26.11.30: s0(ij7)V): the
+ * one call in the fragment to a static (Context, IRecent, MediaHighlightSummaryResponse) builder (the
+ * banner model) and, before it, the block's requireContext() right after the banner's null check
+ * (if-eqz). [at] is that requireContext(), [skip] the null check's target (the code after the block),
+ * [fragment] the receiver register and [scratch] the requireContext() result register, which is
+ * written again before it is read at [skip] (checked here). [add] is the adapter add call
+ * (a static (?, View, I)V) inside the block.
+ */
+internal class MediaBannerSite(
+    val method: MutableMethod,
+    val at: Int,
+    val skip: Int,
+    val fragment: Int,
+    val scratch: Int,
+    val add: Int,
+)
+
+private fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
+
+/** The register an instruction writes (its A register when it sets one), else null. */
+private fun Instruction.written(): Int? =
+    if (opcode.setsRegister() && opcode != Opcode.CHECK_CAST) (this as? OneRegisterInstruction)?.registerA else null
+
+/** The registers an instruction reads (every register but the one it writes; none for unknown formats). */
+private fun Instruction.read(): List<Int> {
+    val all = when (this) {
+        is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
+        is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
+        is ThreeRegisterInstruction -> listOf(registerA, registerB, registerC)
+        is TwoRegisterInstruction -> listOf(registerA, registerB)
+        is OneRegisterInstruction -> listOf(registerA)
+        else -> emptyList()
+    }
+    return if (written() != null) all.drop(1) else all
+}
+
+internal fun BytecodePatchContext.mediaBannerSite(): MediaBannerSite {
+    val method = mutableClassDefBy(EVENT_DETAILS_FRAGMENT).methods.filter { it.implementation != null }.mapNotNull { m ->
+        val builds = m.instructions.withIndex().filter { (_, insn) ->
+            insn.opcode == Opcode.INVOKE_STATIC && insn.methodRef()?.parameterTypes?.map(CharSequence::toString) ==
+                listOf("Landroid/content/Context;", I_RECENT, MEDIA_SUMMARY)
+        }
+        if (builds.isEmpty()) null else m to builds
+    }.singleOrNull() ?: throw PatchException("Expected one EventDetailsFragment method that builds the media highlight banner")
+    val (observer, builds) = method
+    val label = "${observer.definingClass}->${observer.name}"
+    val build = builds.singleOrNull()?.index ?: throw PatchException("$label builds the media highlight banner ${builds.size} times")
+    val insns = observer.instructions.toList()
+    val at = (build - 1 downTo 0).firstOrNull { i ->
+        insns[i].methodRef()?.let { it.definingClass == ANDROIDX_FRAGMENT && it.name == "requireContext" && it.parameterTypes.isEmpty() } == true
+    } ?: throw PatchException("$label: no requireContext() before the media highlight banner")
+    val check = insns[at - 1]
+    if (check.opcode != Opcode.IF_EQZ) throw PatchException("$label: requireContext() of the banner follows ${check.opcode}, expected if-eqz")
+    val skip = (check as BuilderOffsetInstruction).target.location.index
+    if (skip <= build) throw PatchException("$label: the banner's null check jumps to $skip, expected past the builder at $build")
+    val fragment = (insns[at] as FiveRegisterInstruction).registerC
+    val moved = insns[at + 1]
+    if (moved.opcode != Opcode.MOVE_RESULT_OBJECT) throw PatchException("$label: requireContext() is not followed by move-result-object")
+    val scratch = (moved as OneRegisterInstruction).registerA
+    if (scratch == fragment || scratch > 255) throw PatchException("$label: no usable scratch register at the banner (v$scratch)")
+    // The scratch register must be dead at the skip target: written before any read, in straight-line code.
+    for (i in skip until insns.size) {
+        val insn = insns[i]
+        if (scratch in insn.read()) throw PatchException("$label: v$scratch is read at $i after the banner, before it is written")
+        if (insn.written() == scratch) break
+        if (!insn.opcode.canContinue() || insn is BuilderOffsetInstruction) {
+            throw PatchException("$label: v$scratch is not written before a branch after the banner (at $i)")
+        }
+    }
+    val adds = (at until skip).filter { i ->
+        insns[i].opcode == Opcode.INVOKE_STATIC && insns[i].methodRef()?.let {
+            it.returnType == "V" && it.parameterTypes.size == 3 && it.parameterTypes[1].toString() == "Landroid/view/View;" &&
+                it.parameterTypes[2].toString() == "I"
+        } == true
+    }
+    val add = adds.singleOrNull() ?: throw PatchException("$label: ${adds.size} adapter adds in the banner block, expected one")
+    return MediaBannerSite(observer, at, skip, fragment, scratch, add)
 }
 
 /**

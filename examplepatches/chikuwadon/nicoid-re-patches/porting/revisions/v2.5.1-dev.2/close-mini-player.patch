@@ -1,0 +1,13 @@
+--- a/e/e/a/PlaybackBar221.smali
++++ b/e/e/a/PlaybackBar221.smali
+@@ -96,4 +96,10 @@
+     const/4 v0, 0x0
+
++    # A service may still own the media session while its mini player is closing.
++    invoke-static {p0}, Le/e/a/PopupSwitch216;->terminal119(Ljava/lang/Object;)Z
++    move-result v1
++
++    if-nez v1, :cond_0
++
+     .line 31
+     :try_start_0

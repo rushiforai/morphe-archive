@@ -231,7 +231,20 @@ public final class ErrorDialog {
             details.append('\n');
         }
 
-        details.append("\nTime: ")
+        details.append('\n').append(environment());
+
+        details.append("\nStack trace:\n");
+        StringWriter stackTrace = new StringWriter();
+        // Without an error, where it was reported from.
+        (ex != null ? ex : new Throwable("Reported at")).printStackTrace(new PrintWriter(stackTrace));
+        details.append(stackTrace.toString().trim());
+        return details.toString();
+    }
+
+    /** The time, and the app, patches and Android versions, a line each. */
+    public static String environment() {
+        StringBuilder details = new StringBuilder();
+        details.append("Time: ")
                 .append(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US).format(new Date())).append('\n');
         try {
             Context context = Utils.getContext();
@@ -245,18 +258,36 @@ public final class ErrorDialog {
         }
         details.append("Android: ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT)
                 .append("), ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append('\n');
-
-        details.append("\nStack trace:\n");
-        StringWriter stackTrace = new StringWriter();
-        // Without an error, where it was reported from.
-        (ex != null ? ex : new Throwable("Reported at")).printStackTrace(new PrintWriter(stackTrace));
-        details.append(stackTrace.toString().trim());
         return details.toString();
     }
 
     // endregion
 
     // region Dialog
+
+    /**
+     * Shows other details, such as why media failed to load, in a dialog of their own titled {@code title}, with
+     * the same link to the issues, Copy and Save to file as the errors. Call it on the main thread.
+     */
+    public static void showDetails(Activity activity, String title, String details) {
+        try {
+            create(activity, title, details).dialog.show();
+        } catch (Exception ex) {
+            Logger.printInfo(() -> "Could not show the details dialog", ex);
+            Utils.showToastLong(details.substring(0, Math.min(details.length(), 300)));
+        }
+    }
+
+    /** A dialog not shown yet, and the view of its details. */
+    private static final class Created {
+        final AlertDialog dialog;
+        final TextView text;
+
+        Created(AlertDialog dialog, TextView text) {
+            this.dialog = dialog;
+            this.text = text;
+        }
+    }
 
     private static void show(Activity activity, String details, int count) {
         try {
@@ -269,78 +300,9 @@ public final class ErrorDialog {
             }
             dialogCount = count;
 
-            int padding = dp(activity, 20);
-            int textColor = textColor(activity);
-
-            LinearLayout root = new LinearLayout(activity);
-            root.setOrientation(LinearLayout.VERTICAL);
-            root.setPadding(padding, dp(activity, 12), dp(activity, 8), dp(activity, 8));
-
-            LinearLayout header = new LinearLayout(activity);
-            header.setOrientation(LinearLayout.HORIZONTAL);
-            header.setGravity(Gravity.CENTER_VERTICAL);
-            TextView title = new TextView(activity);
-            title.setText(str("revanced_baconreader_error_title"));
-            title.setTextColor(textColor);
-            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-            title.setTypeface(Typeface.DEFAULT_BOLD);
-            header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-            ImageView close = new ImageView(activity);
-            close.setContentDescription(str("revanced_baconreader_error_close"));
-            Drawable closeIcon = drawable(activity, "abc_ic_clear_material");
-            if (closeIcon != null) closeIcon.setTint(textColor);
-            close.setImageDrawable(closeIcon);
-            close.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-            close.setBackground(themeDrawable(activity, android.R.attr.selectableItemBackgroundBorderless));
-            header.addView(close, new LinearLayout.LayoutParams(dp(activity, 48), dp(activity, 48)));
-            root.addView(header);
-
-            // Above the details, so that the link shows without scrolling to them.
-            TextView issue = new TextView(activity);
-            issue.setText(str("revanced_baconreader_error_issue"));
-            issue.setTextColor(textColor);
-            issue.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            issue.setPaintFlags(issue.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
-            issue.setPadding(0, dp(activity, 4), 0, dp(activity, 4));
-            issue.setOnClickListener(v -> openIssues(activity));
-            root.addView(issue);
-
-            final TextView text = new TextView(activity);
-            text.setText(details);
-            text.setTextColor(textColor);
-            text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-            text.setTypeface(Typeface.MONOSPACE);
-            text.setTextIsSelectable(true);
-            text.setPadding(0, dp(activity, 8), dp(activity, 12), dp(activity, 8));
-            // At most 60% of the screen: the buttons stay visible.
-            final int maxHeight = activity.getResources().getDisplayMetrics().heightPixels * 6 / 10;
-            ScrollView scroll = new ScrollView(activity) {
-                @Override
-                protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                    super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
-                }
-            };
-            scroll.addView(text);
-            root.addView(scroll, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-            LinearLayout buttons = new LinearLayout(activity);
-            buttons.setOrientation(LinearLayout.HORIZONTAL);
-            buttons.setGravity(Gravity.END);
-            Button copy = new Button(activity, null, android.R.attr.borderlessButtonStyle);
-            copy.setText(str("revanced_baconreader_error_copy"));
-            copy.setOnClickListener(v -> copy(activity, text.getText().toString()));
-            Button save = new Button(activity, null, android.R.attr.borderlessButtonStyle);
-            save.setText(str("revanced_baconreader_error_save"));
-            save.setOnClickListener(v -> save(activity, text.getText().toString()));
-            buttons.addView(copy);
-            buttons.addView(save);
-            root.addView(buttons);
-
-            AlertDialog created = new AlertDialog.Builder(activity).setView(root).create();
-            created.setOwnerActivity(activity);
-            created.setCanceledOnTouchOutside(false);
-            close.setOnClickListener(v -> created.dismiss());
+            Created built = create(activity, str("revanced_baconreader_error_title"), details);
+            AlertDialog created = built.dialog;
+            TextView text = built.text;
             created.setOnDismissListener(d -> {
                 if (dialog == created) {
                     dialog = null;
@@ -355,6 +317,82 @@ public final class ErrorDialog {
             Logger.printInfo(() -> "Could not show the error dialog", ex);
             Utils.showToastLong(details.substring(0, Math.min(details.length(), 300)));
         }
+    }
+
+    private static Created create(Activity activity, String titleText, String details) {
+        int padding = dp(activity, 20);
+        int textColor = textColor(activity);
+
+        LinearLayout root = new LinearLayout(activity);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(padding, dp(activity, 12), dp(activity, 8), dp(activity, 8));
+
+        LinearLayout header = new LinearLayout(activity);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = new TextView(activity);
+        title.setText(titleText);
+        title.setTextColor(textColor);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        ImageView close = new ImageView(activity);
+        close.setContentDescription(str("revanced_baconreader_error_close"));
+        Drawable closeIcon = drawable(activity, "abc_ic_clear_material");
+        if (closeIcon != null) closeIcon.setTint(textColor);
+        close.setImageDrawable(closeIcon);
+        close.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        close.setBackground(themeDrawable(activity, android.R.attr.selectableItemBackgroundBorderless));
+        header.addView(close, new LinearLayout.LayoutParams(dp(activity, 48), dp(activity, 48)));
+        root.addView(header);
+
+        // Above the details, so that the link shows without scrolling to them.
+        TextView issue = new TextView(activity);
+        issue.setText(str("revanced_baconreader_error_issue"));
+        issue.setTextColor(textColor);
+        issue.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        issue.setPaintFlags(issue.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
+        issue.setPadding(0, dp(activity, 4), 0, dp(activity, 4));
+        issue.setOnClickListener(v -> openIssues(activity));
+        root.addView(issue);
+
+        final TextView text = new TextView(activity);
+        text.setText(details);
+        text.setTextColor(textColor);
+        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        text.setTypeface(Typeface.MONOSPACE);
+        text.setTextIsSelectable(true);
+        text.setPadding(0, dp(activity, 8), dp(activity, 12), dp(activity, 8));
+        // At most 60% of the screen: the buttons stay visible.
+        final int maxHeight = activity.getResources().getDisplayMetrics().heightPixels * 6 / 10;
+        ScrollView scroll = new ScrollView(activity) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
+            }
+        };
+        scroll.addView(text);
+        root.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout buttons = new LinearLayout(activity);
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        buttons.setGravity(Gravity.END);
+        Button copy = new Button(activity, null, android.R.attr.borderlessButtonStyle);
+        copy.setText(str("revanced_baconreader_error_copy"));
+        copy.setOnClickListener(v -> copy(activity, text.getText().toString()));
+        Button save = new Button(activity, null, android.R.attr.borderlessButtonStyle);
+        save.setText(str("revanced_baconreader_error_save"));
+        save.setOnClickListener(v -> save(activity, text.getText().toString()));
+        buttons.addView(copy);
+        buttons.addView(save);
+        root.addView(buttons);
+
+        AlertDialog created = new AlertDialog.Builder(activity).setView(root).create();
+        created.setOwnerActivity(activity);
+        created.setCanceledOnTouchOutside(false);
+        close.setOnClickListener(v -> created.dismiss());
+        return new Created(created, text);
     }
 
     /** The repo's issues, where the error can be reported. */

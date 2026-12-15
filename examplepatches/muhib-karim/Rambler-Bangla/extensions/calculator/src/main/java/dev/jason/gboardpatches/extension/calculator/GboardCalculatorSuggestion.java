@@ -34,6 +34,9 @@ public final class GboardCalculatorSuggestion {
         if (end > 0 && isEquals(textBeforeCursor.charAt(end - 1))) {
             end--;
             hasTrailingEquals = true;
+            while (end > 0 && textBeforeCursor.charAt(end - 1) == ' ') {
+                end--;
+            }
         }
         int start = end;
         int lowerBound = Math.max(
@@ -66,7 +69,7 @@ public final class GboardCalculatorSuggestion {
         }
         String expression = textBeforeCursor.subSequence(start, end).toString();
         if (!isActionableExpression(expression, hasTrailingEquals)
-                || looksLikeDateOrPhoneOrProse(expression)) {
+                || (!hasTrailingEquals && looksLikeDateOrPhoneOrProse(expression))) {
             return null;
         }
         GboardCalculatorEngine.Evaluation evaluation =
@@ -88,8 +91,8 @@ public final class GboardCalculatorSuggestion {
         return commaIndex > 0
                 && commaIndex + 1 < end
                 && text.charAt(commaIndex) == ','
-                && Character.isDigit(text.charAt(commaIndex - 1))
-                && Character.isDigit(text.charAt(commaIndex + 1));
+                && isSupportedDigit(text.charAt(commaIndex - 1))
+                && isSupportedDigit(text.charAt(commaIndex + 1));
     }
 
     private static boolean isForbiddenLeftBoundary(char value) {
@@ -140,8 +143,13 @@ public final class GboardCalculatorSuggestion {
                 || value == '\u2029';
     }
 
+    private static boolean isSupportedDigit(char value) {
+        return (value >= '0' && value <= '9')
+                || (value >= '\u09e6' && value <= '\u09ef');
+    }
+
     private static boolean isExpressionCharacter(char value) {
-        return Character.isDigit(value)
+        return isSupportedDigit(value)
                 || (Character.isWhitespace(value) && !isLineBreak(value))
                 || value == '.'
                 || value == '+'
@@ -182,7 +190,7 @@ public final class GboardCalculatorSuggestion {
         boolean inNumber = false;
         for (int index = 0; index < expression.length(); index++) {
             char value = expression.charAt(index);
-            if (Character.isDigit(value)) {
+            if (isSupportedDigit(value)) {
                 if (!inNumber) {
                     numberCount++;
                     if (numberCount >= 2) {

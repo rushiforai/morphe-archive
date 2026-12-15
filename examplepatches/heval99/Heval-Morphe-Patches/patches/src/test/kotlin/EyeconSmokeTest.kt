@@ -5,8 +5,13 @@ import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -151,6 +156,61 @@ class EyeconSmokeTest {
                 focused >= 0 && names.drop(focused).contains("setVisibility")
             }
         }
+        // Disable contact upload, step 2 (2026-12-15): DBContacts' server sync, and in it the static
+        // (executor, int, Runnable)V dispatch of the Runnable built over the removed list (p3), before the gate.
+        val (syncClass, sync) = find("contacts server sync") { cls, m ->
+            cls.type == "Lcom/eyecon/global/Contacts/Database/DBContacts;" && m.returnType == "V" &&
+                m.params() == listOf("Ljava/lang/String;", "Ljava/util/ArrayList;", "Ljava/util/ArrayList;", "Ljava/util/ArrayList;", "Z") &&
+                "DBContacts.updateServer:" in m.strings()
+        }
+        fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
+        fun Instruction.args() = (this as? FiveRegisterInstruction)?.let {
+            listOf(it.registerC, it.registerD, it.registerE, it.registerF, it.registerG).take(it.registerCount)
+        }.orEmpty()
+        fun isRunnableDispatch(insn: Instruction) = insn.opcode == Opcode.INVOKE_STATIC && insn.methodRef()?.returnType == "V" &&
+            insn.methodRef()!!.parameterTypes.map(CharSequence::toString).takeLast(2) == listOf("I", "Ljava/lang/Runnable;")
+        val stockSync = sync.instructions()
+        val syncRegisters = sync.implementation!!.registerCount
+        val removedReg = syncRegisters - 6 + 3 // p0 = this, p1 tag, p2 added, p3 removed, p4 updated, p5 flag
+        val stockSyncGateAt = stockSync.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "DBContacts.updateServer:" }
+        val stockDispatchAt = stockSync.indices.single { at ->
+            at in 2 until stockSyncGateAt && isRunnableDispatch(stockSync[at]) && stockSync[at - 1].let { ctor ->
+                ctor.opcode == Opcode.INVOKE_DIRECT && ctor.methodRef()?.name == "<init>" &&
+                    stockSync[at].args().last() == ctor.args().first() && stockSync[at - 2].let { copy ->
+                    copy.opcode == Opcode.MOVE_OBJECT_FROM16 && (copy as TwoRegisterInstruction).registerB == removedReg &&
+                        copy.registerA in ctor.args().drop(1)
+                }
+            }
+        }
+        // Stock facts the patch relies on: the dispatch result is not read, and the removed list is only read
+        // (isEmpty and the copy) - nothing in the method writes p3.
+        check(stockSync[stockDispatchAt + 1].opcode != Opcode.MOVE_RESULT && stockSync[stockDispatchAt + 1].opcode != Opcode.MOVE_RESULT_OBJECT) {
+            "stock removed-contacts dispatch has a result"
+        }
+        check(stockSync.none { insn ->
+            val a = (insn as? OneRegisterInstruction)?.registerA
+            insn.opcode.setsRegister() && (a == removedReg || (insn.opcode.setsWideRegister() && a == removedReg - 1))
+        }) {
+            "stock server sync writes the removed list register v$removedReg"
+        }
+        val (consentClass, consentCheck) = find("consent prompt check") { cls, m ->
+            cls.type == "Lcom/eyecon/global/Registration/RegistrationActivity;" && m.returnType == "Z" && m.parameterTypes.isEmpty() &&
+                "SP_KEY_DID_EYECON_CONSENT_APPROVED" in m.strings()
+        }
+        // Its callers show the prompt only on true: each call is followed by move-result vX, if-eqz vX (go on).
+        val consentCallers = consentClass.methods.filter { m ->
+            m.implementation != null && m.instructions().any { it.methodRef()?.let { r -> r.definingClass == consentClass.type && r.name == consentCheck.name && r.returnType == "Z" && r.parameterTypes.isEmpty() } == true }
+        }
+        check(consentCallers.size == 3) { "expected three consent check callers, found ${consentCallers.map { it.name }}" }
+        for (caller in consentCallers) {
+            val insns = caller.instructions()
+            val at = insns.indexOfFirst { it.methodRef()?.name == consentCheck.name && it.methodRef()?.definingClass == consentClass.type }
+            val result = insns[at + 1] as? OneRegisterInstruction
+            val branch = insns[at + 2]
+            check(insns[at + 1].opcode == Opcode.MOVE_RESULT && branch.opcode == Opcode.IF_EQZ && (branch as OneRegisterInstruction).registerA == result!!.registerA) {
+                "${caller.name}: the consent check result does not feed if-eqz (false = go on with setup)"
+            }
+        }
         val (updateClass, updateQuery) = find("update query") { _, m ->
             !m.isStatic() && m.returnType == "V" && m.parameterTypes.size == 1 &&
                 "queryForUpdate canceled, disabled by remote" in m.strings()
@@ -175,8 +235,8 @@ class EyeconSmokeTest {
             apk = apk, workDir = workDir, pkg = PKG, version = "4.2026.12.10.1545",
             patchNames = setOf(
                 "Enable Premium", "Disable ads", "Disable telemetry", "Disable nags",
-                "Disable contact upload", "Hide AI chat button", "Disable update prompts",
-                "Hide SMS tab", "Hide ID+ tab", "Hide Spam tab", "Hide Premium tab", "AMOLED black",
+                "Disable contact upload", "Hide AI chat button", "Disable update prompts", "Skip contacts consent prompt",
+                "Hide SMS tab", "Hide ID+ tab", "Hide Spam tab", "Hide Premium tab", "Hide Rewards tab", "AMOLED black",
             ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
             onPatchedApk = { patchedApkFile = it },
@@ -217,7 +277,9 @@ class EyeconSmokeTest {
         val stockPremium = premiumMethod.instructions()
         val patchedPremium = patchedMethod(premiumClass, premiumMethod).instructions()
         val stockReturns = stockPremium.count { it.opcode == Opcode.RETURN_VOID }
-        check(stockReturns >= 1 && patchedPremium.size == stockPremium.size + 5 * stockReturns) { "keypad-position method has the wrong size after Hide Premium tab" }
+        // + 5 per return-void for each of Hide Premium tab and Hide Spam tab + 1 forced flag (Hide Rewards tab, same
+        // method, asserted below).
+        check(stockReturns >= 1 && patchedPremium.size == stockPremium.size + 10 * stockReturns + 1) { "keypad-position method has the wrong size after Hide Premium / Spam / Rewards tab" }
         check(!premiumMethod.isStatic()) { "the keypad-position method must be an instance method" }
         // The expected id comes from the stock resource table by NAME (aapt2 dump), not from the method's literals.
         val aapt2 = listOfNotNull(System.getenv("ANDROID_HOME"), System.getenv("ANDROID_SDK_ROOT")).map(::File)
@@ -226,37 +288,158 @@ class EyeconSmokeTest {
             .firstOrNull { it.exists() } ?: error("aapt2 not found under ANDROID_HOME/build-tools")
         val dump = ProcessBuilder(aapt2.path, "dump", "resources", apk.path).redirectErrorStream(true).start()
             .let { p -> p.inputStream.bufferedReader().readLines().also { p.waitFor() } }
-        val premiumIdLiteral = dump.mapNotNull { Regex("^\\s*resource 0x([0-9a-f]{8}) id/EIB_premium$").find(it)?.groupValues?.get(1) }
+        fun idLiteral(name: String) = dump.mapNotNull { Regex("^\\s*resource 0x([0-9a-f]{8}) id/$name$").find(it)?.groupValues?.get(1) }
             .single().toLong(16).toInt()
+        val premiumIdLiteral = idLiteral("EIB_premium")
+        val spamIdLiteral = idLiteral("EIB_spam")
         check(stockPremium.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == premiumIdLiteral }) { "stock method does not load id/EIB_premium" }
-        val self = patchedMethod(premiumClass, premiumMethod).implementation!!.registerCount - 1 // p0 = this
-        patchedPremium.forEachIndexed { i, insn ->
-            if (insn.opcode != Opcode.RETURN_VOID) return@forEachIndexed
-            val tail = patchedPremium.subList(i - 5, i)
-            val idConst = tail[0] as? NarrowLiteralInstruction
-            val find = tail[1] as? com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-            val result = tail[2] as? com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-            val eight = tail[3] as? NarrowLiteralInstruction
-            val set = tail[4] as? com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+        // Hide Spam tab (2026-12-14): the same method sets EIB_spam VISIBLE whenever the Rewards flag is off, so the
+        // layout edit alone does not stick; it gets the same GONE step in front of every return-void.
+        check(stockPremium.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == spamIdLiteral }) { "stock method does not load id/EIB_spam" }
+        val self = patchedMethod(premiumClass, premiumMethod).implementation!!.registerCount - 1 // p0 = this (no parameters)
+        // With both patches, each return-void is preceded by two 5-instruction GONE steps (Premium and Spam, in
+        // either order: it depends on which patch runs first). They write only v0/v1-style locals below p0, which are
+        // dead at a return-void.
+        fun hideStepId(block: List<com.android.tools.smali.dexlib2.iface.instruction.Instruction>, i: Int): Int {
+            val idConst = block[0] as? NarrowLiteralInstruction
+            val find = block[1] as? com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+            val result = block[2] as? com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+            val eight = block[3] as? NarrowLiteralInstruction
+            val set = block[4] as? com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
             check(
-                idConst?.narrowLiteral == premiumIdLiteral &&
-                    ((tail[1] as? ReferenceInstruction)?.reference as? MethodReference)?.name == "findViewById" &&
-                    tail[2].opcode == Opcode.MOVE_RESULT_OBJECT &&
+                idConst != null &&
+                    ((block[1] as? ReferenceInstruction)?.reference as? MethodReference)?.name == "findViewById" &&
+                    block[2].opcode == Opcode.MOVE_RESULT_OBJECT &&
                     eight?.narrowLiteral == 8 &&
-                    ((tail[4] as? ReferenceInstruction)?.reference as? MethodReference)?.name == "setVisibility"
-            ) { "return-void #$i in the keypad-position method is not preceded by the Premium hide" }
-            val idReg = (tail[0] as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA
-            val eightReg = (tail[3] as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA
+                    ((block[4] as? ReferenceInstruction)?.reference as? MethodReference)?.name == "setVisibility"
+            ) { "return-void #$i in the keypad-position method is not preceded by a GONE step" }
+            val idReg = (block[0] as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA
+            val eightReg = (block[3] as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA
             check(find != null && find.registerCount == 2 && find.registerC == self && find.registerD == idReg) {
                 "return-void #$i: findViewById is not called on this with the id register v$idReg"
             }
             check(set != null && set.registerCount == 2 && set.registerC == result!!.registerA && set.registerD == eightReg) {
                 "return-void #$i: setVisibility is not called on the findViewById result with the 8 register v$eightReg"
             }
+            check(listOf(idReg, result.registerA, eightReg).all { it < self }) { "return-void #$i: a GONE step writes p0" }
+            return idConst!!.narrowLiteral
+        }
+        val injected = mutableSetOf<Int>()
+        patchedPremium.forEachIndexed { i, insn ->
+            if (insn.opcode != Opcode.RETURN_VOID) return@forEachIndexed
+            val ids = listOf(hideStepId(patchedPremium.subList(i - 10, i - 5), i), hideStepId(patchedPremium.subList(i - 5, i), i))
+            check(ids.toSet() == setOf(premiumIdLiteral, spamIdLiteral)) {
+                "return-void #$i is not preceded by both the Premium and the Spam GONE steps: ${ids.map { "0x%08x".format(it) }}"
+            }
+            injected += (i - 10 until i)
+        }
+
+        // Hide Rewards tab (2026-12-14): in the method that reads "rewards_tab_enabled" (the keypad-position method
+        // again), the flag's move-result register gets const 0 right after the read; the stock code after it is
+        // unchanged and still branches on that register (Rewards GONE, Spam VISIBLE, keypad position from its own setting).
+        val (rewardsClass, rewardsMethod) = find("rewards tab method") { cls, m ->
+            cls.type == "Lcom/eyecon/global/MainScreen/MainActivity;" && m.returnType == "V" && m.parameterTypes.isEmpty() &&
+                "rewards_tab_enabled" in m.strings()
+        }
+        check(rewardsClass.type == premiumClass.type && rewardsMethod.name == premiumMethod.name) { "the rewards flag moved out of the keypad-position method" }
+        val rewardsAt = stockPremium.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "rewards_tab_enabled" }
+        val rewardsCall = (stockPremium[rewardsAt + 1] as? ReferenceInstruction)?.reference as? MethodReference
+        check(
+            stockPremium[rewardsAt + 1].opcode == Opcode.INVOKE_STATIC && rewardsCall?.returnType == "Z" &&
+                rewardsCall?.parameterTypes?.map(CharSequence::toString) == listOf("Ljava/lang/String;") && stockPremium[rewardsAt + 2].opcode == Opcode.MOVE_RESULT
+        ) { "stock rewards flag read changed shape" }
+        val flagRegister = (stockPremium[rewardsAt + 2] as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA
+        val stockNext = stockPremium[rewardsAt + 3]
+        val stockBranch = stockPremium[rewardsAt + 4]
+        check(
+            (stockBranch.opcode == Opcode.IF_NEZ || stockBranch.opcode == Opcode.IF_EQZ) &&
+                (stockBranch as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA == flagRegister
+        ) { "stock rewards flag does not feed a branch on v$flagRegister" }
+        val readsFlag = stockPremium.count {
+            (it.opcode == Opcode.IF_EQZ || it.opcode == Opcode.IF_NEZ) &&
+                (it as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA == flagRegister
+        }
+        check(readsFlag >= 3) { "stock method branches on the rewards flag $readsFlag times, expected the keypad + Rewards + Spam branches" }
+        check(
+            patchedPremium[rewardsAt].let { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string } == "rewards_tab_enabled" &&
+                patchedPremium[rewardsAt + 2].opcode == Opcode.MOVE_RESULT &&
+                (patchedPremium[rewardsAt + 2] as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA == flagRegister
+        ) { "patched rewards flag read moved" }
+        val forcedFlag = patchedPremium[rewardsAt + 3]
+        check(
+            (forcedFlag.opcode == Opcode.CONST_4 || forcedFlag.opcode == Opcode.CONST_16) &&
+                (forcedFlag as NarrowLiteralInstruction).narrowLiteral == 0 &&
+                (forcedFlag as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA == flagRegister
+        ) { "rewards flag v$flagRegister is not forced to 0 right after its read" }
+        // The stock instruction after the read (a const into another register) and the branch follow unchanged.
+        val patchedNext = patchedPremium[rewardsAt + 4]
+        check(
+            patchedNext.opcode == stockNext.opcode &&
+                (patchedNext as? NarrowLiteralInstruction)?.narrowLiteral == (stockNext as? NarrowLiteralInstruction)?.narrowLiteral &&
+                (patchedNext as? com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction)?.registerA ==
+                (stockNext as? com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction)?.registerA &&
+                (stockNext as? com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction)?.registerA != flagRegister
+        ) { "the stock instruction after the rewards flag read changed or overwrites v$flagRegister" }
+        check(
+            patchedPremium[rewardsAt + 5].opcode == stockBranch.opcode &&
+                (patchedPremium[rewardsAt + 5] as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA == flagRegister
+        ) { "the forced rewards flag no longer feeds the stock branch" }
+
+        // Every other instruction of the keypad-position method is the stock one (opcode, registers, literal,
+        // reference; branch offsets aside): drop the GONE steps and the forced flag and compare with stock.
+        fun insnKey(insn: com.android.tools.smali.dexlib2.iface.instruction.Instruction): String = buildList {
+            add(insn.opcode.name)
+            (insn as? com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction)?.let { add("a${it.registerA}") }
+            (insn as? com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction)?.let { add("b${it.registerB}") }
+            (insn as? com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction)?.let { add("c${it.registerC}") }
+            (insn as? com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction)?.let {
+                add("r${listOf(it.registerC, it.registerD, it.registerE, it.registerF, it.registerG).take(it.registerCount)}")
+            }
+            (insn as? com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction)?.let { add("range${it.startRegister}+${it.registerCount}") }
+            (insn as? com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction)?.let { add("lit${it.wideLiteral}") }
+            (insn as? ReferenceInstruction)?.let { add("ref${it.reference}") }
+        }.joinToString(" ")
+        val remaining = patchedPremium.filterIndexed { i, _ -> i !in injected && i != rewardsAt + 3 }
+        check(rewardsAt + 3 !in injected && remaining.map(::insnKey) == stockPremium.map(::insnKey)) {
+            "the keypad-position method changed outside the GONE steps and the forced rewards flag"
         }
 
         // Disable update prompts: the query returns at once.
         assertReturnsEarlyVoid(patchedMethod(updateClass, updateQuery), "${updateClass.type}.${updateQuery.name} (update query)")
+
+        // Disable contact upload, step 2 (2026-12-15): the server sync is the stock method minus the one
+        // removed-contacts dispatch call: same register count, every other instruction identical (opcode,
+        // registers, literal, reference) and every branch still lands on the same stock instruction.
+        val patchedSyncMethod = patchedMethod(syncClass, sync)
+        val patchedSync = patchedSyncMethod.instructions()
+        check(patchedSyncMethod.implementation!!.registerCount == syncRegisters) { "server sync register count changed" }
+        val expectedSync = stockSync.filterIndexed { i, _ -> i != stockDispatchAt }
+        check(patchedSync.map(::insnKey) == expectedSync.map(::insnKey)) {
+            "server sync changed beyond removing the removed-contacts dispatch at stock index $stockDispatchAt"
+        }
+        fun branchTargets(insns: List<Instruction>): List<Int?> {
+            val offsets = insns.runningFold(0) { acc, insn -> acc + insn.codeUnits }
+            return insns.mapIndexed { i, insn ->
+                (insn as? OffsetInstruction)?.let { b -> offsets.indexOf(offsets[i] + b.codeOffset).also { check(it in insns.indices) { "branch $i lands mid-instruction" } } }
+            }
+        }
+        val stockTargets = branchTargets(stockSync).filterIndexed { i, _ -> i != stockDispatchAt }.map { t ->
+            t?.let { check(it != stockDispatchAt) { "a stock branch lands on the removed dispatch" }; if (it > stockDispatchAt) it - 1 else it }
+        }
+        check(branchTargets(patchedSync) == stockTargets) { "a server sync branch no longer lands on its stock instruction" }
+        // The Runnable is still built from the copy of p3, but no dispatch hands anything over before the gate,
+        // and the gate (forced false above) is still asked with the log tag.
+        val patchedSyncGateAt = patchedSync.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "DBContacts.updateServer:" }
+        check(patchedSyncGateAt == stockSyncGateAt - 1 && patchedSync.take(patchedSyncGateAt).none(::isRunnableDispatch)) {
+            "server sync still dispatches a Runnable before the upload gate"
+        }
+        check(patchedSync.drop(patchedSyncGateAt).any { it.methodRef()?.let { r -> r.definingClass == uploadClass.type && r.name == uploadGate.name } == true }) {
+            "server sync no longer asks the upload gate"
+        }
+
+        // Skip contacts consent prompt (2026-12-15): the check answers false, so all three callers take their
+        // stock if-eqz branch on with setup (asserted on the stock callers above).
+        assertForcedBoolean(patchedMethod(consentClass, consentCheck), expected = false, label = "${consentClass.type}.${consentCheck.name}() (consent prompt check)")
 
         // Enable Premium: the cached getter returns Boolean.TRUE, the other two checks return true.
         val cachedInsns = patchedMethod(cachedClass, cached).instructions()
@@ -386,8 +569,14 @@ class EyeconSmokeTest {
             check(!view(id).hasAttribute("android:visibility")) { "$id must stay visible" }
         }
         check(view("EIB_premium").getAttribute("android:visibility") == "gone") { "EIB_premium changed" }
-        // Rewards (new in 4.2026.12.10.1545) ships gone in the stock layout; MainActivity.onCreate decides at runtime.
+        // Rewards (new in 4.2026.12.10.1545) ships gone in the stock layout and the layout is left so: the
+        // keypad-position method shows it from the remote flag, which Hide Rewards tab forces off (asserted above).
         check(view("EIB_rewards").getAttribute("android:visibility") == "gone") { "EIB_rewards changed" }
+        // The bar is a horizontal LinearLayout of weight-1 buttons, so a GONE button leaves no gap.
+        check(bar.tagName == "LinearLayout" && bar.getAttribute("android:orientation") == "horizontal") { "the bottom bar is no longer a horizontal LinearLayout" }
+        for (id in listOf("EIB_home", "EIB_sms", "EIB_id", "EIB_spam", "EIB_rewards", "EIB_premium")) {
+            check(view(id).getAttribute("android:layout_weight") == "1.0" && view(id).getAttribute("android:layout_width") == "0.0dp") { "$id is no longer a weight-1 bar button" }
+        }
     }
 
 

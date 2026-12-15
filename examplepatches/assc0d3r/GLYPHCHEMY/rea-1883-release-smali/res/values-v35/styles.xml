@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="APKTOOL_DUMMYVAL_0x7f15024f" parent="@style/APKTOOL_DUMMYVAL_0x7f150a51">
+        <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f150454" parent="@style/APKTOOL_DUMMYVAL_0x7f150453">
+        <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f1504ed">
+        <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+    </style>
+    <style name="APKTOOL_DUMMYVAL_0x7f150789" parent="@style/DayNightTheme.NoActionBar">
+        <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+    </style>
+</resources>

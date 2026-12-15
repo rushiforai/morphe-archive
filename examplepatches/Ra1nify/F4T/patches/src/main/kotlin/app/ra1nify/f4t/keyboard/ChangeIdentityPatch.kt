@@ -1,5 +1,3 @@
-@file:Suppress("DEPRECATION")
-
 package app.ra1nify.f4t.keyboard
 
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
@@ -8,7 +6,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.listDecodableFiles
 import app.morphe.patcher.patch.mutableClassDefBy
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.ra1nify.f4t.shared.OPLUS_KEYBOARD
@@ -28,14 +26,9 @@ private const val IME_SERVICE = "$STOCK_PACKAGE.service.ImeService"
 private const val MANIFEST = "AndroidManifest.xml"
 private const val CONTENT_URI_PREFIX = "content://$STOCK_PACKAGE."
 
-/**
- * Renames the patched keyboard to its own package and label.
- *
- * Renames the manifest package, the provider authorities, the hardcoded `content://` authorities in
- * bytecode, the dynamic receiver permission, the IME service (exported) and the app_name resource.
- */
+/** Renames the patched keyboard package and label. */
 @Suppress("unused")
-val changeIdentityPatch = resourcePatch(
+val changeIdentityPatch = patch(
     name = "Change Identity",
     description = "Gives the patched keyboard its own identity so it can coexist with the privileged, " +
         "stock-signed build: the package becomes \"$TARGET_PACKAGE\", the launcher and input method " +

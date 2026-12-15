@@ -130,6 +130,9 @@ internal const val DUAL_PANE_FOLDABLE = "$EXTENSION/ui/DualPaneFoldableLayout;"
 internal const val COMPACT_INBOX_LAYOUT = "$EXTENSION/messages/CompactInboxLayout;"
 internal const val MINIMAL_MEDIA_BUTTONS = "$EXTENSION/chat/MinimalMediaButtons;"
 internal const val NOTIFICATION_SOUND_GUARD = "$EXTENSION/sound/NotificationSoundGuard;"
+internal const val CAMERA_QUALITY_ENGINE = "$EXTENSION/media/CameraQualityEngine;"
+internal const val CHAT_FILE_KEEPER = "$EXTENSION/media/ChatFileKeeper;"
+internal const val CHAT_MEDIA_PURGER = "$EXTENSION/media/ChatMediaPurger;"
 
 /** Descriptor prefix of every extension class; methods under it are Zaxor code, not Zalo code. */
 internal const val EXTENSION_DESCRIPTOR_PREFIX = "$EXTENSION/"

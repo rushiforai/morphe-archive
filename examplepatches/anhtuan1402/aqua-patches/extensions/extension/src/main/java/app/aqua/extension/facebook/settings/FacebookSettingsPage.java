@@ -2,7 +2,18 @@ package app.aqua.extension.facebook.settings;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.res.ColorStateList;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.LinearGradient;
+import android.graphics.Outline;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.preference.Preference;
@@ -12,9 +23,12 @@ import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.view.Window;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.SeekBar;
 import android.widget.TextView;
 
 import java.lang.reflect.Field;
@@ -24,9 +38,11 @@ import app.aqua.extension.facebook.media.FacebookMediaDownloader;
 import app.aqua.extension.facebook.privacy.FacebookPrivacy;
 import app.aqua.extension.facebook.shared.FacebookEnv;
 import app.aqua.extension.facebook.shared.FacebookUi;
+import app.aqua.extension.facebook.ui.FacebookAppIconSwitcher;
 import app.aqua.extension.facebook.ui.FacebookCleanUi;
 import app.aqua.extension.facebook.ui.FacebookLiquidGlassNavBar;
 import app.aqua.extension.facebook.update.FacebookPatchUpdateChecker;
+import app.aqua.extension.glass.LensEffect;
 
 /**
  * Exposes Aqua Settings natively inside Facebook's Menu ("Settings &amp; privacy" group, via
@@ -338,13 +354,43 @@ public final class FacebookSettingsPage {
             }
 
             // 4. Interface & Navigation
-            if (FacebookSettings.liquidGlassNavRegistered()
+            boolean hasAlternateIcons = FacebookAppIconSwitcher.hasAlternateIcons(activity);
+            if (hasAlternateIcons
+                || FacebookSettings.liquidGlassNavRegistered()
                 || FacebookSettings.hideMetaAiRegistered()
                 || FacebookSettings.hideNavTabsRegistered()
                 || FacebookSettings.disableUpdatePromptsRegistered()) {
                 FacebookUi.addCategoryHeader(content, activity, vi ? "Giao diện & Thanh điều hướng" : "Interface & Navigation", dark);
                 LinearLayout card = FacebookUi.makeCard(activity, dark);
                 boolean first = true;
+
+                if (hasAlternateIcons) {
+                    final TextView[] iconValueHolder = new TextView[1];
+                    FacebookUi.addActionRow(
+                        card, activity,
+                        vi ? "Đổi icon Facebook" : "Change Facebook app icon",
+                        vi ? "Mở khóa các biểu tượng ứng dụng ẩn có sẵn trong Facebook."
+                            : "Unlock built-in alternate Facebook launcher app icons.",
+                        FacebookAppIconSwitcher.activeIconLabel(activity, vi),
+                        dark, !first,
+                        v -> FacebookAppIconSwitcher.showIconPickerDialog(activity, dark, vi, () -> {
+                            if (iconValueHolder[0] != null) {
+                                iconValueHolder[0].setText(FacebookAppIconSwitcher.activeIconLabel(activity, vi));
+                            }
+                        })
+                    );
+                    if (card.getChildCount() > 0) {
+                        View addedRow = card.getChildAt(card.getChildCount() - 1);
+                        if (addedRow instanceof ViewGroup) {
+                            ViewGroup vg = (ViewGroup) addedRow;
+                            View last = vg.getChildAt(vg.getChildCount() - 1);
+                            if (last instanceof TextView) {
+                                iconValueHolder[0] = (TextView) last;
+                            }
+                        }
+                    }
+                    first = false;
+                }
 
                 if (FacebookSettings.liquidGlassNavRegistered()) {
                     FacebookUi.addSwitchRow(
@@ -363,9 +409,9 @@ public final class FacebookSettingsPage {
 
                     FacebookUi.addSwitchRow(
                         card, activity,
-                        vi ? "Thanh tab nổi kiểu iOS (Màu Facebook)" : "iOS-style Floating Tab Bar",
-                        vi ? "Hiển thị thanh tab nổi nhỏ gọn như iOS với màu Facebook chuẩn sáng/tối."
-                            : "Compact iOS-style floating pill styled with crisp Facebook Light/Dark colors.",
+                        vi ? "Thanh tab nổi kiểu iOS" : "iOS-style Floating Tab Bar",
+                        vi ? "Hiển thị thanh tab nổi nhỏ gọn ở cạnh dưới màn hình."
+                            : "Show a compact floating pill tab bar at the bottom of the screen.",
                         FacebookPrefs.bool(activity, FacebookPrefs.LIQUID_GLASS_NAV, FacebookPrefs.DEFAULT_LIQUID_GLASS_NAV),
                         dark, true,
                         checked -> {
@@ -373,6 +419,26 @@ public final class FacebookSettingsPage {
                             FacebookLiquidGlassNavBar.refresh(activity);
                         }
                     );
+
+                    final Runnable[] previewUpdater = new Runnable[1];
+
+                    FacebookUi.addOptionRow(
+                        card, activity,
+                        vi ? "Kiểu thanh tab nổi" : "Floating tab bar style",
+                        vi ? "Nhấn để đổi giữa nền màu Facebook chuẩn và kính khúc xạ thời gian thực (Android 13+)."
+                            : "Tap to switch between classic Facebook surface and real-time refractive Liquid Glass (Android 13+).",
+                        vi
+                            ? new String[]{"Màu Facebook", "Kính khúc xạ"}
+                            : new String[]{"Classic", "Liquid Glass"},
+                        FacebookPrefs.getInt(activity, FacebookPrefs.LIQUID_GLASS_STYLE, FacebookPrefs.DEFAULT_LIQUID_GLASS_STYLE),
+                        dark, true,
+                        selectedStyle -> {
+                            FacebookLiquidGlassNavBar.setGlassStyle(activity, selectedStyle);
+                            if (previewUpdater[0] != null) previewUpdater[0].run();
+                        }
+                    );
+
+                    previewUpdater[0] = addGlassPreviewAndSlider(card, activity, dark, vi);
 
                     FacebookUi.addSwitchRow(
                         card, activity,
@@ -519,5 +585,302 @@ public final class FacebookSettingsPage {
         } catch (Throwable failure) {
             Log.e(TAG, "Failed to open Facebook Aqua Settings dialog", failure);
         }
+    }
+
+    /**
+     * Renders an inline live preview of the floating bottom tab bar (using real AGSL
+     * {@link LensEffect} on Android 13+) paired with a transparency slider inside Aqua Settings.
+     */
+    private static Runnable addGlassPreviewAndSlider(
+        LinearLayout card,
+        Activity activity,
+        boolean dark,
+        boolean vi
+    ) {
+        FacebookUi.addDivider(card, activity, dark);
+
+        LinearLayout container = new LinearLayout(activity);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(
+            FacebookUi.dp(activity, 16),
+            FacebookUi.dp(activity, 12),
+            FacebookUi.dp(activity, 16),
+            FacebookUi.dp(activity, 14)
+        );
+
+        float density = activity.getResources().getDisplayMetrics().density;
+        float cornerPx = FacebookUi.dpF(activity, 14f);
+
+        FrameLayout previewBox = new FrameLayout(activity);
+        previewBox.setClipToOutline(true);
+        previewBox.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), cornerPx);
+            }
+        });
+
+        // Vibrant mini-feed backdrop so refraction & transparency changes are immediately visible.
+        View previewBackdrop = new View(activity) {
+            private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final RectF rf = new RectF();
+
+            @Override
+            protected void onDraw(Canvas canvas) {
+                int w = getWidth();
+                int h = getHeight();
+                if (w <= 0 || h <= 0) return;
+
+                paint.setShader(null);
+                paint.setColor(dark ? 0xFF18191A : 0xFFF0F2F5);
+                canvas.drawRect(0, 0, w, h, paint);
+
+                // Left colorful card
+                float pad = 8f * density;
+                float mid = w * 0.52f;
+                paint.setShader(new LinearGradient(
+                    pad, pad, mid - pad * 0.5f, h - pad,
+                    new int[]{0xFF0866FF, 0xFF00C6FF, 0xFF38EF7D},
+                    null,
+                    Shader.TileMode.CLAMP
+                ));
+                rf.set(pad, pad, mid - pad * 0.5f, h - pad);
+                canvas.drawRoundRect(rf, 10f * density, 10f * density, paint);
+
+                // Right colorful card
+                paint.setShader(new LinearGradient(
+                    mid + pad * 0.5f, pad, w - pad, h - pad,
+                    new int[]{0xFFFF5F6D, 0xFFFFC371, 0xFF7F00FF},
+                    null,
+                    Shader.TileMode.CLAMP
+                ));
+                rf.set(mid + pad * 0.5f, pad, w - pad, h - pad);
+                canvas.drawRoundRect(rf, 10f * density, 10f * density, paint);
+
+                // Subtle white/dark feed text bar across upper strip for refraction contrast
+                paint.setShader(null);
+                paint.setColor(dark ? 0xCC242526 : 0xDDFFFFFF);
+                rf.set(pad * 2f, pad * 1.8f, w - pad * 2f, pad * 3.8f);
+                canvas.drawRoundRect(rf, 6f * density, 6f * density, paint);
+            }
+        };
+        previewBox.addView(previewBackdrop, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        ));
+
+        // Mini floating pill bar with 5 mock Facebook icons (Home focused in Facebook Blue).
+        View previewPill = new View(activity) {
+            private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final Path path = new Path();
+            private final RectF rf = new RectF();
+
+            @Override
+            protected void onDraw(Canvas canvas) {
+                super.onDraw(canvas);
+                int w = getWidth();
+                int h = getHeight();
+                if (w <= 0 || h <= 0) return;
+
+                int tabs = 5;
+                float padX = 6f * density;
+                float tabW = (w - padX * 2f) / tabs;
+                float cy = h * 0.5f;
+
+                // Soft Facebook-blue active capsule on tab 0
+                float capH = h * 0.78f;
+                float capL = padX + 2f * density;
+                float capR = padX + tabW - 2f * density;
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(dark ? 0x2E4E9BFF : 0x1A0866FF);
+                rf.set(capL, cy - capH * 0.5f, capR, cy + capH * 0.5f);
+                canvas.drawRoundRect(rf, capH * 0.5f, capH * 0.5f, p);
+
+                int activeColor = dark ? 0xFF4E9BFF : 0xFF0866FF;
+                int idleColor = dark ? 0xFFB0B3B8 : 0xFF1C1E21;
+                float r = 9.5f * density;
+
+                for (int i = 0; i < tabs; i++) {
+                    float cx = padX + tabW * i + tabW * 0.5f;
+                    p.setColor(i == 0 ? activeColor : idleColor);
+                    p.setStrokeWidth(1.8f * density);
+                    p.setStrokeCap(Paint.Cap.ROUND);
+                    p.setStrokeJoin(Paint.Join.ROUND);
+
+                    if (i == 0) {
+                        // Filled Home icon
+                        p.setStyle(Paint.Style.FILL);
+                        path.reset();
+                        path.moveTo(cx, cy - r);
+                        path.lineTo(cx + r, cy);
+                        path.lineTo(cx + r * 0.72f, cy);
+                        path.lineTo(cx + r * 0.72f, cy + r);
+                        path.lineTo(cx - r * 0.72f, cy + r);
+                        path.lineTo(cx - r * 0.72f, cy);
+                        path.lineTo(cx - r, cy);
+                        path.close();
+                        canvas.drawPath(path, p);
+                    } else if (i == 1) {
+                        // Video / Reels outline
+                        p.setStyle(Paint.Style.STROKE);
+                        rf.set(cx - r * 0.9f, cy - r * 0.75f, cx + r * 0.9f, cy + r * 0.75f);
+                        canvas.drawRoundRect(rf, 3.5f * density, 3.5f * density, p);
+                    } else if (i == 2) {
+                        // Circle + Plus outline
+                        p.setStyle(Paint.Style.STROKE);
+                        canvas.drawCircle(cx, cy, r * 0.85f, p);
+                        canvas.drawLine(cx - r * 0.38f, cy, cx + r * 0.38f, cy, p);
+                        canvas.drawLine(cx, cy - r * 0.38f, cx, cy + r * 0.38f, p);
+                    } else if (i == 3) {
+                        // Bell outline
+                        p.setStyle(Paint.Style.STROKE);
+                        canvas.drawCircle(cx, cy - r * 0.1f, r * 0.65f, p);
+                        canvas.drawLine(cx - r * 0.8f, cy + r * 0.55f, cx + r * 0.8f, cy + r * 0.55f, p);
+                    } else {
+                        // Profile ring
+                        p.setStyle(Paint.Style.STROKE);
+                        canvas.drawCircle(cx, cy, r * 0.85f, p);
+                    }
+                }
+            }
+        };
+        FrameLayout.LayoutParams pillLp = new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            FacebookUi.dp(activity, 50),
+            Gravity.CENTER
+        );
+        pillLp.leftMargin = FacebookUi.dp(activity, 18);
+        pillLp.rightMargin = FacebookUi.dp(activity, 18);
+        previewBox.addView(previewPill, pillLp);
+
+        LinearLayout.LayoutParams boxLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            FacebookUi.dp(activity, 102)
+        );
+        container.addView(previewBox, boxLp);
+
+        // Slider header row (title + live percentage value)
+        LinearLayout sliderHeader = new LinearLayout(activity);
+        sliderHeader.setOrientation(LinearLayout.HORIZONTAL);
+        sliderHeader.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams shLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        shLp.topMargin = FacebookUi.dp(activity, 12);
+
+        TextView sliderTitle = FacebookUi.label(
+            activity,
+            vi ? "Độ trong suốt kính" : "Glass transparency",
+            14f,
+            dark ? 0xFFE4E6EB : 0xFF050505,
+            false
+        );
+        sliderHeader.addView(sliderTitle, new LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+        ));
+
+        int initialTransparency = FacebookLiquidGlassNavBar.glassTransparencyPercent(activity);
+        TextView percentLabel = FacebookUi.label(
+            activity,
+            initialTransparency + "%",
+            13.5f,
+            FacebookUi.accent(dark),
+            true
+        );
+        sliderHeader.addView(percentLabel);
+        container.addView(sliderHeader, shLp);
+
+        SeekBar slider = new SeekBar(activity);
+        slider.setMax(100);
+        slider.setProgress(initialTransparency);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            ColorStateList accentList = ColorStateList.valueOf(FacebookUi.accent(dark));
+            slider.setThumbTintList(accentList);
+            slider.setProgressTintList(accentList);
+        }
+        LinearLayout.LayoutParams seekLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        seekLp.topMargin = FacebookUi.dp(activity, 4);
+        container.addView(slider, seekLp);
+
+        final LensEffect[] previewLensHolder = new LensEffect[1];
+        if (Build.VERSION.SDK_INT >= 33) {
+            try {
+                previewLensHolder[0] = new LensEffect(previewBackdrop, true);
+            } catch (Throwable ignored) {
+                previewLensHolder[0] = null;
+            }
+        }
+
+        Runnable applyPreview = () -> {
+            boolean isLiquid = !FacebookLiquidGlassNavBar.isCleanSurface(activity);
+            int pct = slider.getProgress();
+            float tint = (100 - pct) / 100f;
+            percentLabel.setText(pct + "%");
+            slider.setEnabled(isLiquid);
+            slider.setAlpha(isLiquid ? 1f : 0.45f);
+            sliderTitle.setAlpha(isLiquid ? 1f : 0.55f);
+            percentLabel.setAlpha(isLiquid ? 1f : 0.55f);
+
+            LensEffect lens = previewLensHolder[0];
+            if (!isLiquid) {
+                if (lens != null) lens.clear();
+                GradientDrawable solidBg = new GradientDrawable();
+                solidBg.setShape(GradientDrawable.RECTANGLE);
+                solidBg.setCornerRadius(FacebookUi.dpF(activity, 100f));
+                solidBg.setColor(dark ? 0xFF242526 : 0xFFFFFFFF);
+                solidBg.setStroke(
+                    Math.max(1, FacebookUi.dp(activity, 1)),
+                    dark ? 0x2BFFFFFF : 0x1A000000
+                );
+                previewPill.setBackground(solidBg);
+            } else if (lens != null && previewPill.getWidth() > 0 && previewPill.getHeight() > 0) {
+                previewPill.setBackground(null);
+                lens.setOpticalAppearance(dark, density, tint);
+                float l = previewPill.getLeft();
+                float t = previewPill.getTop();
+                float r = previewPill.getRight();
+                float b = previewPill.getBottom();
+                lens.setSlot(2, l, t, r, b, (b - t) * 0.5f, 0f, 1f, 0f);
+                lens.apply();
+            } else {
+                // Fallback preview on Android < 13 (or before first layout pass).
+                int alpha = Math.round(70 + tint * 155f);
+                GradientDrawable frostBg = new GradientDrawable();
+                frostBg.setShape(GradientDrawable.RECTANGLE);
+                frostBg.setCornerRadius(FacebookUi.dpF(activity, 100f));
+                frostBg.setColor(dark
+                    ? Color.argb(alpha, 27, 30, 38)
+                    : Color.argb(alpha, 248, 249, 251));
+                frostBg.setStroke(
+                    Math.max(1, FacebookUi.dp(activity, 1)),
+                    dark ? 0x55FFFFFF : 0x44FFFFFF
+                );
+                previewPill.setBackground(frostBg);
+            }
+            previewPill.invalidate();
+            previewBackdrop.invalidate();
+        };
+
+        previewPill.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> applyPreview.run());
+        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                applyPreview.run();
+                if (fromUser) {
+                    FacebookLiquidGlassNavBar.setGlassTransparency(activity, progress);
+                }
+            }
+
+            @Override public void onStartTrackingTouch(SeekBar seekBar) { }
+            @Override public void onStopTrackingTouch(SeekBar seekBar) { }
+        });
+
+        card.addView(container);
+        applyPreview.run();
+        return applyPreview;
     }
 }

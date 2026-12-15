@@ -96,6 +96,15 @@ public final class PhotosDevice {
         return on;
     }
 
+    /** True when this run of Photos reports itself as a Pixel XL, so new uploads are stored free. */
+    public static boolean uploadsFree() {
+        try {
+            return identityOn();
+        } catch (Throwable error) {
+            return false;
+        }
+    }
+
     private static String pick(String spoof, String real) {
         try {
             return identityOn() ? spoof : real;
@@ -123,6 +132,35 @@ public final class PhotosDevice {
     // region Camera folder
 
     static final String CAMERA_ONLY = "photos_camera_only";
+
+    private static volatile Boolean cameraPatch;
+
+    /** "Only real camera photos count as Camera" is applied and switched on. */
+    static boolean cameraOnly(Context context) {
+        Boolean applied = cameraPatch;
+        if (applied == null) cameraPatch = applied = MenuInfo.on(context, "app.loki.menu.dcimcamera");
+        return applied && LokiSwitches.get(context, CAMERA_ONLY);
+    }
+
+    /**
+     * Injection point, at the start of Photos' "is this file in the camera folder?" check. Asks the SD/USB rule
+     * first (a removable volume is never camera roll while its backup is off), then the camera-folder rule.
+     *
+     * @return -1 to let Photos decide, 1 for camera roll, 0 for anything else.
+     */
+    public static int folderRule(String path) {
+        int removable = PhotosRemovable.cameraFolder(path);
+        if (removable >= 0) return removable;
+        try {
+            Context context = LokiLog.application();
+            if (context == null) return -1;
+            Boolean applied = cameraPatch;
+            if (applied == null) cameraPatch = applied = MenuInfo.on(context, "app.loki.menu.dcimcamera");
+            return applied ? cameraFolder(path) : -1;
+        } catch (Throwable error) {
+            return -1;
+        }
+    }
 
     /**
      * Injection point, at the start of Photos' "is this file in the camera folder?" check.

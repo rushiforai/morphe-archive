@@ -25,4 +25,14 @@ public class CasualActivity {
     public static void e1(Context context, String named) {
         throw new UnsupportedOperationException("Stub");
     }
+
+    /** @return Whether the side panel or the drawer is open, which back closes first. */
+    public boolean a() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    /** Closes whichever of the side panel and the drawer is open. */
+    public void O0() {
+        throw new UnsupportedOperationException("Stub");
+    }
 }

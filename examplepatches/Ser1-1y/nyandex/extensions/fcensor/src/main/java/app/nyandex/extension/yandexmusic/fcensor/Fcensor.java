@@ -8,6 +8,7 @@
 package app.nyandex.extension.yandexmusic.fcensor;
 
 import android.content.Context;
+import android.os.SystemClock;
 import android.util.Log;
 import android.widget.ImageView;
 
@@ -61,6 +62,10 @@ public final class Fcensor {
     private static final String CACHE_FILE = "nyandex-fcensor.json";
     private static final long REFRESH_MS = 6L * 60 * 60 * 1000;
     private static final long RETRY_MS = 5L * 60 * 1000;
+    /** From a refresh of the list to the background fill of the track details. */
+    private static final long QUIET_MS = 60L * 1000;
+    /** How often a fill that waits for a network looks for one. */
+    private static final long NETWORK_CHECK_MS = 15L * 60 * 1000;
     private static final int CONNECT_TIMEOUT_MS = 5000;
     private static final int READ_TIMEOUT_MS = 10000;
 
@@ -700,10 +705,28 @@ public final class Fcensor {
                 Log.w(TAG, "Replacement list refresh failed", t);
             }
             try {
-                Thread.sleep(ok ? REFRESH_MS : RETRY_MS);
+                long due = SystemClock.elapsedRealtime() + (ok ? REFRESH_MS : RETRY_MS);
+                // The app's start is over by then. A failed refresh may still have the cached list.
+                Thread.sleep(QUIET_MS);
+                boolean waiting = fillDetails();
+                long left;
+                while ((left = due - SystemClock.elapsedRealtime()) > 0) {
+                    Thread.sleep(waiting ? Math.min(left, NETWORK_CHECK_MS) : left);
+                    if (waiting) waiting = fillDetails();
+                }
             } catch (InterruptedException e) {
                 return;
             }
+        }
+    }
+
+    /** Returns whether the fill waits for a network. An error in it must not end the refreshes. */
+    private static boolean fillDetails() {
+        try {
+            return FcensorCatalog.fillQuietly();
+        } catch (Throwable t) {
+            Log.w(TAG, "Cannot fill the track details", t);
+            return false;
         }
     }
 

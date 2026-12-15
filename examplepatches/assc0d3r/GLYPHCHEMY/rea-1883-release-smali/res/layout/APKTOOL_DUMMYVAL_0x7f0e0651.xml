@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:tag=".popup-status-text.with-button" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f080323" android:paddingTop="16.0dip" android:paddingBottom="8.0dip" android:layout_width="295.0dip" android:layout_height="wrap_content" android:paddingStart="16.0dip" android:paddingEnd="10.0dip"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <TextView android:textSize="14.0sp" android:textColor="?APKTOOL_DUMMYVAL_0x7f0404ba" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" android:tag=".popup-status-text-label" android:layout_width="fill_parent" android:layout_height="wrap_content" />
+    <com.google.android.material.button.MaterialButton android:textSize="14.0sp" android:textColor="?APKTOOL_DUMMYVAL_0x7f0404cf" android:layout_gravity="end" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b014d" android:tag=".item-ripple.popup-status-text-button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textFontWeight="500" style="?APKTOOL_DUMMYVAL_0x7f0403fb" />
+</LinearLayout>

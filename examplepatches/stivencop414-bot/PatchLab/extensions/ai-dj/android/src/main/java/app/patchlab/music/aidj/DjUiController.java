@@ -109,7 +109,7 @@ public final class DjUiController {
             pill.addView(dotSep);
 
             final TextView statusTv = new TextView(activity);
-            statusTv.setText("En vivo");
+            statusTv.setText(DjI18n.t("En vivo", "Live"));
             statusTv.setTypeface(Typeface.DEFAULT_BOLD);
             statusTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
             statusTv.setTextColor(DjBrandViews.MINT);
@@ -217,7 +217,7 @@ public final class DjUiController {
             dotSepRef = new WeakReference<>(dotSep);
             eqRef = new WeakReference<>(eq);
             stylePill(pill);
-            DjDiagnostics.logEvent("Píldora DJ flotante lista sobre el reproductor");
+            DjDiagnostics.logEvent(DjI18n.t("Píldora DJ flotante lista sobre el reproductor", "Floating DJ pill ready over player"));
         } catch (Throwable ignored) {}
     }
 
@@ -226,11 +226,11 @@ public final class DjUiController {
         if (core.getStateMachine().isSpeakingOrDucking() || core.getAudioMixer().isDucking()) {
             DjOrchestrator orch = core.getOrchestrator();
             if (orch != null) orch.cancelSpeechNow();
-            Toast.makeText(activity, "Voz del DJ detenida · música al 100%", Toast.LENGTH_SHORT).show();
+            Toast.makeText(activity, DjI18n.t("Voz del DJ detenida · música al 100%", "DJ voice stopped · music at 100%"), Toast.LENGTH_SHORT).show();
             return;
         }
         if (DjSettings.isLongPressSpeakEnabled()) {
-            Toast.makeText(activity, "DJ hablando sobre la pista…", Toast.LENGTH_SHORT).show();
+            Toast.makeText(activity, DjI18n.t("DJ hablando sobre la pista…", "DJ speaking over track…"), Toast.LENGTH_SHORT).show();
             core.triggerDjNowAsync((ok, msg) -> MAIN.post(() -> {
                 if (!ok && msg != null && !msg.isEmpty()) {
                     Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show();
@@ -299,21 +299,21 @@ public final class DjUiController {
             statusColor = DjBrandViews.MINT;
             eqColor = DjBrandViews.MINT;
             eqMode = DjBrandViews.DjEqualizerBarsView.MODE_SPEAKING;
-            statusStr = "Hablando…";
+            statusStr = DjI18n.t("Hablando…", "Speaking…");
         } else if (status == DjOrchestrator.SessionStatus.PAUSED) {
             bgColor = 0xCC0B1116;
             strokeColor = 0x33CBD5E1;
             statusColor = 0xFFCBD5E1;
             eqColor = 0xFFCBD5E1;
             eqMode = DjBrandViews.DjEqualizerBarsView.MODE_PAUSED;
-            statusStr = "En pausa";
+            statusStr = DjI18n.t("En pausa", "Paused");
         } else if (live) {
             bgColor = 0xCC0B1116;
             strokeColor = 0x7310D9A0;
             statusColor = DjBrandViews.MINT;
             eqColor = DjBrandViews.MINT;
             eqMode = DjBrandViews.DjEqualizerBarsView.MODE_LIVE;
-            statusStr = "En vivo";
+            statusStr = DjI18n.t("En vivo", "Live");
         } else {
             bgColor = 0xC40B1116;
             strokeColor = 0x26FFFFFF;
@@ -349,8 +349,9 @@ public final class DjUiController {
         }
 
         pill.setContentDescription(
-                "Abrir panel del DJ. Estado: " + (statusStr.isEmpty() ? "Inactivo" : statusStr)
-                        + ". Mantén presionado para que el DJ hable ahora."
+                DjI18n.t("Abrir panel del DJ. Estado: ", "Open DJ panel. Status: ")
+                        + (statusStr.isEmpty() ? DjI18n.t("Inactivo", "Inactive") : statusStr)
+                        + DjI18n.t(". Mantén presionado para que el DJ hable ahora.", ". Long-press for the DJ to speak now.")
         );
     }
 }

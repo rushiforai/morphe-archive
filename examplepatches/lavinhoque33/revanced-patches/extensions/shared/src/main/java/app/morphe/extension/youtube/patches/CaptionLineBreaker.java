@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavin33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavin33, 2026-12-04
  */
 
@@ -124,7 +125,7 @@ final class CaptionLineBreaker {
      */
     static boolean endsSentence(CharSequence text, @Nullable CharSequence next) {
         int end = trimEnd(text, 0, text.length());
-        while (end > 0 && CLOSERS.indexOf(Character.codePointBefore(text, end)) >= 0) {
+        while (end > 0 && isTrailingCloser(Character.codePointBefore(text, end))) {
             end -= Character.charCount(Character.codePointBefore(text, end));
         }
         if (end <= 0) return false;
@@ -168,6 +169,147 @@ final class CaptionLineBreaker {
         return word != null && FUNCTION_WORDS.contains(word);
     }
 
+    /** Removes spaces before detached closing marks from generated text only. */
+    static String attachClosingMarks(String text) {
+        StringBuilder fixed = null;
+        int copied = 0;
+        for (int i = 0; i < text.length(); ) {
+            int cp = text.codePointAt(i);
+            if (!Character.isWhitespace(cp)) {
+                i += Character.charCount(cp);
+                continue;
+            }
+            int end = skipSpaces(text, i, text.length());
+            if (i > 0 && closingPrefix(text, end, false) > end) {
+                if (fixed == null) fixed = new StringBuilder(text.length());
+                fixed.append(text, copied, i);
+                copied = end;
+            }
+            i = end;
+        }
+        return fixed == null ? text : fixed.append(text, copied, text.length()).toString();
+    }
+
+    private static boolean isTrailingCloser(int cp) {
+        int type = Character.getType(cp);
+        return CLOSERS.indexOf(cp) >= 0 || type == Character.END_PUNCTUATION
+                || type == Character.FINAL_QUOTE_PUNCTUATION;
+    }
+
+    private static boolean isClosingMark(int cp) {
+        return isTrailingCloser(cp) || SENTENCE_MARKS.indexOf(cp) >= 0
+                || ",.;:%\u2026\u2025\u2030\uff05".indexOf(cp) >= 0
+                || CLAUSE_MARKS.indexOf(cp) >= 0 && isFullWidth(cp);
+    }
+
+    /** Straight quotes followed by a word can be opening quotes, not detached closers. */
+    private static boolean closesAfterSpace(CharSequence text, int start) {
+        if (start >= text.length()) return false;
+        int cp = Character.codePointAt(text, start);
+        if (!isClosingMark(cp)) return false;
+        int next = start + Character.charCount(cp);
+        return (cp != '"' && cp != '\'') || next == text.length()
+                || !Character.isLetterOrDigit(Character.codePointAt(text, next));
+    }
+
+    private static boolean startsDecimal(CharSequence text, int start) {
+        return start + 1 < text.length() && text.charAt(start) == '.'
+                && Character.isDigit(Character.codePointAt(text, start + 1));
+    }
+
+    /** Returns the detached prefix length, leaving a leading ellipsis and decimal notation intact. */
+    static int closingPrefix(String text) {
+        return closingPrefix(text, 0, true);
+    }
+
+    private static int closingPrefix(String text, int start, boolean preserveEllipsis) {
+        int end = start;
+        while (closesAfterSpace(text, end)) {
+            int cp = text.codePointAt(end);
+            int next = end + Character.charCount(cp);
+            if (startsDecimal(text, end)) break;
+            end = next;
+        }
+        if (preserveEllipsis && end > start
+                && (text.charAt(start) == '\u2026' || text.charAt(start) == '\u2025' || text.startsWith("...", start))
+                && skipSpaces(text, end, text.length()) < text.length()) return start;
+
+        return end;
+    }
+
+    static boolean compact(String language) {
+        return language.equals("ko") || language.startsWith("ko-")
+                || language.equals("ja") || language.startsWith("ja-")
+                || language.equals("zh") || language.startsWith("zh-");
+    }
+
+    static float weightedWidth(CharSequence text, int start, int end) {
+        int units = 0;
+        for (int i = start; i < end; ) {
+            int cp = Character.codePointAt(text, i);
+            Character.UnicodeScript script = Character.UnicodeScript.of(cp);
+            units += Character.isLetter(cp) && (script == Character.UnicodeScript.HANGUL
+                    || script == Character.UnicodeScript.HAN || script == Character.UnicodeScript.HIRAGANA
+                    || script == Character.UnicodeScript.KATAKANA) ? 2 : 1;
+            i += Character.charCount(cp);
+        }
+        return units * .5f;
+    }
+
+    static boolean endsThought(String text, boolean compact) {
+        return endsSentence(text, null) || compact && endsKoreanPredicate(text, 0, text.length());
+    }
+
+    static boolean shortFragment(String text, boolean compact) {
+        if (endsThought(text, compact)) return false;
+        if (compact && weightedWidth(text, 0, text.length()) <= 4) return true;
+
+        int words = 1;
+        boolean unspacedScript = false;
+        for (int i = 0; i < text.length(); ) {
+            int cp = text.codePointAt(i);
+            if (Character.isWhitespace(cp) && i > 0 && !Character.isWhitespace(text.charAt(i - 1))
+                    && ++words > 2) return false;
+            if (compact && Character.isLetter(cp) && isIdeographic(cp)) unspacedScript = true;
+            i += Character.charCount(cp);
+        }
+        // An unspaced Chinese/Japanese clause is not a single word for this purpose.
+        return words != 1 || !unspacedScript;
+    }
+
+    static boolean fitsTwoLines(CharSequence text, float width, Measurer measure) {
+        if (text.length() > MAX_PARAGRAPH_CHARS) return false;
+        for (int i = 0; i < text.length(); i++) if (text.charAt(i) == '\n') return false;
+        if (measure.width(text, 0, text.length()) <= width) return true;
+        if (needsBidirectionalLayout(text)) return false;
+        Segments segments = Segments.split(text, 0, text.length(), width, measure);
+        return segments != null && greedyLineCount(segments, width) <= 2;
+    }
+
+    /**
+     * Greedily wraps a generated paragraph without a line-count cap. If one indivisible piece is wider
+     * than the viewport, it needs horizontal compression, not an emergency split or a smaller text size.
+     */
+    static List<Break> overflow(CharSequence text, float maxWidth, Measurer measure) {
+        int first = skipSpaces(text, 0, text.length());
+        int last = trimEnd(text, first, text.length());
+        if (first >= last) return List.of();
+
+        Segments segments = Segments.split(text, first, last, Double.POSITIVE_INFINITY, measure);
+        double limit = maxWidth * WIDTH_TOLERANCE;
+        for (int i = 0; i < segments.count; i++) limit = Math.max(limit, segments.content[i]);
+
+        List<Break> breaks = new ArrayList<>();
+        int start = 0;
+        for (int i = 1; i < segments.count; i++) {
+            if (segments.width(start, i) > limit) {
+                breaks.add(new Break(segments.end[i - 1], segments.start[i]));
+                start = i;
+            }
+        }
+        return breaks;
+    }
+
     private static void planParagraph(CharSequence text, int from, int to, double limit, Measurer measurer,
                                       List<Break> out) {
         if (to - from > MAX_PARAGRAPH_CHARS) return;
@@ -192,15 +334,21 @@ final class CaptionLineBreaker {
      * language that is written without spaces, with the whitespace that follows it.
      */
     private static final class Segments {
-        final int[] start = new int[MAX_SEGMENTS];
-        final int[] end = new int[MAX_SEGMENTS];
-        private final double[] content = new double[MAX_SEGMENTS];
-        private final double[] gap = new double[MAX_SEGMENTS];
-        private final double[] prefix = new double[MAX_SEGMENTS + 1];
+        final int[] start, end;
+        private final double[] content, gap, prefix;
         int count;
 
+        private Segments(int capacity) {
+            start = new int[capacity];
+            end = new int[capacity];
+            content = new double[capacity];
+            gap = new double[capacity];
+            prefix = new double[capacity + 1];
+        }
+
         static Segments split(CharSequence text, int first, int last, double limit, Measurer measurer) {
-            Segments segments = new Segments();
+            int capacity = Double.isInfinite(limit) ? last - first : Math.min(MAX_SEGMENTS, last - first);
+            Segments segments = new Segments(capacity);
             int segmentStart = first;
             int position = first;
             while (position < last) {
@@ -209,8 +357,10 @@ final class CaptionLineBreaker {
                 if (Character.isWhitespace(cp)) {
                     int runEnd = next;
                     while (runEnd < last && Character.isWhitespace(Character.codePointAt(text, runEnd))) runEnd++;
-                    if (!segments.add(text, segmentStart, position, runEnd, limit, measurer)) return null;
-                    segmentStart = runEnd;
+                    if (!closesAfterSpace(text, runEnd) || startsDecimal(text, runEnd)) {
+                        if (!segments.add(text, segmentStart, position, runEnd, limit, measurer)) return null;
+                        segmentStart = runEnd;
+                    }
                     position = runEnd;
                     continue;
                 }
@@ -226,7 +376,7 @@ final class CaptionLineBreaker {
         }
 
         private boolean add(CharSequence text, int from, int to, int resume, double limit, Measurer measurer) {
-            if (count == MAX_SEGMENTS) return false;
+            if (count == start.length) return false;
             double width = measurer.width(text, from, to);
             // A piece wider than the line is wrapped inside by the platform.
             if (width > limit) return false;
@@ -252,7 +402,7 @@ final class CaptionLineBreaker {
     private static boolean opportunityBetween(CharSequence text, int position, int cp, int first, int next) {
         int nextCp = Character.codePointAt(text, next);
         if (Character.isWhitespace(nextCp)) return false;
-        if (NO_LINE_START.indexOf(nextCp) >= 0) return false;
+        if (NO_LINE_START.indexOf(nextCp) >= 0 || isClosingMark(nextCp)) return false;
         // Latin, Greek and Cyrillic text only breaks at whitespace.
         if (cp < 0x2014) return false;
 
@@ -370,7 +520,7 @@ final class CaptionLineBreaker {
     private static int kindOfEnd(CharSequence text, Segments segments, int index) {
         final int start = segments.start[index];
         int end = segments.end[index];
-        while (end > start && CLOSERS.indexOf(Character.codePointBefore(text, end)) >= 0) {
+        while (end > start && isTrailingCloser(Character.codePointBefore(text, end))) {
             end -= Character.charCount(Character.codePointBefore(text, end));
         }
         if (end <= start) return NEUTRAL;
@@ -470,7 +620,7 @@ final class CaptionLineBreaker {
      * Each line is a separate paragraph for the bidirectional algorithm, so a break could reorder the runs
      * of right-to-left text. Such captions keep the layout of the platform.
      */
-    private static boolean needsBidirectionalLayout(CharSequence text) {
+    static boolean needsBidirectionalLayout(CharSequence text) {
         for (int i = 0; i < text.length(); ) {
             int cp = Character.codePointAt(text, i);
             switch (Character.getDirectionality(cp)) {

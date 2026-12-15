@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextView android:textSize="14.0dip" android:textColor="#ffffffff" android:tag=".floating-tooltip-foreground.floating-tooltip-background" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f08075c" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/APKTOOL_DUMMYVAL_0x7f1411f4" android:elevation="2.0dip" android:paddingHorizontal="12.0dip" android:paddingVertical="8.0dip"
+  xmlns:android="http://schemas.android.com/apk/res/android" />

@@ -277,6 +277,11 @@ public final class ConversationMenuRegistry {
         return false;
     }
 
+    /** Baked to {@code true} by {@code DeleteAllChatMediaPatch} when applied. */
+    public static boolean isChatMediaPurgerPatchApplied() {
+        return false;
+    }
+
     private static volatile boolean defaultsRegistered;
 
     /** Best-effort display title extractor from a Zalo conversation row model, falling back to convId. */
@@ -360,7 +365,10 @@ public final class ConversationMenuRegistry {
         synchronized (ConversationMenuRegistry.class) {
             if (defaultsRegistered) return;
             try {
-                if (isReadOnlyPatchApplied()) tryRegister("app.zaxor.extension.zalo.chat.ReadOnlyChats", "registerMenuContributor");
+                if (isReadOnlyPatchApplied()) {
+                    tryRegister("app.zaxor.extension.zalo.chat.ReadOnlyChats", "registerMenuContributor");
+                    tryRegister("app.zaxor.extension.zalo.chat.PerChatStealthRules", "registerConversationMenu");
+                }
                 if (isCleanChatListPatchApplied()) tryRegister("app.zaxor.extension.zalo.messages.CleanChatList", "registerMenuContributor");
                 if (isBiometricPatchApplied()) tryRegister("app.zaxor.extension.zalo.passcode.BiometricLock", "registerMenuContributor");
                 if (isContactNotesPatchApplied()) tryRegister("app.zaxor.extension.zalo.chat.ContactNotes", "registerConversationMenu");
@@ -373,6 +381,7 @@ public final class ConversationMenuRegistry {
                 if (isChatPeekPreviewPatchApplied()) tryRegister("app.zaxor.extension.zalo.chat.ChatPeekPreview", "registerConversationMenu");
                 if (isOfficialAccountsPatchApplied()) tryRegister("app.zaxor.extension.zalo.messages.OfficialAccounts", "registerConversationMenu");
                 if (isCallRecordingPatchApplied()) tryRegister("app.zaxor.extension.zalo.call.RecordingLibrary", "registerConversationMenu");
+                if (isChatMediaPurgerPatchApplied()) tryRegister("app.zaxor.extension.zalo.media.ChatMediaPurger", "registerConversationMenu");
             } finally {
                 defaultsRegistered = true;
             }

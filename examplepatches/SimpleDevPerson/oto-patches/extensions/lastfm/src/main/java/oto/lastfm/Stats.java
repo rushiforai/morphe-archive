@@ -1,10 +1,14 @@
 package oto.lastfm;
 
 import android.content.Context;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
+import android.net.Uri;
+import android.util.SparseArray;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -12,6 +16,7 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 import java.text.NumberFormat;
 import java.util.EnumMap;
 import java.util.List;
@@ -44,7 +49,7 @@ public final class Stats {
 
     private static void show(View root, LastFm manager) {
         LastFm.Account account = manager.account;
-        if (!account.linked() || !(root instanceof ViewGroup)) return;
+        if (!account.linked() || !root.isAttachedToWindow() || !(root instanceof ViewGroup)) return;
         ViewGroup parent = (ViewGroup) root;
         View original = parent.findViewById(NATIVE_SCROLL);
         View progress = parent.findViewById(NATIVE_PROGRESS);
@@ -74,17 +79,26 @@ public final class Stats {
         addText(page, account.user, SUPPORTING, 8);
 
         ViewGroup.LayoutParams params = original.getLayoutParams();
-        int index = parent.indexOfChild(original);
-        parent.removeView(original);
-        parent.removeView(progress);
-        parent.removeView(empty);
-        parent.addView(scroll, index, params);
-        new Screen(page, manager, account);
+        SparseArray<View> nativeViews = new SparseArray<>();
+        for (View view : new View[]{original, progress, empty}) {
+            int position = parent.indexOfChild(view);
+            if (position >= 0) nativeViews.put(position, view);
+        }
+        for (int i = nativeViews.size() - 1; i >= 0; i--) parent.removeViewAt(nativeViews.keyAt(i));
+        parent.addView(scroll, nativeViews.keyAt(0), params);
+        new Screen(page, manager, account, () -> {
+            if (scroll.getParent() != parent) return;
+            parent.removeView(scroll);
+            for (int i = 0; i < nativeViews.size(); i++) {
+                parent.addView(nativeViews.valueAt(i), Math.min(nativeViews.keyAt(i), parent.getChildCount()));
+            }
+        });
     }
 
     private static final class Screen implements View.OnAttachStateChangeListener {
         private final LastFm manager;
         private final LastFm.Account account;
+        private final Runnable showLocal;
         private final LinearLayout results;
         private final Button[] periods = new Button[PERIOD_LABELS.length];
         private final EnumMap<LastFmClient.Period, LastFmClient.Statistics> loaded =
@@ -93,9 +107,10 @@ public final class Stats {
         private Future<?> request;
         private int generation;
 
-        Screen(LinearLayout page, LastFm manager, LastFm.Account account) {
+        Screen(LinearLayout page, LastFm manager, LastFm.Account account, Runnable showLocal) {
             this.manager = manager;
             this.account = account;
+            this.showLocal = showLocal;
             Context context = page.getContext();
             LinearLayout choices = new LinearLayout(context);
             LinearLayout.LayoutParams choiceParams = new LinearLayout.LayoutParams(-1, -2);
@@ -137,13 +152,17 @@ public final class Stats {
             }
             addText(results, "Caricamento statistiche Last.fm…", BODY, 16);
             request = REQUESTS.submit(() -> {
-                LastFmClient.Statistics data;
+                LastFmClient.Statistics data = null;
+                boolean proRequired = false;
                 try {
                     data = account.client().statistics(account.user, period);
-                } catch (Exception ignored) {
-                    data = null;
+                } catch (LastFmClient.ApiError error) {
+                    proRequired = error.requiresPro();
+                } catch (Exception unavailable) {
+                    // Display the retry and fallback actions for connection and response failures.
                 }
                 LastFmClient.Statistics snapshot = data;
+                boolean restricted = proRequired;
                 MAIN.post(() -> {
                     if (current != generation || !results.isAttachedToWindow()) return;
                     LastFm.Account active = manager.account;
@@ -153,15 +172,40 @@ public final class Stats {
                         loaded.put(period, snapshot);
                         display(snapshot);
                     } else {
-                        addText(results, "Impossibile caricare le statistiche Last.fm.", BODY, 16);
-                        Button retry = new Button(results.getContext());
-                        retry.setText("Riprova");
-                        retry.setAllCaps(false);
-                        retry.setOnClickListener(view -> load(period));
-                        results.addView(retry, new LinearLayout.LayoutParams(-2, -2));
+                        showUnavailable(period, restricted);
                     }
                 });
             });
+        }
+
+        private void showUnavailable(LastFmClient.Period period, boolean proRequired) {
+            if (proRequired) {
+                for (Button button : periods) button.setEnabled(false);
+                addText(results, "Per mostrare le classifiche nell’app, Last.fm richiede una chiave API associata a un account Pro.",
+                        BODY, 16);
+            } else {
+                addText(results, "Impossibile caricare le statistiche Last.fm.", BODY, 16);
+                action("Riprova", () -> load(period));
+            }
+            action("Apri profilo su Last.fm", () -> {
+                Context context = results.getContext();
+                Uri profile = new Uri.Builder().scheme("https").authority("www.last.fm")
+                        .appendPath("user").appendPath(account.user).appendPath("library").build();
+                try {
+                    context.startActivity(new Intent(Intent.ACTION_VIEW, profile));
+                } catch (ActivityNotFoundException unavailable) {
+                    Toast.makeText(context, "Impossibile aprire Last.fm nel browser.", Toast.LENGTH_SHORT).show();
+                }
+            });
+            action("Mostra statistiche di Oto", showLocal);
+        }
+
+        private void action(String label, Runnable run) {
+            Button button = new Button(results.getContext());
+            button.setText(label);
+            button.setAllCaps(false);
+            button.setOnClickListener(view -> run.run());
+            results.addView(button, new LinearLayout.LayoutParams(-2, -2));
         }
 
         private void display(LastFmClient.Statistics data) {

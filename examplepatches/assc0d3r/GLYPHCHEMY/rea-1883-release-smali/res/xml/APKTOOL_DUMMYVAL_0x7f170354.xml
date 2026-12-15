@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <ime announce_auto_selected_candidate="true" auto_capital="false" class="com.google.android.apps.inputmethod.libs.latin5.LatinIme" display_app_completions="true" language="psi-AF" string_id="ime_southeastern_pashayi">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c4" main_def="@xml/APKTOOL_DUMMYVAL_0x7f17089d" non_prime_def="@xml/APKTOOL_DUMMYVAL_0x7f170911" pk_language_tag="psi-Arab-AF" variant="pashayi" variant_label="@string/APKTOOL_DUMMYVAL_0x7f1415ee" />
+    </ime>
+</framework>

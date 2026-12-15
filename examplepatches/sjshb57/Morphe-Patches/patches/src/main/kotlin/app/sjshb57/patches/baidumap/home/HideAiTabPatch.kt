@@ -1,7 +1,7 @@
 package app.sjshb57.patches.baidumap.home
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.registersUsed
@@ -71,7 +71,7 @@ val hideAiTabPatch = patch(
             invoke-virtual {t1, t2}, Landroid/view/View;->setVisibility(I)V
             :morphe_ai_tab_done
         """.trimIndent())
-        method.addInstruction(result + 1, "const/4 $resultRegister, 0x0")
+        method.replaceInstruction(result, "const/4 $resultRegister, 0x0")
 
         val panelOwner = "Lcom/baidu/mapframework/aihome/AIHomePanel;"
         val panel = mutableClassDefBy(panelOwner).methods.single {
@@ -114,6 +114,6 @@ val hideAiTabPatch = patch(
             iget-object t1, t0, $binding->newAiHomeTopShadow:Landroid/widget/ImageView;
             invoke-virtual {t1, t2}, Landroid/view/View;->setVisibility(I)V
         """.trimIndent())
-        panel.addInstruction(configCall + 2, "const/4 $panelRegister, 0x0")
+        panel.replaceInstruction(configCall + 1, "const/4 $panelRegister, 0x0")
     }
 }

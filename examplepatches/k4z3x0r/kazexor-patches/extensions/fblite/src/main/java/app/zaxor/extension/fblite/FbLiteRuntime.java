@@ -39,6 +39,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.lang.ref.WeakReference;
+import java.util.WeakHashMap;
 
 import app.zaxor.aurora.AuroraExclusiveSettingsEntry;
 
@@ -55,6 +56,7 @@ public final class FbLiteRuntime {
     private static volatile boolean sessionMutedApplied = false;
     private static volatile long lastBackPressMs = 0L;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final WeakHashMap<Activity, android.view.ViewTreeObserver.OnGlobalLayoutListener> SETTINGS_WATCHERS = new WeakHashMap<>();
 
     private FbLiteRuntime() {}
 
@@ -316,7 +318,23 @@ public final class FbLiteRuntime {
     }
 
     private static void syncExclusiveSettingsEntry(final Activity activity) {
-        if (!FbLiteSettings.isApplied(FbLitePatchFeature.SETTINGS_HUB)) return;
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        if (!FbLiteSettings.isApplied(FbLitePatchFeature.SETTINGS_HUB)) {
+            AuroraExclusiveSettingsEntry.detachFromActivity(activity);
+            return;
+        }
+        evaluateExclusiveSettingsEntry(activity);
+        installSettingsWatcher(activity);
+    }
+
+    private static void evaluateExclusiveSettingsEntry(final Activity activity) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        boolean onSettings = AuroraExclusiveSettingsEntry.isLikelySettingsScreen(
+                activity, "settings", "preferences");
+        if (!onSettings) {
+            AuroraExclusiveSettingsEntry.detachFromActivity(activity);
+            return;
+        }
         boolean vi = FbLiteSettings.isVietnamese();
         int active = FbLiteSettings.activeCount();
         int applied = FbLiteSettings.appliedCount();
@@ -333,6 +351,36 @@ public final class FbLiteRuntime {
                 () -> FbLiteSettingsDialog.show(activity)
         );
         AuroraExclusiveSettingsEntry.attachToSettingsActivity(activity, spec);
+    }
+
+    private static void installSettingsWatcher(final Activity activity) {
+        Window w = activity.getWindow();
+        final View decor = w != null ? w.getDecorView() : null;
+        if (decor == null) return;
+        synchronized (SETTINGS_WATCHERS) {
+            if (SETTINGS_WATCHERS.containsKey(activity)) return;
+            final long[] lastCheckMs = new long[] { 0L };
+            final WeakReference<Activity> actRef = new WeakReference<>(activity);
+            android.view.ViewTreeObserver.OnGlobalLayoutListener listener = () -> {
+                long now = SystemClock.uptimeMillis();
+                if (now - lastCheckMs[0] < 450L) return;
+                lastCheckMs[0] = now;
+                Activity act = actRef.get();
+                if (act == null || act.isFinishing() || act.isDestroyed()) return;
+                try {
+                    evaluateExclusiveSettingsEntry(act);
+                } catch (Throwable ignored) {
+                }
+            };
+            try {
+                android.view.ViewTreeObserver vto = decor.getViewTreeObserver();
+                if (vto != null && vto.isAlive()) {
+                    vto.addOnGlobalLayoutListener(listener);
+                    SETTINGS_WATCHERS.put(activity, listener);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     private static void attachBedtimeVeil(Activity activity) {

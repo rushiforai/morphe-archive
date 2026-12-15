@@ -8,7 +8,6 @@ import app.sjshb57.patches.baidumap.referenceAt
 import app.sjshb57.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction30t
 
 @Suppress("unused")
 val hideSearchTrendingRankPatch = patch(
@@ -39,6 +38,7 @@ val hideSearchTrendingRankPatch = patch(
             result.opcode == Opcode.RETURN_OBJECT && result.registersUsed.single() == allocation.registersUsed.single() &&
             target > field + 1) { "Unexpected search ranking empty-list path" }
 
-        method.replaceInstruction(field + 1, BuilderInstruction30t(Opcode.GOTO_32, branch.target))
+        val register = instructions[field].registersUsed.first()
+        method.replaceInstruction(field, "const/4 v$register, 0x0")
     }
 }

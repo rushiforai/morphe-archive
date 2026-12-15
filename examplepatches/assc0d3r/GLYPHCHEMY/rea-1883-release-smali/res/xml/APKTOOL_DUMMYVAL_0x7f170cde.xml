@@ -1,0 +1,2225 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <if>
+        <any_of>
+            <cond language="ahr-IN" variant="qwerty" />
+            <cond language="anp-IN" variant="qwerty" />
+            <cond language="as-IN" variant="qwerty" />
+            <cond language="awa-IN" variant="qwerty" />
+            <cond language="bal-PK" variant="qwerty" />
+            <cond language="bcc-PK" variant="qwerty" />
+            <cond language="bft-PK" variant="qwerty" />
+            <cond language="bfy-IN" variant="qwerty" />
+            <cond language="bfz-IN" variant="qwerty" />
+            <cond language="bgc-IN" variant="qwerty" />
+            <cond language="bgn-PK" variant="qwerty" />
+            <cond language="bgp-Arab" variant="qwerty" />
+            <cond language="bgq-IN" variant="qwerty" />
+            <cond language="bgq-PK" variant="qwerty" />
+            <cond language="bhb-Deva-IN" variant="qwerty" />
+            <cond language="bhb-Gujr-IN" variant="qwerty" />
+            <cond language="bho-IN" variant="qwerty" />
+            <cond language="bjj-IN" variant="qwerty" />
+            <cond language="bn-BD" variant="qwerty" />
+            <cond language="bn-IN" variant="qwerty" />
+            <cond language="bns-IN" variant="qwerty" />
+            <cond language="bo-CN" variant="qwerty" />
+            <cond language="bpy-IN" variant="qwerty" />
+            <cond language="brh-Arab-PK" variant="qwerty" />
+            <cond language="brx-Beng-IN" variant="qwerty" />
+            <cond language="brx-Deva-IN" variant="qwerty" />
+            <cond language="ccp-BD" variant="qwerty" />
+            <cond language="ctg-BD" variant="qwerty" />
+            <cond language="dcc-IN" variant="qwerty" />
+            <cond language="dhd-IN" variant="qwerty" />
+            <cond language="doi-Arab" variant="qwerty" />
+            <cond language="doi-Deva" variant="qwerty" />
+            <cond language="dty-NP" variant="qwerty" />
+            <cond language="en-AU" variant="pcqwerty" />
+            <cond language="en-AU" variant="qwerty" />
+            <cond language="en-CA" variant="pcqwerty" />
+            <cond language="en-CA" variant="qwerty" />
+            <cond language="en-KE" variant="pcqwerty" />
+            <cond language="en-KE" variant="qwerty" />
+            <cond language="en-NG" variant="pcqwerty" />
+            <cond language="en-NG" variant="qwerty" />
+            <cond language="en-PH" variant="english_philippines" />
+            <cond language="en-PH" variant="pcqwerty" />
+            <cond language="en-PH" variant="qwerty" />
+            <cond language="en-US" variant="clariti" />
+            <cond language="en-US" variant="freq" />
+            <cond language="en-US" variant="morse_2" />
+            <cond language="en-US" variant="pcqwerty" />
+            <cond language="en-US" variant="qwerty" />
+            <cond language="en-ZA" variant="pcqwerty" />
+            <cond language="en-ZA" variant="qwerty" />
+            <cond language="fa-IR" variant="qwerty" />
+            <cond language="gbm-IN" variant="qwerty" />
+            <cond language="gdx-IN" variant="qwerty" />
+            <cond language="gju-Deva" variant="qwerty" />
+            <cond language="gju-PK" variant="qwerty" />
+            <cond language="gno-Telu-IN" variant="qwerty" />
+            <cond language="gno-IN" variant="qwerty" />
+            <cond language="grt-Beng" variant="qwerty" />
+            <cond language="gu-IN" variant="qwerty" />
+            <cond language="gvr-NP" />
+            <cond language="hi-IN" variant="qwerty" />
+            <cond language="hlb-Orya-IN" variant="qwerty" />
+            <cond language="hlb-IN" variant="qwerty" />
+            <cond language="hnd-PK" variant="qwerty" />
+            <cond language="hne-IN" variant="qwerty" />
+            <cond language="hno-PK" variant="qwerty" />
+            <cond language="hoj-IN" variant="qwerty" />
+            <cond language="hy-AM" variant="qwerty" />
+            <cond language="ii-CN" variant="qwerty" />
+            <cond language="iw-IL" variant="qwerty" />
+            <cond language="ji" variant="qwerty" />
+            <cond language="kfq-IN" variant="qwerty" />
+            <cond language="kfy-IN" variant="qwerty" />
+            <cond language="khw-PK" variant="qwerty" />
+            <cond language="km-KH" variant="qwerty" />
+            <cond language="kn-IN" variant="qwerty" />
+            <cond language="knn-IN" variant="qwerty" />
+            <cond language="ko-KR" />
+            <cond language="kok-Deva-IN" variant="qwerty" />
+            <cond language="kok-Knda-IN" variant="qwerty" />
+            <cond language="kru-IN" variant="qwerty" />
+            <cond language="ks-Arab" variant="qwerty" />
+            <cond language="ks-Deva" variant="qwerty" />
+            <cond language="lif-Deva" variant="qwerty" />
+            <cond language="lmn-Deva-IN" variant="qwerty" />
+            <cond language="lmn-Knda-IN" variant="qwerty" />
+            <cond language="lmn-Telu-IN" variant="qwerty" />
+            <cond language="lo-LA" variant="qwerty" />
+            <cond language="mag-IN" variant="qwerty" />
+            <cond language="mag-NP" variant="qwerty" />
+            <cond language="mai-IN" variant="qwerty" />
+            <cond language="mjl-IN" variant="qwerty" />
+            <cond language="ml-IN" variant="qwerty" />
+            <cond language="mn-MN" variant="qwerty" />
+            <cond language="mni-Beng-IN" variant="qwerty" />
+            <cond language="mni-Mtei-IN" variant="qwerty" />
+            <cond language="mr-IN" variant="qwerty" />
+            <cond language="mtr-IN" variant="qwerty" />
+            <cond language="mup-IN" variant="qwerty" />
+            <cond language="mve-PK" variant="qwerty" />
+            <cond language="ne-IN" variant="qwerty" />
+            <cond language="ne-NP" variant="qwerty" />
+            <cond language="noe-IN" variant="qwerty" />
+            <cond language="or-IN" variant="qwerty" />
+            <cond language="pa-Guru" variant="qwerty" />
+            <cond language="pa-PK" variant="qwerty" />
+            <cond language="phr-PK" variant="qwerty" />
+            <cond language="ps" variant="qwerty" />
+            <cond language="rkt-IN" variant="qwerty" />
+            <cond language="rwr-IN" variant="qwerty" />
+            <cond language="sa-IN" variant="qwerty" />
+            <cond language="sat-Beng" variant="qwerty" />
+            <cond language="sat-Deva" variant="qwerty" />
+            <cond language="sat-Olck" variant="qwerty" />
+            <cond language="sck-IN" variant="qwerty" />
+            <cond language="scl-PK" variant="qwerty" />
+            <cond language="sd-Arab" variant="qwerty" />
+            <cond language="sd-Deva" variant="qwerty" />
+            <cond language="sgj-IN" variant="qwerty" />
+            <cond language="si-LK" variant="qwerty" />
+            <cond language="sjp-IN" variant="qwerty" />
+            <cond language="skr-PK-x-sindhi" variant="qwerty" />
+            <cond language="skr-PK-x-urdu" variant="qwerty" />
+            <cond language="swv-IN" variant="qwerty" />
+            <cond language="syl-Sylo" variant="qwerty" />
+            <cond language="ta-IN" variant="qwerty" />
+            <cond language="ta-LK" variant="qwerty" />
+            <cond language="ta-SG" variant="qwerty" />
+            <cond language="taj-NP" variant="qwerty" />
+            <cond language="tcy-IN" variant="qwerty" />
+            <cond language="te-IN" variant="qwerty" />
+            <cond language="th-TH" variant="qwerty" />
+            <cond language="tk-TM" variant="pcqwerty" />
+            <cond language="tk-TM" variant="qwerty" />
+            <cond language="trp-IN" variant="qwerty" />
+            <cond language="unr-Beng" variant="qwerty" />
+            <cond language="unr-IN" variant="qwerty" />
+            <cond language="ur-IN" variant="qwerty" />
+            <cond language="ur-PK" variant="qwerty" />
+            <cond language="vah-IN" variant="qwerty" />
+            <cond language="vas-IN" variant="qwerty" />
+            <cond language="wbr-IN" variant="qwerty" />
+            <cond language="wry-IN" variant="qwerty" />
+            <cond language="xnr-IN" variant="qwerty" />
+            <cond language="zz" variant="pcqwerty" />
+            <cond language="zz" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d1b" />
+    </if>
+    <else_if>
+        <any_of>
+            <cond language="ar-DZ" />
+            <cond language="ar-MA" />
+            <cond language="ar-TN" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170cdf" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="ar-x-levant" />
+            <cond language="ar-AE" />
+            <cond language="ar-BH" />
+            <cond language="ar-EG" />
+            <cond language="ar-IQ" />
+            <cond language="ar-LY" />
+            <cond language="ar-MR" />
+            <cond language="ar-OM" />
+            <cond language="ar-SA" />
+            <cond language="ar-SD" />
+            <cond language="ar-TD" />
+            <cond language="ar-YE" />
+            <cond language="gdq-YE" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ce0" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="as-IN" variant="assamese" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ce1" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="az-AZ" variant="azerbaijani" />
+            <cond language="az-AZ" variant="querty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ce2" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="ba-RU" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ce3" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="be-BY" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ce4" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="de-BE" variant="azerty" />
+            <cond language="de-BE" variant="german" />
+            <cond language="fr-002" variant="azerty" />
+            <cond language="fr-BE" variant="azerty" />
+            <cond language="fr-CA" variant="azerty" />
+            <cond language="fr-CH" variant="azerty" />
+            <cond language="nl-BE" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ce7" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="de-BE" variant="colemak" />
+            <cond language="fr-BE" variant="colemak" />
+            <cond language="fr-CA" variant="colemak" />
+            <cond language="nl-BE" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ce5" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="de-BE" variant="dvorak" />
+            <cond language="fr-BE" variant="dvorak" />
+            <cond language="fr-CA" variant="dvorak" />
+            <cond language="nl-BE" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ce6" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="de-BE" variant="qwerty" />
+            <cond language="nl-BE" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ce8" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="nl-BE" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ce9" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="bn-BD" variant="bengali_bangladesh" />
+            <cond language="bn-IN" variant="bengali_india" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170cea" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="bm-Nkoo-ML" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ceb" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="bo-CN" variant="tibetan" />
+            <cond language="bo-CN" variant="tibetan_alphabetical" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170cec" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="pt-002" variant="pcqwerty" />
+            <cond language="pt-002" variant="portuguese" />
+            <cond language="pt-002" variant="qwerty" />
+            <cond language="pt-AO" variant="pcqwerty" />
+            <cond language="pt-AO" variant="portuguese" />
+            <cond language="pt-AO" variant="qwerty" />
+            <cond language="pt-BR" variant="pcqwerty" />
+            <cond language="pt-BR" variant="portuguese" />
+            <cond language="pt-BR" variant="qwerty" />
+            <cond language="pt-MO" variant="pcqwerty" />
+            <cond language="pt-MO" variant="portuguese" />
+            <cond language="pt-MO" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170cf0" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="pt-002" variant="azerty" />
+            <cond language="pt-AO" variant="azerty" />
+            <cond language="pt-BR" variant="azerty" />
+            <cond language="pt-MO" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ced" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="pt-002" variant="colemak" />
+            <cond language="pt-AO" variant="colemak" />
+            <cond language="pt-BR" variant="colemak" />
+            <cond language="pt-MO" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170cee" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="pt-002" variant="dvorak" />
+            <cond language="pt-002" variant="dvorak_spanish" />
+            <cond language="pt-AO" variant="dvorak" />
+            <cond language="pt-AO" variant="dvorak_spanish" />
+            <cond language="pt-BR" variant="dvorak" />
+            <cond language="pt-BR" variant="dvorak_spanish" />
+            <cond language="pt-MO" variant="dvorak" />
+            <cond language="pt-MO" variant="dvorak_spanish" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170cef" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="pt-002" variant="qwertz" />
+            <cond language="pt-AO" variant="qwertz" />
+            <cond language="pt-BR" variant="qwertz" />
+            <cond language="pt-MO" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170cf1" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="bs-Cyrl-BA" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170cf2" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="bug-Bugi-ID" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170cf3" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="bg-BG" variant="bulgarian" />
+            <cond language="rmn-BG" variant="bulgarian" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170cf4" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="bg-BG" variant="bulgarian_bds" />
+            <cond language="rmn-BG" variant="bulgarian_bds" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170cf5" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="chr-x-dual" />
+            <cond language="chr-US" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170cf6" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="hr-HR" variant="croatian" />
+            <cond language="hr-HR" variant="qwertz" />
+            <cond language="sl-SI" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170cfa" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="hr-HR" variant="azerty" />
+            <cond language="sl-SI" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170cf7" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="hr-HR" variant="colemak" />
+            <cond language="sl-SI" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170cf8" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="hr-HR" variant="dvorak" />
+            <cond language="sl-SI" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170cf9" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="hr-HR" variant="pcqwerty" />
+            <cond language="hr-HR" variant="qwerty" />
+            <cond language="sl-SI" variant="pcqwerty" />
+            <cond language="sl-SI" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170cfb" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="cs-CZ" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170cff" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="cs-CZ" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170cfc" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="cs-CZ" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170cfd" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="cs-CZ" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170cfe" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="cs-CZ" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d00" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="da-DK" variant="nordic" />
+            <cond language="da-DK" variant="pcqwerty" />
+            <cond language="da-DK" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d04" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="da-DK" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d01" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="da-DK" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d02" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="da-DK" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d03" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="da-DK" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d05" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="dsb-DE" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d09" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="dsb-DE" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d06" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="dsb-DE" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d07" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="dsb-DE" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d08" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="dsb-DE" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d0a" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="dv-MV" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d0b" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="dyu-Nkoo" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d0c" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="dz-BT" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d0d" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="el-GR" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d0e" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="en-IN" variant="pcqwerty" />
+            <cond language="en-IN" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d11" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="en-IN" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d0f" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="en-IN" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d10" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="en-IN" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d12" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="en-GB" variant="pcqwerty" />
+            <cond language="en-GB" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d15" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="en-GB" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d13" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="en-GB" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d14" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="en-GB" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d16" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="en-AU" variant="azerty" />
+            <cond language="en-CA" variant="azerty" />
+            <cond language="en-KE" variant="azerty" />
+            <cond language="en-NG" variant="azerty" />
+            <cond language="en-PH" variant="azerty" />
+            <cond language="en-US" variant="azerty" />
+            <cond language="en-ZA" variant="azerty" />
+            <cond language="tk-TM" variant="azerty" />
+            <cond language="zz" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d17" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="en-AU" variant="colemak" />
+            <cond language="en-CA" variant="colemak" />
+            <cond language="en-KE" variant="colemak" />
+            <cond language="en-NG" variant="colemak" />
+            <cond language="en-PH" variant="colemak" />
+            <cond language="en-US" variant="colemak" />
+            <cond language="en-ZA" variant="colemak" />
+            <cond language="tk-TM" variant="colemak" />
+            <cond language="zz" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d18" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="en-AU" variant="dvorak" />
+            <cond language="en-CA" variant="dvorak" />
+            <cond language="en-GB" variant="dvorak" />
+            <cond language="en-IN" variant="dvorak" />
+            <cond language="en-KE" variant="dvorak" />
+            <cond language="en-NG" variant="dvorak" />
+            <cond language="en-PH" variant="dvorak" />
+            <cond language="en-US" variant="dvorak" />
+            <cond language="en-ZA" variant="dvorak" />
+            <cond language="tk-TM" variant="dvorak" />
+            <cond language="zz" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d19" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="en-US" variant="us_intl" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d1a" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="en-AU" variant="qwertz" />
+            <cond language="en-CA" variant="qwertz" />
+            <cond language="en-KE" variant="qwertz" />
+            <cond language="en-NG" variant="qwertz" />
+            <cond language="en-PH" variant="qwertz" />
+            <cond language="en-US" variant="qwertz" />
+            <cond language="en-ZA" variant="qwertz" />
+            <cond language="tk-TM" variant="qwertz" />
+            <cond language="zz" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d1c" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="et-EE" variant="estonian" />
+            <cond language="et-EE" variant="pcqwerty" />
+            <cond language="et-EE" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d20" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="et-EE" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d1d" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="et-EE" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d1e" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="et-EE" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d1f" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="et-EE" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d21" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="fi-FI" variant="nordic" />
+            <cond language="fi-FI" variant="pcqwerty" />
+            <cond language="fi-FI" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d25" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="fi-FI" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d22" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="fi-FI" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d23" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="fi-FI" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d24" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="fi-FI" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d26" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="fo-FO" variant="pcqwerty" />
+            <cond language="fo-FO" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d2a" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="fo-FO" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d27" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="fo-FO" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d28" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="fo-FO" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d29" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="fo-FO" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d2b" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="fr-FR" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d30" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="fr-FR" variant="bepo" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d2c" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="fr-002" variant="qwerty" />
+            <cond language="fr-BE" variant="qwerty" />
+            <cond language="fr-CA" variant="pcqwerty" />
+            <cond language="fr-CA" variant="qwerty" />
+            <cond language="fr-CH" variant="pcqwerty" />
+            <cond language="fr-CH" variant="qwerty" />
+            <cond language="fr-FR" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d2d" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="fr-FR" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d2e" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="fr-FR" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d2f" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="ga" variant="pcqwerty" />
+            <cond language="ga" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d34" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="ga" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d31" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="ga" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d32" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="ga" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d33" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="ga" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d35" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="gd-GB" variant="pcqwerty" />
+            <cond language="gd-GB" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d39" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="gd-GB" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d36" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="gd-GB" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d37" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="gd-GB" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d38" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="gd-GB" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d3a" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="de-AT" variant="german" />
+            <cond language="de-AT" variant="qwertz" />
+            <cond language="de-BE" variant="qwertz" />
+            <cond language="de-DE" variant="german" />
+            <cond language="de-DE" variant="qwertz" />
+            <cond language="de-LU" variant="german" />
+            <cond language="de-LU" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d3f" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="de-AT" variant="azerty" />
+            <cond language="de-DE" variant="azerty" />
+            <cond language="de-LU" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d3b" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="de-AT" variant="colemak" />
+            <cond language="de-DE" variant="colemak" />
+            <cond language="de-LU" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d3c" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="de-AT" variant="dvorak" />
+            <cond language="de-DE" variant="dvorak" />
+            <cond language="de-LU" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d3d" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="de-DE" variant="de_neo2" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d3e" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="de-AT" variant="qwerty" />
+            <cond language="de-DE" variant="qwerty" />
+            <cond language="de-LU" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d40" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="gn" variant="pcqwerty" />
+            <cond language="gn" variant="qwerty" />
+            <cond language="gn" variant="spanish" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d44" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="gn" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d41" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="gn" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d42" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="gn" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d43" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="gn" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d45" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="el-CY" />
+            <cond language="el-GR" variant="greek" />
+            <cond language="pnt-GR" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d46" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="gu-IN" variant="gujarati" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d47" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="ha-GH" variant="hausa" />
+            <cond language="ha-GH" variant="pcqwerty" />
+            <cond language="ha-GH" variant="qwerty" />
+            <cond language="ha-NG" variant="hausa" />
+            <cond language="ha-NG" variant="pcqwerty" />
+            <cond language="ha-NG" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d4b" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="ha-GH" variant="azerty" />
+            <cond language="ha-NG" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d48" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="ha-GH" variant="colemak" />
+            <cond language="ha-NG" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d49" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="ha-GH" variant="dvorak" />
+            <cond language="ha-NG" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d4a" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="ha-GH" variant="qwertz" />
+            <cond language="ha-NG" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d4c" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="haw" variant="hawaiian" />
+            <cond language="haw" variant="pcqwerty" />
+            <cond language="haw" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d50" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="haw" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d4d" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="haw" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d4e" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="haw" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d4f" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="haw" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d51" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="iw-IL" variant="hebrew" />
+            <cond language="ji" variant="yiddish" />
+            <cond language="ydd-IL" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d52" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="hi-IN" variant="hindi" />
+            <cond language="hi-IN" variant="hindi_10key" />
+            <cond language="hi-IN" variant="hindi_compact" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d53" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="hu-HU" variant="hungarian" />
+            <cond language="hu-HU" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d57" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="hu-HU" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d54" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="hu-HU" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d55" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="hu-HU" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d56" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="hu-HU" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d58" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="hy-AM" variant="armenian_armenia_phonetic" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d59" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="is-IS" variant="icelandic" />
+            <cond language="is-IS" variant="pcqwerty" />
+            <cond language="is-IS" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d5d" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="is-IS" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d5a" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="is-IS" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d5b" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="is-IS" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d5c" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="is-IS" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d5e" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="ig-NG" variant="pcqwerty" />
+            <cond language="ig-NG" variant="qwerty" />
+            <cond language="ig-NG" variant="spanish" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d62" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="ig-NG" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d5f" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="ig-NG" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d60" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="ig-NG" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d61" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="ig-NG" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d63" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="it-CH" variant="pcqwerty" />
+            <cond language="it-CH" variant="qwerty" />
+            <cond language="it-CH" variant="swiss" />
+            <cond language="it-IT" variant="pcqwerty" />
+            <cond language="it-IT" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d67" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="it-CH" variant="azerty" />
+            <cond language="it-IT" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d64" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="it-CH" variant="colemak" />
+            <cond language="it-IT" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d65" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="it-CH" variant="dvorak" />
+            <cond language="it-IT" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d66" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="it-CH" variant="qwertz" />
+            <cond language="it-IT" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d68" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="jv-Java-ID" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d69" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="ka-GE" variant="georgian_georgia" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d6a" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="ka-GE" variant="georgian_qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d6b" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="kn-IN" variant="kannada_india" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d6c" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="kk-KZ" variant="kazakh" />
+            <cond language="kk-KZ" variant="kazakh_pc" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d6d" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="khb-CN" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d6e" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="kl-GL" variant="nordic" />
+            <cond language="kl-GL" variant="pcqwerty" />
+            <cond language="kl-GL" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d72" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="kl-GL" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d6f" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="kl-GL" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d70" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="kl-GL" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d71" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="kl-GL" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d73" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="km-KH" variant="khmer_cambodia" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d75" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="km-KH" variant="khmer_cambodia_native" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d74" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="ky-KG" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d76" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="lv-LV" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d77" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="lv-LV" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d78" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="lv-LV" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d79" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="lv-LV" variant="pcqwerty" />
+            <cond language="lv-LV" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d7a" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="lv-LV" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d7b" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="lis-Lisu" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d7c" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="lt-LT" variant="pcqwerty" />
+            <cond language="lt-LT" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d80" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="lt-LT" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d7d" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="lt-LT" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d7e" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="lt-LT" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d7f" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="lt-LT" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d81" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="lo-LA" variant="lao" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d82" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="ml-IN" variant="malayalam_india" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d83" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="mr-IN" variant="marathi_india" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d84" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="mi-NZ" variant="maori" />
+            <cond language="mi-NZ" variant="pcqwerty" />
+            <cond language="mi-NZ" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d88" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="mi-NZ" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d85" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="mi-NZ" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d86" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="mi-NZ" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d87" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="mi-NZ" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d89" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="mk-MK" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d8a" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="mn-MN" variant="mongolian" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d8b" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="mt-MT" variant="maltese" />
+            <cond language="mt-MT" variant="pcqwerty" />
+            <cond language="mt-MT" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d8f" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="mt-MT" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d8c" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="mt-MT" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d8d" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="mt-MT" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d8e" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="mt-MT" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d90" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="my-MM" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d91" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="ne-IN" variant="nepali_devanagari_dynamic" />
+            <cond language="ne-NP" variant="nepali_nepal_dynamic" />
+            <cond language="ne-NP" variant="nepali_nepal_romanized" />
+            <cond language="ne-NP" variant="nepali_nepal_traditional" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d92" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="nl-NL" variant="pcqwerty" />
+            <cond language="nl-NL" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d96" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="nl-NL" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d93" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="nl-NL" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d94" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="nl-NL" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d95" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="nl-NL" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d97" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="nb-NO" variant="nordic" />
+            <cond language="nb-NO" variant="pcqwerty" />
+            <cond language="nb-NO" variant="qwerty" />
+            <cond language="nn-NO" variant="nordic" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d9b" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="nb-NO" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d98" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="nb-NO" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d99" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="nb-NO" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d9a" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="nb-NO" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d9c" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="or-IN" variant="odia" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d9d" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="fa-IR" variant="persian" />
+            <cond language="fay-IR" />
+            <cond language="hac-IR" />
+            <cond language="kmz-Arab-IR" />
+            <cond language="lrc-IR" />
+            <cond language="lrl-IR" />
+            <cond language="luz-IR" />
+            <cond language="prs-AF" />
+            <cond language="qxq-IR" />
+            <cond language="tks-IR" />
+            <cond language="tly-IR" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d9e" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="pl-PL" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170da2" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="pl-PL" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d9f" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="pl-PL" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170da0" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="pl-PL" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170da1" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="pl-PL" variant="pcqwerty" />
+            <cond language="pl-PL" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170da3" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="pt-PT" variant="pcqwerty" />
+            <cond language="pt-PT" variant="portuguese" />
+            <cond language="pt-PT" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170da7" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="pt-PT" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170da4" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="pt-PT" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170da5" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="pt-PT" variant="dvorak" />
+            <cond language="pt-PT" variant="dvorak_spanish" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170da6" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="pt-PT" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170da8" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="ps" variant="pashto" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170da9" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="pa-Guru" variant="punjabi_gurmukhi" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170daa" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="ro-MD" variant="qwertz" />
+            <cond language="ro-RO" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dab" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="ro-MD" variant="pcqwerty" />
+            <cond language="ro-MD" variant="qwerty" />
+            <cond language="ro-RO" variant="pcqwerty" />
+            <cond language="ro-RO" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170daf" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="ro-MD" variant="azerty" />
+            <cond language="ro-RO" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dac" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="ro-MD" variant="colemak" />
+            <cond language="ro-RO" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dad" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="ro-MD" variant="dvorak" />
+            <cond language="ro-RO" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dae" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="ady-RU" />
+            <cond language="av-RU" />
+            <cond language="bxr-RU" />
+            <cond language="ce-RU" />
+            <cond language="cu-RU" />
+            <cond language="cv-RU" />
+            <cond language="dar-RU" />
+            <cond language="dng-KG" />
+            <cond language="gag-Cyrl" variant="russian_jcuken" />
+            <cond language="inh-RU" />
+            <cond language="kaa-Cyrl-UZ" />
+            <cond language="kbd-RU" />
+            <cond language="krc-RU" />
+            <cond language="kum-RU" />
+            <cond language="kv-RU" />
+            <cond language="lbe-RU" />
+            <cond language="lez-AZ" />
+            <cond language="lez-RU" />
+            <cond language="mdf-RU" />
+            <cond language="mhr-RU" />
+            <cond language="mrj-RU" />
+            <cond language="myv-RU" />
+            <cond language="os-RU" />
+            <cond language="ru-BY" variant="russian" />
+            <cond language="ru-KG" variant="russian" />
+            <cond language="ru-RU" variant="russian" />
+            <cond language="sty-RU" />
+            <cond language="tab-RU" />
+            <cond language="tly-RU" />
+            <cond language="udm-RU" />
+            <cond language="uum-GE" />
+            <cond language="xal-RU" />
+            <cond language="yrk-RU" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170db0" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="sah-RU" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170db1" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="sat-Olck" variant="santali_ol_chiki" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170db2" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="se-NO" variant="asertt" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170db4" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="se-NO" variant="northern_sami" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170db3" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="cnr-Cyrl-ME" />
+            <cond language="sr-Cyrl-RS" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170db5" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="cnr-Latn-ME" variant="qwertz" />
+            <cond language="cnr-Latn-ME" variant="serbian_qwertz" />
+            <cond language="sr-Latn-RS" variant="qwertz" />
+            <cond language="sr-Latn-RS" variant="serbian_qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170db9" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="cnr-Latn-ME" variant="azerty" />
+            <cond language="sr-Latn-RS" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170db6" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="cnr-Latn-ME" variant="colemak" />
+            <cond language="sr-Latn-RS" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170db7" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="cnr-Latn-ME" variant="dvorak" />
+            <cond language="sr-Latn-RS" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170db8" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="cnr-Latn-ME" variant="pcqwerty" />
+            <cond language="cnr-Latn-ME" variant="qwerty" />
+            <cond language="sr-Latn-RS" variant="pcqwerty" />
+            <cond language="sr-Latn-RS" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dba" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="si-LK" variant="sinhala" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dbb" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="sk-SK" variant="pcqwerty" />
+            <cond language="sk-SK" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dbc" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="es-AR" variant="pcqwerty" />
+            <cond language="es-AR" variant="qwerty" />
+            <cond language="es-AR" variant="spanish" />
+            <cond language="es-ES" variant="pcqwerty" />
+            <cond language="es-ES" variant="qwerty" />
+            <cond language="es-ES" variant="spanish" />
+            <cond language="es-MX" variant="pcqwerty" />
+            <cond language="es-MX" variant="qwerty" />
+            <cond language="es-MX" variant="spanish" />
+            <cond language="es-US" variant="pcqwerty" />
+            <cond language="es-US" variant="qwerty" />
+            <cond language="es-US" variant="spanish" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dc5" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="es-AR" variant="azerty" />
+            <cond language="es-ES" variant="azerty" />
+            <cond language="es-MX" variant="azerty" />
+            <cond language="es-US" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dbd" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="es-AR" variant="colemak" />
+            <cond language="es-ES" variant="colemak" />
+            <cond language="es-MX" variant="colemak" />
+            <cond language="es-US" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dbe" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="es-AR" variant="dvorak" />
+            <cond language="es-AR" variant="dvorak_spanish" />
+            <cond language="es-ES" variant="dvorak" />
+            <cond language="es-ES" variant="dvorak_spanish" />
+            <cond language="es-MX" variant="dvorak" />
+            <cond language="es-MX" variant="dvorak_spanish" />
+            <cond language="es-US" variant="dvorak" />
+            <cond language="es-US" variant="dvorak_spanish" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dbf" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="es-419" variant="pcqwerty" />
+            <cond language="es-419" variant="qwerty" />
+            <cond language="es-419" variant="spanish" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dc3" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="es-419" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dc0" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="es-419" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dc1" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="es-419" variant="dvorak" />
+            <cond language="es-419" variant="dvorak_spanish" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dc2" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="es-419" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dc4" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="es-AR" variant="qwertz" />
+            <cond language="es-ES" variant="qwertz" />
+            <cond language="es-MX" variant="qwertz" />
+            <cond language="es-US" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dc6" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="sq-x-gheg" variant="albanian" />
+            <cond language="sq-x-gheg" variant="qwertz" />
+            <cond language="sq-x-standard" variant="albanian" />
+            <cond language="sq-x-standard" variant="qwertz" />
+            <cond language="sq-x-tosk" variant="albanian" />
+            <cond language="sq-x-tosk" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dca" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="sq-x-gheg" variant="azerty" />
+            <cond language="sq-x-standard" variant="azerty" />
+            <cond language="sq-x-tosk" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dc7" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="sq-x-gheg" variant="colemak" />
+            <cond language="sq-x-standard" variant="colemak" />
+            <cond language="sq-x-tosk" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dc8" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="sq-x-gheg" variant="dvorak" />
+            <cond language="sq-x-standard" variant="dvorak" />
+            <cond language="sq-x-tosk" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dc9" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="sq-x-gheg" variant="pcqwerty" />
+            <cond language="sq-x-gheg" variant="qwerty" />
+            <cond language="sq-x-standard" variant="pcqwerty" />
+            <cond language="sq-x-standard" variant="qwerty" />
+            <cond language="sq-x-tosk" variant="pcqwerty" />
+            <cond language="sq-x-tosk" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dcb" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="sv-FI" variant="nordic" />
+            <cond language="sv-FI" variant="pcqwerty" />
+            <cond language="sv-FI" variant="qwerty" />
+            <cond language="sv-FI" variant="svorak" />
+            <cond language="sv-SE" variant="nordic" />
+            <cond language="sv-SE" variant="pcqwerty" />
+            <cond language="sv-SE" variant="qwerty" />
+            <cond language="sv-SE" variant="svorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dcf" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="sv-FI" variant="azerty" />
+            <cond language="sv-SE" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dcc" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="sv-FI" variant="colemak" />
+            <cond language="sv-SE" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dcd" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="sv-FI" variant="dvorak" />
+            <cond language="sv-SE" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dce" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="sv-FI" variant="qwertz" />
+            <cond language="sv-SE" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dd0" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="fr-002" variant="qwertz" />
+            <cond language="fr-BE" variant="qwertz" />
+            <cond language="fr-CA" variant="qwertz" />
+            <cond language="fr-CH" variant="qwertz" />
+            <cond language="fr-CH" variant="swiss" />
+            <cond language="fr-FR" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dd1" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="de-CH" variant="qwertz" />
+            <cond language="de-CH" variant="swiss" />
+            <cond language="gsw-CH" variant="qwertz" />
+            <cond language="gsw-CH" variant="swiss" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dd5" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="de-CH" variant="azerty" />
+            <cond language="gsw-CH" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dd2" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="de-CH" variant="colemak" />
+            <cond language="gsw-CH" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dd3" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="de-CH" variant="dvorak" />
+            <cond language="gsw-CH" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dd4" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="de-CH" variant="pcqwerty" />
+            <cond language="de-CH" variant="qwerty" />
+            <cond language="gsw-CH" variant="pcqwerty" />
+            <cond language="gsw-CH" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dd6" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="ta-IN" variant="tamil" />
+            <cond language="ta-IN" variant="tamil_phonetic" />
+            <cond language="ta-LK" variant="tamil" />
+            <cond language="ta-SG" variant="tamil" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dd7" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="te-IN" variant="telugu_india" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dd8" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="tg" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dd9" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="nod-Thai-TH" />
+            <cond language="sou-TH" />
+            <cond language="th-TH" variant="thai" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dda" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="tk-TM" variant="turkmen" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ddb" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="nso-ZA" variant="northern_sotho" />
+            <cond language="tn-BW" variant="pcqwerty" />
+            <cond language="tn-BW" variant="qwerty" />
+            <cond language="tn-BW" variant="tswana" />
+            <cond language="tn-ZA" variant="pcqwerty" />
+            <cond language="tn-ZA" variant="qwerty" />
+            <cond language="tn-ZA" variant="tswana" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ddf" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="tn-BW" variant="azerty" />
+            <cond language="tn-ZA" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ddc" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="tn-BW" variant="colemak" />
+            <cond language="tn-ZA" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ddd" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="tn-BW" variant="dvorak" />
+            <cond language="tn-ZA" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dde" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="tn-BW" variant="qwertz" />
+            <cond language="tn-ZA" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170de0" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="tt-RU" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170de1" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="bgx-TR" variant="turkish_q" />
+            <cond language="crh-Latn" variant="turkish_q" />
+            <cond language="gag-MD" variant="turkish_q" />
+            <cond language="kiu-TR" variant="kirmanjki" />
+            <cond language="kiu-TR" variant="turkish_q" />
+            <cond language="kmz-Latn-IR" variant="turkish_q" />
+            <cond language="lad-BA" variant="turkish_q" />
+            <cond language="tr-CY" variant="pcqwerty" />
+            <cond language="tr-CY" variant="qwerty" />
+            <cond language="tr-CY" variant="turkish_q" />
+            <cond language="tr-TR" variant="pcqwerty" />
+            <cond language="tr-TR" variant="qwerty" />
+            <cond language="tr-TR" variant="turkish_q" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170de6" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="tr-CY" variant="azerty" />
+            <cond language="tr-TR" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170de2" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="tr-CY" variant="colemak" />
+            <cond language="tr-TR" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170de3" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="tr-CY" variant="dvorak" />
+            <cond language="tr-TR" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170de4" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="bgx-TR" variant="turkish_f" />
+            <cond language="crh-Latn" variant="turkish_f" />
+            <cond language="gag-MD" variant="turkish_f" />
+            <cond language="kiu-TR" variant="turkish_f" />
+            <cond language="tr-CY" variant="turkish_f" />
+            <cond language="tr-TR" variant="turkish_f" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170de5" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="tr-CY" variant="qwertz" />
+            <cond language="tr-TR" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170de7" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="ug-CN" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170de8" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="uk-UA" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170de9" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="ur-IN" variant="urdu_in" />
+            <cond language="ur-PK" variant="urdu_pakistan" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dea" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="uz-Cyrl-UZ" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170deb" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="vi-VN" variant="pcqwerty" />
+            <cond language="vi-VN" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170def" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="vi-VN" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dec" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="vi-VN" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ded" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="vi-VN" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dee" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="vi-VN" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170df0" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="wo" variant="azerty" />
+            <cond language="wo" variant="wolof" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170df3" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="wo" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170df1" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="wo" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170df2" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="wo" variant="pcqwerty" />
+            <cond language="wo" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170df4" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="wo" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170df5" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="yo" variant="pcqwerty" />
+            <cond language="yo" variant="qwerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170df9" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="yo" variant="azerty" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170df6" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="yo" variant="colemak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170df7" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="yo" variant="dvorak" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170df8" />
+    </else_if>
+    <else_if>
+        <any_of>
+            <cond language="yo" variant="qwertz" />
+        </any_of>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dfa" />
+    </else_if>
+    <else_if variant="azerty">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d17" />
+    </else_if>
+    <else_if variant="colemak">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d18" />
+    </else_if>
+    <else_if variant="dvorak">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d19" />
+    </else_if>
+    <else_if variant="qwertz">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d1c" />
+    </else_if>
+    <else>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f170d1b" />
+    </else>
+</framework>

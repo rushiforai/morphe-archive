@@ -63,6 +63,7 @@ public final class LocketPatchesSettings {
     private static volatile boolean pendingRestart;
     private static volatile boolean plainColdLauncherStart;
     private static volatile boolean launchIntentRecorded;
+    private static volatile boolean crashRecorderInstalled;
     private static volatile LocketPatchesLogger.LogMode defaultLogMode = LocketPatchesLogger.LogMode.STANDARD;
 
     private static AtomicIntegerArray initLastHookStates(int size) {
@@ -82,13 +83,59 @@ public final class LocketPatchesSettings {
         }
         Context application = context.getApplicationContext();
         appContext = application != null ? application : context;
-        LocketRemoteConfigStore.init(appContext);
-        LocketPatchesLogger.init(appContext);
-        LocketCustomFontManager.init(appContext);
-        LocketScreenFlash.getCustomHex(appContext);
-        LocketNowPlayingSync.init(appContext);
-        LocketScheduleStore.rescheduleAllPending(appContext);
-        LocketLifecycle.ensureRegistered(appContext);
+        installColdStartCrashRecorder(appContext);
+        try { LocketRemoteConfigStore.init(appContext); } catch (Throwable ignored) {}
+        try { LocketPatchesLogger.init(appContext); } catch (Throwable ignored) {}
+        try { LocketCustomFontManager.init(appContext); } catch (Throwable ignored) {}
+        try { LocketScreenFlash.getCustomHex(appContext); } catch (Throwable ignored) {}
+        try { LocketNowPlayingSync.init(appContext); } catch (Throwable ignored) {}
+        try { LocketScheduleStore.rescheduleAllPending(appContext); } catch (Throwable ignored) {}
+        try { LocketLifecycle.ensureRegistered(appContext); } catch (Throwable ignored) {}
+    }
+
+    /**
+     * Installs a chained cold-start UncaughtExceptionHandler so early crashes on Android 17+ /
+     * HyperOS (#208) are captured into AuroraCrashFlightRecorder and persisted as a PII-redacted
+     * trace at {@code Android/data/<pkg>/files/locket-last-crash.txt}.
+     */
+    private static void installColdStartCrashRecorder(final Context ctx) {
+        if (ctx == null || crashRecorderInstalled) {
+            return;
+        }
+        crashRecorderInstalled = true;
+        try {
+            final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
+            Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
+                String tName = thread != null ? thread.getName() : "unknown";
+                try {
+                    app.zaxor.aurora.AuroraCrashFlightRecorder.recordFaultEvent(ctx, "Locket Aurora", tName, throwable);
+                } catch (Throwable ignored) {}
+                try {
+                    java.io.StringWriter sw = new java.io.StringWriter();
+                    java.io.PrintWriter pw = new java.io.PrintWriter(sw);
+                    pw.println("Locket Aurora Cold-Start Crash Trace");
+                    pw.println("Android API: " + android.os.Build.VERSION.SDK_INT);
+                    pw.println("Thread: " + tName);
+                    if (throwable != null) {
+                        throwable.printStackTrace(pw);
+                    }
+                    pw.flush();
+                    String redacted = app.zaxor.aurora.AuroraRedactor.redact(sw.toString());
+                    java.io.File dir = ctx.getExternalFilesDir(null);
+                    if (dir == null) dir = ctx.getFilesDir();
+                    if (dir != null) {
+                        java.io.File out = new java.io.File(dir, "locket-last-crash.txt");
+                        try (java.io.FileOutputStream fos = new java.io.FileOutputStream(out, false)) {
+                            fos.write(redacted.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                            fos.flush();
+                        }
+                    }
+                } catch (Throwable ignored) {}
+                if (previous != null) {
+                    previous.uncaughtException(thread, throwable);
+                }
+            });
+        } catch (Throwable ignored) {}
     }
 
     /**

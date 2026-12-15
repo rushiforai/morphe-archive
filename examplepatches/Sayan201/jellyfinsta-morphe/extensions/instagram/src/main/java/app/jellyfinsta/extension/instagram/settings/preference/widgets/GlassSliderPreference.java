@@ -8,6 +8,7 @@ package app.jellyfinsta.extension.instagram.settings.preference.widgets;
 
 import android.content.Context;
 import android.graphics.PorterDuff;
+import android.graphics.Typeface;
 import android.preference.Preference;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -102,6 +103,7 @@ public final class GlassSliderPreference extends Preference {
 
         titleView = new TextView(context);
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        titleView.setTypeface(Typeface.DEFAULT);
         header.addView(titleView, new LinearLayout.LayoutParams(
                 0,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -110,6 +112,7 @@ public final class GlassSliderPreference extends Preference {
 
         valueView = new TextView(context);
         valueView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        valueView.setTypeface(Typeface.DEFAULT);
         header.addView(valueView, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -117,6 +120,7 @@ public final class GlassSliderPreference extends Preference {
 
         summaryView = new TextView(context);
         summaryView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        summaryView.setTypeface(Typeface.DEFAULT);
         summaryView.setPadding(0, InstagramPreferenceStyle.dp(context, 2), 0, 0);
         row.addView(summaryView, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,

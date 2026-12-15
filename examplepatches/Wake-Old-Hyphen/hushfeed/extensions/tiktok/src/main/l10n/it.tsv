@@ -1783,7 +1783,7 @@ Posts	Post
 Show exact counts	Mostra i numeri esatti
 Show counts as full numbers, like 1,234,567 instead of 1.2M.	Mostra i numeri per intero, ad esempio 1.234.567 invece di 1.2M.
 Play SDR instead of HDR	Riproduci in SDR invece che in HDR
-HDR videos light the screen extra bright. This plays the standard (SDR) version instead, so the screen doesn't jump to full brightness. On Android 13 and later it also draws videos inside TikTok instead of on a layer of their own, so one with no standard version (Dolby Vision, HDR10+) stays at normal brightness. It can use a little more battery.	I video HDR illuminano lo schermo in modo extra. Questo riproduce invece la versione standard (SDR), così lo schermo non salta alla luminosità massima. Su Android 13 e successivi disegna anche i video dentro TikTok invece che su un livello a parte, così uno senza versione standard (Dolby Vision, HDR10+) resta alla luminosità normale. Può consumare un po' più di batteria.
+HDR videos light the screen extra bright. This plays the standard (SDR) version instead, so the screen doesn't jump to full brightness.	I video HDR illuminano lo schermo in modo extra. Questo riproduce invece la versione standard (SDR), così lo schermo non salta alla luminosità massima.
 Remove story rings	Rimuovi gli anelli delle storie
 Take the story ring off profile pictures on the feed, in comments and on profiles. Tapping a picture opens the profile instead of the story.	Toglie l'anello della storia dalle foto profilo nel feed, nei commenti e nei profili. Toccando una foto si apre il profilo invece della storia.
 Remove the LIVE ring	Rimuovi l'anello LIVE
@@ -3246,7 +3246,7 @@ Latency %1$s s	Latenza %1$s s
 Room ID copied	ID stanza copiato
 LIVE room ID	ID della stanza LIVE
 Hide playable games	Nascondi i giochi giocabili
-Hide the mini games you can play right in the For You feed.	Nascondi i minigiochi che puoi giocare direttamente nel feed “Per te”.
+Hide the mini games you can play right in the For You feed, and videos that link to a TikTok Minis game.	Nascondi i minigiochi che puoi giocare direttamente nel feed “Per te” e i video che rimandano a un gioco di TikTok Minis.
 Playable games	Giochi giocabili
 Hide the pause icon	Nascondi l'icona di pausa
 A tap still pauses and plays the video, but the big play icon doesn't show over it.	Un tocco mette ancora in pausa e riproduce il video, ma l'icona grande di riproduzione non compare sopra.
@@ -4173,3 +4173,96 @@ Minimum account age	Età minima dell'account
 Days. Zero keeps every account. Hides posts from accounts made more recently, like the brand new ones content farms post from. The age comes from the account's ID, and Creator exceptions still show.	Giorni. Zero mantiene ogni account. Nasconde i post degli account creati più di recente, come quelli nuovissimi da cui pubblicano le content farm. L'età viene dall'ID dell'account, e le Eccezioni creator restano visibili.
 # context: a reason the feed filter names in its notice: posts hidden by Minimum account age
 Account age	Età dell'account
+# context: Region page: title of the card that lists what each region signal says (#688)
+Region check	Controllo della regione
+# context: Region check card line; %1$s is a country name with its code, like Japan (JP)
+SIM country: %1$s	Paese della SIM: %1$s
+# context: Region check card line; %1$s is a numeric operator code like 44010, %2$s the country it belongs to
+Operator code %1$s: %2$s	Codice operatore %1$s: %2$s
+# context: Region check card line: the country Match locale and timezone to country uses
+Locale and time zone: %1$s	Lingua e fuso orario: %1$s
+# context: Region check card line; %1$s is a zone name like Asia/Tokyo, %2$s its country
+Time zone %1$s: %2$s	Fuso orario %1$s: %2$s
+# context: Region check card line when TikTok's own store region file is empty
+TikTok hasn't saved a store region yet	TikTok non ha ancora salvato una regione dello store
+# context: Region check card line: the store region TikTok's servers gave, decided by the account
+TikTok's store region: %1$s, from the account	Regione dello store di TikTok: %1$s, dall'account
+# context: Region check card line: the store region, decided by the device
+TikTok's store region: %1$s, from the device	Regione dello store di TikTok: %1$s, dal dispositivo
+# context: Region check card line: the store region, worked out by TikTok on the phone itself
+TikTok's store region: %1$s, worked out on the phone	Regione dello store di TikTok: %1$s, ricavata sul telefono
+# context: Region check card line: the store region with no known source
+TikTok's store region: %1$s	Regione dello store di TikTok: %1$s
+# context: Region check card: the user's SIM, operator code and time zone name different countries
+Your own settings point to more than one country. Set them all to the same country, or turn the overrides off.	Le tue impostazioni indicano più di un paese. Impostale tutte sullo stesso paese o disattiva le sovrascritture.
+# context: Region check card: the store region differs from the SIM override because TikTok's servers get the real SIM by default
+TikTok's servers are told your phone's real SIM, so the store region follows the country you're in. That difference is normal with these settings.	Ai server di TikTok viene comunicata la SIM reale del telefono, quindi la regione dello store segue il paese in cui ti trovi. Con queste impostazioni la differenza è normale.
+# context: Region check card: TikTok's servers get the overridden SIM but still gave another store region
+TikTok's servers are told the SIM above and still kept their own answer. Your IP address or account history can keep a region in place.	Ai server di TikTok viene comunicata la SIM qui sopra, ma hanno mantenuto la loro risposta. Il tuo indirizzo IP o la cronologia dell'account possono tenere ferma una regione.
+# context: Region check card: every signal names one country
+These all point to the same country.	Indicano tutti lo stesso paese.
+# context: Region check card button: turns Override SIM details off (and with it the region rows)
+Turn overrides off	Disattiva le sovrascritture
+# context: Banner with Undo after the Region check card's button turned the overrides off
+Overrides turned off	Sovrascritture disattivate
+# context: a link on the About your TikTok account card that lists every switch with the red !
+Show them	Mostrali
+# context: a link on the About your TikTok account card that turns off every switch with the red ! that's on
+Turn them all off	Disattivali tutti
+# context: title of the list of every switch with the red !, opened from the About your TikTok account card
+Switches TikTok can see	Interruttori che TikTok può vedere
+# context: bar with Undo after Turn them all off turned every switch with the red ! off
+Switches TikTok can see are off	Gli interruttori che TikTok può vedere sono disattivati
+# context: bar shown when Turn them all off finds no switch with the red ! turned on
+None of them are on	Nessuno è attivo
+# context: bar shown when Show them finds no switch with the red ! in the patched app
+None of them are in this build	Nessuno è presente in questa build
+# context: Feed screen row (#695). Promote is TikTok's paid boost for your own videos; keep the name Promote as TikTok shows it
+Hide Promote offers on your videos	Nascondi le offerte di Promote sui tuoi video
+Hide the Promote banner and button on videos you posted, the Promote prompt TikTok shows right after you post, and Increase views in their share sheet.	Nasconde il banner e il pulsante di Promote sui video che hai pubblicato, l'invito a Promote che TikTok mostra subito dopo la pubblicazione e il pulsante di Promote nel loro menu di condivisione.
+# context: Downloads page row (#627). For You is TikTok's main feed tab; use the name the other offline rows in this table use for it
+Keep offline videos coming in For You	Continua a mostrare i video offline in Per te
+For You plays your saved offline videos when it can't load new ones, but only the ones you haven't watched, and it holds some of those back. This hands it every one, and once you've watched them all, it starts over.	Per te riproduce i tuoi video salvati offline quando non riesce a caricarne di nuovi, ma solo quelli che non hai guardato, e ne tiene da parte alcuni. Questo glieli dà tutti, e quando li hai guardati tutti ricomincia da capo.
+# context: Comments page row (#694). Repost is TikTok's own action; use the word this table's Keep Repost row uses for it
+Repost from a comment's menu	Repost dal menu di un commento
+Press and hold a comment to find TikTok's Repost in its menu, on accounts TikTok doesn't offer it to. TikTok can still turn a repost down.	Tieni premuto un commento per trovare il Repost di TikTok nel suo menu, sugli account a cui TikTok non lo offre. TikTok può comunque rifiutare un repost.
+# context: Profile page rows and the Follow history dialog (#689). Name Export followers and following, Unfollow accounts that don't follow you back and Update now by the titles this table gives them; the last four are short notices
+Keep a follow history	Tieni una cronologia dei follower
+Each time Hushfeed reads your whole followers or following list, it notes who's new and who's gone, with the date. Export followers and following, Unfollow accounts that don't follow you back and Update now under Follow history all read them. It stays on this phone.	Ogni volta che Hushfeed legge per intero la lista dei tuoi follower o dei seguiti, annota chi è nuovo e chi se n'è andato, con la data. Le leggono Esporta follower e seguiti, Smetti di seguire chi non ti segue e Aggiorna ora in Cronologia dei follower. Resta tutto su questo telefono.
+Follow history	Cronologia dei follower
+Who followed you or stopped since the history started, with dates, and who followed you back. It can be saved as a CSV from here.	Chi ha iniziato o smesso di seguirti da quando è iniziata la cronologia, con le date, e chi ha ricambiato il follow. Da qui puoi salvarla come CSV.
+Update now	Aggiorna ora
+Save as CSV	Salva come CSV
+Nothing is in the history yet. Update now reads both of your lists to start it.	La cronologia è ancora vuota. Aggiorna ora legge entrambe le liste per avviarla.
+Turn on Keep a follow history to start one.	Attiva Tieni una cronologia dei follower per avviarne una.
+History started %1$s, last read %2$s	Cronologia iniziata il %1$s, ultima lettura %2$s
+New followers: %1$s	Nuovi follower: %1$s
+Unfollowed you: %1$s	Hanno smesso di seguirti: %1$s
+Followed you back: %1$s	Hanno ricambiato il follow: %1$s
+Not following you back: %1$s	Non ricambiano il follow: %1$s
+And %1$s more	E altri %1$s
+Keep a follow history is off, so new reads aren't noted.	Tieni una cronologia dei follower è disattivato, quindi le nuove letture non vengono annotate.
+Follow history started	Cronologia dei follower avviata
+Follow history updated	Cronologia dei follower aggiornata
+Stopped before the end of the list	Interrotto prima della fine della lista
+Follow history cleared	Cronologia dei follower cancellata
+# context: Profile page rows and the Your video stats dialog (#690). Name Keep stats of your videos and Your video stats by the titles this table gives them; %1$s to %2$s are clock times; the last one is a short notice
+Keep stats of your videos	Tieni le statistiche dei tuoi video
+When your profile loads, the views, likes, comments, shares and saves TikTok shows for your videos are noted over time. Your video stats shows how fast each one grew. It stays on this phone.	Quando il tuo profilo si carica, le visualizzazioni, i Mi piace, i commenti, le condivisioni e i salvataggi che TikTok mostra per i tuoi video vengono annotati nel tempo. Statistiche dei tuoi video mostra quanto è cresciuto ciascuno. Resta tutto su questo telefono.
+Your video stats	Statistiche dei tuoi video
+How fast each of your videos grew, and which times of day your videos did best in their first days. It can be saved as a CSV from here.	Quanto è cresciuto ciascuno dei tuoi video e in quali ore del giorno i tuoi video sono andati meglio nei primi giorni. Da qui puoi salvarle come CSV.
+Nothing is noted yet. Open your profile and your videos' counts are noted as they load.	Non è ancora annotato nulla. Apri il tuo profilo e i numeri dei tuoi video vengono annotati mentre si caricano.
+Turn on Keep stats of your videos to start.	Attiva Tieni le statistiche dei tuoi video per iniziare.
+Videos noted: %1$s	Video annotati: %1$s
+Best times show up once videos are noted in their first %1$s days.	Gli orari migliori compaiono quando ci sono video annotati nei loro primi %1$s giorni.
+Best times to post, by views an hour in a video's first %1$s days:	Orari migliori per pubblicare, per visualizzazioni all'ora nei primi %1$s giorni di un video:
+%1$s to %2$s: %3$s views an hour	Dalle %1$s alle %2$s: %3$s visualizzazioni all'ora
+Views: %1$s, likes: %2$s	Visualizzazioni: %1$s, Mi piace: %2$s
+Views an hour since posting: %1$s	Visualizzazioni all'ora dalla pubblicazione: %1$s
+Views in the last day: %1$s	Visualizzazioni nell'ultimo giorno: %1$s
+Keep stats of your videos is off, so new counts aren't noted.	Tieni le statistiche dei tuoi video è disattivato, quindi i nuovi numeri non vengono annotati.
+Video stats cleared	Statistiche dei video cancellate
+# context: Playback page: switch under Play SDR instead of HDR, on Android 13 and later (#698)
+Draw videos inside TikTok	Disegna i video dentro TikTok
+# context: Playback page: summary of the switch under Play SDR instead of HDR (#698)
+Draws videos inside TikTok instead of on a layer of their own, so a video with no standard version (Dolby Vision, HDR10+) stays at normal brightness too. That takes more work and a little more battery, so turn it off if the feed feels choppy. Needs Play SDR instead of HDR.	Disegna i video dentro TikTok invece che su un livello a parte, così anche uno senza versione standard (Dolby Vision, HDR10+) resta alla luminosità normale. Richiede più lavoro e un po' più di batteria, quindi disattivalo se il feed scatta. Richiede Riproduci in SDR invece che in HDR.

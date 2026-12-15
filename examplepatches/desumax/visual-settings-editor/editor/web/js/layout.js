@@ -6,7 +6,7 @@ import { $ } from "./dom.js";
 import { I, mode, state, LS, store, design } from "./core.js";
 import { lchHex, youHue, themeColor } from "./stories/misc.js";
 import { listQuiet, renderBar } from "./list.js";
-import { LENS_NODES } from "./list-fit.js";
+import { fitLines, LENS_NODES } from "./list-fit.js";
 import { fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle } from "./list-glide.js";
 import { openDialog, closeDialog } from "./list-popups.js";
 import { barStays, tabletCheck } from "./list-changes.js";
@@ -25,6 +25,8 @@ function applyTheme() {
   ph.classList.toggle("theme-yt", theme === "yt"); ph.classList.toggle("theme-m3", theme !== "yt"); ph.classList.toggle("theme-glass", theme === "glass");
   if (theme === "glass") glassTierApply(); else { ph.removeAttribute("data-gt"); liquidSync(); }
   applyAppColors();
+  // the designs differ in type size (Original's titles are larger): a list already drawn is fitted again, as on a resize
+  if ($("list")?.firstChild) listQuiet(() => { fitOpts(); fitLines($("list")); });
 }
 // Glass adapts to the device, after ntvien/liquid-glass's device tiers: the same design is drawn with as
 // much real glass as the device can afford, so it never stutters. Only small, still things bend what is
@@ -178,10 +180,13 @@ function lensDefs() {
 // filter primitives the lenses share: the bend (displacement by the map "m") and one colour channel kept
 const lensDisp = out => `<feDisplacementMap in="SourceGraphic" in2="m" scale="0" xChannelSelector="R" yChannelSelector="G"${out ? ` result="${out}"` : ""}/>`;
 const lensOnly = (inp, row, out) => `<feColorMatrix in="${inp}" type="matrix" values="${row}" result="${out}"/>`;
+// the maps handed out in the deal going on (liquidSync): kept too, or a screen with many sizes of glass lost the
+// maps of its first parts to its last ones, while the screen just left still held on to its own
+const lensDealt = new Set();
 function lensFilter(w, h, r, L) {
   w = Math.max(2, Math.round(w)); h = Math.max(2, Math.round(h)); r = Math.min(r, w / 2, h / 2);
   const key = [w, h, Math.round(r), L.band, L.amount, L.chroma || 0, L.blur || 0, L.sat].join();
-  if (lensMaps.has(key)) { const id = lensMaps.get(key); lensMaps.delete(key); lensMaps.set(key, id); return id; } // now the newest
+  if (lensMaps.has(key)) { const id = lensMaps.get(key); lensMaps.delete(key); lensMaps.set(key, id); lensDealt.add(id); return id; } // now the newest
   const cv = lensCv; cv.width = w; cv.height = h; const cx = cv.getContext("2d"), im = cx.createImageData(w, h), D = im.data;
   const hw = w / 2, hh = h / 2, gr = Math.min(r * 1.5, hw, hh), B = L.band, A = L.amount, S = 2 * (A + 1);
   for (let i = 0; i < w * h; i++) { D[i * 4] = D[i * 4 + 1] = D[i * 4 + 2] = 128; D[i * 4 + 3] = 255; }
@@ -206,10 +211,10 @@ function lensFilter(w, h, r, L) {
   body += `<feColorMatrix in="d" type="saturate" values="${L.sat}"/>`;
   let defs = lensDefs();
   defs.firstChild.insertAdjacentHTML("beforeend", `<filter id="${id}" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">${body}</filter>`);
-  lensMaps.set(key, id);
+  lensMaps.set(key, id); lensDealt.add(id);
   if (lensMaps.size > LENS_KEEP) {
     const worn = new Set(lensOn.values().map(e => (/#(lens\d+)/.exec(e.style.backdropFilter || e.style.getPropertyValue("--lens7")) || [])[1]));
-    for (const [k, v] of lensMaps) { if (lensMaps.size <= LENS_KEEP) break; if (v === id || worn.has(v)) continue; lensMaps.delete(k); document.getElementById(v)?.remove(); }
+    for (const [k, v] of lensMaps) { if (lensMaps.size <= LENS_KEEP) break; if (v === id || worn.has(v) || lensDealt.has(v)) continue; lensMaps.delete(k); document.getElementById(v)?.remove(); }
   }
   return id;
 }
@@ -396,7 +401,7 @@ function liquidSync(t, menuToo) {
       want.push([e, m.offsetWidth || b.width, m.offsetHeight || b.height, r, LENS[R.L + (tier === 2 && LENS[R.L + "Full"] ? "Full" : "")], R.prop]);
     });
   }
-  const next = new Set(keep);
+  const next = new Set(keep); lensDealt.clear();
   want.forEach(([e, w, h, r, L, prop]) => { const v = `url(#${lensFilter(w, h, r, L)})`; if (prop) { if (e.style.getPropertyValue(prop) !== v) e.style.setProperty(prop, v); } else if (e.style.backdropFilter !== v) { e.style.backdropFilter = v; e.style.webkitBackdropFilter = v; } next.add(e); });
   lensOn.difference(next).forEach(e => lensClear(e)); lensOn = next;
 }
@@ -463,6 +468,7 @@ function glassSample(ev) {
   });
 }
 function glassJudge(dts) {
+  if (theme !== "glass") return; // (frames counted after the design was switched away are not glass's, and were held against it)
   dts.sort((a, b) => a - b);
   const med = dts[dts.length >> 1], isSlow = med > GLASS_SLOW_MS ? 1 : 0, gc = glassDevice();
   let slow;
@@ -648,26 +654,26 @@ expose({ theme: () => theme, setTheme: () => setTheme, UI_DESIGNS: () => UI_DESI
   layoutPos: () => layoutPos, glassArtPlace: () => glassArtPlace, GLASS_K: () => GLASS_K, LENS: () => LENS,
   LENS_ROLES: () => LENS_ROLES, LENS_CAP: () => LENS_CAP, lensOK: () => lensOK, lensMaps: () => lensMaps,
   LENS_KEEP: () => LENS_KEEP, lensN: () => lensN, lensR: () => lensR, lensCv: () => lensCv, lensSd: () => lensSd,
-  lensDefs: () => lensDefs, lensDisp: () => lensDisp, lensOnly: () => lensOnly, lensFilter: () => lensFilter,
-  LENS_DPR: () => LENS_DPR, lensMapCache: () => lensMapCache, lensMap: () => lensMap, lensSplit: () => lensSplit,
-  lensInstN: () => lensInstN, lensInstance: () => lensInstance, LENS_MOTION: () => LENS_MOTION,
-  LENS_WHEEL: () => LENS_WHEEL, GLASS_LOOK_PROPS: () => GLASS_LOOK_PROPS, GLASS_NODES: () => GLASS_NODES,
-  GLASS_CLASSES: () => GLASS_CLASSES, GLASS_ANY: () => GLASS_ANY, glassStyled: () => glassStyled,
-  glassLookProp: () => glassLookProp, glassNode: () => glassNode, glassStyleMap: () => glassStyleMap,
-  glassOwns: () => glassOwns, glassPlain: () => glassPlain, motionLensOK: () => motionLensOK,
-  lensCopyOf: () => lensCopyOf, lensOn: () => lensOn, lensRaf: () => lensRaf, lensClear: () => lensClear,
-  liquidSync: () => liquidSync, liquidSoon: () => liquidSoon, GLASS_WINDOWS: () => GLASS_WINDOWS,
-  GLASS_SLOW_OF: () => GLASS_SLOW_OF, GLASS_SLOW_MS: () => GLASS_SLOW_MS, GLASS_CRAWL: () => GLASS_CRAWL,
-  GLASS_FAST_OF: () => GLASS_FAST_OF, GLASS_FLAG_WIN: () => GLASS_FLAG_WIN, GLASS_FLAG_OF: () => GLASS_FLAG_OF,
-  GLASS_SMOOTH_MS: () => GLASS_SMOOTH_MS, glassWatch: () => glassWatch, glassVisit: () => glassVisit,
-  glassBusyPhone: () => glassBusyPhone, glassSample: () => glassSample, glassJudge: () => glassJudge,
-  setGlassForce: () => setGlassForce, YT_THEME_KEY: () => YT_THEME_KEY, ytThemePick: () => ytThemePick,
-  ytDark: () => ytDark, setYtTheme: () => setYtTheme, ytThemeChanged: () => ytThemeChanged,
-  renderAgain: () => renderAgain, appBg: () => appBg, lift: () => lift, sink: () => sink, mixHex: () => mixHex,
-  GLASS_LITE_SINK: () => GLASS_LITE_SINK, APP_VARS: () => APP_VARS, youAccent: () => youAccent,
-  applyAppColors: () => applyAppColors, appVars: () => appVars, applyLayout: () => applyLayout, fitSig: () => fitSig,
-  DEVICES: () => DEVICES, device_: () => device_, uiScale: () => uiScale, setDevice_: () => setDevice_,
-  applyDevice: () => applyDevice },
+  lensDefs: () => lensDefs, lensDisp: () => lensDisp, lensOnly: () => lensOnly, lensDealt: () => lensDealt,
+  lensFilter: () => lensFilter, LENS_DPR: () => LENS_DPR, lensMapCache: () => lensMapCache, lensMap: () => lensMap,
+  lensSplit: () => lensSplit, lensInstN: () => lensInstN, lensInstance: () => lensInstance,
+  LENS_MOTION: () => LENS_MOTION, LENS_WHEEL: () => LENS_WHEEL, GLASS_LOOK_PROPS: () => GLASS_LOOK_PROPS,
+  GLASS_NODES: () => GLASS_NODES, GLASS_CLASSES: () => GLASS_CLASSES, GLASS_ANY: () => GLASS_ANY,
+  glassStyled: () => glassStyled, glassLookProp: () => glassLookProp, glassNode: () => glassNode,
+  glassStyleMap: () => glassStyleMap, glassOwns: () => glassOwns, glassPlain: () => glassPlain,
+  motionLensOK: () => motionLensOK, lensCopyOf: () => lensCopyOf, lensOn: () => lensOn, lensRaf: () => lensRaf,
+  lensClear: () => lensClear, liquidSync: () => liquidSync, liquidSoon: () => liquidSoon,
+  GLASS_WINDOWS: () => GLASS_WINDOWS, GLASS_SLOW_OF: () => GLASS_SLOW_OF, GLASS_SLOW_MS: () => GLASS_SLOW_MS,
+  GLASS_CRAWL: () => GLASS_CRAWL, GLASS_FAST_OF: () => GLASS_FAST_OF, GLASS_FLAG_WIN: () => GLASS_FLAG_WIN,
+  GLASS_FLAG_OF: () => GLASS_FLAG_OF, GLASS_SMOOTH_MS: () => GLASS_SMOOTH_MS, glassWatch: () => glassWatch,
+  glassVisit: () => glassVisit, glassBusyPhone: () => glassBusyPhone, glassSample: () => glassSample,
+  glassJudge: () => glassJudge, setGlassForce: () => setGlassForce, YT_THEME_KEY: () => YT_THEME_KEY,
+  ytThemePick: () => ytThemePick, ytDark: () => ytDark, setYtTheme: () => setYtTheme,
+  ytThemeChanged: () => ytThemeChanged, renderAgain: () => renderAgain, appBg: () => appBg, lift: () => lift,
+  sink: () => sink, mixHex: () => mixHex, GLASS_LITE_SINK: () => GLASS_LITE_SINK, APP_VARS: () => APP_VARS,
+  youAccent: () => youAccent, applyAppColors: () => applyAppColors, appVars: () => appVars,
+  applyLayout: () => applyLayout, fitSig: () => fitSig, DEVICES: () => DEVICES, device_: () => device_,
+  uiScale: () => uiScale, setDevice_: () => setDevice_, applyDevice: () => applyDevice },
   { theme: v => (theme = v), setTheme: v => (setTheme = v), applyTheme: v => (applyTheme = v),
   glassTier: v => (glassTier = v), glassCap: v => (glassCap = v), glassForced: v => (glassForced = v),
   glassGC: v => (glassGC = v), glassDevice: v => (glassDevice = v), glassHighEnd: v => (glassHighEnd = v),

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0413" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <LinearLayout android:orientation="vertical" android:tag="?APKTOOL_DUMMYVAL_0x7f040080" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f08023f" android:paddingTop="@dimen/APKTOOL_DUMMYVAL_0x7f07036b" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_weight="1.0">
+        <LinearLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b040e" style="@style/APKTOOL_DUMMYVAL_0x7f15050d">
+            <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b040b" android:importantForAccessibility="no" style="@style/APKTOOL_DUMMYVAL_0x7f15050b" />
+            <com.google.android.libraries.inputmethod.widgets.text.AutoCenterScaleTextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b040d" app:APKTOOL_DUMMYVAL_0x7f0408f9="APKTOOL_DUMMYVAL_0x7f0b0781" style="@style/APKTOOL_DUMMYVAL_0x7f15050c" />
+        </LinearLayout>
+        <com.google.android.libraries.inputmethod.widgets.text.TransformationTextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0412" style="@style/APKTOOL_DUMMYVAL_0x7f15050f" />
+    </LinearLayout>
+    <TextView android:textSize="@dimen/APKTOOL_DUMMYVAL_0x7f070369" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b040c" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f08023e" android:paddingBottom="12.0dip" android:layout_marginTop="@dimen/APKTOOL_DUMMYVAL_0x7f070367" android:text="@string/APKTOOL_DUMMYVAL_0x7f140189" android:maxLines="3" android:layout_weight="0.0" style="@style/APKTOOL_DUMMYVAL_0x7f15050f" />
+</LinearLayout>

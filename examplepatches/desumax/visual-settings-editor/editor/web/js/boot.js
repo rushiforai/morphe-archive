@@ -39,6 +39,16 @@ async function boot() {
   for (const [k, r] of rowless()) defaults[k] = r.def;
   loadPrefs(defaults);
   const saved = store.load();
+  // The YouTube version's own defaults are in place before the saved values come in: a saved value that equals the
+  // catalogue's default (Video action bar layout "Classic One-Row") read as "still the default" and was replaced
+  // by the version's default on every reload.
+  if (CAT.youtubeVersions && CAT.youtubeVersions.length) {
+    YT_VERSIONS.length = 0; YT_EXPERIMENTAL.clear();
+    CAT.youtubeVersions.forEach(v => { YT_VERSIONS.push(v.version); if (v.experimental) YT_EXPERIMENTAL.add(v.version); });
+    setYtVersion(YT_VERSIONS[0]);
+  }
+  if (saved.yt && YT_VERSIONS.includes(saved.yt)) setYtVersion(saved.yt);
+  applyVersion();
   // (with a setting's companion that has no row of its own: what Morphe found for it, isCompanion, core.js)
   if (saved.state) for (const k in saved.state) if (k in PREF || isCompanion(k)) loadPrefs({ [k]: saved.state[k] });
   setBaseline({ ...state });
@@ -49,13 +59,7 @@ async function boot() {
   if (saved.tabs) Object.assign(lastTab, saved.tabs);
   applyTheme();
   if (saved.device && DEVICES.some(d => d.id === saved.device)) setDevice_(saved.device);
-  if (CAT.youtubeVersions && CAT.youtubeVersions.length) {
-    YT_VERSIONS.length = 0; YT_EXPERIMENTAL.clear();
-    CAT.youtubeVersions.forEach(v => { YT_VERSIONS.push(v.version); if (v.experimental) YT_EXPERIMENTAL.add(v.version); });
-    setYtVersion(YT_VERSIONS[0]);
-  }
-  if (saved.yt && YT_VERSIONS.includes(saved.yt)) setYtVersion(saved.yt);
-  applyVersion();
+  applyVersion(); // (again: a saved value this version does not offer)
   $("ytVer").innerHTML = YT_VERSIONS.map(v => `<option value="${v}" ${v === ytVersion ? "selected" : ""}>${v}${YT_EXPERIMENTAL.has(v) ? " (experimental)" : ""}</option>`).join("");
   $("ytVer").onchange = e => { setYtVersion(e.target.value); applyVersion(); setTrayOpen(false); buildMembers(); commit(); };
   if (window.innerWidth > 860) applyDevice(); else { $("devBtns").innerHTML = ""; tabletCheck(); } // (the size first: which settings there are depends on it)

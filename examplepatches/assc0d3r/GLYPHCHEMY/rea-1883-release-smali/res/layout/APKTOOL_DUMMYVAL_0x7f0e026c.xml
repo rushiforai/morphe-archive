@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.widgets.SoftKeyboardView android:theme="@style/APKTOOL_DUMMYVAL_0x7f1509fe" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0424" app:APKTOOL_DUMMYVAL_0x7f0406b8="true" app:APKTOOL_DUMMYVAL_0x7f04074a="?APKTOOL_DUMMYVAL_0x7f040340" style="@style/APKTOOL_DUMMYVAL_0x7f1501d8"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.libraries.inputmethod.widgets.scaledkeyboard.ScaledKeyboardViewInner app:APKTOOL_DUMMYVAL_0x7f04038c="true" app:APKTOOL_DUMMYVAL_0x7f04038d="true" style="@style/APKTOOL_DUMMYVAL_0x7f150554">
+        <ViewSwitcher android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2a8b" android:layout_width="fill_parent" android:layout_height="fill_parent">
+            <FrameLayout android:layout_width="fill_parent" android:layout_height="fill_parent">
+                <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e056b" />
+            </FrameLayout>
+            <FrameLayout android:layout_width="fill_parent" android:layout_height="fill_parent">
+                <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e056c" />
+            </FrameLayout>
+        </ViewSwitcher>
+    </com.google.android.libraries.inputmethod.widgets.scaledkeyboard.ScaledKeyboardViewInner>
+</com.google.android.libraries.inputmethod.widgets.SoftKeyboardView>

@@ -118,6 +118,10 @@ internal class ExportSessionLedger(context: Context) {
         val copy: PublishedCopy?
             get() = ItemStateMachine.exportOf(state)?.copy
 
+        /** Where a local copy lived before export, or [LocalOrigin.CloudOnly]. */
+        val origin: LocalOrigin
+            get() = ItemStateMachine.exportOf(state)?.origin ?: LocalOrigin.CloudOnly
+
         /** What the copy still lacks of the original, while it is carried over or gave up. */
         val missing: LibraryState
             get() =
@@ -195,8 +199,13 @@ internal class ExportSessionLedger(context: Context) {
         fun retryFailed() = move(Event.RetryFailed)
 
         /** The item's copy is saved as [file]. */
-        fun published(published: PublishedCopy, committedBytes: Long, file: File) =
-            move(Event.Downloaded(published, CopyFile.At(file.path), committedBytes))
+        @JvmOverloads
+        fun published(
+            published: PublishedCopy,
+            committedBytes: Long,
+            file: File,
+            origin: LocalOrigin = LocalOrigin.CloudOnly,
+        ) = move(Event.Downloaded(published, CopyFile.At(file.path), committedBytes, origin))
 
         fun awaitReupload() =
             move(Event.AwaitReupload(checkNotNull(reuploadKey()) { "No re-upload key: $itemKey" }))
@@ -218,6 +227,9 @@ internal class ExportSessionLedger(context: Context) {
         fun trashRejected() = move(Event.TrashRejected)
 
         fun trashUnconfirmed() = move(Event.TrashUnconfirmed)
+
+        /** Updates the tracked copy path after moving it back to its original local folder. */
+        fun copyMoved(file: File) = move(Event.CopyMoved(CopyFile.At(file.path)))
 
         /** A remark on an exported item, such as a re-upload that did not start. */
         fun remark(text: String) = move(Event.Remark(text))

@@ -144,7 +144,7 @@ public final class InstagramPowerSuite {
             root.addView(sv);
         }
 
-        new AlertDialog.Builder(activity)
+        AlertDialog.Builder builder = new AlertDialog.Builder(activity)
                 .setView(root)
                 .setPositiveButton(vi ? "Lưu về máy" : "Save to Gallery", (d, w) -> {
                     String raw = urlInput.getText() != null ? urlInput.getText().toString().trim() : "";
@@ -154,8 +154,169 @@ public final class InstagramPowerSuite {
                     }
                     downloadMediaToGallery(activity, raw, vi);
                 })
-                .setNegativeButton(vi ? "Đóng" : "Close", null)
-                .show();
+                .setNegativeButton(vi ? "Đóng" : "Close", null);
+        if (CAPTURED_MEDIA_URLS.size() >= 2) {
+            final List<String> snapshot = new ArrayList<>(CAPTURED_MEDIA_URLS);
+            builder.setNeutralButton(
+                    vi ? ("Lưu cả bộ (" + snapshot.size() + ")") : ("Download All (" + snapshot.size() + ")"),
+                    (d, w) -> downloadMediaBatchToGallery(activity, snapshot, vi)
+            );
+        }
+        builder.show();
+    }
+
+    /**
+     * Filters and deduplicates a list of candidate carousel/post media URLs, keeping only valid HTTPS entries.
+     */
+    public static List<String> sanitizeBatchMediaUrls(List<String> rawUrls) {
+        List<String> clean = new ArrayList<>();
+        if (rawUrls == null) return clean;
+        for (String u : rawUrls) {
+            if (u == null) continue;
+            String trimmed = u.trim();
+            if (trimmed.startsWith("https://") && !clean.contains(trimmed)) {
+                clean.add(trimmed);
+            }
+        }
+        return clean;
+    }
+
+    /**
+     * Batch-downloads an entire carousel / multi-photo post set sequentially into MediaStore Gallery.
+     */
+    public static void downloadMediaBatchToGallery(final Activity activity, final List<String> urls, final boolean vi) {
+        if (activity == null) return;
+        final List<String> valid = sanitizeBatchMediaUrls(urls);
+        if (valid.isEmpty()) {
+            Toast.makeText(activity, vi ? "Không có URL media hợp lệ để tải" : "No valid media URLs to download", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final Context appCtx = activity.getApplicationContext();
+        final int total = valid.size();
+        Toast.makeText(activity,
+                vi ? ("Đang tải trọn bộ " + total + " ảnh/video HD...") : ("Downloading all " + total + " HD items..."),
+                Toast.LENGTH_SHORT).show();
+        IO_EXEC.execute(() -> {
+            int saved = 0;
+            for (int i = 0; i < total; i++) {
+                if (saveSingleMediaSync(appCtx, valid.get(i), i + 1)) {
+                    saved++;
+                }
+            }
+            final int okCount = saved;
+            postToast(activity, vi
+                    ? ("Đã lưu " + okCount + "/" + total + " mục vào InstagramX0R")
+                    : ("Saved " + okCount + "/" + total + " items to InstagramX0R"));
+        });
+    }
+
+    /**
+     * Builds a compact inline Download icon view for placement directly below feed photos/carousels.
+     * Single tap saves the current photo (or prompts single vs. full carousel when multiple items exist);
+     * long-press downloads the entire post set immediately.
+     */
+    public static TextView createInlineDownloadIcon(
+            final Activity activity,
+            final String singleUrl,
+            final List<String> carouselUrls,
+            final boolean vi
+    ) {
+        if (activity == null) return null;
+        if (!InstagramSettings.isFeatureActive(InstagramPatchFeature.HD_MEDIA_AVATAR_SAVER)
+                && !InstagramSettings.isFeatureActive(InstagramPatchFeature.SMART_NAMING_BATCH_SAVER)
+                && !InstagramSettings.isFeatureActive(InstagramPatchFeature.BATCH_CAROUSEL_MEDIA_SAVER)) {
+            return null;
+        }
+        final float dp = activity.getResources().getDisplayMetrics().density;
+        final List<String> batch = sanitizeBatchMediaUrls(carouselUrls);
+        final TextView btn = new TextView(activity);
+        btn.setText(batch.size() > 1 ? ("\u2B07 " + batch.size()) : "\u2B07");
+        btn.setTextColor(Color.WHITE);
+        btn.setTextSize(13f);
+        btn.setTypeface(Typeface.DEFAULT_BOLD);
+        btn.setGravity(Gravity.CENTER);
+        btn.setContentDescription(vi ? "Tải ảnh hoặc toàn bộ bài viết" : "Download photo or entire post");
+        int padH = (int) (10 * dp);
+        int padV = (int) (5 * dp);
+        btn.setPadding(padH, padV, padH, padV);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(14 * dp);
+        bg.setColor(0x99121826);
+        bg.setStroke((int) Math.max(1f, dp), 0x44FFFFFF);
+        btn.setBackground(bg);
+
+        btn.setOnClickListener(v -> {
+            if (batch.size() > 1) {
+                String[] options = vi
+                        ? new String[]{"Tải ảnh hiện tại", "Tải toàn bộ bộ ảnh (" + batch.size() + ")"}
+                        : new String[]{"Download current photo", "Download entire set (" + batch.size() + ")"};
+                new AlertDialog.Builder(activity)
+                        .setTitle(vi ? "Tùy chọn tải xuống" : "Download options")
+                        .setItems(options, (d, which) -> {
+                            if (which == 0 && singleUrl != null && singleUrl.startsWith("https://")) {
+                                downloadMediaToGallery(activity, singleUrl, vi);
+                            } else {
+                                downloadMediaBatchToGallery(activity, batch, vi);
+                            }
+                        })
+                        .show();
+            } else if (singleUrl != null && singleUrl.startsWith("https://")) {
+                downloadMediaToGallery(activity, singleUrl, vi);
+            } else {
+                openMediaSaverDialog(activity, vi);
+            }
+        });
+        btn.setOnLongClickListener(v -> {
+            if (!batch.isEmpty()) {
+                downloadMediaBatchToGallery(activity, batch, vi);
+                return true;
+            }
+            return false;
+        });
+        return btn;
+    }
+
+    private static boolean saveSingleMediaSync(Context appCtx, String urlStr, int indexSuffix) {
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL(urlStr).openConnection();
+            conn.setConnectTimeout(10000);
+            conn.setReadTimeout(20000);
+            conn.setInstanceFollowRedirects(true);
+            int code = conn.getResponseCode();
+            if (code < 200 || code >= 300) return false;
+            String mime = conn.getContentType();
+            boolean isVideo = (mime != null && mime.startsWith("video/")) || urlStr.toLowerCase(Locale.ROOT).contains(".mp4");
+            String ext = isVideo ? ".mp4" : ".jpg";
+            String finalMime = isVideo ? "video/mp4" : "image/jpeg";
+            String fileName = "IG_X0R_" + System.currentTimeMillis() + "_" + indexSuffix + ext;
+
+            ContentValues cv = new ContentValues();
+            cv.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
+            cv.put(MediaStore.MediaColumns.MIME_TYPE, finalMime);
+            if (Build.VERSION.SDK_INT >= 29) {
+                cv.put(MediaStore.MediaColumns.RELATIVE_PATH,
+                        (isVideo ? Environment.DIRECTORY_MOVIES : Environment.DIRECTORY_PICTURES) + "/InstagramX0R");
+            }
+            Uri collection = isVideo ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI : MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+            Uri outUri = appCtx.getContentResolver().insert(collection, cv);
+            if (outUri == null) return false;
+            try (InputStream in = conn.getInputStream();
+                 OutputStream out = appCtx.getContentResolver().openOutputStream(outUri)) {
+                if (out == null) return false;
+                byte[] buf = new byte[16384];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    out.write(buf, 0, n);
+                }
+                out.flush();
+            }
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
     }
 
     private static void downloadMediaToGallery(final Activity activity, final String urlStr, final boolean vi) {

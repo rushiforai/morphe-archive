@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-15T16:18:54",
+  "description": "## 1.2.0\n\n### Patches\n\n* Catalogue cache\n* Compile after install\n* Dark mode\n* Dark product photos\n* Disable trackers\n* Hide home promos\n* Hide sponsored listings\n* Keep scroll position\n* Log SDUI components (off by default)\n* Mod settings\n* Outside reviews\n* Remove barcode scanning from search\n* Safe delivery tip\n* Substitutions follow order switch\n* Zero sugar tag\n\nFor PC Express 26.9.11 (versionCode 580) only.",
+  "download_url": "https://github.com/tikkamasalla/pcx-morphe-patches/releases/download/v1.2.0/pcx-patches-1.2.0.mpp",
+  "signature_download_url": "",
+  "version": "1.2.0"
+}

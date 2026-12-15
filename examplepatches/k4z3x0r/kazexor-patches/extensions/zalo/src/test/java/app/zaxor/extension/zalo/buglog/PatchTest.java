@@ -74,12 +74,9 @@ public class PatchTest {
                 fromEnumConsts.add(patch.name());
             }
         }
-        assertEquals("Expected 61 modular Zalo Studio & Feature patches (56 default ON, 5 opt-in OFF)", 61, namedPatches.size());
+        assertEquals("Expected 50 modular Zalo Studio & Feature patches (45 default ON, 5 opt-in OFF)", 50, namedPatches.size());
         assertEquals("BugLogRegistry PatchId ids must match Patch enum 1-to-1", fromEnumIds, registryIds);
-        // S3 Chat File Keeper (MediaVaultPatch.kt) was permanently retired in favor of local offline AES-256-GCM (.kxv) Vault.
-        Set<String> expectedRegistered = new TreeSet<>(fromEnumConsts);
-        expectedRegistered.remove("CHAT_FILE_KEEPER");
-        assertEquals("Every active Patch enum constant must be registered via registerApplied(PatchId.*)", expectedRegistered, registeredConsts);
+        assertEquals("Every active Patch enum constant must be registered via registerApplied(PatchId.*)", fromEnumConsts, registeredConsts);
     }
 
     @Test

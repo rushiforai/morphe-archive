@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120000">
+        <item quantity="other">%1$d గంటలు</item>
+        <item quantity="one">%1$d గంట</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120001">
+        <item quantity="other">%1$d నిమిషాలు</item>
+        <item quantity="one">%1$d నిమిషం</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120002">
+        <item quantity="other">మీరు %1$d నిమిషాల పరిమితిని చేరుకుంటున్నారు</item>
+        <item quantity="one">మీరు %1$d నిమిషాల పరిమితిని చేరుకుంటున్నారు</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120003">
+        <item quantity="other">%1$d సెకన్లలో క్లోజ్ అవుతుంది…</item>
+        <item quantity="one">%1$d సెకనులో క్లోజ్ అవుతుంది…</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120004">
+        <item quantity="other">%d కీలు కేటాయించబడ్డాయి</item>
+        <item quantity="one">%d కీ కేటాయించబడింది</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120006">
+        <item quantity="other">%s ఇప్పుడు ఇన్‌స్టాల్ అయ్యాయి.</item>
+        <item quantity="one">%s ఇప్పుడు ఇన్‌స్టాల్ అయింది.</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120007">
+        <item quantity="other">%d గంటలు</item>
+        <item quantity="one">%d గంట</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120008">
+        <item quantity="other">%d పదాలు దిగుమతి అయ్యాయి</item>
+        <item quantity="one">%d పదం దిగుమతి అయింది</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120009">
+        <item quantity="other">మీరు గరిష్ఠంగా %d పదాలను జోడించవచ్చు</item>
+        <item quantity="one">మీరు గరిష్ఠంగా %d పదాన్ని జోడించవచ్చు</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f12000a">
+        <item quantity="other">%2$dకి %1$d నక్షత్రాలు ఇవ్వబడ్డాయి</item>
+        <item quantity="one">%2$dకి %1$d నక్షత్రం ఇవ్వబడింది</item>
+    </plurals>
+</resources>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:layout_width="fill_parent" android:layout_height="fill_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <ScrollView android:layout_width="fill_parent" android:layout_height="fill_parent">
+        <LinearLayout android:orientation="vertical" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginStart="24.0dip" android:layout_marginEnd="42.0dip">
+            <TextView android:layout_gravity="start" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2a4f" android:visibility="gone" style="@style/APKTOOL_DUMMYVAL_0x7f150d23" />
+            <TextView android:layout_gravity="start" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2a58" android:visibility="gone" style="@style/APKTOOL_DUMMYVAL_0x7f150d22" />
+            <com.google.android.material.appbar.CollapsingToolbarLayout android:layout_width="fill_parent" android:layout_height="wrap_content" app:APKTOOL_DUMMYVAL_0x7f040764="APKTOOL_DUMMYVAL_0x7f0b02a2|APKTOOL_DUMMYVAL_0x7f0b0785|APKTOOL_DUMMYVAL_0x7f0b0803" style="@style/APKTOOL_DUMMYVAL_0x7f150dd4">
+                <android.support.v7.widget.Toolbar android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2a50" android:tag=".keyboard-body-area" android:background="@android:color/white" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="?APKTOOL_DUMMYVAL_0x7f04035d" android:elevation="0.0dip" app:APKTOOL_DUMMYVAL_0x7f040529="0.0dip" app:APKTOOL_DUMMYVAL_0x7f04071a="APKTOOL_DUMMYVAL_0x7f0b06dd">
+                    <HorizontalScrollView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2a51" android:scrollbars="none" android:layout_width="wrap_content" android:layout_height="wrap_content">
+                        <LinearLayout android:orientation="horizontal" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2a52" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                    </HorizontalScrollView>
+                </android.support.v7.widget.Toolbar>
+            </com.google.android.material.appbar.CollapsingToolbarLayout>
+            <LinearLayout android:orientation="vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2a4c" android:layout_width="fill_parent" android:layout_height="wrap_content" />
+            <TextView android:layout_gravity="start" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2a45" android:layout_marginTop="@dimen/APKTOOL_DUMMYVAL_0x7f0709f2" style="@style/APKTOOL_DUMMYVAL_0x7f150d1f" />
+        </LinearLayout>
+    </ScrollView>
+    <include android:layout_gravity="end|center|top" android:layout_width="wrap_content" android:layout_height="wrap_content" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0810" />
+</FrameLayout>

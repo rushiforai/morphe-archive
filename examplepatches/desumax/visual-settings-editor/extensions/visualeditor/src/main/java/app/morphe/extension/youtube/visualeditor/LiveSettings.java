@@ -192,7 +192,7 @@ final class LiveSettings {
     /** Availability of every loaded setting, as Morphe's own list enables its rows. */
     static JSONObject available() {
         JSONObject out = new JSONObject();
-        for (Setting<?> s : Setting.allLoadedSettings()) {
+        for (Setting<?> s : new java.util.ArrayList<>(Setting.allLoadedSettings())) { // (a copy: called from the bridge's thread)
             try {
                 out.put(s.key, s.isAvailable());
             } catch (Exception ignored) {

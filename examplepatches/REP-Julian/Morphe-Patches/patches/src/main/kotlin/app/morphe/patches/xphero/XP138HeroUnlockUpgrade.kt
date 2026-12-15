@@ -102,14 +102,16 @@ val xp138UnlockAllHeroes = rawResourcePatch(
             heroData27.isFile -> heroData27
             else -> get(XP138Heroes.HERO_DATA)
         }
-        val arm64 = get(XP135NativeEditor.ARM64)
-        val native = if (arm64.isFile) arm64 else get(XP135NativeEditor.ARM32)
+        val natives = listOf(get(XP135NativeEditor.ARM64), get(XP135NativeEditor.ARM32)).filter { it.isFile }
+        require(natives.isNotEmpty()) { "Missing libil2cpp.so (arm64-v8a or armeabi-v7a)" }
         // Validate the original asset and native game logic before changing
         // either file. This remains opt-in and version-specific.
         val newHeroData = XP138Heroes.unlockAllHeroes(heroFile.readBytes())
-        val newNative = XP135NativeEditor.allowZeroPieceHeroUnlock(native.readBytes())
+        val patchedNatives = natives.map { lib ->
+            lib to XP135NativeEditor.allowZeroPieceHeroUnlock(lib.readBytes())
+        }
         heroFile.writeBytes(newHeroData)
-        native.writeBytes(newNative)
+        patchedNatives.forEach { (lib, bytes) -> lib.writeBytes(bytes) }
     }
 }
 
@@ -135,12 +137,14 @@ val xp138FreeHeroStarUpgrades = rawResourcePatch(
             v27Star.isFile -> v27Star
             else -> get(XP138Heroes.HERO_STAR)
         }
-        val arm64 = get(XP135NativeEditor.ARM64)
-        val native = if (arm64.isFile) arm64 else get(XP135NativeEditor.ARM32)
+        val natives = listOf(get(XP135NativeEditor.ARM64), get(XP135NativeEditor.ARM32)).filter { it.isFile }
+        require(natives.isNotEmpty()) { "Missing libil2cpp.so (arm64-v8a or armeabi-v7a)" }
         // Validate every source before modifying either file.
         val modifiedStars = XP138Heroes.freeStarUpgrades(starFile.readBytes())
-        val modifiedNative = XP135NativeEditor.freeHeroStarUpgrades(native.readBytes())
+        val patchedNatives = natives.map { lib ->
+            lib to XP135NativeEditor.freeHeroStarUpgrades(lib.readBytes())
+        }
         starFile.writeBytes(modifiedStars)
-        native.writeBytes(modifiedNative)
+        patchedNatives.forEach { (lib, bytes) -> lib.writeBytes(bytes) }
     }
 }

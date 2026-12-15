@@ -100,7 +100,7 @@ final class StarPrompt {
     }
 
     /** True for the Activity (or the alias's target) that Zalo's launcher intent resolves to. */
-    private static boolean isLauncher(Activity activity) {
+    static boolean isLauncher(Activity activity) {
         PackageManager pm = activity.getPackageManager();
         Intent intent = pm.getLaunchIntentForPackage(activity.getPackageName());
         ComponentName launch = intent == null ? null : intent.getComponent();
@@ -116,7 +116,7 @@ final class StarPrompt {
     }
 
     /** Zalo calls put the audio system in a communication or ringing mode; no permission needed. */
-    private static boolean inCall(Context context) {
+    static boolean inCall(Context context) {
         AudioManager audio = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
         return audio != null && audio.getMode() != AudioManager.MODE_NORMAL;
     }

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <ime announce_auto_selected_candidate="true" ascii_capable="true" auto_capital="true" class="com.google.android.apps.inputmethod.libs.latin5.LatinIme" display_app_completions="true" indicator_label="A" language="en-GB" string_id="ime_qwerty">
+        <if use_dummy_ime_in_alphabet="true">
+            <attrs class="com.google.android.libraries.inputmethod.ime.DummyIme" />
+        </if>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c2" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f1706a9" main_def="@xml/APKTOOL_DUMMYVAL_0x7f1707f0" pk_language_tag="en-Latn-US" pk_layout_type="qwerty" support_a11y_keyboard="true" variant="qwerty" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706cc" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f1706a9" pk_language_tag="und-Latn" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706be" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f1706a9" pk_language_tag="und-Latn" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c0" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f1706a9" pk_language_tag="und-Latn" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706bf" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f1706a9" pk_language_tag="und-Latn" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c8" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f1706a9" pk_language_tag="und-Latn" />
+        <extra_values>
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02dc" value="false" />
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b02e5" value="false" />
+            <item id="@id/APKTOOL_DUMMYVAL_0x7f0b0305" value="@string/APKTOOL_DUMMYVAL_0x7f140689" />
+        </extra_values>
+    </ime>
+</framework>

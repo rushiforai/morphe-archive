@@ -839,7 +839,7 @@
     "com.locket.Locket": {
       "app_name": "Locket Widget",
       "package_name": "com.locket.Locket",
-      "our_patch_count": 65,
+      "our_patch_count": 100,
       "external_providers_count": 2,
       "external_providers": [
         {
@@ -851,16 +851,6 @@
           "stars": 4,
           "patch_count": 75,
           "source_files_count": 164
-        },
-        {
-          "repo": "toidicakhia/morphe-app-patches",
-          "url": "https://github.com/toidicakhia/morphe-app-patches",
-          "head_sha": "f3b88ecb92e0",
-          "head_date": "2026-12-07T14:41:45Z",
-          "license": "GPL-3.0",
-          "stars": 17,
-          "patch_count": 43,
-          "source_files_count": 106
         }
       ],
       "unique_external_candidates": 105,
@@ -985,13 +975,11 @@
         {
           "external_patch_name": "Avoid duplicate camera capture",
           "status": "ALREADY_IMPLEMENTED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
-          "all_providers": [
-            "toidicakhia/morphe-app-patches"
-          ],
+          "all_providers": [],
           "target_versions": [
             "1.247.3"
           ],
@@ -1041,13 +1029,11 @@
         {
           "external_patch_name": "Bypass Play Integrity for username search",
           "status": "ALREADY_IMPLEMENTED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
-          "all_providers": [
-            "toidicakhia/morphe-app-patches"
-          ],
+          "all_providers": [],
           "target_versions": [
             "1.247.3"
           ],
@@ -1076,13 +1062,11 @@
         {
           "external_patch_name": "Bypass SSL pinning",
           "status": "EXCLUDED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
-          "all_providers": [
-            "toidicakhia/morphe-app-patches"
-          ],
+          "all_providers": [],
           "target_versions": [
             "1.247.3"
           ],
@@ -1149,13 +1133,11 @@
         {
           "external_patch_name": "Camera zoom picker",
           "status": "ALREADY_IMPLEMENTED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
-          "all_providers": [
-            "toidicakhia/morphe-app-patches"
-          ],
+          "all_providers": [],
           "target_versions": [
             "1.247.3"
           ],
@@ -1167,12 +1149,11 @@
         {
           "external_patch_name": "Cap camera photo resolution",
           "status": "ALREADY_IMPLEMENTED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
           "all_providers": [
-            "toidicakhia/morphe-app-patches",
             "RyuuseiAkira/locket-patches"
           ],
           "target_versions": [
@@ -1206,13 +1187,11 @@
         {
           "external_patch_name": "Clamp camera zoom to hardware range",
           "status": "ALREADY_IMPLEMENTED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
-          "all_providers": [
-            "toidicakhia/morphe-app-patches"
-          ],
+          "all_providers": [],
           "target_versions": [
             "1.247.3"
           ],
@@ -1224,12 +1203,11 @@
         {
           "external_patch_name": "Custom font",
           "status": "VERIFIED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
           "all_providers": [
-            "toidicakhia/morphe-app-patches",
             "RyuuseiAkira/locket-patches"
           ],
           "target_versions": [
@@ -1282,13 +1260,11 @@
         {
           "external_patch_name": "Default quick reaction",
           "status": "ALREADY_IMPLEMENTED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
-          "all_providers": [
-            "toidicakhia/morphe-app-patches"
-          ],
+          "all_providers": [],
           "target_versions": [
             "1.247.3"
           ],
@@ -1319,13 +1295,11 @@
         {
           "external_patch_name": "Default to back camera",
           "status": "ALREADY_IMPLEMENTED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
-          "all_providers": [
-            "toidicakhia/morphe-app-patches"
-          ],
+          "all_providers": [],
           "target_versions": [
             "1.247.3"
           ],
@@ -1337,13 +1311,11 @@
         {
           "external_patch_name": "Disable all telemetry",
           "status": "ALREADY_IMPLEMENTED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
-          "all_providers": [
-            "toidicakhia/morphe-app-patches"
-          ],
+          "all_providers": [],
           "target_versions": [
             "1.247.3"
           ],
@@ -1374,13 +1346,11 @@
         {
           "external_patch_name": "Disable History ads",
           "status": "ALREADY_IMPLEMENTED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
-          "all_providers": [
-            "toidicakhia/morphe-app-patches"
-          ],
+          "all_providers": [],
           "target_versions": [
             "1.247.3"
           ],
@@ -1411,13 +1381,11 @@
         {
           "external_patch_name": "Enable unsend message",
           "status": "ALREADY_IMPLEMENTED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
-          "all_providers": [
-            "toidicakhia/morphe-app-patches"
-          ],
+          "all_providers": [],
           "target_versions": [
             "1.247.3"
           ],
@@ -1467,13 +1435,11 @@
         {
           "external_patch_name": "Extra caption presets",
           "status": "ALREADY_IMPLEMENTED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
-          "all_providers": [
-            "toidicakhia/morphe-app-patches"
-          ],
+          "all_providers": [],
           "target_versions": [
             "1.247.3"
           ],
@@ -1485,12 +1451,11 @@
         {
           "external_patch_name": "Faster camera shutter",
           "status": "ALREADY_IMPLEMENTED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
           "all_providers": [
-            "toidicakhia/morphe-app-patches",
             "RyuuseiAkira/locket-patches"
           ],
           "target_versions": [
@@ -1505,12 +1470,11 @@
         {
           "external_patch_name": "Faster photo fallback",
           "status": "ALREADY_IMPLEMENTED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
           "all_providers": [
-            "toidicakhia/morphe-app-patches",
             "RyuuseiAkira/locket-patches"
           ],
           "target_versions": [
@@ -1525,12 +1489,11 @@
         {
           "external_patch_name": "Fix reactions in History",
           "status": "ALREADY_IMPLEMENTED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
           "all_providers": [
-            "toidicakhia/morphe-app-patches",
             "RyuuseiAkira/locket-patches"
           ],
           "target_versions": [
@@ -1583,12 +1546,11 @@
         {
           "external_patch_name": "Force-silent shutter",
           "status": "ALREADY_IMPLEMENTED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
           "all_providers": [
-            "toidicakhia/morphe-app-patches",
             "RyuuseiAkira/locket-patches"
           ],
           "target_versions": [
@@ -1660,13 +1622,11 @@
         {
           "external_patch_name": "Ghost mode for chat",
           "status": "ALREADY_IMPLEMENTED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
-          "all_providers": [
-            "toidicakhia/morphe-app-patches"
-          ],
+          "all_providers": [],
           "target_versions": [
             "1.247.3"
           ],
@@ -1678,13 +1638,11 @@
         {
           "external_patch_name": "Ghost mode for Lockets",
           "status": "ALREADY_IMPLEMENTED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
-          "all_providers": [
-            "toidicakhia/morphe-app-patches"
-          ],
+          "all_providers": [],
           "target_versions": [
             "1.247.3"
           ],
@@ -1696,12 +1654,11 @@
         {
           "external_patch_name": "Gold colour",
           "status": "ALREADY_IMPLEMENTED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
           "all_providers": [
-            "toidicakhia/morphe-app-patches",
             "RyuuseiAkira/locket-patches"
           ],
           "target_versions": [
@@ -1831,13 +1788,11 @@
         {
           "external_patch_name": "Keep deleted Lockets",
           "status": "EXCLUDED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
-          "all_providers": [
-            "toidicakhia/morphe-app-patches"
-          ],
+          "all_providers": [],
           "target_versions": [
             "1.247.3"
           ],
@@ -1847,13 +1802,11 @@
         {
           "external_patch_name": "Keep Gold badge toggle state local",
           "status": "EXCLUDED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
-          "all_providers": [
-            "toidicakhia/morphe-app-patches"
-          ],
+          "all_providers": [],
           "target_versions": [
             "1.247.3"
           ],
@@ -1863,12 +1816,11 @@
         {
           "external_patch_name": "Keep holiday captions",
           "status": "VERIFIED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
           "all_providers": [
-            "toidicakhia/morphe-app-patches",
             "RyuuseiAkira/locket-patches"
           ],
           "target_versions": [
@@ -1878,18 +1830,16 @@
           "kazexor_patch_names": [
             "Vietnamese Viral & Seasonal Caption Packs"
           ],
-          "rationale": "Reclaimed in Wave V via zero-hardcoded-offset dynamic overlay_items JSON preservation in Locket X0R (crediting toidicakhia/morphe-app-patches GPL-3.0)."
+          "rationale": "k4z3x0r/kazexor-patches (clean-room)"
         },
         {
           "external_patch_name": "Keep reaction animations",
           "status": "ALREADY_IMPLEMENTED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
-          "all_providers": [
-            "toidicakhia/morphe-app-patches"
-          ],
+          "all_providers": [],
           "target_versions": [
             "1.247.3"
           ],
@@ -1920,13 +1870,11 @@
         {
           "external_patch_name": "Keep unsent messages",
           "status": "EXCLUDED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
-          "all_providers": [
-            "toidicakhia/morphe-app-patches"
-          ],
+          "all_providers": [],
           "target_versions": [
             "1.247.3"
           ],
@@ -2010,12 +1958,11 @@
         {
           "external_patch_name": "Microphone toggle",
           "status": "ALREADY_IMPLEMENTED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
           "all_providers": [
-            "toidicakhia/morphe-app-patches",
             "RyuuseiAkira/locket-patches"
           ],
           "target_versions": [
@@ -2049,13 +1996,11 @@
         {
           "external_patch_name": "Mirror front camera",
           "status": "ALREADY_IMPLEMENTED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
-          "all_providers": [
-            "toidicakhia/morphe-app-patches"
-          ],
+          "all_providers": [],
           "target_versions": [
             "1.247.3"
           ],
@@ -2086,12 +2031,11 @@
         {
           "external_patch_name": "Music caption",
           "status": "ALREADY_IMPLEMENTED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
           "all_providers": [
-            "toidicakhia/morphe-app-patches",
             "RyuuseiAkira/locket-patches"
           ],
           "target_versions": [
@@ -2126,13 +2070,11 @@
         {
           "external_patch_name": "Non-blocking camera overrides",
           "status": "ALREADY_IMPLEMENTED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
-          "all_providers": [
-            "toidicakhia/morphe-app-patches"
-          ],
+          "all_providers": [],
           "target_versions": [
             "1.247.3"
           ],
@@ -2221,13 +2163,11 @@
         {
           "external_patch_name": "QR code scanner",
           "status": "ALREADY_IMPLEMENTED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
-          "all_providers": [
-            "toidicakhia/morphe-app-patches"
-          ],
+          "all_providers": [],
           "target_versions": [
             "1.247.3"
           ],
@@ -2239,13 +2179,11 @@
         {
           "external_patch_name": "Record video",
           "status": "ALREADY_IMPLEMENTED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
-          "all_providers": [
-            "toidicakhia/morphe-app-patches"
-          ],
+          "all_providers": [],
           "target_versions": [
             "1.247.3"
           ],
@@ -2351,13 +2289,11 @@
         {
           "external_patch_name": "Screenshot privacy",
           "status": "EXCLUDED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
-          "all_providers": [
-            "toidicakhia/morphe-app-patches"
-          ],
+          "all_providers": [],
           "target_versions": [
             "1.247.3"
           ],
@@ -2405,13 +2341,11 @@
         {
           "external_patch_name": "Show email login",
           "status": "ALREADY_IMPLEMENTED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
-          "all_providers": [
-            "toidicakhia/morphe-app-patches"
-          ],
+          "all_providers": [],
           "target_versions": [
             "1.247.3"
           ],
@@ -2423,12 +2357,11 @@
         {
           "external_patch_name": "Show usernames in friend lists",
           "status": "ALREADY_IMPLEMENTED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
           "all_providers": [
-            "toidicakhia/morphe-app-patches",
             "RyuuseiAkira/locket-patches"
           ],
           "target_versions": [
@@ -2443,13 +2376,11 @@
         {
           "external_patch_name": "Skip redundant video crop",
           "status": "ALREADY_IMPLEMENTED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
-          "all_providers": [
-            "toidicakhia/morphe-app-patches"
-          ],
+          "all_providers": [],
           "target_versions": [
             "1.247.3"
           ],
@@ -2480,13 +2411,11 @@
         {
           "external_patch_name": "Spoof Firebase signing certificate",
           "status": "ALREADY_IMPLEMENTED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
-          "all_providers": [
-            "toidicakhia/morphe-app-patches"
-          ],
+          "all_providers": [],
           "target_versions": [
             "1.247.3"
           ],
@@ -2517,12 +2446,11 @@
         {
           "external_patch_name": "Unlimited captions",
           "status": "ALREADY_IMPLEMENTED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
           "all_providers": [
-            "toidicakhia/morphe-app-patches",
             "RyuuseiAkira/locket-patches"
           ],
           "target_versions": [
@@ -2530,7 +2458,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "24/7 Camera Overlays & Unlimited Captions"
+            "24/7 Camera Overlays & Endless Caption Studio"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Extended multi-line caption limits' in patches-list.json."
         },
@@ -2549,7 +2477,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "24/7 Camera Overlays & Unlimited Captions"
+            "24/7 Camera Overlays & Endless Caption Studio"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Enable all interactive caption overlays' in patches-list.json."
         },
@@ -2592,13 +2520,11 @@
         {
           "external_patch_name": "Unlock Locket Gold",
           "status": "EXCLUDED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
-          "all_providers": [
-            "toidicakhia/morphe-app-patches"
-          ],
+          "all_providers": [],
           "target_versions": [
             "1.247.3"
           ],
@@ -2646,13 +2572,11 @@
         {
           "external_patch_name": "Unmute video playback",
           "status": "ALREADY_IMPLEMENTED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
-          "all_providers": [
-            "toidicakhia/morphe-app-patches"
-          ],
+          "all_providers": [],
           "target_versions": [
             "1.247.3"
           ],
@@ -2683,13 +2607,11 @@
         {
           "external_patch_name": "Unsend any message",
           "status": "ALREADY_IMPLEMENTED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
-          "all_providers": [
-            "toidicakhia/morphe-app-patches"
-          ],
+          "all_providers": [],
           "target_versions": [
             "1.247.3"
           ],
@@ -2701,13 +2623,11 @@
         {
           "external_patch_name": "Upload size debug",
           "status": "ALREADY_IMPLEMENTED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
-          "all_providers": [
-            "toidicakhia/morphe-app-patches"
-          ],
+          "all_providers": [],
           "target_versions": [
             "1.247.3"
           ],
@@ -2719,12 +2639,11 @@
         {
           "external_patch_name": "Upload videos from camera roll",
           "status": "EXCLUDED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
           "all_providers": [
-            "toidicakhia/morphe-app-patches",
             "RyuuseiAkira/locket-patches"
           ],
           "target_versions": [
@@ -2813,13 +2732,11 @@
         {
           "external_patch_name": "Widget refresh interval",
           "status": "ALREADY_IMPLEMENTED",
-          "primary_provider": "toidicakhia/morphe-app-patches",
-          "primary_provider_url": "https://github.com/toidicakhia/morphe-app-patches",
+          "primary_provider": "k4z3x0r/kazexor-patches (clean-room)",
+          "primary_provider_url": "https://github.com/k4z3x0r/kazexor-patches",
           "primary_commit_sha": "f3b88ecb92e0",
           "license": "GPL-3.0",
-          "all_providers": [
-            "toidicakhia/morphe-app-patches"
-          ],
+          "all_providers": [],
           "target_versions": [
             "1.247.3"
           ],
@@ -3106,7 +3023,7 @@
     "com.zing.zalo": {
       "app_name": "Zalo",
       "package_name": "com.zing.zalo",
-      "our_patch_count": 61,
+      "our_patch_count": 50,
       "external_providers_count": 6,
       "external_providers": [
         {
@@ -3306,7 +3223,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "MicroG-RE Google Drive Backup & OAuth Recovery"
+            "MicroG-RE Drive Backup, OAuth, Intervals & Media Age"
           ],
           "rationale": "Equivalent Drive Contacts permission bypass already implemented"
         },
@@ -3513,7 +3430,7 @@
             "26.08.01"
           ],
           "kazexor_patch_names": [
-            "Configurable Backup Intervals & Unlimited Media Age"
+            "MicroG-RE Drive Backup, OAuth, Intervals & Media Age"
           ],
           "rationale": "Equivalent configurable native backup interval already implemented"
         },
@@ -3585,7 +3502,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Custom Typeface & App Font Scale (89%–160%)"
+            "Custom Wallpaper, Typeface, Font Scale & Timestamps"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -3756,7 +3673,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "1-Tap Media, Story, ZVideo Saver & Expired Access"
+            "1-Tap Media, Story Saver, File Keeper & Media Purge"
           ],
           "rationale": "Equivalent profile avatar Save to Gallery already implemented in SaveMediaPatch.kt"
         },
@@ -3794,7 +3711,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "MicroG-RE Google Drive Backup & OAuth Recovery"
+            "MicroG-RE Drive Backup, OAuth, Intervals & Media Age"
           ],
           "rationale": "Equivalent Google Drive backup restoration already implemented"
         },
@@ -3814,7 +3731,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "1-Tap Media, Story, ZVideo Saver & Expired Access"
+            "1-Tap Media, Story Saver, File Keeper & Media Purge"
           ],
           "rationale": "Equivalent profile cover Save to Gallery already implemented in SaveMediaPatch.kt"
         },
@@ -3907,7 +3824,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Lossless Full-Res Photos & 1080p/60fps Video Upload"
+            "Pro Camera, Lossless Photos, 1080p Video & Picker"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -3925,7 +3842,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Lossless Full-Res Photos & 1080p/60fps Video Upload"
+            "Pro Camera, Lossless Photos, 1080p Video & Picker"
           ],
           "rationale": "Equivalent original photo quality patch already implemented"
         },
@@ -4038,7 +3955,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Stealth Read, Delivery & Typing Receipt Shields"
+            "1-Tap Master Ghost Mode, Stealth Receipts & Peek"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -4132,7 +4049,7 @@
             "26.11.02"
           ],
           "kazexor_patch_names": [
-            "Stealth Read, Delivery & Typing Receipt Shields"
+            "1-Tap Master Ghost Mode, Stealth Receipts & Peek"
           ],
           "rationale": "Equivalent outbound seen suppression already implemented"
         },
@@ -4171,7 +4088,7 @@
           ],
           "kazexor_patch_names": [
             "Ad-Free Inbox, Timeline, Stories & ZVideo Blocker",
-            "Timeline Declutter (Stories, ZVideo, Autoplay & Precache)"
+            "Timeline, Stories, zCloud & UI Clutter Blocker"
           ],
           "rationale": "Equivalent newsfeed promo & ZVideo hiding already implemented"
         },
@@ -4207,7 +4124,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Stealth Read, Delivery & Typing Receipt Shields"
+            "1-Tap Master Ghost Mode, Stealth Receipts & Peek"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -4225,7 +4142,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Stealth Read, Delivery & Typing Receipt Shields"
+            "1-Tap Master Ghost Mode, Stealth Receipts & Peek"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -4262,7 +4179,7 @@
             "26.11.02"
           ],
           "kazexor_patch_names": [
-            "Timeline Declutter (Stories, ZVideo, Autoplay & Precache)",
+            "Timeline, Stories, zCloud & UI Clutter Blocker",
             "Ad-Free Inbox, Timeline, Stories & ZVideo Blocker"
           ],
           "rationale": "Equivalent Timeline ZVideo & newsfeed hiding already implemented"
@@ -4359,7 +4276,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "1-Tap Media, Story, ZVideo Saver & Expired Access"
+            "1-Tap Media, Story Saver, File Keeper & Media Purge"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -4488,7 +4405,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "MicroG-RE Google Drive Backup & OAuth Recovery"
+            "MicroG-RE Drive Backup, OAuth, Intervals & Media Age"
           ],
           "rationale": "Equivalent microG Google Drive backup support already implemented"
         },
@@ -4542,7 +4459,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "External Browser Links, Substring Copy & Exact Time"
+            "Chat Ergonomics, External Links, Copy & Exact Time"
           ],
           "rationale": "Equivalent external browser link routing already implemented"
         },
@@ -4561,7 +4478,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Configurable Backup Intervals & Unlimited Media Age"
+            "MicroG-RE Drive Backup, OAuth, Intervals & Media Age"
           ],
           "rationale": "Equivalent backup interval configuration already implemented"
         },
@@ -4635,7 +4552,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "External Browser Links, Substring Copy & Exact Time"
+            "Chat Ergonomics, External Links, Copy & Exact Time"
           ],
           "rationale": "Equivalent external browser link routing already implemented"
         },
@@ -4653,7 +4570,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "External Browser Links, Substring Copy & Exact Time"
+            "Chat Ergonomics, External Links, Copy & Exact Time"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -4691,7 +4608,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Lossless Full-Res Photos & 1080p/60fps Video Upload"
+            "Pro Camera, Lossless Photos, 1080p Video & Picker"
           ],
           "rationale": "Equivalent original photo quality patch already implemented"
         },
@@ -4709,7 +4626,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Per-Chat Read-Only Composer Lock"
+            "Read-Only Composer Lock, Custom TTL & E2EE"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -4788,7 +4705,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Configurable Backup Intervals & Unlimited Media Age"
+            "MicroG-RE Drive Backup, OAuth, Intervals & Media Age"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -4806,7 +4723,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "MicroG-RE Google Drive Backup & OAuth Recovery",
+            "MicroG-RE Drive Backup, OAuth, Intervals & Media Age",
             "MicroG Dynamite Google Maps Location Bridge"
           ],
           "rationale": "Equivalent microG Drive & Maps support already implemented"
@@ -4843,7 +4760,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "1-Tap Media, Story, ZVideo Saver & Expired Access"
+            "1-Tap Media, Story Saver, File Keeper & Media Purge"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -4879,7 +4796,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "1-Tap Media, Story, ZVideo Saver & Expired Access"
+            "1-Tap Media, Story Saver, File Keeper & Media Purge"
           ],
           "rationale": "Equivalent Zalo story & media saver already implemented"
         },
@@ -4897,7 +4814,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Lossless Full-Res Photos & 1080p/60fps Video Upload"
+            "Pro Camera, Lossless Photos, 1080p Video & Picker"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -4917,7 +4834,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Stealth Read, Delivery & Typing Receipt Shields"
+            "1-Tap Master Ghost Mode, Stealth Receipts & Peek"
           ],
           "rationale": "Equivalent outbound seen suppression already implemented"
         },
@@ -4937,7 +4854,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Stealth Read, Delivery & Typing Receipt Shields"
+            "1-Tap Master Ghost Mode, Stealth Receipts & Peek"
           ],
           "rationale": "Equivalent typing indicator blocker already implemented"
         },
@@ -4991,7 +4908,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "1-Tap Master Ghost Mode & Private Presence"
+            "1-Tap Master Ghost Mode, Stealth Receipts & Peek"
           ],
           "rationale": "Exact patch name match already registered in KazeXor Zalo patches-list.json."
         },
@@ -5098,7 +5015,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Stealth Read, Delivery & Typing Receipt Shields"
+            "1-Tap Master Ghost Mode, Stealth Receipts & Peek"
           ],
           "rationale": "Equivalent typing indicator blocker already implemented"
         },
@@ -5116,7 +5033,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Stealth Read, Delivery & Typing Receipt Shields"
+            "1-Tap Master Ghost Mode, Stealth Receipts & Peek"
           ],
           "rationale": "Equivalent outbound seen suppression already implemented"
         },
@@ -5134,7 +5051,7 @@
             "26.11.01"
           ],
           "kazexor_patch_names": [
-            "Timeline Declutter (Stories, ZVideo, Autoplay & Precache)"
+            "Timeline, Stories, zCloud & UI Clutter Blocker"
           ],
           "rationale": "Equivalent Zalo Video recommendation hiding already implemented"
         }

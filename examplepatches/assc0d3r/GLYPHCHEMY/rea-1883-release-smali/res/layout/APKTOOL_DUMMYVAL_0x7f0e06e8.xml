@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout style="@style/APKTOOL_DUMMYVAL_0x7f150005"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <ImageView android:tag=".background-icon.for-action-key.for-action-default-key" android:layout_width="fill_parent" android:layout_height="fill_parent" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f08029c" android:scaleType="centerInside" />
+    <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e001c" />
+</FrameLayout>

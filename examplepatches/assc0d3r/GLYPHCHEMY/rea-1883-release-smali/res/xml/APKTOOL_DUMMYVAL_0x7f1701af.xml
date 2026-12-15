@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <ime announce_auto_selected_candidate="true" ascii_capable="true" auto_capital="true" class="com.google.android.apps.inputmethod.libs.latin5.LatinIme" display_app_completions="true" language="gsw-FR" string_id="ime_alsatian">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c2" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f170582" main_def="@xml/APKTOOL_DUMMYVAL_0x7f170736" pk_language_tag="qaa-Latn-x-alsatian" variant="alsatian" variant_label="@string/APKTOOL_DUMMYVAL_0x7f141451" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706be" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f170582" pk_language_tag="qaa-Latn-x-alsatian" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c9" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f170582" pk_language_tag="qaa-Latn-x-alsatian" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706cc" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f170582" pk_language_tag="qaa-Latn-x-alsatian" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c0" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f170582" pk_language_tag="qaa-Latn-x-alsatian" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706bf" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f170582" pk_language_tag="qaa-Latn-x-alsatian" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c8" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f170582" pk_language_tag="qaa-Latn-x-alsatian" />
+    </ime>
+</framework>

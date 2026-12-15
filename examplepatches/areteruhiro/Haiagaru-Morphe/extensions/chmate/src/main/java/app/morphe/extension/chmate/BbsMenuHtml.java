@@ -10,6 +10,8 @@ public final class BbsMenuHtml {
  private static final Pattern RAW=Pattern.compile("(?is)<!--.*?(?:-->|\\z)|<(script|style)\\b[^>]*>.*?(?:</\\1\\s*>|\\z)");
  private static final Pattern TITLE=Pattern.compile("(?is)<title\\b[^>]*>(.*?)</title\\s*>");
  private static final Pattern DOCUMENT_URL=Pattern.compile("(?is)<(?:link|meta)\\b[^>]*\\b(?:canonical|og:url)\\b[^>]*>");
+ private static final Pattern THREAD_PAGE=Pattern.compile(
+     "(?is)<meta\\b[^>]*\\bog:type\\b[^>]*\\b(?:article|forum\\.topic)\\b[^>]*>");
  private static final Pattern THREAD_ADDRESS=Pattern.compile("(?i)/(?:test|bbs)/read\\.cgi/[^\\s'\"<>]+/[0-9]{9,}(?=[/'\"?#\\s>]|$)");
  static String siteKey(String server){
   String host=server.toLowerCase(Locale.ROOT);
@@ -89,14 +91,16 @@ public final class BbsMenuHtml {
  public static int countForValidation(int count,String url){return count==1&&menuBoard(url)!=null?2:count;}
  static boolean isThreadDocument(String html){
   if(html==null)return false;
-  Matcher markers=DOCUMENT_URL.matcher(html);
+  String document=RAW.matcher(html).replaceAll("");
+  if(THREAD_PAGE.matcher(document).find())return true;
+  Matcher markers=DOCUMENT_URL.matcher(document);
   while(markers.find())if(THREAD_ADDRESS.matcher(markers.group()).find())return true;
   return false;
  }
  public static String boardDocument(String html,String board){
   return isThreadDocument(html)?"<title>"+escape(board)+"</title>":html;
  }
- private static String decode(String text){
+ static String decode(String text){
   Matcher m=Pattern.compile("&(#(?:[xX][0-9a-fA-F]+|[0-9]+)|amp|lt|gt|quot|apos|nbsp);").matcher(text);StringBuffer out=new StringBuffer();
   while(m.find()){String token=m.group(1),value=m.group();
    try{if(token.startsWith("#")){int point=token.matches("#[xX].*")?Integer.parseInt(token.substring(2),16):Integer.parseInt(token.substring(1));if(Character.isValidCodePoint(point)&&!(point>=0xd800&&point<=0xdfff))value=new String(Character.toChars(point));}

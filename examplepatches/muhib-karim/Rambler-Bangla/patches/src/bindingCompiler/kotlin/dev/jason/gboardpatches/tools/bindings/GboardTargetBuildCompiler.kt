@@ -399,6 +399,7 @@ object GboardTargetBuildCompiler {
                 when (character) {
                     '\\' -> "\\\\"
                     '"' -> "\\\""
+                    '$' -> "\\$"
                     '\n' -> "\\n"
                     '\r' -> "\\r"
                     '\t' -> "\\t"

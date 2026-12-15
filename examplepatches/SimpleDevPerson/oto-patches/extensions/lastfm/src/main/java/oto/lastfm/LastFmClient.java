@@ -78,6 +78,8 @@ public final class LastFmClient {
             super("Last.fm API error " + code);
             this.code = code;
         }
+
+        public boolean requiresPro() { return code == 33; }
     }
 
     private final URL endpoint;

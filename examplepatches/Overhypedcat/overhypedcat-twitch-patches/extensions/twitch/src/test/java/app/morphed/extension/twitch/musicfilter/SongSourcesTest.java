@@ -273,4 +273,15 @@ public class SongSourcesTest {
         assertEquals(Tracker.KNOWN_MAX, known.size());
         assertEquals("the latest first", "v" + (Tracker.KNOWN_MAX + 9), known.get(0).videoId);
     }
+
+    @Test
+    public void aSoundEffectShazamNamesIsNoSong() {
+        assertNull(ShazamClient.songOf(JsonParser.parse("{\"track\":{\"key\":\"1\",\"title\":\"Applause\",\"subtitle\":\"Sound FX\"}}")));
+        assertTrue(ShazamClient.soundEffect("SFX"));
+        assertTrue(ShazamClient.soundEffect("Sound Effects Library"));
+        assertTrue(ShazamClient.soundEffect("Sound Effect Library"));
+        assertFalse(ShazamClient.soundEffect("Sfxion"));
+        assertFalse(ShazamClient.soundEffect("Soundgarden"));
+        assertFalse(ShazamClient.soundEffect(null));
+    }
 }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item android:state_checkable="true" android:state_pressed="true" app:APKTOOL_DUMMYVAL_0x7f040542="12.0dip" />
+    <item android:state_checked="true" app:APKTOOL_DUMMYVAL_0x7f040542="50.0%" />
+    <item app:APKTOOL_DUMMYVAL_0x7f040542="4.0dip" />
+</selector>

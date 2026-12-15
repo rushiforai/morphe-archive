@@ -1,12 +1,12 @@
 {
-  "version": "v1.1.3",
+  "version": "v1.3.1",
   "appNames": {
     "com.instagram.android": "Instagram"
   },
   "patches": [
     {
       "name": "Save Instants",
-      "description": "Keeps the Instants you receive on your phone while you view them. Adds a Save Instants page, reached from a row at the top of Instagram's Settings and activity screen, where you turn capture on, browse what was kept, download it and choose whose Instants to keep. Capture starts off. Where Instagram's Instants viewer can be reached, it also gets a download button.",
+      "description": "Keeps the Instants you receive while you view them. The Save Instants page in Instagram's Settings and activity screen offers offline copies, bulk downloads, favorites, cleanup, and backup and restore. Capture starts off. Supported cameras get a gallery button for posting photos and videos, and supported viewers get a download button.",
       "category": "Downloads",
       "use": true,
       "dependencies": [
@@ -14,6 +14,7 @@
       ],
       "compatiblePackages": {
         "com.instagram.android": [
+          "458.0.0.58.163",
           "457.0.0.55.73",
           "456.0.0.53.78"
         ]
@@ -29,6 +30,13 @@
             "5f3e50f435583c9ae626302a71f7340044087a7e2c60adacfc254205a993e305"
           ],
           "targets": [
+            {
+              "version": "458.0.0.58.163",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 386421780
+              }
+            },
             {
               "version": "457.0.0.55.73",
               "experimental": false,

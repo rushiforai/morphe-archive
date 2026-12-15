@@ -3,6 +3,7 @@ package app.morphe.extension.youtube.patches.fullscreen;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -55,7 +56,8 @@ final class YouTubeLibraryIconHelper {
     static void onNavigationEnumLoaded(Enum<?> ytNavigationEnum) {
         if (!YouTubeFullscreenFilter.swapProfileWithLibraryEnabled
                 && !YouTubeFullscreenFilter.homeScrollToolbarEnabled
-                && !YouTubeFullscreenFilter.transparentStatusBarEnabled) {
+                && !YouTubeFullscreenFilter.transparentStatusBarEnabled
+                && !YouTubeFullscreenFilter.navIconShadowEnabled) {
             return;
         }
         try {
@@ -87,6 +89,9 @@ final class YouTubeLibraryIconHelper {
                     registerAndSwapYouTab(tabView);
                 }
             }
+            if (YouTubeFullscreenFilter.navIconShadowEnabled) {
+                YouTubeNavIconShadowHelper.onNavigationTabLoaded(tabView);
+            }
         } catch (RuntimeException e) {
             Logger.printDebug(() -> "Failed handling image resource tab load: " + e.getMessage());
         }
@@ -112,6 +117,9 @@ final class YouTubeLibraryIconHelper {
                     registerAndSwapYouTab(tabView);
                 }
             }
+            if (YouTubeFullscreenFilter.navIconShadowEnabled) {
+                YouTubeNavIconShadowHelper.onNavigationTabLoaded(tabView);
+            }
         } catch (RuntimeException e) {
             Logger.printDebug(() -> "Failed handling navigation tab load: " + e.getMessage());
         }
@@ -120,7 +128,8 @@ final class YouTubeLibraryIconHelper {
     static void onPivotTabSelected(View tabView, boolean isSelected) {
         if ((!YouTubeFullscreenFilter.swapProfileWithLibraryEnabled
                 && !YouTubeFullscreenFilter.homeScrollToolbarEnabled
-                && !YouTubeFullscreenFilter.transparentStatusBarEnabled)
+                && !YouTubeFullscreenFilter.transparentStatusBarEnabled
+                && !YouTubeFullscreenFilter.navIconShadowEnabled)
                 || tabView == null) {
             return;
         }
@@ -153,6 +162,9 @@ final class YouTubeLibraryIconHelper {
             } catch (RuntimeException e) {
                 Logger.printDebug(() -> "Failed updating You tab selected state: " + e.getMessage());
             }
+        }
+        if (YouTubeFullscreenFilter.navIconShadowEnabled) {
+            YouTubeNavIconShadowHelper.onPivotTabSelected(tabView);
         }
         if (isSelected && (YouTubeFullscreenFilter.homeScrollToolbarEnabled
                 || (YouTubeFullscreenFilter.transparentStatusBarEnabled && !shortsTabSelected))) {
@@ -520,6 +532,14 @@ final class YouTubeLibraryIconHelper {
         private final RectF cardRect = new RectF();
         private WeakReference<TextView> siblingLabelRef;
         private boolean selectedState = false;
+        private Bitmap cachedShadowBitmap;
+        private int cachedShadowPad = 0;
+        private int cachedShadowW = 0;
+        private int cachedShadowH = 0;
+        private int cachedShadowColor = 0;
+        private int cachedShadowRevision = -1;
+        private boolean cachedShadowFilled = false;
+        private String cachedShadowStyle = null;
 
         LibraryIconView(Context context, TextView siblingLabel) {
             super(context);
@@ -528,6 +548,26 @@ final class YouTubeLibraryIconHelper {
             strokePaint.setStrokeCap(Paint.Cap.ROUND);
             strokePaint.setStrokeJoin(Paint.Join.ROUND);
             fillPaint.setStyle(Paint.Style.FILL);
+            YouTubeNavIconShadowHelper.registerCustomIconView(this);
+        }
+
+        @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            YouTubeNavIconShadowHelper.registerCustomIconView(this);
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            releaseShadowCache();
+            super.onDetachedFromWindow();
+        }
+
+        private void releaseShadowCache() {
+            if (cachedShadowBitmap != null && !cachedShadowBitmap.isRecycled()) {
+                cachedShadowBitmap.recycle();
+            }
+            cachedShadowBitmap = null;
         }
 
         void updateLabelRef(TextView siblingLabel) {
@@ -701,6 +741,19 @@ final class YouTubeLibraryIconHelper {
             }
         }
 
+        private void drawIconContent(Canvas target, float ox, float oy, float scale, boolean filled, String style) {
+            target.save();
+            target.translate(ox, oy);
+            if ("LIBRARY".equals(style)) {
+                drawLibraryIcon(target, scale, filled);
+            } else if ("FOLDER".equals(style)) {
+                drawFolderIcon(target, scale, filled);
+            } else {
+                drawPersonIcon(target, scale, filled);
+            }
+            target.restore();
+        }
+
         @Override
         protected void onDraw(Canvas canvas) {
             int w = getWidth();
@@ -718,20 +771,78 @@ final class YouTubeLibraryIconHelper {
             strokePaint.setColor(color);
             fillPaint.setColor(color);
 
-            canvas.save();
-            canvas.translate(ox, oy);
-
             boolean filled = selectedState || isSelected();
             String style = YouTubeAddonSettings.LIBRARY_ICON_STYLE.get();
-            if ("LIBRARY".equals(style)) {
-                drawLibraryIcon(canvas, scale, filled);
-            } else if ("FOLDER".equals(style)) {
-                drawFolderIcon(canvas, scale, filled);
-            } else {
-                drawPersonIcon(canvas, scale, filled);
+
+            if (YouTubeNavIconShadowHelper.isActive()) {
+                final int rev = YouTubeNavIconShadowHelper.getSettingsRevision();
+                if (cachedShadowBitmap == null
+                        || cachedShadowBitmap.isRecycled()
+                        || cachedShadowW != w
+                        || cachedShadowH != h
+                        || cachedShadowColor != color
+                        || cachedShadowFilled != filled
+                        || cachedShadowRevision != rev
+                        || (style != null ? !style.equals(cachedShadowStyle) : cachedShadowStyle != null)) {
+                    rebuildShadowBitmap(w, h, ox, oy, scale, color, filled, style, rev);
+                }
+                if (cachedShadowBitmap != null && !cachedShadowBitmap.isRecycled()) {
+                    canvas.drawBitmap(cachedShadowBitmap, -cachedShadowPad, -cachedShadowPad, null);
+                }
+            } else if (cachedShadowBitmap != null) {
+                releaseShadowCache();
             }
 
-            canvas.restore();
+            drawIconContent(canvas, ox, oy, scale, filled, style);
+        }
+
+        private void rebuildShadowBitmap(
+                int w,
+                int h,
+                float ox,
+                float oy,
+                float scale,
+                int color,
+                boolean filled,
+                String style,
+                int rev
+        ) {
+            releaseShadowCache();
+            final float density = YouTubeNavIconShadowHelper.resolveDensity(getResources());
+            final float radiusPx = Math.max(1f, YouTubeNavIconShadowHelper.getShadowRadiusDp() * density);
+            final String shadowStyle = YouTubeNavIconShadowHelper.getShadowStyle();
+            final int pad = (int) Math.ceil(radiusPx * 1.4f) + 4;
+            final int totalW = w + pad * 2;
+            final int totalH = h + pad * 2;
+            if (totalW <= 0 || totalH <= 0 || totalW > 512 || totalH > 512) {
+                return;
+            }
+            Bitmap iconBmp = null;
+            try {
+                iconBmp = Bitmap.createBitmap(totalW, totalH, Bitmap.Config.ARGB_8888);
+                Canvas iconCanvas = new Canvas(iconBmp);
+                drawIconContent(iconCanvas, ox + pad, oy + pad, scale, filled, style);
+                final boolean lightIcon = Color.luminance(color) >= 0.48f;
+                final int shadowColor = YouTubeNavIconShadowHelper.resolveShadowColor(lightIcon, shadowStyle);
+                cachedShadowBitmap = YouTubeNavIconShadowHelper.buildShadowBitmapFromIcon(
+                        iconBmp, pad, radiusPx, shadowStyle, shadowColor
+                );
+                cachedShadowPad = pad;
+                cachedShadowW = w;
+                cachedShadowH = h;
+                cachedShadowColor = color;
+                cachedShadowFilled = filled;
+                cachedShadowStyle = style;
+                cachedShadowRevision = rev;
+            } catch (OutOfMemoryError oom) {
+                Logger.printDebug(() -> "LibraryIconView shadow OOM skipped");
+            } catch (Exception ex) {
+                Logger.printDebug(() -> "LibraryIconView shadow rebuild failed: " + ex.getMessage());
+            } finally {
+                if (iconBmp != null && !iconBmp.isRecycled()) {
+                    iconBmp.recycle();
+                }
+            }
         }
     }
 }

@@ -89,16 +89,18 @@ internal object AppCompatibilities {
     const val OBSIDIAN_NAME = "Obsidian"
     const val OBSIDIAN_PACKAGE = "md.obsidian"
     const val OBSIDIAN_COLOR = 0x7C3AED
+    // Google Play App Signing (XAPK) & Official GitHub Releases (Dynalist Inc. universal APK)
     const val OBSIDIAN_SIGNER_SHA256 = "f6eec988e36eed4e9165b5b4bf2083ec1b1cf26611fabb01db4d4aa75735d999"
+    const val OBSIDIAN_GITHUB_SIGNER_SHA256 = "bd3bd52f4427b5ab7f8059d071a35e3de943c646546d32313da5f1cac254b7e4"
     const val OBSIDIAN_1_15_1_VERSION_CODE = 404
 
     fun obsidian(): Array<Compatibility> = arrayOf(
         Compatibility(
             name = OBSIDIAN_NAME,
             packageName = OBSIDIAN_PACKAGE,
-            apkFileType = ApkFileType.XAPK,
+            apkFileType = ApkFileType.APK,
             appIconColor = OBSIDIAN_COLOR,
-            signatures = setOf(OBSIDIAN_SIGNER_SHA256),
+            signatures = setOf(OBSIDIAN_SIGNER_SHA256, OBSIDIAN_GITHUB_SIGNER_SHA256),
             targets = listOf(
                 AppTarget(
                     version = "1.15.1",

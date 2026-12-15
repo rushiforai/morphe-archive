@@ -1,3 +1,19 @@
+## [2.31.0](https://github.com/amfakh/fakh-patches/compare/v2.30.0...v2.31.0) (2026-12-15)
+
+### New Features
+
+* **GitHub:** open the comment editor from text areas of issue forms ([3639f19](https://github.com/amfakh/fakh-patches/commit/3639f19d33184fb3acddd554a44557c1d2817eec)), closes [#44](https://github.com/amfakh/fakh-patches/issues/44)
+* **LinkedIn:** hide "Sort videos by" in the video viewer with the Feed sort switch ([11e99ce](https://github.com/amfakh/fakh-patches/commit/11e99ce8b8ae2ce55f562b38108bb15e8205ee9a))
+
+### Bug Fixes
+
+* **LinkedIn:** keep tab icons readable on the Video tab of the glass navigation bar ([77fec5d](https://github.com/amfakh/fakh-patches/commit/77fec5da1045b6ec1ed5076c6e9e3dede080996e))
+
+### Updated App Support
+
+* **LinkedIn:** add support for `4.1.1284`, next to `4.1.1283` ([4fd7d64](https://github.com/amfakh/fakh-patches/commit/4fd7d64ad0ba94a0522878f9848c558bbce30e79))
+* **Facer:** add support for `7.0.85`, drop `7.0.83` ([4fd7d64](https://github.com/amfakh/fakh-patches/commit/4fd7d64ad0ba94a0522878f9848c558bbce30e79))
+
 ## [2.30.0](https://github.com/amfakh/fakh-patches/compare/v2.29.1...v2.30.0) (2026-12-13)
 
 ### New Features

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <ime announce_auto_selected_candidate="true" ascii_capable="true" auto_capital="true" class="com.google.android.apps.inputmethod.libs.latin5.LatinIme" display_app_completions="true" language="fr" string_id="ime_french" supports_inline_suggestion="true">
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c9" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f17056b" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706cc" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f17056b" />
+        <keyboard_group supports_split_mode="true" variant="azerty">
+            <if>
+                <any_of>
+                    <cond enable_pk_simulator="false" />
+                    <cond enable_pk_simulator_setting="false" />
+                </any_of>
+                <attrs dynamic_layout="french_presto" />
+            </if>
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170002" support_a11y_keyboard="true" />
+            <layout_specific_settings resource_id="@xml/APKTOOL_DUMMYVAL_0x7f17005f" />
+            <keyboard def="@xml/APKTOOL_DUMMYVAL_0x7f17056b" type="prime">
+                <merge def="@xml/APKTOOL_DUMMYVAL_0x7f170734" />
+            </keyboard>
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170913" />
+        </keyboard_group>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706c0" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f17056b" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1706bf" lang_def="@xml/APKTOOL_DUMMYVAL_0x7f17056b" />
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f17003d" />
+    </ime>
+</framework>

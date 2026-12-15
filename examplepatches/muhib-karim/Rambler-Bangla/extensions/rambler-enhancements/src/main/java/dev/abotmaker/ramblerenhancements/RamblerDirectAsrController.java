@@ -26,22 +26,12 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 
 /**
- * Coordinates Tier 4 Direct Bangladeshi Audio ASR sessions:
- * <ol>
- *   <li>Verifies non-sensitive/non-incognito {@link EditorInfo} (fail-closed) and
- *       {@link Manifest.permission#RECORD_AUDIO} permission.</li>
- *   <li>Captures 16kHz mono PCM16 audio (capped at 60 seconds) while driving
- *       {@link RamblerVoiceOrbRuntime} live speech amplitude.</li>
- *   <li>Transcribes via {@link RamblerDirectAsrEngine}.</li>
- *   <li>Post-processes raw transcript through
- *       {@link RamblerTextPipeline#processCommitText(Object, String)} (Bangla phonetic, ITN,
- *       spoken edit commands, auto-punctuation, snippets, replace rules).</li>
- *   <li>Commits the final text on the main thread via
- *       {@link InputConnection#commitText(CharSequence, int)}, optionally scheduling Tier 3B
- *       {@link RamblerByokCleanupEngine#schedulePostCommitRefine}.</li>
- * </ol>
+ * Coordinates Tier 4 Direct Bangladeshi Audio ASR sessions: privacy/permission checks, 16kHz mono
+ * capture (capped at 60s), transcription via {@link RamblerDirectAsrEngine}, text post-processing,
+ * and main-thread commit with optional post-commit BYOK refinement.
  */
 public final class RamblerDirectAsrController {
     private static final String TAG = "RamblerDirectAsrCtrl";
@@ -54,7 +44,6 @@ public final class RamblerDirectAsrController {
     private static final int STATE_LISTENING = 1;
     private static final int STATE_TRANSCRIBING = 2;
 
-    /** Immutable session configuration for {@link RamblerDirectAsrController}. */
     public static final class Config {
         public final RamblerDirectAsrEngine.AsrConfig asrConfig;
         public final int maxDurationSeconds;
@@ -65,10 +54,7 @@ public final class RamblerDirectAsrController {
             this(asrConfig, MAX_RECORDING_SECONDS, true, null);
         }
 
-        public Config(
-                RamblerDirectAsrEngine.AsrConfig asrConfig,
-                int maxDurationSeconds,
-                boolean driveVoiceOrb) {
+        public Config(RamblerDirectAsrEngine.AsrConfig asrConfig, int maxDurationSeconds, boolean driveVoiceOrb) {
             this(asrConfig, maxDurationSeconds, driveVoiceOrb, null);
         }
 
@@ -84,7 +70,6 @@ public final class RamblerDirectAsrController {
         }
     }
 
-    /** Optional UI/lifecycle observer for direct ASR sessions (always invoked on main thread). */
     public interface Listener {
         void onListeningStarted();
         void onAudioLevel(float level);
@@ -108,17 +93,14 @@ public final class RamblerDirectAsrController {
     }
 
     private static final AtomicInteger STATE = new AtomicInteger(STATE_IDLE);
-    private static final AtomicReference<ActiveSession> ACTIVE_SESSION =
-            new AtomicReference<ActiveSession>();
-    private static final AtomicReference<ActiveSession> LAST_SESSION =
-            new AtomicReference<ActiveSession>();
-
-    private static volatile RamblerDirectAsrEngine.AudioRecorderFactory recorderFactoryForTesting;
-
+    private static final AtomicReference<ActiveSession> ACTIVE_SESSION = new AtomicReference<>();
+    private static final AtomicReference<ActiveSession> LAST_SESSION = new AtomicReference<>();
     private static final Object STATE_LOCK = new Object();
 
-    private RamblerDirectAsrController() {
-    }
+    private static volatile RamblerDirectAsrEngine.AudioRecorderFactory recorderFactoryForTesting;
+    private static volatile Handler cachedMainHandler;
+
+    private RamblerDirectAsrController() {}
 
     static void setRecorderFactoryForTesting(RamblerDirectAsrEngine.AudioRecorderFactory factory) {
         recorderFactoryForTesting = factory;
@@ -126,9 +108,7 @@ public final class RamblerDirectAsrController {
 
     static boolean awaitWorkerFinishedForTesting(long timeoutMs) {
         ActiveSession session = LAST_SESSION.get();
-        if (session == null) {
-            return true;
-        }
+        if (session == null) return true;
         try {
             return session.workerDoneLatch.await(Math.max(1L, timeoutMs), TimeUnit.MILLISECONDS);
         } catch (InterruptedException ignored) {
@@ -145,26 +125,12 @@ public final class RamblerDirectAsrController {
         STATE.set(STATE_IDLE);
     }
 
-    /** Returns {@code true} if the microphone is actively recording a direct ASR session. */
-    public static boolean isListening() {
-        return STATE.get() == STATE_LISTENING;
-    }
+    public static boolean isListening() { return STATE.get() == STATE_LISTENING; }
+    public static boolean isTranscribing() { return STATE.get() == STATE_TRANSCRIBING; }
+    public static boolean isActive() { return STATE.get() != STATE_IDLE; }
 
-    /** Returns {@code true} if captured audio is currently being transcribed. */
-    public static boolean isTranscribing() {
-        return STATE.get() == STATE_TRANSCRIBING;
-    }
-
-    /** Returns {@code true} if a direct ASR session is either listening or transcribing. */
-    public static boolean isActive() {
-        return STATE.get() != STATE_IDLE;
-    }
-
-    /** Safely checks {@link Manifest.permission#RECORD_AUDIO} without AndroidX dependencies. */
     public static boolean hasRecordAudioPermission(Context ctx) {
-        if (ctx == null) {
-            return false;
-        }
+        if (ctx == null) return false;
         try {
             return ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
                     == PackageManager.PERMISSION_GRANTED;
@@ -173,15 +139,9 @@ public final class RamblerDirectAsrController {
         }
     }
 
-    /**
-     * Toggles direct ASR: if already listening, stops recording and starts transcription;
-     * otherwise validates permissions &amp; field privacy and begins listening.
-     */
     public static boolean toggleOrStart(Context ctx, InputMethodService ims, Config cfg) {
         return toggleOrStart(ctx, ims, cfg, null);
     }
-
-    private static volatile Handler cachedMainHandler;
 
     private static Handler mainHandler() {
         Looper mainLooper = Looper.getMainLooper();
@@ -193,80 +153,61 @@ public final class RamblerDirectAsrController {
         return h;
     }
 
-    /** Toggles or starts direct ASR with an optional lifecycle {@link Listener}. */
     public static boolean toggleOrStart(
-            final Context ctx,
-            final InputMethodService ims,
-            final Config cfg,
-            final Listener listener) {
-        if (STATE.get() == STATE_LISTENING) {
-            return stopAndTranscribe();
-        }
-        if (STATE.get() == STATE_TRANSCRIBING) {
-            return false;
-        }
-        final Handler mainHandler = mainHandler();
+            Context ctx, InputMethodService ims, Config cfg, Listener listener) {
+        if (STATE.get() == STATE_LISTENING) return stopAndTranscribe();
+        if (STATE.get() == STATE_TRANSCRIBING) return false;
+        Handler mainHandler = mainHandler();
         if (ctx == null || ims == null || cfg == null || cfg.asrConfig == null) {
-            postError(mainHandler, listener, "Direct ASR configuration unavailable.");
+            postListener(mainHandler, listener, l -> l.onError("Direct ASR configuration unavailable."));
             return false;
         }
-        final EditorInfo startInfo = ims.getCurrentInputEditorInfo();
+        EditorInfo startInfo = ims.getCurrentInputEditorInfo();
         if (RamblerTextPipeline.isSensitiveOrIncognitoField(startInfo)) {
-            postError(mainHandler, listener,
-                    "Direct audio dictation is disabled in password or incognito fields.");
+            postListener(mainHandler, listener, l -> l.onError(
+                    "Direct audio dictation is disabled in password or incognito fields."));
             return false;
         }
         if (!hasRecordAudioPermission(ctx)) {
-            postError(mainHandler, listener, "Microphone permission (RECORD_AUDIO) is required.");
+            postListener(mainHandler, listener,
+                    l -> l.onError("Microphone permission (RECORD_AUDIO) is required."));
             return false;
         }
 
-        final ActiveSession session = new ActiveSession(cfg.driveVoiceOrb, listener);
+        ActiveSession session = new ActiveSession(cfg.driveVoiceOrb, listener);
         synchronized (STATE_LOCK) {
-            if (STATE.get() != STATE_IDLE || ACTIVE_SESSION.get() != null) {
-                return false;
-            }
+            if (STATE.get() != STATE_IDLE || ACTIVE_SESSION.get() != null) return false;
             STATE.set(STATE_LISTENING);
             ACTIVE_SESSION.set(session);
             LAST_SESSION.set(session);
         }
 
-        // Preload offline Bangla engines asynchronously without mutating global activeEditorInfo.
         GboardRamblerLoanSpell.preload();
         GboardRamblerLoanRepair.preload();
+        postListener(mainHandler, listener, Listener::onListeningStarted);
 
-        postListeningStarted(mainHandler, listener);
+        Context appCtx = ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx;
+        var factory = recorderFactoryForTesting != null
+                ? recorderFactoryForTesting
+                : RamblerDirectAsrEngine.defaultRecorderFactory();
 
-        final Context appCtx = ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx;
-        final RamblerDirectAsrEngine.AudioRecorderFactory factory =
-                recorderFactoryForTesting != null
-                        ? recorderFactoryForTesting
-                        : RamblerDirectAsrEngine.defaultRecorderFactory();
-
-        Thread worker = new Thread(new Runnable() {
-            @Override
-            public void run() {
-                runSession(appCtx, ims, startInfo, cfg, session, factory, mainHandler);
-            }
-        }, "rambler-direct-asr-session");
+        Thread worker = new Thread(
+                () -> runSession(appCtx, ims, startInfo, cfg, session, factory, mainHandler),
+                "rambler-direct-asr-session");
         worker.setDaemon(true);
         worker.start();
         return true;
     }
 
-    /** Stops an active listening session and triggers transcription of captured audio. */
     public static boolean stopAndTranscribe() {
         synchronized (STATE_LOCK) {
             ActiveSession session = ACTIVE_SESSION.get();
-            if (session == null || STATE.get() != STATE_LISTENING) {
-                return false;
-            }
+            if (session == null || STATE.get() != STATE_LISTENING) return false;
             session.stopRequested.set(true);
             return true;
         }
     }
 
-    /** Immediately cancels an active session, discarding captured audio without committing text. */
     public static void cancel() {
         ActiveSession session;
         synchronized (STATE_LOCK) {
@@ -277,170 +218,58 @@ public final class RamblerDirectAsrController {
                 session.stopRequested.set(true);
             }
         }
-        if (session != null) {
-            postStopped(mainHandler(), session.listener);
-        }
+        if (session != null) postListener(mainHandler(), session.listener, Listener::onStopped);
     }
 
     private static void runSession(
-            final Context appCtx,
-            final InputMethodService ims,
-            final EditorInfo startInfo,
-            final Config cfg,
-            final ActiveSession session,
-            final RamblerDirectAsrEngine.AudioRecorderFactory factory,
-            final Handler mainHandler) {
+            Context appCtx, InputMethodService ims, EditorInfo startInfo, Config cfg,
+            ActiveSession session, RamblerDirectAsrEngine.AudioRecorderFactory factory,
+            Handler mainHandler) {
         try {
-            RamblerDirectAsrEngine.AudioRecorder recorder = null;
-            ByteArrayOutputStream pcmBuffer = new ByteArrayOutputStream(
-                    RamblerDirectAsrEngine.SAMPLE_RATE_HZ * 2);
-            try {
-                recorder = factory.create();
-                if (recorder == null || !recorder.start(RamblerDirectAsrEngine.SAMPLE_RATE_HZ)) {
-                    finishWithError(session, mainHandler, "Unable to open microphone.");
-                    return;
-                }
-                int maxSamples = RamblerDirectAsrEngine.SAMPLE_RATE_HZ * cfg.maxDurationSeconds;
-                int totalSamples = 0;
-                short[] chunk = new short[READ_CHUNK_SAMPLES];
-
-                while (!session.stopRequested.get()
-                        && !session.cancelled.get()
-                        && totalSamples < maxSamples) {
-                    int remaining = Math.min(chunk.length, maxSamples - totalSamples);
-                    int read = recorder.read(chunk, 0, remaining);
-                    if (read < 0) {
-                        break;
-                    }
-                    if (read == 0) {
-                        continue;
-                    }
-                    totalSamples += read;
-                    byte[] pcmChunk = RamblerDirectAsrEngine.shortsToPcm16Le(chunk, read);
-                    pcmBuffer.write(pcmChunk, 0, pcmChunk.length);
-
-                    final float level = RamblerDirectAsrEngine.computeRmsLevel(chunk, read);
-                    postAudioLevel(mainHandler, session.listener, level);
-                }
-            } catch (Throwable recordErr) {
-                if (!session.cancelled.get()) {
-                    Log.w(TAG, "Direct ASR audio capture failed ("
-                            + recordErr.getClass().getSimpleName() + ")");
-                    finishWithError(session, mainHandler, "Audio capture failed.");
-                }
-                return;
-            } finally {
-                if (recorder != null) {
-                    try {
-                        recorder.stopAndRelease();
-                    } catch (Throwable ignored) {
-                    }
-                }
-            }
-
-            if (session.cancelled.get()) {
-                return;
-            }
-
-            byte[] capturedPcm = pcmBuffer.toByteArray();
+            byte[] capturedPcm = capturePcm(cfg, session, factory, mainHandler);
+            if (capturedPcm == null || session.cancelled.get()) return;
             if (capturedPcm.length < 2) {
                 finishCleanlyWithoutCommit(session, mainHandler);
                 return;
             }
-
             synchronized (STATE_LOCK) {
                 if (session.cancelled.get() || ACTIVE_SESSION.get() != session || STATE.get() != STATE_LISTENING) {
                     return;
                 }
                 STATE.set(STATE_TRANSCRIBING);
             }
-            postTranscribing(mainHandler, session.listener);
+            postListener(mainHandler, session.listener, Listener::onTranscribing);
 
             try {
-                final String rawTranscript = RamblerDirectAsrEngine.transcribe(
+                String rawTranscript = RamblerDirectAsrEngine.transcribe(
                         appCtx, capturedPcm, RamblerDirectAsrEngine.SAMPLE_RATE_HZ, cfg.asrConfig);
-                if (session.cancelled.get()) {
-                    return;
-                }
+                if (session.cancelled.get()) return;
                 if (rawTranscript == null || rawTranscript.trim().isEmpty()) {
                     finishCleanlyWithoutCommit(session, mainHandler);
                     return;
                 }
-                // Re-verify target field privacy BEFORE running text pipeline/history/learning,
-                // and pass EditorInfo directly without clobbering global activeEditorInfo.
+                // Re-verify target field privacy BEFORE text pipeline/history/learning.
                 EditorInfo prePipelineInfo = ims.getCurrentInputEditorInfo();
-                if (RamblerTextPipeline.isSensitiveOrIncognitoField(startInfo)
-                        || prePipelineInfo == null
-                        || RamblerTextPipeline.isSensitiveOrIncognitoField(prePipelineInfo)
-                        || !RamblerByokCleanupEngine.isSameEditorField(startInfo, prePipelineInfo)) {
-                    finishWithError(
-                            session,
-                            mainHandler,
+                if (!isValidTargetField(startInfo, prePipelineInfo)) {
+                    finishWithError(session, mainHandler,
                             "Skipped commit because target field changed or became private.");
                     return;
                 }
-                final String processed = RamblerTextPipeline.processCommitTextWithEditorInfo(
+                String processed = RamblerTextPipeline.processCommitTextWithEditorInfo(
                         prePipelineInfo, rawTranscript);
-                if (session.cancelled.get()) {
-                    return;
-                }
+                if (session.cancelled.get()) return;
                 if (processed == null || processed.trim().isEmpty()) {
                     finishCleanlyWithoutCommit(session, mainHandler);
                     return;
                 }
-                final int activeLayoutMode = GboardRamblerScriptFix.currentLayout3();
-                mainHandler.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        boolean wasCancelled = session.cancelled.get();
-                        try {
-                            if (wasCancelled) {
-                                return;
-                            }
-                            EditorInfo liveInfo = ims.getCurrentInputEditorInfo();
-                            if (RamblerTextPipeline.isSensitiveOrIncognitoField(startInfo)
-                                    || liveInfo == null
-                                    || RamblerTextPipeline.isSensitiveOrIncognitoField(liveInfo)
-                                    || !RamblerByokCleanupEngine.isSameEditorField(
-                                            startInfo, liveInfo)) {
-                                notifyErrorDirect(
-                                        session.listener,
-                                        "Skipped commit because target field changed or became private.");
-                                return;
-                            }
-                            InputConnection ic = ims.getCurrentInputConnection();
-                            if (ic == null) {
-                                notifyErrorDirect(session.listener, "No active input connection.");
-                                return;
-                            }
-                            ic.commitText(processed, 1);
-                            notifyTranscriptCommittedDirect(
-                                    session.listener, rawTranscript, processed);
-                            if (cfg.postCommitByokConfig != null
-                                    && cfg.postCommitByokConfig.enabled) {
-                                RamblerByokCleanupEngine.schedulePostCommitRefine(
-                                        appCtx,
-                                        ims,
-                                        liveInfo,
-                                        processed,
-                                        activeLayoutMode,
-                                        cfg.postCommitByokConfig);
-                            }
-                        } finally {
-                            boolean owned = completeSessionState(session);
-                            if (!wasCancelled && !session.cancelled.get() && owned) {
-                                notifyStoppedDirect(session.listener);
-                            }
-                        }
-                    }
-                });
+                int activeLayoutMode = GboardRamblerScriptFix.currentLayout3();
+                mainHandler.post(() -> commitOnMainThread(
+                        appCtx, ims, startInfo, cfg, session, rawTranscript, processed, activeLayoutMode));
             } catch (Throwable asrErr) {
                 if (!session.cancelled.get()) {
-                    Log.w(TAG, "Direct ASR transcription failed ("
-                            + asrErr.getClass().getSimpleName() + ")");
-                    String msg = asrErr.getMessage() == null || asrErr.getMessage().trim().isEmpty()
-                            ? "Direct ASR transcription failed."
-                            : asrErr.getMessage();
+                    Log.w(TAG, "Direct ASR transcription failed (" + asrErr.getClass().getSimpleName() + ")");
+                    String msg = (asrErr.getMessage() == null || asrErr.getMessage().trim().isEmpty())
+                            ? "Direct ASR transcription failed." : asrErr.getMessage();
                     finishWithError(session, mainHandler, msg);
                 }
             }
@@ -449,134 +278,111 @@ public final class RamblerDirectAsrController {
         }
     }
 
+    private static byte[] capturePcm(
+            Config cfg, ActiveSession session, RamblerDirectAsrEngine.AudioRecorderFactory factory,
+            Handler mainHandler) {
+        RamblerDirectAsrEngine.AudioRecorder recorder = null;
+        ByteArrayOutputStream pcmBuffer = new ByteArrayOutputStream(RamblerDirectAsrEngine.SAMPLE_RATE_HZ * 2);
+        try {
+            recorder = factory.create();
+            if (recorder == null || !recorder.start(RamblerDirectAsrEngine.SAMPLE_RATE_HZ)) {
+                finishWithError(session, mainHandler, "Unable to open microphone.");
+                return null;
+            }
+            int maxSamples = RamblerDirectAsrEngine.SAMPLE_RATE_HZ * cfg.maxDurationSeconds;
+            int totalSamples = 0;
+            short[] chunk = new short[READ_CHUNK_SAMPLES];
+            while (!session.stopRequested.get() && !session.cancelled.get() && totalSamples < maxSamples) {
+                int read = recorder.read(chunk, 0, Math.min(chunk.length, maxSamples - totalSamples));
+                if (read < 0) break;
+                if (read == 0) continue;
+                totalSamples += read;
+                byte[] pcmChunk = RamblerDirectAsrEngine.shortsToPcm16Le(chunk, read);
+                pcmBuffer.write(pcmChunk, 0, pcmChunk.length);
+                float level = RamblerDirectAsrEngine.computeRmsLevel(chunk, read);
+                postListener(mainHandler, session.listener, l -> l.onAudioLevel(level));
+            }
+            return pcmBuffer.toByteArray();
+        } catch (Throwable recordErr) {
+            if (!session.cancelled.get()) {
+                Log.w(TAG, "Direct ASR audio capture failed (" + recordErr.getClass().getSimpleName() + ")");
+                finishWithError(session, mainHandler, "Audio capture failed.");
+            }
+            return null;
+        } finally {
+            if (recorder != null) {
+                try { recorder.stopAndRelease(); } catch (Throwable ignored) {}
+            }
+        }
+    }
+
+    private static void commitOnMainThread(
+            Context appCtx, InputMethodService ims, EditorInfo startInfo, Config cfg,
+            ActiveSession session, String rawTranscript, String processed, int activeLayoutMode) {
+        boolean wasCancelled = session.cancelled.get();
+        try {
+            if (wasCancelled) return;
+            EditorInfo liveInfo = ims.getCurrentInputEditorInfo();
+            if (!isValidTargetField(startInfo, liveInfo)) {
+                notifyDirect(session.listener,
+                        l -> l.onError("Skipped commit because target field changed or became private."));
+                return;
+            }
+            InputConnection ic = ims.getCurrentInputConnection();
+            if (ic == null) {
+                notifyDirect(session.listener, l -> l.onError("No active input connection."));
+                return;
+            }
+            ic.commitText(processed, 1);
+            notifyDirect(session.listener, l -> l.onTranscriptCommitted(rawTranscript, processed));
+            if (cfg.postCommitByokConfig != null && cfg.postCommitByokConfig.enabled) {
+                RamblerByokCleanupEngine.schedulePostCommitRefine(
+                        appCtx, ims, liveInfo, processed, activeLayoutMode, cfg.postCommitByokConfig);
+            }
+        } finally {
+            boolean owned = completeSessionState(session);
+            if (!wasCancelled && !session.cancelled.get() && owned) {
+                notifyDirect(session.listener, Listener::onStopped);
+            }
+        }
+    }
+
+    private static boolean isValidTargetField(EditorInfo startInfo, EditorInfo liveInfo) {
+        return liveInfo != null
+                && !RamblerTextPipeline.isSensitiveOrIncognitoField(startInfo)
+                && !RamblerTextPipeline.isSensitiveOrIncognitoField(liveInfo)
+                && RamblerByokCleanupEngine.isSameEditorField(startInfo, liveInfo);
+    }
+
     private static boolean completeSessionState(ActiveSession session) {
         synchronized (STATE_LOCK) {
-            if (!ACTIVE_SESSION.compareAndSet(session, null)) {
-                return false;
-            }
+            if (!ACTIVE_SESSION.compareAndSet(session, null)) return false;
             STATE.set(STATE_IDLE);
         }
         return true;
     }
 
     private static void finishCleanlyWithoutCommit(ActiveSession session, Handler mainHandler) {
-        if (completeSessionState(session)) {
-            postStopped(mainHandler, session.listener);
-        }
+        if (completeSessionState(session)) postListener(mainHandler, session.listener, Listener::onStopped);
     }
 
-    private static void finishWithError(
-            ActiveSession session, Handler mainHandler, String message) {
+    private static void finishWithError(ActiveSession session, Handler mainHandler, String message) {
         boolean owned = completeSessionState(session);
-        postError(mainHandler, session.listener, message);
-        if (owned) {
-            postStopped(mainHandler, session.listener);
-        }
+        postListener(mainHandler, session.listener, l -> l.onError(message));
+        if (owned) postListener(mainHandler, session.listener, Listener::onStopped);
     }
 
     private static int clampDurationSeconds(int seconds) {
-        if (seconds <= 0) {
-            return MAX_RECORDING_SECONDS;
-        }
-        return Math.max(MIN_RECORDING_SECONDS, Math.min(MAX_RECORDING_SECONDS, seconds));
+        return seconds <= 0 ? MAX_RECORDING_SECONDS
+                : Math.max(MIN_RECORDING_SECONDS, Math.min(MAX_RECORDING_SECONDS, seconds));
     }
 
-    private static void postListeningStarted(Handler mainHandler, final Listener listener) {
-        if (listener == null) {
-            return;
-        }
-        mainHandler.post(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    listener.onListeningStarted();
-                } catch (Throwable ignored) {
-                }
-            }
-        });
+    private static void notifyDirect(Listener listener, Consumer<Listener> action) {
+        if (listener == null) return;
+        try { action.accept(listener); } catch (Throwable ignored) {}
     }
 
-    private static void postAudioLevel(
-            Handler mainHandler, final Listener listener, final float level) {
-        if (listener == null) {
-            return;
-        }
-        mainHandler.post(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    listener.onAudioLevel(level);
-                } catch (Throwable ignored) {
-                }
-            }
-        });
-    }
-
-    private static void postTranscribing(Handler mainHandler, final Listener listener) {
-        if (listener == null) {
-            return;
-        }
-        mainHandler.post(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    listener.onTranscribing();
-                } catch (Throwable ignored) {
-                }
-            }
-        });
-    }
-
-    private static void postError(
-            Handler mainHandler, final Listener listener, final String message) {
-        if (listener == null) {
-            return;
-        }
-        mainHandler.post(new Runnable() {
-            @Override
-            public void run() {
-                notifyErrorDirect(listener, message);
-            }
-        });
-    }
-
-    private static void postStopped(Handler mainHandler, final Listener listener) {
-        if (listener == null) {
-            return;
-        }
-        mainHandler.post(new Runnable() {
-            @Override
-            public void run() {
-                notifyStoppedDirect(listener);
-            }
-        });
-    }
-
-    private static void notifyTranscriptCommittedDirect(
-            Listener listener, String rawTranscript, String committedText) {
-        if (listener != null) {
-            try {
-                listener.onTranscriptCommitted(rawTranscript, committedText);
-            } catch (Throwable ignored) {
-            }
-        }
-    }
-
-    private static void notifyErrorDirect(Listener listener, String message) {
-        if (listener != null) {
-            try {
-                listener.onError(message);
-            } catch (Throwable ignored) {
-            }
-        }
-    }
-
-    private static void notifyStoppedDirect(Listener listener) {
-        if (listener != null) {
-            try {
-                listener.onStopped();
-            } catch (Throwable ignored) {
-            }
-        }
+    private static void postListener(Handler mainHandler, Listener listener, Consumer<Listener> action) {
+        if (listener != null) mainHandler.post(() -> notifyDirect(listener, action));
     }
 }

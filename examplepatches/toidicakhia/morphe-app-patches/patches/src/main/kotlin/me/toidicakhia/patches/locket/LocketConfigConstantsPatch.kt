@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Handles config constants patch for Locket.
+
 package me.toidicakhia.patches.locket
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -12,20 +32,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 private const val RUNTIME = "Lme/toidicakhia/extension/locket/LocketRuntime;"
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Injects the Locket Extra switch values into the native feature-configuration
- * snapshot as it is built from FirebaseRemoteConfig.
- *
- * <p>In 2.4.1 every native feature read goes through the snapshot map
- * (`q85.a(key)` / `q85.b(key)`), so putting the Extra values into that map
- * before the snapshot object is constructed replaces the React Native
- * `getConstants()` bridge used by 1.247.3. The map values are strings in the
- * native snapshot; [me.toidicakhia.extension.locket.LocketRuntime] publishes
- * "true"/"false" for boolean gates.
- *
- * <p>Settings are initialized in `LocketApplication.onCreate` first so the
- * snapshot builder can read the switches whenever it runs.
- */
 internal val locketConfigConstantsPatch = bytecodePatch(
     description = "Publishes the Locket Extra switch values to the native feature configuration."
 ) {
@@ -42,11 +48,11 @@ internal val locketConfigConstantsPatch = bytecodePatch(
         var constructorIndex = -1
         var mapRegister = -1
         for ((index, instruction) in instructions.withIndex()) {
+        // 🐉 config-constants-patch-3dfe5f
             val reference = (instruction as? ReferenceInstruction)?.reference ?: continue
             if (reference.toString().contains("Lq85;-><init>(JLjava/util/Map;)V")) {
                 constructorIndex = index
-                // 35c registers are {instance, timeLow, timeHigh, map}: the
-                // map is the fourth register (F), not the third.
+
                 mapRegister = (instruction as FiveRegisterInstruction).registerF
                 break
             }

@@ -211,7 +211,15 @@ private fun Instruction.stringValue(): String? =
 private fun List<Instruction>.coordinateField(key: String): FieldReference {
     val index = indices.singleOrNull { this[it].stringValue() == key }
         ?: throw PatchException("Expected one $key parameter in the weather request")
-    val load = getOrNull(index + 1)
+    // Niagara 1.16.41 converts the float to a string before loading the parameter key.
+    val conversion = (getOrNull(index - 2) as? ReferenceInstruction)?.reference as? MethodReference
+    val load = when {
+        getOrNull(index + 1)?.opcode == Opcode.IGET -> this[index + 1]
+        getOrNull(index - 1)?.opcode == Opcode.MOVE_RESULT_OBJECT &&
+            getOrNull(index - 2)?.opcode == Opcode.INVOKE_STATIC &&
+            conversion.toString() == "Ljava/lang/String;->valueOf(F)Ljava/lang/String;" -> getOrNull(index - 3)
+        else -> null
+    }
     val field = (load as? ReferenceInstruction)?.reference as? FieldReference
     if (load?.opcode != Opcode.IGET || field?.type != "F") {
         throw PatchException("Expected a float field for weather parameter $key")

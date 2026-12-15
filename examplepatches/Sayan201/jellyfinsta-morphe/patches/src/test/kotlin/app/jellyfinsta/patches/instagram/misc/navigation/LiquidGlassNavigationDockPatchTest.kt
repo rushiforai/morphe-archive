@@ -149,6 +149,31 @@ class LiquidGlassNavigationDockPatchTest {
     }
 
     @Test
+    fun `reels scrubber bottom dimen hook supports 458 single-arg StyleDimen init`() {
+        val method = staticMethod(
+            name = "scrubber458",
+            params = listOf("Landroid/view/View;"),
+            registers = 6,
+            body = """
+                const-wide/high16 v0, 0x7ff9000000000000L
+                new-instance v2, Lfixture/StyleDimen;
+                invoke-direct {v2, v0, v1}, Lfixture/StyleDimen;-><init>(J)V
+                return-void
+            """.trimIndent(),
+        )
+        val initIdx = method.implementation!!.instructions.indexOfFirst {
+            (it as? ReferenceInstruction)?.reference?.let { ref ->
+                ref is MethodReference && ref.name == "<init>"
+            } == true
+        }
+        installReelsBottomDimenHook(method, initIdx, "adjustReelsScrubberBottomDimen")
+
+        val calls = method.implementation!!.instructions
+            .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+        assertTrue(calls.any { it.name == "adjustReelsScrubberBottomDimen" })
+    }
+
+    @Test
     fun `tab item touch hook intercepts via onTabChildTouch`() {
         val onTouch = instanceMethod(
             definingClass = "Lfixture/TabTouchHandler;",

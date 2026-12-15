@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item type="layout" name="APKTOOL_DUMMYVAL_0x7f0e0165">@layout/APKTOOL_DUMMYVAL_0x7f0e0208</item>
+    <item type="layout" name="APKTOOL_DUMMYVAL_0x7f0e0166">@layout/APKTOOL_DUMMYVAL_0x7f0e0209</item>
+    <item type="layout" name="APKTOOL_DUMMYVAL_0x7f0e079d">@layout/APKTOOL_DUMMYVAL_0x7f0e055f</item>
+    <item type="layout" name="APKTOOL_DUMMYVAL_0x7f0e079e">@layout/APKTOOL_DUMMYVAL_0x7f0e0560</item>
+    <item type="layout" name="APKTOOL_DUMMYVAL_0x7f0e079f">@layout/APKTOOL_DUMMYVAL_0x7f0e0208</item>
+    <item type="layout" name="APKTOOL_DUMMYVAL_0x7f0e07a0">@layout/APKTOOL_DUMMYVAL_0x7f0e0209</item>
+</resources>

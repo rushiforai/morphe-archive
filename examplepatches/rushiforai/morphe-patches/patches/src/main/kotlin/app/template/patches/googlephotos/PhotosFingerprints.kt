@@ -1,7 +1,12 @@
 package app.template.patches.googlephotos
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
+import app.morphe.patcher.fieldAccess
+import app.morphe.patcher.methodCall
+import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
@@ -113,4 +118,39 @@ internal object FrictionlessEligibilityFingerprint : Fingerprint(
             method.referencesMethod("V", listOf("I")) &&
             method.referencesIntLiteral(-1)
     },
+)
+
+internal object IpProtectionManagerImplFingerprint : Fingerprint(
+    name = "<clinit>",
+    filters = listOf(
+        string("IpProtectionManagerImpl"),
+    ),
+)
+
+// Asks GmsCore if the device is compliant (Play Protect certified). If GmsCore answers
+// "not compliant", Photos finishes the current activity and opens UncertifiedDeviceActivity.
+internal object IpProtectionCheckFingerprint : Fingerprint(
+    classFingerprint = IpProtectionManagerImplFingerprint,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "L",
+    parameters = listOf("L"), // Executor.
+    filters = listOf(
+        // Server flag that turns on the check.
+        methodCall(
+            parameters = listOf(),
+            returnType = "Z",
+            opcode = Opcode.INVOKE_INTERFACE,
+        ),
+        // Returns an immediate future of false when the check is turned off.
+        fieldAccess(
+            definingClass = "Ljava/lang/Boolean;",
+            name = "FALSE",
+            opcode = Opcode.SGET_OBJECT,
+        ),
+        methodCall(
+            parameters = listOf("Ljava/lang/Object;"),
+            opcode = Opcode.INVOKE_STATIC,
+            location = MatchAfterImmediately(),
+        ),
+    ),
 )

@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ef9" />
+    <softkeys>
+        <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b105a" />
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1277">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b105b" long_press_data=", . ? ! ॥ # ) ( / ' @ : ; - &quot; +" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1277">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b105c" long_press_data=", . 𑅃 ! 𑅂 𑅀 ) ( &quot; ' @ : ; - / +" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1277">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b105d" long_press_data=", . ? ! ꣏ # ) ( / ' @ : ; - &quot; +" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1277">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b105e" long_press_data=", . ? ! ॥ # / ( ) ' @ : ; - &quot; + &amp; ꠨ ꠩ ꠪ ꠫" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1273">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1060" long_press_data=", . ᥅ ᥄ ? ! &quot; ᤹ ᥀ ᤺ ᤻ # ) ( / ' @ : ; - +" long_press_label=", . ᥅ ᥄ ? ! &quot; ◌᤹ ᥀ ◌᤺ ◌᤻ # ) ( / ' @ : ; - +" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1273">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1062" long_press_data="ֶ ָ ֵ ֿ ִ ּ ֱ ֳ ְ ֲ ֹ ֻ" long_press_label="◌ֶ ◌ָ ◌ֵ ◌ֿ ◌ִ ◌ּ ◌ֱ ◌ֳ ◌ְ ◌ֲ ◌ֹ ◌ֻ" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1277">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1061" long_press_data="״ ־ ׃ ׀" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1275">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1065" long_press_data="! ? ꧍ ꧌ ꧇ - / @ ꧊ ꧋ ) ( ' &quot; , ." long_press_label="! ? ꧍ ꧌ ꧇ - / @ ꧊ ꧋ ) ( ' &quot; , ." />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1277">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1066" long_press_data=", . ? ! ꤮ # ) ( / ' @ : ; - &quot; +" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1277">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b109b" long_press_data="᰼ ᰽ ᰾ ᰿" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1277">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1067" long_press_data="@string/APKTOOL_DUMMYVAL_0x7f140668" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1273">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1068" long_press_data="⹁ U+1E95F ؟ U+1E95E ! ' # ( ) / ⁏ @ : - &quot; + % &amp;" long_press_label="⹁ U+1E95F ؟ U+1E95E ! ' # ) ( / ⁏ @ : - &quot; + % &amp;" />
+        </softkey_list>
+        <softkey_list splitter="," template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1273">
+            <softkey hint_label="ً◌" id="@id/APKTOOL_DUMMYVAL_0x7f0b1069" long_press_data="؟,!,ً,ّ,ٌ,ٍ,ْ,ٔ,ٕ,َ,ـ,ُ,ِ,ٓ,ٰ,ٖ" long_press_label="؟,!,ً◌,ّ◌,ٌ◌,ٍ◌,ْ◌,ٔ◌,ٕ◌,َ◌,ــ,ُ◌,ِ◌,ٓ◌,ٰ◌,ٖ◌" param_layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0747" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1273">
+            <softkey hint_label="؟" id="@id/APKTOOL_DUMMYVAL_0x7f0b106a" long_press_data="، ؟ ! # ) ( / ؛ ' @ : - &quot; + ٪ &amp;" long_press_label="، ؟ ! # ( ) / ؛ ' @ : - &quot; + ٪ &amp;" param_layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0747" />
+        </softkey_list>
+        <softkey_list splitter="," template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1277">
+            <softkey hint_label="᭝" id="@id/APKTOOL_DUMMYVAL_0x7f0b106b" long_press_data="᭝,᭟,᭞,᭟᭜᭟,᭚,!,?,;" param_layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0747" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1277">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b106c" long_press_data="꛵ ꛷ ꛲ ) ( # ꛴ ꛶ @ / ' - &quot; + ! : ; ," />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1277">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b106d" long_press_data=", ? ! # ) ( / ; ' @ : - &quot; + % &amp; ᯲ ᯼ ᯽ ᯾ ᯿" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1277">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b106e" long_press_data=", ? ! . ᐀ # ) ( / ; ' @ : - &quot; + % &amp;" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1277">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b106f" long_press_data=", ? ! · # ) ( / ' @ : ; - &quot; + &amp;" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1277">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1070" long_press_data="꩝ ꩟ ꩜ , ? ! . ( ) # / ; : @" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1277">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1071" long_press_data="…… ？ ！ 、 ： ； _ % $ ^ &amp; :P :D :( :) ^_^" long_press_intention="COMMIT" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1277">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1072" long_press_data=", ? ! ) ( # ' &quot; : ჻ · • ʼ ⸴ ; ⁞ ⁝ ⁖ ⸫ ⸪ ⁘ ⸬ ⁙ ⸭ ⁓ ∼ ∽ ∻ ≁ ※ ⁜ †" param_layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0745" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1277">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1073" long_press_data=", ? ! ; # ) ( / ⸳ · ⳾ : ⁖ ⁘ ⁙ † ' &quot; ⸗ ~ — - + &amp; ⳼ ⸴ ⳻ ⳿ ⳺ ⳹ @ %" param_layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0745" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1277">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1075" long_press_data="፥ ፦ ፤ ፡ , ? ! ) # ( / ; ' @ : - &quot; + % &amp; *" param_layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0745" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1277">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1076" long_press_data="፤ ፥ ፦ ፧ ፨ ፠ , ? ! # ) ( / ; ' @ : - &quot; + % &amp;" param_layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0745" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1277">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1077" long_press_data=", ? ! # ) ( ' @ : - / ; &quot; _ · + % &amp;" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1277">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1078" long_press_data=", ! ? । ઽ ૐ લ ' # ) ( / ; @ : - &quot; + % &amp; *" param_layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0745" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1277">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1079" long_press_data=", ? ! # ) ( / ; ` @ : - &quot; + % &amp;" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1273">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b107a" long_press_data=", ? ! # ( ) / ; ' @ : - &quot; + % &amp;" long_press_label=", ? ! # ) ( / ; ' @ : - &quot; + % &amp;" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1273">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b105f" long_press_data="̰ ͡ ̥ ͜ ̪ ʲ ˁ ̃ ˞ ̤ ̬ ̊ ͆ ˠ" long_press_label="◌̰ ◌͡◌ ◌̥ ◌͜◌ ◌̪ ◌ʲ ◌ˁ ◌̃ ◌˞ ◌̤ ◌̬ ◌̊ ◌͆ ◌ˠ" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1273">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b107c" long_press_data="/ ˌ ] [ } { ː ˈ ˑ ̆ ⸩ ⸨ | ‖ ⟩ ⟨ ) (" long_press_label="/ ˌ ] [ } { ː ˈ ˑ ◌̆ ⸩ ⸨ | ‖ ⟩ ⟨ ) (" />
+        </softkey_list>
+        <softkey_list splitter="," template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1273">
+            <softkey hint_label="ِ◌" id="@id/APKTOOL_DUMMYVAL_0x7f0b107e" long_press_data="؟,!,ِ,ّ,ُ,ٔ,ٓ,َ,ً,ٰ,ْ,ـ,ٞ,ٛ" long_press_label="؟,!,ِ◌,ّ◌,ُ◌,ٔ◌,ٓ◌,َ◌,ً◌,ٰ◌,ْ◌,ــ,ٞ◌,ٛ◌" param_layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0747" />
+        </softkey_list>
+        <softkey_list splitter="," template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1273">
+            <softkey hint_label="ُ◌" id="@id/APKTOOL_DUMMYVAL_0x7f0b107f" long_press_data="؟,!,ُ,ٗ,ِ,ٕ,ٔ,ٛ,ٚ,ٰ,ٖ,َ,ٓ,ْ,ً,ـ" long_press_label="؟,!,ُ◌,ٗ◌,ِ◌,ٕ◌,ٔ◌,ٛ◌,ٚ◌,ٰ◌,ٖ◌,َ◌,ٓ◌,ْ◌,ً◌,ــ" param_layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0747" />
+        </softkey_list>
+        <softkey_list splitter="," template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1273">
+            <softkey hint_label="ُ◌" id="@id/APKTOOL_DUMMYVAL_0x7f0b1080" long_press_data="؟,!,َ,ُ,ِ,ْ,ٚ,ٓ,ٕ,ٔ,ٰ,ٖ,ً,ـ" long_press_label="؟,!,َ◌,ُ◌,ِ◌,ْ◌,ٚ◌,ٓ◌,ٕ◌,ٔ◌,ٰ◌,ٖ◌,ً◌,ــ" param_layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0747" />
+        </softkey_list>
+        <softkey_list splitter="," template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1273">
+            <softkey hint_label="ُ◌" id="@id/APKTOOL_DUMMYVAL_0x7f0b1081" long_press_data="؟,!,ٙ,ٛ,َ,ُ,ِ,ْ,ً,ٌ,ٍ,ٔ,ّ,ٰ,ٓ,ـ" long_press_label="؟,!,ٙ◌,ٛ◌,َ◌,ُ◌,ِ◌,ْ◌,ً◌,ٌ◌,ٍ◌,ٔ◌,ّ◌,ٰ◌,ٓ◌,ــ" param_layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0747" />
+        </softkey_list>
+        <softkey_list splitter="," template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1273">
+            <softkey hint_label="ً◌" id="@id/APKTOOL_DUMMYVAL_0x7f0b1082" long_press_data="؟,!,ً,ّ,ٌ,ٍ,ْ,ٔ,ٕ,َ,ـ,ُ,ِ,ٓ,ٰ,ٖ,ٚ,ٛ" long_press_label="؟,!,ً◌,ّ◌,ٌ◌,ٍ◌,ْ◌,ٔ◌,ٕ◌,َ◌,ــ,ُ◌,ِ◌,ٓ◌,ٰ◌,ٖ◌,ٚ◌,ٛ◌" param_layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0747" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1277">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1083" long_press_data="၊ , . ? ! ႟ # / ( ) ' &quot; : ; - @" />
+        </softkey_list>
+        <softkey_list splitter="," template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1273">
+            <softkey hint_label="؟" id="@id/APKTOOL_DUMMYVAL_0x7f0b1084" long_press_data="؟,߹,߸,ߑ,ߺ,ߴ,߯,߫,߲,߳,߭,߱,߮,ߵ,߰,߬" long_press_label="؟,߹,߸,ߑ,ߺ,ߴ,߯,߫,߲,߳,߭,߱,߮,ߵ,߰,߬" param_layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0747" />
+        </softkey_list>
+        <softkey_list splitter="," template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1277">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1087" long_press_data="!,?,;,:,',&quot;,@,+,ᱹ,ᱻ,ᱸ,ᱺ,᱾,᱿,ᱽ,ᱼ" />
+        </softkey_list>
+        <softkey_list splitter="," template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1273">
+            <softkey hint_label="َ◌" id="@id/APKTOOL_DUMMYVAL_0x7f0b1085" long_press_data="؟,!,َ,ُ,ْ,ِ,ّ,ً,ٍ,ٌ,ٰ,ٔ,ٕ,ٙ,ـ,ٓ" long_press_label="؟,!,َ◌,ُ◌,ْ◌,ِ◌,ّ◌,ً◌,ٍ◌,ٌ◌,ٰ◌,ٔ◌,ٕ◌,ٙ◌,ــ,ٓ◌" param_layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0747" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1277">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1086" long_press_data=", ? ! # ) ( / ; ' @ : - &quot; % &amp; ꥟" />
+        </softkey_list>
+        <softkey_list splitter="," template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1273">
+            <softkey hint_label="َ◌" id="@id/APKTOOL_DUMMYVAL_0x7f0b1088" long_press_data="؟,!,،,َ,ُ,ٗ,ْ,ِ,ّ,ً,ٍ,ٌ,ٔ,ٕ,ٛ,ٚ,ٰ,ٓ,ۡ,٘,ـ" long_press_label="؟,!,،,َ◌,ُ◌,ٗ◌,ْ◌,ِ◌,ّ◌,ً◌,ٍ◌,ٌ◌,ٔ◌,ٕ◌,ٛ◌,ٚ◌,ٰ◌,ٓ◌,ۡ◌,٘◌,ـ" param_layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0747" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1277">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1089" long_press_data=", ? ! # ) ( / ; ' ¿ ¡ - &quot; @ &amp; :" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1277">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b108a" long_press_data=", ? ! # ) ( / ; ' @ : - &quot; + % &amp; ᳀ ᳁ ᳂ ᳃ ᳄ ᳅ ᳆ ᳇" />
+        </softkey_list>
+        <softkey_list splitter="," template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1273">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b108b" long_press_data="؟,!,܀,܁,܂,܃,܄,܅,܆,܇,܈,܉,܊,܋,܌,܍,݃,݄,݉,݊,ـ" long_press_label="؟,!,܀,܁,܂,܃,܄,܅,܆,܇,܈,܉,܊,܋,܌,܍,݃◌,݄◌,݉◌,݊◌,ـ" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1277">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b108c" long_press_data=", ? ! # ) ( / ; ' @ : - &quot; + % &amp; ꫞ ꫟" />
+        </softkey_list>
+        <softkey_list splitter="," template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1277">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b108d" long_press_data="༄,༈,༔,ཿ,༴,༻,༺,༼,༽,༐,༑,༅,༆,ྃ,྆,༸,ཾ,༚,༜,࿓,࿔" />
+        </softkey_list>
+        <softkey_list splitter="," template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1273">
+            <softkey hint_label="ِ◌" id="@id/APKTOOL_DUMMYVAL_0x7f0b108e" long_press_data="؟,!,ِ,ّ,ُ,ٗ,ٔ,ٓ,َ,ً,ٰ,ٖ,ْ,ـ,٘,ٕ,ٌ,ٍ" long_press_label="؟,!,ِ◌,ّ◌,ُ◌,ٗ◌,ٔ◌,ٓ◌,َ◌,ً◌,ٰ◌,ٖ◌,ْ◌,ــ,٘◌,ٕ◌,ٌ◌,ٍ◌" param_layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0747" />
+        </softkey_list>
+        <softkey_list splitter="," template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1273">
+            <softkey hint_label="ِ◌" id="@id/APKTOOL_DUMMYVAL_0x7f0b107b" long_press_data="؟,!,ِ,ّ,ُ,ٗ,ٔ,ٓ,َ,ً,ٰ,ٖ,ْ,ـ,٘,ٕ,ٌ,ٍ,ۡ" long_press_label="؟,!,ِ◌,ّ◌,ُ◌,ٗ◌,ٔ◌,ٓ◌,َ◌,ً◌,ٰ◌,ٖ◌,ْ◌,ــ,٘◌,ٕ◌,ٌ◌,ٍ◌,ۡ◌" param_layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0747" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1277">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b108f" long_press_data=", ? ! ꘍ ꘎ ꘏ ) # ( / ' @ : ; - &quot; + &amp;" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1277">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1090" long_press_data=", ? ! । # ) ( / ' @ : ॥ - &quot; + &amp;" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1277">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1091" long_press_data=", ? ! ʻ # ) ( / ' @ : * - &quot; + &amp;" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1277">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b107d" long_press_data=", ? ! # ) / ( ; - : &quot; ' + @ % &amp;" />
+        </softkey_list>
+        <softkey_list splitter="," template_id="@id/APKTOOL_DUMMYVAL_0x7f0b1276">
+            <if language="zh-CN">
+                <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1074" long_press_data="@string/APKTOOL_DUMMYVAL_0x7f140673" long_press_intention="COMMIT" />
+            </if>
+            <else_if language="zh-HK">
+                <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1074" long_press_data="@string/APKTOOL_DUMMYVAL_0x7f140674" long_press_intention="COMMIT" />
+            </else_if>
+            <else_if language="zh-TW">
+                <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1074" long_press_data="@string/APKTOOL_DUMMYVAL_0x7f140675" long_press_intention="COMMIT" />
+            </else_if>
+            <else_if language="ko">
+                <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1074" long_press_data="@string/APKTOOL_DUMMYVAL_0x7f140672" long_press_intention="COMMIT" />
+            </else_if>
+            <else_if language="ja">
+                <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1074" long_press_data="@string/APKTOOL_DUMMYVAL_0x7f140671" long_press_intention="COMMIT" />
+            </else_if>
+            <else>
+                <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1074" long_press_data="@string/APKTOOL_DUMMYVAL_0x7f140670" />
+            </else>
+        </softkey_list>
+    </softkeys>
+</framework>

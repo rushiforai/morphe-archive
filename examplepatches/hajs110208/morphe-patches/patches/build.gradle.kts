@@ -4,10 +4,10 @@ group = "app.morphe"
 
 patches {
     about {
-        name = "Minecraft PE Patches"
+        name = "Ha's Patches"
         description = "Patches for Minecraft"
         source = "git@github.com:hajs110208/morphe-patches.git"
-        author = "hajs"
+        author = "hajs0208"
         contact = "na"
         website = "na"
         license = "GNU General Public License v3.0, with additional GPL section 7 requirements"

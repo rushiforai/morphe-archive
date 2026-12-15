@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.widgets.SoftKeyboardView style="@style/APKTOOL_DUMMYVAL_0x7f1502b0"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <androidx.constraintlayout.widget.ConstraintLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b020f" android:layout_width="fill_parent" android:layout_height="fill_parent">
+        <FrameLayout android:gravity="start" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b020a" app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f04073d="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de" style="@style/APKTOOL_DUMMYVAL_0x7f150235">
+            <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b020b" android:importantForAccessibility="no" style="@style/APKTOOL_DUMMYVAL_0x7f150236" />
+        </FrameLayout>
+        <com.google.android.libraries.inputmethod.widgets.text.MarqueeTextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0212" android:visibility="?APKTOOL_DUMMYVAL_0x7f040113" android:layout_width="0.0dip" android:layout_height="0.0dip" android:text="@string/APKTOOL_DUMMYVAL_0x7f140274" android:layout_marginStart="10.0dip" app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f04072a="@id/APKTOOL_DUMMYVAL_0x7f0b020e" app:APKTOOL_DUMMYVAL_0x7f04073c="@id/APKTOOL_DUMMYVAL_0x7f0b020a" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de" style="@style/APKTOOL_DUMMYVAL_0x7f1503db" />
+        <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b020e" android:contentDescription="@string/APKTOOL_DUMMYVAL_0x7f140273" android:layout_marginEnd="10.0dip" app:APKTOOL_DUMMYVAL_0x7f040723="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040729="APKTOOL_DUMMYVAL_0x7f0b06de" app:APKTOOL_DUMMYVAL_0x7f040741="APKTOOL_DUMMYVAL_0x7f0b06de" style="@style/APKTOOL_DUMMYVAL_0x7f15023d">
+            <ImageView android:src="@drawable/APKTOOL_DUMMYVAL_0x7f08043b" android:importantForAccessibility="no" style="@style/APKTOOL_DUMMYVAL_0x7f15023a" />
+        </FrameLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
+</com.google.android.libraries.inputmethod.widgets.SoftKeyboardView>

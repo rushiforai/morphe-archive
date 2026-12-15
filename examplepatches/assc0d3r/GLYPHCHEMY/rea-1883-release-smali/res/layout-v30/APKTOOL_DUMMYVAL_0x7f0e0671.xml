@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.apps.inputmethod.libs.proactivesuggestion.ProactiveSuggestionsClippableHolderView android:layout_gravity="center_horizontal" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b072a" android:layout_width="wrap_content" android:layout_height="fill_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.libraries.inputmethod.widgets.CopyImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b072f" android:visibility="invisible" android:layout_width="fill_parent" android:layout_height="fill_parent" android:layout_marginHorizontal="@dimen/APKTOOL_DUMMYVAL_0x7f07085c" app:APKTOOL_DUMMYVAL_0x7f04053b="@id/APKTOOL_DUMMYVAL_0x7f0b01f6" />
+    <ImageView android:layout_gravity="center|left" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b072c" android:layout_height="?APKTOOL_DUMMYVAL_0x7f040059" android:contentDescription="@null" android:layout_marginEnd="@dimen/APKTOOL_DUMMYVAL_0x7f07085c" style="@style/APKTOOL_DUMMYVAL_0x7f150537" />
+    <ImageView android:layout_gravity="center|right" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b072d" android:layout_height="?APKTOOL_DUMMYVAL_0x7f040059" android:contentDescription="@null" android:layout_marginStart="@dimen/APKTOOL_DUMMYVAL_0x7f07085c" style="@style/APKTOOL_DUMMYVAL_0x7f150537" />
+    <HorizontalScrollView android:layout_gravity="center_horizontal" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b072e" android:scrollbars="none" android:layout_width="wrap_content" android:layout_height="fill_parent" android:layout_marginHorizontal="@dimen/APKTOOL_DUMMYVAL_0x7f07085c">
+        <LinearLayout android:gravity="center_vertical" android:orientation="horizontal" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b072b" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f0806a4" android:layout_width="wrap_content" android:layout_height="fill_parent" />
+    </HorizontalScrollView>
+</com.google.android.apps.inputmethod.libs.proactivesuggestion.ProactiveSuggestionsClippableHolderView>

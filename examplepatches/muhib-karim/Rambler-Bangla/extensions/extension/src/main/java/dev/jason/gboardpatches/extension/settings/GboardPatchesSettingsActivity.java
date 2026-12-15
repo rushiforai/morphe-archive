@@ -82,15 +82,18 @@ import java.io.OutputStream;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -189,6 +192,8 @@ public final class GboardPatchesSettingsActivity extends Activity
     private int restartPendingCount;
     private final GboardRestartPendingChanges.Listener restartPendingListener =
             pendingCount -> postToDecorView(() -> applyRestartPendingCount(pendingCount, true));
+    private static final int MAX_TEXT_DOCUMENT_BYTES = 16 * 1024 * 1024;
+    private final Set<Dialog> openDialogs = new LinkedHashSet<Dialog>();
     private ObjectAnimator restartButtonAnimator;
     private FrameLayout toolbarSearchArea;
     private LinearLayout toolbarLeadingRow;
@@ -356,6 +361,15 @@ public final class GboardPatchesSettingsActivity extends Activity
         applyOrchestration(settingsOrchestrator.accept(
                 GboardPatchesSettingsOrchestrator.Event.pause()));
         setRestartButtonPending(false);
+        if (searchMorphAnimator != null) {
+            searchMorphAnimator.cancel();
+            searchMorphAnimator = null;
+        }
+        if (toolbarColorAnimator != null) {
+            toolbarColorAnimator.cancel();
+            toolbarColorAnimator = null;
+        }
+        dismissOpenDialogs();
         cancelDeferredRender();
         cancelOfflineSpeechLanguageQuery();
         unregisterBackCallback();
@@ -509,9 +523,13 @@ public final class GboardPatchesSettingsActivity extends Activity
                                 safePackageName,
                                 headerKeyResourceId))
                 .create();
-        dialog.setOnDismissListener(ignored -> onManagedDialogDismissed());
+        dialog.setOnDismissListener(ignored -> {
+            openDialogs.remove(dialog);
+            onManagedDialogDismissed();
+        });
         try {
             dialog.show();
+            openDialogs.add(dialog);
             onManagedDialogShown();
             tintDialogButtons(dialog);
         } catch (Throwable throwable) {
@@ -655,16 +673,18 @@ public final class GboardPatchesSettingsActivity extends Activity
         dialog.setContentView(sheet, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         dialog.setOnDismissListener(ignored -> {
+            openDialogs.remove(dialog);
             Runnable action = pendingSelectionAction[0];
             pendingSelectionAction[0] = null;
             onManagedDialogDismissed();
-            if (action == null) {
+            if (action == null || isFinishing() || isDestroyed()) {
                 return;
             }
             postToDecorView(action);
         });
         try {
             dialog.show();
+            openDialogs.add(dialog);
             onManagedDialogShown();
             matchSheetWindow(dialog);
         } catch (Throwable throwable) {
@@ -876,15 +896,17 @@ public final class GboardPatchesSettingsActivity extends Activity
         dialog.setContentView(sheet, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         dialog.setOnDismissListener(ignored -> {
+            openDialogs.remove(dialog);
             Runnable action = pendingAction[0];
             pendingAction[0] = null;
             onManagedDialogDismissed();
-            if (action != null) {
+            if (action != null && !isFinishing() && !isDestroyed()) {
                 postToDecorView(action);
             }
         });
         try {
             dialog.show();
+            openDialogs.add(dialog);
             onManagedDialogShown();
             // Size the window before its first frame; the show listener runs after it.
             matchSheetWindow(dialog);
@@ -937,9 +959,13 @@ public final class GboardPatchesSettingsActivity extends Activity
                 }
             });
         });
-        dialog.setOnDismissListener(ignored -> onManagedDialogDismissed());
+        dialog.setOnDismissListener(ignored -> {
+            openDialogs.remove(dialog);
+            onManagedDialogDismissed();
+        });
         try {
             dialog.show();
+            openDialogs.add(dialog);
             onManagedDialogShown();
             input.requestFocus();
             input.setSelection(input.getText().length());
@@ -994,9 +1020,13 @@ public final class GboardPatchesSettingsActivity extends Activity
                 }
             });
         });
-        dialog.setOnDismissListener(ignored -> onManagedDialogDismissed());
+        dialog.setOnDismissListener(ignored -> {
+            openDialogs.remove(dialog);
+            onManagedDialogDismissed();
+        });
         try {
             dialog.show();
+            openDialogs.add(dialog);
             onManagedDialogShown();
             input.requestFocus();
             input.setSelection(input.getText().length());
@@ -1130,11 +1160,13 @@ public final class GboardPatchesSettingsActivity extends Activity
         dialog.setContentView(sheet, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         dialog.setOnDismissListener(ignored -> {
+            openDialogs.remove(dialog);
             stopPreviewVideos(previewVideoViews);
             onManagedDialogDismissed();
         });
         try {
             dialog.show();
+            openDialogs.add(dialog);
             onManagedDialogShown();
             matchSheetWindow(dialog);
         } catch (Throwable throwable) {
@@ -1273,17 +1305,21 @@ public final class GboardPatchesSettingsActivity extends Activity
         viewer.setContentView(root, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         viewer.setOnDismissListener(ignored -> {
+            openDialogs.remove(viewer);
             stopPreviewVideos(viewerVideos);
-            for (VideoView parentVideo : parentVideoViews) {
-                try {
-                    parentVideo.start();
-                } catch (Throwable ignoredResume) {
+            if (!isFinishing() && !isDestroyed()) {
+                for (VideoView parentVideo : parentVideoViews) {
+                    try {
+                        parentVideo.start();
+                    } catch (Throwable ignoredResume) {
+                    }
                 }
             }
             onManagedDialogDismissed();
         });
         try {
             viewer.show();
+            openDialogs.add(viewer);
             onManagedDialogShown();
             matchSheetWindow(viewer);
         } catch (Throwable throwable) {
@@ -1852,40 +1888,116 @@ public final class GboardPatchesSettingsActivity extends Activity
     }
 
     private File materializePreviewVideoAsset(String assetPath) {
-        try (InputStream inputStream = getAssets().open(assetPath)) {
+        if (assetPath == null || assetPath.isEmpty()) {
+            return null;
+        }
+        try {
             File cacheDirectory = new File(getCacheDir(), "preview-videos");
             if (!cacheDirectory.exists() && !cacheDirectory.mkdirs()) {
                 Log.w(TAG, "Failed to create preview video cache directory: "
                         + cacheDirectory.getAbsolutePath());
                 return null;
             }
-            File outputFile = new File(cacheDirectory, sanitizePreviewAssetFileName(assetPath));
-            try (FileOutputStream outputStream = new FileOutputStream(outputFile, false)) {
-                byte[] buffer = new byte[8192];
-                while (true) {
-                    int read = inputStream.read(buffer);
-                    if (read < 0) {
-                        break;
-                    }
-                    outputStream.write(buffer, 0, read);
-                }
-                outputStream.flush();
+            File outputFile = new File(cacheDirectory,
+                    sanitizePreviewAssetFileName(assetPath, resolveAppLastUpdateTime()));
+            if (outputFile.isFile() && outputFile.length() > 0L) {
+                return outputFile;
             }
-            return outputFile;
+            File tempFile = File.createTempFile("preview-", ".tmp", cacheDirectory);
+            try {
+                try (InputStream inputStream = getAssets().open(assetPath);
+                        FileOutputStream outputStream = new FileOutputStream(tempFile, false)) {
+                    byte[] buffer = new byte[8192];
+                    int read;
+                    while ((read = inputStream.read(buffer)) >= 0) {
+                        outputStream.write(buffer, 0, read);
+                    }
+                    outputStream.flush();
+                }
+                if (tempFile.length() <= 0L) {
+                    tempFile.delete();
+                    return null;
+                }
+                if (!tempFile.renameTo(outputFile)) {
+                    tempFile.delete();
+                    if (outputFile.isFile() && outputFile.length() > 0L) {
+                        return outputFile;
+                    }
+                    return null;
+                }
+                return outputFile;
+            } catch (Throwable throwable) {
+                tempFile.delete();
+                throw throwable;
+            }
         } catch (Throwable throwable) {
             Log.w(TAG, "Failed to materialize preview video asset: " + assetPath, throwable);
             return null;
         }
     }
 
-    private static String sanitizePreviewAssetFileName(String assetPath) {
-        String normalized = assetPath.replace('\\', '/');
-        int lastSlash = normalized.lastIndexOf('/');
-        String fileName = lastSlash >= 0 ? normalized.substring(lastSlash + 1) : normalized;
-        if (fileName.isEmpty()) {
-            return "preview-video.mp4";
+    private long resolveAppLastUpdateTime() {
+        try {
+            PackageManager packageManager = getPackageManager();
+            if (packageManager == null) {
+                return 0L;
+            }
+            PackageInfo packageInfo = packageManager.getPackageInfo(getPackageName(), 0);
+            return packageInfo != null ? packageInfo.lastUpdateTime : 0L;
+        } catch (Throwable ignored) {
+            return 0L;
         }
-        return fileName;
+    }
+
+    private static String sanitizePreviewAssetFileName(String assetPath) {
+        return sanitizePreviewAssetFileName(assetPath, 0L);
+    }
+
+    private static String sanitizePreviewAssetFileName(String assetPath, long appUpdateTime) {
+        String normalized = assetPath.replace('\\', '/');
+        while (normalized.startsWith("/")) {
+            normalized = normalized.substring(1);
+        }
+        int lastSlash = normalized.lastIndexOf('/');
+        String rawLeaf = lastSlash >= 0 ? normalized.substring(lastSlash + 1) : normalized;
+        StringBuilder safeLeaf = new StringBuilder();
+        for (int index = 0; index < rawLeaf.length(); index++) {
+            char current = rawLeaf.charAt(index);
+            if ((current >= 'a' && current <= 'z')
+                    || (current >= 'A' && current <= 'Z')
+                    || (current >= '0' && current <= '9')
+                    || current == '.' || current == '_' || current == '-') {
+                safeLeaf.append(current);
+            } else {
+                safeLeaf.append('_');
+            }
+        }
+        while (safeLeaf.length() > 0 && safeLeaf.charAt(0) == '.') {
+            safeLeaf.deleteCharAt(0);
+        }
+        String leaf = safeLeaf.length() == 0 ? "preview-video.mp4" : safeLeaf.toString();
+        if (leaf.length() > 64) {
+            leaf = leaf.substring(leaf.length() - 64);
+        }
+        return sha256HexPrefix(appUpdateTime + "\0" + normalized, 16) + "-" + leaf;
+    }
+
+    private static String sha256HexPrefix(String value, int hexChars) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(value.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder(hexChars);
+            for (int index = 0; index < digest.length && hex.length() < hexChars; index++) {
+                int unsigned = digest[index] & 0xff;
+                hex.append(Character.forDigit(unsigned >>> 4, 16));
+                if (hex.length() < hexChars) {
+                    hex.append(Character.forDigit(unsigned & 0x0f, 16));
+                }
+            }
+            return hex.toString();
+        } catch (Throwable ignored) {
+            return Integer.toHexString(value.hashCode());
+        }
     }
 
     private void showPreviewVideoLoadError(FrameLayout videoContainer) {
@@ -1941,11 +2053,61 @@ public final class GboardPatchesSettingsActivity extends Activity
         if (resultCode != RESULT_OK || uri == null || reader == null) {
             return;
         }
+        final GboardPatchesSettingsContract.StringValueConsumer finalReader = reader;
+        Runnable readTask = () -> {
+            try {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                String content = readTextDocument(uri);
+                if (Thread.currentThread().isInterrupted() || isFinishing() || isDestroyed()) {
+                    return;
+                }
+                runOnUiThread(() -> {
+                    try {
+                        if (isFinishing() || isDestroyed()) {
+                            return;
+                        }
+                        finalReader.accept(content);
+                    } catch (Throwable throwable) {
+                        Log.w(TAG, "Failed to handle selected document", throwable);
+                        Toast.makeText(
+                                GboardPatchesSettingsActivity.this,
+                                DOCUMENT_READ_FAILED,
+                                Toast.LENGTH_SHORT).show();
+                    }
+                });
+            } catch (Throwable throwable) {
+                reportTextDocumentReadFailure(throwable);
+            }
+        };
         try {
-            reader.accept(readTextDocument(uri));
-        } catch (Throwable throwable) {
-            Log.w(TAG, "Failed to read selected document", throwable);
-            Toast.makeText(this, DOCUMENT_READ_FAILED, Toast.LENGTH_SHORT).show();
+            if (!isFinishing() && !isDestroyed()) {
+                boundedDocumentExecutor.execute(readTask);
+            }
+        } catch (Throwable failure) {
+            reportTextDocumentReadFailure(failure);
+        }
+    }
+
+    private void reportTextDocumentReadFailure(Throwable failure) {
+        try {
+            Log.w(TAG, "Failed to read selected document", failure);
+        } catch (Throwable ignored) {
+        }
+        try {
+            runOnUiThread(() -> {
+                try {
+                    if (!isFinishing() && !isDestroyed()) {
+                        Toast.makeText(
+                                GboardPatchesSettingsActivity.this,
+                                DOCUMENT_READ_FAILED,
+                                Toast.LENGTH_SHORT).show();
+                    }
+                } catch (Throwable ignored) {
+                }
+            });
+        } catch (Throwable ignored) {
         }
     }
 
@@ -2116,6 +2278,10 @@ public final class GboardPatchesSettingsActivity extends Activity
     }
 
     private String readTextDocument(Uri uri) throws java.io.IOException {
+        return readTextDocument(uri, MAX_TEXT_DOCUMENT_BYTES);
+    }
+
+    private String readTextDocument(Uri uri, int maxBytes) throws java.io.IOException {
         try (InputStream inputStream = getContentResolver().openInputStream(uri)) {
             if (inputStream == null) {
                 throw new java.io.IOException("Content resolver returned null input stream.");
@@ -2124,6 +2290,9 @@ public final class GboardPatchesSettingsActivity extends Activity
             byte[] buffer = new byte[4096];
             int read;
             while ((read = inputStream.read(buffer)) >= 0) {
+                if (read > maxBytes - outputStream.size()) {
+                    throw new java.io.IOException("Selected text document exceeds size limit.");
+                }
                 outputStream.write(buffer, 0, read);
             }
             return outputStream.toString(StandardCharsets.UTF_8.name());
@@ -3168,9 +3337,12 @@ public final class GboardPatchesSettingsActivity extends Activity
 
     @Override
     public void openExternalUrl(String url) {
-        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        if (url == null || url.trim().isEmpty()) {
+            return;
+        }
         try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url.trim()));
+            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
             startActivity(intent);
         } catch (ActivityNotFoundException ignored) {
             // Ignore devices without a visible browser handler.
@@ -5518,6 +5690,24 @@ public final class GboardPatchesSettingsActivity extends Activity
         return GboardPatchesSwitchDrawables.blend(base, overlay, overlayFraction);
     }
 
+    private void dismissOpenDialogs() {
+        List<Dialog> dialogs = new ArrayList<Dialog>(openDialogs);
+        openDialogs.clear();
+        for (int index = dialogs.size() - 1; index >= 0; index--) {
+            Dialog dialog = dialogs.get(index);
+            if (dialog == null) {
+                continue;
+            }
+            try {
+                if (dialog.isShowing()) {
+                    dialog.dismiss();
+                }
+            } catch (Throwable throwable) {
+                Log.w(TAG, "Failed to dismiss settings dialog during teardown", throwable);
+            }
+        }
+    }
+
     private void showConfirmDialog(String title, String message, Runnable confirmAction) {
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(title)
@@ -5529,9 +5719,13 @@ public final class GboardPatchesSettingsActivity extends Activity
                         text(R.string.gboard_patches_dialog_cancel),
                         null)
                 .create();
-        dialog.setOnDismissListener(ignored -> onManagedDialogDismissed());
+        dialog.setOnDismissListener(ignored -> {
+            openDialogs.remove(dialog);
+            onManagedDialogDismissed();
+        });
         try {
             dialog.show();
+            openDialogs.add(dialog);
             onManagedDialogShown();
             tintDialogButtons(dialog);
         } catch (Throwable throwable) {

@@ -13,6 +13,7 @@ import android.text.format.Formatter;
 
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.tiktok.offline.CustomOfflineVideosLimitPatch;
+import app.morphe.extension.tiktok.offline.OfflineVideoQuality;
 import app.morphe.extension.tiktok.offline.OfflineWatchedDelete;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.Settings;
@@ -142,6 +143,20 @@ public class DownloadsPreferenceCategory extends ConditionalPreferenceCategory {
                             + "instead. The file ending is added for you.",
                     Settings.DOWNLOAD_PHOTO_FILENAME_TEMPLATE
             ).withNameKeyboard().withPreview(DownloadNamePreview::photo));
+            addPreference(new TogglePreference(
+                    context,
+                    "Folder per creator",
+                    "Each creator's videos and photos go in a folder named after them, inside the "
+                            + "destinations above. It's the same as starting a filename with {creator}/.",
+                    Settings.SAVE_FOLDER_PER_CREATOR
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Date saves by when they were posted",
+                    "Photos and videos you save carry the date the post went up, so your gallery "
+                            + "sorts them by that day instead of the day you saved them.",
+                    Settings.DATE_SAVES_BY_POST_TIME
+            ));
             if (SettingsStatus.downloadEnabled) {
                 addPreference(new InputTextPreference(
                         context,
@@ -217,7 +232,7 @@ public class DownloadsPreferenceCategory extends ConditionalPreferenceCategory {
             addPreference(new TogglePreference(context, "Pick videos to save from profile grids",
                     L10n.f(context, "Puts a circle on each video in a profile, Liked or Favorites "
                             + "grid. Pick up to %1$s, then tap Save to save them one after another, "
-                            + "with a count and Cancel.", String.valueOf(GridPicker.MAX_PICKED)),
+                            + "with a count and Cancel.", String.valueOf(GridPicker.MAX_PROFILE_PICKED)),
                     Settings.PICK_GRID_VIDEOS));
             addPreference(new TogglePreference(context, "Delete your picked posts",
                     "Adds a trash button to the picking bar while every picked post is your own. It counts "
@@ -398,7 +413,7 @@ public class DownloadsPreferenceCategory extends ConditionalPreferenceCategory {
             ) {
                 @Override protected String extraSummaryLine() {
                     return L10n.f(getContext(), "About %1$s of storage at this limit", Formatter.formatShortFileSize(
-                            getContext(), CustomOfflineVideosLimitPatch.storageBytes(Settings.CUSTOM_OFFLINE_VIDEO_LIMIT.get())));
+                            getContext(), OfflineVideoQuality.storageBytes(Settings.CUSTOM_OFFLINE_VIDEO_LIMIT.get())));
                 }
             });
             if (SettingsStatus.keepOfflineVideosEnabled) {
@@ -439,6 +454,17 @@ public class DownloadsPreferenceCategory extends ConditionalPreferenceCategory {
                                 + "lighter one it usually picks. Each video takes more storage. "
                                 + "Videos you already saved stay as they are.",
                         Settings.OFFLINE_BEST_QUALITY
+                ));
+            }
+            if (SettingsStatus.offlineFeedReplayEnabled) {
+                addPreference(new TogglePreference(
+                        context,
+                        "Keep offline videos coming in For You",
+                        "For You plays your saved offline videos when it can't load new ones, but "
+                                + "only the ones you haven't watched, and it holds some of those "
+                                + "back. This hands it every one, and once you've watched them all, "
+                                + "it starts over.",
+                        Settings.OFFLINE_FEED_REPLAY
                 ));
             }
         }

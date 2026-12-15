@@ -43,6 +43,23 @@ internal object AppStartTrackerEnableTrackingFingerprint : Fingerprint(
     custom = { method, _ -> method.implementation != null },
 )
 
+// The constructor of the first-party analytics tracker (bx1 in 26.48.7), the one every app event
+// goes through on its way to the persisted_event upload queue (hundreds of call sites). It is a
+// CoroutineScope whose context ends in CoroutineName("Analytics"); "Analytics" is exact-matched, so
+// event names and log lines that merely contain it do not count. The patch picks the tracking
+// methods from the class by shape.
+internal object AnalyticsTrackerConstructorFingerprint : Fingerprint(
+    name = "<init>",
+    returnType = "V",
+    filters = listOf(
+        methodCall(definingClass = "Lkotlin/coroutines/CoroutineContext;", name = "plus"),
+        string("Analytics"),
+        methodCall(name = "<init>", parameters = listOf("Ljava/lang/String;"), returnType = "V"),
+        methodCall(definingClass = "Lkotlin/coroutines/CoroutineContext;", name = "plus"),
+    ),
+    custom = { _, classDef -> classDef.methods.any { it.name == "getCoroutineContext" && it.parameterTypes.isEmpty() } },
+)
+
 // Every method that loads "featureCleverTap" and later calls SharedPreferences.getBoolean. In
 // 26.40.5 these are the CleverTap SDK init (osa.a) and its second gate in the same class (osa.c),
 // the CRM push handler that drops "wzrk_" (CleverTap) pushes while it is off (ata.a) and the

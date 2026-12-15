@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.popup.MaterialRectangularPopupView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b06fb" app:APKTOOL_DUMMYVAL_0x7f0400a3="?APKTOOL_DUMMYVAL_0x7f04027b" app:APKTOOL_DUMMYVAL_0x7f040284="?APKTOOL_DUMMYVAL_0x7f040242" app:APKTOOL_DUMMYVAL_0x7f0402d4="?APKTOOL_DUMMYVAL_0x7f040285" app:APKTOOL_DUMMYVAL_0x7f0402d5="?APKTOOL_DUMMYVAL_0x7f040286" balanced_placement="true" image_view="@layout/APKTOOL_DUMMYVAL_0x7f0e0632" max_item_per_row="@integer/APKTOOL_DUMMYVAL_0x7f0c00cb" style="@style/APKTOOL_DUMMYVAL_0x7f1504b3" text_view="@layout/APKTOOL_DUMMYVAL_0x7f0e0645"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b070c" style="@style/APKTOOL_DUMMYVAL_0x7f1504b6" />
+    <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b070a" style="@style/APKTOOL_DUMMYVAL_0x7f1504b5">
+        <LinearLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0709" style="@style/APKTOOL_DUMMYVAL_0x7f1504b4" />
+    </FrameLayout>
+</com.google.android.libraries.inputmethod.popup.MaterialRectangularPopupView>

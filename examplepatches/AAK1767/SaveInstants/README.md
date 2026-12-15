@@ -12,19 +12,36 @@ fork to keep in sync.
 ## What it does
 
 * Adds a **Save Instants** row at the top of *Settings and activity*. It opens a small menu:
-  * **Save Instants** switch: capture on or off. **Off by default.**
-  * **Saved Instants**: the browser for what was kept (grid and list, search, sender filter,
-    download, delete).
-  * **Capture Instants from**: usernames to capture from; empty means everyone.
-  * **Licenses**: the open-source notices.
+  * **Save Instants** turns capture on or off. Capture starts off.
+  * **Keep Instants offline** automatically saves private media copies when capture is on. You can
+    also keep individual Instants offline from the vault.
+  * **Saved Instants** has grid and list views, search, grouping, favorites, and storage cleanup.
+    Long-press to select Instants for bulk offline saving, gallery downloads, or deletion. Age
+    cleanup and storage trimming preserve favorites.
+  * **Capture Instants from** limits capture to the usernames you enter. An empty list includes everyone.
+  * **Export vault backup** and **Restore vault backup** move saved Instants between installations.
+  * **Licenses** shows the open-source notices.
 * A round **download button over Instagram's Instants viewer**, left of its grid icon, saves the Instant on
   screen in one tap. It is best effort: where an Instagram build changes the viewer, the patch still applies
   without it, warns in the patch log, and the menu row says it is unavailable. It can be switched off in the menu.
+* **Gallery button on Instants camera** adds a picker for photos and videos of up to 6.5 seconds.
+  Turn it on in Save Instants, pick your media in the camera, then tap the shutter for a photo
+  or hold it for a video. Long-press the gallery button to clear the selection. The patch finds
+  the camera hooks by their bytecode structure and marks the switch unavailable if they change.
+  The feature is adapted from [Meta Patches](https://github.com/hemk651/meta-patches).
 * While capture is on, an Instant you view is recorded. Nothing is captured from Instants you don't open.
 * **Download** saves to `Pictures/Instants` or `Movies/Instants` in your gallery.
 
-Captured Instants are recorded in a database inside Instagram's private app data. Clearing
-Instagram's data or uninstalling it removes them, so download anything you want to keep.
+## Keep your vault through a reinstall
+
+Before uninstalling Instagram or clearing its app data, open **Save Instants → Export vault backup**
+and save the ZIP in Downloads or another location in Files. Export includes offline media, senders,
+dates, and favorites. It tries to fetch media for entries that only have a link and reports how many
+entries have media in the ZIP. Keep a fresh backup after capturing more Instants.
+
+On the new installation, open **Save Instants → Restore vault backup** and select the ZIP. Restore
+merges with any Instants already in the vault. Entries whose links had expired before export can
+still show their saved metadata.
 
 ## Add it to Morphe
 
@@ -56,10 +73,10 @@ Notes:
   GitHub release carrying `patches-<version>.mpp`; see *Releasing* in [docs/UPDATING.md](docs/UPDATING.md).
   Meanwhile you can build the bundle yourself (below) and load it in Manager as a local bundle.
 
-Supported Instagram version: see `INSTAGRAM_TARGET_VERSION` in
-`patches/src/main/kotlin/app/morphe/patches/shared/compat/AppCompatibilities.kt`. Other versions
-often still work; see [docs/UPDATING.md](docs/UPDATING.md) for how to check one and how to fix the
-patch when Instagram changes.
+The newest supported Instagram build is **458.0.0.58.163** (arm64-v8a, build **386421780**).
+See [patches-list.json](patches-list.json) for all listed builds and [docs/UPDATING.md](docs/UPDATING.md)
+for how to check another build.
+
 ## Building
 
 Needs a JDK (21 or newer), the Android SDK (path in `local.properties`, `sdk.dir=...`) and Python 3.

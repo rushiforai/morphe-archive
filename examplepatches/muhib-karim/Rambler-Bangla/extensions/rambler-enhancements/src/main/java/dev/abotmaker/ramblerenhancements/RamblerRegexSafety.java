@@ -12,7 +12,7 @@ final class RamblerRegexSafety {
     static final int MAX_REGEX_PATTERN_LEN = 256;
     static final int MAX_REGEX_INPUT_LEN = 8192;
     static final int MAX_REGEX_CHAR_ACCESSES = 200_000;
-    private static final int MAX_TOP_LEVEL_UNBOUNDED_QUANTIFIERS = 2;
+    private static final int MAX_UNBOUNDED_QUANTIFIERS = 2;
 
     private static final int ATOM_NONE = 0;
     private static final int ATOM_ANY = 1;
@@ -83,7 +83,7 @@ final class RamblerRegexSafety {
             return "Regex pattern is too long (maximum " + MAX_REGEX_PATTERN_LEN + " characters).";
         }
         if (hasUnsafeRegexQuantifier(find)) {
-            return "Unsafe regex quantifier detected (nested quantifier, ambiguous alternation, overlapping or excessive unbounded quantifiers, or quantified backreference).";
+            return "Unsafe regex detected (nested quantifier, ambiguous alternation, overlapping or excessive unbounded quantifiers, quantified backreference, or inline comments flag).";
         }
         final Pattern compiled;
         try {
@@ -115,21 +115,30 @@ final class RamblerRegexSafety {
                             return "Unclosed named capture group reference '${...}' in replacement.";
                         }
                         String name = replace.substring(i + 2, close);
-                        if (!isValidGroupName(name) || !find.contains("(?<" + name + ">")) {
+                        if (!isValidGroupName(name) || !patternHasNamedGroup(find, name)) {
                             return "Replacement references unknown capture group '${" + name + "}'.";
                         }
                         i = close;
                     } else if (nxt >= '0' && nxt <= '9') {
-                        int j = i + 1;
-                        long refNum = 0L;
-                        while (j < len && replace.charAt(j) >= '0' && replace.charAt(j) <= '9') {
-                            refNum = Math.min(1_000_000L, refNum * 10L + (replace.charAt(j) - '0'));
-                            j++;
-                        }
+                        int refNum = nxt - '0';
                         if (refNum > groupCount) {
                             return groupCount == 0
                                     ? ("Replacement references capture group $" + refNum + ", but pattern has no capture groups.")
                                     : ("Replacement references capture group $" + refNum + ", but pattern only has " + groupCount + " group(s).");
+                        }
+                        int j = i + 2;
+                        while (j < len) {
+                            char digit = replace.charAt(j);
+                            if (digit < '0' || digit > '9') {
+                                break;
+                            }
+                            int nextRef = refNum * 10 + (digit - '0');
+                            if (nextRef <= groupCount) {
+                                refNum = nextRef;
+                                j++;
+                            } else {
+                                break;
+                            }
                         }
                         i = j - 1;
                     } else {
@@ -159,11 +168,92 @@ final class RamblerRegexSafety {
     }
 
     /**
+     * Scans {@code pattern} for a real named capturing group {@code (?<targetName>...)} outside
+     * {@code \Q...\E} quoted literals, escaped sequences, and {@code [...]} character classes.
+     * Avoids JDK 20+ {@code Pattern.namedGroups()} to stay {@code minSdk = 26} lint-clean.
+     */
+    private static boolean patternHasNamedGroup(String pattern, String targetName) {
+        if (pattern == null || targetName == null || targetName.isEmpty()) {
+            return false;
+        }
+        int n = pattern.length();
+        for (int i = 0; i < n; i++) {
+            char c = pattern.charAt(i);
+            if (c == '\\') {
+                if (i + 1 >= n) {
+                    break;
+                }
+                if (pattern.charAt(i + 1) == 'Q') {
+                    int endQ = pattern.indexOf("\\E", i + 2);
+                    if (endQ < 0) {
+                        break;
+                    }
+                    i = endQ + 1;
+                } else {
+                    i++;
+                }
+                continue;
+            }
+            if (c == '[') {
+                int ccDepth = 1;
+                i++;
+                boolean ccStart = true;
+                while (i < n && ccDepth > 0) {
+                    char cc = pattern.charAt(i);
+                    if (cc == '\\' && i + 1 < n) {
+                        if (pattern.charAt(i + 1) == 'Q') {
+                            int endQ = pattern.indexOf("\\E", i + 2);
+                            i = endQ >= 0 ? (endQ + 2) : n;
+                        } else {
+                            i += 2;
+                        }
+                        ccStart = false;
+                        continue;
+                    }
+                    if (ccStart && cc == '^') {
+                        i++;
+                        continue;
+                    }
+                    if (cc == ']' && !ccStart) {
+                        ccDepth--;
+                        i++;
+                        continue;
+                    }
+                    if (cc == '[') {
+                        ccDepth++;
+                        ccStart = true;
+                        i++;
+                        continue;
+                    }
+                    ccStart = false;
+                    i++;
+                }
+                i--;
+                continue;
+            }
+            if (c == '(' && i + 3 < n && pattern.charAt(i + 1) == '?' && pattern.charAt(i + 2) == '<') {
+                char q2 = pattern.charAt(i + 3);
+                if (q2 != '=' && q2 != '!') {
+                    int close = pattern.indexOf('>', i + 3);
+                    if (close > i + 3) {
+                        if (targetName.equals(pattern.substring(i + 3, close))) {
+                            return true;
+                        }
+                        i = close;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
      * Detects nested or ambiguous quantified groups ({@code (a+)+}, {@code ((a)+)+},
-     * {@code (a{1,5})+}, {@code (a|a)+}), quantified backreferences ({@code (a+)\1+},
-     * {@code (?<x>a+)\k<x>+}), more than {@value #MAX_TOP_LEVEL_UNBOUNDED_QUANTIFIERS} top-level
-     * unbounded quantifiers ({@code *}, {@code +}, {@code {m,}}), and adjacent overlapping
-     * quantified atoms ({@code .*.*}, {@code .+.+}, {@code \w+\w+}).
+     * {@code (a{1,5})+}, {@code (a|a)+}, {@code (a?)+}), quantified backreferences ({@code (a+)\1+},
+     * {@code (?<x>a+)\k<x>+}), inline {@code (?x)} comments flags, more than
+     * {@value #MAX_UNBOUNDED_QUANTIFIERS} unbounded quantifiers ({@code *}, {@code +},
+     * {@code {m,}}) across all group depths, and adjacent overlapping variable-length quantified
+     * atoms ({@code .*.*}, {@code .+.+}, {@code \w+\w+}, {@code a?a?}).
      */
     static boolean hasUnsafeRegexQuantifier(String pattern) {
         if (pattern == null || pattern.isEmpty()) {
@@ -173,9 +263,9 @@ final class RamblerRegexSafety {
         boolean[] groupHasRisk = new boolean[64];
         int[] prevQuantKind = new int[64];
         char[] prevQuantChar = new char[64];
-        int[] qMeta = new int[4];
+        int[] qMeta = new int[5];
         int depth = 0;
-        int topLevelUnbounded = 0;
+        int totalUnbounded = 0;
 
         for (int i = 0; i < n; i++) {
             char c = pattern.charAt(i);
@@ -204,18 +294,35 @@ final class RamblerRegexSafety {
                                 }
                             }
                         } else {
+                            boolean disabling = false;
+                            boolean enablesComments = false;
                             int fp = p;
                             while (fp < n) {
                                 char fc = pattern.charAt(fp);
-                                if ((fc >= 'a' && fc <= 'z') || (fc >= 'A' && fc <= 'Z') || fc == '-') {
+                                if (fc == '-') {
+                                    disabling = true;
+                                    fp++;
+                                } else if (fc == '+') {
+                                    disabling = false;
+                                    fp++;
+                                } else if ((fc >= 'a' && fc <= 'z') || (fc >= 'A' && fc <= 'Z')) {
+                                    if (fc == 'x' && !disabling) {
+                                        enablesComments = true;
+                                    }
                                     fp++;
                                 } else {
                                     break;
                                 }
                             }
                             if (fp < n && pattern.charAt(fp) == ':') {
+                                if (enablesComments) {
+                                    return true;
+                                }
                                 i = fp;
                             } else if (fp < n && pattern.charAt(fp) == ')') {
+                                if (enablesComments) {
+                                    return true;
+                                }
                                 i = fp;
                                 depth--;
                             }
@@ -230,22 +337,23 @@ final class RamblerRegexSafety {
                     depth--;
                 }
                 boolean hasQuant = scanRegexQuantifier(pattern, i + 1, qMeta);
-                boolean followedByRiskQuant = hasQuant && qMeta[3] != 0;
+                boolean isInnerRiskQuant = hasQuant && qMeta[3] != 0;
+                boolean followedByRiskQuant = hasQuant && qMeta[4] != 0;
                 if (innerRisk && followedByRiskQuant) {
                     return true;
                 }
-                if (depth > 0 && (innerRisk || followedByRiskQuant)) {
+                if (depth > 0 && (innerRisk || isInnerRiskQuant)) {
                     groupHasRisk[depth] = true;
                 }
                 if (hasQuant) {
                     i = qMeta[0];
-                    if (depth == 0 && qMeta[1] != 0) {
-                        topLevelUnbounded++;
-                        if (topLevelUnbounded > MAX_TOP_LEVEL_UNBOUNDED_QUANTIFIERS) {
+                    if (qMeta[1] != 0) {
+                        totalUnbounded++;
+                        if (totalUnbounded > MAX_UNBOUNDED_QUANTIFIERS) {
                             return true;
                         }
                     }
-                    if (qMeta[2] != 0) {
+                    if (qMeta[2] != 0 && followedByRiskQuant) {
                         if (prevQuantKind[depth] != ATOM_NONE
                                 && atomsMayOverlap(prevQuantKind[depth], prevQuantChar[depth], ATOM_GROUP, '\0')) {
                             return true;
@@ -400,9 +508,9 @@ final class RamblerRegexSafety {
                 if (depth > 0 && isRiskQuant) {
                     groupHasRisk[depth] = true;
                 }
-                if (depth == 0 && isUnbounded) {
-                    topLevelUnbounded++;
-                    if (topLevelUnbounded > MAX_TOP_LEVEL_UNBOUNDED_QUANTIFIERS) {
+                if (isUnbounded) {
+                    totalUnbounded++;
+                    if (totalUnbounded > MAX_UNBOUNDED_QUANTIFIERS) {
                         return true;
                     }
                 }
@@ -440,6 +548,7 @@ final class RamblerRegexSafety {
             outMeta[1] = 1;
             outMeta[2] = 1;
             outMeta[3] = 1;
+            outMeta[4] = 1;
             return true;
         }
         if (q == '?') {
@@ -449,8 +558,9 @@ final class RamblerRegexSafety {
             }
             outMeta[0] = end;
             outMeta[1] = 0;
-            outMeta[2] = 0;
-            outMeta[3] = 0;
+            outMeta[2] = 1;
+            outMeta[3] = 1;
+            outMeta[4] = 0;
             return true;
         }
         if (q == '{') {
@@ -474,6 +584,7 @@ final class RamblerRegexSafety {
                 outMeta[1] = 0;
                 outMeta[2] = 0;
                 outMeta[3] = 1;
+                outMeta[4] = min > 1 ? 1 : 0;
                 return true;
             }
             if (pattern.charAt(k) == ',') {
@@ -492,10 +603,12 @@ final class RamblerRegexSafety {
                     }
                     boolean unbounded = maxDigits == 0;
                     boolean varLen = unbounded || max != min;
+                    boolean repeatsMoreThanOnce = unbounded || max > 1 || min > 1;
                     outMeta[0] = end;
                     outMeta[1] = unbounded ? 1 : 0;
                     outMeta[2] = varLen ? 1 : 0;
                     outMeta[3] = 1;
+                    outMeta[4] = repeatsMoreThanOnce ? 1 : 0;
                     return true;
                 }
             }

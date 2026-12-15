@@ -389,6 +389,40 @@ public class StableCaptionBlockPolicyTest {
     }
 
     @Test
+    public void sourcePlanAvoidsAWeakCutThatWouldIsolateTwoWords() {
+        var blocks = policy(p(0, 1800, "one two") + p(1800, 3300, "three four five six arrived."))
+                .sourceBlocks("en");
+        assertEquals(List.of("one two three four five six arrived."), blocks.stream().map(b -> b.text).toList());
+    }
+
+    @Test
+    public void displayHoldsExactlyTwoSecondGapsButOnlyTailsLongGapsAndLastCue() {
+        var policy = policy(p(0, 1000, "first.") + p(3000, 1000, "second.") + p(6001, 1000, "third."));
+        var blocks = policy.plan(text -> text.length() <= 7);
+        assertEquals(3000, blocks.get(0).displayEnd);
+        assertEquals(5000, blocks.get(1).displayEnd);
+        assertEquals(8001, blocks.get(2).displayEnd);
+    }
+
+    @Test
+    public void earlyExplicitClearCapsTheTailEvenWhenTheNaturalCueAlreadyEnded() {
+        var blocks = policy(p(0, 1000, "first.") + p(1500, 500, "") + p(2500, 1000, "second."))
+                .sourceBlocks("en");
+        assertEquals(1000, blocks.get(0).naturalEnd);
+        assertEquals(1500, blocks.get(0).displayEnd);
+        assertFalse(blocks.get(1).joinsPrevious);
+    }
+
+    @Test
+    public void holdsRespectSevenSecondsWithoutTruncatingAnUnsplittableLongAtom() {
+        var capped = policy(p(0, 6600, "first.") + p(7500, 1000, "second.")).sourceBlocks("en");
+        assertEquals(7000, capped.get(0).displayEnd);
+
+        var longAtom = policy(p(0, 8000, "first.") + p(9000, 1000, "second.")).sourceBlocks("en");
+        assertEquals(8000, longAtom.get(0).displayEnd);
+    }
+
+    @Test
     public void borrowsShortUnclearedGapButNeverRevivesExplicitClear() {
         var p = policy(p(0, 1000, "first") + p(2500, 1000, "second"));
         var blocks = p.plan(text -> text.length() <= 6);

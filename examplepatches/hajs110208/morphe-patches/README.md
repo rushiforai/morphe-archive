@@ -35,9 +35,9 @@ All modifications made by Morphe, along with their dates, can be found in the Gi
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v0.3.0](https://github.com/hajs110208/morphe-patches/releases/tag/v0.3.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;5 patches total
+> **[v0.5.0](https://github.com/hajs110208/morphe-patches/releases/tag/v0.5.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;15 patches total
 <details open>
-<summary>📦 Minecraft&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
+<summary>📦 Minecraft&nbsp;&nbsp;•&nbsp;&nbsp;7 patches</summary>
 <br>
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
@@ -46,7 +46,26 @@ All modifications made by Morphe, along with their dates, can be found in the Gi
 | [Add mtbinloader2 lib](#add-mtbinloader2-lib) | Add libmtbinloader2.so to the app's native library path. |  |
 | [Change Package Name](#change-package-name) | Changes the app package name to install patch without uninstalling original app. By default, .morphe is appended. | • Package name<br>• Update permissions<br>• Update providers |
 | [Change app branding](#change-app-branding) | Changes the app name shown in the launcher. | • App name |
+| [Change app icon](#change-app-icon) | Replaces the app icon shown in the launcher into the patch logo. You can set a custom icon if you want other icons. | • Custom icon |
+| [Foreground service](#foreground-service) | Keeps game running in the background. |  |
 | [Remove music](#remove-music) | Removes music files. This reduces app size. |  |
+
+</details>
+
+<details open>
+<summary>📦 슈퍼로찌&nbsp;&nbsp;•&nbsp;&nbsp;8 patches</summary>
+<br>
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Fast animation](#fast-animation) | Replaces the reward box lottie animations (open / float) with ones that finish instantly. |  |
+| [GmsCore support](#gmscore-support) | Allows the app to use MicroG-RE instead of Google Play Services, so Google services can keep working with the re-signed app. Requires MicroG-RE to be installed. |  |
+| [Hide box making text](#hide-box-making-text) | Hides the "상자 만드는 중" text that is shown every few boxes. The touch-lock overlay is kept so the box flow behaves as before. |  |
+| [Remove ads](#remove-ads) | Removes the ending screen banner / medium ads, ad boxes and the reward ad requirement. |  |
+| [Remove captcha](#remove-captcha) | Removes the pattern captcha shown on the ending screen, including its loading delay. |  |
+| [Remove license check](#remove-license-check) | Removes the Play Integrity based pairip license check done on app start. |  |
+| [Remove package detection](#remove-package-detection) | Stops the app from detecting installed auto clicker / macro apps. |  |
+| [Spoof original signature and checksum](#spoof-original-signature-and-checksum) | Makes the app see the signature and APK file it had before patching. Does not defeat native or server side integrity checks. | • Spoof checksum<br>• Original APK |
 
 </details>
 

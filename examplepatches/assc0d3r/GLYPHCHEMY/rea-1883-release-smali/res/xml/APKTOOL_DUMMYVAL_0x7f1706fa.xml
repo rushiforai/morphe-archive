@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <keyboard class="com.google.android.apps.inputmethod.libs.jarvis.JarvisKeyboard">
+        <view direction="locale" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0549" scalable="false" type="header" />
+        <view direction="locale" id="@id/APKTOOL_DUMMYVAL_0x7f0b0432" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e026f" scalable="false" type="header">
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171213" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c7f" />
+        </view>
+        <view direction="locale" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e026b" type="body">
+            <motion_event_handler class=".motioneventhandler.BasicMotionEventHandler" />
+        </view>
+    </keyboard>
+</framework>

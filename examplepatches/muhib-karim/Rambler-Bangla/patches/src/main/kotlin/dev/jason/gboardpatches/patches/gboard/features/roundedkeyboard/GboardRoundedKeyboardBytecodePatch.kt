@@ -133,19 +133,35 @@ internal fun MutableMethod.injectRoundedKeyboardStyle() {
     val runtimeAbi = RuntimeAbiCatalog.abi(
         RuntimeCallId.ROUNDED_KEYBOARD_RUNTIME_RESOLVE_EFFECTIVE_RADII_DP,
     )
-    val instructions = implementation?.instructions
+    val implementation = implementation
         ?: error("No instructions in $definingClass->$name")
+    val instructions = implementation.instructions
     val existing = instructions.count { it.isMethodReference(runtimeAbi.reference) }
     if (existing > 0) {
         check(existing == 2) { "Duplicate rounded keyboard style delegates" }
         return
     }
+    check(implementation.registerCount > 3) {
+        "Expected more than 3 registers in $definingClass->$name, found ${implementation.registerCount}"
+    }
     val returns = returnInstructionIndices().filter { instructions[it].isOpcode("RETURN_OBJECT") }
     check(returns.size == 2) {
         "Expected two rounded keyboard style returns, found ${returns.size}"
     }
+    val localCount = implementation.registerCount - 3
     returns.sortedDescending().forEach { index ->
         val resultRegister = (instructions[index] as OneRegisterInstruction).registerA
+        check(resultRegister in 0..15) {
+            "Rounded keyboard style return register v$resultRegister out of 4-bit range"
+        }
+        val scratchRegister = if (resultRegister != 0) {
+            0
+        } else {
+            check(localCount >= 2) {
+                "Rounded keyboard style return register v0 collides with scratch register v0"
+            }
+            1
+        }
         addInstructions(
             index,
             """
@@ -154,9 +170,9 @@ internal fun MutableMethod.injectRoundedKeyboardStyle() {
                     "p1 .. p1",
                 )}
 
-                move-result-object v0
+                move-result-object v$scratchRegister
 
-                invoke-static {v0, v$resultRegister}, ${definingClass}->${APPLY_RADII_HELPER}([FLjava/util/List;)Ljava/util/List;
+                invoke-static {v$scratchRegister, v$resultRegister}, ${definingClass}->${APPLY_RADII_HELPER}([FLjava/util/List;)Ljava/util/List;
 
                 move-result-object v$resultRegister
             """.trimIndent(),
@@ -164,7 +180,7 @@ internal fun MutableMethod.injectRoundedKeyboardStyle() {
     }
 }
 
-private fun roundedKeyboardHelperBody(): String {
+internal fun roundedKeyboardHelperBody(): String {
     val radiiType = GboardVersionBindings.roundedKeyboardRadiiType.descriptor
     val radiiConstructor = GboardVersionBindings.roundedKeyboardRadiiConstructor.reference
     val wrapperType = GboardVersionBindings.roundedKeyboardRadiiWrapperType.descriptor
@@ -190,6 +206,7 @@ private fun roundedKeyboardHelperBody(): String {
         if-eqz v5, :scan_next
         if-gez v2, :return_stock
         move v2, v0
+        check-cast v4, $wrapperType
         move-object v3, v4
 
         :scan_next

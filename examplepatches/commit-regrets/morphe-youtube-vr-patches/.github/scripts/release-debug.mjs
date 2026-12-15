@@ -49,23 +49,25 @@ const { generateNotes } = await import(pluginEntry);
 
 // The commits the next release would actually see, so a rendering failure surfaces here
 // instead of inside the release.
-const raw = execSync('git log v1.22.1..HEAD --pretty=format:%H%x00%s%x00%b%x1e').toString();
+let previousTag;
+try {
+  previousTag = execSync('git describe --tags --abbrev=0').toString().trim();
+} catch {
+  previousTag = 'v1.22.1';
+}
+const raw = execSync(`git log ${previousTag}..HEAD --pretty=format:%H%x00%s%x00%b%x1e`).toString();
 const commits = raw.split('\u001e').filter(Boolean).map((r) => {
   const [hash, subject, body] = r.split('\u0000');
-  return { hash, key: hash.slice(0, 8), message: subject + (body ? '\n\n' + body : ''),
-           subject, header: subject, body: body || '', footer: null,
+  const cleanHash = hash.trim();
+  const cleanSubject = subject.trim();
+  return { hash: cleanHash, key: cleanHash.slice(0, 8),
+           message: cleanSubject + (body ? '\n\n' + body : ''),
+           subject: cleanSubject, header: cleanSubject, body: body || '', footer: null,
            mentions: [], notes: [], committerDate: new Date().toISOString() };
 });
 
 const pluginConfig = {
-  preset: 'conventionalcommits',
-  presetConfig: { types: [
-    { type: 'fix', section: 'Bug Fixes', hidden: false },
-    { type: 'feat', section: 'New Features', hidden: false },
-    { type: 'bump', section: 'Updated App Support', hidden: false },
-    { type: 'perf', section: 'Improvements', hidden: false },
-    { type: 'build', hidden: true },
-  ] },
+  config: pathToFileURL(path.join(process.cwd(), '.github', 'scripts', 'changelog-preset.mjs')).href,
 };
 
 try {
@@ -74,8 +76,8 @@ try {
     branch: { type: 'release' },
     commits,
     releases: [],
-    lastRelease: { version: '1.22.1', gitTag: 'v1.22.1', gitHead: 'e96c8d6' },
-    nextRelease: { type: 'patch', version: '1.22.2', gitTag: 'v1.22.2' },
+    lastRelease: { version: previousTag.replace(/^v/, ''), gitTag: previousTag, gitHead: 'HEAD~' },
+    nextRelease: { type: 'patch', version: '0.0.0-debug', gitTag: 'v0.0.0-debug' },
   });
   console.log('RENDER OK, first 2 lines:\n' + notes.split('\n').slice(0, 2).join('\n'));
 } catch (e) {

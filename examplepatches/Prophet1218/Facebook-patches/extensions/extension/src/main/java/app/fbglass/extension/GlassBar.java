@@ -70,6 +70,12 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
             if (Build.VERSION.SDK_INT >= 29) {
                 activity.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
                     @Override public void onActivityPostResumed(Activity a) { g.startOnce(); }
+                    @Override public void onActivityPreDestroyed(Activity a) {
+                        // the map's value holds the screen: without this no closed screen is ever freed
+                        try { a.unregisterActivityLifecycleCallbacks(this); } catch (Throwable ignored) { }
+                        INSTANCES.remove(a);
+                        g.destroy();
+                    }
                     @Override public void onActivityCreated(Activity a, Bundle b) { }
                     @Override public void onActivityStarted(Activity a) { }
                     @Override public void onActivityResumed(Activity a) { }
@@ -125,6 +131,9 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
     private final int[] cutTmp = new int[2];
     private int stage = Stage.FULL;
     private long nextRefresh = 0L;
+    private long lastSelPoll = 0L;
+    /** Refreshes in a row whose icons read as the other theme (one alone may be a passing frame). */
+    private int themeVotes = 0;
 
     private GlassBar(Activity a, TabSource.Finder finder) {
         act = a;
@@ -463,11 +472,35 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
     private void refreshIcons() {
         if (icons.size() != src.count()) return;
         int sel = src.selected();
-        for (int i = 0; i < src.count(); i++) {
-            Bitmap bm = src.snapshot(i);
+        List<Bitmap> shots = new ArrayList<>();
+        for (int i = 0; i < src.count(); i++) shots.add(src.snapshot(i));
+        followTheme(shots);
+        for (int i = 0; i < shots.size(); i++) {
+            Bitmap bm = shots.get(i);
             if (bm != null) setIcon(i, bm, i == sel);
         }
         visuals();
+    }
+
+    /**
+     * The app switched between dark and light without a restart: the glass takes the new theme's
+     * colours. Two refreshes in a row must agree, so an icon caught mid-change doesn't flip it.
+     */
+    private void followTheme(List<Bitmap> shots) {
+        List<Bitmap> seen = new ArrayList<>();
+        for (Bitmap bm : shots) if (bm != null) seen.add(bm);
+        if (seen.size() != shots.size() || seen.isEmpty()) return;
+        boolean dark = darkFromIcons(seen);
+        if (dark == night) { themeVotes = 0; return; }
+        if (++themeVotes < 2) return;
+        themeVotes = 0;
+        night = dark;
+        barBg = new HoleDrawable(GlassSkin.forSurface(d, night, lens != null));
+        glassBar.setBackground(barBg);
+        capFrost.setColor(night ? Color.argb(46, 255, 255, 255) : Color.argb(22, 0, 0, 0));
+        capGlass.setContentColor(night ? Color.WHITE : Color.argb(200, 255, 255, 255));
+        // the stored forms are the old theme's: each tab's next picture replaces them
+        for (int i = 0; i < offBmp.size(); i++) { offBmp.set(i, null); onBmp.set(i, null); }
     }
 
     private void setIcon(int i, Bitmap bm, boolean on) {
@@ -476,8 +509,21 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
         Bitmap had = on ? onBmp.get(i) : offBmp.get(i);
         if (on) onBmp.set(i, parts[0]);
         else offBmp.set(i, parts[0]);
-        if (had == null || !had.sameAs(parts[0])) saveForm(i, parts[0], on);
+        boolean same = had != null && had.sameAs(parts[0]);
+        if (!same) saveForm(i, parts[0], on);
+        // nothing changed (the usual case every few seconds): the views keep what they show
+        if (same && tinted.get(i) == !pic && sameBitmap(badgeBitmap(i), parts[1])) return;
         showForms(i, parts, pic);
+    }
+
+    private Bitmap badgeBitmap(int i) {
+        Drawable b = badges.get(i).getDrawable();
+        return b instanceof BitmapDrawable ? ((BitmapDrawable) b).getBitmap() : null;
+    }
+
+    private static boolean sameBitmap(Bitmap a, Bitmap b) {
+        if (a == null || b == null) return a == b;
+        return a == b || a.sameAs(b);
     }
 
     /** Puts tab [i]'s stored forms (and the badge in [parts], if any) on its views. */
@@ -541,9 +587,7 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
             if (on) onBmp.set(i, bm);
             else offBmp.set(i, bm);
             Bitmap other = on ? offBmp.get(i) : onBmp.get(i);
-            Drawable badgeNow = badges.get(i).getDrawable();
-            Bitmap badgeBm = badgeNow instanceof BitmapDrawable ? ((BitmapDrawable) badgeNow).getBitmap() : null;
-            showForms(i, new Bitmap[]{other, badgeBm}, !tinted.get(i));
+            showForms(i, new Bitmap[]{other, badgeBitmap(i)}, !tinted.get(i));
         } catch (Throwable ignored) {
         }
     }
@@ -575,8 +619,8 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
         dock = new FrameLayout(act);
         dock.setClipChildren(false);
         FrameLayout.LayoutParams dlp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56), Gravity.BOTTOM);
-        dlp.leftMargin = dp(16);
-        dlp.rightMargin = dp(16);
+        dlp.leftMargin = navSide(true) + dp(16);
+        dlp.rightMargin = navSide(false) + dp(16);
         dlp.bottomMargin = navBottom() + dp(12);
         decor.addView(dock, dlp);
 
@@ -658,7 +702,15 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
         return in.getSystemWindowInsetBottom();
     }
 
-    private boolean imeOpen() {
+    /** The navigation bar's (and a cutout's) width on the left or right side, in landscape. */
+    private int navSide(boolean left) {
+        WindowInsets in = decor.getRootWindowInsets();
+        if (in == null || Build.VERSION.SDK_INT < 30) return 0;
+        android.graphics.Insets i = in.getInsets(WindowInsets.Type.navigationBars() | WindowInsets.Type.displayCutout());
+        return left ? i.left : i.right;
+    }
+
+        private boolean imeOpen() {
         WindowInsets in = decor.getRootWindowInsets();
         return in != null && Build.VERSION.SDK_INT >= 30 && in.isVisible(WindowInsets.Type.ime());
     }
@@ -712,13 +764,17 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
         }
         FrameLayout.LayoutParams dlp = (FrameLayout.LayoutParams) dock.getLayoutParams();
         int bm = navBottom() + dp(12);
-        if (dlp.bottomMargin != bm) {
+        int lm = navSide(true) + dp(16), rm = navSide(false) + dp(16);
+        if (dlp.bottomMargin != bm || dlp.leftMargin != lm || dlp.rightMargin != rm) {
             dlp.bottomMargin = bm;
+            dlp.leftMargin = lm;
+            dlp.rightMargin = rm;
             dock.setLayoutParams(dlp);
         }
         long now = android.os.SystemClock.uptimeMillis();
         // follow Facebook's own selection (e.g. after the back button)
-        if (pressTarget == 0f && !dragging) {
+        if (pressTarget == 0f && !dragging && now - lastSelPoll >= 100) {
+            lastSelPoll = now;
             int s = src.selected();
             if (s >= 0 && s != selected) {
                 selected = s;
@@ -804,7 +860,10 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
         } else {
             l.clearSlot(2);
         }
-        l.apply();
+        // nothing of the glass shows (an open chat, a viewer, the keyboard): the page is drawn
+        // without the shader instead of through an empty one on every frame
+        if (!on) l.clear();
+        else l.apply();
     }
 
     // ------------------------------------------------------------------ capsule (spring physics, as in Lucent)
@@ -976,7 +1035,7 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
         }
         if (p > 0.01f) barBg.setHole(capRect, capRect.height() / 2f, Math.min(1f, p));
         else barBg.setHole(null, 0f, 1f);
-        decor.invalidate();
+        dock.invalidate();
     }
 
     private static int blend(int a, int b, float t) {
@@ -1065,6 +1124,13 @@ public final class GlassBar implements ViewTreeObserver.OnPreDrawListener {
         try {
             unfold(src, hiddenView);
         } catch (Throwable ignored) { }
+        removeGlass();
+        try { if (decor != null) decor.getViewTreeObserver().removeOnPreDrawListener(this); } catch (Throwable ignored) { }
+    }
+
+    /** The screen is going away: stop everything that still points at it. */
+    private void destroy() {
+        failed = true;
         removeGlass();
         try { if (decor != null) decor.getViewTreeObserver().removeOnPreDrawListener(this); } catch (Throwable ignored) { }
     }

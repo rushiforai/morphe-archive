@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Stremio stand-in</string>
+    <!-- Same name as a library value: the patch must keep the app's value. -->
+    <string name="mr_user_route_category_name">Stand-in devices</string>
+</resources>

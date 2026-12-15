@@ -110,6 +110,7 @@ public final class GlobalSearchHome {
         try{
             Type t=type(c);
             input=withoutDuplicateManagedBoards(c,input);
+            if (hasSearchQuery(input, t)) input = withBoardSearchPaths(c, input);
             if(!enabled(c))return input;
             ArrayList<Object> out=null;
             Map<String,Integer> localRows=new HashMap<>(),globalRows=new HashMap<>();
@@ -199,6 +200,68 @@ public final class GlobalSearchHome {
             }
         }
         return filtered == null ? input : filtered;
+    }
+
+    private static boolean hasSearchQuery(List<?> input, Type type) throws IllegalAccessException {
+        for (Object row : input) {
+            if (!type.row.isInstance(row)) continue;
+            Object query = type.queryField.get(row);
+            Object kind = type.enumField.get(row);
+            if (query instanceof String && !((String)query).trim().isEmpty() && kind instanceof Enum<?>) {
+                String name = ((Enum<?>)kind).name();
+                if ("LOCAL".equals(name) || "FF2CH".equals(name)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static List<?> withBoardSearchPaths(Context context, List<?> input) {
+        ArrayList<Object> result = null;
+        for (int index = 0; index < input.size(); index++) {
+            Object row = input.get(index);
+            Object replacement = row;
+            String idField = row == null ? "" : boardResultField(row.getClass().getName());
+            if (!idField.isEmpty()) {
+                try {
+                    Class<?> type = row.getClass();
+                    boolean modern = type.getName().equals("o.getAvailabilityStatus$ComponentActivity");
+                    boolean old = type.getName().equals("o.onAdDisplayed$IconCompatParcelizer");
+                    Object id = NativeFields.find(type, idField).get(row);
+                    String original = (String) NativeFields.find(type, modern ? "d" : "e").get(row);
+                    String address = android.net.Uri.decode(String.valueOf(id));
+                    int slash = address.indexOf('/');
+                    if (!address.isEmpty() && original != null && !original.contains("\n")) {
+                        String server = slash > 0 ? address.substring(0, slash) : ExternalBoardGroups.searchServer(id);
+                        String path = address.substring(slash + 1).replaceFirst("/+$", "");
+                        String group = server == null ? "" : BbsMenuHtml.siteKey(server);
+                        String provider;
+                        if (group.matches("(?:.*\\.)?5ch\\.(?:io|net)")) provider = "5ch";
+                        else if (group.matches("(?:.*\\.)?bbspink\\.com")) provider = "BBSPINK";
+                        else provider = server == null ? "" : BbsMenuHtml.siteTitle(server);
+                        String folder = ExternalBoardGroups.searchFolder(id);
+                        if (server != null && SiteBoardVisibility.loopbackServer(server)) {
+                            SiteBoardGateway gateway = SiteBoardGateway.get(context);
+                            SiteBoardProtocol.Board board = gateway.boards.get(path);
+                            if (board != null) {
+                                provider = SiteBoardMenuProtocol.title(board.kind);
+                                if (folder == null) folder = gateway.folders.get(path);
+                            }
+                        }
+                        if (folder == null || folder.equals(provider)) folder = path;
+                        String breadcrumb = provider.isEmpty() ? folder : folder.isEmpty() ? provider : provider + " › " + folder;
+                        String title = original + "\n" + breadcrumb;
+                        boolean flag = NativeFields.find(type, old ? "c" : "b").getBoolean(row);
+                        if (modern) replacement = type.getConstructor(String.class, id.getClass(), int.class, boolean.class)
+                                .newInstance(title, id, NativeFields.find(type, "e").getInt(row), flag);
+                        else replacement = type.getConstructor(String.class, id.getClass(), byte.class, boolean.class)
+                                .newInstance(title, id, NativeFields.find(type, old ? "b" : "c").getByte(row), flag);
+                    }
+                } catch (Exception unavailable) { /* Keep the original display row. */ }
+            }
+            if (replacement != row && result == null) result = new ArrayList<>(input.subList(0, index));
+            if (result != null) result.add(replacement);
+        }
+        return result == null ? input : result;
     }
 
     private static String boardResultField(String type) {

@@ -15,9 +15,9 @@ import kotlin.system.exitProcess
  * Usage: apply-tool <input.apk> <patches.mpp> <output.apk> <keystore> <ks-pass> <key-alias> <key-pass>
  */
 fun main(args: Array<String>) {
-    if (args.size != 7) {
+    if (args.size !in 7..8) {
         System.err.println(
-            "Usage: apply-tool <input.apk> <patches.mpp> <output.apk> <keystore> <ks-pass> <key-alias> <key-pass>",
+            "Usage: apply-tool <input.apk> <patches.mpp> <output.apk> <keystore> <ks-pass> <key-alias> <key-pass> [comma-separated-patch-names]",
         )
         exitProcess(1)
     }
@@ -28,6 +28,12 @@ fun main(args: Array<String>) {
     val ksPass = args[4]
     val keyAlias = args[5]
     val keyPass = args[6]
+    val patchFilter: Set<String>? = args.getOrNull(7)
+        ?.split(',')
+        ?.map { it.trim() }
+        ?.filter { it.isNotEmpty() }
+        ?.toSet()
+        ?.takeIf { it.isNotEmpty() }
 
     val inputApk = File(inputApkPath)
     val workDir = File("apply-tool-workspace").also { it.deleteRecursively(); it.mkdirs() }
@@ -39,7 +45,18 @@ fun main(args: Array<String>) {
 
     val config = PatcherConfig(apkFile = inputApk, temporaryFilesPath = File(workDir, "patcher-temp"))
     val patcher = Patcher(config)
-    patcher += patches
+    val targetPackage = patcher.context.packageMetadata.packageName
+    val compatiblePatches = patches.filter { patch ->
+        val compatList = patch.compatibility
+        val compat = compatList.isNullOrEmpty() || compatList.any { it.packageName == targetPackage }
+        val nameOk = patchFilter == null || (patch.name != null && patch.name in patchFilter)
+        compat && nameOk
+    }
+    println(
+        "Target package: $targetPackage; applying ${compatiblePatches.size} compatible patch(es): " +
+            compatiblePatches.joinToString { it.name ?: "?" },
+    )
+    patcher += compatiblePatches.toSet()
 
     var failed = false
     runBlocking {

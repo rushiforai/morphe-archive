@@ -64,6 +64,10 @@ public class BaconReaderPreferenceFragment extends PreferenceFragment {
             if (IncludedPatches.improvePostMediaLoading()) {
                 images.addPreference(switchPreference(context, Settings.LOADING_PREVIEW));
             }
+            if (IncludedPatches.imgurProxy()) {
+                images.addPreference(listPreference(context, Settings.IMGUR_PROXY, 3));
+                images.addPreference(singleLineTextPreference(context, Settings.IMGUR_PROXY_CUSTOM_URL));
+            }
 
             PreferenceCategory links = category(screen, "revanced_settings_baconreader_screen_2_links_title");
             if (IncludedPatches.openWebPagesInBrowser()) {
@@ -86,6 +90,10 @@ public class BaconReaderPreferenceFragment extends PreferenceFragment {
             }
 
             PreferenceCategory comments = category(screen, "revanced_settings_baconreader_screen_3_comments_title");
+            if (IncludedPatches.clearerQuotes()) {
+                addCustomPreference(context, comments,
+                        "io.github.joancomasfdz.extension.baconreader.quotes.QuoteLineColorPreference");
+            }
             if (IncludedPatches.loadMoreComments()) {
                 addCustomPreference(context, comments,
                         "io.github.joancomasfdz.extension.baconreader.comments.CommentLimitPreference");
@@ -167,6 +175,24 @@ public class BaconReaderPreferenceFragment extends PreferenceFragment {
         preference.setText(setting.get());
         preference.getEditText().setInputType(InputType.TYPE_CLASS_TEXT
                 | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        preference.setOnPreferenceChangeListener((pref, newValue) -> {
+            setting.save((String) newValue);
+            return true;
+        });
+        track(preference, setting);
+        return preference;
+    }
+
+    private EditTextPreference singleLineTextPreference(Context context, StringSetting setting) {
+        EditTextPreference preference = new EditTextPreference(context);
+        preference.setKey(setting.key);
+        preference.setPersistent(false);
+        preference.setTitle(str(setting.key + "_title"));
+        preference.setSummary(str(setting.key + "_summary"));
+        preference.setDialogTitle(str(setting.key + "_title"));
+        preference.setText(setting.get());
+        preference.getEditText().setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_VARIATION_URI | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         preference.setOnPreferenceChangeListener((pref, newValue) -> {
             setting.save((String) newValue);
             return true;

@@ -199,7 +199,27 @@ public final class PhotosRuntime {
             }
             context.startActivity(intent);
         } catch (Throwable e) {
-            PhotosLogger.warn("Failed to open PhotosSettingsActivity", e);
+            // Root-mount installs (Magisk/KernelSU) may run against a cached stock AndroidManifest
+            // that does not declare PhotosSettingsActivity (#206) — fall back directly to an inline dialog.
+            PhotosLogger.warn("PhotosSettingsActivity unavailable (root-mount manifest cache) -> opening inline dialog", e);
+            Activity host = (context instanceof Activity) ? (Activity) context : topActivity.get();
+            if (host == null || host.isFinishing() || host.isDestroyed()) {
+                host = lastHostActivity.get();
+            }
+            if (host != null && !host.isFinishing() && !host.isDestroyed()) {
+                final Activity finalHost = host;
+                finalHost.runOnUiThread(() -> {
+                    try {
+                        if (finalHost.isFinishing() || finalHost.isDestroyed()) return;
+                        PhotosSettingsDialog dlg = new PhotosSettingsDialog(finalHost);
+                        PhotosAppLock.secureDialog(dlg);
+                        PhotosWindowController.applyNightDimmerToDialog(finalHost, dlg);
+                        dlg.show();
+                    } catch (Throwable inner) {
+                        PhotosLogger.warn("Inline PhotosSettingsDialog fallback failed", inner);
+                    }
+                });
+            }
         }
     }
 

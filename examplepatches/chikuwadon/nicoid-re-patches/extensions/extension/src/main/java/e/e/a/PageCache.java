@@ -1,6 +1,7 @@
 package e.e.a;
 
 import java.io.*;
+import java.net.CookieHandler;
 import java.net.HttpURLConnection;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
@@ -78,6 +79,9 @@ public final class PageCache {
     // Already-connected/custom requests bypass caching rather than guessing their scope.
     private static String key(HttpURLConnection connection) {
         try {
+            // A JVM cookie handler can add credentials after the explicit headers
+            // are read. Use neither the memory cache nor request coalescing in that case.
+            if (CookieHandler.getDefault() != null || connection.getDoOutput()) return null;
             if (!"GET".equals(connection.getRequestMethod())) return null;
             // Natural ordering preserves distinct names even for unusual custom
             // connection implementations. Differing header case may miss the

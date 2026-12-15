@@ -71,6 +71,20 @@ public class CaptionBlockTranslatorTest {
         assertEquals(1, f.urls.size());
         assertTrue(f.urls.get(0).startsWith("https://translate-pa.googleapis.com/"));
     }
+    @Test public void googleLeadingPeriodIsReassignedOnlyForDisplay() throws Exception {
+        Fixture f = new Fixture();
+        f.add(200, google("… 끝났습니다"));
+        f.add(200, "[[\". 하지만\"]]");
+        var rows = CaptionSessionTest.generatedRows(0, 2000, 2000, 4300);
+        var session = new CaptionSession(rows, "en", "ko", null, f.translator, Runnable::run, () -> {}, () -> {});
+        session.demand(0);
+
+        var fit = (CaptionDisplayPlan.Fit) (text, compact) -> false;
+        assertEquals("… 끝났습니다.", session.generatedSnapshot(100, 6000, fit).primary);
+        assertEquals("하지만", session.generatedSnapshot(2000, 6000, fit).primary);
+        assertEquals(". 하지만", f.translator.cached("en", "ko", rows.get(1).text));
+    }
+
     @Test public void googleSendsEscapedTextWithExplicitSourceAndTarget() throws Exception {
         Fixture f = new Fixture(); Reply reply = f.add(200, google("eins"));
         assertEquals(List.of("eins"), f.translate("<one>&"));

@@ -29,6 +29,17 @@ public final class SettingsSearchTermsTest {
         check(!SettingsSearchTerms.matches("あぼーんを表示", "透明あぼーん"),
                 "transparent abone remains a distinct search term");
         check(!SettingsSearchTerms.matches("Cookieを削除", "・・"), "punctuation only does not match");
+        check(SettingsSearchTerms.matchesAny("Cookieを削除","クッキー 動画"),"partial multiword alias hit");
+        check(SettingsSearchTerms.matchesAny("画面の設定","タブ 画面"),"literal token hits out of order");
+        check(!SettingsSearchTerms.matchesAny("画像を表示","クッキー 通知"),"no matching term stays excluded");
+        check(!SettingsSearchTerms.matchesAny("画面の設定","・・"),"empty tokens stay excluded");
+        java.util.Map<String, SettingsSearchTerms.SearchText> cache = new java.util.HashMap<>();
+        SettingsSearchTerms.Query compiled = new SettingsSearchTerms.Query("クッキー 動画");
+        check(compiled.match("Cookieと動画を表示", cache) == 2,"compiled query ranks full match first");
+        check(compiled.match("Cookieを削除", cache) == 1,"compiled query preserves partial aliases");
+        check(compiled.match("通知を消す", cache) == 0,"compiled query excludes unrelated labels");
+        check(new SettingsSearchTerms.Query("通知").match("通知を消す", cache) == 2,
+                "cached labels work across distinct queries");
         Pattern query=Pattern.compile(Pattern.quote("クッキー"),2);Matcher reused=query.matcher("");
         check(SettingsSearchTerms.reset(reused,"Cookieを削除").find(),"first row");
         check(!SettingsSearchTerms.reset(reused,"動画を保存").find(),"no row-state leak");

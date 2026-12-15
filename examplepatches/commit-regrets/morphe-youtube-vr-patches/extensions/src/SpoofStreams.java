@@ -9,8 +9,8 @@ import java.net.HttpURLConnection;
 import java.net.URI;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -92,8 +92,82 @@ public final class SpoofStreams {
         },
     };
 
-    /** video id -> spoofed StreamingData instance, so each video is fetched once. */
-    private static final Map<String, Object> CACHE = new HashMap<String, Object>();
+    /**
+     * video id -> the spoofed StreamingData instance and its fetch time, as one immutable entry so
+     * the data and its clock cannot be read inconsistently (the seek hook clears this map on the
+     * main thread while prepares read it on pool threads; two parallel maps could be cleared
+     * between the data read and the clock read, leaving a prepare with used data and no timestamp
+     * -- which the policy would then treat as fresh).
+     */
+    private static final Map<String, CacheEntry> CACHE =
+            new ConcurrentHashMap<String, CacheEntry>();
+
+    /** One cached fetch: the injected streaming data and when it was fetched. Immutable. */
+    static final class CacheEntry {
+        final Object data;
+        final long cachedAt;
+
+        CacheEntry(Object data, long cachedAt) {
+            this.data = data;
+            this.cachedAt = cachedAt;
+        }
+    }
+
+    /**
+     * Whether the previous prepare carried an ad response ({@code m} non-empty). The period after
+     * an ad period must first-read fresh URLs -- the ad period consumed the previous set's first
+     * read -- so this flag forces the next prepare to re-fetch. Written only by {@link
+     * #augmentPlayerResponse} (prepare threads) and marked volatile for visibility across them;
+     * there is no lock, and none is needed -- the flag is a hint whose worst race costs one extra
+     * prepare cycle, the same failure mode a seek racing a prepare does.
+     */
+    private static volatile boolean lastResponseWasAd;
+
+    /**
+     * How long a fetched set of stream URLs stays trusted, and why it is bounded at all:
+     * googlevideo now refuses re-requests of a URL that has already been read from. Measured
+     * 2026-12-14 (diagnostics media log, seek on a freshly-fetched spoofed stream): every plain GET
+     * after the seek range jump came back `403` while the same URLs had served the first ~two
+     * minutes of playback fine, and the identical storm was measured 2026-11-22 on the 1.92.11
+     * build where a process restart (i.e. a fresh `/player` fetch) recovered playback and a skip --
+     * itself a seek -- on the fresh URLs worked. So the URLs are effectively single-session: the
+     * first read is accepted, a later range request on them is not.
+     *
+     * <p>The recovery the player itself offers is the retry re-prepare: every retry runs the
+     * streaming-data constructor hook again, which re-consults this cache. Expiring the entry here
+     * turns that first retry into a fresh fetch, whose URLs accept the seek-range request
+     * (measured: the 2026-11-22 recovery and skip). One cache miss costs one unauthenticated
+     * `/player` request roughly every {@code MAX_URL_AGE_MS} of continuous playback -- a video
+     * longer than this refetches at its next prepare (a format switch, a segment boundary, an error
+     * retry), a seek on a stale set costs one 403 round trip plus the refetch, and the
+     * endless-buffering storm becomes a one-cycle hiccup.
+     */
+    // Package-private so the JVM tests can hold the boundary semantics against the constant.
+    static final long MAX_URL_AGE_MS = 150_000L;
+
+    /**
+     * The expiry decision, pure so the JVM tests can hold it (the extension sources compile into
+     * the patches module's test source set): a present entry younger than the threshold stays;
+     * anything past the threshold is re-fetched. A null entry is outside this predicate -- {@link
+     * #refetchNeeded} treats it as a demand on its own. The threshold is inclusive ({@code >}, not
+     * {@code >=}) -- an entry fetched exactly {@link #MAX_URL_AGE_MS} ago is still good. Measured
+     * behaviour, not a guess: googlevideo accepts the seek-range request on a fresh set and refuses
+     * it on a used one.
+     */
+    static boolean urlCacheExpired(long now, CacheEntry entry) {
+        return entry != null && now - entry.cachedAt > MAX_URL_AGE_MS;
+    }
+
+    /**
+     * The refetch decision, pure so the JVM tests can hold it as a table: a new playback period
+     * demands fresh URLs -- this prepare is an ad response, it follows an ad period (the ad
+     * consumed the previous set's first read), the cached set has no entry yet, or the entry is
+     * past the age cap. Everything else re-assigns the cache.
+     */
+    static boolean refetchNeeded(
+            boolean adResponse, boolean previousWasAd, CacheEntry entry, long now) {
+        return adResponse || previousWasAd || entry == null || urlCacheExpired(now, entry);
+    }
 
     private static volatile String visitorId;
     private static volatile boolean reported;
@@ -371,6 +445,40 @@ public final class SpoofStreams {
     private SpoofStreams() {}
 
     /**
+     * The seek hook, injected at instruction 0 of the player wrapper's seek method -- the funnel
+     * every seek passes through, however it was started. Drops the cached stream URLs BEFORE the
+     * seek's own prepare runs, so that prepare re-fetches and the seek's media request is itself a
+     * first read: googlevideo refuses a range jump on a URL it has already served (measured
+     * 2026-12-14, see {@link #MAX_URL_AGE_MS}), and with the cache kept the seek looped 403s
+     * forever. Measured on this exact flow (2026-12-14): hook fires, prepare fetches, seek request
+     * accepted, zero 403s. If a seek path ever re-requests without re-preparing first, that one
+     * request is still refused on the old URL -- the retry prepare then finds the cache already
+     * empty, fetches, and playback resumes in one cycle; that one-cycle path is the fallback, not
+     * the designed sequence.
+     *
+     * <p>Takes no argument and clears the whole cache on purpose: the seek method's parameters are
+     * a position and a seek source -- no video id -- and the cache holds at most a couple of
+     * videos, each of which re-fetches on its own next prepare. A no-arg static also keeps the
+     * injected instruction register-free, which is safe at instruction 0 of any method. The maps
+     * are concurrent: this runs on the main thread while prepares run on pool threads, and a clear
+     * racing a prepare's read costs that prepare one refused request -- the same one-cycle
+     * fallback.
+     */
+    public static void onSeekTriggered() {
+        try {
+            if (CACHE.isEmpty()) {
+                return;
+            }
+            CACHE.clear();
+            log(
+                    "seek: dropped the cached stream URLs -- googlevideo refuses re-requests of a"
+                            + " used URL, so the next prepare refetches");
+        } catch (Throwable t) {
+            log("seek invalidation failed: " + t);
+        }
+    }
+
+    /**
      * The `enable8k=false` patch option, injected as a call at Application.onCreate. The field and
      * the option default to the same thing (on), so this only ever expresses the non-default, and a
      * build that missed the call still behaves as documented.
@@ -501,7 +609,49 @@ public final class SpoofStreams {
                 return;
             }
 
-            Object streamingData = CACHE.get(videoId);
+            CacheEntry entry = CACHE.get(videoId);
+            // Whether THIS prepare is a new playback period that must first-read fresh URLs: an
+            // ad response (field m carries the ad-break markers -- its period plays "the pre-roll"
+            // through our injected content URLs), the content period that follows an ad period
+            // (the ad period consumed the previous set's first read), or the first prepare of a
+            // video. googlevideo refuses any re-request of a used URL (see MAX_URL_AGE_MS), so
+            // re-assigning a cached set into a new period loops 403s forever -- measured
+            // 2026-12-14: a seek into an ad break prepared the ad response, and the storm ran on
+            // the cached set until the app gave up. Seeks are covered too: the wrapper-seek hook
+            // ({@link #onSeekTriggered}) empties the cache before the seek's own prepare runs,
+            // and SponsorBlock's skip path drops it in YtvrSponsorBlockHost.seekTo (the skip
+            // seeks through the backend interface directly, so the wrapper hook never sees it).
+            Object adMarker = field(playerResponse, "m");
+            boolean adResponse =
+                    adMarker instanceof java.util.List && !((java.util.List<?>) adMarker).isEmpty();
+            long now = System.currentTimeMillis();
+            boolean refetch = refetchNeeded(adResponse, lastResponseWasAd, entry, now);
+            // The reason is selected BEFORE the flag is overwritten: the "follows an ad period"
+            // branch reads the PREVIOUS prepare's state, which is the whole point of the label.
+            String dropReason = null;
+            if (adResponse) {
+                dropReason = "this prepare is an ad period";
+            } else if (lastResponseWasAd) {
+                dropReason = "this prepare follows an ad period";
+            } else if (urlCacheExpired(now, entry)) {
+                dropReason = "the cached URLs are older than " + (MAX_URL_AGE_MS / 1000L) + "s";
+            }
+            // Every demanded refetch is mandatory: under the single-use URL model, keeping the
+            // entry because it is recent would re-assign a possibly-used set. One `/player`
+            // request per new period is the cost of correctness.
+            if (refetch && entry != null) {
+                log(
+                        "augment: dropping the cached URLs for "
+                                + videoId
+                                + " -- "
+                                + dropReason
+                                + " (a new playback period must first-read fresh URLs; a used URL"
+                                + " is refused, measured 2026-12-14)");
+                CACHE.remove(videoId);
+                entry = null;
+            }
+            Object streamingData = entry == null ? null : entry.data;
+            lastResponseWasAd = adResponse;
             if (streamingData == null) {
                 if (System.currentTimeMillis() < nextAttemptAt) {
                     fallBackToNative(videoId, "the spoof is in its retry cooldown", true);
@@ -555,7 +705,7 @@ public final class SpoofStreams {
                                 + " ("
                                 + message.length
                                 + " bytes)");
-                CACHE.put(videoId, parsed);
+                CACHE.put(videoId, new CacheEntry(parsed, System.currentTimeMillis()));
                 streamingData = parsed;
                 // Working: a wall that lifts is picked up on the first video after it does.
                 nextAttemptAt = 0L;

@@ -42,7 +42,7 @@ private object ChatNotificationEntryFingerprint : Fingerprint(
 @Suppress("unused")
 val hideOfficialAccountsPatch = patch(
     name = "Hide OA accounts in Messages",
-    description = "Hide OA accounts in Messages and/or mute their notifications. Both options are configurable in Nezumi Settings.",
+    description = "Hides OA accounts in Messages and/or mutes their notifications.",
     default = true,
 ) {
     compatibleWith(Compatibility(

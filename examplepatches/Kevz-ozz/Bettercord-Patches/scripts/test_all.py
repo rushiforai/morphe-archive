@@ -74,7 +74,7 @@ def check_i18n_parity(runner: str):
     return True, f"{len(keys)} keys x {len(files)} locales OK"
 
 
-def run_parallel_fast_gates(env, quick: bool = False):
+def run_parallel_fast_gates(env, quick: bool = False, hook_filter: str = ""):
     py = sys.executable
     bun_or_node = js_runner(prefer_bun=True)
     gates = []
@@ -83,11 +83,13 @@ def run_parallel_fast_gates(env, quick: bool = False):
     ox = find_oxlint()
     if ox:
         gates.append(("oxlint (bootstrap.js)", [ox, "--quiet", "patches/src/main/resources/bettercord/bootstrap.js"]))
+    hook_cmd = [bun_or_node, "tests/feature_hooks.cjs"] + (["--filter", hook_filter] if hook_filter else [])
     gates += [
+        ("Modular JS sync", [py, "scripts/bc_tool.py", "check-sync"]),
         ("Signature audit", [py, "scripts/hbc/signature_audit.py"]),
         ("AST structural audit (sg)", [py, "scripts/ast_audit.py"]),
         ("Badge engine tests", [bun_or_node, "tests/badge_engine.cjs"]),
-        ("Feature hook tests", [bun_or_node, "tests/feature_hooks.cjs"]),
+        ("Feature hook tests", hook_cmd),
         ("Whole-suite patch audit", [bun_or_node, "tests/audit_all_patches.cjs"]),
         ("OFF passthrough frozen suite", [bun_or_node, "tests/off_passthrough.cjs"]),
         ("Release notes check", [py, "scripts/release_notes.py", "--check"]),
@@ -132,14 +134,19 @@ def main():
     parser.add_argument("--fast", action="store_true", help="Run parallel static + JS + AST + i18n checks (~8s)")
     parser.add_argument("--quick", action="store_true", help="Run sub-2s inner-loop gates (skips 120MB HBC bundle reload)")
     parser.add_argument("--fast-apk", action="store_true", help="Single-pass all-patch APK verification for dev loops")
+    parser.add_argument("--filter", default="", help="Filter tests/feature_hooks.cjs output by substring")
     parser.add_argument("--apkm", type=Path, help="Discord APKM path for APK verification")
     parser.add_argument("--device", action="store_true", help="Also run ADB live device boot & crash probe")
     args = parser.parse_args()
 
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import bc_tool
+    bc_tool.stitch(quiet=True)
+
     env = find_java21_env()
     py = sys.executable
 
-    run_parallel_fast_gates(env, quick=args.quick)
+    run_parallel_fast_gates(env, quick=args.quick, hook_filter=args.filter)
 
     if (args.fast or args.quick) and not args.apkm:
         print("\nALL FAST GATES PASSED." if not args.quick else "\nALL QUICK GATES PASSED.")

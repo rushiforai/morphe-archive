@@ -14,16 +14,16 @@ import java.lang.reflect.Method;
 import app.template.extension.hevalcontrols.HevalSettings;
 
 /**
- * "Hide main tabs" (switches fotmob.hide_main_tab_news / _leagues / _following) and "Start on
- * Following" (fotmob.start_on_following) for MainActivity's bottom bar. Matches and More can never be
- * hidden, so a tab is always visible.
+ * "Hide main tabs" (switches fotmob.hide_main_tab_news / _leagues / _following) and the "Start tab"
+ * choice (fotmob.start_on_following / _leagues / _news; all off is stock, Matches) for MainActivity's
+ * bottom bar. Matches and More can never be hidden, so a tab is always visible.
  *
  * <ul>
  *   <li>{@link #onResumed} (from ActivityHooks): sets the hidden tabs' menu items invisible and shows
  *       the others again, and moves a selected hidden tab (restored state) to Matches.</li>
  *   <li>{@link #prepareOnCreate} (after super.onCreate) and {@link #prepareIntent} (the start of the
  *       onNewIntent helper): a requested hidden tab becomes Matches; on a fresh start a plain launcher
- *       start goes to Following when that switch is on. An intent that already names a tab (a
+ *       start goes to the chosen start tab. An intent that already names a tab (a
  *       notification, a deep link) is never redirected, except away from a hidden tab.</li>
  * </ul>
  * Any error leaves the app as it is.
@@ -35,6 +35,8 @@ public final class MainTabs {
     static final String HIDE_LEAGUES = "fotmob.hide_main_tab_leagues";
     static final String HIDE_FOLLOWING = "fotmob.hide_main_tab_following";
     static final String START_ON_FOLLOWING = "fotmob.start_on_following";
+    static final String START_ON_LEAGUES = "fotmob.start_on_leagues";
+    static final String START_ON_NEWS = "fotmob.start_on_news";
     static final String TAB_EXTRA = "tab_number";
 
     static final int MATCHES = 0;
@@ -67,14 +69,26 @@ public final class MainTabs {
     }
 
     /**
+     * The chosen start tab: Following, Leagues or News (the options of one choice, so at most one is
+     * on; should several be, the first in that order wins), else Matches (stock).
+     */
+    static int startTab(boolean following, boolean leagues, boolean news) {
+        if (following) return FOLLOWING;
+        if (leagues) return LEAGUES;
+        if (news) return NEWS;
+        return MATCHES;
+    }
+
+    /**
      * The tab to open. [requested] is the intent's tab (only meaningful when [hasExtra]); a hidden
-     * tab falls back to Matches, a launcher start without a tab goes to Following when asked to (and
-     * Following is not hidden), everything else stays as requested.
+     * tab falls back to Matches, a launcher start without a tab goes to [startTab] unless that tab is
+     * hidden, everything else stays as requested.
      */
     static int resolveTab(boolean hasExtra, int requested, boolean launcherStart,
-                          boolean hideNews, boolean hideLeagues, boolean hideFollowing, boolean startOnFollowing) {
+                          boolean hideNews, boolean hideLeagues, boolean hideFollowing, int startTab) {
         if (!hasExtra) {
-            return launcherStart && startOnFollowing && !hideFollowing ? FOLLOWING : MATCHES;
+            if (!launcherStart || !hideable(startTab)) return MATCHES;
+            return hidden(startTab, hideNews, hideLeagues, hideFollowing) ? MATCHES : startTab;
         }
         return hidden(requested, hideNews, hideLeagues, hideFollowing) ? MATCHES : requested;
     }
@@ -95,7 +109,7 @@ public final class MainTabs {
     /**
      * Patched into the start of MainActivity's onNewIntent helper (p0 = the activity, p1 = the new
      * intent, which is not the activity's intent yet). A new intent for an already running app only
-     * gets its hidden tab replaced: "Start on Following" applies to a fresh start (as in 242, where the
+     * gets its hidden tab replaced: the start tab applies to a fresh start (as in 242, where the
      * start tab was only chosen for intents that already named a tab).
      */
     public static void prepareIntent(Activity activity, Intent intent) {
@@ -107,7 +121,7 @@ public final class MainTabs {
         }
     }
 
-    /** [allowStartTab]: a plain launcher start may go to Following (fresh starts only). */
+    /** [allowStartTab]: a plain launcher start may go to the chosen start tab (fresh starts only). */
     private static void prepare(Intent intent, boolean allowStartTab) {
         try {
             if (intent == null) return;
@@ -119,7 +133,9 @@ public final class MainTabs {
             boolean launcherStart = allowStartTab && Intent.ACTION_MAIN.equals(intent.getAction());
             int tab = resolveTab(hasExtra, requested, launcherStart,
                 HevalSettings.isEnabled(HIDE_NEWS), HevalSettings.isEnabled(HIDE_LEAGUES),
-                HevalSettings.isEnabled(HIDE_FOLLOWING), HevalSettings.isEnabled(START_ON_FOLLOWING));
+                HevalSettings.isEnabled(HIDE_FOLLOWING),
+                startTab(HevalSettings.isEnabled(START_ON_FOLLOWING), HevalSettings.isEnabled(START_ON_LEAGUES),
+                    HevalSettings.isEnabled(START_ON_NEWS)));
             if (hasExtra ? tab != requested : tab != MATCHES) {
                 intent.putExtra(TAB_EXTRA, tab);
             }

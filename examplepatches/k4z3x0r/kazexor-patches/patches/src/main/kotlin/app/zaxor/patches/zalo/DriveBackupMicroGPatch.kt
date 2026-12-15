@@ -196,7 +196,17 @@ internal val driveBackupMicroGPatch = patch {
         check(DriveTokenAccessorFingerprint.matchAll(1..1).size == 1)
 
         forceEnableMediaBackupFlag(MediaBackupConfigFingerprint.method)
-        overwriteCleanMethodBody(TargetBackupEligibilityFingerprint.method, "const/4 v0, 0x1\nreturn v0")
+        overwriteCleanMethodBody(
+            TargetBackupEligibilityFingerprint.method,
+            """
+                if-eqz p0, :null_target
+                const/4 v0, 0x1
+                return v0
+                :null_target
+                const/4 v0, 0x0
+                return v0
+            """.trimIndent(),
+        )
 
         val authOwnerTypes = setOf(
             GmsGetTokenUtilFingerprint.classDef.type,

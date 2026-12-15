@@ -234,6 +234,26 @@ val mapsCleanRoomClonePackagePatch = patch(
             }
             null
         }
+        // Issue #210: Google Maps builds a static ImmutableMap<String, Integer> in <clinit>
+        // mapping package variants ("com.google.android.apps.gmm.fishfood", "com.google.android.apps.maps", ...)
+        // to app-type IDs and looks up Application.getPackageName() with requireNonNull() on Share / Location Sharing.
+        // Rewriting the stock package key in that map to newPkg prevents NullPointerException on Clone builds.
+        MapsPatchKernel.rewriteDexStringLiterals(
+            skipMethod = { m ->
+                if (m.name != "<clinit>") return@rewriteDexStringLiterals true
+                val insns = m.implementation?.instructions ?: return@rewriteDexStringLiterals true
+                var hasFishfood = false
+                var hasMapsPkg = false
+                for (insn in insns) {
+                    val s = insn.mapsStringRef() ?: continue
+                    if (s == "com.google.android.apps.gmm.fishfood") hasFishfood = true
+                    else if (s == PACKAGE_NAME) hasMapsPkg = true
+                }
+                !(hasFishfood && hasMapsPkg)
+            },
+        ) { lit ->
+            if (lit == PACKAGE_NAME) newPkg else null
+        }
     }
 }
 

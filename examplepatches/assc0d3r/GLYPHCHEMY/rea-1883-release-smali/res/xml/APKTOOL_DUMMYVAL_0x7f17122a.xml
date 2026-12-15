@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f17122b" />
+    <softkeys>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1410fe" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b2181" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0705">
+            <action data="symbol" keycode="SWITCH_KEYBOARD" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="\?123" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1410fe" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b2182" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0705">
+            <action action_on_down="true" data="symbol" keycode="SWITCH_KEYBOARD" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="U+1E953U+1E952U+1E951؟" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1410fe" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b2183" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0705">
+            <action data="symbol" keycode="SWITCH_KEYBOARD" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="٣٢١؟" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1410fe" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b2184" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0705">
+            <action data="symbol" keycode="SWITCH_KEYBOARD" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="123؟" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1410fe" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b2185" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0705">
+            <action action_on_down="true" data="symbol" keycode="SWITCH_TO_NON_PRIME_KEYBOARD" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="᭗᭘᭙" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1410fe" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b246b" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0705">
+            <action action_on_down="true" data="symbol" keycode="SWITCH_TO_NON_PRIME_KEYBOARD" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="꛷ꛦꛧꛨ" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1410fe" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b2186" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0705">
+            <action data="symbol" keycode="SWITCH_KEYBOARD" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="\?১২৩" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1410fe" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b2187" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0705">
+            <action data="symbol" keycode="SWITCH_KEYBOARD" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="𑅃𑄷𑄸𑄹" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1410fe" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b2188" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0705">
+            <action data="symbol" keycode="SWITCH_KEYBOARD" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="\?꩑꩒꩓" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1410fe" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b2189" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0705">
+            <action data="symbol" keycode="SWITCH_KEYBOARD" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="\?፩፪፫" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1410fe" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b218a" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0705">
+            <action data="symbol" keycode="SWITCH_KEYBOARD" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="\?૧૨૩" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1410fe" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b218b" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0705">
+            <action data="symbol" keycode="SWITCH_KEYBOARD" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="\?੧੨੩" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1410fe" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b218c" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0705">
+            <action data="symbol" keycode="SWITCH_KEYBOARD" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="\?१२३" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1410fe" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b218d" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0705">
+            <action data="symbol" keycode="SWITCH_KEYBOARD" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="/ [ {" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1410fe" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b218e" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0705">
+            <action data="symbol" keycode="SWITCH_KEYBOARD" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="ꧏ꧐꧑" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1410fe" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b218f" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0705">
+            <action data="symbol" keycode="SWITCH_KEYBOARD" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="\?೧೨೩" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1410fe" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b2190" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0705">
+            <action data="symbol" keycode="SWITCH_KEYBOARD" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="\?꤁꤂꤃" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1410fe" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b2192" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0705">
+            <action data="symbol" keycode="SWITCH_KEYBOARD" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="\?᱁᱂᱃" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1410fe" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b2193" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0705">
+            <action data="symbol" keycode="SWITCH_KEYBOARD" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="᥅᥇᥈᥉" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1410fe" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b2194" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0705">
+            <action data="symbol" keycode="SWITCH_KEYBOARD" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="\?၁၂၃" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1410fe" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b2195" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0705">
+            <action data="symbol" keycode="SWITCH_KEYBOARD" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="\?႑႒႓" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1410fe" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b2196" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0705">
+            <action data="symbol" keycode="SWITCH_KEYBOARD" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="？᧑᧒᧓" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1410fe" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b2197" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0705">
+            <action data="symbol" keycode="SWITCH_KEYBOARD" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="߃߂߁؟" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1410fe" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b2198" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0705">
+            <action data="symbol" keycode="SWITCH_KEYBOARD" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="\?୧୨୩" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1410fe" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b2199" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0705">
+            <action data="symbol" keycode="SWITCH_KEYBOARD" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="\?᱑᱒᱓" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1410fe" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b219a" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0705">
+            <action data="symbol" keycode="SWITCH_KEYBOARD" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="۳۲۱؟" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1410fe" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b219b" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0705">
+            <action data="symbol" keycode="SWITCH_KEYBOARD" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="\?꣑꣒꣓" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1410fe" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b219c" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0705">
+            <action data="symbol" keycode="SWITCH_KEYBOARD" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="\?᮱᮲᮳" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1410fe" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b219d" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0705">
+            <action data="symbol" keycode="SWITCH_KEYBOARD" type="PRESS" />
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="༡༢༣" />
+        </softkey>
+    </softkeys>
+</framework>

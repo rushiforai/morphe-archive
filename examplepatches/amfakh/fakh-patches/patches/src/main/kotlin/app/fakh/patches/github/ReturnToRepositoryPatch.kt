@@ -42,7 +42,7 @@ val returnToRepositoryPatch = patch(
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)
-    category("Feature")
+    category("Links and notifications")
     dependsOn(githubSettingsPatch)
     extendWith("extensions/extension.mpe")
 

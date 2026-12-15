@@ -52,7 +52,8 @@ public sealed class RedGifs
                 id,
                 state,
                 world.AddMedia($"media.redgifs.com/{Capitalized(id)}.mp4", MediaAsset.Mp4.ContentType, MediaAsset.Mp4.Bytes),
-                world.AddMedia($"media.redgifs.com/{Capitalized(id)}-mobile.mp4", MediaAsset.Mp4.ContentType, MediaAsset.Mp4.Bytes),
+                // The SD video isn't the HD one, so a check tells which one the app saved.
+                world.AddMedia($"media.redgifs.com/{Capitalized(id)}-mobile.mp4", MediaAsset.LongMp4.ContentType, MediaAsset.LongMp4.Bytes),
                 world.AddMedia($"media.redgifs.com/{Capitalized(id)}-poster.jpg", MediaAsset.Jpeg.ContentType, MediaAsset.Jpeg.Bytes),
                 world.AddMedia($"media.redgifs.com/{Capitalized(id)}-mobile.jpg", MediaAsset.Jpeg.ContentType, MediaAsset.Jpeg.Bytes));
             gifs.Add(gif);

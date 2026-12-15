@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<view android:theme="@style/APKTOOL_DUMMYVAL_0x7f150b72" android:layout_gravity="bottom|center" android:layout_width="wrap_content" android:layout_height="wrap_content" class="com.google.android.material.snackbar.Snackbar$SnackbarLayout" style="@style/APKTOOL_DUMMYVAL_0x7f150d80"
+  xmlns:android="http://schemas.android.com/apk/res/android" />

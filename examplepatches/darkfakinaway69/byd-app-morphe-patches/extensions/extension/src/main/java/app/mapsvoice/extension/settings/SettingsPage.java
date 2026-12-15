@@ -40,12 +40,14 @@ import java.util.List;
 public final class SettingsPage {
     /** What a row shows and does. */
     public static final class Row {
-        static final int OPEN = 0, SWITCH = 1, CHOICE = 2, INFO = 3;
+        static final int OPEN = 0, SWITCH = 1, CHOICE = 2, INFO = 3, MOVE = 4;
         final int kind;
         final String title, summary;
         final boolean checked;
         final Runnable action;
         final SwitchAction toggle;
+        /** A {@link #MOVE} row's buttons, null when it can't go further. */
+        private Runnable up, down;
 
         private Row(int kind, String title, String summary, boolean checked, Runnable action, SwitchAction toggle) {
             this.kind = kind;
@@ -69,6 +71,14 @@ public final class SettingsPage {
         /** One choice of a list (marked when [chosen]). */
         public static Row choice(String title, String summary, boolean chosen, Runnable action) {
             return new Row(CHOICE, title, summary, chosen, action, null);
+        }
+
+        /** A row with buttons to move it up and down a list; null: it is the first or last. */
+        public static Row move(String title, String summary, Runnable up, Runnable down) {
+            Row row = new Row(MOVE, title, summary, false, null, null);
+            row.up = up;
+            row.down = down;
+            return row;
         }
 
         /** Text only. */
@@ -144,7 +154,7 @@ public final class SettingsPage {
             header.setGravity(Gravity.CENTER_VERTICAL);
             header.setPadding(style.headerInset, 0, style.margin, 0);
             ImageView back = new ImageView(host);
-            back.setImageDrawable(new BackArrow(style.titleColor, style.dp(24)));
+            back.setImageDrawable(new Arrow(style.titleColor, style.dp(24), 0));
             back.setScaleType(ImageView.ScaleType.CENTER);
             back.setContentDescription("Back");
             back.setBackground(ripple(host, true));
@@ -282,11 +292,30 @@ public final class SettingsPage {
                 p.rightMargin = style.dp(16);
                 line.addView(mark, 0, p);
                 line.setOnClickListener(v -> row.action.run());
+            } else if (row.kind == Row.MOVE) {
+                line.addView(moveButton("Move " + row.title + " up", 90, row.up));
+                line.addView(moveButton("Move " + row.title + " down", -90, row.down));
             } else if (row.kind == Row.OPEN) {
                 line.setOnClickListener(v -> row.action.run());
             }
-            if (row.kind != Row.INFO) line.setBackground(ripple(c, false));
+            if (row.kind != Row.INFO && row.kind != Row.MOVE) line.setBackground(ripple(c, false));
             return line;
+        }
+
+        private View moveButton(String description, int angle, Runnable move) {
+            ImageView button = new ImageView(host);
+            button.setImageDrawable(new Arrow(style.titleColor, style.dp(24), angle));
+            button.setScaleType(ImageView.ScaleType.CENTER);
+            button.setContentDescription(description);
+            button.setBackground(ripple(host, true));
+            button.setEnabled(move != null);
+            button.setAlpha(move != null ? 1f : 0.38f);
+            if (move != null) button.setOnClickListener(v -> {
+                move.run();
+                refresh();
+            });
+            button.setLayoutParams(new LinearLayout.LayoutParams(style.dp(56), style.dp(56)));
+            return button;
         }
     }
 
@@ -355,7 +384,7 @@ public final class SettingsPage {
     }
 
     /** The system's dark mode (Android's setting, not Maps' own day/night map). */
-    static boolean systemDark(Context c) {
+    public static boolean systemDark(Context c) {
         try {
             int night = android.content.res.Resources.getSystem().getConfiguration().uiMode
                     & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
@@ -369,7 +398,7 @@ public final class SettingsPage {
     }
 
     /** Android's dialog theme in the system's mode: dark or light, so the switches and marks match too. */
-    static int dialogTheme(Context c) {
+    public static int dialogTheme(Context c) {
         return systemDark(c) ? android.R.style.Theme_DeviceDefault_Dialog_NoActionBar
                 : android.R.style.Theme_DeviceDefault_Light_Dialog_NoActionBar;
     }
@@ -380,13 +409,14 @@ public final class SettingsPage {
                 : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
     }
 
-    /** Material's back arrow. */
-    private static final class BackArrow extends Drawable {
+    /** Material's back arrow, turned [angle] degrees clockwise (90: up, -90: down). */
+    private static final class Arrow extends Drawable {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final int size;
+        private final int size, angle;
 
-        BackArrow(int color, int size) {
+        Arrow(int color, int size, int angle) {
             this.size = size;
+            this.angle = angle;
             paint.setColor(color);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(size / 12f);
@@ -403,7 +433,10 @@ public final class SettingsPage {
             p.moveTo(x + s * 0.5f, y + s * 0.17f);
             p.lineTo(x + s * 0.17f, y + s * 0.5f);
             p.lineTo(x + s * 0.5f, y + s * 0.83f);
+            canvas.save();
+            canvas.rotate(angle, getBounds().exactCenterX(), getBounds().exactCenterY());
             canvas.drawPath(p, paint);
+            canvas.restore();
         }
 
         @Override

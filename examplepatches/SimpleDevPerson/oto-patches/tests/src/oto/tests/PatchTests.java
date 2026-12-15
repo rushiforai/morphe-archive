@@ -420,6 +420,14 @@ public final class PatchTests {
                 throw new AssertionError("Expected missing profile to fail");
             } catch (LastFmClient.ApiError error) {
                 eq(6, error.code);
+                eq(false, error.requiresPro());
+            }
+            try {
+                client.statistics("pro-required", LastFmClient.Period.WEEK);
+                throw new AssertionError("Expected restricted Last.fm statistics to fail");
+            } catch (LastFmClient.ApiError error) {
+                eq(33, error.code);
+                eq(true, error.requiresPro());
             }
             Listening.Play play = new Listening.Play(TRACK, START / 1000);
             FileStore store = new FileStore(file);
@@ -506,6 +514,8 @@ public final class PatchTests {
             if ("user.getInfo".equals(method)) {
                 if ("missing-user".equals(user)) {
                     respond(exchange, 404, "<lfm status=\"failed\"><error code=\"6\"/></lfm>");
+                } else if ("pro-required".equals(user)) {
+                    respond(exchange, 403, "<lfm status=\"failed\"><error code=\"33\">Pro Required</error></lfm>");
                 } else {
                     respond(exchange, 200, "<lfm status=\"ok\"><user><name>Test</name><playcount>3000000001</playcount></user></lfm>");
                 }

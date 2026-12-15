@@ -375,15 +375,20 @@ public final class MessengerRecalledVaultStore {
         boolean changed = false;
         synchronized (LOCK) {
             VaultEntry existing = SNAPSHOT_BY_ID.get(key);
-            if (existing == null && !entry.offlineId.isEmpty()) {
+            if (existing == null && isUsableOfflineId(entry.offlineId)) {
                 String mapped = SNAPSHOT_OFFLINE_INDEX.get(entry.offlineId);
-                if (mapped != null) existing = SNAPSHOT_BY_ID.get(mapped);
+                if (mapped != null) {
+                    VaultEntry cand = SNAPSHOT_BY_ID.get(mapped);
+                    if (cand != null && sameMessageIdentity(cand, entry)) {
+                        existing = cand;
+                    }
+                }
             }
             VaultEntry merged = existing != null ? mergeEntries(existing, entry, false) : entry;
             if (existing == null || hasMeaningfulChange(existing, merged)) {
                 SNAPSHOT_BY_ID.remove(key);
                 SNAPSHOT_BY_ID.put(key, merged);
-                if (!merged.offlineId.isEmpty()) {
+                if (isUsableOfflineId(merged.offlineId)) {
                     SNAPSHOT_OFFLINE_INDEX.put(merged.offlineId, key);
                 }
                 while (SNAPSHOT_BY_ID.size() > MAX_SNAPSHOT_ENTRIES) {
@@ -488,7 +493,7 @@ public final class MessengerRecalledVaultStore {
             } else if (!base.text.isEmpty()) {
                 chain.add(base.text);
             }
-            if (!chain.isEmpty() && cleanNew.equals(chain.get(chain.size() - 1))) {
+            if (!chain.isEmpty() && isEquivalentTextForEdit(chain.get(chain.size() - 1), cleanNew)) {
                 return base;
             }
             chain.add(cleanNew);
@@ -502,12 +507,12 @@ public final class MessengerRecalledVaultStore {
             String pk = updated.primaryKey();
             VAULT_BY_ID.remove(pk);
             VAULT_BY_ID.put(pk, updated);
-            if (!updated.offlineId.isEmpty()) {
+            if (isUsableOfflineId(updated.offlineId)) {
                 VAULT_OFFLINE_INDEX.put(updated.offlineId, pk);
             }
             SNAPSHOT_BY_ID.remove(pk);
             SNAPSHOT_BY_ID.put(pk, updated);
-            if (!updated.offlineId.isEmpty()) {
+            if (isUsableOfflineId(updated.offlineId)) {
                 SNAPSHOT_OFFLINE_INDEX.put(updated.offlineId, pk);
             }
             while (VAULT_BY_ID.size() > MAX_VAULT_ENTRIES) {
@@ -605,7 +610,7 @@ public final class MessengerRecalledVaultStore {
             }
             VAULT_BY_ID.remove(finalKey);
             VAULT_BY_ID.put(finalKey, merged);
-            if (!merged.offlineId.isEmpty()) {
+            if (isUsableOfflineId(merged.offlineId)) {
                 VAULT_OFFLINE_INDEX.put(merged.offlineId, finalKey);
             }
             while (VAULT_BY_ID.size() > MAX_VAULT_ENTRIES) {
@@ -1083,9 +1088,12 @@ public final class MessengerRecalledVaultStore {
             for (int i = 0; i < arr.length() && VAULT_BY_ID.size() < MAX_VAULT_ENTRIES; i++) {
                 VaultEntry e = VaultEntry.fromJson(arr.optJSONObject(i));
                 if (e != null) {
+                    if (e.isEdited() && isEquivalentTextForEdit(e.originalTextBeforeEdit(), e.text)) {
+                        continue;
+                    }
                     String pk = e.primaryKey();
                     VAULT_BY_ID.put(pk, e);
-                    if (!e.offlineId.isEmpty()) {
+                    if (isUsableOfflineId(e.offlineId)) {
                         VAULT_OFFLINE_INDEX.put(e.offlineId, pk);
                     }
                 }
@@ -1111,7 +1119,7 @@ public final class MessengerRecalledVaultStore {
                     if (e != null) {
                         String pk = e.primaryKey();
                         SNAPSHOT_BY_ID.put(pk, e);
-                        if (!e.offlineId.isEmpty()) {
+                        if (isUsableOfflineId(e.offlineId)) {
                             SNAPSHOT_OFFLINE_INDEX.put(e.offlineId, pk);
                         }
                     }
@@ -1250,6 +1258,68 @@ public final class MessengerRecalledVaultStore {
         return dir;
     }
 
+    /** Rejects sentinel/placeholder offline IDs ("0", "-1", "null", short numeric) that collide across unrelated messages. */
+    static boolean isUsableOfflineId(String oid) {
+        if (oid == null) return false;
+        String t = oid.trim();
+        if (t.length() < 6) return false;
+        if ("0".equals(t) || "-1".equals(t) || "null".equalsIgnoreCase(t)
+                || "none".equalsIgnoreCase(t) || "undefined".equalsIgnoreCase(t)) {
+            return false;
+        }
+        boolean allZeros = true;
+        for (int i = 0; i < t.length(); i++) {
+            if (t.charAt(i) != '0') {
+                allZeros = false;
+                break;
+            }
+        }
+        return !allZeros;
+    }
+
+    /** Verifies two entries genuinely refer to the same message (prevents cross-message edit/recall poisoning). */
+    static boolean sameMessageIdentity(VaultEntry a, VaultEntry b) {
+        if (a == null || b == null) return false;
+        if (!a.messageId.isEmpty() && !b.messageId.isEmpty() && !a.messageId.equals(b.messageId)) {
+            return false;
+        }
+        if (a.isSelf != b.isSelf) return false;
+        if (!a.threadId.isEmpty() && !b.threadId.isEmpty() && !a.threadId.equals(b.threadId)) {
+            return false;
+        }
+        if (!a.senderId.isEmpty() && !b.senderId.isEmpty() && !a.senderId.equals(b.senderId)) {
+            return false;
+        }
+        if (a.sentTimestampMs > 0L && b.sentTimestampMs > 0L
+                && Math.abs(a.sentTimestampMs - b.sentTimestampMs) > 60_000L) {
+            return false;
+        }
+        return true;
+    }
+
+    /** Normalizes whitespace/newlines/zero-width chars so formatting-only re-marshalling never triggers a false edit. */
+    static String normalizeForEditCompare(String text) {
+        if (text == null || text.isEmpty()) return "";
+        String cleaned = text
+                .replaceAll("[\\u200B-\\u200D\\uFEFF\\u2060]", "")
+                .replace("\r\n", "\n")
+                .replace('\r', '\n')
+                .replaceAll("[ \\t]+", " ")
+                .trim();
+        return cleaned;
+    }
+
+    static boolean isEquivalentTextForEdit(String prevText, String newText) {
+        String a = normalizeForEditCompare(prevText);
+        String b = normalizeForEditCompare(newText);
+        if (a.equals(b)) return true;
+        // Ignore truncation-only differences when original exceeded MAX_TEXT_CHARS
+        if (a.length() >= MAX_TEXT_CHARS - 8 && b.startsWith(a.substring(0, Math.min(a.length(), 120)))) {
+            return true;
+        }
+        return false;
+    }
+
     private static VaultEntry lookupMapLocked(
             LinkedHashMap<String, VaultEntry> map,
             LinkedHashMap<String, String> offlineIdx,
@@ -1258,24 +1328,32 @@ public final class MessengerRecalledVaultStore {
         if (!id.isEmpty()) {
             VaultEntry hit = map.get(id);
             if (hit != null) return hit;
-            String mappedById = offlineIdx.get(id);
-            if (mappedById != null) {
-                hit = map.get(mappedById);
-                if (hit != null) return hit;
+            if (isUsableOfflineId(id)) {
+                String mappedById = offlineIdx.get(id);
+                if (mappedById != null) {
+                    hit = map.get(mappedById);
+                    if (hit != null && (hit.messageId.isEmpty() || hit.messageId.equals(id))) return hit;
+                }
             }
             hit = map.get("ot:" + id);
-            if (hit != null) return hit;
+            if (hit != null && (hit.messageId.isEmpty() || hit.messageId.equals(id))) return hit;
         }
-        if (!oid.isEmpty()) {
+        if (isUsableOfflineId(oid)) {
             String mapped = offlineIdx.get(oid);
             if (mapped != null) {
                 VaultEntry hit = map.get(mapped);
-                if (hit != null) return hit;
+                if (hit != null && (id.isEmpty() || hit.messageId.isEmpty() || hit.messageId.equals(id))) {
+                    return hit;
+                }
             }
             VaultEntry direct = map.get("ot:" + oid);
-            if (direct != null) return direct;
+            if (direct != null && (id.isEmpty() || direct.messageId.isEmpty() || direct.messageId.equals(id))) {
+                return direct;
+            }
             VaultEntry byOidKey = map.get(oid);
-            if (byOidKey != null) return byOidKey;
+            if (byOidKey != null && (id.isEmpty() || byOidKey.messageId.isEmpty() || byOidKey.messageId.equals(id))) {
+                return byOidKey;
+            }
         }
         return null;
     }

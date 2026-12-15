@@ -199,8 +199,7 @@ internal fun MutableMethod.registerDeadAt(start: Int, registers: Set<Int>): Stri
 @Suppress("unused")
 val notificationKeywordFilterPatch = patch(
     name = "Notification keyword filter",
-    description = "Hides notifications whose content contains one of your keywords. Messages that mention you " +
-        "are still notified. Keywords are set in Nezumi Settings.",
+    description = "Hides notifications that contain one of your keywords, set in Nezumi Settings. Messages that mention you are still notified.",
     default = false,
 ) {
     compatibleWith(Compatibility(

@@ -37,7 +37,7 @@ val fieldAdaptationPatch = bytecodePatch(
             ),
         ),
     )
-    extendWith("colorwheel.dex")
+    extendWith("extensions/colorwheel.dex")
 
     execute {
         // The service class is renumbered every release (18.6.3 Lpbk;, 18.8.3 Lpki;), but it is the

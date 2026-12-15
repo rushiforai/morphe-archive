@@ -1,14 +1,20 @@
 blank_issues_enabled: false
 contact_links:
-  - name: "🛡️ Report a Security Vulnerability (Private)"
-    url: https://github.com/k4z3x0r/kazexor-patches/security/advisories/new
-    about: "Privately report App Lock bypasses, privacy/PII leaks, Intent/WebView vulnerabilities, or supply-chain issues (<=48h SLA)."
-  - name: "💬 Support, Troubleshooting & In-App Diagnostics"
-    url: https://github.com/k4z3x0r/kazexor-patches/blob/main/.github/SUPPORT.md
-    about: "4-step troubleshooting checklist, Aurora Support Center guide, and direct developer email."
-  - name: "📚 Full 4-App Patch Catalog (PATCHES.md)"
+  - name: "➕ Thêm Vào Morphe Manager (1 Chạm) / Add to Morphe (1-Tap)"
+    url: https://morphe.software/add-source?github=k4z3x0r/kazexor-patches
+    about: "Cài đặt nhanh nguồn KazeXor Patches trực tiếp vào Morphe Manager · One-tap source setup."
+  - name: "💬 Thảo Luận Cộng Đồng & Chia Sẻ Preset / GitHub Discussions"
+    url: https://github.com/k4z3x0r/kazexor-patches/discussions
+    about: "Hỏi đáp chung, chia sẻ cấu hình Aurora X0R (.kxprof) và giao lưu cộng đồng · Q&A, tips & community showcase."
+  - name: "📚 Danh Mục Ứng Dụng và Bản Vá / Full Patch Catalog"
     url: https://github.com/k4z3x0r/kazexor-patches/blob/main/PATCHES.md
-    about: "Browse all 408 non-root patches across Zalo, Locket Widget, Netflix, and Google Photos before requesting a feature."
-  - name: "🧭 Contributing Guidelines & CI Playbook"
+    about: "Tra cứu toàn bộ bản vá, tùy chọn và phiên bản APK hỗ trợ trước khi gửi yêu cầu · Browse all supported apps & patches."
+  - name: "🛠️ Trung Tâm Hỗ Trợ & Chẩn Đoán / Support & Troubleshooting"
+    url: https://github.com/k4z3x0r/kazexor-patches/blob/main/.github/SUPPORT.md
+    about: "Hướng dẫn khắc phục nhanh 4 bước, xuất Log sạch Aurora Support Center và email nhà phát triển · 4-step guide & diagnostics."
+  - name: "🛡️ Báo Cáo Lỗ Hổng Bảo Mật (Riêng Tư) / Private Security Advisory"
+    url: https://github.com/k4z3x0r/kazexor-patches/security/advisories/new
+    about: "Báo cáo riêng tư lỗi bảo mật, rò rỉ dữ liệu PII hoặc lỗ hổng Intent/WebView (SLA ≤48h) · Privately report security vulnerabilities."
+  - name: "🧭 Hướng Dẫn Đóng Góp & Quy Trình CI / Contributing & CI Playbook"
     url: https://github.com/k4z3x0r/kazexor-patches/blob/main/.github/CONTRIBUTING.md
-    about: "Read dev-first branch workflow, architecture rules, API 26+ outlining, D8 safety invariants, and local verification steps before opening a PR."
+    about: "Quy trình nhánh dev, tiêu chuẩn 100% Clean-Room, API 26+ và các cửa ải kiểm định tự động · Dev-first workflow & CI gates."

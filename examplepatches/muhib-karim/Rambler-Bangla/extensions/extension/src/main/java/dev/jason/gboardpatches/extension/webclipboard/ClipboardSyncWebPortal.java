@@ -23,11 +23,16 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.SynchronousQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 public final class ClipboardSyncWebPortal {
@@ -40,6 +45,13 @@ public final class ClipboardSyncWebPortal {
     private static final int MAX_REQUEST_BODY_BYTES = 1024 * 1024;
     private static final int MAX_IMAGE_REQUEST_BODY_BYTES = WebClipboardMediaStore.MAX_IMAGE_BYTES;
     private static final int IMAGE_READ_TIMEOUT_MS = 30_000;
+    static final int MAX_CONCURRENT_CONNECTIONS = 24;
+    static final int MAX_EVENT_CLIENTS = 32;
+    static final int MAX_REVOKED_CLIENT_IDS = 512;
+    static final int MAX_REQUEST_HEADERS = 64;
+    static final int MAX_REQUEST_HEADER_BYTES = 16 * 1024;
+    private static final int MAX_HTTP_LINE_LENGTH = 8192;
+    static final int MAX_UNAUTHENTICATED_BODY_BYTES = 4096;
     private static final AtomicLong NEXT_PORTAL_INSTANCE_SEQUENCE = new AtomicLong(1L);
 
     private final int requestedPort;
@@ -54,7 +66,14 @@ public final class ClipboardSyncWebPortal {
     private final WebClipboardPairingGuard pairingGuard;
     private final Object clientsLock = new Object();
     private final List<EventClient> eventClients = new ArrayList<>();
-    private final Set<String> revokedClientIds = new LinkedHashSet<>();
+    private final Map<String, Boolean> revokedClientIds =
+            new LinkedHashMap<>(16, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, Boolean> eldest) {
+                    return size() > MAX_REVOKED_CLIENT_IDS;
+                }
+            };
+    private final AtomicInteger clientThreadSeq = new AtomicInteger(1);
     private final WebClipboardEchoSuppressor webEchoSuppressor =
             new WebClipboardEchoSuppressor(WEB_ECHO_SUPPRESSION_WINDOW_MS);
     private final WebClipboardEchoSuppressor webImageEchoSuppressor =
@@ -65,6 +84,7 @@ public final class ClipboardSyncWebPortal {
     private Thread acceptThread;
     private Thread httpsAcceptThread;
     private Thread clientHeartbeatThread;
+    private volatile ExecutorService clientExecutor;
     private volatile boolean stopped = true;
     private volatile String latestPhoneKind = "";
     private volatile String latestPhoneClipboardText = "";
@@ -213,6 +233,7 @@ public final class ClipboardSyncWebPortal {
         synchronized (clientsLock) {
             revokedClientIds.clear();
         }
+        clientExecutor = createClientExecutor();
         serverSocket = new ServerSocket();
         serverSocket.bind(new InetSocketAddress(requestedPort));
         stopped = false;
@@ -241,6 +262,11 @@ public final class ClipboardSyncWebPortal {
                 + " instance=" + portalInstanceId
                 + ", clients=" + eventClientCount());
         stopped = true;
+        ExecutorService executor = clientExecutor;
+        clientExecutor = null;
+        if (executor != null) {
+            executor.shutdownNow();
+        }
         closeQuietly(serverSocket);
         closeQuietly(httpsServerSocket);
         Thread thread = acceptThread;
@@ -312,7 +338,7 @@ public final class ClipboardSyncWebPortal {
                 kickedClients.add(client);
             }
             if (!kickedClients.isEmpty()) {
-                revokedClientIds.add(clientId);
+                revokedClientIds.put(clientId, Boolean.TRUE);
             }
         }
         if (!kickedClients.isEmpty()) {
@@ -654,13 +680,37 @@ public final class ClipboardSyncWebPortal {
         }
     }
 
+    private ExecutorService createClientExecutor() {
+        return new ThreadPoolExecutor(
+                0,
+                MAX_CONCURRENT_CONNECTIONS,
+                30L,
+                TimeUnit.SECONDS,
+                new SynchronousQueue<>(),
+                runnable -> {
+                    Thread thread = new Thread(
+                            runnable,
+                            "ClipboardSyncWebPortalClient-" + clientThreadSeq.getAndIncrement());
+                    thread.setDaemon(true);
+                    return thread;
+                },
+                new ThreadPoolExecutor.AbortPolicy());
+    }
+
     private void runAcceptLoop(ServerSocket listenSocket) {
         while (!stopped) {
             try {
                 Socket socket = listenSocket.accept();
-                Thread thread = new Thread(() -> handleClient(socket), "ClipboardSyncWebPortalClient");
-                thread.setDaemon(true);
-                thread.start();
+                ExecutorService executor = clientExecutor;
+                if (executor == null || executor.isShutdown()) {
+                    closeQuietly(socket);
+                    continue;
+                }
+                try {
+                    executor.execute(() -> handleClient(socket));
+                } catch (RejectedExecutionException rejected) {
+                    closeQuietly(socket);
+                }
             } catch (Throwable ignored) {
                 if (!stopped) {
                     sleepQuietly(100L);
@@ -679,6 +729,12 @@ public final class ClipboardSyncWebPortal {
                 return;
             }
             Request request = readRequest(requestLine, input, socket);
+            if (request.headersTooLarge) {
+                writeResponse(socket, 431, "Request Header Fields Too Large",
+                        "application/json; charset=utf-8",
+                        "{\"ok\":false,\"error\":\"headers_too_large\"}");
+                return;
+            }
             if (request.bodyTooLarge) {
                 writeResponse(socket, 413, "Payload Too Large",
                         "application/json; charset=utf-8",
@@ -781,14 +837,33 @@ public final class ClipboardSyncWebPortal {
         request.path = parts.length > 1 ? parts[1] : "/";
         request.headers = new HashMap<>();
         request.query = new HashMap<>();
+        request.body = "";
+        request.rawBody = new byte[0];
+        if (requestLine.length() > MAX_HTTP_LINE_LENGTH
+                || requestLine.length() + 2 > MAX_REQUEST_HEADER_BYTES) {
+            request.headersTooLarge = true;
+            return request;
+        }
         int queryIndex = request.path.indexOf('?');
         if (queryIndex >= 0) {
             request.query = parseQuery(request.path.substring(queryIndex + 1));
             request.path = request.path.substring(0, queryIndex);
         }
         long contentLength = 0L;
+        int headerCount = 0;
+        int totalHeaderBytes = requestLine.length() + 2;
         String line;
         while ((line = readHttpLine(input)) != null && !line.isEmpty()) {
+            if (line.length() > MAX_HTTP_LINE_LENGTH) {
+                request.headersTooLarge = true;
+                return request;
+            }
+            headerCount++;
+            totalHeaderBytes += line.length() + 2;
+            if (headerCount > MAX_REQUEST_HEADERS || totalHeaderBytes > MAX_REQUEST_HEADER_BYTES) {
+                request.headersTooLarge = true;
+                return request;
+            }
             int separator = line.indexOf(':');
             if (separator <= 0) {
                 continue;
@@ -805,13 +880,13 @@ public final class ClipboardSyncWebPortal {
         boolean isBinaryUpload = isBinaryImageUploadPath(request.method, request.path);
         int maxAllowedBytes = isBinaryUpload ? MAX_IMAGE_REQUEST_BODY_BYTES : MAX_REQUEST_BODY_BYTES;
         if (contentLength > 0L) {
-            if (contentLength > maxAllowedBytes) {
-                request.bodyTooLarge = true;
+            if (!canAcceptRequestBody(request, socket, contentLength)) {
                 request.body = "";
                 request.rawBody = new byte[0];
                 return request;
             }
-            if (isBinaryUpload && !canAcceptBinaryUploadBody(request, socket)) {
+            if (contentLength > maxAllowedBytes) {
+                request.bodyTooLarge = true;
                 request.body = "";
                 request.rawBody = new byte[0];
                 return request;
@@ -843,17 +918,49 @@ public final class ClipboardSyncWebPortal {
         return request;
     }
 
-    private boolean canAcceptBinaryUploadBody(Request request, Socket socket) {
-        if ("/phone-clipboard-image".equals(request.path)) {
+    private boolean canAcceptRequestBody(Request request, Socket socket, long contentLength) {
+        if (!"POST".equals(request.method)) {
+            return false;
+        }
+        if ("/phone-clipboard".equals(request.path)
+                || "/phone-clipboard-image".equals(request.path)) {
             return socket != null
                     && socket.getInetAddress() != null
                     && socket.getInetAddress().isLoopbackAddress()
                     && isLoopbackIngressAuthorized(request);
         }
-        if (requiresPairing(request, socket) && !isAuthorized(request, socket)) {
+        boolean supportsJsonOrFormBody = "/clipboard".equals(request.path)
+                || "/clients/kick".equals(request.path);
+        boolean isBinaryUpload = "/clipboard-image".equals(request.path);
+        if (!supportsJsonOrFormBody && !isBinaryUpload) {
             return false;
         }
-        return !isRevokedClientId(requestClientId(request));
+        if (isRevokedClientId(requestHeaderOrQueryClientId(request))) {
+            return false;
+        }
+        if (!requiresPairing(request, socket)) {
+            return true;
+        }
+        String headerOrQueryCode = suppliedHeaderOrQueryPairingCode(request);
+        if (!headerOrQueryCode.isBlank()) {
+            return pairingDecision(request, socket).isAuthorized();
+        }
+        // Check whether the source is already blocked without consuming a guess.
+        WebClipboardPairingGuard.Decision probe = pairingGuard.authorize(
+                socket == null ? null : socket.getInetAddress(),
+                securityConfig.pairingCode,
+                "");
+        if (probe.isBlocked()) {
+            request.pairingDecision = probe;
+            return false;
+        }
+        // Binary uploads cannot carry a pairing code in the body; for JSON/form endpoints,
+        // refuse to buffer large unauthenticated payloads while still allowing tiny bodies
+        // that may carry legacy body-embedded pairing codes.
+        if (isBinaryUpload || contentLength > MAX_UNAUTHENTICATED_BODY_BYTES) {
+            return false;
+        }
+        return true;
     }
 
     private static boolean isBinaryImageUploadPath(String method, String path) {
@@ -927,7 +1034,7 @@ public final class ClipboardSyncWebPortal {
         return decision;
     }
 
-    private String suppliedPairingCode(Request request) {
+    private String suppliedHeaderOrQueryPairingCode(Request request) {
         String suppliedCode = request.query("code");
         if (suppliedCode.isBlank()) {
             suppliedCode = request.query("pairingCode");
@@ -935,6 +1042,11 @@ public final class ClipboardSyncWebPortal {
         if (suppliedCode.isBlank()) {
             suppliedCode = request.header("x-pairing-code");
         }
+        return suppliedCode;
+    }
+
+    private String suppliedPairingCode(Request request) {
+        String suppliedCode = suppliedHeaderOrQueryPairingCode(request);
         if (suppliedCode.isBlank()) {
             suppliedCode = extractField(request.body, "code");
         }
@@ -971,7 +1083,7 @@ public final class ClipboardSyncWebPortal {
             if (current != '\r') {
                 builder.append((char) current);
             }
-            if (builder.length() > 8192) {
+            if (builder.length() > MAX_HTTP_LINE_LENGTH) {
                 break;
             }
         }
@@ -1290,7 +1402,7 @@ public final class ClipboardSyncWebPortal {
         return extractField(body, "clientId");
     }
 
-    private String requestClientId(Request request) {
+    private String requestHeaderOrQueryClientId(Request request) {
         if (request == null) {
             return "";
         }
@@ -1298,11 +1410,15 @@ public final class ClipboardSyncWebPortal {
         if (!queryClientId.isBlank()) {
             return queryClientId;
         }
-        String headerClientId = sanitizeClientId(request.header("x-client-id"));
-        if (!headerClientId.isBlank()) {
-            return headerClientId;
+        return sanitizeClientId(request.header("x-client-id"));
+    }
+
+    private String requestClientId(Request request) {
+        String headerOrQuery = requestHeaderOrQueryClientId(request);
+        if (!headerOrQuery.isBlank()) {
+            return headerOrQuery;
         }
-        return sanitizeClientId(extractClientId(request.body));
+        return request == null ? "" : sanitizeClientId(extractClientId(request.body));
     }
 
     private String extractField(String body, String fieldName) {
@@ -1378,7 +1494,7 @@ public final class ClipboardSyncWebPortal {
             return false;
         }
         synchronized (clientsLock) {
-            return revokedClientIds.contains(clientId);
+            return revokedClientIds.get(clientId) != null;
         }
     }
 
@@ -1448,6 +1564,19 @@ public final class ClipboardSyncWebPortal {
 
     private void attachEventClient(Socket socket, String userAgent, String requestedClientId)
             throws Exception {
+        String sanitizedRequestedId = sanitizeClientId(requestedClientId);
+        boolean capacityFull;
+        synchronized (clientsLock) {
+            boolean replacesExisting = !sanitizedRequestedId.isBlank()
+                    && hasEventClientIdLocked(sanitizedRequestedId);
+            capacityFull = !replacesExisting && eventClients.size() >= MAX_EVENT_CLIENTS;
+        }
+        if (capacityFull) {
+            writeResponse(socket, 503, "Service Unavailable",
+                    "application/json; charset=utf-8",
+                    "{\"ok\":false,\"error\":\"too_many_clients\"}");
+            return;
+        }
         socket.setSoTimeout(0);
         socket.setKeepAlive(true);
         socket.setTcpNoDelay(true);
@@ -1462,7 +1591,7 @@ public final class ClipboardSyncWebPortal {
         writer.flush();
         String clientId;
         synchronized (clientsLock) {
-            clientId = sanitizeClientId(requestedClientId);
+            clientId = sanitizedRequestedId;
             if (clientId.isBlank()) {
                 clientId = "web-" + nextEventClientId++;
             }
@@ -1487,20 +1616,39 @@ public final class ClipboardSyncWebPortal {
         }
         List<EventClient> replacedClients;
         int clientCount;
+        boolean capacityExceeded = false;
         synchronized (clientsLock) {
             replacedClients = removeEventClientsByIdLocked(client.id);
-            eventClients.add(client);
-            clientCount = eventClients.size();
-            ensureClientHeartbeatThreadLocked();
-            logInfo(LOG_PREFIX + " portal event client attached"
-                    + " instance=" + portalInstanceId
-                    + ", clientId=" + client.id
-                    + ", clients=" + clientCount);
+            if (eventClients.size() >= MAX_EVENT_CLIENTS) {
+                capacityExceeded = true;
+                clientCount = eventClients.size();
+            } else {
+                eventClients.add(client);
+                clientCount = eventClients.size();
+                ensureClientHeartbeatThreadLocked();
+                logInfo(LOG_PREFIX + " portal event client attached"
+                        + " instance=" + portalInstanceId
+                        + ", clientId=" + client.id
+                        + ", clients=" + clientCount);
+            }
         }
         for (EventClient replacedClient : replacedClients) {
             replacedClient.close();
         }
+        if (capacityExceeded) {
+            client.close();
+            return;
+        }
         broadcastClientsEvent();
+    }
+
+    private boolean hasEventClientIdLocked(String clientId) {
+        for (EventClient existingClient : eventClients) {
+            if (clientId.equals(existingClient.id)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void ensureClientHeartbeatThreadLocked() {
@@ -1727,6 +1875,7 @@ public final class ClipboardSyncWebPortal {
         byte[] rawBody;
         Map<String, String> headers;
         Map<String, String> query;
+        boolean headersTooLarge;
         boolean bodyTooLarge;
         boolean bodyIncomplete;
         WebClipboardPairingGuard.Decision pairingDecision;

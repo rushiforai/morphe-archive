@@ -94,7 +94,7 @@ public final class GeminiTtsClient {
      */
     public ValidationResult validateApiKey(String apiKey) {
         if (apiKey == null || apiKey.trim().isEmpty()) {
-            return new ValidationResult(false, 0, 0, "API Key vacía");
+            return new ValidationResult(false, 0, 0, DjI18n.t("API Key vacía", "Empty API key"));
         }
         String primaryModel = DjSettings.getGeminiTtsModel();
         ValidationResult first = probeModelMetadata(apiKey.trim(), primaryModel);
@@ -107,7 +107,8 @@ public final class GeminiTtsClient {
             ValidationResult second = probeModelMetadata(apiKey.trim(), fallbackModel);
             if (second.valid) {
                 return new ValidationResult(true, 200, second.latencyMs,
-                        "Clave OK · usando " + fallbackModel + " (respaldo automático de " + primaryModel + ")");
+                        DjI18n.t("Clave OK · usando ", "Key OK · using ") + fallbackModel
+                                + DjI18n.t(" (respaldo automático de ", " (auto-fallback from ") + primaryModel + ")");
             }
         }
         return first;
@@ -127,21 +128,21 @@ public final class GeminiTtsClient {
             int code = conn.getResponseCode();
             long elapsed = System.currentTimeMillis() - start;
             if (code == 200) {
-                return new ValidationResult(true, code, elapsed, "Conectado a " + model + " (" + elapsed + " ms)");
+                return new ValidationResult(true, code, elapsed, DjI18n.t("Conectado a ", "Connected to ") + model + " (" + elapsed + " ms)");
             }
             if (code == 400 || code == 401 || code == 403) {
-                return new ValidationResult(false, code, elapsed, "API Key inválida o sin permisos (HTTP " + code + ")");
+                return new ValidationResult(false, code, elapsed, DjI18n.t("API Key inválida o sin permisos (HTTP ", "Invalid API key or no permissions (HTTP ") + code + ")");
             }
             if (code == 404) {
-                return new ValidationResult(false, code, elapsed, "Modelo " + model + " no disponible (HTTP 404)");
+                return new ValidationResult(false, code, elapsed, DjI18n.t("Modelo ", "Model ") + model + DjI18n.t(" no disponible (HTTP 404)", " not available (HTTP 404)"));
             }
             if (code == 429) {
-                return new ValidationResult(false, code, elapsed, "Cuota agotada o límite de frecuencia (HTTP 429)");
+                return new ValidationResult(false, code, elapsed, DjI18n.t("Cuota agotada o límite de frecuencia (HTTP 429)", "Quota exhausted or rate limit (HTTP 429)"));
             }
-            return new ValidationResult(false, code, elapsed, "Error HTTP " + code);
+            return new ValidationResult(false, code, elapsed, "HTTP " + code);
         } catch (Throwable t) {
             return new ValidationResult(false, 0, System.currentTimeMillis() - start,
-                    "Sin conexión: " + t.getClass().getSimpleName());
+                    DjI18n.t("Sin conexión: ", "Offline: ") + t.getClass().getSimpleName());
         } finally {
             if (conn != null) conn.disconnect();
         }
@@ -160,10 +161,10 @@ public final class GeminiTtsClient {
             BooleanSupplier isCancelled
     ) {
         if (apiKey == null || apiKey.trim().isEmpty()) {
-            return TtsResult.fail(0, "Falta API Key de Gemini", 0);
+            return TtsResult.fail(0, DjI18n.t("Falta API Key de Gemini", "Missing Gemini API key"), 0);
         }
         if (spokenText == null || spokenText.trim().isEmpty()) {
-            return TtsResult.fail(0, "Guión vacío", 0);
+            return TtsResult.fail(0, DjI18n.t("Guión vacío", "Empty script"), 0);
         }
         String key = apiKey.trim();
         String text = spokenText.trim();
@@ -188,7 +189,7 @@ public final class GeminiTtsClient {
 
         for (String model : modelChain) {
             if (isCancelledNow(isCancelled)) {
-                return TtsResult.fail(0, "Cancelado", lastErr != null ? lastErr.latencyMs : 0);
+                return TtsResult.fail(0, DjI18n.t("Cancelado", "Cancelled"), lastErr != null ? lastErr.latencyMs : 0);
             }
             // Skip calling generateContent on gemini-3.8-flash-tts if interactions already failed on it
             if (preferInteractions && model.equalsIgnoreCase(selectedModel)) {
@@ -204,7 +205,7 @@ public final class GeminiTtsClient {
                 return res;
             }
         }
-        return lastErr != null ? lastErr : TtsResult.fail(0, "No se pudo sintetizar con Gemini TTS", 0);
+        return lastErr != null ? lastErr : TtsResult.fail(0, DjI18n.t("No se pudo sintetizar con Gemini TTS", "Could not synthesize with Gemini TTS"), 0);
     }
 
     static boolean shouldPreferInteractions(String model) {
@@ -242,10 +243,10 @@ public final class GeminiTtsClient {
                 Thread.sleep(500L);
             } catch (InterruptedException ignored) {
                 Thread.currentThread().interrupt();
-                return TtsResult.fail(0, "Interrumpido", first.latencyMs);
+                return TtsResult.fail(0, DjI18n.t("Interrumpido", "Interrupted"), first.latencyMs);
             }
             if (isCancelledNow(isCancelled)) {
-                return TtsResult.fail(0, "Cancelado", first.latencyMs);
+                return TtsResult.fail(0, DjI18n.t("Cancelado", "Cancelled"), first.latencyMs);
             }
             return attempt.run();
         }
@@ -344,7 +345,7 @@ public final class GeminiTtsClient {
         HttpURLConnection conn = null;
         try {
             if (isCancelledNow(isCancelled)) {
-                return TtsResult.fail(0, "Cancelado", 0);
+                return TtsResult.fail(0, DjI18n.t("Cancelado", "Cancelled"), 0);
             }
             JSONObject payload = buildGenerateContentPayload(spokenText, styleInstructions, voiceName);
             URL url = new URL(MODELS_BASE_URL + model + ":generateContent");
@@ -352,7 +353,7 @@ public final class GeminiTtsClient {
             writeUtf8(conn, payload.toString());
 
             if (isCancelledNow(isCancelled)) {
-                return TtsResult.fail(0, "Cancelado", System.currentTimeMillis() - start);
+                return TtsResult.fail(0, DjI18n.t("Cancelado", "Cancelled"), System.currentTimeMillis() - start);
             }
             int code = conn.getResponseCode();
             long elapsed = System.currentTimeMillis() - start;
@@ -362,11 +363,11 @@ public final class GeminiTtsClient {
             }
             String resp = readLimited(conn.getInputStream(), MAX_RESPONSE_BYTES);
             if (isCancelledNow(isCancelled)) {
-                return TtsResult.fail(0, "Cancelado", System.currentTimeMillis() - start);
+                return TtsResult.fail(0, DjI18n.t("Cancelado", "Cancelled"), System.currentTimeMillis() - start);
             }
             return parseAudioResponse(resp, System.currentTimeMillis() - start);
         } catch (Throwable t) {
-            return TtsResult.fail(0, "Error de red Gemini TTS: " + t.getClass().getSimpleName(),
+            return TtsResult.fail(0, DjI18n.t("Error de red Gemini TTS: ", "Gemini TTS network error: ") + t.getClass().getSimpleName(),
                     System.currentTimeMillis() - start);
         } finally {
             if (conn != null) conn.disconnect();
@@ -385,7 +386,7 @@ public final class GeminiTtsClient {
         HttpURLConnection conn = null;
         try {
             if (isCancelledNow(isCancelled)) {
-                return TtsResult.fail(0, "Cancelado", 0);
+                return TtsResult.fail(0, DjI18n.t("Cancelado", "Cancelled"), 0);
             }
             JSONObject payload = buildInteractionsPayload(model, spokenText, styleInstructions, voiceName);
             URL url = new URL(INTERACTIONS_URL);
@@ -393,7 +394,7 @@ public final class GeminiTtsClient {
             writeUtf8(conn, payload.toString());
 
             if (isCancelledNow(isCancelled)) {
-                return TtsResult.fail(0, "Cancelado", System.currentTimeMillis() - start);
+                return TtsResult.fail(0, DjI18n.t("Cancelado", "Cancelled"), System.currentTimeMillis() - start);
             }
 
             int code = conn.getResponseCode();
@@ -405,11 +406,11 @@ public final class GeminiTtsClient {
 
             String resp = readLimited(conn.getInputStream(), MAX_RESPONSE_BYTES);
             if (isCancelledNow(isCancelled)) {
-                return TtsResult.fail(0, "Cancelado", System.currentTimeMillis() - start);
+                return TtsResult.fail(0, DjI18n.t("Cancelado", "Cancelled"), System.currentTimeMillis() - start);
             }
             return parseAudioResponse(resp, System.currentTimeMillis() - start);
         } catch (Throwable t) {
-            return TtsResult.fail(0, "Error de red TTS: " + t.getClass().getSimpleName(), System.currentTimeMillis() - start);
+            return TtsResult.fail(0, DjI18n.t("Error de red TTS: ", "TTS network error: ") + t.getClass().getSimpleName(), System.currentTimeMillis() - start);
         } finally {
             if (conn != null) conn.disconnect();
         }
@@ -519,12 +520,12 @@ public final class GeminiTtsClient {
             }
 
             if (b64 == null || b64.isEmpty()) {
-                return TtsResult.fail(200, "Respuesta sin bloque de audio", latencyMs);
+                return TtsResult.fail(200, DjI18n.t("Respuesta sin bloque de audio", "Response missing audio data"), latencyMs);
             }
 
             byte[] audio = Base64.decode(b64, Base64.DEFAULT);
             if (audio == null || audio.length < MIN_AUDIO_BYTES) {
-                return TtsResult.fail(200, "Audio recibido incompleto o inválido", latencyMs);
+                return TtsResult.fail(200, DjI18n.t("Audio recibido incompleto o inválido", "Received audio is incomplete or invalid"), latencyMs);
             }
             if (DjAudioEngine.isWav(audio)) {
                 mime = "audio/wav";
@@ -533,7 +534,7 @@ public final class GeminiTtsClient {
             }
             return TtsResult.success(audio, mime, latencyMs);
         } catch (Throwable t) {
-            return TtsResult.fail(200, "JSON de respuesta inválido: " + t.getClass().getSimpleName(), latencyMs);
+            return TtsResult.fail(200, DjI18n.t("JSON de respuesta inválido: ", "Invalid response JSON: ") + t.getClass().getSimpleName(), latencyMs);
         }
     }
 
@@ -542,12 +543,12 @@ public final class GeminiTtsClient {
     }
 
     private static String classifyHttpError(int code, String body) {
-        if (code == 401 || code == 403) return "API Key inválida o sin acceso (HTTP " + code + ")";
-        if (code == 404) return "Modelo TTS no disponible en esta cuenta (HTTP 404)";
-        if (code == 429) return "Cuota de Gemini agotada (HTTP 429)";
-        if (code == 400) return "Solicitud rechazada (HTTP 400)";
-        if (code >= 500) return "Servicio Gemini temporalmente no disponible (HTTP " + code + ")";
-        return "Error HTTP " + code + (body != null && !body.isEmpty() ? ": " + body.substring(0, Math.min(100, body.length())) : "");
+        if (code == 401 || code == 403) return DjI18n.t("API Key inválida o sin acceso (HTTP ", "Invalid API key or no access (HTTP ") + code + ")";
+        if (code == 404) return DjI18n.t("Modelo TTS no disponible en esta cuenta (HTTP 404)", "TTS model not available on this account (HTTP 404)");
+        if (code == 429) return DjI18n.t("Cuota de Gemini agotada (HTTP 429)", "Gemini quota exceeded (HTTP 429)");
+        if (code == 400) return DjI18n.t("Solicitud rechazada (HTTP 400)", "Request rejected (HTTP 400)");
+        if (code >= 500) return DjI18n.t("Servicio Gemini temporalmente no disponible (HTTP ", "Gemini service temporarily unavailable (HTTP ") + code + ")";
+        return "HTTP " + code + (body != null && !body.isEmpty() ? ": " + body.substring(0, Math.min(100, body.length())) : "");
     }
 
     private static String readLimited(InputStream is, int maxBytes) throws Exception {

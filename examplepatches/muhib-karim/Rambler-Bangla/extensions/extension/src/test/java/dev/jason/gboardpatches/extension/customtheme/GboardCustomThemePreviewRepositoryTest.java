@@ -4,6 +4,7 @@ import android.content.Context;
 
 import org.junit.After;
 import org.junit.Assert;
+import org.junit.Assume;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -156,6 +157,14 @@ public final class GboardCustomThemePreviewRepositoryTest {
     public void publishedV1ArchiveMatchesRuntimeInstallerContract() throws Exception {
         File archive = new File("../../release-assets/custom-theme-previews/v1/"
                 + "custom-theme-previews-v1.zip");
+        boolean requireArchive =
+                Boolean.parseBoolean(System.getProperty("gboard.requirePublishedPreviewArchive"))
+                        || Boolean.parseBoolean(
+                                System.getProperty("gboardRequirePublishedPreviewArchive"));
+        if (!requireArchive) {
+            Assume.assumeTrue("Published preview archive is not present locally: "
+                    + archive.getPath(), archive.isFile());
+        }
         Assert.assertTrue("Published preview archive is missing", archive.isFile());
 
         GboardCustomThemePreviewRepository.installVerifiedArchive(context, archive);

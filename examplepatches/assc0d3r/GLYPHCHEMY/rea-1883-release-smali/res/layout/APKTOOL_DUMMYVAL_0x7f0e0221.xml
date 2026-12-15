@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:id="@id/input_area" android:splitMotionEvents="false" style="@style/APKTOOL_DUMMYVAL_0x7f1501e2"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0228" />
+    <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e022c" />
+</FrameLayout>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge android:layout_width="fill_parent" android:layout_height="fill_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <View android:tag=".keyboard-base-area" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f0802f0" android:layout_width="fill_parent" android:layout_height="fill_parent" />
+    <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e07ec" />
+    <LinearLayout android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="fill_parent" android:layoutDirection="ltr">
+        <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e07ee" />
+        <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e07ef" />
+    </LinearLayout>
+</merge>

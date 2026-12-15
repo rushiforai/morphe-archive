@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0352" android:clipChildren="false" android:clipToPadding="false" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_margin="12.0dip"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <com.google.android.apps.inputmethod.libs.superinsert.impl.FrameLayoutWithNoOutline android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05bb" android:clipChildren="false" android:clipToPadding="false" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layoutDirection="ltr">
+        <com.google.android.libraries.inputmethod.widgets.KeyboardHolder android:layout_gravity="center_horizontal" android:orientation="vertical" android:id="@id/keyboard_holder" android:clipChildren="false" android:clipToPadding="false" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layoutDirection="ltr">
+            <com.google.android.libraries.inputmethod.keyboard.impl.KeyboardViewHolder android:clipChildren="false" android:clipToPadding="false" android:layoutDirection="ltr" style="@style/APKTOOL_DUMMYVAL_0x7f1502c5" />
+            <com.google.android.libraries.inputmethod.keyboard.impl.KeyboardViewHolder android:layoutDirection="ltr" style="@style/APKTOOL_DUMMYVAL_0x7f1503a2" />
+            <com.google.android.libraries.inputmethod.keyboard.impl.KeyboardViewHolder android:layoutDirection="ltr" style="@style/APKTOOL_DUMMYVAL_0x7f15038f" />
+        </com.google.android.libraries.inputmethod.widgets.KeyboardHolder>
+    </com.google.android.apps.inputmethod.libs.superinsert.impl.FrameLayoutWithNoOutline>
+</FrameLayout>

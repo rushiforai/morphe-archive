@@ -46,7 +46,13 @@ def main():
     if not target.exists():
         print(f"Downloading Morphe CLI {tag}", file=sys.stderr)
         temporary = target.with_suffix(".download")
-        urllib.request.urlretrieve(asset["browser_download_url"], temporary)
+        req = urllib.request.Request(asset["browser_download_url"], headers={"User-Agent": "bettercord-patches"})
+        with urllib.request.urlopen(req, timeout=60) as resp, temporary.open("wb") as out:
+            while True:
+                chunk = resp.read(65536)
+                if not chunk:
+                    break
+                out.write(chunk)
         temporary.replace(target)
     if digest:
         with target.open("rb") as stream:

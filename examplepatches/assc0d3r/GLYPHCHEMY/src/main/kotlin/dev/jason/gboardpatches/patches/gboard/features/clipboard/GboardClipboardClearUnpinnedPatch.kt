@@ -9,7 +9,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeAbiCatalo
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallEmitter
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
 import dev.jason.gboardpatches.patches.shared.Constants
-import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8_1
+import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8Release
 
 // Ported from vortexnode/GboardSamsung's Clipboard header work. The stock 18.8.1 clipboard
 // keyboard owns its RecyclerView as a plain field, so the button is re-synced whenever the
@@ -31,7 +31,7 @@ val gboardClipboardClearUnpinnedPatch = bytecodePatch(
     // so, and the patch now matches it.
     default = true,
 ) {
-    compatibleWith(gboardCompatibility18_8_1())
+    compatibleWith(gboardCompatibility18_8Release())
 
     execute {
         val keyboard = mutableClassDefBy(CLIPBOARD_KEYBOARD)

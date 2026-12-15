@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.widgets.SoftKeyboardView style="@style/APKTOOL_DUMMYVAL_0x7f1501d8"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout android:id="@id/input_area" style="@style/APKTOOL_DUMMYVAL_0x7f1501e2">
+        <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0240" />
+    </LinearLayout>
+    <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e058d" />
+</com.google.android.libraries.inputmethod.widgets.SoftKeyboardView>

@@ -111,7 +111,9 @@ public final class ResourceCostManager {
 
     public static synchronized String getUsageSummary() {
         return String.format(Locale.US,
-                "Req hoy: %d/%d · Hora: %d/%d · Tokens: %d in / %d out · Voz: %ds · Est: $%.4f",
+                DjI18n.t(
+                        "Req hoy: %d/%d · Hora: %d/%d · Tokens: %d in / %d out · Voz: %ds · Est: $%.4f",
+                        "Today: %d/%d req · Hour: %d/%d · Tokens: %d in / %d out · Voice: %ds · Est: $%.4f"),
                 getDailyRequests(), DjSettings.getDailyRequestLimit(),
                 getHourlyRequests(), DjSettings.getHourlyRequestLimit(),
                 getDailyPromptTokens(), getDailyCompletionTokens(),

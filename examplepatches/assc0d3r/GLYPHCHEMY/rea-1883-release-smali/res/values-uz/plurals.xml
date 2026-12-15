@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120000">
+        <item quantity="other">%1$d soat</item>
+        <item quantity="one">%1$d soat</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120001">
+        <item quantity="other">%1$d daqiqa</item>
+        <item quantity="one">%1$d daqiqa</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120002">
+        <item quantity="other">%1$d daqiqalik limitga yaqinlashyapsiz</item>
+        <item quantity="one">%1$d daqiqalik limitga yaqinlashyapsiz</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120003">
+        <item quantity="other">%1$d soniyada yopiladi…</item>
+        <item quantity="one">%1$d soniyada yopiladi…</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120004">
+        <item quantity="other">%d ta tugma tayinlandi</item>
+        <item quantity="one">%d ta tugma tayinlandi</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120006">
+        <item quantity="other">%s oʻrnatildi.</item>
+        <item quantity="one">%s oʻrnatildi.</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120007">
+        <item quantity="other">%d soat</item>
+        <item quantity="one">%d soat</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120008">
+        <item quantity="other">%d ta soʻz import qilindi</item>
+        <item quantity="one">%d ta soʻz import qilindi</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120009">
+        <item quantity="other">%d tagacha soʻz kiritish mumkin</item>
+        <item quantity="one">%d tagacha soʻz kiritish mumkin</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f12000a">
+        <item quantity="other">%1$d/%2$d yulduz</item>
+        <item quantity="one">%1$d/%2$d yulduz</item>
+    </plurals>
+</resources>

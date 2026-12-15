@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen android:title="@string/APKTOOL_DUMMYVAL_0x7f140c45" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a71"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:custom="http://schemas.android.com/apk/res-auto">
+    <androidx.preference.PreferenceCategory android:title="@string/APKTOOL_DUMMYVAL_0x7f140c00" android:key="@string/APKTOOL_DUMMYVAL_0x7f140bff">
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140b9b" android:key="@string/APKTOOL_DUMMYVAL_0x7f14095c" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140b9e" android:disableDependentsState="true" />
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140b9c" android:key="@string/APKTOOL_DUMMYVAL_0x7f14095d" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140b9d" android:dependency="@string/APKTOOL_DUMMYVAL_0x7f14095c" />
+        <com.google.android.libraries.inputmethod.preferencewidgets.AutoSyncedSwitchPreference android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140c8d" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a7f" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140c8b" />
+        <com.google.android.libraries.inputmethod.preferencewidgets.AutoSyncedSwitchPreference android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140c90" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a82" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140c8e" />
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140c86" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a7d" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140c87" />
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140c93" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a84" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140c87" />
+    </androidx.preference.PreferenceCategory>
+    <androidx.preference.PreferenceCategory android:title="@string/APKTOOL_DUMMYVAL_0x7f140b43" android:key="@string/APKTOOL_DUMMYVAL_0x7f140b42">
+        <com.google.android.libraries.inputmethod.preferencewidgets.list.ListBooleanPreference android:persistent="true" android:entries="@array/APKTOOL_DUMMYVAL_0x7f030040" android:title="@string/APKTOOL_DUMMYVAL_0x7f140cbc" android:key="@string/APKTOOL_DUMMYVAL_0x7f140aa8" android:summary="%s" android:dialogTitle="@string/APKTOOL_DUMMYVAL_0x7f140cbc" android:entryValues="@array/APKTOOL_DUMMYVAL_0x7f030059" custom:APKTOOL_DUMMYVAL_0x7f040390="false" />
+        <com.google.android.libraries.inputmethod.preferencewidgets.FontSizeSliderPreference android:persistent="true" android:entries="@array/APKTOOL_DUMMYVAL_0x7f030036" android:title="@string/APKTOOL_DUMMYVAL_0x7f140bfb" android:key="@string/APKTOOL_DUMMYVAL_0x7f1409d3" android:entryValues="@array/APKTOOL_DUMMYVAL_0x7f03004f" />
+        <com.google.android.libraries.inputmethod.preferencewidgets.EmojiScaleSliderPreference android:persistent="true" android:entries="@array/APKTOOL_DUMMYVAL_0x7f030036" android:title="@string/APKTOOL_DUMMYVAL_0x7f140bfa" android:key="@string/APKTOOL_DUMMYVAL_0x7f1409d2" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140bf9" android:entryValues="@array/APKTOOL_DUMMYVAL_0x7f03004f" custom:APKTOOL_DUMMYVAL_0x7f040568="8" custom:APKTOOL_DUMMYVAL_0x7f0408eb="@string/APKTOOL_DUMMYVAL_0x7f140bf8" />
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140b50" android:key="@string/APKTOOL_DUMMYVAL_0x7f14092a" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140b4f" />
+    </androidx.preference.PreferenceCategory>
+    <androidx.preference.PreferenceCategory android:title="@string/APKTOOL_DUMMYVAL_0x7f140c14" android:key="@string/APKTOOL_DUMMYVAL_0x7f140c12">
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140ca9" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a87" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140ca8" />
+        <com.google.android.libraries.inputmethod.preferencewidgets.list.ListPreference android:entries="@array/APKTOOL_DUMMYVAL_0x7f03003d" android:title="@string/APKTOOL_DUMMYVAL_0x7f140c30" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a3d" android:summary="%s" android:dialogTitle="@string/APKTOOL_DUMMYVAL_0x7f140c30" android:entryValues="@array/APKTOOL_DUMMYVAL_0x7f030055" />
+        <com.google.android.libraries.inputmethod.preferencewidgets.list.ListPreference android:entries="@array/APKTOOL_DUMMYVAL_0x7f03003d" android:title="@string/APKTOOL_DUMMYVAL_0x7f140c30" android:key="@string/APKTOOL_DUMMYVAL_0x7f140989" android:summary="%s" android:dialogTitle="@string/APKTOOL_DUMMYVAL_0x7f140c30" android:entryValues="@array/APKTOOL_DUMMYVAL_0x7f030055" />
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140ca7" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a96" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140ca6" />
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140373" android:key="@string/APKTOOL_DUMMYVAL_0x7f14095f" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140374" android:disableDependentsState="true">
+            <extra android:name="hide_if_flag_is_false" android:value="enable_pk_simulator=false" />
+        </SwitchPreferenceCompat>
+    </androidx.preference.PreferenceCategory>
+    <androidx.preference.PreferenceCategory android:title="@string/APKTOOL_DUMMYVAL_0x7f140c83" android:key="@string/APKTOOL_DUMMYVAL_0x7f140c82">
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140ac6" android:key="@string/APKTOOL_DUMMYVAL_0x7f140943" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140ac5">
+            <extra android:name="hide_if_flag_is_false" android:value="@string/APKTOOL_DUMMYVAL_0x7f1403fe" />
+        </SwitchPreferenceCompat>
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140b75" android:key="@string/APKTOOL_DUMMYVAL_0x7f140936" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140b74" />
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140b4e" android:key="@string/APKTOOL_DUMMYVAL_0x7f140929" />
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140c79" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a5d" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140c78" />
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140c18" android:key="@string/APKTOOL_DUMMYVAL_0x7f14096b">
+            <extra android:name="hide_if_flag_is_false" android:value="@string/APKTOOL_DUMMYVAL_0x7f140376" />
+        </SwitchPreferenceCompat>
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140c19" android:key="@string/APKTOOL_DUMMYVAL_0x7f14096c" />
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140bb4" android:key="@string/APKTOOL_DUMMYVAL_0x7f140942" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140bb3" android:dependency="@string/APKTOOL_DUMMYVAL_0x7f14096b" />
+        <com.google.android.libraries.inputmethod.preferencewidgets.SliderListPreference android:persistent="true" android:entries="@array/APKTOOL_DUMMYVAL_0x7f03003a" android:title="@string/APKTOOL_DUMMYVAL_0x7f140bfe" android:key="@string/APKTOOL_DUMMYVAL_0x7f1409fe" android:entryValues="@array/APKTOOL_DUMMYVAL_0x7f030052" slider_text_left="@string/APKTOOL_DUMMYVAL_0x7f140bfc" slider_text_right="@string/APKTOOL_DUMMYVAL_0x7f140bfd" />
+    </androidx.preference.PreferenceCategory>
+    <androidx.preference.PreferenceCategory android:title="@string/APKTOOL_DUMMYVAL_0x7f140bf7" android:key="@string/APKTOOL_DUMMYVAL_0x7f140bf6">
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140ca1" android:key="@string/APKTOOL_DUMMYVAL_0x7f140974" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140ca0" />
+        <com.google.android.libraries.inputmethod.preferencewidgets.VolumePreference android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140ca2" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a8b" android:dependency="@string/APKTOOL_DUMMYVAL_0x7f140974" />
+        <com.google.android.libraries.inputmethod.settings.widget.gear.GearPreference android:persistent="false" android:title="@string/APKTOOL_DUMMYVAL_0x7f140bd5" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a9b" />
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140cc1" android:key="@string/APKTOOL_DUMMYVAL_0x7f140977" />
+        <com.google.android.libraries.inputmethod.preferencewidgets.VibrationDurationPreference android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140cc2" android:key="@string/APKTOOL_DUMMYVAL_0x7f140aab" android:dependency="@string/APKTOOL_DUMMYVAL_0x7f140977" />
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140c44" android:key="@string/APKTOOL_DUMMYVAL_0x7f140960" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140c43" />
+        <com.google.android.libraries.inputmethod.preferencewidgets.LongPressDelayPreference android:persistent="true" android:max="@integer/APKTOOL_DUMMYVAL_0x7f0c00e0" android:title="@string/APKTOOL_DUMMYVAL_0x7f140bf1" android:key="@string/APKTOOL_DUMMYVAL_0x7f1409b6" />
+        <com.google.android.libraries.inputmethod.preferencewidgets.LongPressDelayPreference android:persistent="true" android:max="@integer/APKTOOL_DUMMYVAL_0x7f0c00e1" android:title="@string/APKTOOL_DUMMYVAL_0x7f140bf2" android:key="@string/APKTOOL_DUMMYVAL_0x7f1409b7" custom:APKTOOL_DUMMYVAL_0x7f04081e="@integer/APKTOOL_DUMMYVAL_0x7f0c00e2" custom:APKTOOL_DUMMYVAL_0x7f040aa2="@integer/APKTOOL_DUMMYVAL_0x7f0c00e3" />
+    </androidx.preference.PreferenceCategory>
+    <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140c92" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a83" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140c91" />
+</PreferenceScreen>

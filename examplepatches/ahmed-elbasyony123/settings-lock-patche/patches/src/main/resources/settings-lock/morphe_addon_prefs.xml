@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<morphe-add-on-preferences>
+    <screen key="morphe_morphe_settings_screen">
+        <PreferenceScreen
+            android:key="morphe_settings_lock_screen"
+            android:title="@string/morphe_settings_lock_screen_title"
+            android:summary="@string/morphe_settings_lock_screen_summary">
+            <app.morphe.extension.shared.settings.lock.SettingsLockScopePreference
+                android:key="morphe_settings_lock_scope"
+                android:title="@string/morphe_settings_lock_scope_title"
+                android:entries="@array/morphe_settings_lock_scope_entries"
+                android:entryValues="@array/morphe_settings_lock_scope_entry_values" />
+            <app.morphe.extension.shared.settings.lock.SettingsLockMethodPreference
+                android:key="morphe_settings_lock_method"
+                android:title="@string/morphe_settings_lock_method_title"
+                android:entries="@array/morphe_settings_lock_method_entries"
+                android:entryValues="@array/morphe_settings_lock_method_entry_values" />
+            <app.morphe.extension.shared.settings.lock.SettingsLockSetPinPreference
+                android:key="morphe_settings_lock_set_pin"
+                android:title="@string/morphe_settings_lock_set_pin_title"
+                android:summary="@string/morphe_settings_lock_set_pin_summary_unset"
+                android:selectable="true" />
+            <app.morphe.extension.shared.settings.lock.SettingsLockDelayPreference
+                android:key="morphe_settings_lock_delay_seconds"
+                android:title="@string/morphe_settings_lock_delay_seconds_title"
+                android:entries="@array/morphe_settings_lock_delay_seconds_entries"
+                android:entryValues="@array/morphe_settings_lock_delay_seconds_entry_values" />
+            <app.morphe.extension.shared.settings.lock.SettingsLockManageKeysPreference
+                android:key="morphe_settings_lock_manage_keys"
+                android:title="@string/morphe_settings_lock_manage_keys_title"
+                android:selectable="true" />
+            <app.morphe.extension.shared.settings.lock.SettingsLockNowPreference
+                android:key="morphe_settings_lock_now"
+                android:title="@string/morphe_settings_lock_now_title"
+                android:summary="@string/morphe_settings_lock_now_summary"
+                android:selectable="true" />
+        </PreferenceScreen>
+    </screen>
+</morphe-add-on-preferences>

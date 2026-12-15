@@ -54,6 +54,7 @@ import app.template.extension.zalo.sound.CustomSounds;
 import app.template.extension.zalo.ui.ZaloForm;
 import app.template.extension.zalo.ui.ZaloUi;
 import app.template.extension.zalo.update.UpdateChecker;
+import app.template.extension.zalo.update.WhatsNewPrompt;
 import app.template.extension.zalo.lock.LockedChatsSettings;
 import app.template.extension.zalo.vault.ZVaultSettings;
 
@@ -520,6 +521,14 @@ public final class NezumiSettingsPage {
             content.addView(version, content.getChildCount() - 1, versionParams);
         }
         row.setOnClickListener(view -> showInfo(context, darkMode, vietnamese));
+        // Hidden: replays every What's new entry, seen or not (demo and testing). On the inner content too:
+        // it takes the touches and forwards only plain clicks to the row.
+        View.OnLongClickListener replay = view -> {
+            WhatsNewPrompt.showAll(context);
+            return true;
+        };
+        row.setOnLongClickListener(replay);
+        if (title.getParent() instanceof View) ((View) title.getParent()).setOnLongClickListener(replay);
         list.addView(row);
     }
 

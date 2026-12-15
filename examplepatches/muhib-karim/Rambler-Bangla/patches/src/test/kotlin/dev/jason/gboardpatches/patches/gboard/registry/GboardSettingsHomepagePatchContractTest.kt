@@ -24,7 +24,8 @@ class GboardSettingsHomepagePatchContractTest {
         assertTrue(patchBlock.contains("gboardPatchesSettingsPatch"))
         assertTrue(patchBlock.contains("gboardSettingsHomepageFeatureMarkerPatch"))
         assertTrue(patchBlock.contains("gboardSettingsHomepageBytecodePatch"))
-        assertEquals(3, Regex("gboard[A-Za-z]+Patch").findAll(
+        assertTrue(patchBlock.contains("gboardHelpFeedbackBytecodePatch"))
+        assertEquals(4, Regex("gboard[A-Za-z]+Patch").findAll(
             patchBlock.substringAfter("dependsOn(").substringBeforeLast(")"),
         ).count())
 

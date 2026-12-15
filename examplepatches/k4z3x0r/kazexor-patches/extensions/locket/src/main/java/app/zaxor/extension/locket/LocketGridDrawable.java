@@ -1745,9 +1745,10 @@ public final class LocketGridDrawable extends Drawable {
         boolean showBurstBanner = burstCount > 0;
         boolean showPersistentFilterPill = isFilterButtonVisible()
                 && !showDualBanner && !showHalfFrameBanner && !showBurstBanner;
+        boolean showWave14Hud = LocketWave14ApexEngine.hasAnyWave14ViewfinderOverlay();
         if (!gridEnabled && !showDrawer && !showCountdown && fallbackTint == 0
                 && !showFilterPill && !showPersistentFilterPill && !showFocus && !showHorizon && !showTelemetry && !showZoomBar
-                && !showDualBanner && !showHalfFrameBanner && !showBurstBanner) {
+                && !showDualBanner && !showHalfFrameBanner && !showBurstBanner && !showWave14Hud) {
             persistentFilterPillRect.setEmpty();
             return;
         }
@@ -1781,6 +1782,10 @@ public final class LocketGridDrawable extends Drawable {
 
         if (showHorizon) {
             drawVirtualHorizonLevel(canvas, (float) w, (float) h, LocketHorizonSensor.getSmoothedRollDegrees());
+        }
+
+        if (showWave14Hud) {
+            LocketWave14ApexEngine.drawWave14ViewfinderOverlays(canvas, (float) w, (float) h, density);
         }
 
         if (showZoomBar) {

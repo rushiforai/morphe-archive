@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-13T11:10:15",
-  "description": "## [1.8.2](https://github.com/Ayufa/ayufa-patches/compare/v1.8.1...v1.8.2) (2026-12-13)\n\n### 🐛 Bug Fixes\n\n* **simeji:** fix VIP spoofing on Android 8 and cover additional 23.8 VIP/Pro checks ([0c30a8a](https://github.com/Ayufa/ayufa-patches/commit/0c30a8aca57b7ce9829e0c97f673cd8a26e4d014))",
-  "download_url": "https://github.com/Ayufa/ayufa-patches/releases/download/v1.8.2/patches-1.8.2.mpp",
+  "created_at": "2026-12-14T14:16:20",
+  "description": "## [2.0.0](https://github.com/Ayufa/ayufa-patches/compare/v1.8.2...v2.0.0) (2026-12-14)\n\n### 🎉 New App Added\n\n* **Twitch (`32.4.0`):** Added custom Twitch patch suite (11 patches: Ayufa Twitch settings with 10-language auto-detection and custom UI, VideoAdBlockForTwitch-compatible Turbo playlist proxy with `/health` auto-fallback, display & client ad blocking, auto-claim channel points & Drops, show deleted messages, chat timestamps, background audio, startup tab, AMOLED black theme, show exact counts, and block update prompts) ([d343a18](https://github.com/Ayufa/ayufa-patches/commit/d343a1896def8e18e45813cb2a4f1a3105cee1c3))",
+  "download_url": "https://github.com/Ayufa/ayufa-patches/releases/download/v2.0.0/patches-2.0.0.mpp",
   "signature_download_url": "",
-  "version": "1.8.2"
+  "version": "2.0.0"
 }

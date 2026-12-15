@@ -105,6 +105,33 @@ tasks {
         reports.csv.outputLocation = layout.buildDirectory.file("reports/animalsniffer/patches.csv")
     }
 
+    // The CHANGELOG.md section of this version (semantic-release writes it before the release build),
+    // bundled as nezumi/release-notes.md for the What's new carousel. Empty when the top section is
+    // another version, e.g. a local build ahead of the last release.
+    val releaseNotes = register("releaseNotes") {
+        val changelog = rootProject.file("CHANGELOG.md")
+        val version = project.version.toString()
+        val output = layout.buildDirectory.file("generated/release-notes/nezumi/release-notes.md")
+        inputs.file(changelog).optional()
+        inputs.property("version", version)
+        outputs.file(output)
+        doLast {
+            val lines = if (changelog.exists()) changelog.readLines() else emptyList()
+            val start = lines.indexOfFirst { it.startsWith("## ") || it.startsWith("# ") }
+            val heading = lines.getOrNull(start).orEmpty()
+            val matches = Regex("""^#{1,2} \[?v?([^\]\s(]+)""").find(heading)?.groupValues?.get(1) == version
+            val end = lines.withIndex().indexOfFirst { (index, line) ->
+                index > start && (line.startsWith("## ") || line.startsWith("# "))
+            }.let { if (it < 0) lines.size else it }
+            val section = if (start >= 0 && matches) lines.subList(start, end).joinToString("\n").trim() else ""
+            output.get().asFile.apply { parentFile.mkdirs() }.writeText(section)
+        }
+    }
+
+    processResources {
+        from(releaseNotes) { into("nezumi") }
+    }
+
     check {
         dependsOn(checkAndroidApi)
     }

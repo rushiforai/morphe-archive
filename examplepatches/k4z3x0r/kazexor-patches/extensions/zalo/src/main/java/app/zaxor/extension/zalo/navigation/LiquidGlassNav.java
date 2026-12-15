@@ -633,6 +633,26 @@ public final class LiquidGlassNav {
         boolean dark = ZaloUi.isDarkMode(context, view);
         boolean fullBleed = isFullBleedEnabled(context);
         boolean softBlur = ChatScreenGlass.isSoftBlurEnabled(context);
+        if (isAndroid18M3Style(context)) {
+            boolean isActionBtn = !TAG_SEARCH_GLASS.equals(view.getTag());
+            view.setBlurOnly(true);
+            view.setPressEffect(false);
+            view.setAdaptiveLens(false);
+            view.setLensHairline(false);
+            view.setBlurRadius(0f);
+            view.setLens(0f, 0f, LENS_FALLOFF, 0f);
+            view.setSaturation(100f);
+            view.setSpecular(0f);
+            view.setTints(0, 0, 0);
+            view.setForeground(null);
+            view.setElevation(0f);
+            float cornerDp = isActionBtn ? 16f : 28f;
+            view.setCornerRadius(dpf(view, cornerDp));
+            view.setBackground(createM3TonalSurfaceDrawable(view, dark, cornerDp, isActionBtn));
+            return;
+        }
+        view.setBackground(null);
+        view.setCornerRadius(dpf(view, 999f));
         applyCrystalSurfaceLook(view, context, config, dark, softBlur, false);
         view.setBackdropBaseColor(dark
             ? (fullBleed ? 0xFF000000 : DARK_GLASS_BASE_COLOR)
@@ -735,6 +755,65 @@ public final class LiquidGlassNav {
      * Re-reads the look from preferences and applies it to every live dock, floating search pill,
      * circular action button, chat glass strip, and filter bar in place (no recreate).
      */
+    public static final int DESIGN_STYLE_IOS27_GLASS = 0;
+    public static final int DESIGN_STYLE_ANDROID18_M3 = 1;
+
+    public static int normalizeDesignStyle(int raw) {
+        return raw == DESIGN_STYLE_ANDROID18_M3 ? DESIGN_STYLE_ANDROID18_M3 : DESIGN_STYLE_IOS27_GLASS;
+    }
+
+    /** Returns true when Android 18 Material 3 Expressive tonal style is active. */
+    public static boolean isAndroid18M3Style(Context context) {
+        if (context == null) return false;
+        return normalizeDesignStyle(ZaxorPrefs.integer(context, ZaxorPrefs.UI_DESIGN_STYLE, DESIGN_STYLE_IOS27_GLASS))
+            == DESIGN_STYLE_ANDROID18_M3;
+    }
+
+    /** Creates an authentic Android 18 Material 3 Expressive tonal container drawable. */
+    public static GradientDrawable createM3TonalSurfaceDrawable(View view, boolean dark, float cornerDp, boolean tonalAccent) {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(dpf(view, cornerDp));
+        int fill;
+        int stroke;
+        if (tonalAccent) {
+            fill = dark ? 0xFF004A77 : 0xFFD3E3FD;
+            stroke = dark ? 0xFF1F6EA3 : 0xFFA8C7FA;
+        } else {
+            fill = dark ? 0xFF1B212C : 0xFFE9EFF9;
+            stroke = dark ? 0xFF303A4B : 0xFFCDD9EB;
+        }
+        bg.setColor(fill);
+        bg.setStroke(Math.max(1, dp(view, 1)), stroke);
+        return bg;
+    }
+
+    /** Switches live between iOS 27.3 RC Liquid Glass and Android 18 Material 3 Expressive styles. */
+    public static void applyDesignStyle(Context context, int style) {
+        if (context == null) return;
+        int norm = normalizeDesignStyle(style);
+        GlassConfig cfg = GlassConfig.fromPrefs(context);
+        if (norm == DESIGN_STYLE_ANDROID18_M3) {
+            cfg.applyPreset(GlassConfig.PRESET_ANDROID18_M3);
+            cfg.drop = true;
+            cfg.drag = true;
+            cfg.press = true;
+        } else {
+            cfg.applyPreset(GlassConfig.PRESET_IOS27_RC);
+            cfg.drop = true;
+            cfg.drag = true;
+            cfg.press = true;
+        }
+        cfg.save(context);
+        ZaxorPrefs.of(context).edit().putInt(ZaxorPrefs.UI_DESIGN_STYLE, norm).apply();
+        applyConfig(context);
+        try {
+            app.zaxor.extension.zalo.messages.InboxFilter.refreshGlassTheme(context);
+        } catch (Throwable ignored) { }
+        try {
+            ChatScreenGlass.refreshAll(context);
+        } catch (Throwable ignored) { }
+    }
+
     public static void applyConfig(Context context) {
         try {
             GlassConfig config = GlassConfig.fromPrefs(context);
@@ -786,18 +865,20 @@ public final class LiquidGlassNav {
         /** Shader dispersion at 100%. */
         public static final float FULL_DISPERSION = 0.5f;
 
-        /** Look presets: Clear, Balanced, Frosted, iOS 27.3 RC, iOS 26 Float; {blur, refract, tintLight, tintDark, dispersion}. */
+        /** Look presets: Clear, Balanced, Frosted, iOS 27.3 RC, iOS 26 Float, Android 18 M3; {blur, refract, tintLight, tintDark, dispersion}. */
         public static final int PRESET_CLEAR = 0;
         public static final int PRESET_BALANCED = 1;
         public static final int PRESET_FROSTED = 2;
         public static final int PRESET_IOS27_RC = 3;
         public static final int PRESET_IOS26_FLOATING = 4;
+        public static final int PRESET_ANDROID18_M3 = 5;
         private static final int[][] PRESETS = {
             { 0, 18, 24, 18, 60 },
             { 2, 14, 38, 28, 44 },
             { 6, 6, 65, 55, 15 },
             { DEFAULT_BLUR_DP, DEFAULT_REFRACT_DP, DEFAULT_TINT_LIGHT, DEFAULT_TINT_DARK, DEFAULT_DISPERSION },
             { 3, 20, 44, 24, 85 },
+            { 2, 0, 78, 72, 0 },
         };
 
         public int blurDp = DEFAULT_BLUR_DP;
@@ -934,6 +1015,32 @@ public final class LiquidGlassNav {
 
     /** Applies dock-specific Crystal Prism Glass styling: ultra-clear translucency, refined sapphire lens & diamond bevel rim. */
     static void applyDockLook(LiquidGlassView view, Context themed, GlassConfig config, boolean dark) {
+        if (isAndroid18M3Style(themed)) {
+            view.setDynamicBackground(false);
+            view.setBlurOnly(true);
+            view.setPressEffect(false);
+            view.setAdaptiveLens(false);
+            view.setLensHairline(true);
+            view.setBlurRadius(0f);
+            view.setLens(0f, 0f, LENS_FALLOFF, 0f);
+            view.setSaturation(100f);
+            view.setSpecular(0f);
+            int m3Fill = dark ? 0xFF1B212C : 0xFFE9EFF9;
+            int m3Stroke = dark ? 0xFF303A4B : 0xFFCDD9EB;
+            view.setTints(m3Fill, m3Fill, m3Stroke);
+            view.setForeground(null);
+            view.setCornerRadius(dpf(view, 20f));
+            view.setBackground(createM3TonalSurfaceDrawable(view, dark, 20f, false));
+            view.setElevation(dp(view, 6));
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                view.setOutlineAmbientShadowColor(dark ? 0x55000000 : 0x1A0F2442);
+                view.setOutlineSpotShadowColor(dark ? 0x7A000000 : 0x2E0F2442);
+            }
+            return;
+        }
+        view.setDynamicBackground(true);
+        view.setBackground(null);
+        view.setCornerRadius(dpf(view, 999f));
         boolean softBlur = ChatScreenGlass.isSoftBlurEnabled(themed);
         if (softBlur) {
             applySoftBlurLook(view, themed, config, dark);

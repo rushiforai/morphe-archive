@@ -41,7 +41,7 @@ page = (app / "index.html").read_text(encoding="utf-8")
 # A classic script: it runs while the page is read, before any of the editor's files (ES modules run
 # after); preview: true keeps the files that ran before app-pre.js treating the page as the web (env.js).
 page = page.replace('<link rel="modulepreload" href="js/app-pre.js">', STUB + '<link rel="modulepreload" href="js/app-pre.js">', 1)
-assert "window.MorpheApp" in page
+assert STUB in page  # (the page itself names window.MorpheApp, so looking for that could never fail)
 (app / "index.html").write_text(page, encoding="utf-8")
 shutil.copy2(HERE / "appview.html", out / "appview.html")
 print("app view built in", out)

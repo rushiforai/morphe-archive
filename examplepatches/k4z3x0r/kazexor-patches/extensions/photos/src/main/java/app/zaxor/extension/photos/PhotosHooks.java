@@ -242,6 +242,22 @@ public final class PhotosHooks {
         }
     };
 
+    /**
+     * Wraps Google Photos' stock timeline/zoom {@link BooleanSupplier} so disabling the optional
+     * Lab override never forces stock Day/Week/Month timeline zoom layout OFF (#174).
+     */
+    public static BooleanSupplier wrapTimelineFaceUiSupplier(final BooleanSupplier stock) {
+        return new BooleanSupplier() {
+            @Override
+            public boolean getAsBoolean() {
+                if (LAB_TIMELINE_FACE_UI_SUPPLIER.getAsBoolean()) {
+                    return true;
+                }
+                return stock != null && stock.getAsBoolean();
+            }
+        };
+    }
+
     /** Dynamic BooleanSupplier suppressing server-side storage/G1 promo fetches when HIDE_STORAGE_PROMOS is active. */
     public static final BooleanSupplier HIDE_PROMOS_SUPPLIER = new BooleanSupplier() {
         @Override

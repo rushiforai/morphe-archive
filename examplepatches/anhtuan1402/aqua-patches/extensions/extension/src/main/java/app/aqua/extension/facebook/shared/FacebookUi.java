@@ -15,8 +15,9 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.LinearLayout;
-import android.widget.Switch;
 import android.widget.TextView;
+
+import app.aqua.extension.glass.MaterialSwitch;
 
 /** Clean Facebook-styled UI builders for Aqua Settings and dialogs. */
 @SuppressWarnings("unused")
@@ -153,9 +154,8 @@ public final class FacebookUi {
         }
         row.addView(textCol, textLp);
 
-        Switch toggle = new Switch(context);
+        MaterialSwitch toggle = new MaterialSwitch(context, dark, accent(dark));
         toggle.setChecked(initialValue);
-        styleSwitch(toggle, dark);
         toggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (listener != null) listener.onToggle(isChecked);
         });
@@ -210,20 +210,62 @@ public final class FacebookUi {
         card.addView(row);
     }
 
-    @SuppressWarnings("deprecation")
-    private static void styleSwitch(Switch toggle, boolean dark) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            int[][] states = new int[][]{
-                new int[]{android.R.attr.state_checked},
-                new int[]{}
-            };
-            int thumbOn = accent(dark);
-            int thumbOff = dark ? 0xFFB0B3B8 : 0xFFF5F6F7;
-            int trackOn = dark ? 0x804599FF : 0x800866FF;
-            int trackOff = dark ? 0xFF4E4F50 : 0xFFCED0D4;
-            toggle.setThumbTintList(new ColorStateList(states, new int[]{thumbOn, thumbOff}));
-            toggle.setTrackTintList(new ColorStateList(states, new int[]{trackOn, trackOff}));
+    public interface OnOptionSelectedListener {
+        void onSelect(int index);
+    }
+
+    public static void addOptionRow(
+        LinearLayout card,
+        Context context,
+        String title,
+        String summary,
+        String[] options,
+        int initialIndex,
+        boolean dark,
+        boolean addTopDivider,
+        OnOptionSelectedListener listener
+    ) {
+        if (options == null || options.length == 0) return;
+        if (addTopDivider) {
+            addDivider(card, context, dark);
         }
+        int safeInitial = Math.max(0, Math.min(options.length - 1, initialIndex));
+        final int[] current = new int[]{safeInitial};
+
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(context, 16), dp(context, 14), dp(context, 16), dp(context, 14));
+
+        LinearLayout textCol = new LinearLayout(context);
+        textCol.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(
+            0,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            1f
+        );
+        textLp.rightMargin = dp(context, 12);
+        textCol.addView(label(context, title, 15f, dark ? 0xFFE4E6EB : 0xFF050505, false));
+        if (summary != null && !summary.isEmpty()) {
+            TextView subView = label(context, summary, 12.5f, dark ? 0xFFB0B3B8 : 0xFF65676B, false);
+            LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            );
+            subLp.topMargin = dp(context, 2);
+            textCol.addView(subView, subLp);
+        }
+        row.addView(textCol, textLp);
+
+        TextView valueLabel = label(context, options[safeInitial], 13.5f, accent(dark), true);
+        row.addView(valueLabel);
+
+        row.setOnClickListener(v -> {
+            current[0] = (current[0] + 1) % options.length;
+            valueLabel.setText(options[current[0]]);
+            if (listener != null) listener.onSelect(current[0]);
+        });
+        card.addView(row);
     }
 
     public static void showConfirmDialog(

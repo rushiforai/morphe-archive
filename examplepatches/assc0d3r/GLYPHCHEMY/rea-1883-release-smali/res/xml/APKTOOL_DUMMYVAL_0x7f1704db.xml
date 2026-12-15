@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <keyboard class="com.google.android.apps.inputmethod.libs.clipboard.ClipboardAddEntryKeyboard">
+        <view default_show="@attr/APKTOOL_DUMMYVAL_0x7f040085" direction="locale" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e01d9" scalable="false" type="header">
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f02" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170aad" />
+        </view>
+        <view direction="locale" layout="@attr/APKTOOL_DUMMYVAL_0x7f040078" type="body">
+            <motion_event_handler class=".motioneventhandler.BasicMotionEventHandler" />
+        </view>
+    </keyboard>
+</framework>

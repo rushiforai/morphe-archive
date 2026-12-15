@@ -28,5 +28,10 @@
     "name": "Cloud/Local Dictation Backend",
     "description": "Adds a native Cloud/On-device selector pair to Rambler voice typing settings (stock pref_key_ad_backend_override: 1=S3 cloud, 3=MUSE_LITE on-device via AICore) and enables on-device Lite model download/offline fallback. Defaults to Cloud.",
     "use": true
+  },
+  {
+    "name": "Verbatim Mode",
+    "description": "Verbatim Mode for Rambler: sends a strict verbatim directive to the Cloud session prompt and commits exactly what you said (raw ASR transcript, restored even when the cloud already edited it) instead of AI-rewritten text, with a one-tap 'Cleaned up' chip to swap the AI version back when AI altered the text, skips the on-device Lite cleanup pass, and adds a toggle switch in Rambler voice typing settings.",
+    "use": true
   }
 ]

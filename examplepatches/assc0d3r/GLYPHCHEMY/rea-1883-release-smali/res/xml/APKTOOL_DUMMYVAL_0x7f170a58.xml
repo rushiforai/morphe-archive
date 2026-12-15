@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <keygroup_mapping group_view_id="@id/APKTOOL_DUMMYVAL_0x7f0b06dc">
+        <keys softkeys_id="@id/APKTOOL_DUMMYVAL_0x7f0b28cf" />
+    </keygroup_mapping>
+</framework>

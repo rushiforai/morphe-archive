@@ -20,6 +20,10 @@ public final class IncludedPatches {
         return false;
     }
 
+    public static boolean imgurProxy() {
+        return false;
+    }
+
     public static boolean videoAutoplayInDetailView() {
         return false;
     }
@@ -41,6 +45,10 @@ public final class IncludedPatches {
     }
 
     public static boolean redditChat() {
+        return false;
+    }
+
+    public static boolean clearerQuotes() {
         return false;
     }
 

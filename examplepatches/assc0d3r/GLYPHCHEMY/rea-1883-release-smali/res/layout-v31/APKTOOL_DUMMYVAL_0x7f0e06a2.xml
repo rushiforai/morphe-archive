@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:layout_width="fill_parent" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <Spinner android:id="@id/APKTOOL_DUMMYVAL_0x7f0b28e0" android:visibility="invisible" android:layout_width="0.0dip" android:layout_height="wrap_content" android:layout_marginLeft="@dimen/APKTOOL_DUMMYVAL_0x7f070855" android:layout_marginStart="@dimen/APKTOOL_DUMMYVAL_0x7f070855" />
+    <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e06c7" />
+</FrameLayout>

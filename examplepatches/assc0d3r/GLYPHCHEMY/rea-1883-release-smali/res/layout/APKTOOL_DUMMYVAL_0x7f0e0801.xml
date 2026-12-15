@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextView android:textSize="14.0dip" android:textColor="@color/APKTOOL_DUMMYVAL_0x7f0600b4" android:ellipsize="end" android:gravity="center" android:layout_gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" android:tag="?APKTOOL_DUMMYVAL_0x7f04030c" android:background="@android:color/transparent" android:layout_width="wrap_content" android:layout_height="fill_parent" android:maxLines="1" app:APKTOOL_DUMMYVAL_0x7f04065f="?APKTOOL_DUMMYVAL_0x7f04015c"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" />

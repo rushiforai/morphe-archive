@@ -154,7 +154,7 @@ A standalone **Morphe** patch bundle for **YouTube Music**, **YouTube**, **Insta
 2. **Pre-release** (adds any optional experimental patches placed under `prerelease/`): push a pre-release tag (e.g. `v3.1.0-dev.1`) or run the workflow with `prerelease` checked. Publishes a GitHub Pre-release and updates `patches-bundle.json` on the `dev` branch for Morphe Manager's pre-release toggle.
 
 ### Option B — Local Build (Linux / macOS)
-Requirements: **JDK 17**, **Android SDK** (`ANDROID_HOME` set), **Git**, and **Python 3**.
+Requirements: **JDK 21**, **Android SDK** (`ANDROID_HOME` set), **Git**, and **Python 3**.
 
 ```bash
 chmod +x scripts/build-local.sh

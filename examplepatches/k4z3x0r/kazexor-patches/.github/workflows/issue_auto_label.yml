@@ -1,0 +1,81 @@
+name: Issue Auto-Labeler
+
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  issues: write
+
+jobs:
+  auto-label:
+    name: Auto-label by target app
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Apply app:* label from Issue Form or title
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const issue = context.payload.issue;
+            if (!issue || issue.pull_request) return;
+
+            const text = `${issue.title || ''}\n${issue.body || ''}`.toLowerCase();
+            const existing = new Set((issue.labels || []).map(l => l.name));
+
+            const rules = [
+              { label: 'app:zalo',       re: /\b(zalo|com\.zing\.zalo)\b/ },
+              { label: 'app:messenger',  re: /\b(messenger|messeger|com\.facebook\.orca)\b/ },
+              { label: 'app:instagram',  re: /\b(instagram|com\.instagram\.android)\b/ },
+              { label: 'app:locket',     re: /\b(locket|com\.locket\.locket)\b/ },
+              { label: 'app:maps',       re: /\b(google maps|maps aurora|com\.google\.android\.apps\.maps|\bmaps\b)\b/ },
+              { label: 'app:photos',     re: /\b(google photos|com\.google\.android\.apps\.photos|\bphotos\b)\b/ },
+              { label: 'app:netflix',    re: /\b(netflix|com\.netflix\.mediaclient)\b/ },
+              { label: 'app:spotify',    re: /\b(spotify|spotfy|com\.spotify\.music)\b/ },
+              { label: 'app:fblite',     re: /\b(facebook lite|fblite|com\.facebook\.lite)\b/ },
+              { label: 'app:facebook',   re: /\b(facebook \(com\.facebook\.katana\)|com\.facebook\.katana)\b/ },
+              { label: 'app:threads',    re: /\b(threads|com\.instagram\.barcelona)\b/ },
+              { label: 'app:warp',       re: /\b(1\.1\.1\.1|warp|com\.cloudflare\.onedotonedotonedotone)\b/ },
+              { label: 'app:capcut',     re: /\b(capcut|com\.lemon\.lvoverseas)\b/ },
+              { label: 'app:duolingo',   re: /\b(duolingo|com\.duolingo)\b/ },
+              { label: 'app:reddit',     re: /\b(reddit|com\.reddit\.frontpage)\b/ },
+              { label: 'app:soundcloud', re: /\b(soundcloud|com\.soundcloud\.android)\b/ },
+              { label: 'app:booking',    re: /\b(booking|com\.booking)\b/ },
+              { label: 'app:tinder',     re: /\b(tinder|com\.tinder)\b/ },
+              { label: 'app:waze',       re: /\b(waze|com\.waze)\b/ },
+              { label: 'app:aurora',     re: /\b(shared-ui|aurora x0r shared ui|aurora setting)\b/ },
+            ];
+
+            const toAdd = [];
+            for (const rule of rules) {
+              if (!existing.has(rule.label) && rule.re.test(text)) {
+                toAdd.push(rule.label);
+              }
+            }
+
+            if (toAdd.length > 0) {
+              await github.rest.issues.addLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                labels: toAdd,
+              });
+              core.info(`Added labels to #${issue.number}: ${toAdd.join(', ')}`);
+            }
+
+            // Upgrade new issues out of default Backlog to modern Active status icons
+            if (context.payload.action === 'opened') {
+              const allLabels = new Set([...existing, ...toAdd]);
+              const targetStatus = allLabels.has('enhancement') ? 'In review' : 'In progress';
+              try {
+                await github.request('PATCH /repos/{owner}/{repo}/issues/{issue_number}', {
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: issue.number,
+                  status: targetStatus,
+                });
+                core.info(`Set status of #${issue.number} to ${targetStatus}`);
+              } catch (err) {
+                core.info(`Skipping status update: ${err.message}`);
+              }
+            }

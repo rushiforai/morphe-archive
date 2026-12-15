@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <androidx.preference.PreferenceCategory android:title="@string/APKTOOL_DUMMYVAL_0x7f140c40">
+        <ListPreference android:entries="@array/APKTOOL_DUMMYVAL_0x7f03003e" android:title="@string/APKTOOL_DUMMYVAL_0x7f140c3f" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a45" android:summary="%s" android:dialogTitle="@string/APKTOOL_DUMMYVAL_0x7f140c3f" android:entryValues="@array/APKTOOL_DUMMYVAL_0x7f030056" />
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140b59" android:key="@string/APKTOOL_DUMMYVAL_0x7f140902" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140b57" />
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140b56" android:key="@string/APKTOOL_DUMMYVAL_0x7f140901" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140b55" />
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140bc8" android:key="@string/APKTOOL_DUMMYVAL_0x7f140951" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140bc7" />
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140bc6" android:key="@string/APKTOOL_DUMMYVAL_0x7f140944" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140bc5" />
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140b4d" android:key="@string/APKTOOL_DUMMYVAL_0x7f140925" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140b4c" />
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140bc2" android:key="@string/APKTOOL_DUMMYVAL_0x7f14098a" />
+        <Preference android:title="@string/APKTOOL_DUMMYVAL_0x7f140bb5" android:dependency="@string/APKTOOL_DUMMYVAL_0x7f14098a" android:fragment="com.google.android.apps.inputmethod.libs.pinyin.fragment.FuzzyPinyinSettingFragment" />
+    </androidx.preference.PreferenceCategory>
+</PreferenceScreen>

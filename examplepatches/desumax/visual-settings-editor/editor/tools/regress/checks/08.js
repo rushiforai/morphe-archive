@@ -3026,14 +3026,14 @@ module.exports = [
         // Scrub: On shows the time pill over the thumbnail while the finger drags, then the cancel pill
         await __rt.play("morphe_feed_thumbnail_scrub", 1500);
         out.pill = devs().map(d => { const o = d.querySelector(".so7"); return o && getComputedStyle(o).opacity === "1" ? d.querySelector(".sp7").textContent : ""; });
-        await __rt.swait(1000);
+        await __rt.swait(1700);
         out.cancel = devs().map(d => d.querySelector(".sp7")?.textContent || "");
         // Glass thumbnail badges: the duration and the thumbnail buttons turn to glass in the live feed
         setPref("morphe_feed_glass_badges", true); setPref("morphe_feed_watch_later_button", true); commit(); await __rt.show("morphe_feed_glass_badges"); await __rt.wait(600);
         const dur = document.querySelector('#stage [data-k="morphe_feed_glass_badges"].dur');
-        out.glass = dur ? [dur.classList.contains("gb7"), getComputedStyle(dur).backdropFilter, document.querySelectorAll("#stage .tbb7.gb7").length] : null;
+        out.glass = dur ? [dur.classList.contains("fgb7"), getComputedStyle(dur).backdropFilter, document.querySelectorAll("#stage .tbb7.fgb7").length] : null;
         setPref("morphe_feed_glass_badges", false); commit(); await __rt.wait(400);
-        out.plain = document.querySelectorAll("#stage .gb7").length;
+        out.plain = document.querySelectorAll("#stage .fgb7").length;
         return out; });
       ok(JSON.stringify(r.unblur) === "[1,2]", `Show unblurred thumbnails: the blurred thumbnail stays Off and is replaced On: ${JSON.stringify(r.unblur)}`);
       ok(r.pill[0] === "" && /^\d+:\d\d\/ 12:40$/.test(r.pill[1].replace(/\s+/g, " ").replace(" /", "/")), `Scrub: the time pill shows On only: ${JSON.stringify(r.pill)}`);

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <key_mapping>
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b238d" view_id="@id/key_pos_shift" />
+    </key_mapping>
+    <key_mapping state="SHIFT,CAPS">
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2394" view_id="@id/key_pos_shift" />
+    </key_mapping>
+    <key_mapping state="SHIFT_LOCK,CAPS_LOCK">
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b238f" view_id="@id/key_pos_shift" />
+    </key_mapping>
+    <key_mapping state="SHIFT_COMBO">
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2395" view_id="@id/key_pos_shift" />
+    </key_mapping>
+</framework>

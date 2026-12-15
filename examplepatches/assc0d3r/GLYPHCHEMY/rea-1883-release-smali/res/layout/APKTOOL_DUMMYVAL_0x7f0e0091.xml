@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:layout_width="fill_parent" android:layout_height="wrap_content"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <com.google.android.libraries.inputmethod.widgets.text.LinkableTextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b28db" android:layout_width="fill_parent" android:layout_height="wrap_content" android:text="@string/APKTOOL_DUMMYVAL_0x7f140d98" />
+    <RadioGroup android:orientation="vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b07bc" android:layout_width="fill_parent" android:layout_height="wrap_content">
+        <RadioButton android:id="@id/APKTOOL_DUMMYVAL_0x7f0b01fa" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/APKTOOL_DUMMYVAL_0x7f140264" />
+        <RadioButton android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2a0c" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/APKTOOL_DUMMYVAL_0x7f141438" />
+    </RadioGroup>
+    <LinearLayout android:orientation="vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b01fb" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="wrap_content">
+        <TextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0149" android:layout_width="fill_parent" android:layout_height="wrap_content" android:text="@string/APKTOOL_DUMMYVAL_0x7f14013c" />
+        <EditText android:gravity="center|left|top" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0148" android:layout_width="fill_parent" android:layout_height="wrap_content" android:scrollHorizontally="false" android:singleLine="false" android:inputType="textMultiLine" android:focusedByDefault="false" />
+        <TextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0147" android:layout_width="fill_parent" android:layout_height="wrap_content" android:text="@string/APKTOOL_DUMMYVAL_0x7f14013b" />
+        <EditText android:gravity="center|left|top" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0146" android:layout_width="fill_parent" android:layout_height="wrap_content" android:scrollHorizontally="false" android:singleLine="false" android:inputType="textMultiLine" android:focusedByDefault="false" />
+    </LinearLayout>
+    <LinearLayout android:orientation="vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2a0d" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="wrap_content">
+        <TextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b02a1" android:layout_width="fill_parent" android:layout_height="wrap_content" android:text="@string/APKTOOL_DUMMYVAL_0x7f14013d" />
+        <EditText android:gravity="center|left|top" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b02a0" android:layout_width="fill_parent" android:layout_height="wrap_content" android:scrollHorizontally="false" android:singleLine="false" android:inputType="number" android:focusedByDefault="false" />
+    </LinearLayout>
+</LinearLayout>

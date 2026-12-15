@@ -1,0 +1,60 @@
+name: "🚀 Cập Nhật Phiên Bản APK Mới / APK Version Update"
+description: "Yêu cầu nâng cấp tương thích bản vá cho phiên bản APK gốc mới nhất · Request patch compatibility for a newer stock APK release."
+title: "🚀 chore(<app>): support v"
+type: "Task"
+labels: ["apk-update", "status: triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ### 🚀 Yêu Cầu Cập Nhật Tương Thích APK / APK Compatibility Update
+        > Kiểm tra phiên bản đang được hỗ trợ tại [**Bảng Ứng Dụng (`README.md`)**](https://github.com/k4z3x0r/kazexor-patches#ung-dung-ho-tro) trước khi tạo yêu cầu.
+
+  - type: dropdown
+    id: app
+    attributes:
+      label: "📱 Ứng dụng / Application"
+      options:
+        # catalog:start
+        - "1.1.1.1 WARP (com.cloudflare.onedotonedotonedotone)"
+        - "Booking (com.booking)"
+        - "CapCut (com.lemon.lvoverseas)"
+        - "Duolingo (com.duolingo)"
+        - "Facebook (com.facebook.katana)"
+        - "Facebook Lite (com.facebook.lite)"
+        - "Google Maps (com.google.android.apps.maps)"
+        - "Google Photos (com.google.android.apps.photos)"
+        - "Instagram (com.instagram.android)"
+        - "Locket Widget (com.locket.Locket)"
+        - "Messenger (com.facebook.orca)"
+        - "Netflix (com.netflix.mediaclient)"
+        - "Reddit (com.reddit.frontpage)"
+        - "SoundCloud (com.soundcloud.android)"
+        - "Spotify (com.spotify.music)"
+        - "Threads (com.instagram.barcelona)"
+        - "Tinder (com.tinder)"
+        - "Waze (com.waze)"
+        - "Zalo (com.zing.zalo)"
+        # catalog:end
+    validations:
+      required: true
+
+  - type: input
+    id: target_version
+    attributes:
+      label: "🆕 Phiên bản APK gốc mới nhất / Target New Stock APK Version"
+      placeholder: "Ví dụ / e.g. 26.12.05 (Google Play / APKMirror)"
+    validations:
+      required: true
+
+  - type: input
+    id: source_url
+    attributes:
+      label: "🔗 Link Google Play hoặc APKMirror *(Không gửi link mod/crack)*"
+      placeholder: "https://www.apkmirror.com/apk/..."
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: "📝 Ghi chú thêm / Additional Notes *(Tùy chọn / Optional)*"
+      description: "Thay đổi đáng chú ý ở bản mới hoặc log lỗi fingerprint nếu bạn đã thử vá."

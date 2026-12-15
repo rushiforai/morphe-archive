@@ -154,9 +154,15 @@ public sealed class PostList(AndroidDriver driver)
             $"The image in the card of the post \"{title}\"");
     }
 
-    /// <summary>Taps the thumbnail of the post titled <paramref name="title"/>, in the list view: it opens its media.</summary>
-    public Task ClickThumbnailAsync(string title) =>
-        OnScreen.PressAtAsync(driver, () => PostOrFail(Screen(), title).WithAppId(ThumbnailClicker).First().Center);
+    /// <summary>
+    /// Taps the thumbnail of the post titled <paramref name="title"/>, in the list view: it opens its media. It scrolls to
+    /// the post first, as <see cref="ClickPostAsync"/> does: a feed with many posts has some below the screen.
+    /// </summary>
+    public async Task ClickThumbnailAsync(string title)
+    {
+        await WaitUntilPostShownAsync(title);
+        await OnScreen.PressAtAsync(driver, () => PostOrFail(Screen(), title).WithAppId(ThumbnailClicker).First().Center);
+    }
 
     /// <summary>
     /// What the post titled <paramref name="title"/> shows in the list: its points, between its vote arrows, its award

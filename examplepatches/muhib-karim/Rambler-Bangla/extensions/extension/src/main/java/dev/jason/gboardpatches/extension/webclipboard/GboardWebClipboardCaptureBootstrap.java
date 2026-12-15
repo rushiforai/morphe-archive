@@ -8,8 +8,11 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.net.Uri;
+import android.os.PersistableBundle;
 import android.os.SystemClock;
 import android.util.Log;
+
+import dev.jason.gboardpatches.extension.manualincognito.GboardManualIncognitoRuntime;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -22,6 +25,7 @@ import java.util.concurrent.Executors;
 
 public final class GboardWebClipboardCaptureBootstrap {
     private static final String TAG = "GboardWebClipboard";
+    static final String EXTRA_IS_SENSITIVE = "android.content.extra.IS_SENSITIVE";
     private static final long DUPLICATE_SUPPRESSION_WINDOW_MS = 1_000L;
     private static final long IMAGE_DUPLICATE_SUPPRESSION_WINDOW_MS = 5_000L;
     private static final long INSERT_RECENCY_WINDOW_MS = 60_000L;
@@ -61,6 +65,9 @@ public final class GboardWebClipboardCaptureBootstrap {
         try {
             if (!(providerObj instanceof ContentProvider provider)
                     || !(valuesObj instanceof ContentValues values)) {
+                return;
+            }
+            if (isSensitiveInsert(values) || isManualIncognitoActive()) {
                 return;
             }
             Context context = provider.getContext();
@@ -137,6 +144,9 @@ public final class GboardWebClipboardCaptureBootstrap {
     private static void dispatchLoopbackIngress(Context context,
             ClipboardManager clipboardManager) {
         try {
+            if (isManualIncognitoActive()) {
+                return;
+            }
             RuntimeLookup runtimeLookup = webClipboardRuntimeConfig(context);
             if (runtimeLookup.config == null) {
                 return;
@@ -145,7 +155,7 @@ public final class GboardWebClipboardCaptureBootstrap {
                 return;
             }
             ClipData clipData = currentClipboardData(clipboardManager);
-            if (clipData == null || isWebClipboardEcho(clipData)) {
+            if (clipData == null || isWebClipboardEcho(clipData) || isSensitiveClip(clipData)) {
                 return;
             }
             Uri imageUri = extractImageClipUri(context, clipData);
@@ -185,7 +195,8 @@ public final class GboardWebClipboardCaptureBootstrap {
 
     private static void dispatchImageUriLoopbackIngress(Context context, String uriString) {
         try {
-            if (context == null || uriString == null || uriString.isBlank()) {
+            if (context == null || uriString == null || uriString.isBlank()
+                    || isManualIncognitoActive()) {
                 return;
             }
             RuntimeLookup runtimeLookup = webClipboardRuntimeConfig(context);
@@ -316,6 +327,32 @@ public final class GboardWebClipboardCaptureBootstrap {
             CharSequence label = description == null ? null : description.getLabel();
             return ClipboardSyncIngressContract.WEB_CLIPBOARD_LABEL.contentEquals(
                     label == null ? "" : label);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    static boolean isSensitiveClip(ClipData clipData) {
+        try {
+            ClipDescription description = clipData == null ? null : clipData.getDescription();
+            PersistableBundle extras = description == null ? null : description.getExtras();
+            return extras != null && extras.getBoolean(EXTRA_IS_SENSITIVE, false);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    static boolean isSensitiveInsert(ContentValues values) {
+        try {
+            return values != null && Boolean.TRUE.equals(values.getAsBoolean("sensitive"));
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    static boolean isManualIncognitoActive() {
+        try {
+            return GboardManualIncognitoRuntime.applyIncognitoPredicate(false);
         } catch (Throwable ignored) {
             return false;
         }

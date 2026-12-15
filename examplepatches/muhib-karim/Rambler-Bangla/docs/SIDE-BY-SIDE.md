@@ -13,9 +13,9 @@ Official GitHub Release APKs use this exact package ID, are 16 KiB `.so` page-al
 
 > **Important:** If you switch between an official Release APK and a self-patched Morphe build signed with your own key, Android requires uninstalling first (or backing up via **Settings → Patches → System & Preferences → Backup & Restore → Export everything (one tap)** before reinstalling).
 
-## Legacy `rename/` APK tool (Gboard 18.3.1 standalone track)
+## Legacy `legacy/rename/` APK tool (Gboard 18.3.1 standalone track)
 
-The standalone Python rename tool in `rename/rename_apk.py` (with `rename/axml_pool.py`) rewrites package identity across legacy 18.3.1 standalone builds:
+The standalone Python rename tool in `legacy/rename/rename_apk.py` (with `legacy/rename/axml_pool.py`) rewrites package identity across legacy 18.3.1 standalone builds:
 
 - `AndroidManifest.xml` and binary resource XMLs (`res/*.xml`): string-pool-safe rewrites of package attributes, provider authorities, permissions, deeplink hosts, and app label (including astral UTF-16 length safety).
 - `resources.arsc`: `ResTable_package` name rewrite.
@@ -25,7 +25,7 @@ The standalone Python rename tool in `rename/rename_apk.py` (with `rename/axml_p
 Reproduce for a self-supplied legacy base APK:
 
 ```bash
-python3 rename/rename_apk.py \
+python3 legacy/rename/rename_apk.py \
   --in-apk  /path/to/base-18.3.1.apk \
   --out-apk /path/to/rambler-bangla-unsigned.apk \
   --new-package com.aidev2024.ramblerbangla \

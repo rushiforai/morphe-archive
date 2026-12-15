@@ -8,7 +8,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  * Modified by lavinhoque33, 2026-12-10, 2026-12-11.
- * Modified by lavin33, 2026-12-04
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.youtube.patches.components;
@@ -140,23 +140,7 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
      */
     private static final String MOVIES_PAGE_BROWSE_ID = "FEstorefront";
 
-    // Params for the Browse tab of the Movies storefront, not for a series or curated collection within it.
-    private static final String MOVIES_PAGE_BROWSE_TAB_PARAMS = "ogUCKAU%3D";
-
-    private static final ByteArrayFilterGroup MOVIES_PAGE_BUFFER = new ByteArrayFilterGroup(
-            null,
-            MOVIES_PAGE_BROWSE_ID
-    );
     private static final ByteArrayFilterGroup MOVIE_CARD_BUFFER = new ByteArrayFilterGroup(null, "movie_card.e");
-
-    private static final int[] HORIZONTAL_SHELF_HEADER_FIELDS = {
-            Element.TYPE_FIELD_NUMBER,
-            ElementType.COMPONENTTYPE_FIELD_NUMBER,
-            ComponentType.MODEL_FIELD_NUMBER,
-            ElementModel.HORIZONTALSHELFMODEL_FIELD_NUMBER,
-            HorizontalShelfModel.DATA_FIELD_NUMBER,
-            HorizontalShelfData.HEADER_FIELD_NUMBER
-    };
 
     /**
      * Pages of the Explore menu, other than the pages ending with {@link #EXPLORE_PAGE_BROWSE_ID_SUFFIX},
@@ -707,52 +691,97 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
 
         byte[] bytes = buffer.get();
         return MOVIE_CARD_BUFFER.check(bytes).isFiltered()
-                || (isElementRoot(path) && linksToMovieStorefront(bytes));
+                || (isElementRoot(path) && HorizontalShelfHeader.linksToMovieStorefront(bytes));
     }
 
-    private static boolean linksToMovieStorefront(byte[] bytes) {
-        if (!MOVIES_PAGE_BUFFER.check(bytes).isFiltered()) {
-            return false;
+    private boolean hideCommunitiesShelf(String path, Buffer buffer) {
+        return Settings.HIDE_COMMUNITY_POSTS_SUBSCRIPTIONS.get()
+                && BROWSE_ID_SUBSCRIPTION.equals(browseId)
+                && path.startsWith("horizontal_shelf.e")
+                && isElementRoot(path)
+                && !RootView.isPlayerActive()
+                && !RootView.isSearchBarActive()
+                && HorizontalShelfHeader.linksToCommunities(buffer.get());
+    }
+
+    static final class HorizontalShelfHeader {
+        // Params for the Browse tab, not a series or curated collection within the Movies storefront.
+        private static final String MOVIES_PAGE_BROWSE_TAB_PARAMS = "ogUCKAU%3D";
+        private static final ByteArrayFilterGroup MOVIES_PAGE_BUFFER =
+                new ByteArrayFilterGroup(null, MOVIES_PAGE_BROWSE_ID);
+        private static final ByteArrayFilterGroup COMMUNITY_PAGE_BUFFER =
+                new ByteArrayFilterGroup(null, COMMUNITY_PAGE_BROWSE_ID);
+
+        private static final int[] HEADER_FIELDS = {
+                Element.TYPE_FIELD_NUMBER,
+                ElementType.COMPONENTTYPE_FIELD_NUMBER,
+                ComponentType.MODEL_FIELD_NUMBER,
+                ElementModel.HORIZONTALSHELFMODEL_FIELD_NUMBER,
+                HorizontalShelfModel.DATA_FIELD_NUMBER,
+                HorizontalShelfData.HEADER_FIELD_NUMBER
+        };
+
+        static boolean linksToMovieStorefront(byte[] bytes) {
+            if (!MOVIES_PAGE_BUFFER.check(bytes).isFiltered()) return false;
+
+            ShelfHeaderData header = readHeader(bytes);
+            return header != null
+                    && (opensMovieStorefront(header.getOnTap()) || opensMovieStorefront(header.getButton().getOnTap()));
         }
 
-        // The horizontal shelf can link to the storefront even if it has no movie_card template in this buffer.
-        // Only read the shelf's own header: individual cards can also mention the storefront.
-        CodedInputStream input = CodedInputStream.newInstance(bytes);
-        try {
-            for (int field : HORIZONTAL_SHELF_HEADER_FIELDS) {
-                if (!enterShelfMessage(input, field)) {
-                    return false;
+        static boolean linksToCommunities(byte[] bytes) {
+            if (!COMMUNITY_PAGE_BUFFER.check(bytes).isFiltered()) return false;
+
+            ShelfHeaderData header = readHeader(bytes);
+            return header != null
+                    && (opensCommunityPage(header.getOnTap()) || opensCommunityPage(header.getButton().getOnTap()));
+        }
+
+        private static BrowseEndpoint getBrowseEndpoint(InnertubeCommandHolder command) {
+            return command.getInnertubeCommand().getBrowseEndpoint();
+        }
+
+        private static boolean opensCommunityPage(InnertubeCommandHolder command) {
+            return COMMUNITY_PAGE_BROWSE_ID.equals(getBrowseEndpoint(command).getBrowseId());
+        }
+
+        private static boolean opensMovieStorefront(InnertubeCommandHolder command) {
+            BrowseEndpoint endpoint = getBrowseEndpoint(command);
+            String params = endpoint.getParams();
+            return MOVIES_PAGE_BROWSE_ID.equals(endpoint.getBrowseId())
+                    && (params.isEmpty() || MOVIES_PAGE_BROWSE_TAB_PARAMS.equals(params));
+        }
+
+        @Nullable
+        private static ShelfHeaderData readHeader(byte[] bytes) {
+            // Cards may link to the same destination. Inspect only the shelf's own header.
+            CodedInputStream input = CodedInputStream.newInstance(bytes);
+            try {
+                for (int field : HEADER_FIELDS) {
+                    if (!enterShelfMessage(input, field)) return null;
+                }
+
+                return ShelfHeaderData.parseFrom(input);
+            } catch (IOException ignored) {
+                return null;
+            }
+        }
+
+        private static boolean enterShelfMessage(CodedInputStream input, int field) throws IOException {
+            int wantedTag = (field << 3) | WireFormat.WIRETYPE_LENGTH_DELIMITED;
+            for (int tag; (tag = input.readTag()) != 0; ) {
+                if (tag == wantedTag) {
+                    input.pushLimit(input.readRawVarint32());
+                    return true;
+                }
+
+                if (!input.skipField(tag)) {
+                    break;
                 }
             }
 
-            ShelfHeaderData header = ShelfHeaderData.parseFrom(input);
-            return opensMovieStorefront(header.getOnTap()) || opensMovieStorefront(header.getButton().getOnTap());
-        } catch (IOException ignored) {
             return false;
         }
-    }
-
-    private static boolean enterShelfMessage(CodedInputStream input, int field) throws IOException {
-        int wantedTag = (field << 3) | WireFormat.WIRETYPE_LENGTH_DELIMITED;
-        for (int tag; (tag = input.readTag()) != 0; ) {
-            if (tag == wantedTag) {
-                input.pushLimit(input.readRawVarint32());
-                return true;
-            }
-
-            if (!input.skipField(tag)) {
-                break;
-            }
-        }
-
-        return false;
-    }
-
-    private static boolean opensMovieStorefront(InnertubeCommandHolder command) {
-        BrowseEndpoint endpoint = command.getInnertubeCommand().getBrowseEndpoint();
-        String params = endpoint.getParams();
-        return MOVIES_PAGE_BROWSE_ID.equals(endpoint.getBrowseId())
-                && (params.isEmpty() || MOVIES_PAGE_BROWSE_TAB_PARAMS.equals(params));
     }
 
     private boolean hideShelves() {
@@ -998,6 +1027,7 @@ public final class FeedComponentsFilter extends LazyBufferFilter {
                         || playablesBuffer.check(buffer.get()).isFiltered()
                         || ticketShelfBuffer.check(buffer.get()).isFiltered()
                         || hideMovieShelf(path, buffer)
+                        || (matchedGroup == carouselShelves && hideCommunitiesShelf(path, buffer))
                         || (!carouselShelfExceptions.matches(path) && hideShelves());
             }
             return false;

@@ -26,7 +26,7 @@ PROBE_ALBUM = "Midnights"
 MOTION_KEYS = ["motionDetailSquare", "motionSquareVideo1x1", "motionDetailRaw", "motionDetailTall", "motionTallVideo3x4"]
 PATCH_PS1 = Path(__file__).resolve().parent.parent / "scripts" / "patch.ps1"
 MORPHE_REPO = "MorpheApp/morphe-patches"
-CATALOG_PATH = "extensions/music/src/main/java/app/morphe/extension/music/patches/applemusicartwork/AppleMusicCatalog.java"
+CATALOG_PATH = "extensions/music/src/main/java/app/morphe/extension/music/patches/animatedartwork/AppleMusicCatalog.java"
 # what UpstreamAppleToken reflects on: name, static, return and parameter types
 SIGNATURES = {
     "getToken()": r"\bstatic\s+(?:synchronized\s+)?String\s+getToken\s*\(\s*\)",

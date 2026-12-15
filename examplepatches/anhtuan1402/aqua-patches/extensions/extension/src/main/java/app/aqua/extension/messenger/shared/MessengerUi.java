@@ -16,6 +16,8 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import app.aqua.extension.glass.MaterialSwitch;
+
 /** Clean Messenger-styled UI builders for Aqua Settings and dialogs. */
 public final class MessengerUi {
     public static final int ACCENT_BLUE = 0xFF0084FF;
@@ -30,6 +32,10 @@ public final class MessengerUi {
         return Math.round(TypedValue.applyDimension(
             TypedValue.COMPLEX_UNIT_DIP, dp, context.getResources().getDisplayMetrics()
         ));
+    }
+
+    public static int accentColor(boolean dark) {
+        return dark ? 0xFF6EB5FF : ACCENT_BLUE;
     }
 
     public static int screenBackground(boolean dark) {
@@ -207,14 +213,85 @@ public final class MessengerUi {
 
         row.addView(textColumn, colLp);
 
-        PillSwitch toggle = new PillSwitch(context, dark);
+        MaterialSwitch toggle = new MaterialSwitch(context, dark, accentColor(dark));
         toggle.setChecked(initialValue);
-        row.addView(toggle, new LinearLayout.LayoutParams(dp(context, 46), dp(context, 26)));
+        toggle.setOnCheckedChangeListener((btn, checked) -> {
+            if (listener != null) listener.onToggled(checked);
+        });
+        row.addView(toggle, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+
+        row.setOnClickListener(v -> toggle.setChecked(!toggle.isChecked()));
+
+        card.addView(row, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+    }
+
+    public interface OnOptionSelectedListener {
+        void onSelect(int index);
+    }
+
+    public static void addOptionRow(
+        LinearLayout card,
+        Context context,
+        String title,
+        String subtitle,
+        String[] options,
+        int initialIndex,
+        boolean dark,
+        OnOptionSelectedListener listener
+    ) {
+        if (options == null || options.length == 0) return;
+        if (card.getChildCount() > 0) {
+            addDivider(card, context, dark);
+        }
+        int safeInitial = Math.max(0, Math.min(options.length - 1, initialIndex));
+        final int[] current = new int[]{safeInitial};
+
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(context, 16), dp(context, 14), dp(context, 16), dp(context, 14));
+
+        LinearLayout textCol = new LinearLayout(context);
+        textCol.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams colLp = new LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+        );
+        colLp.rightMargin = dp(context, 12);
+
+        TextView titleView = new TextView(context);
+        titleView.setText(title);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.2f);
+        titleView.setTextColor(primaryText(dark));
+        textCol.addView(titleView);
+
+        if (subtitle != null && !subtitle.isEmpty()) {
+            TextView subView = new TextView(context);
+            subView.setText(subtitle);
+            subView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.6f);
+            subView.setTextColor(secondaryText(dark));
+            LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            );
+            subLp.topMargin = dp(context, 3);
+            textCol.addView(subView, subLp);
+        }
+        row.addView(textCol, colLp);
+
+        TextView valueLabel = new TextView(context);
+        valueLabel.setText(options[safeInitial]);
+        valueLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        valueLabel.setTextColor(accentColor(dark));
+        valueLabel.setTypeface(Typeface.DEFAULT_BOLD);
+        row.addView(valueLabel);
 
         row.setOnClickListener(v -> {
-            boolean next = !toggle.isChecked();
-            toggle.setChecked(next);
-            if (listener != null) listener.onToggled(next);
+            current[0] = (current[0] + 1) % options.length;
+            valueLabel.setText(options[current[0]]);
+            if (listener != null) listener.onSelect(current[0]);
         });
 
         card.addView(row, new LinearLayout.LayoutParams(

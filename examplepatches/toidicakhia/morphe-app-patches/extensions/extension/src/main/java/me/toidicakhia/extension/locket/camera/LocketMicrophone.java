@@ -1,9 +1,31 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Handles microphone for Locket.
+
 package me.toidicakhia.extension.locket.camera;
 
 import android.Manifest;
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -22,26 +44,6 @@ import android.widget.FrameLayout;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 
-/**
- * Requests microphone access for Locket's video recorder and hosts the
- * microphone toggle button overlay.
- *
- * <p>Stock Locket records silent videos, so it never asks for the
- * {@code RECORD_AUDIO} permission. Enabling audio without this request makes
- * the camera fail with a security exception, so ask once the activity is
- * ready. The toggle button (2.2.3) copies the stock flash button's form from
- * the decompiled Compose tree: a 34dp circle filled with 20% black, centered
- * in the same 48dp touch target. It is embedded into the camera preview
- * host itself (24dp inside its top-right corner, mirroring the flash
- * button's 24dp padding on the top-left) so it lives and dies with the
- * preview frame and never floats over History review, the friends sheet
- * or other screens. It also mirrors the flash button's visibility, hiding
- * while Locket's camera controls are hidden and returning with them, and
- * only appears in video mode (photo mode hides it).
- * The glyph is the Ionicons {@code mic} / {@code mic-off} pair used by the
- * main-branch React button, sized to the flash vector's 13.86x19.8dp box.
- * Tapping it flips the stored microphone preference for the next recording.
- */
 @SuppressWarnings("unused")
 public final class LocketMicrophone {
 
@@ -57,13 +59,21 @@ public final class LocketMicrophone {
     private LocketMicrophone() {
     }
 
-    /** Asks for microphone access when the Record video switch is active. */
     public static void requestIfNeeded(Activity activity) {
+        requestIfNeeded(activity, false);
+    }
+
+    /**
+     * Requests the mic permission. When Android will no longer show the
+     * system dialog (denied with "don't ask again" — e.g. auto-denied by
+     * older builds that didn't declare the permission), a tap-initiated
+     * request opens the app's permission settings page instead, so the
+     * user is never stuck recording silent with no way to grant.
+     */
+    public static void requestIfNeeded(Activity activity, boolean fromButton) {
         if (activity == null) {
             return;
         }
-        // React Native module methods run on its native-modules thread, but
-        // Activity.requestPermissions must be called from the UI thread.
         activity.runOnUiThread(() -> {
             if (!LocketSettings.isRecordVideoActive()) {
                 return;
@@ -72,34 +82,50 @@ public final class LocketMicrophone {
                     == PackageManager.PERMISSION_GRANTED) {
                 return;
             }
-
-            activity.requestPermissions(
-                    new String[]{Manifest.permission.RECORD_AUDIO},
-                    REQUEST_CODE
-            );
+            boolean showRationale = activity.shouldShowRequestPermissionRationale(
+                    Manifest.permission.RECORD_AUDIO);
+            boolean askedBefore = LocketSettings.hasRequestedMicPermission();
+            if (showRationale || !askedBefore) {
+                LocketSettings.markMicPermissionRequested(activity);
+                activity.requestPermissions(
+                        new String[]{Manifest.permission.RECORD_AUDIO},
+                        REQUEST_CODE
+                );
+            } else if (fromButton) {
+                try {
+                    Intent intent = new Intent(
+                            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                    intent.setData(Uri.parse("package:" + activity.getPackageName()));
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    activity.startActivity(intent);
+                } catch (Throwable ignored) {
+                }
+            }
         });
     }
 
-    /**
-     * Read while a recording is prepared. Locket's camera always asks for
-     * audio when the Record video switch is on, so the mic toggle decides
-     * whether the recorder actually opens an audio track.
-     */
     public static boolean audioEnabled() {
         if (!LocketSettings.isRecordVideoActive()) {
             return true;
         }
-        return LocketSettings.isMicrophoneEnabled();
+        if (!LocketSettings.isMicrophoneEnabled()) {
+            return false;
+        }
+        // Fail safe: an audio-enabled recording spec without the mic
+        // permission fails to start on real devices (issue #125), so
+        // record silent instead until permission is granted.
+        android.content.Context context = LocketSettings.getAppContext();
+        return context == null
+                || context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                        == PackageManager.PERMISSION_GRANTED;
     }
 
     private static final String BUTTON_TAG = "locket_microphone_button";
 
-    /** Stock flash/zoom buttons sit 24dp inside the preview corners. */
     private static final float PREVIEW_INSET_DP = 24f;
-    /** Re-attach poll cadence while the activity lives. */
+
     private static final long POSITION_POLL_MS = 200L;
 
-    /** Installs the microphone toggle overlay button. Called from MainActivity.onCreate. */
     public static void installButton(Activity activity) {
         if (activity == null || activity.isFinishing()) {
             return;
@@ -125,37 +151,21 @@ public final class LocketMicrophone {
                 boolean enabled = !LocketSettings.isMicrophoneEnabled();
                 LocketSettings.setMicrophoneEnabled(activity, enabled);
                 if (enabled) {
-                    requestIfNeeded(activity);
+                    requestIfNeeded(activity, true);
                 }
                 refreshButton(button);
             });
             refreshButton(button);
 
-            // Embed into the camera preview frame itself (see
-            // embedInPreview) instead of floating over the window: the
-            // button then lives and dies with the preview, exactly like the
-            // stock flash button, with no screen-space positioning at all.
             embedInPreview(activity, decor, button);
         });
     }
 
-    /**
-     * Embeds the button as a child of the camera preview host at its
-     * top-right corner (mirroring the flash button: 48dp touch target whose
-     * 34dp circle sits PREVIEW_INSET_DP inside the corner). The preview
-     * host is a plain FrameLayout, so gravity/margins place the button in
-     * preview coordinates and it inherits the preview's visibility,
-     * clipping and lifecycle for free. A short poll re-attaches it whenever
-     * the capture preview is (re)created and detaches it while another
-     * screen (History review, friends, ...) is showing.
-     */
     private static void embedInPreview(Activity activity, ViewGroup decor, MicButtonView button) {
         if (activity.isFinishing() || activity.isDestroyed()) {
             return;
         }
-        // Fast path: once embedded, the button's parent is the preview host.
-        // Reuse it until it leaves the window instead of walking the whole
-        // decor tree on every 200 ms poll.
+
         View parent = button.getParent() instanceof View ? (View) button.getParent() : null;
         View host = parent != null && parent.isAttachedToWindow()
                 && parent.getWidth() > 0 && parent.getHeight() > 0
@@ -174,18 +184,14 @@ public final class LocketMicrophone {
                 params.gravity = Gravity.TOP | Gravity.END;
                 params.setMargins(0, targetInset, targetInset, 0);
                 ((ViewGroup) host).addView(button, params);
-                // A fresh preview host starts with the stock controls
-                // shown (their AnimatedVisibility state is retained across
-                // the review round-trip); the next flash notification will
-                // correct this if the camera is not ready yet.
+
                 LocketCameraControls.setControlsVisible(true);
             }
-            // Mirror the stock controls and only appear in video mode:
-            // hidden while Locket hides its camera chrome or while the
-            // camera is in photo mode, back as soon as both allow it.
+
             int wantVisibility = LocketCameraControls.isControlsVisible()
                     && LocketCameraControls.isVideoMode()
                     ? View.VISIBLE : View.GONE;
+                    // 🐉 microphone-bff6e8
             if (button.getVisibility() != wantVisibility) {
                 button.setVisibility(wantVisibility);
             }
@@ -206,12 +212,8 @@ public final class LocketMicrophone {
         button.setContentDescription(enabled ? "Microphone on" : "Microphone off");
     }
 
-    /**
-     * 48dp touch target with the stock flash button's 34dp circle and a
-     * microphone glyph occupying the same 13.86x19.8dp box as the flash vector.
-     */
     private static final class MicButtonView extends View {
-        /** Ionicons mic glyph bounds inside the 512x512 viewBox. */
+
         private static final float GLYPH_WIDTH = 288f;
         private static final float GLYPH_HEIGHT = 416f;
         private static final float VIEWBOX_CENTER = 256f;
@@ -238,8 +240,6 @@ public final class LocketMicrophone {
                     new InsetDrawable(circle, inset, inset, inset, inset),
                     new InsetDrawable(mask, inset, inset, inset, inset)));
 
-            // Transparent band cut through the mic while muted, exactly where
-            // Ionicons' mic-off slash crosses the glyph.
             float dx = 432f - 96f;
             float dy = 400f - 64f;
             float length = (float) Math.hypot(dx, dy);
@@ -251,7 +251,6 @@ public final class LocketMicrophone {
             slashGap.lineTo(96f - offsetX, 64f - offsetY);
             slashGap.close();
 
-            // The stock icon button scales to 0.94 while pressed.
             setOnTouchListener((view, event) -> {
                 switch (event.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
@@ -312,7 +311,6 @@ public final class LocketMicrophone {
             canvas.restore();
         }
 
-        /** Filled Ionicons mic: capsule, cradle, stem and base. */
         private void drawMic(Canvas canvas) {
             paint.setStyle(Paint.Style.FILL);
             body.set(176f, 48f, 336f, 320f);

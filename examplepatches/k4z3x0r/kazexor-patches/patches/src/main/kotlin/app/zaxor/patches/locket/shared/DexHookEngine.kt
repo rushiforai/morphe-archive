@@ -257,6 +257,41 @@ internal object PatchFeatureId {
     const val SCREENSHOT_PRIVACY_UNBLOCK = "screenshot_privacy_unblock"
     const val BYPASS_PLAY_INTEGRITY = "bypass_play_integrity"
     const val BYPASS_SSL_PINNING = "bypass_ssl_pinning"
+    const val SYNCED_LYRICS_PHOTO_CARD = "synced_lyrics_photo_card"
+    const val GALLERY_VIDEO_COMPRESSOR = "gallery_video_compressor"
+    const val AUTO_APPLY_APEX_FX = "auto_apply_apex_fx"
+    const val LIVE_FOCUS_PEAKING = "live_focus_peaking"
+    const val CINEMA_ASPECT_MASKS = "cinema_aspect_masks"
+    const val KELVIN_WHITE_BALANCE = "kelvin_white_balance"
+    const val ORGANIC_FILM_GRAIN = "organic_film_grain"
+    const val OPTICAL_VIGNETTE_GLOW = "optical_vignette_glow"
+    const val WARM_RING_LIGHT_FILL = "warm_ring_light_fill"
+    const val ONE_HANDED_SHUTTER_SHIFT = "one_handed_shutter_shift"
+    const val VIP_QUICK_REACT_MACROS = "vip_quick_react_macros"
+    const val CLOSE_FRIENDS_FEED_FILTER = "close_friends_feed_filter"
+    const val BIRTHDAY_COUNTDOWN_RIBBON = "birthday_countdown_ribbon"
+    const val FRIEND_NICKNAME_ALIASES = "friend_nickname_aliases"
+    const val CAPTION_BILINGUAL_TRANSLATOR = "caption_bilingual_translator"
+    const val MOOD_AURA_RING_OVERLAYS = "mood_aura_ring_overlays"
+    const val DAILY_PHOTO_PROMPT_SPARK = "daily_photo_prompt_spark"
+    const val SOCIAL_STORY_CROSS_SHARE = "social_story_cross_share"
+    const val WIDGET_CLOCK_WEATHER_HUD = "widget_clock_weather_hud"
+    const val WIDGET_CUSTOM_CORNER_RADIUS = "widget_custom_corner_radius"
+    const val WIDGET_AMOLED_NIGHT_DIMMER = "widget_amoled_night_dimmer"
+    const val WIDGET_CUSTOM_FRAME_UPLOADER = "widget_custom_frame_uploader"
+    const val WIDGET_NIGHT_BATTERY_GUARD = "widget_night_battery_guard"
+    const val WIDGET_FRIEND_BORDER_PALETTE = "widget_friend_border_palette"
+    const val PRIVATE_ONLY_ME_POSTING = "private_only_me_posting"
+    const val QUIET_HOURS_DND_SCHEDULER = "quiet_hours_dnd_scheduler"
+    const val CUSTOM_EXIF_MODEL_SIGNATURE = "custom_exif_model_signature"
+    const val WIFI_ONLY_HD_UPLOAD_GUARD = "wifi_only_hd_upload_guard"
+    const val THERMAL_VIDEO_BITRATE_SHIELD = "thermal_video_bitrate_shield"
+    const val POCKET_SHUTTER_TOUCH_LOCK = "pocket_shutter_touch_lock"
+    const val PIN_FAVORITE_MOMENTS_TOP = "pin_favorite_moments_top"
+    const val HISTORY_INSTANT_DATE_JUMPER = "history_instant_date_jumper"
+    const val PER_FRIEND_FOLDER_ORGANIZER = "per_friend_folder_organizer"
+    const val MONTHLY_ARCHIVE_EXPORTER = "monthly_archive_exporter"
+    const val SMART_STORAGE_AUTO_CLEANER = "smart_storage_auto_cleaner"
 }
 
 /** Option IDs matching `LocketPatchOption.id` in the Java extension (verified 1:1 by `ExtensionSyncTest`). */
@@ -1157,8 +1192,12 @@ private val hybridPreviewViewInitFingerprint = Fingerprint(
  *    to cropped gallery Moments (never touching Profile Pics, Group Photos, or Rollcall).
  */
 internal fun ensurePhotoPipelineHooked() {
-    // 1. Nitro Image saveToFile (absent on Native 2.2.3+ Compose builds)
-    val saveMethod = nitroImageSaveToFileFingerprint.methodOrNull ?: return
+    // 1. Nitro Image saveToFile (RN builds); fall back structurally to Native 2.4.1+ JPEG Bitmap.compress sites.
+    val saveMethod = nitroImageSaveToFileFingerprint.methodOrNull
+    if (saveMethod == null) {
+        ensureNative241PhotoPipelineHooked()
+        return
+    }
     if (!AccessFlags.STATIC.isSet(saveMethod.accessFlags)) {
         throw PatchException(
             "Expected static Nitro Image saveToFile method, got ${saveMethod.definingClass}->${saveMethod.name}.",
@@ -1245,6 +1284,160 @@ internal fun ensurePhotoPipelineHooked() {
                 :zaxor_stock_crop
             """.trimIndent(),
         )
+    }
+    // Ensure Native 2.4.1+ JPEG Bitmap.compress sites are also structurally hooked when present.
+    ensureNative241PhotoPipelineHooked()
+}
+
+/**
+ * Structural Native 2.4.1+ photo capture hook (zero hardcoded obfuscated names):
+ * rewrites app-owned {@code Bitmap.compress(CompressFormat, int, OutputStream)} invocations inside
+ * methods referencing {@code Bitmap$CompressFormat;->JPEG} to route through
+ * {@code LocketPhotoProcessor.compressNative241CapturedPhoto(...)}, enabling all live photo filters,
+ * 3D LUTs, Wave 14 Kelvin WB / 35mm Grain / Vignette / Synced Lyrics / EXIF Signature, and Retro Stamps
+ * on Native Jetpack Compose + CameraX builds.
+ */
+private fun ensureNative241PhotoPipelineHooked() {
+    // Also structurally hook Native 2.4.1+ draft image.jpg writer (method referencing "image.jpg" with Function1 param)
+    // right before return-object so every captured photo is graded BEFORE the Review screen loads image.jpg!
+    val draftClasses = mutableListOf<String>()
+    classDefForEach { classDef ->
+        val t = classDef.type
+        if (t.startsWith("Landroidx/") || t.startsWith("Lcom/google/") || t.startsWith("Lapp/zaxor/")) {
+            return@classDefForEach
+        }
+        val hits = classDef.methods.any { m ->
+            val impl = m.implementation ?: return@any false
+            impl.instructions.any { insn ->
+                val ref = (insn as? ReferenceInstruction)?.reference
+                ref is StringReference && ref.string == "image.jpg"
+            }
+        }
+        if (hits) draftClasses.add(t)
+    }
+    for (classType in draftClasses) {
+        val mutableClass = mutableClassDefBy(classType)
+        for (method in mutableClass.methods) {
+            val impl = method.implementation ?: continue
+            val hasImageJpg = impl.instructions.any { insn ->
+                val ref = (insn as? ReferenceInstruction)?.reference
+                ref is StringReference && ref.string == "image.jpg"
+            }
+            if (!hasImageJpg) continue
+            val alreadyHooked = impl.instructions.any { insn ->
+                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                ref != null && ref.definingClass == LOCKET_PHOTO_PROCESSOR_CLASS && ref.name == "gradeLatestNative241DraftImage"
+            }
+            if (alreadyHooked) continue
+            val retIndices = impl.instructions.withIndex()
+                .filter { it.value.opcode == Opcode.RETURN_OBJECT || it.value.opcode == Opcode.RETURN_VOID }
+                .map { it.index }
+                .reversed()
+            for (retIdx in retIndices) {
+                method.addInstructions(
+                    retIdx,
+                    "invoke-static {}, $LOCKET_PHOTO_PROCESSOR_CLASS->gradeLatestNative241DraftImage()V",
+                )
+            }
+        }
+    }
+
+    val candidateClasses = mutableListOf<String>()
+    classDefForEach { classDef ->
+        val t = classDef.type
+        if (t.startsWith("Landroidx/") ||
+            t.startsWith("Lcom/google/") ||
+            t.startsWith("Lcom/bumptech/") ||
+            t.startsWith("Lcoil") ||
+            t.startsWith("Lio/coil") ||
+            t.startsWith("Lio/sentry/") ||
+            t.startsWith("Lapp/zaxor/")
+        ) {
+            return@classDefForEach
+        }
+        val matches = classDef.methods.any { m ->
+            val impl = m.implementation ?: return@any false
+            impl.instructions.any { insn ->
+                val ref = (insn as? ReferenceInstruction)?.reference
+                ref is MethodReference &&
+                    ref.definingClass == "Landroid/graphics/Bitmap;" &&
+                    ((ref.name == "compress" && ref.returnType == "Z" && ref.parameterTypes.size == 3) ||
+                        (ref.name == "createBitmap" && ref.returnType == "Landroid/graphics/Bitmap;" &&
+                            ref.parameterTypes.size == 7 &&
+                            ref.parameterTypes[0] == "Landroid/graphics/Bitmap;" &&
+                            ref.parameterTypes[5] == "Landroid/graphics/Matrix;"))
+            }
+        }
+        if (matches) {
+            candidateClasses.add(t)
+        }
+    }
+
+    for (classType in candidateClasses) {
+        val mutableClass = mutableClassDefBy(classType)
+        for (method in mutableClass.methods) {
+            val impl = method.implementation ?: continue
+            val compressIndices = mutableListOf<Int>()
+            val createBitmapIndices = mutableListOf<Int>()
+            for ((idx, insn) in impl.instructions.withIndex()) {
+                val ref = (insn as? ReferenceInstruction)?.reference
+                if (ref is MethodReference && ref.definingClass == "Landroid/graphics/Bitmap;") {
+                    if (ref.name == "compress" && ref.returnType == "Z" && ref.parameterTypes.size == 3) {
+                        compressIndices.add(idx)
+                    } else if (ref.name == "createBitmap" &&
+                        ref.returnType == "Landroid/graphics/Bitmap;" &&
+                        ref.parameterTypes.size == 7 &&
+                        ref.parameterTypes[0] == "Landroid/graphics/Bitmap;" &&
+                        ref.parameterTypes[5] == "Landroid/graphics/Matrix;"
+                    ) {
+                        createBitmapIndices.add(idx)
+                    }
+                }
+            }
+            // Rewrite createBitmap(Bitmap, int, int, int, int, Matrix, boolean) -> LocketPhotoProcessor.createNative241CapturedBitmap(...)
+            for (idx in createBitmapIndices.asReversed()) {
+                val insn = method.instructions[idx]
+                if (insn.opcode == Opcode.INVOKE_STATIC_RANGE) {
+                    val range = insn as? RegisterRangeInstruction ?: continue
+                    if (range.registerCount != 7) continue
+                    val start = method.smaliRegisterName(range.startRegister)
+                    val end = method.smaliRegisterName(range.startRegister + 6)
+                    method.replaceInstruction(
+                        idx,
+                        "invoke-static/range {$start .. $end}, $LOCKET_PHOTO_PROCESSOR_CLASS->createNative241CapturedBitmap(Landroid/graphics/Bitmap;IIIILandroid/graphics/Matrix;Z)Landroid/graphics/Bitmap;",
+                    )
+                }
+            }
+            if (compressIndices.isEmpty()) continue
+            for (idx in compressIndices.asReversed()) {
+                val insn = method.instructions[idx]
+                when (insn.opcode) {
+                    Opcode.INVOKE_VIRTUAL -> {
+                        val five = insn as? FiveRegisterInstruction ?: continue
+                        if (five.registerCount != 4) continue
+                        val r0 = method.smaliRegisterName(five.registerC)
+                        val r1 = method.smaliRegisterName(five.registerD)
+                        val r2 = method.smaliRegisterName(five.registerE)
+                        val r3 = method.smaliRegisterName(five.registerF)
+                        method.replaceInstruction(
+                            idx,
+                            "invoke-static {$r0, $r1, $r2, $r3}, $LOCKET_PHOTO_PROCESSOR_CLASS->compressNative241CapturedPhoto(Landroid/graphics/Bitmap;Landroid/graphics/Bitmap\$CompressFormat;ILjava/io/OutputStream;)Z",
+                        )
+                    }
+                    Opcode.INVOKE_VIRTUAL_RANGE -> {
+                        val range = insn as? RegisterRangeInstruction ?: continue
+                        if (range.registerCount != 4) continue
+                        val start = method.smaliRegisterName(range.startRegister)
+                        val end = method.smaliRegisterName(range.startRegister + 3)
+                        method.replaceInstruction(
+                            idx,
+                            "invoke-static/range {$start .. $end}, $LOCKET_PHOTO_PROCESSOR_CLASS->compressNative241CapturedPhoto(Landroid/graphics/Bitmap;Landroid/graphics/Bitmap\$CompressFormat;ILjava/io/OutputStream;)Z",
+                        )
+                    }
+                    else -> continue
+                }
+            }
+        }
     }
 }
 

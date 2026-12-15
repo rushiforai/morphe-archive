@@ -50,16 +50,16 @@ private val ROW_NAMES = listOf(
 )
 
 /** A method found while walking the classes, to be changed afterwards. */
-private data class Target(val type: String, val signature: String)
+internal data class Target(val type: String, val signature: String)
 
-private val Method.signature get() = name + parameterTypes.joinToString("")
+internal val Method.signature get() = name + parameterTypes.joinToString("")
 
 /** The p register of the parameter [index] of a static method. */
-private fun Method.register(index: Int) =
+internal fun Method.register(index: Int) =
     parameterTypes.take(index).sumOf { (if (it.toString() == "J" || it.toString() == "D") 2 else 1).toInt() }
 
 /** The app's `Modifier.alpha`: it returns the modifier itself at 1, and a graphics layer otherwise. */
-private fun findAlpha(): Method {
+internal fun findAlpha(): Method {
     val found = mutableListOf<Method>()
     classDefForEach { classDef ->
         classDef.methods.forEach { method ->

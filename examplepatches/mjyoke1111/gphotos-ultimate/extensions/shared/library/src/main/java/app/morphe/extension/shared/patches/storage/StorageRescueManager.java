@@ -25,6 +25,9 @@ import java.util.Set;
  */
 public final class StorageRescueManager {
 
+    /** Rewritten to `true` at patch time when the matching patch is applied. */
+    public static boolean isPatchIncluded() { return false; }
+
     private static final String PREFS_NAME = "morphe_settings";
     public static final String PREF_KEY_ENABLED = "morphe_storage_rescue_enabled";
     public static final String PREF_KEY_KEEP_RECENT_DAYS = "morphe_storage_rescue_keep_days";

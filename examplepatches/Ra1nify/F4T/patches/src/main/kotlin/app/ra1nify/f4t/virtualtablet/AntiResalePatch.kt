@@ -1,17 +1,17 @@
 package app.ra1nify.f4t.virtualtablet
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.ra1nify.f4t.shared.VIRTUAL_TABLET
 import app.ra1nify.f4t.shared.installAntiResaleAlert
 
 @Suppress("unused")
-val virtualTabletAntiResalePatch = bytecodePatch(
+val virtualTabletAntiResalePatch = patch(
     name = "Alert",
-    default = true,
+    default = false,
 ) {
     compatibleWith(VIRTUAL_TABLET)
 
-    extendWith("extensions/extension.mpe")
+    extendWith("extensions/shared.mpe")
 
     execute {
         installAntiResaleAlert()

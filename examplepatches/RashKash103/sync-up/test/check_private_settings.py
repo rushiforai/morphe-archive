@@ -41,6 +41,8 @@ NOT_PRIVATE = {
     "sync_up_redirect_imgur_proxy_certified": "a mark holding 1 or nothing, never an address",
     "sync_up_instagram_was_certified": "a switch, kept in sync_up_servers with the address",
     "sync_up_x_was_certified": "a switch, kept in sync_up_servers with the address",
+    "sync_up_handoff_address": "an intent extra carrying the public Reddit address handed to "
+                               "another device, never stored",
 }
 
 # A mirror's keys are its prefix plus a suffix, so they are composed rather than written whole.

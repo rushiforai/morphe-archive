@@ -14,6 +14,10 @@ patches {
     }
 }
 
+dependencies {
+    implementation(libs.morphe.patches.library)
+}
+
 // Reads machine-specific values from the git-ignored local.properties.
 fun localProperty(key: String): String? {
     val props = Properties()
@@ -101,7 +105,10 @@ registerPatchTask(
 
 registerPatchTask(
     taskName = "patchKeyboard",
-    patchNames = listOf("Change Identity", "Enable Inline Autofill", "Bypass Stock Limit"),
+    patchNames = listOf(
+        "Change Identity", "Enable Inline Autofill", "Bypass Stock Limit",
+        "RealOS Feature Inject",
+    ),
     apkKey = "morphe.apk.keyboard",
     outputName = "keyboard-patched.apk",
 )

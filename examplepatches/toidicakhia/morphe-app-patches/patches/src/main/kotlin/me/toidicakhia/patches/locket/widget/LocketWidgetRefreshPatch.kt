@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Widget refresh interval.
+
 package me.toidicakhia.patches.locket.widget
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -21,16 +41,6 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 private const val STOCK_INTERVAL_MS = 0x75300
 
-/**
- * The widget-refresh alarm scheduler (`dd0.invokeSuspend`) stores the stock
- * eight-minute interval as a wide literal three times: once before the
- * branch dispatch (the first-trigger offset shared by both scheduling
- * branches) and once per branch (the repeat interval passed to
- * `AlarmManager.setRepeating`). Each literal is overwritten with the
- * interval chosen in Locket Extra right after it loads, so the polling rate
- * can be changed without re-patching. Applies after restart, when the alarm
- * is rescheduled.
- */
 @Suppress("unused")
 val locketWidgetRefreshPatch = bytecodePatch(
     name = "Widget refresh interval",
@@ -59,6 +69,7 @@ val locketWidgetRefreshPatch = bytecodePatch(
                 instruction.opcode == Opcode.CONST_WIDE_32 &&
                 instruction.wideLiteral == STOCK_INTERVAL_MS.toLong()
         }
+        // 🐉 widget-refresh-patch-66b1e9
         if (sites.size != 3) {
             throw PatchException(
                 "Expected 3 widget alarm interval literals, found ${sites.size}."
@@ -70,9 +81,7 @@ val locketWidgetRefreshPatch = bytecodePatch(
             emptyList(),
             "J"
         )
-        // Insert from the last site so earlier indices stay valid. Builder
-        // instructions are used because the wide register pairs can sit
-        // above v15, which the inline smali text forms reject.
+
         for (index in sites.sortedDescending()) {
             val register = (body[index] as OneRegisterInstruction).registerA
             implementation.addInstruction(

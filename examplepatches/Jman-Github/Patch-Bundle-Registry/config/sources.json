@@ -2525,11 +2525,6 @@
     "integrations": false,
     "disabled": false
   },
-  "brave-waffle": {
-    "patches": "https://github.com/RjBiermann/brave-waffle",
-    "integrations": false,
-    "disabled": false
-  },
   "mpvex-patches": {
     "patches": "https://github.com/kyurem39/mpvEx-patches",
     "integrations": false,
@@ -3142,11 +3137,6 @@
   },
   "aryplus-morphe-patches": {
     "patches": "https://gitlab.com/kamander700/aryplus-morphe-patches",
-    "integrations": false,
-    "disabled": false
-  },
-  "severit-morphe-patches": {
-    "patches": "https://github.com/SeveriT/morphe-patches",
     "integrations": false,
     "disabled": false
   },
@@ -5045,11 +5035,6 @@
     "integrations": false,
     "disabled": false
   },
-  "mapatche": {
-    "patches": "https://github.com/Jhonnyer457/Mapatche",
-    "integrations": false,
-    "disabled": false
-  },
   "morphe-patches-38": {
     "patches": "https://github.com/hfbauman/morphe-patches",
     "integrations": false,
@@ -5687,6 +5672,66 @@
   },
   "patches-3": {
     "patches": "https://github.com/TylerPauley/patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "moovit-patches": {
+    "patches": "https://github.com/ben-111/moovit-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "yi-home-patches": {
+    "patches": "https://github.com/prat89/Yi-Home-Patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "rocket-morphe-patches": {
+    "patches": "https://github.com/Rocket-Space/rocket-morphe-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "morphe-smart-intro-skip": {
+    "patches": "https://github.com/d3vdays/morphe-smart-intro-skip",
+    "integrations": false,
+    "disabled": false
+  },
+  "lumisera": {
+    "patches": "https://github.com/Lumisera/Lumisera",
+    "integrations": false,
+    "disabled": false
+  },
+  "musescore-morphe-patches": {
+    "patches": "https://github.com/Okazakee/musescore-morphe-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "morphe-patches-57": {
+    "patches": "https://github.com/oyste/morphe-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "neptune-patches": {
+    "patches": "https://github.com/skmedix/Neptune-Patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "reolink-morphe-patches": {
+    "patches": "https://github.com/Woyken/reolink-morphe-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "streamio-cast": {
+    "patches": "https://github.com/ZuricZ/streamio-cast",
+    "integrations": false,
+    "disabled": false
+  },
+  "dutchpharaoh-patches": {
+    "patches": "https://github.com/DutchPharaoh/DutchPharaoh-Patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "facebook-lite-morphe-2": {
+    "patches": "https://github.com/ngkbthg/facebook-lite-morphe",
     "integrations": false,
     "disabled": false
   }

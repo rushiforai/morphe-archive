@@ -29,20 +29,19 @@ private const val REMOTE_CONFIG_TRUE_REGEX = "^(1|true|t|yes|y|on)$"
  * read from its call sites only, not seen on screen.
  */
 internal val PROMO_SECTION_FEATURES: List<Pair<String, HevalFeature>> = listOf(
-    Triple("should_show_world_cup", "world_cup", "World Cup section"),
     Triple("should_show_sofa_season_2026", "sofa_season", "Sofa Season recap"),
     Triple("show_referral", "referral", "referral promotion"),
     Triple("fantasy_is_available", "fantasy", "Fantasy section"),
     Triple("show_pick_dream_team_banner", "dream_team", "Dream Team banner"),
-    Triple("nba_banner", "nba", "NBA banner"),
-    Triple("promotion_sfl", "sfl", "SFL promotion"),
-    Triple("promotion_utr", "utr", "UTR promotion"),
-    Triple("promotion_sevilla_and_marseille", "sevilla_marseille", "Sevilla and Marseille promotion"),
+    // Removed 2026-12-14 (no switch that changes something on its own):
+    // - promotion_sevilla_and_marseille, nba_banner, promotion_sfl, promotion_utr: each only feeds a PromotionBannerView
+    //   (SFL/UTR also the Promotion modal sheet) behind the Promotions setting; Block marketing notifications keeps every
+    //   PromotionBannerView GONE and dismisses that sheet, and Hide betting content turns the Promotions setting off.
+    // - featured_tournament_afcon_tab_enabled (behind a hard-coded 2025-12-12..2026-01-21 window) and
+    //   featured_tournament_popular_players_enabled (AFCON tournament 270 only): AFCON 2025 is over.
+    // - should_show_world_cup (the WORLD_CUP main tab, covered by Hide main tabs' featured switch) and
+    //   show_world_cup_calendar: the 2026 World Cup is over.
     Triple("in_app_message", "in_app_messages", "in-app messages"),
-    // Added 2026-11-29: at each reader a false answer hides the section (checked in the code).
-    Triple("featured_tournament_afcon_tab_enabled", "afcon_tab", "Africa Cup of Nations tab"),
-    Triple("featured_tournament_popular_players_enabled", "popular_players", "popular players list"),
-    Triple("show_world_cup_calendar", "world_cup_calendar", "World Cup calendar"),
 ).map { (key, id, title) ->
     key to HevalFeature(
         id = "sofascore.hide_promo_$id",

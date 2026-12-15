@@ -15,17 +15,18 @@
 ## 补丁列表
 
 <!-- PATCHES_START -->
-> **[v1.9.1](https://github.com/sjshb57/Morphe-Patches/releases/tag/v1.9.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**126 patches** across **7 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.12.0](https://github.com/sjshb57/Morphe-Patches/releases/tag/v1.12.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**151 patches** across **8 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | [**Battery Guru**](PATCHES.md#battery-guru-compaget96batteryguru) | 11 | `2.5.1.3` | [`com.paget96.batteryguru`](https://play.google.com/store/apps/details?id=com.paget96.batteryguru) |
-| 2 | [**Neat Reader**](PATCHES.md#neat-reader-comgzhineatreaderr2main) | 10 | `8.3.5` | [`com.gzhi.neatreader.r2.main`](https://play.google.com/store/apps/details?id=com.gzhi.neatreader.r2.main) |
-| 3 | [**Pixel Studio**](PATCHES.md#pixel-studio-compixelstudio) | 10 | `5.57` | [`com.PixelStudio`](https://play.google.com/store/apps/details?id=com.PixelStudio) |
-| 4 | [**vomic漫**](PATCHES.md#vomic漫-vomicv1) | 12 | `1.3.0` | [`vomic.v1`](https://play.google.com/store/apps/details?id=vomic.v1) |
-| 5 | [**小米音乐**](PATCHES.md#小米音乐-commiuiplayer) | 17 | `4.41.1.23-R` | [`com.miui.player`](https://play.google.com/store/apps/details?id=com.miui.player) |
-| 6 | [**微博国际版**](PATCHES.md#微博国际版-comweicointernational) | 25 | `7.0.0` | [`com.weico.international`](https://play.google.com/store/apps/details?id=com.weico.international) |
-| 7 | [**百度地图**](PATCHES.md#百度地图-combaidubaidumap) | 41 | `22.3.0` | [`com.baidu.BaiduMap`](https://play.google.com/store/apps/details?id=com.baidu.BaiduMap) |
+| 2 | [**Geometry Dash SubZero**](PATCHES.md#geometry-dash-subzero-comrobtopxgeometrydashsubzero) | 7 | `2.2.148` | [`com.robtopx.geometrydashsubzero`](https://play.google.com/store/apps/details?id=com.robtopx.geometrydashsubzero) |
+| 3 | [**Neat Reader**](PATCHES.md#neat-reader-comgzhineatreaderr2main) | 10 | `8.3.5` | [`com.gzhi.neatreader.r2.main`](https://play.google.com/store/apps/details?id=com.gzhi.neatreader.r2.main) |
+| 4 | [**Pixel Studio**](PATCHES.md#pixel-studio-compixelstudio) | 10 | `5.57` | [`com.PixelStudio`](https://play.google.com/store/apps/details?id=com.PixelStudio) |
+| 5 | [**vomic漫**](PATCHES.md#vomic漫-vomicv1) | 12 | `1.3.0` | [`vomic.v1`](https://play.google.com/store/apps/details?id=vomic.v1) |
+| 6 | [**小米音乐**](PATCHES.md#小米音乐-commiuiplayer) | 17 | `4.41.1.23-R` | [`com.miui.player`](https://play.google.com/store/apps/details?id=com.miui.player) |
+| 7 | [**微博国际版**](PATCHES.md#微博国际版-comweicointernational) | 25 | `7.0.0` | [`com.weico.international`](https://play.google.com/store/apps/details?id=com.weico.international) |
+| 8 | [**百度地图**](PATCHES.md#百度地图-combaidubaidumap) | 59 | `22.3.0` | [`com.baidu.BaiduMap`](https://play.google.com/store/apps/details?id=com.baidu.BaiduMap) |
 <!-- PATCHES_END -->
 
 ## 本地构建

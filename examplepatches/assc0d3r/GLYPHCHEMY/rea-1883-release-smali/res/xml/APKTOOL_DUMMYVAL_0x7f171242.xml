@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170f0e" />
+    <softkeys>
+        <softkey_list template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2603">
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f1401b2" id="@id/APKTOOL_DUMMYVAL_0x7f0b0caf" keycode="SWITCH_KEYBOARD" param_data="prime" param_icon="@drawable/APKTOOL_DUMMYVAL_0x7f0806aa" />
+        </softkey_list>
+    </softkeys>
+</framework>

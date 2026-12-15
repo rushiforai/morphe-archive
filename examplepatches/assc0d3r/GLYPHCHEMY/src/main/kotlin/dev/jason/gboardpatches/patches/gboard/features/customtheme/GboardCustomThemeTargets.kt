@@ -41,25 +41,20 @@ internal fun customThemeTargets(context: BytecodePatchContext): CustomThemeTarge
     selectReleaseTargets(
         context = context,
         projection = ::customThemeProjectionTargets,
-        probe = CustomThemeTargets::plusHandler,
-        audited = CUSTOM_THEME_18_8,
+        // Probe the 18.8.3 class (Lkhp;) directly instead of the projection's 18.8.0 class (Lvmj;)
+        probe = { _ -> GboardMethodTarget(
+            classType = "Lkhp;",
+            name = "f",
+            parameterTypes = listOf("Lkhk;", "Lkhs;", "I"),
+            returnType = "V",
+        ) },
+        audited = CUSTOM_THEME_18_8_3,
     )
 
 private val customThemeProjectionTargets by lazy {
-    CustomThemeTargets(
-        plusHandler = GboardVersionBindings.customThemePlusHandler,
-        resultHandler = GboardVersionBindings.customThemeResultHandler,
-        peerResultHandler = GboardVersionBindings.customThemePeerResultHandler,
-        launcherLaunch = GboardVersionBindings.customThemeLauncherLaunch,
-        validator = GboardVersionBindings.customThemeValidator,
-        fragmentPeerField = GboardVersionBindings.customThemeFragmentPeerField,
-        peerContextField = GboardVersionBindings.customThemePeerContextField,
-        peerLauncherField = GboardVersionBindings.customThemePeerLauncherField,
-        plusStockRegisters = CUSTOM_THEME_PLUS_STOCK_REGISTERS,
-        resultStockRegisters = CUSTOM_THEME_RESULT_STOCK_REGISTERS,
-        plusFingerprint = CUSTOM_THEME_PLUS_1863_FINGERPRINT,
-        resultFingerprint = CUSTOM_THEME_RESULT_1863_FINGERPRINT,
-        release = GboardVersionBindings.targetVersion,
+    // Use 18.8.3 targets for projection since GboardVersionBindings has 18.8.0 bindings
+    CUSTOM_THEME_18_8_3.copy(
+        release = "18.8.3 (projection)",
     )
 }
 
@@ -123,4 +118,69 @@ private val CUSTOM_THEME_18_8 = CustomThemeTargets(
     plusFingerprint = "4a43629ebfda38c5d74e14116833f177c261c890b3231a4f56192f87eb557739",
     resultFingerprint = "113d1137ff039d25b4e1a925a3513a8ef8fe7d588f45243c9a6317884e3b9324",
     release = "18.8.0",
+)
+
+/**
+ * 18.8.3 release, verified against the release APK (18.8.3.1022711984-release-arm64-v8a).
+ *
+ * The theme-listing cluster was renamed again: section enum is `Lkhp;`, plus handler is
+ * `f(Lkhk;Lkhs;I)V` which builds the `ThemeBuilderActivity` intent and launches it via
+ * `Lnyp;->x(Intent,I,Bundle)V` (request code 101/102). The fragment is `Llll;` with lifecycle
+ * callback manager `Lllm;`, and its `onActivityResult` delegates to `Lllm;->c(IILandroid/content/Intent;)V`.
+ * The presenter is `Lac;` (implements multiple interfaces including `Lcdh;`, `Lceo;`, `Lccy;`, `Lckr;`),
+ * with `ax(Landroid/content/Intent;)V` as the peer result handler. The validator is
+ * `Lrsu;->h(Ljava/io/File;)Z` (ZipThemePackage archive reader).
+ */
+private val CUSTOM_THEME_18_8_3 = CustomThemeTargets(
+    plusHandler = GboardMethodTarget(
+        classType = "Lkhp;",
+        name = "f",
+        parameterTypes = listOf("Lkhk;", "Lkhs;", "I"),
+        returnType = "V",
+    ),
+    resultHandler = GboardMethodTarget(
+        classType = "Llll;",
+        name = "onActivityResult",
+        parameterTypes = listOf("I", "I", "Landroid/content/Intent;"),
+        returnType = "V",
+    ),
+    peerResultHandler = GboardMethodTarget(
+        classType = "Lac;",
+        name = "ax",
+        parameterTypes = listOf("Landroid/content/Intent;"),
+        returnType = "V",
+    ),
+    launcherLaunch = GboardMethodTarget(
+        classType = "Lnyp;",
+        name = "x",
+        parameterTypes = listOf("Landroid/content/Intent;", "I", "Landroid/os/Bundle;"),
+        returnType = "V",
+    ),
+    validator = GboardMethodTarget(
+        classType = "Lrsu;",
+        name = "h",
+        parameterTypes = listOf("Ljava/io/File;"),
+        returnType = "Z",
+    ),
+    fragmentPeerField = GboardFieldTarget(
+        classType = "Llll;",
+        name = "b",
+        type = "Lllm;",
+    ),
+    peerContextField = GboardFieldTarget(
+        classType = "Lkhk;",
+        name = "b",
+        type = "Landroid/content/Context;",
+    ),
+    peerLauncherField = GboardFieldTarget(
+        classType = "Lkhk;",
+        name = "t",
+        type = "Lnyp;",
+    ),
+    plusStockRegisters = 6,
+    resultStockRegisters = 4,
+    // Fingerprints computed from rea-1883-release APK
+    plusFingerprint = "ef349452f40771876b01246919c0e86d2071af62b115ceb2b9bbd085ab77a731",
+    resultFingerprint = "857a74a065d30fa7f617313f7565a2a844c13f1c6738de503b50b27dfec535ad",
+    release = "18.8.3",
 )

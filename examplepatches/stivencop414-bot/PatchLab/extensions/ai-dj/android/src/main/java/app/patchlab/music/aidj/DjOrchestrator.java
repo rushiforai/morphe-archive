@@ -391,16 +391,16 @@ public final class DjOrchestrator {
     public void startDjSession(final DjCore.TextCallback callback) {
         if (sessionActive && sessionPaused) {
             resumeDjSession();
-            if (callback != null) callback.onResult(true, "DJ reanudado");
+            if (callback != null) callback.onResult(true, DjI18n.t("DJ reanudado", "DJ resumed"));
             return;
         }
         if (sessionActive && !sessionPaused) {
             notifySessionListeners();
-            if (callback != null) callback.onResult(true, "El DJ ya está en vivo");
+            if (callback != null) callback.onResult(true, DjI18n.t("El DJ ya está en vivo", "DJ is already live"));
             return;
         }
         if (!startingSession.compareAndSet(false, true)) {
-            if (callback != null) callback.onResult(true, "Activando DJ…");
+            if (callback != null) callback.onResult(true, DjI18n.t("Activando DJ…", "Enabling DJ…"));
             return;
         }
 
@@ -414,7 +414,9 @@ public final class DjOrchestrator {
                 welcomeTriggeredInSession = false;
                 ensureAmbientActive(true);
                 if (callback != null) {
-                    callback.onResult(true, "DJ en vivo · animando tu música de YouTube Music");
+                    callback.onResult(true, DjI18n.t(
+                            "DJ en vivo · animando tu música de YouTube Music",
+                            "DJ live · hosting your YouTube Music session"));
                 }
             } finally {
                 startingSession.set(false);
@@ -430,7 +432,7 @@ public final class DjOrchestrator {
         autoAdvanceTriggeredForKey = "";
         awaitingAutoAdvanceConfirmation = false;
         sessionStatus = SessionStatus.PREPARING;
-        DjDiagnostics.logEvent("Iniciando sesión DJ — preparando mezcla…");
+        DjDiagnostics.logEvent(DjI18n.t("Iniciando sesión DJ — preparando mezcla…", "Starting DJ session — preparing mix…"));
         notifySessionListeners();
 
         final long revision = mixRevision.incrementAndGet();
@@ -441,7 +443,9 @@ public final class DjOrchestrator {
                 if (mixRevision.get() != revision) return;
 
                 if (initialTracks.isEmpty()) {
-                    String cause = "No se encontraron canciones verificadas para iniciar la mezcla. Comprueba tu conexión o reproduce una canción en YouTube Music.";
+                    String cause = DjI18n.t(
+                            "No se encontraron canciones verificadas para iniciar la mezcla. Comprueba tu conexión o reproduce una canción en YouTube Music.",
+                            "No verified tracks found to start the mix. Check your connection or play a song in YouTube Music.");
                     sessionActive = false;
                     preparingNextBlock = false;
                     sessionStatus = SessionStatus.ERROR;
@@ -465,7 +469,8 @@ public final class DjOrchestrator {
                     sessionStatus = SessionStatus.LIVE;
                 }
                 decisionEngine.recordReplanCompleted();
-                DjDiagnostics.logEvent("Sesión DJ en vivo · " + initialTracks.size() + " canciones verificadas");
+                DjDiagnostics.logEvent(DjI18n.t("Sesión DJ en vivo · ", "DJ session live · ") + initialTracks.size()
+                        + DjI18n.t(" canciones verificadas", " verified tracks"));
                 notifySessionListeners();
 
                 if (mixRevision.get() != revision || !sessionActive) return;
@@ -492,11 +497,12 @@ public final class DjOrchestrator {
                 triggerSessionWelcomeOnce(contextEngine.snapshot());
 
                 if (callback != null) {
-                    callback.onResult(true, "Sesión DJ en vivo (" + initialTracks.size() + " canciones en el bloque)");
+                    callback.onResult(true, DjI18n.t("Sesión DJ en vivo (", "DJ session live (")
+                            + initialTracks.size() + DjI18n.t(" canciones en el bloque)", " tracks in block)"));
                 }
             } catch (Throwable t) {
                 if (mixRevision.get() != revision) return;
-                String cause = "Error preparando la mezcla: " + t.getClass().getSimpleName();
+                String cause = DjI18n.t("Error preparando la mezcla: ", "Error preparing mix: ") + t.getClass().getSimpleName();
                 sessionActive = false;
                 preparingNextBlock = false;
                 sessionStatus = SessionStatus.ERROR;
@@ -518,7 +524,7 @@ public final class DjOrchestrator {
             sessionPaused = true;
             sessionStatus = SessionStatus.PAUSED;
             transitioningTrack = false;
-            DjDiagnostics.logEvent("DJ en pausa (tu música sigue libre)");
+            DjDiagnostics.logEvent(DjI18n.t("DJ en pausa (tu música sigue libre)", "DJ paused (your music keeps playing)"));
             notifySessionListeners();
         } else {
             notifySessionListeners();
@@ -535,7 +541,7 @@ public final class DjOrchestrator {
         sessionStatus = SessionStatus.LIVE;
         lastSessionError = "";
         startSessionMonitor();
-        DjDiagnostics.logEvent("DJ reanudado");
+        DjDiagnostics.logEvent(DjI18n.t("DJ reanudado", "DJ resumed"));
         notifySessionListeners();
     }
 
@@ -559,30 +565,31 @@ public final class DjOrchestrator {
         activeSpeechScript = "";
         lastSessionError = "";
         sessionStatus = SessionStatus.INACTIVE;
-        DjDiagnostics.logEvent("DJ ambiente desactivado");
+        DjDiagnostics.logEvent(DjI18n.t("DJ ambiente desactivado", "Ambient DJ disabled"));
         notifySessionListeners();
     }
 
     public String skipToNextTrackManually() {
-        if (queueController.getPendingTrack() != null) return "Ya se está cargando una canción";
+        if (queueController.getPendingTrack() != null) return DjI18n.t("Ya se está cargando una canción", "A track is already loading");
         if (sessionActive && !DjSettings.isAllowQueueAutomation()) {
             boolean skipped = queueController.skipToNextInPlayer();
             return skipped
-                    ? "Saltando a la siguiente canción del reproductor"
-                    : "Automatización de cola desactivada en Ajustes";
+                    ? DjI18n.t("Saltando a la siguiente canción del reproductor", "Skipping to next player track")
+                    : DjI18n.t("Automatización de cola desactivada en Ajustes", "Queue automation disabled in Settings");
         }
         if (queueController.getRemainingUpNextCount() > 0) {
             PlaybackQueueController.AdvanceResult res = advanceToNextSessionTrackInternal(true, "manual_next", false);
             if (res.dispatched && res.track != null) {
-                return "Cargando siguiente: " + res.track.title;
+                return DjI18n.t("Cargando siguiente: ", "Loading next: ") + res.track.title;
             }
-            return !res.errorReason.isEmpty() ? res.errorReason : "No se pudo avanzar a la siguiente pista";
+            return !res.errorReason.isEmpty() ? res.errorReason
+                    : DjI18n.t("No se pudo avanzar a la siguiente pista", "Could not advance to next track");
         }
         boolean skipped = queueController.skipToNextInPlayer();
         if (skipped) {
-            return "Saltando a la siguiente pista…";
+            return DjI18n.t("Saltando a la siguiente pista…", "Skipping to next track…");
         }
-        return "No hay pistas verificadas en el bloque todavía";
+        return DjI18n.t("No hay pistas verificadas en el bloque todavía", "No verified tracks in the block yet");
     }
 
     private List<PlaybackQueueController.SessionTrack> fetchVerifiedNextTracks(
@@ -709,11 +716,11 @@ public final class DjOrchestrator {
             boolean isAutoAdvance
     ) {
         if (queueController.getPendingTrack() != null) {
-            return new PlaybackQueueController.AdvanceResult(false, null, "pending", "Ya se está cargando una canción");
+            return new PlaybackQueueController.AdvanceResult(false, null, "pending", DjI18n.t("Ya se está cargando una canción", "A track is already loading"));
         }
         if (!DjSettings.isAllowQueueAutomation()) {
             return new PlaybackQueueController.AdvanceResult(
-                    false, null, "disabled", "Automatización de cola desactivada en Ajustes");
+                    false, null, "disabled", DjI18n.t("Automatización de cola desactivada en Ajustes", "Queue automation disabled in Settings"));
         }
         transitioningTrack = true;
         awaitingAutoAdvanceConfirmation = isAutoAdvance;
@@ -757,14 +764,16 @@ public final class DjOrchestrator {
                         DjDiagnostics.logEvent("Siguiente bloque preparado (" + reason + "): +" + added + " pistas");
                         lastSessionError = "";
                     } else {
-                        String err = "No se pudo preparar el siguiente bloque; se conservan las pistas pendientes.";
+                        String err = DjI18n.t(
+                                "No se pudo preparar el siguiente bloque; se conservan las pistas pendientes.",
+                                "Could not prepare the next block; keeping pending tracks.");
                         lastSessionError = err;
                         DjDiagnostics.recordError(err);
                     }
                 }
             } catch (Throwable t) {
                 if (mixRevision.get() != revision) return;
-                String err = "Error al preparar el siguiente bloque: " + t.getClass().getSimpleName();
+                String err = DjI18n.t("Error al preparar el siguiente bloque: ", "Error preparing next block: ") + t.getClass().getSimpleName();
                 lastSessionError = err;
                 DjDiagnostics.recordError(err);
             } finally {
@@ -803,8 +812,9 @@ public final class DjOrchestrator {
             PlaybackQueueController.SessionTrack failed = queueController.failPendingAdvance("timeout_confirmacion");
             transitioningTrack = false;
             awaitingAutoAdvanceConfirmation = false;
-            String err = "No se confirmó el inicio de «" + (failed != null ? failed.title : "la pista")
-                    + "». Se conserva el resto del bloque.";
+            String err = DjI18n.t("No se confirmó el inicio de «", "Could not confirm playback of \"")
+                    + (failed != null ? failed.title : DjI18n.t("la pista", "the track"))
+                    + DjI18n.t("». Se conserva el resto del bloque.", "\". Keeping the rest of the block.");
             lastSessionError = err;
             DjDiagnostics.recordError(err);
             notifySessionListeners();
@@ -1129,7 +1139,9 @@ public final class DjOrchestrator {
             if (sessionActive && queueController.getPendingTrack() != null) {
                 queueController.failPendingAdvance("player_state_error");
                 transitioningTrack = false;
-                lastSessionError = "El reproductor reportó un error al cargar la pista; se conserva el resto del bloque.";
+                lastSessionError = DjI18n.t(
+                        "El reproductor reportó un error al cargar la pista; se conserva el resto del bloque.",
+                        "Player reported an error loading the track; keeping the rest of the block.");
                 DjDiagnostics.recordError(lastSessionError);
             }
             notifySessionListeners();
@@ -1366,7 +1378,7 @@ public final class DjOrchestrator {
                 DjDiagnostics.recordError("OnDemand: " + t.getClass().getSimpleName());
                 audioMixer.restoreImmediately();
                 notifySessionListeners();
-                if (cb != null) cb.onResult(false, "Error del agente: " + t.getClass().getSimpleName());
+                if (cb != null) cb.onResult(false, DjI18n.t("Error del agente: ", "Agent error: ") + t.getClass().getSimpleName());
             }
         });
     }
@@ -1374,14 +1386,14 @@ public final class DjOrchestrator {
     public void startCustomAiSession(String prompt, DjCore.TextCallback cb) {
         String clean = DjSecurity.sanitizeMetadata(prompt, 260);
         if (clean.isEmpty()) {
-            if (cb != null) cb.onResult(false, "Escribe una descripción para la sesión.");
+            if (cb != null) cb.onResult(false, DjI18n.t("Escribe una descripción para la sesión.", "Enter a description for the session."));
             return;
         }
         if (!DjSettings.isEnabled()) {
             DjCore.get().setEnabled(true);
         }
         if (startingSession.get()) {
-            if (cb != null) cb.onResult(false, "Espera a que termine de prepararse la mezcla.");
+            if (cb != null) cb.onResult(false, DjI18n.t("Espera a que termine de prepararse la mezcla.", "Wait until the mix finishes preparing."));
             return;
         }
         DjSettings.setMusicMode(DjSettings.MusicMode.CUSTOM_AI_SESSION);
@@ -1482,16 +1494,19 @@ public final class DjOrchestrator {
                         lastSessionError = "";
                         prefetchedNext.set(null);
                         lastPrefetchedForKey = "";
-                        DjDiagnostics.logEvent("Cola curada (" + triggerReason + "): " + added + " pistas");
-                        if (callback != null) callback.onResult(true, "Mezcla actualizada: " + added + " canciones.");
+                        DjDiagnostics.logEvent(DjI18n.t("Cola curada (", "Curated queue (") + triggerReason + "): " + added
+                                + DjI18n.t(" pistas", " tracks"));
+                        if (callback != null) callback.onResult(true, DjI18n.t("Mezcla actualizada: ", "Mix updated: ")
+                                + added + DjI18n.t(" canciones.", " tracks."));
                     } else {
-                        lastSessionError = "No se encontraron canciones para actualizar la mezcla.";
+                        lastSessionError = DjI18n.t("No se encontraron canciones para actualizar la mezcla.",
+                                "No tracks found to update the mix.");
                         if (callback != null) callback.onResult(false, lastSessionError);
                     }
                 }
             } catch (Exception e) {
                 if (mixRevision.get() != revision) return;
-                lastSessionError = "Error al preparar la mezcla: " + e.getClass().getSimpleName();
+                lastSessionError = DjI18n.t("Error al preparar la mezcla: ", "Error preparing mix: ") + e.getClass().getSimpleName();
                 if (callback != null) callback.onResult(false, lastSessionError);
             } finally {
                 if (mixRevision.get() == revision) {
@@ -1652,18 +1667,19 @@ public final class DjOrchestrator {
             boolean ok = synthesizeAndScheduleSpeech(token, finalScript, brainDecision, snap, isMidSong);
             if (callback != null) {
                 callback.onResult(ok, ok
-                        ? "Locución preparada: " + finalScript.substring(0, Math.min(72, finalScript.length()))
-                        : "Error en Motor de Voz (la música sigue): " + DjDiagnostics.getLastError());
+                        ? DjI18n.t("Locución preparada: ", "Remark ready: ") + finalScript.substring(0, Math.min(72, finalScript.length()))
+                        : DjI18n.t("Error en Motor de Voz (la música sigue): ", "Voice Engine error (music continues): ") + DjDiagnostics.getLastError());
             }
         } else {
             String why = (brainDecision == null) ? "null"
                     : (!brainDecision.valid ? ("json_err=" + brainDecision.error)
                     : ("dec=" + brainDecision.decision + ",scriptLen=" + brainDecision.script.length()));
-            DjDiagnostics.logEvent("Cerebro eligió silencio (" + llmRes.providerUsed + " " + llmRes.latencyMs + "ms · " + why + ")");
+            DjDiagnostics.logEvent(DjI18n.t("Cerebro eligió silencio (", "Brain chose silence (")
+                    + llmRes.providerUsed + " " + llmRes.latencyMs + "ms · " + why + ")");
             stateMachine.transition(DjStateMachine.State.IDLE, "brain_chose_silence");
             notifySessionListeners();
             if (callback != null) {
-                callback.onResult(true, "El AI DJ dejó correr la música en silencio.");
+                callback.onResult(true, DjI18n.t("El AI DJ dejó correr la música en silencio.", "AI DJ let the music play in silence."));
             }
         }
     }
@@ -1686,7 +1702,7 @@ public final class DjOrchestrator {
                 DjSettings.getMusicDuckLevel(), 2, 1);
         boolean ok = synthesizeAndScheduleSpeech(token, script, decision, snap, isMidSong);
         if (callback != null) callback.onResult(ok,
-                ok ? "Locución lista: " + script : DjDiagnostics.getLastError());
+                ok ? DjI18n.t("Locución lista: ", "Remark ready: ") + script : DjDiagnostics.getLastError());
     }
 
     /**

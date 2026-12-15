@@ -7,7 +7,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 
-internal const val CONTROLLER_INIT_REGISTER_COUNT = 13
+internal const val CONTROLLER_INIT_REGISTER_COUNT = 11
 
 internal class ControllerCanvas(
     val controllerType: String,
@@ -38,7 +38,9 @@ private fun Method.splitsAccessPoints(): Boolean {
 }
 
 private fun resolveControllerRegisterCall(controllerClass: ClassDef): String {
-    val lAysPut = "Lays;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
+    // In 18.8.3, the controller's registration field `h` is Lbar; (not Lays;),
+    // and the registration method calls Lbar;->put(Ljava/lang/Object;Ljava/lang/Object;)
+    val lBarPut = "Lbar;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
     val candidates = controllerClass.methods.filter { method ->
         val params = method.parameterTypes.map(Any::toString)
         params.size == 2 &&
@@ -47,12 +49,12 @@ private fun resolveControllerRegisterCall(controllerClass: ClassDef): String {
             method.implementation?.instructions?.any { instruction ->
                 instruction.opcodeName() == "INVOKE_VIRTUAL" &&
                     ((instruction as? ReferenceInstruction)?.reference as? MethodReference)
-                        ?.toString() == lAysPut
+                        ?.toString() == lBarPut
             } == true
     }
     return candidates.sole {
         "The bar controller's register call moved: expected exactly one (*, Z)V method on " +
-            "${controllerClass.type} that invokes Lays.put on `h`, found $it: " +
+            "${controllerClass.type} that invokes Lbar.put on `h`, found $it: " +
             candidates.map { it.toDescriptor() }
     }.toDescriptor()
 }

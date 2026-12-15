@@ -1,0 +1,79 @@
+package app.mapsvoice.extension.livecard.nowplaying.spotify;
+
+import android.content.Context;
+import android.util.Log;
+
+/**
+ * Spotify's side of the Live card ("Live card: Now playing support").
+ * <p>
+ * Spotify only lets the apps on its own list connect to its player (as Android Auto does): each is checked by its
+ * package name and its signing certificate, and Spotify answers each one with the setup it keeps for that app. Google
+ * Maps is on the list, but a patched Maps has another package name and no longer Google's signature, so Spotify
+ * ignores it. Here Spotify recognizes the patched Maps (by the app that is really calling) and serves it as it serves
+ * Google Maps. No other app is let in, and nothing else changes in Spotify.
+ * <p>
+ * Logcat tag: {@code MapsNowPlaying}.
+ */
+@SuppressWarnings("unused")
+public final class SpotifySupport {
+    private static final String TAG = "MapsNowPlaying";
+    private static final String MAPS = "com.google.android.apps.maps";
+
+    private SpotifySupport() {
+    }
+
+    /** A patched Maps (renamed app.morphe.android.apps.maps, or .automotive), not Google's own Maps. */
+    static boolean isPatchedMaps(String name) {
+        if (name == null || MAPS.equals(name)) return false;
+        return name.endsWith(".android.apps.maps") || name.endsWith(".android.apps.maps.automotive");
+    }
+
+    /**
+     * Whether the app with this user id is Maps: a patched, renamed one, or one that kept Google's name (MicroG-RE
+     * support's Package name option). Package names are unique on a device, so the name is the app's own.
+     */
+    private static boolean uidIsMaps(int uid) {
+        try {
+            Context context = context();
+            if (context == null) return false;
+            String[] packages = context.getPackageManager().getPackagesForUid(uid);
+            if (packages == null) return false;
+            for (String p : packages) if (MAPS.equals(p) || isPatchedMaps(p)) return true;
+        } catch (Throwable t) {
+            Log.w(TAG, "Spotify: could not check the calling app", t);
+        }
+        return false;
+    }
+
+    /**
+     * Injection point: the start of Spotify's onGetRoot (the package asking to connect, and its user id). A patched
+     * Maps is answered as Google Maps; every other app keeps its own name.
+     */
+    public static String callerName(String name, int uid) {
+        if (!isPatchedMaps(name)) return name;
+        if (uidIsMaps(uid)) {
+            Log.i(TAG, "Spotify: " + name + " connects as Google Maps");
+            return MAPS;
+        }
+        Log.w(TAG, "Spotify: " + name + " asked to connect, but user id " + uid + " isn't Maps (or Spotify can't see it)");
+        return name;
+    }
+
+    /**
+     * Injection point: the start of Spotify's caller check (user id, package). True for a patched Maps asking as
+     * Google Maps (see {@link #callerName}), renamed or not, which can't pass Google's certificate check; Spotify
+     * checks the rest.
+     */
+    public static boolean trusted(int uid, String name) {
+        return (MAPS.equals(name) || isPatchedMaps(name)) && uidIsMaps(uid);
+    }
+
+    private static Context context() {
+        try {
+            Object app = Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null);
+            return app instanceof Context ? (Context) app : null;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+}

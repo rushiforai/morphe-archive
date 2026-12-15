@@ -1,3 +1,9 @@
+## [1.10.0](https://github.com/DrBushyTop/relay-morphe-patches/compare/v1.9.0...v1.10.0) (2026-12-15)
+
+### ✨ New Features
+
+* Open Imgur album links that have the post's title in them ([63880e9](https://github.com/DrBushyTop/relay-morphe-patches/commit/63880e927f11c66620d8c406af18d5eabf338654))
+
 ## [1.9.0](https://github.com/DrBushyTop/relay-morphe-patches/compare/v1.8.1...v1.9.0) (2026-12-13)
 
 ### ✨ New Features

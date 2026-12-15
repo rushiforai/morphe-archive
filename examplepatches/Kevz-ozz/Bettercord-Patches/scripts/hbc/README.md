@@ -6,6 +6,7 @@ the `.mpp`, and everything they write goes to `work/` (ignored by git). The port
 | Tool | What it does |
 |---|---|
 | `setup.sh [Discord.apkm]` | Extracts `base.apk` and `index.android.bundle` into `work/new/` (shared with `tests/ui/setup.sh`) and indexes the bundle; an explicit APKM always re-extracts |
+| `upgrade_port.py` | Cross-platform Windows/Unix Discord upgrade workbench: `--unpack`, `--diff`, `--apply-metro-map`, `--dex-report`, `--version-audit` |
 | `find_apkm.py [--list]` | Prints the `.apkm` the tools use from `~/uploaded_files`: complete files only, the supported Discord build (from `AppTarget`) before any other, then the newest; `--list` says why each was or wasn't picked |
 | `port_check.py` | Prints the constants for `HbcPrelude.kt`/`HbcPrivacy.kt`, finds moved Metro modules and privacy targets, lists module IDs it doesn't check yet; exits 1 when anything needs attention. `--map` regenerates `module-map.md` |
 | `privacy_targets.py <bundle> --locate` | Regenerates the `Target(...)` lists in `HbcPrivacy.kt` |

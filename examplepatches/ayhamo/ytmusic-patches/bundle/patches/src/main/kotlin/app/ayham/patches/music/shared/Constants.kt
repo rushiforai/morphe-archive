@@ -19,7 +19,7 @@ object Constants {
         ),
         targets = listOf(
             // The newest stable target of the Morphe bundle we patch next to.
-            AppTarget(version = "9.30.53", minSdk = 26),
+            AppTarget(version = "9.35.54", minSdk = 26),
         ),
     )
 }

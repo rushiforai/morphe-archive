@@ -34,28 +34,32 @@ public final class DjSettings {
             "Make it feel like a real conversation between friends, not a scripted performance.";
 
     public enum Frequency {
-        EVERY_TRACK("Cada canción (muy activo)", 1, 8_000L, 45_000L),
-        VERY_FREQUENT("Cada 2 canciones (~1 min · recomendado)", 2, 45_000L, 70_000L),
-        FREQUENT("Cada 3 canciones (~2 min)", 3, 95_000L, 105_000L),
-        MODERATE("Cada 4 canciones (~4 min)", 4, 180_000L, 150_000L),
-        SMART("Inteligente (3–5 canciones · ~5 min)", 3, 240_000L, 180_000L),
-        OCCASIONAL("Ocasional (~6 canciones · ~10 min)", 6, 540_000L, 300_000L),
-        VERY_OCCASIONAL("Muy ocasional (~10 canciones)", 10, 900_000L, 480_000L),
-        CUSTOM("Intervalo personalizado", 1, 90_000L, 90_000L),
-        ON_DEMAND("Solo cuando yo toque Hablar", 999, Long.MAX_VALUE, Long.MAX_VALUE),
-        SILENT("Silencio (desactivado)", 999, Long.MAX_VALUE, Long.MAX_VALUE);
+        EVERY_TRACK("Cada canción (muy activo)", "Every track (very active)", 1, 8_000L, 45_000L),
+        VERY_FREQUENT("Cada 2 canciones (~1 min · recomendado)", "Every 2 tracks (~1 min · recommended)", 2, 45_000L, 70_000L),
+        FREQUENT("Cada 3 canciones (~2 min)", "Every 3 tracks (~2 min)", 3, 95_000L, 105_000L),
+        MODERATE("Cada 4 canciones (~4 min)", "Every 4 tracks (~4 min)", 4, 180_000L, 150_000L),
+        SMART("Inteligente (3–5 canciones · ~5 min)", "Smart (3–5 tracks · ~5 min)", 3, 240_000L, 180_000L),
+        OCCASIONAL("Ocasional (~6 canciones · ~10 min)", "Occasional (~6 tracks · ~10 min)", 6, 540_000L, 300_000L),
+        VERY_OCCASIONAL("Muy ocasional (~10 canciones)", "Very occasional (~10 tracks)", 10, 900_000L, 480_000L),
+        CUSTOM("Intervalo personalizado", "Custom interval", 1, 90_000L, 90_000L),
+        ON_DEMAND("Solo cuando yo toque Hablar", "Only when I tap Speak", 999, Long.MAX_VALUE, Long.MAX_VALUE),
+        SILENT("Silencio (desactivado)", "Silent (muted)", 999, Long.MAX_VALUE, Long.MAX_VALUE);
 
         public final String labelEs;
+        public final String labelEn;
         public final int defaultMinTracks;
         public final long defaultMinIntervalMs;
         public final long defaultMidSongCooldownMs;
 
-        Frequency(String labelEs, int defaultMinTracks, long defaultMinIntervalMs, long defaultMidSongCooldownMs) {
+        Frequency(String labelEs, String labelEn, int defaultMinTracks, long defaultMinIntervalMs, long defaultMidSongCooldownMs) {
             this.labelEs = labelEs;
+            this.labelEn = labelEn;
             this.defaultMinTracks = defaultMinTracks;
             this.defaultMinIntervalMs = defaultMinIntervalMs;
             this.defaultMidSongCooldownMs = defaultMidSongCooldownMs;
         }
+
+        public String label() { return DjI18n.t(labelEs, labelEn); }
 
         public static Frequency fromName(String name) {
             if (name != null) {
@@ -68,17 +72,19 @@ public final class DjSettings {
     }
 
     public enum MusicMode {
-        SMART_MIX("Mezcla para ti"),
-        DISCOVERY("Descubrir música"),
-        MY_FAVORITES("Mis favoritas"),
-        THROWBACK("Volver a escuchar"),
-        MOOD_SESSION("Por ambiente"),
-        SURPRISE_ME("Sorpréndeme"),
-        FLOW_MIX("Canciones similares"),
-        CUSTOM_AI_SESSION("Mezcla personalizada");
+        SMART_MIX("Mezcla para ti", "Mix for you"),
+        DISCOVERY("Descubrir música", "Discover music"),
+        MY_FAVORITES("Mis favoritas", "My favorites"),
+        THROWBACK("Volver a escuchar", "Throwback"),
+        MOOD_SESSION("Por ambiente", "By mood"),
+        SURPRISE_ME("Sorpréndeme", "Surprise me"),
+        FLOW_MIX("Canciones similares", "Similar songs"),
+        CUSTOM_AI_SESSION("Mezcla personalizada", "Custom mix");
 
         public final String labelEs;
-        MusicMode(String labelEs) { this.labelEs = labelEs; }
+        public final String labelEn;
+        MusicMode(String labelEs, String labelEn) { this.labelEs = labelEs; this.labelEn = labelEn; }
+        public String label() { return DjI18n.t(labelEs, labelEn); }
 
         public static MusicMode fromName(String n) {
             if (n != null) {
@@ -89,18 +95,20 @@ public final class DjSettings {
     }
 
     public enum Mood {
-        AUTO("Automático"),
-        PARTY("Fiesta"),
-        RELAX("Relajación"),
-        WORKOUT("Entrenamiento"),
-        FOCUS("Concentración"),
-        TRAVEL("Viaje"),
-        NIGHT("Nocturno"),
-        NOSTALGIA("Nostalgia"),
-        CUSTOM("Personalizado");
+        AUTO("Automático", "Auto"),
+        PARTY("Fiesta", "Party"),
+        RELAX("Relajación", "Relax"),
+        WORKOUT("Entrenamiento", "Workout"),
+        FOCUS("Concentración", "Focus"),
+        TRAVEL("Viaje", "Travel"),
+        NIGHT("Nocturno", "Night"),
+        NOSTALGIA("Nostalgia", "Nostalgia"),
+        CUSTOM("Personalizado", "Custom");
 
         public final String labelEs;
-        Mood(String labelEs) { this.labelEs = labelEs; }
+        public final String labelEn;
+        Mood(String labelEs, String labelEn) { this.labelEs = labelEs; this.labelEn = labelEn; }
+        public String label() { return DjI18n.t(labelEs, labelEn); }
 
         public static Mood fromName(String n) {
             if (n != null) {
@@ -111,13 +119,15 @@ public final class DjSettings {
     }
 
     public enum TransitionMode {
-        BETWEEN_TRACKS("Entre canciones"),
-        DURING_TRANSITION("Durante transiciones"),
-        SOFT_OVERLAY("Superposición suave (ducking)"),
-        ON_DEMAND("Solo bajo solicitud manual");
+        BETWEEN_TRACKS("Entre canciones", "Between tracks"),
+        DURING_TRANSITION("Durante transiciones", "During transitions"),
+        SOFT_OVERLAY("Superposición suave (ducking)", "Soft overlay (ducking)"),
+        ON_DEMAND("Solo bajo solicitud manual", "Manual trigger only");
 
         public final String labelEs;
-        TransitionMode(String labelEs) { this.labelEs = labelEs; }
+        public final String labelEn;
+        TransitionMode(String labelEs, String labelEn) { this.labelEs = labelEs; this.labelEn = labelEn; }
+        public String label() { return DjI18n.t(labelEs, labelEn); }
 
         public static TransitionMode fromName(String n) {
             if (n != null) {
@@ -128,14 +138,16 @@ public final class DjSettings {
     }
 
     public enum VoiceProvider {
-        GOOGLE_GEMINI("Gemini TTS (expresiva · 2.5 / 3.1 Flash)"),
-        ELEVENLABS("ElevenLabs (hiperrealista · Flash v2.5 / Multilingual)"),
-        DEEPGRAM("Deepgram Aura-2 (baja latencia · ES/EN bilingüe)"),
-        OPENAI_COMPATIBLE_TTS("OpenAI / TTS personalizado (gpt-4o-mini-tts)"),
-        ANDROID_LOCAL("Voz de Android (Google Neural / sin conexión)");
+        GOOGLE_GEMINI("Gemini TTS (expresiva · 2.5 / 3.1 Flash)", "Gemini TTS (expressive · 2.5 / 3.1 Flash)"),
+        ELEVENLABS("ElevenLabs (hiperrealista · Flash v2.5 / Multilingual)", "ElevenLabs (hyper-realistic · Flash v2.5 / Multilingual)"),
+        DEEPGRAM("Deepgram Aura-2 (baja latencia · ES/EN bilingüe)", "Deepgram Aura-2 (low latency · ES/EN bilingual)"),
+        OPENAI_COMPATIBLE_TTS("OpenAI / TTS personalizado (gpt-4o-mini-tts)", "OpenAI / Custom TTS (gpt-4o-mini-tts)"),
+        ANDROID_LOCAL("Voz de Android (Google Neural / sin conexión)", "Android Voice (Google Neural / offline)");
 
         public final String labelEs;
-        VoiceProvider(String labelEs) { this.labelEs = labelEs; }
+        public final String labelEn;
+        VoiceProvider(String labelEs, String labelEn) { this.labelEs = labelEs; this.labelEn = labelEn; }
+        public String label() { return DjI18n.t(labelEs, labelEn); }
 
         public static VoiceProvider fromName(String n) {
             if (n != null) {
@@ -148,33 +160,43 @@ public final class DjSettings {
     public static final class VoiceOption {
         public final String id;
         public final String labelEs;
+        public final String labelEn;
 
-        public VoiceOption(String id, String labelEs) {
+        public VoiceOption(String id, String labelEs, String labelEn) {
             this.id = id;
             this.labelEs = labelEs;
+            this.labelEn = labelEn;
         }
+
+        public String label() { return DjI18n.t(labelEs, labelEn); }
     }
 
     public static final class DeepgramVoiceOption {
         public final String modelId;
         public final String labelEs;
+        public final String labelEn;
         public final String lang;
 
-        public DeepgramVoiceOption(String modelId, String labelEs, String lang) {
+        public DeepgramVoiceOption(String modelId, String labelEs, String labelEn, String lang) {
             this.modelId = modelId;
             this.labelEs = labelEs;
+            this.labelEn = labelEn;
             this.lang = lang;
         }
+
+        public String label() { return DjI18n.t(labelEs, labelEn); }
     }
 
     public enum InterventionStyle {
-        RADIO_FM("Cabina Radio FM (barrido suave + mic estudio · recomendado)"),
-        CLUB_DROP("Club / Fiesta (riser filtrado + sub-drop limpio)"),
-        VINTAGE_RADIO("Vinilo / Radio Retro (calidez analógica suave)"),
-        CLEAN_DUCK("Cabina limpia (solo voz de estudio + ducking)");
+        RADIO_FM("Cabina Radio FM (barrido suave + mic estudio · recomendado)", "FM Radio Booth (soft sweep + studio mic · recommended)"),
+        CLUB_DROP("Club / Fiesta (riser filtrado + sub-drop limpio)", "Club / Party (filtered riser + clean sub-drop)"),
+        VINTAGE_RADIO("Vinilo / Radio Retro (calidez analógica suave)", "Vinyl / Retro Radio (soft analog warmth)"),
+        CLEAN_DUCK("Cabina limpia (solo voz de estudio + ducking)", "Clean Booth (studio voice + ducking only)");
 
         public final String labelEs;
-        InterventionStyle(String labelEs) { this.labelEs = labelEs; }
+        public final String labelEn;
+        InterventionStyle(String labelEs, String labelEn) { this.labelEs = labelEs; this.labelEn = labelEn; }
+        public String label() { return DjI18n.t(labelEs, labelEn); }
 
         public static InterventionStyle fromName(String n) {
             if (n != null) {
@@ -185,78 +207,80 @@ public final class DjSettings {
     }
 
     public static final VoiceOption[] GEMINI_VOICES = new VoiceOption[] {
-            new VoiceOption("Charon", "Charon (cálida, cercana · clásica DJ)"),
-            new VoiceOption("Puck", "Puck (alegre, juvenil y dinámica · recomendada)"),
-            new VoiceOption("Fenrir", "Fenrir (enérgica, expresiva · fiesta / club)"),
-            new VoiceOption("Aoede", "Aoede (melódica, fresca y fluida)"),
-            new VoiceOption("Zephyr", "Zephyr (brillante, ágil y moderna)"),
-            new VoiceOption("Kore", "Kore (firme, clara y segura)"),
-            new VoiceOption("Orus", "Orus (grave, locutor profesional)"),
-            new VoiceOption("Leda", "Leda (suave, relajada · noche / chill)"),
-            new VoiceOption("Enceladus", "Enceladus (íntima, nocturna)")
+            new VoiceOption("Charon", "Charon (cálida, cercana · clásica DJ)", "Charon (warm, friendly · classic DJ)"),
+            new VoiceOption("Puck", "Puck (alegre, juvenil y dinámica · recomendada)", "Puck (upbeat, youthful & dynamic · recommended)"),
+            new VoiceOption("Fenrir", "Fenrir (enérgica, expresiva · fiesta / club)", "Fenrir (energetic, expressive · party / club)"),
+            new VoiceOption("Aoede", "Aoede (melódica, fresca y fluida)", "Aoede (melodic, fresh & smooth)"),
+            new VoiceOption("Zephyr", "Zephyr (brillante, ágil y moderna)", "Zephyr (bright, agile & modern)"),
+            new VoiceOption("Kore", "Kore (firme, clara y segura)", "Kore (firm, clear & confident)"),
+            new VoiceOption("Orus", "Orus (grave, locutor profesional)", "Orus (deep, pro radio host)"),
+            new VoiceOption("Leda", "Leda (suave, relajada · noche / chill)", "Leda (soft, relaxed · night / chill)"),
+            new VoiceOption("Enceladus", "Enceladus (íntima, nocturna)", "Enceladus (intimate, late-night)")
     };
 
     public static final VoiceOption[] GEMINI_TTS_MODELS = new VoiceOption[] {
-            new VoiceOption("gemini-2.5-flash-preview-tts", "Gemini 2.5 Flash TTS (recomendado · compatible)"),
-            new VoiceOption("gemini-2.5-pro-preview-tts", "Gemini 2.5 Pro TTS (máxima naturalidad)"),
-            new VoiceOption("gemini-3.1-flash-tts", "Gemini 3.1 Flash TTS (nueva generación)"),
-            new VoiceOption("gemini-3.8-flash-tts", "Gemini 3.8 Flash TTS (Interactions)")
+            new VoiceOption("gemini-2.5-flash-preview-tts", "Gemini 2.5 Flash TTS (recomendado · compatible)", "Gemini 2.5 Flash TTS (recommended · compatible)"),
+            new VoiceOption("gemini-2.5-pro-preview-tts", "Gemini 2.5 Pro TTS (máxima naturalidad)", "Gemini 2.5 Pro TTS (maximum naturalness)"),
+            new VoiceOption("gemini-3.1-flash-tts", "Gemini 3.1 Flash TTS (nueva generación)", "Gemini 3.1 Flash TTS (next-gen)"),
+            new VoiceOption("gemini-3.8-flash-tts", "Gemini 3.8 Flash TTS (Interactions)", "Gemini 3.8 Flash TTS (Interactions)")
     };
 
     public static final VoiceOption[] ELEVENLABS_VOICES = new VoiceOption[] {
-            new VoiceOption("JBFqnCBsd6RMkjVDRZzb", "George (locutor cálido · multilingüe · recomendado)"),
-            new VoiceOption("pFZP5JQG7iQjIQuC4Bku", "Lily (aterciopelada, expresiva · multilingüe)"),
-            new VoiceOption("TX3LPaxmHKxFdv7VOQHJ", "Liam (joven, enérgico y cercano)"),
-            new VoiceOption("EXAVITQu4vr4xnSDxMaL", "Sarah (suave, moderna y natural)"),
-            new VoiceOption("cgSgspJ2msm6clMCkdW9", "Jessica (alegre, conversacional)"),
-            new VoiceOption("nPczCjzI2devNBz1zQrb", "Brian (grave, estilo cabina nocturna)"),
-            new VoiceOption("CwhRBWXzGAHq8TQ4Fs17", "Roger (carismático y relajado)")
+            new VoiceOption("JBFqnCBsd6RMkjVDRZzb", "George (locutor cálido · multilingüe · recomendado)", "George (warm host · multilingual · recommended)"),
+            new VoiceOption("pFZP5JQG7iQjIQuC4Bku", "Lily (aterciopelada, expresiva · multilingüe)", "Lily (velvety, expressive · multilingual)"),
+            new VoiceOption("TX3LPaxmHKxFdv7VOQHJ", "Liam (joven, enérgico y cercano)", "Liam (young, energetic & friendly)"),
+            new VoiceOption("EXAVITQu4vr4xnSDxMaL", "Sarah (suave, moderna y natural)", "Sarah (soft, modern & natural)"),
+            new VoiceOption("cgSgspJ2msm6clMCkdW9", "Jessica (alegre, conversacional)", "Jessica (cheerful, conversational)"),
+            new VoiceOption("nPczCjzI2devNBz1zQrb", "Brian (grave, estilo cabina nocturna)", "Brian (deep, late-night booth style)"),
+            new VoiceOption("CwhRBWXzGAHq8TQ4Fs17", "Roger (carismático y relajado)", "Roger (charismatic & laid-back)")
     };
 
     public static final VoiceOption[] ELEVENLABS_MODELS = new VoiceOption[] {
-            new VoiceOption("eleven_flash_v2_5", "Flash v2.5 (ultra rápida ~75ms · 32 idiomas)"),
-            new VoiceOption("eleven_multilingual_v2", "Multilingual v2 (máxima emoción y realismo)"),
-            new VoiceOption("eleven_turbo_v2_5", "Turbo v2.5 (balance velocidad / calidad)")
+            new VoiceOption("eleven_flash_v2_5", "Flash v2.5 (ultra rápida ~75ms · 32 idiomas)", "Flash v2.5 (ultra fast ~75ms · 32 languages)"),
+            new VoiceOption("eleven_multilingual_v2", "Multilingual v2 (máxima emoción y realismo)", "Multilingual v2 (maximum emotion & realism)"),
+            new VoiceOption("eleven_turbo_v2_5", "Turbo v2.5 (balance velocidad / calidad)", "Turbo v2.5 (speed / quality balance)")
     };
 
     public static final VoiceOption[] OPENAI_VOICES = new VoiceOption[] {
-            new VoiceOption("coral", "Coral (cálida y expresiva · recomendada)"),
-            new VoiceOption("ash", "Ash (ágil, moderna y directa)"),
-            new VoiceOption("ballad", "Ballad (suave y melódica)"),
-            new VoiceOption("verse", "Verse (carismática y versátil)"),
-            new VoiceOption("sage", "Sage (tranquila y clara)"),
-            new VoiceOption("nova", "Nova (juvenil y brillante)"),
-            new VoiceOption("onyx", "Onyx (grave, locutor)"),
-            new VoiceOption("alloy", "Alloy (neutra y equilibrada)")
+            new VoiceOption("coral", "Coral (cálida y expresiva · recomendada)", "Coral (warm & expressive · recommended)"),
+            new VoiceOption("ash", "Ash (ágil, moderna y directa)", "Ash (agile, modern & direct)"),
+            new VoiceOption("ballad", "Ballad (suave y melódica)", "Ballad (soft & melodic)"),
+            new VoiceOption("verse", "Verse (carismática y versátil)", "Verse (charismatic & versatile)"),
+            new VoiceOption("sage", "Sage (tranquila y clara)", "Sage (calm & clear)"),
+            new VoiceOption("nova", "Nova (juvenil y brillante)", "Nova (youthful & bright)"),
+            new VoiceOption("onyx", "Onyx (grave, locutor)", "Onyx (deep, radio host)"),
+            new VoiceOption("alloy", "Alloy (neutra y equilibrada)", "Alloy (neutral & balanced)")
     };
 
     public static final DeepgramVoiceOption[] DEEPGRAM_VOICES_ES = new DeepgramVoiceOption[] {
-            new DeepgramVoiceOption("aura-2-celeste-es", "Celeste (ES · colombiana, cálida · recomendada)", "es"),
-            new DeepgramVoiceOption("aura-2-aquila-es", "Aquila (ES/EN bilingüe · energética · code-switch)", "es"),
-            new DeepgramVoiceOption("aura-2-javier-es", "Javier (ES/EN · ágil y carismático)", "es"),
-            new DeepgramVoiceOption("aura-2-diana-es", "Diana (ES/EN bilingüe · fluida y natural)", "es"),
-            new DeepgramVoiceOption("aura-2-carina-es", "Carina (ES/EN · dinámica y alegre)", "es"),
-            new DeepgramVoiceOption("aura-2-estrella-es", "Estrella (ES · mexicana, cálida)", "es"),
-            new DeepgramVoiceOption("aura-2-alvaro-es", "Álvaro (ES · expresiva, locutor)", "es"),
-            new DeepgramVoiceOption("aura-2-selena-es", "Selena (ES/EN · joven y fresca)", "es"),
-            new DeepgramVoiceOption("aura-2-nestor-es", "Néstor (ES · calmada, nocturna)", "es"),
-            new DeepgramVoiceOption("aura-2-sirio-es", "Sirio (ES · grave y serena)", "es")
+            new DeepgramVoiceOption("aura-2-celeste-es", "Celeste (ES · colombiana, cálida · recomendada)", "Celeste (ES · Colombian, warm · recommended)", "es"),
+            new DeepgramVoiceOption("aura-2-aquila-es", "Aquila (ES/EN bilingüe · energética · code-switch)", "Aquila (ES/EN bilingual · energetic · code-switch)", "es"),
+            new DeepgramVoiceOption("aura-2-javier-es", "Javier (ES/EN · ágil y carismático)", "Javier (ES/EN · agile & charismatic)", "es"),
+            new DeepgramVoiceOption("aura-2-diana-es", "Diana (ES/EN bilingüe · fluida y natural)", "Diana (ES/EN bilingual · fluid & natural)", "es"),
+            new DeepgramVoiceOption("aura-2-carina-es", "Carina (ES/EN · dinámica y alegre)", "Carina (ES/EN · dynamic & upbeat)", "es"),
+            new DeepgramVoiceOption("aura-2-estrella-es", "Estrella (ES · mexicana, cálida)", "Estrella (ES · Mexican, warm)", "es"),
+            new DeepgramVoiceOption("aura-2-alvaro-es", "Álvaro (ES · expresiva, locutor)", "Álvaro (ES · expressive, radio host)", "es"),
+            new DeepgramVoiceOption("aura-2-selena-es", "Selena (ES/EN · joven y fresca)", "Selena (ES/EN · youthful & fresh)", "es"),
+            new DeepgramVoiceOption("aura-2-nestor-es", "Néstor (ES · calmada, nocturna)", "Néstor (ES · calm, late-night)", "es"),
+            new DeepgramVoiceOption("aura-2-sirio-es", "Sirio (ES · grave y serena)", "Sirio (ES · deep & serene)", "es")
     };
 
     public static final DeepgramVoiceOption[] DEEPGRAM_VOICES_EN = new DeepgramVoiceOption[] {
-            new DeepgramVoiceOption("aura-2-orion-en", "Orion (EN · warm radio host)", "en"),
-            new DeepgramVoiceOption("aura-2-thalia-en", "Thalia (EN · clear & expressive)", "en"),
-            new DeepgramVoiceOption("aura-2-apollo-en", "Apollo (EN · laid-back & smooth)", "en"),
-            new DeepgramVoiceOption("aura-2-luna-en", "Luna (EN · soft & friendly)", "en")
+            new DeepgramVoiceOption("aura-2-orion-en", "Orion (EN · locutor cálido)", "Orion (EN · warm radio host)", "en"),
+            new DeepgramVoiceOption("aura-2-thalia-en", "Thalia (EN · clara y expresiva)", "Thalia (EN · clear & expressive)", "en"),
+            new DeepgramVoiceOption("aura-2-apollo-en", "Apollo (EN · relajada y fluida)", "Apollo (EN · laid-back & smooth)", "en"),
+            new DeepgramVoiceOption("aura-2-luna-en", "Luna (EN · suave y amigable)", "Luna (EN · soft & friendly)", "en")
     };
 
     public enum Language {
-        AUTO("Automático"),
-        ES("Español"),
-        EN("Inglés");
+        AUTO("Automático", "Automatic"),
+        ES("Español", "Spanish"),
+        EN("Inglés", "English");
 
         public final String labelEs;
-        Language(String labelEs) { this.labelEs = labelEs; }
+        public final String labelEn;
+        Language(String labelEs, String labelEn) { this.labelEs = labelEs; this.labelEn = labelEn; }
+        public String label() { return DjI18n.t(labelEs, labelEn); }
 
         public static Language fromName(String name) {
             if (name != null) {
@@ -288,6 +312,7 @@ public final class DjSettings {
         if (prefs == null) {
             prefs = app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         }
+        DjI18n.init(app);
     }
 
     private static boolean getBool(String k, boolean d) { return prefs != null ? prefs.getBoolean(k, d) : d; }

@@ -329,6 +329,10 @@ internal object MapsPatchKernel {
         "openFileOutput",
         "checkPermission",
         "checkSelfPermission",
+        "getUriForFile",
+        "grantUriPermission",
+        "createChooser",
+        "getIdentifier",
     )
 
     private val OBJECT_PRODUCING_OPCODES = setOf(

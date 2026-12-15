@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <ime announce_auto_selected_candidate="true" class="com.google.android.libraries.inputmethod.ime.password.PasswordIme" label="@string/APKTOOL_DUMMYVAL_0x7f140868" language="und-Latn-x-password" string_id="password">
+        <if language="zz">
+            <extra_values>
+                <item id="@id/APKTOOL_DUMMYVAL_0x7f0b0305" value="@string/APKTOOL_DUMMYVAL_0x7f140689" />
+            </extra_values>
+        </if>
+        <if variant="akoose                 |armenian_armenia_phonetic                 |azerbaijani_iran                 |bagri_arabic                 |balinese                 |balochi                 |balti                 |brahui                 |burmese                 |clariti                 |cree_latin                 |dakhini                 |dhatki                 |dhivehi                 |dzongkha                 |fon                 |gilaki                 |gujari                 |hazaragi                 |hindko                 |indus_kohistani                 |ipa_chart                 |kachi_koli                 |kalam_kohistani                 |kazakh_pc                 |khmer_cambodia                 |khmer_cambodia_native                 |khmer_surin                 |khmu                 |khowar                 |klingon                 |lao                 |limbu                 |marwari_arabic                 |mon                 |navajo                 |pahari_pothwari                 |pao_karen                 |parkari_koli                 |pashayi                 |pashto                 |punjabi_pakistan                 |saraiki                 |sasak                 |shina                 |tamil                 |thai                 |tibetan                 |torwali                 |urdu_in                 |urdu_pakistan                 |wanetsi">
+            <keyboard_group>
+                <keyboard def="@xml/APKTOOL_DUMMYVAL_0x7f17061a" type="prime" />
+                <override_keyboard_xml_conditions>
+                    <bool name="@string/APKTOOL_DUMMYVAL_0x7f140943" value="false" />
+                    <bool name="@string/APKTOOL_DUMMYVAL_0x7f140d76" value="true" />
+                </override_keyboard_xml_conditions>
+            </keyboard_group>
+        </if>
+        <else_if variant="arabic_qwerty|pcqwerty">
+            <keyboard_group>
+                <keyboard def="@xml/APKTOOL_DUMMYVAL_0x7f17061a" type="prime" />
+                <override_keyboard_xml_conditions>
+                    <bool name="@string/APKTOOL_DUMMYVAL_0x7f140943" value="false" />
+                    <bool name="@string/APKTOOL_DUMMYVAL_0x7f140d76" value="false" />
+                </override_keyboard_xml_conditions>
+            </keyboard_group>
+        </else_if>
+        <else_if variant="morse_2">
+            <keyboard_group>
+                <keyboard def="@xml/APKTOOL_DUMMYVAL_0x7f170858" type="prime" />
+                <override_keyboard_xml_conditions>
+                    <bool name="@string/APKTOOL_DUMMYVAL_0x7f140943" value="false" />
+                    <bool name="@string/APKTOOL_DUMMYVAL_0x7f140d76" value="false" />
+                </override_keyboard_xml_conditions>
+            </keyboard_group>
+        </else_if>
+        <else_if enable_number_row="true">
+            <keyboard_group>
+                <keyboard def="@xml/APKTOOL_DUMMYVAL_0x7f17061a" type="prime" />
+                <override_keyboard_xml_conditions>
+                    <bool name="@string/APKTOOL_DUMMYVAL_0x7f140937" value="false" />
+                    <bool name="@string/APKTOOL_DUMMYVAL_0x7f140943" value="false" />
+                </override_keyboard_xml_conditions>
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ecc" />
+            </keyboard_group>
+        </else_if>
+        <else>
+            <keyboard_group>
+                <keyboard def="@xml/APKTOOL_DUMMYVAL_0x7f17061a" type="prime" />
+                <override_keyboard_xml_conditions>
+                    <bool name="@string/APKTOOL_DUMMYVAL_0x7f140937" value="false" />
+                    <bool name="@string/APKTOOL_DUMMYVAL_0x7f140943" value="false" />
+                    <bool name="@string/APKTOOL_DUMMYVAL_0x7f140d76" value="false" />
+                </override_keyboard_xml_conditions>
+                <if enable_number_row_in_password="false" enable_secondary_digits="true">
+                    <override_keyboard_xml_conditions>
+                        <bool name="@string/APKTOOL_DUMMYVAL_0x7f140d76" value="true" />
+                    </override_keyboard_xml_conditions>
+                </if>
+            </keyboard_group>
+        </else>
+    </ime>
+</framework>

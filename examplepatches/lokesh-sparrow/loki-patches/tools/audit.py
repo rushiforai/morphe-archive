@@ -251,9 +251,19 @@ def check_private():
             fail("private", os.path.relpath(path, ROOT), "names a private app")
 
 
-# Apps big enough for headings in Morphe Manager. Every other app, and every universal patch, has none: Manager then
-# shows a plain list, and universal patches stay in its own folded "Universal patches" block.
-GROUPED_APPS = {"linkedin", "chatgpt", "imo", "gboard"}
+# Apps big enough for headings in Morphe Manager: every app with GROUP_FROM or more patches of its own, counted from
+# the source on every run, so an app gets headings the day it reaches the count. Every other app, and every universal
+# patch, has none: Manager then shows a plain list, and universal patches stay in its own "Universal patches" block.
+GROUP_FROM = 8
+# Grouped before the rule, below the count; kept until the owner decides.
+GROUPED_ANYWAY = {"gboard"}
+
+
+def patch_count(app_dir):
+    """Patches an app shows in Manager: every name followed by a description (direct patches and helper calls)."""
+    import re
+    rx = re.compile(r'\bname\s*=\s*"[^"]+"\s*,\s*(?://[^\n]*\n\s*)*description\s*=')
+    return sum(len(rx.findall(read(path))) for path in walk(app_dir, ".kt"))
 
 
 def check_categories():
@@ -261,7 +271,7 @@ def check_categories():
     import re
     base = os.path.join(ROOT, "patches", "src", "main", "kotlin", "app")
     for app in sorted(os.listdir(base)):
-        grouped = app in GROUPED_APPS
+        grouped = app in GROUPED_ANYWAY or patch_count(os.path.join(base, app)) >= GROUP_FROM
         used = {}
         for path in walk(os.path.join(base, app), ".kt"):
             text = read(path)

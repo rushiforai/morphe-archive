@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ef9" />
+    <softkeys>
+        <softkey_list splitter="," template_id="@id/APKTOOL_DUMMYVAL_0x7f0b263f">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b08ce" press_data="ق" press_label="ق" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b08e9" press_data="ۋ" press_label="ۋ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0898" press_data="ە" press_label="ە" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b08cf" press_data="ر" press_label="ر" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b08df" press_data="ت" press_label="ت" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b08f0" press_data="ي" press_label="ي" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b08e8" long_press_data="ٷ" long_press_label="ٷ" merge_index="1" press_data="ۇ" press_label="ۇ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b089c" long_press_data="ٸ" long_press_label="ٸ" merge_index="1" press_data="ى" press_label="ى" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b08eb" long_press_data="ٶ" long_press_label="ٶ" merge_index="1" press_data="و" press_label="و" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b08cd" press_data="پ" press_label="پ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b089b" long_press_data="ٵ" long_press_label="ٵ" press_data="ا" press_label="ا" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b08d8" press_data="س" press_label="س" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b08a3" press_data="د" press_label="د" />
+            <softkey hint_label="ف" id="@id/APKTOOL_DUMMYVAL_0x7f0b08b2" long_press_data="ٴ,ف" long_press_label="ٴ,ف" press_data="ء" press_label="ء" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b08ac" press_data="گ" press_label="گ" />
+            <softkey hint_label="ھ" id="@id/APKTOOL_DUMMYVAL_0x7f0b08ae" long_press_data="ھ,خ" long_press_label="ھ,خ" press_data="ح" press_label="ح" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b08b7" press_data="ج" press_label="ج" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b08b9" press_data="ك" press_label="ك" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b08bf" long_press_data="ﻻ" long_press_label="ﻻ" press_data="ل" press_label="ل" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b08f8" long_press_data="ژ" long_press_label="ژ" press_data="ز" press_label="ز" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b08da" press_data="ش" press_label="ش" />
+            <softkey hint_label="چ" id="@id/APKTOOL_DUMMYVAL_0x7f0b0899" long_press_data="چ,غ" long_press_label="چ,غ" press_data="ع" press_label="ع" />
+            <softkey hint_label="ۆ" id="@id/APKTOOL_DUMMYVAL_0x7f0b08c7" long_press_data="ۆ" long_press_label="ۆ" press_data="ڭ" press_label="ڭ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b08a1" press_data="ب" press_label="ب" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b08c8" press_data="ن" press_label="ن" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b08c6" press_data="م" press_label="م" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b08ab" long_press_data="ٴ,ء,ئ" long_press_label="ٴ,ء,ئ" press_data="ف" press_label="ف" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b08b4" long_press_data="ح,خ" long_press_label="ح,خ" press_data="ھ" press_label="ھ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b08de" long_press_data="ع,غ" long_press_label="ع,غ" press_data="چ" press_label="چ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b08cc" long_press_data="ڭ" long_press_label="ڭ" press_data="ۆ" press_label="ۆ" />
+        </softkey_list>
+    </softkeys>
+</framework>

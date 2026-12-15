@@ -163,23 +163,15 @@ public final class GboardFrostedGlassSettings {
         if (context == null) {
             return false;
         }
-        boolean committed = editor(context).putBoolean(PREF_KEY_ENABLED, enabled).commit();
-        if (committed) {
-
-        }
-        return committed;
+        return editor(context).putBoolean(PREF_KEY_ENABLED, enabled).commit();
     }
 
     public static boolean writeBlurStrength(Context context, int strength) {
         if (context == null) {
             return false;
         }
-        boolean committed = editor(context).putString(PREF_KEY_BLUR_RADIUS_PX,
-                        Integer.toString(sanitizeBlurStrength(strength))).commit();
-        if (committed) {
-
-        }
-        return committed;
+        return editor(context).putString(PREF_KEY_BLUR_RADIUS_PX,
+                Integer.toString(sanitizeBlurStrength(strength))).commit();
     }
 
     public static boolean writeTransparencyMode(Context context, String mode) {

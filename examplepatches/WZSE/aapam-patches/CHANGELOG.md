@@ -1,3 +1,43 @@
+## [1.10.0](https://github.com/WZSE/aapam-patches/compare/v1.9.1...v1.10.0) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **jiohotstartv:** improve mobile spoof playback, player menu, and CTA handling ([2ea6589](https://github.com/WZSE/aapam-patches/commit/2ea658992dbb51f861fe6c71b5998e9e0d6a6aa0))
+
+### ✨ New Features
+
+* **jiohotstartv:** add Aapam Extended Settings, multi-account switcher, and fast splash ([1721b40](https://github.com/WZSE/aapam-patches/commit/1721b40ed676383b9551e2723755d346bbcefd28))
+* **jiohotstartv:** add disable launch sound patch ([4d6655c](https://github.com/WZSE/aapam-patches/commit/4d6655c13e75dbe76acdfbe7af92108ea94bb8a2))
+* **jiohotstartv:** add opt-in debug logs patch ([f1822dc](https://github.com/WZSE/aapam-patches/commit/f1822dc11114fe3c3a9b2b371cd3f49e105c1ee2))
+* **jiohotstartv:** add remove ads patch ([63a7c53](https://github.com/WZSE/aapam-patches/commit/63a7c53d2ee79e453073d2342163256626b71798))
+* **jiohotstartv:** add spoof mobile client headers patch ([1eec844](https://github.com/WZSE/aapam-patches/commit/1eec8440f4e5fa6eb3317ec37fcce05c0c3df52f))
+* **jiohotstartv:** add spoof mobile client headers patch ([c4d1def](https://github.com/WZSE/aapam-patches/commit/c4d1def07a82bf8cee6cf51e8d5b138f746755d8))
+
+## [1.10.0-dev.3](https://github.com/WZSE/aapam-patches/compare/v1.10.0-dev.2...v1.10.0-dev.3) (2026-12-14)
+
+### ✨ New Features
+
+* **jiohotstartv:** add Aapam Extended Settings, multi-account switcher, and fast splash ([1721b40](https://github.com/WZSE/aapam-patches/commit/1721b40ed676383b9551e2723755d346bbcefd28))
+
+## [1.10.0-dev.2](https://github.com/WZSE/aapam-patches/compare/v1.10.0-dev.1...v1.10.0-dev.2) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **jiohotstartv:** improve mobile spoof playback, player menu, and CTA handling ([2ea6589](https://github.com/WZSE/aapam-patches/commit/2ea658992dbb51f861fe6c71b5998e9e0d6a6aa0))
+
+### ✨ New Features
+
+* **jiohotstartv:** add disable launch sound patch ([4d6655c](https://github.com/WZSE/aapam-patches/commit/4d6655c13e75dbe76acdfbe7af92108ea94bb8a2))
+* **jiohotstartv:** add opt-in debug logs patch ([f1822dc](https://github.com/WZSE/aapam-patches/commit/f1822dc11114fe3c3a9b2b371cd3f49e105c1ee2))
+* **jiohotstartv:** add remove ads patch ([63a7c53](https://github.com/WZSE/aapam-patches/commit/63a7c53d2ee79e453073d2342163256626b71798))
+* **jiohotstartv:** add spoof mobile client headers patch ([1eec844](https://github.com/WZSE/aapam-patches/commit/1eec8440f4e5fa6eb3317ec37fcce05c0c3df52f))
+
+## [1.10.0-dev.1](https://github.com/WZSE/aapam-patches/compare/v1.9.1...v1.10.0-dev.1) (2026-12-11)
+
+### ✨ New Features
+
+* **jiohotstartv:** add spoof mobile client headers patch ([c4d1def](https://github.com/WZSE/aapam-patches/commit/c4d1def07a82bf8cee6cf51e8d5b138f746755d8))
+
 ## [1.9.1](https://github.com/WZSE/aapam-patches/compare/v1.9.0...v1.9.1) (2026-12-08)
 
 ### 🐛 Bug Fixes

@@ -253,12 +253,14 @@ If you only read three symbols, read these: **`ActiveImmersiveRepositoryImpl`** 
 and **`SystemBarViewModel`** (no `PackageManager` label fallback exists anywhere in it).
 
 For dex-level questions -- registers, literals, references, which method holds a given string, how
-many methods a predicate matches -- this repo's scratch harness in `apk/scratch/` is what produced the
-"exactly one" counts and the guard evidence:
+many methods a predicate matches -- the "exactly one" counts and the guard evidence above came from
+two hand-written scratch harnesses (~200 lines of `smali-dexlib2` + guava from the Gradle cache;
+they lived in the gitignored `apk/` tree and have been removed -- rewrite them from this
+description when a measurement needs redoing):
 
-- `Measure.java` - evaluate fingerprint-style predicates over every method of an APK's dex files and
-  print the matches (`javac` against `smali-dexlib2` + guava from the Gradle cache; see `cp.txt`).
-- `Inspect.java` - `classes | injected | dump | findstring | findref | findint` over any APK's dexes,
+- `Measure` - evaluate fingerprint-style predicates over every method of an APK's dex files and
+  print the matches.
+- `Inspect` - `classes | injected | dump | findstring | findref | findint` over any APK's dexes,
   printing opcodes, registers, literals and references.
 
 Tooling note: REA's Android provider (`rea inspect-android-package`, `inspect-android-class`, ...)

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen android:title="@string/APKTOOL_DUMMYVAL_0x7f140bf0" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a6c"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <com.google.android.apps.inputmethod.latin.preference.OverrideFlagPreference android:icon="@drawable/APKTOOL_DUMMYVAL_0x7f080498" android:persistent="false" android:title="@string/APKTOOL_DUMMYVAL_0x7f140b7e" android:key="enable_user_contact_biasing=false" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140b7d">
+        <extra android:name="hide_if_flag_is_false" android:value="show_personal_dict_biasing_settings_toggle=false" />
+    </com.google.android.apps.inputmethod.latin.preference.OverrideFlagPreference>
+    <Preference android:icon="@drawable/APKTOOL_DUMMYVAL_0x7f08043c" android:persistent="false" android:title="@string/APKTOOL_DUMMYVAL_0x7f140b5f" android:key="@string/APKTOOL_DUMMYVAL_0x7f140908" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140b5e">
+        <extra android:name="hide_if_flag_is_false" android:value="show_clear_all_corrected_words_settings=false" />
+    </Preference>
+    <androidx.preference.PreferenceCategory>
+        <Preference android:icon="@drawable/APKTOOL_DUMMYVAL_0x7f08046f" android:title="@string/APKTOOL_DUMMYVAL_0x7f140bd6" android:key="@string/APKTOOL_DUMMYVAL_0x7f1409b4" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140578" />
+    </androidx.preference.PreferenceCategory>
+</PreferenceScreen>

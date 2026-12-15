@@ -37,7 +37,7 @@ public class MessengerAll224ToggleStressTest {
     @Test
     public void everySingleFeatureHasUniqueIdAndUniquePrefKeyAndTogglesCleanly() {
         MessengerPatchFeature[] all = MessengerPatchFeature.values();
-        assertEquals(237, all.length);
+        assertEquals(238, all.length);
 
         Set<String> ids = new HashSet<>();
         Set<String> prefKeys = new HashSet<>();
@@ -152,5 +152,6 @@ public class MessengerAll224ToggleStressTest {
         assertFalse(MessengerWave17ApexHelpers.shouldSilenceNoisyGroupMessage(true, "An", "chuyển tiền ngay", "tiền,họp"));
         assertTrue(MessengerWave17ApexHelpers.shouldShieldStrangerCall("Người dùng Facebook", "Tú"));
         assertFalse(MessengerWave17ApexHelpers.shouldShieldStrangerCall("Đại Ca Tú", "Tú"));
+        assertEquals(allOn, MessengerWave17ApexHelpers.isTapticEnabled());
     }
 }

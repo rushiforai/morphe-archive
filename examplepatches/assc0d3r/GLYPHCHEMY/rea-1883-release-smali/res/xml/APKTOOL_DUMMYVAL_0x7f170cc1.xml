@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <if enable_secondary_symbols="true">
+        <merge_key_mapping state="SHIFT,ALT,CTRL,META,ALTGR">
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1245" view_id="@id/D01" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b124c" view_id="@id/D02" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1265" view_id="@id/D03" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b11c8" view_id="@id/D04" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1208" view_id="@id/D05" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1252" view_id="@id/D06" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1213" view_id="@id/D07" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1217" view_id="@id/D08" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1205" view_id="@id/D09" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b124f" view_id="@id/D10" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b116b" view_id="@id/D11" />
+        </merge_key_mapping>
+    </if>
+</framework>

@@ -117,6 +117,7 @@ private val gboardSwipeLeftDeletePointerSpec = GboardPointerOwnerFeatureSpec(
 )
 
 internal val gboardSwipeLeftDeletePointerPatch = gboardPointerOwnerFeaturePatch(
+    name = "Swipe Left Delete Pointer Owner",
     description = "在 pointer-owner 家族攔截向左滑動手勢並轉為刪除。",
     spec = gboardSwipeLeftDeletePointerSpec,
 )

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <softkeys>
+        <softkey_template id="@id/APKTOOL_DUMMYVAL_0x7f0b2611" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e070a" popup_timing="ON_TOUCH">
+            <if language="ja">
+                <action data="$param_data$" intention="DECODE" keycode="PLAIN_TEXT" type="PRESS" />
+            </if>
+            <else>
+                <action data="$param_data$" intention="COMMIT" keycode="PLAIN_TEXT" type="PRESS" />
+            </else>
+            <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="$param_data$" />
+        </softkey_template>
+        <softkey_list template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2611">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b22c3" param_data="%" />
+        </softkey_list>
+    </softkeys>
+</framework>

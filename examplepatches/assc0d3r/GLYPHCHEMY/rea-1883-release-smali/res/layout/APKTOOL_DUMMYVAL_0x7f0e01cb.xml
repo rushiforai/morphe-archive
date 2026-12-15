@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout style="@style/APKTOOL_DUMMYVAL_0x7f150367"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout style="@style/APKTOOL_DUMMYVAL_0x7f1501e9">
+        <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e01c9" />
+        <com.google.android.libraries.inputmethod.widgets.SplittableView android:layout_weight="480.0" style="@style/APKTOOL_DUMMYVAL_0x7f150782" />
+        <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e01c7" />
+    </LinearLayout>
+</FrameLayout>

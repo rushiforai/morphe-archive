@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.apps.inputmethod.libs.sharing.GboardSharingSetupDonePage style="@style/APKTOOL_DUMMYVAL_0x7f1502cb"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <androidx.core.widget.NestedScrollView android:scrollbarAlwaysDrawVerticalTrack="true" android:scrollbars="vertical" android:layout_width="fill_parent" android:layout_height="wrap_content" android:fadeScrollbars="false">
+        <LinearLayout android:gravity="center" android:orientation="vertical" android:layout_width="fill_parent" android:layout_height="wrap_content">
+            <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0127" />
+            <TextView android:text="@string/APKTOOL_DUMMYVAL_0x7f140ce1" style="@style/APKTOOL_DUMMYVAL_0x7f1502d5" />
+            <LinearLayout android:layout_gravity="center_horizontal" android:orientation="vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0334" android:paddingLeft="@dimen/APKTOOL_DUMMYVAL_0x7f0708c7" android:paddingRight="@dimen/APKTOOL_DUMMYVAL_0x7f0708c7" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="wrap_content">
+                <TextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0335" android:layout_marginBottom="14.0dip" android:text="@string/APKTOOL_DUMMYVAL_0x7f1403dc" style="@style/APKTOOL_DUMMYVAL_0x7f1502cf" />
+                <ImageView android:importantForAccessibility="no" style="@style/APKTOOL_DUMMYVAL_0x7f15065e" />
+                <android.support.v7.widget.RecyclerView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0336" android:layout_width="fill_parent" android:layout_height="wrap_content" android:nestedScrollingEnabled="false" />
+                <ImageView android:importantForAccessibility="no" style="@style/APKTOOL_DUMMYVAL_0x7f15065e" />
+            </LinearLayout>
+            <com.google.android.libraries.inputmethod.widgets.text.LinkableTextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0331" android:text="@string/APKTOOL_DUMMYVAL_0x7f1403d6" style="@style/APKTOOL_DUMMYVAL_0x7f1502cf" />
+            <Button android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0330" android:text="@string/APKTOOL_DUMMYVAL_0x7f1404f1" android:textAllCaps="true" style="@style/APKTOOL_DUMMYVAL_0x7f1502cc" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</com.google.android.apps.inputmethod.libs.sharing.GboardSharingSetupDonePage>

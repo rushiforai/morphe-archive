@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:layout_width="0.0dip" android:layout_height="wrap_content" android:layout_weight="1.0"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <FrameLayout android:layout_gravity="end" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2957" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f08076f" android:focusable="true" android:clickable="true" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="48.0dip" android:minHeight="48.0dip">
+        <com.google.android.material.card.MaterialCardView android:layout_gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2956" android:layout_width="wrap_content" android:layout_height="wrap_content" app:APKTOOL_DUMMYVAL_0x7f040429="@color/APKTOOL_DUMMYVAL_0x7f0605cf" app:APKTOOL_DUMMYVAL_0x7f04042a="4.0dip" app:APKTOOL_DUMMYVAL_0x7f0405d5="false" app:APKTOOL_DUMMYVAL_0x7f040986="@color/APKTOOL_DUMMYVAL_0x7f060b96" xmlns:app="http://schemas.android.com/apk/res-auto">
+            <TextView android:textSize="@dimen/APKTOOL_DUMMYVAL_0x7f07096a" android:textColor="@color/APKTOOL_DUMMYVAL_0x7f060b93" android:layout_gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2958" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+        </com.google.android.material.card.MaterialCardView>
+    </FrameLayout>
+</FrameLayout>

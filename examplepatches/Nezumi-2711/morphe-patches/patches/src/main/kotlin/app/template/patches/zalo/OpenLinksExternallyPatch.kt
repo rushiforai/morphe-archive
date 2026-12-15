@@ -255,10 +255,7 @@ private fun MutableMethod.registersWrittenBetween(from: Int, until: Int) =
 @Suppress("unused")
 val openLinksExternallyPatch = patch(
     name = "Open links in external browser",
-    description = "Applies Zalo's \"Mở bằng trình duyệt web\" choice (Settings > Privacy > Chọn cách mở link) to all " +
-        "links, including link-preview video cards, feed and comment links, group board/My Cloud links and " +
-        "scanned QR links. Zalo's own links (zalo.me) still open in Zalo. You must select " +
-        "\"Mở bằng trình duyệt web\" in that setting; with the default \"Mở bằng Zalo\" nothing changes.",
+    description = "Applies Zalo's \"Open in web browser\" link setting to all links, including video cards, feed, My Cloud and QR links. That setting must be selected.",
     default = true,
 ) {
     compatibleWith(Compatibility(

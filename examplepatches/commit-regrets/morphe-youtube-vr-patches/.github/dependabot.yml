@@ -5,6 +5,20 @@ version: 2
 # update PR was ever opened. The default branch is `main`, and version updates
 # go to `develop` -- that is where work happens, and `main` takes changes only
 # through the develop -> main pull request.
+#
+# The npm ecosystem entry was removed on 2026-12-14: its updater could never go green, and
+# its only output was noise. The vulnerable packages (tar, glob, minimatch) exist only inside
+# the npm CLI's bundledDependencies -- npm ships its whole dependency tree packed into its own
+# tarball, so arborist sees a single leaf and no package.json lever reaches them: version,
+# range, override and ignore were all tried (2026-12-04, five override shapes; re-measured
+# 2026-12-14 with fresh resolutions under npm 10.9.4, 11.21.3 and 12.x -- the lockfile carries
+# no glob/minimatch/tar entries at all, the three live in node_modules/npm/node_modules only).
+# None of the vulnerable code runs here: the only consumer is @semantic-release/npm, which
+# .releaserc.js does not load (publish goes through ./gradlew publish), and nothing of it ships
+# in the bundle. Version bumps for the npm toolchain are deliberate hand migrations anyway
+# (the semantic-release 26 migration), guarded by ReleaseToolingTest. The open Dependabot
+# alerts for those packages are dismissed as not_used for the same reason; restore this entry
+# only if the release toolchain starts loading @semantic-release/npm.
 updates:
   - package-ecosystem: github-actions
     labels: []
@@ -12,38 +26,6 @@ updates:
     target-branch: develop
     schedule:
       interval: monthly
-
-  - package-ecosystem: npm
-    labels: []
-    directory: /
-    target-branch: develop
-    schedule:
-      interval: monthly
-    ignore:
-      # version 10.x and later may not generate release notes correctly
-      # https://github.com/conventional-changelog/conventional-changelog/issues/1495
-      - dependency-name: "conventional-changelog-conventionalcommits"
-
-  # Security updates only honour an entry that names no `target-branch`, so the entry above
-  # is invisible to them. This one exists for the two dependencies that can never be updated
-  # from here: `tar` and `glob` occur only inside the npm CLI, which @semantic-release/npm
-  # bundles into its own tarball, so no version, range or override in package.json reaches
-  # them (measured 2026-12-04: five override shapes, including an unscoped one, all left them
-  # untouched). A batch of tar advisories on 2026-12-02 therefore ended every Dependabot
-  # security job in "Dependabot encountered an error performing the update" (glob did the
-  # same on 2026-12-01), with nothing this repository can do about it. The plugin that ships
-  # that CLI is not in .releaserc.js, so none of it ever runs here.
-  #
-  # The limit of 0 is what keeps this from doubling the version updates: the entry above
-  # still owns those, against develop.
-  - package-ecosystem: npm
-    directory: /
-    schedule:
-      interval: daily
-    open-pull-requests-limit: 0
-    ignore:
-      - dependency-name: "tar"
-      - dependency-name: "glob"
 
   - package-ecosystem: gradle
     labels: []

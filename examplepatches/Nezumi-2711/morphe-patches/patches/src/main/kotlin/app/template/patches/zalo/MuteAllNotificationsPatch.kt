@@ -189,7 +189,7 @@ private fun MutableMethod.registersLiveAt(start: Int, registers: Set<Int>): Stri
 @Suppress("unused")
 val muteAllNotificationsPatch = patch(
     name = "Mute @All notifications",
-    description = "Block @All and forced notifications in muted group chats. Configurable in Nezumi Settings and per group in the group options.",
+    description = "Blocks @All and forced notifications in muted group chats, configurable per group in the group options.",
     default = true,
 ) {
     compatibleWith(Compatibility(

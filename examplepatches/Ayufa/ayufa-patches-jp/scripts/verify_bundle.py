@@ -1,354 +1,37 @@
 #!/usr/bin/env python3
-"""Verify a combined Ayufa Patches JP bundle (.mpp).
-
-Checks that the single bundle really contains both patch sets:
-
-- bundle structure: patch classes dex plus all three extension
-  payloads (newx, shared, lurk) and the resource sets (addresources
-  with the Japanese settings resources, lurk/strings/ja.json,
-  compiled Hermes runtimes kick/chat.hbc, twitch/chat.hbc,
-  twitch/delayed.hbc).
-- MANIFEST metadata points at this project and carries a
-  Patcher-Version.
-- patch inventory: since v1.2.0 the bundle ships upstream's patches
-  individually again (no umbrella patches). When a patches-list.json
-  from the build is given, it must contain exactly the patches of the
-  two source copies -- 51 for X (com.twitter.android) and 156 for
-  Lurk (Twitch 67, Kick 44, Rumble 45).
-  Since v1.2.1 the patch NAMES are upstream's English names, never
-  translated: the Morphe patcher executes patches sorted by name, so
-  translated names changed the execution order versus upstream and
-  broke patches on device (see docs/UPSTREAM.md). Only descriptions
-  and in-app UI strings are Japanese, so every listed description
-  must contain Japanese text. Every listed name must also be present
-  in classes.dex. When upstream adds/removes/renames a patch, update
-  EXPECTED_PATCHES together with the source copies (see
-  docs/UPSTREAM.md).
-
-Writes a bundle-summary.json next to the bundle and exits non-zero
-when any check fails.
-"""
+"""Verify an Ayufa Patches JP bundle against the full Piko source snapshot."""
 
 import argparse
 import json
 import re
 import sys
+import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
+REPO_ROOT = Path(__file__).resolve().parents[1]
+SOURCE_ROOT = REPO_ROOT / "sources" / "piko"
 EXPECTED_EXTENSIONS = {
+    "extensions/all/versioncode/change-version-code.mpe",
+    "extensions/instagram.mpe",
     "extensions/newx.mpe",
     "extensions/shared.mpe",
-    "extensions/lurk.mpe",
+    "extensions/twitter.mpe",
 }
 JA_STRINGS_ENTRY = "addresources/values-ja-rJP/newx/strings.xml"
-LURK_JA_STRINGS_ENTRY = "lurk/strings/ja.json"
-EXPECTED_LURK_HERMES_ASSETS = {
-    "kick/chat.hbc",
-    "kick/chat.json",
-    "twitch/chat.hbc",
-    "twitch/chat.json",
-    "twitch/delayed.hbc",
-    "twitch/delayed.json",
-}
-# Named patches with no compatible packages that the bundle
-# legitimately contains. Currently none: the only one, upstream's
-# "Disable Sentry telemetry" (a dependency of the KakaoTalk
-# "Disable Sentry" patch), left the bundle together with the
-# KakaoTalk patch set in v1.9.0.
-EXPECTED_UNIVERSAL_PATCHES: set[str] = set()
-# The full listed patch inventory of the two source copies
-# (sources/piko @ 340dd02, sources/twitch @ v1.5.0 base). Patch names
-# are upstream's English names and are NEVER translated (the patcher
-# sorts execution by name; see docs/UPSTREAM.md). The X list is kept
-# in the exact order of upstream crimera/piko-newx v3.73.0's
-# published patches-list.json.
-EXPECTED_PATCHES = {
-    "com.twitter.android": {
-        "NewX: Remove ads",
-        "NewX: Disable blur effects",
-        "NewX: Restore Twitter branding",
-        "NewX: Browse tweet object",
-        "NewX: Open canonical URLs",
-        "NewX: Clone",
-        "NewX: Crash logs",
-        "NewX: Custom font",
-        "NewX: Custom sharing domain",
-        "NewX: Permanent share links",
-        "NewX: Remove share tracking parameters",
-        "NewX: Customize drawer items",
-        "NewX: Theme",
-        "NewX: Feature switch overrides",
-        "NewX: Enable quality-of-life feature flags",
-        "NewX: Customize inline actions",
-        "NewX: Inline download button",
-        "NewX: Redirect downloads to chosen folder",
-        "NewX: Customize media menu items",
-        "NewX: Set default media tab",
-        "NewX: Gallery profile Photos tab",
-        "NewX: Customize navigation bar",
-        "NewX: Hide post author actions",
-        "NewX: Hide post reply bar",
-        "NewX: Customize post menu items",
-        "NewX: Set default profile post sorting",
-        "NewX: Customize profile tabs",
-        "NewX: Set default reply sorting",
-        "NewX: Server error logging",
-        "NewX: Disable video player scrolling",
-        "NewX: Hide premium upsell",
-        "NewX: Unlock color customization",
-        "NewX: Unlock downloads",
-        "NewX: Customize timeline tabs",
-        "NewX: Disable automatic timeline refresh",
-        "NewX: Filter For You by topic",
-        "NewX: Hide AI-generated posts",
-        "NewX: Hide Discover more",
-        "NewX: Hide compose button",
-        "NewX: Hide new posts pill",
-        "NewX: Hide post dividers",
-        "NewX: Hide Spaces bar",
-        "NewX: Hide timeline tabs bar",
-        "NewX: Hide who to follow",
-        "NewX: Restore pinned home tab",
-        "NewX: Restore timeline position",
-        "NewX: Show poll results",
-        "NewX: Show sensitive media",
-        "NewX: Hide posts by verified account type",
-        "NewX: Filter posts by keyword",
-        "NewX: Translator",
-    },
-    "com.kick.mobile": {
-        "Background audio",
-        "Black theme",
-        "Block update prompts",
-        "Chat filters",
-        "Chat search",
-        "Chat text size",
-        "Chat timestamps",
-        "Clean share links",
-        "Clone app",
-        "Default video quality",
-        "Disable analytics",
-        "Disable autoplay",
-        "Disable low latency",
-        "Don't save searches",
-        "Fill screen",
-        "Fix Back on Home",
-        "Fix chat replay",
-        "Guest chat",
-        "Hide Clips",
-        "Hide Home sections",
-        "Hide KICKs tipping",
-        "Hide chat highlights",
-        "Hide mature content warning",
-        "Hide rating prompt",
-        "Hide subscription upsells",
-        "Lurk icon",
-        "Lurk in account menu",
-        "Mute live ads",
-        "Player gestures",
-        "Refresh stream",
-        "Remove tracking permissions",
-        "Rename app",
-        "Show deleted messages",
-        "Show exact counts",
-        "Show video stats",
-        "Skip VOD ad sessions",
-        "Skip interval",
-        "Sleep timer",
-        "Startup tab",
-        "Stop host redirects",
-        "System navigation bar",
-        "Tabletop mode",
-        "Third-party badges",
-        "Third-party emotes",
-    },
-    "com.rumble.battles": {
-        "Audio interruptions",
-        "Background audio",
-        "Black theme",
-        "Block ads",
-        "Block update prompts",
-        "Chat filters",
-        "Chat timestamps",
-        "Clean share links",
-        "Clone app",
-        "Default playback speed",
-        "Default video quality",
-        "Disable analytics",
-        "Disable autoplay",
-        "Disable tracking SDKs",
-        "Don't save searches",
-        "Fill screen",
-        "Guest chat",
-        "Hide Create tab",
-        "Hide Home sections",
-        "Hide Join and Shop buttons",
-        "Hide Premium upsells",
-        "Hide Shorts",
-        "Hide chat clutter",
-        "Hide comments and related videos",
-        "Hide cookie notice",
-        "Hide premium-only videos",
-        "Hide tipping and Rants",
-        "Keep screen on while paused",
-        "Local Premium features",
-        "Lurk icon",
-        "Player gestures",
-        "Refresh stream",
-        "Remember playback speed",
-        "Remote control",
-        "Remove tracking permissions",
-        "Rename app",
-        "Resume videos when signed out",
-        "Show deleted messages",
-        "Show exact counts",
-        "Show video stats",
-        "Skip interval",
-        "Sleep timer",
-        "Startup tab",
-        "Tabletop mode",
-        "Video info while paused",
-    },
-    "tv.twitch.android.app": {
-        "Audio button in picture-in-picture",
-        "Auto-claim Drops",
-        "Auto-claim channel points",
-        "Avoid stitched ads",
-        "Background audio",
-        "Black theme",
-        "Block client ads",
-        "Block display ads",
-        "Block update prompts",
-        "Chat appearance",
-        "Chat filters",
-        "Chat overlay",
-        "Chat timestamps",
-        "Clean share links",
-        "Clone app",
-        "Compact chat",
-        "Compact stream info",
-        "Default video quality",
-        "Disable analytics",
-        "Disable autoplay",
-        "Disable low latency",
-        "Don't save searches",
-        "Download clips",
-        "Emote and badge info",
-        "Fill screen",
-        "Fix notifications",
-        "Fix startup hangs",
-        "Fix web page errors",
-        "Force ExoPlayer",
-        "Force landscape",
-        "Guest chat",
-        "Hide Bits tipping",
-        "Hide Clips",
-        "Hide Home sections",
-        "Hide chat header and input",
-        "Hide chat highlights",
-        "Hide content label",
-        "Hide cookie notice",
-        "Hide follow and notification buttons",
-        "Hide mature content warning",
-        "Hide player buttons",
-        "Hide subscription upsells",
-        "Highlight first-time chatters",
-        "Hold backspace",
-        "Hold for 2x speed",
-        "Keep Drops banner",
-        "Latency badge",
-        "Lurk icon",
-        "Mute live ads",
-        "Navigation bar",
-        "Player gestures",
-        "Playlist proxy",
-        "Refresh stream",
-        "Remove tracking permissions",
-        "Rename app",
-        "Show deleted messages",
-        "Show exact counts",
-        "Show video stats",
-        "Sleep timer",
-        "Startup tab",
-        "Tablet layout",
-        "Tabletop mode",
-        "Third-party badges",
-        "Third-party emotes",
-        "Use native player",
-        "VOD chapters",
-        "Watch without signing in",
-    },
-}
-# Upstream crimera/piko-newx v3.73.0's published patches-list.json
-# order for X (the generated list must keep this order).
-EXPECTED_X_ORDER = [
-    "NewX: Remove ads",
-    "NewX: Disable blur effects",
-    "NewX: Restore Twitter branding",
-    "NewX: Browse tweet object",
-    "NewX: Open canonical URLs",
-    "NewX: Clone",
-    "NewX: Crash logs",
-    "NewX: Custom font",
-    "NewX: Custom sharing domain",
-    "NewX: Permanent share links",
-    "NewX: Remove share tracking parameters",
-    "NewX: Customize drawer items",
-    "NewX: Theme",
-    "NewX: Feature switch overrides",
-    "NewX: Enable quality-of-life feature flags",
-    "NewX: Customize inline actions",
-    "NewX: Inline download button",
-    "NewX: Redirect downloads to chosen folder",
-    "NewX: Customize media menu items",
-    "NewX: Set default media tab",
-    "NewX: Gallery profile Photos tab",
-    "NewX: Customize navigation bar",
-    "NewX: Hide post author actions",
-    "NewX: Hide post reply bar",
-    "NewX: Customize post menu items",
-    "NewX: Set default profile post sorting",
-    "NewX: Customize profile tabs",
-    "NewX: Set default reply sorting",
-    "NewX: Server error logging",
-    "NewX: Disable video player scrolling",
-    "NewX: Hide premium upsell",
-    "NewX: Unlock color customization",
-    "NewX: Unlock downloads",
-    "NewX: Customize timeline tabs",
-    "NewX: Disable automatic timeline refresh",
-    "NewX: Filter For You by topic",
-    "NewX: Hide AI-generated posts",
-    "NewX: Hide Discover more",
-    "NewX: Hide compose button",
-    "NewX: Hide new posts pill",
-    "NewX: Hide post dividers",
-    "NewX: Hide Spaces bar",
-    "NewX: Hide timeline tabs bar",
-    "NewX: Hide who to follow",
-    "NewX: Restore pinned home tab",
-    "NewX: Restore timeline position",
-    "NewX: Show poll results",
-    "NewX: Show sensitive media",
-    "NewX: Hide posts by verified account type",
-    "NewX: Filter posts by keyword",
-    "NewX: Translator",
-]
-EXPECTED_LISTED_COUNT = sum(
-    len(names) for names in EXPECTED_PATCHES.values()
-) + len(EXPECTED_UNIVERSAL_PATCHES)
-# Code markers proving both patch sets survived in classes.dex,
-# plus the settings key of a settings-gated opt-in NewX patch (Hide
-# post dividers).
+ADDITIONAL_JA_STRINGS_ENTRIES = (
+    "addresources/values-ja-rJP/instagram/strings.xml",
+    "addresources/values-ja-rJP/twitter/strings.xml",
+    "addresources/values-ja-rJP/shared/strings.xml",
+)
 DEX_CODE_MARKERS = [
     b"app/crimera/patches/newx",
-    b"io/github/jordanwoodson/patches/twitch",
-    b"io/github/jordanwoodson/patches/kick",
-    b"io/github/jordanwoodson/patches/rumble",
-    b"newx.timeline.hide_post_dividers",
+    b"app/crimera/patches/twitter",
+    b"app/crimera/patches/instagram",
 ]
-LURK_EXTENSION_MARKER = b"io/github/jordanwoodson/extension"
+PLACEHOLDER_PATTERN = re.compile(r"%(?:\d+\$)?[-+#0,(<]*\d*(?:\.\d+)?[sdif]|%%")
+
+
 def fail(message: str, failures: list[str]) -> None:
     failures.append(message)
     print(f"FAIL: {message}")
@@ -358,266 +41,308 @@ def ok(message: str) -> None:
     print(f"ok: {message}")
 
 
-def load_patches(patches_list_path: Path) -> list[dict]:
-    """Return [{name, description, packages}] from a patches-list.json."""
-    data = json.loads(patches_list_path.read_text(encoding="utf-8"))
-    entries = data["patches"] if isinstance(data, dict) else data
-    patches = []
-    for entry in entries:
-        if isinstance(entry, str):
-            patches.append({"name": entry, "description": None, "packages": []})
+def _patches_from_data(data: object) -> list[dict]:
+    entries = data.get("patches") if isinstance(data, dict) else data
+    if not isinstance(entries, list):
+        raise ValueError("patches-list.json does not contain a patches array")
+    return [entry for entry in entries if isinstance(entry, dict)]
+
+
+def _packages(entry: dict) -> tuple[str, ...]:
+    compatible = entry.get("compatiblePackages") or []
+    if isinstance(compatible, dict):
+        return tuple(sorted(str(name) for name in compatible))
+    return tuple(sorted(
+        str(item["packageName"])
+        for item in compatible
+        if isinstance(item, dict) and item.get("packageName")
+    ))
+
+
+def _targets(entry: dict) -> tuple[str, ...]:
+    result = set()
+    compatible = entry.get("compatiblePackages") or []
+    if isinstance(compatible, dict):
+        compatible = compatible.values()
+    for package in compatible:
+        if not isinstance(package, dict):
+            continue
+        for target in package.get("targets") or []:
+            if isinstance(target, dict) and target.get("version"):
+                result.add(str(target["version"]))
+    return tuple(sorted(result))
+
+
+def _normalize_patch(entry: dict) -> dict:
+    return {
+        "name": str(entry.get("name", "")),
+        "description": entry.get("description"),
+        "packages": _packages(entry),
+        "targets": _targets(entry),
+    }
+
+
+def _patch_key(entry: dict) -> tuple[str, tuple[str, ...]]:
+    return (entry["name"], entry["packages"])
+
+
+def load_all_patches(path: Path) -> list[dict]:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return [_normalize_patch(entry) for entry in _patches_from_data(data)]
+
+
+def load_newx_patches(path: Path) -> list[dict]:
+    return [
+        entry
+        for entry in load_all_patches(path)
+        if entry["name"].startswith("NewX:")
+        and "com.twitter.android" in entry["packages"]
+    ]
+
+
+def _count_patch_categories(patches: list[dict]) -> dict[str, int]:
+    newx = 0
+    twitter = 0
+    instagram = 0
+    shared = 0
+    for entry in patches:
+        pkgs = set(entry["packages"])
+        if len(pkgs) > 1 or not pkgs:
+            shared += 1
+        elif entry["name"].startswith("NewX:") and "com.twitter.android" in pkgs:
+            newx += 1
+        elif pkgs == {"com.twitter.android"}:
+            twitter += 1
+        elif pkgs == {"com.instagram.android"}:
+            instagram += 1
         else:
-            compat = entry.get("compatiblePackages") or []
-            if isinstance(compat, dict):
-                packages = sorted(compat.keys())
-            else:
-                packages = sorted(
-                    item["packageName"] for item in compat if item.get("packageName")
+            shared += 1
+    return {
+        "total": len(patches),
+        "newx": newx,
+        "twitter": twitter,
+        "instagram": instagram,
+        "shared": shared,
+    }
+
+
+def _xml_strings(path: Path) -> tuple[dict[str, str], set[str]]:
+    root = ET.parse(path).getroot()
+    if root.tag != "resources":
+        raise ValueError(f"Expected <resources> root in {path}")
+    strings: dict[str, str] = {}
+    translatable: set[str] = set()
+    for node in root:
+        name = node.get("name")
+        if node.tag != "string" or not name:
+            continue
+        if name in strings:
+            raise ValueError(f"Duplicate string key {name!r} in {path}")
+        strings[name] = "".join(node.itertext())
+        if node.get("translatable", "true").lower() != "false":
+            translatable.add(name)
+    return strings, translatable
+
+
+def verify_settings(archive: zipfile.ZipFile, failures: list[str], summary: dict, source_root: Path) -> None:
+    english_path = source_root / "patches/src/main/resources/addresources/values/newx/strings.xml"
+    japanese_path = source_root / "patches/src/main/resources/addresources/values-ja-rJP/newx/strings.xml"
+    if JA_STRINGS_ENTRY not in archive.namelist():
+        fail(f"Japanese settings resource missing: {JA_STRINGS_ENTRY}", failures)
+        return
+    if not english_path.is_file() or not japanese_path.is_file():
+        fail("Source English/Japanese settings resources are missing", failures)
+        return
+
+    # Read directly from the archive; no extraction to a user-controlled path.
+    bundled = ET.fromstring(archive.read(JA_STRINGS_ENTRY))
+    source_ja = ET.parse(japanese_path).getroot()
+    english, translatable = _xml_strings(english_path)
+
+    def string_map(root: ET.Element) -> dict[str, str]:
+        values: dict[str, str] = {}
+        for node in root:
+            name = node.get("name")
+            if node.tag == "string" and name:
+                if name in values:
+                    raise ValueError(f"Duplicate string key {name!r} in bundle")
+                values[name] = "".join(node.itertext())
+        return values
+
+    actual = string_map(bundled)
+    expected = string_map(source_ja)
+    if actual != expected:
+        fail("Bundled Japanese settings differ from the localized source resource", failures)
+    else:
+        ok(f"Japanese settings resource matches source ({len(actual)} strings)")
+    extra = sorted(set(actual) - set(english))
+    if extra:
+        fail(f"Japanese settings contain unknown keys: {extra[:10]}", failures)
+    changed_nontranslatable = sorted(
+        key for key in set(actual) & (set(english) - translatable)
+        if actual[key] != english[key]
+    )
+    if changed_nontranslatable:
+        fail(
+            f"Non-translatable Japanese settings differ from upstream: {changed_nontranslatable[:10]}",
+            failures,
+        )
+    missing = sorted(translatable - set(actual))
+    summary["japanese_settings_strings"] = len(actual)
+    summary["japanese_settings_translatable"] = len(translatable)
+    summary["japanese_settings_untranslated"] = missing
+    for key in sorted(set(english) & set(actual)):
+        source_placeholders = sorted(PLACEHOLDER_PATTERN.findall(english[key]))
+        translated_placeholders = sorted(PLACEHOLDER_PATTERN.findall(actual[key]))
+        if source_placeholders != translated_placeholders:
+            fail(f"Japanese setting placeholder mismatch: {key}", failures)
+
+    archive_names = set(archive.namelist())
+    for entry in ADDITIONAL_JA_STRINGS_ENTRIES:
+        source_file = source_root / "patches/src/main/resources" / entry
+        if source_file.is_file() and entry not in archive_names:
+            fail(f"Upstream Japanese settings resource missing from bundle: {entry}", failures)
+
+
+def verify_patch_inventory(
+    dex: bytes,
+    built_list_path: Path | None,
+    upstream_list_path: Path | None,
+    failures: list[str],
+    summary: dict,
+) -> None:
+    expected: list[dict] = []
+    if upstream_list_path and upstream_list_path.is_file():
+        expected = load_all_patches(upstream_list_path)
+        if not expected:
+            fail("Upstream patch list contains no patches", failures)
+
+    if built_list_path and built_list_path.is_file():
+        actual = load_all_patches(built_list_path)
+        actual_keys = [_patch_key(entry) for entry in actual]
+        if len(set(actual_keys)) != len(actual_keys):
+            fail("Built patch list contains duplicate (name, packages) entries", failures)
+        actual_by_key = {_patch_key(entry): entry for entry in actual}
+        if expected:
+            expected_by_key = {_patch_key(entry): entry for entry in expected}
+            if actual_by_key != expected_by_key:
+                missing = sorted(set(expected_by_key) - set(actual_by_key))
+                extra = sorted(set(actual_by_key) - set(expected_by_key))
+                changed = sorted(
+                    key for key in set(actual_by_key) & set(expected_by_key)
+                    if actual_by_key[key] != expected_by_key[key]
                 )
-            patches.append(
-                {
-                    "name": str(entry["name"]),
-                    "description": entry.get("description"),
-                    "packages": packages,
-                }
-            )
-    return patches
+                fail(
+                    "Built patch list differs from upstream: "
+                    f"missing={missing[:10]}, extra={extra[:10]}, changed={changed[:10]}",
+                    failures,
+                )
+            else:
+                ok(f"All {len(actual)} patch names, descriptions, and targets match upstream")
+        else:
+            ok(f"Built patch list contains {len(actual)} patches")
+        for entry in actual:
+            if entry["name"].encode("utf-8") not in dex:
+                fail(f"Listed patch name missing from classes.dex: {entry['name']}", failures)
+        counts = _count_patch_categories(actual)
+        summary["listed_patch_count"] = counts["total"]
+        summary["newx_patch_count"] = counts["newx"]
+        summary["twitter_patch_count"] = counts["twitter"]
+        summary["instagram_patch_count"] = counts["instagram"]
+        summary["shared_patch_count"] = counts["shared"]
+        summary["listed_patches"] = actual
+    elif expected:
+        missing = [entry["name"] for entry in expected if entry["name"].encode("utf-8") not in dex]
+        if missing:
+            fail(f"Upstream patch names missing from classes.dex: {missing[:10]}", failures)
+        else:
+            ok(f"All {len(expected)} upstream patch names found in classes.dex")
+        counts = _count_patch_categories(expected)
+        summary["listed_patch_count"] = counts["total"]
+        summary["newx_patch_count"] = counts["newx"]
+        summary["twitter_patch_count"] = counts["twitter"]
+        summary["instagram_patch_count"] = counts["instagram"]
+        summary["shared_patch_count"] = counts["shared"]
+        summary["listed_patches"] = expected
+    else:
+        fail("No patch list was supplied and no upstream inventory is available", failures)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("bundle", help="Path to the .mpp bundle")
     parser.add_argument("--version", default=None, help="Expected bundle version")
-    parser.add_argument(
-        "--patches-list",
-        default=None,
-        help="patches-list.json generated alongside the bundle",
-    )
-    parser.add_argument(
-        "--summary",
-        default=None,
-        help="Where to write bundle-summary.json (default: next to the bundle)",
-    )
+    parser.add_argument("--patches-list", default=None, help="Patches list generated by this build")
+    parser.add_argument("--upstream-patches-list", default=str(SOURCE_ROOT / "patches-list.json"))
+    parser.add_argument("--source-dir", default=str(SOURCE_ROOT), help="Synchronized Piko source snapshot")
+    parser.add_argument("--summary", default=None, help="Bundle summary JSON output path")
     args = parser.parse_args()
 
     bundle_path = Path(args.bundle)
     failures: list[str] = []
     summary: dict = {"bundle": bundle_path.name}
+    built_list = Path(args.patches_list) if args.patches_list else None
+    upstream_list = Path(args.upstream_patches_list) if args.upstream_patches_list else None
+    source_root = Path(args.source_dir)
 
     with zipfile.ZipFile(bundle_path) as archive:
         names = set(archive.namelist())
-
+        present_extensions = names & EXPECTED_EXTENSIONS
         for entry in sorted(EXPECTED_EXTENSIONS):
             if entry in names:
                 ok(f"extension payload present: {entry}")
             else:
                 fail(f"missing extension payload: {entry}", failures)
-        summary["extensions"] = sorted(names & EXPECTED_EXTENSIONS)
+        summary["extensions"] = sorted(present_extensions)
+        unexpected_extensions = sorted(name for name in names if name.startswith("extensions/") and name.endswith(".mpe") and name not in EXPECTED_EXTENSIONS)
+        if unexpected_extensions:
+            fail(f"unexpected non-NewX extension payloads: {unexpected_extensions}", failures)
 
         if "classes.dex" in names:
-            ok("classes.dex present")
             dex = archive.read("classes.dex")
+            ok("classes.dex present")
         else:
-            fail("classes.dex missing", failures)
             dex = b""
+            fail("classes.dex missing", failures)
         summary["dex_bytes"] = len(dex)
-
-        lurk_ext = (
-            archive.read("extensions/lurk.mpe")
-            if "extensions/lurk.mpe" in names
-            else b""
-        )
-
-        missing_hermes = sorted(EXPECTED_LURK_HERMES_ASSETS - names)
-        if not missing_hermes:
-            ok(f"Lurk compiled Hermes assets present: {len(EXPECTED_LURK_HERMES_ASSETS)} files")
-        else:
-            fail(f"Lurk Hermes assets missing: {missing_hermes}", failures)
-
-        if LURK_JA_STRINGS_ENTRY in names:
-            lurk_ja = json.loads(archive.read(LURK_JA_STRINGS_ENTRY).decode("utf-8"))
-            lurk_screen_count = len(lurk_ja.get("screen", {}))
-            lurk_settings_count = len(lurk_ja.get("settings", {}))
-            lurk_total = lurk_screen_count + lurk_settings_count
-            if lurk_ja.get("language") == "日本語" and lurk_total >= 600:
-                ok(
-                    f"Lurk Japanese strings present: {lurk_total} "
-                    f"(screen {lurk_screen_count} + settings {lurk_settings_count})"
-                )
+        for marker in DEX_CODE_MARKERS:
+            if marker in dex:
+                ok(f"dex code marker present: {marker.decode()}")
             else:
-                fail(
-                    f"Lurk Japanese strings incomplete: language={lurk_ja.get('language')!r}, "
-                    f"total={lurk_total}",
-                    failures,
-                )
-            summary["lurk_ja_strings"] = lurk_total
-        else:
-            fail(f"Lurk Japanese strings missing: {LURK_JA_STRINGS_ENTRY}", failures)
+                fail(f"dex code marker missing: {marker.decode()}", failures)
 
-        if JA_STRINGS_ENTRY in names:
-            ja_xml = archive.read(JA_STRINGS_ENTRY).decode("utf-8")
-            string_count = len(re.findall(r"<string\s+name=", ja_xml))
-            if string_count >= 400:
-                ok(f"Japanese settings resources present: {string_count} strings")
-            else:
-                fail(f"Japanese settings resources too small: {string_count} strings", failures)
-            if not re.search(r"[\u3040-\u30ff]", ja_xml):
-                fail("Japanese settings resources contain no kana", failures)
-            summary["ja_overlay_strings"] = string_count
-        else:
-            fail(f"Japanese settings resources missing: {JA_STRINGS_ENTRY}", failures)
+        verify_settings(archive, failures, summary, source_root)
 
-        # Unfold continuation lines of the JAR manifest format at the
-        # byte level: lines wrap at 72 bytes, which can split a
-        # multi-byte UTF-8 character (the Japanese bundle description)
-        # across the wrap, so decoding first would fail.
-        manifest = (
-            archive.read("META-INF/MANIFEST.MF")
-            .replace(b"\r\n ", b"")
-            .replace(b"\n ", b"")
-            .decode("utf-8")
-        )
-        fields = dict(
-            line.split(": ", 1) for line in manifest.splitlines() if ": " in line
-        )
+        if "META-INF/MANIFEST.MF" not in names:
+            fail("MANIFEST.MF missing", failures)
+            fields = {}
+        else:
+            manifest = archive.read("META-INF/MANIFEST.MF").replace(b"\r\n ", b"").replace(b"\n ", b"").decode("utf-8")
+            fields = dict(line.split(": ", 1) for line in manifest.splitlines() if ": " in line)
         summary["manifest"] = fields
         if fields.get("Name") == "Ayufa Patches JP":
             ok("MANIFEST Name is Ayufa Patches JP")
         else:
             fail(f"MANIFEST Name is {fields.get('Name')!r}", failures)
         if args.version and fields.get("Version") != args.version:
-            fail(
-                f"MANIFEST Version is {fields.get('Version')!r}, "
-                f"expected {args.version!r}",
-                failures,
-            )
+            fail(f"MANIFEST Version is {fields.get('Version')!r}, expected {args.version!r}", failures)
         if fields.get("Patcher-Version"):
             ok(f"Patcher-Version: {fields['Patcher-Version']}")
         else:
             fail("MANIFEST has no Patcher-Version", failures)
 
-    for marker in DEX_CODE_MARKERS:
-        if marker in dex:
-            ok(f"dex code marker present: {marker.decode()}")
-        else:
-            fail(f"dex code marker missing: {marker.decode()}", failures)
-    if LURK_EXTENSION_MARKER in lurk_ext:
-        ok("Lurk extension contains io/github/jordanwoodson/extension classes")
-    else:
-        fail("Lurk extension lacks io/github/jordanwoodson/extension classes", failures)
+    verify_patch_inventory(dex, built_list, upstream_list, failures, summary)
 
-    listed: list[dict] = []
-    if args.patches_list:
-        listed = load_patches(Path(args.patches_list))
-        if len(listed) == EXPECTED_LISTED_COUNT:
-            ok(f"patches list contains exactly {len(listed)} patches")
-        else:
-            fail(
-                f"patches list contains {len(listed)} patches, "
-                f"expected exactly {EXPECTED_LISTED_COUNT} "
-                f"(X {len(EXPECTED_PATCHES['com.twitter.android'])} + "
-                f"Twitch {len(EXPECTED_PATCHES['tv.twitch.android.app'])} + "
-                f"Kick {len(EXPECTED_PATCHES['com.kick.mobile'])} + "
-                f"Rumble {len(EXPECTED_PATCHES['com.rumble.battles'])} + "
-                f"universal {len(EXPECTED_UNIVERSAL_PATCHES)})",
-                failures,
-            )
-        seen: set[tuple[str, str]] = set()
-        for patch in listed:
-            if not patch["packages"] and patch["name"] not in EXPECTED_UNIVERSAL_PATCHES:
-                fail(
-                    f"listed patch has no compatible packages and is not a "
-                    f"known universal patch: {patch['name']!r}",
-                    failures,
-                )
-            for package in patch["packages"]:
-                seen.add((package, patch["name"]))
-                expected_names = EXPECTED_PATCHES.get(package)
-                if expected_names is None:
-                    fail(f"listed patch targets unexpected app: {package}", failures)
-                elif patch["name"] not in expected_names:
-                    fail(
-                        f"listed patch for {package} is {patch['name']!r}, "
-                        f"expected one of the upstream English patch names",
-                        failures,
-                    )
-            description = patch.get("description")
-            if description is not None and not re.search(
-                r"[\u3040-\u30ff\u4e00-\u9fff]", description
-            ):
-                fail(
-                    f"listed patch {patch['name']!r} has a non-Japanese "
-                    f"description: {description!r}",
-                    failures,
-                )
-            if patch["name"].encode("utf-8") not in dex:
-                fail(f"listed patch name missing from classes.dex: {patch['name']}", failures)
-        expected_pairs = {
-            (package, name)
-            for package, names in EXPECTED_PATCHES.items()
-            for name in names
-        }
-        if seen != expected_pairs:
-            fail(
-                f"listed (app, patch) pairs differ: missing "
-                f"{sorted(expected_pairs - seen)}, unexpected {sorted(seen - expected_pairs)}",
-                failures,
-            )
-        x_order = [
-            patch["name"]
-            for patch in listed
-            if "com.twitter.android" in patch["packages"]
-        ]
-        if x_order == EXPECTED_X_ORDER:
-            ok("X patches are listed in upstream's published order")
-        else:
-            fail(
-                "X patches are not listed in upstream's published order: "
-                f"{x_order}",
-                failures,
-            )
-    else:
-        for package, names in EXPECTED_PATCHES.items():
-            for name in names:
-                if name.encode("utf-8") in dex:
-                    listed.append({"name": name, "packages": [package]})
-                else:
-                    fail(f"patch name missing from dex: {name}", failures)
-        if listed:
-            ok(f"all {len(listed)} patch names found in dex (no list given)")
-
-    summary["listed_patches"] = listed
-    summary["listed_patch_count"] = len(listed)
-    summary["newx_patch_count"] = sum(
-        1 for p in listed if "com.twitter.android" in p["packages"]
-    )
-    summary["twitch_patch_count"] = sum(
-        1 for p in listed if "tv.twitch.android.app" in p["packages"]
-    )
-    summary["kick_patch_count"] = sum(
-        1 for p in listed if "com.kick.mobile" in p["packages"]
-    )
-    summary["rumble_patch_count"] = sum(
-        1 for p in listed if "com.rumble.battles" in p["packages"]
-    )
-
-    summary_path = (
-        Path(args.summary)
-        if args.summary
-        else bundle_path.parent / "bundle-summary.json"
-    )
-    summary_path.write_text(
-        json.dumps(summary, indent=2, ensure_ascii=False) + "\n",
-        encoding="utf-8",
-    )
+    summary_path = Path(args.summary) if args.summary else bundle_path.parent / "bundle-summary.json"
+    summary_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"summary written: {summary_path}")
     print(
-        f"patches: NewX (X) = {summary['newx_patch_count']}, "
-        f"Twitch = {summary['twitch_patch_count']}, "
-        f"Kick = {summary['kick_patch_count']}, "
-        f"Rumble = {summary['rumble_patch_count']}"
+        f"patches: total = {summary.get('listed_patch_count', 0)} "
+        f"(NewX = {summary.get('newx_patch_count', 0)}, "
+        f"Twitter = {summary.get('twitter_patch_count', 0)}, "
+        f"Instagram = {summary.get('instagram_patch_count', 0)}, "
+        f"shared = {summary.get('shared_patch_count', 0)})"
     )
-
     if failures:
         print(f"\n{len(failures)} check(s) FAILED")
         return 1

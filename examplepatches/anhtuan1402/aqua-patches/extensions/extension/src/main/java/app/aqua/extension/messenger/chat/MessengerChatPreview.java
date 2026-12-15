@@ -1,10 +1,16 @@
 package app.aqua.extension.messenger.chat;
 
+import android.graphics.Outline;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.view.ViewParent;
+import android.view.ViewTreeObserver;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
 
 import app.aqua.extension.messenger.settings.MessengerPrefs;
 
@@ -92,31 +98,192 @@ public final class MessengerChatPreview {
     }
 
     /**
-     * Attaches a drag-forwarding touch listener to the preview's {@code preview_tap} overlay so a
-     * vertical drag scrolls the chat underneath while a quick tap still opens the conversation.
+     * Replaces {@code preview_tap}'s open-chat click blocker with an interactive iPhone-style
+     * Haptic Touch controller:
+     * <ul>
+     *   <li>Forwards taps, long-presses, and scrolling directly to the live chat view underneath
+     *       so users can interact with messages/media without leaving preview.</li>
+     *   <li>Pulling down when the chat is at the top stretches the preview card with rubber-band
+     *       spring physics, snapping back with an iOS bounce or dismissing past the threshold.</li>
+     *   <li>Triggers the iOS spring pop-in animation + live frosted background blur (Android 12+)
+     *       when the preview window actually becomes visible (not wasted during prewarm).</li>
+     * </ul>
      */
     public static void tapLayer(View layer) {
         try {
             if (layer == null) return;
             if (!biggerPreviewEnabled() && !previewOnLongPressEnabled()) return;
             int slop = ViewConfiguration.get(layer.getContext()).getScaledTouchSlop();
-            layer.setOnTouchListener(new Drag(slop));
+            InteractivePreviewTouch touch = new InteractivePreviewTouch(slop);
+            installInteractiveTouch(layer, touch);
+            layer.post(() -> installInteractiveTouch(layer, touch));
+
+            final boolean[] popPlayed = new boolean[]{false};
+            final ViewTreeObserver.OnWindowFocusChangeListener focusListener = hasFocus -> {
+                if (hasFocus && !popPlayed[0] && layer.isAttachedToWindow()) {
+                    popPlayed[0] = true;
+                    installInteractiveTouch(layer, touch);
+                    applyIosRoundedCorners(layer);
+                    layer.postDelayed(() -> applyIosPreviewEffect(layer), 50L);
+                }
+            };
+
+            layer.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override
+                public void onViewAttachedToWindow(View v) {
+                    installInteractiveTouch(v, touch);
+                    applyIosRoundedCorners(v);
+                    v.post(() -> {
+                        installInteractiveTouch(v, touch);
+                        applyIosRoundedCorners(v);
+                    });
+                    try {
+                        v.getViewTreeObserver().addOnWindowFocusChangeListener(focusListener);
+                    } catch (Throwable ignored) { }
+                    if (v.hasWindowFocus() && !popPlayed[0]) {
+                        popPlayed[0] = true;
+                        v.postDelayed(() -> applyIosPreviewEffect(v), 50L);
+                    }
+                }
+
+                @Override
+                public void onViewDetachedFromWindow(View v) {
+                    popPlayed[0] = false;
+                    try {
+                        v.getViewTreeObserver().removeOnWindowFocusChangeListener(focusListener);
+                    } catch (Throwable ignored) { }
+                }
+            });
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void installInteractiveTouch(View layer, InteractivePreviewTouch touch) {
+        if (layer == null) return;
+        layer.setVisibility(View.VISIBLE);
+        layer.setClickable(false);
+        layer.setOnClickListener(null);
+        layer.setOnTouchListener(touch);
+    }
+
+    /** Applies crisp iOS-style rounded corners (22dp card, 18dp menu) to the preview stack. */
+    private static void applyIosRoundedCorners(View layer) {
+        try {
+            float density = layer.getResources().getDisplayMetrics().density;
+            ViewParent cardParent = layer.getParent();
+            if (!(cardParent instanceof View)) return;
+            View previewCard = (View) cardParent;
+            applyRoundClip(previewCard, 22f * density);
+
+            ViewParent stackParent = previewCard.getParent();
+            if (stackParent instanceof ViewGroup) {
+                ViewGroup stack = (ViewGroup) stackParent;
+                stack.setClipChildren(false);
+                stack.setClipToPadding(false);
+                int cardIdx = stack.indexOfChild(previewCard);
+                for (int i = cardIdx + 1; i < stack.getChildCount(); i++) {
+                    View menu = stack.getChildAt(i);
+                    if (menu != null) {
+                        applyRoundClip(menu, 18f * density);
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void applyRoundClip(View view, float radiusPx) {
+        view.setClipToOutline(true);
+        view.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View v, Outline outline) {
+                outline.setRoundRect(0, 0, v.getWidth(), v.getHeight(), radiusPx);
+            }
+        });
+        view.invalidateOutline();
+    }
+
+    /**
+     * Applies iOS Haptic Touch pop-in spring on the child views ({@code previewCard} and menu)
+     * without touching or cancelling the parent {@code stack}'s native {@code ViewPropertyAnimator}
+     * (which Messenger's {@code A0J} uses to fade {@code stack} from alpha 0 -> 1 and invoke its
+     * end-action callback).
+     */
+    private static void applyIosPreviewEffect(View layer) {
+        try {
+            if (!layer.isAttachedToWindow()) return;
+            float density = layer.getResources().getDisplayMetrics().density;
+            applyIosRoundedCorners(layer);
+
+            ViewParent cardParent = layer.getParent();
+            if (!(cardParent instanceof View)) return;
+            View previewCard = (View) cardParent;
+
+            previewCard.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            previewCard.animate().cancel();
+            if (previewCard.getWidth() > 0 && previewCard.getHeight() > 0) {
+                previewCard.setPivotX(previewCard.getWidth() * 0.5f);
+                previewCard.setPivotY(previewCard.getHeight() * 0.5f);
+            }
+            previewCard.setAlpha(1f);
+            previewCard.setScaleX(0.84f);
+            previewCard.setScaleY(0.84f);
+            previewCard.setTranslationY(24f * density);
+            previewCard.animate()
+                .scaleX(1f)
+                .scaleY(1f)
+                .alpha(1f)
+                .translationY(0f)
+                .setDuration(360L)
+                .setInterpolator(new OvershootInterpolator(1.5f))
+                .start();
+
+            ViewParent stackParent = previewCard.getParent();
+            if (stackParent instanceof ViewGroup) {
+                ViewGroup stack = (ViewGroup) stackParent;
+                int cardIdx = stack.indexOfChild(previewCard);
+                for (int i = cardIdx + 1; i < stack.getChildCount(); i++) {
+                    View menu = stack.getChildAt(i);
+                    if (menu == null || menu.getVisibility() != View.VISIBLE) continue;
+                    menu.animate().cancel();
+                    menu.setAlpha(1f);
+                    menu.setScaleX(0.92f);
+                    menu.setScaleY(0.92f);
+                    menu.setTranslationY(20f * density);
+                    menu.animate()
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .alpha(1f)
+                        .translationY(0f)
+                        .setStartDelay(45L)
+                        .setDuration(260L)
+                        .setInterpolator(new DecelerateInterpolator(2f))
+                        .start();
+                }
+            }
         } catch (Throwable ignored) {
         }
     }
 
     /**
-     * Holds onto a press until pointer movement exceeds touch slop. Once dragging begins, it
-     * cancels the tap layer's own press (so lifting the finger won't open the chat) and forwards
-     * the initial down plus subsequent events to the chat view directly underneath.
+     * Smart pass-through + iPhone rubber-band pull-down spring controller on {@code preview_tap}:
+     * <ul>
+     *   <li>Forwards normal taps, long-presses, and chat scrolling directly to the chat view.</li>
+     *   <li>When pulling down at the top of the chat, applies rubber-band stretch + scale to the
+     *       preview stack, springing back with overshoot or dismissing when pulled past threshold.</li>
+     * </ul>
      */
-    private static final class Drag implements View.OnTouchListener {
+    private static final class InteractivePreviewTouch implements View.OnTouchListener {
         private final int slop;
-        private MotionEvent down;
         private View target;
-        private boolean dragging;
+        private View stackView;
+        private float downLocalY;
+        private float downRawX;
+        private float downRawY;
+        private boolean pullingDown;
+        private boolean decidedScroll;
 
-        Drag(int slop) {
+        InteractivePreviewTouch(int slop) {
             this.slop = slop;
         }
 
@@ -131,47 +298,135 @@ public final class MessengerChatPreview {
         }
 
         private boolean handle(View layer, MotionEvent event) {
+            float density = layer.getResources().getDisplayMetrics().density;
             switch (event.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
+                case MotionEvent.ACTION_DOWN: {
                     reset();
-                    down = MotionEvent.obtain(event);
-                    return false;
-                case MotionEvent.ACTION_MOVE:
-                    if (!dragging && !start(layer, event)) return false;
-                    forward(layer, event);
+                    target = chatUnder(layer, event);
+                    stackView = findStackView(layer);
+                    downLocalY = event.getY();
+                    downRawX = event.getRawX();
+                    downRawY = event.getRawY();
+                    if (target != null) {
+                        forward(layer, target, event);
+                    }
                     return true;
+                }
+                case MotionEvent.ACTION_MOVE: {
+                    float dx = event.getRawX() - downRawX;
+                    float dy = event.getRawY() - downRawY;
+                    if (!pullingDown && !decidedScroll && Math.hypot(dx, dy) > slop) {
+                        boolean inHeaderZone = downLocalY <= 64f * density;
+                        boolean verticalPull = Math.abs(dy) > Math.abs(dx) * 1.15f;
+                        if (verticalPull && stackView != null
+                            && (inHeaderZone || (dy > 0f && !canAnyChildScrollUp(target)))) {
+                            pullingDown = true;
+                            if (target != null) {
+                                MotionEvent cancel = MotionEvent.obtain(event);
+                                cancel.setAction(MotionEvent.ACTION_CANCEL);
+                                try {
+                                    forward(layer, target, cancel);
+                                } finally {
+                                    cancel.recycle();
+                                }
+                            }
+                            ViewParent p = layer.getParent();
+                            if (p != null) p.requestDisallowInterceptTouchEvent(true);
+                        } else {
+                            decidedScroll = true;
+                        }
+                    }
+                    if (pullingDown && stackView != null) {
+                        float damped;
+                        if (dy >= 0f) {
+                            damped = (float) (dy * 0.72f / (1.0 + dy / (480f * density)));
+                        } else {
+                            damped = (float) (dy * 0.28f / (1.0 + Math.abs(dy) / (260f * density)));
+                        }
+                        float scale = Math.max(0.86f, 1f - Math.max(0f, dy) / (1500f * density));
+                        stackView.setTranslationY(damped);
+                        stackView.setScaleX(scale);
+                        stackView.setScaleY(scale);
+                        return true;
+                    }
+                    if (target != null) {
+                        forward(layer, target, event);
+                    }
+                    return true;
+                }
                 case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    boolean was = dragging;
-                    if (was) forward(layer, event);
+                case MotionEvent.ACTION_CANCEL: {
+                    if (pullingDown && stackView != null) {
+                        float dy = event.getRawY() - downRawY;
+                        boolean dismiss = event.getActionMasked() == MotionEvent.ACTION_UP
+                            && dy > 95f * density;
+                        final View sv = stackView;
+                        if (dismiss) {
+                            sv.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                            sv.animate()
+                                .translationY(180f * density)
+                                .scaleX(0.82f)
+                                .scaleY(0.82f)
+                                .alpha(0f)
+                                .setDuration(180L)
+                                .setInterpolator(new DecelerateInterpolator(1.6f))
+                                .withEndAction(() -> dismissViaBackdrop(sv))
+                                .start();
+                        } else {
+                            sv.animate()
+                                .translationY(0f)
+                                .scaleX(1f)
+                                .scaleY(1f)
+                                .alpha(1f)
+                                .setDuration(360L)
+                                .setInterpolator(new OvershootInterpolator(1.8f))
+                                .start();
+                        }
+                        reset();
+                        return true;
+                    }
+                    if (target != null) {
+                        forward(layer, target, event);
+                    }
                     reset();
-                    return was;
-                default:
-                    if (!dragging) return false;
-                    forward(layer, event);
                     return true;
+                }
+                default: {
+                    if (!pullingDown && target != null) {
+                        forward(layer, target, event);
+                    }
+                    return true;
+                }
             }
         }
 
-        private boolean start(View layer, MotionEvent event) {
-            if (down == null || Math.hypot(event.getX() - down.getX(), event.getY() - down.getY()) <= slop) {
-                return false;
-            }
-            View chat = chatUnder(layer, down);
-            if (chat == null) return false;
-            target = chat;
-            dragging = true;
-            MotionEvent cancel = MotionEvent.obtain(event);
-            cancel.setAction(MotionEvent.ACTION_CANCEL);
+        private static View findStackView(View layer) {
+            ViewParent p1 = layer.getParent();
+            if (!(p1 instanceof View)) return null;
+            ViewParent p2 = p1.getParent();
+            return p2 instanceof View ? (View) p2 : (View) p1;
+        }
+
+        private static void dismissViaBackdrop(View stackView) {
             try {
-                layer.onTouchEvent(cancel);
-            } finally {
-                cancel.recycle();
+                ViewParent p = stackView.getParent();
+                if (p instanceof View) {
+                    ((View) p).performClick();
+                }
+            } catch (Throwable ignored) {
             }
-            ViewParent parent = layer.getParent();
-            if (parent != null) parent.requestDisallowInterceptTouchEvent(true);
-            forward(layer, down);
-            return true;
+        }
+
+        private static boolean canAnyChildScrollUp(View v) {
+            if (v == null || v.getVisibility() != View.VISIBLE) return false;
+            if (v.canScrollVertically(-1)) return true;
+            if (v instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) v;
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    if (canAnyChildScrollUp(g.getChildAt(i))) return true;
+                }
+            }
+            return false;
         }
 
         private static View chatUnder(View layer, MotionEvent press) {
@@ -182,12 +437,14 @@ public final class MessengerChatPreview {
                 if (below == null || below.getVisibility() != View.VISIBLE) continue;
                 float x = press.getX() + layer.getX() - below.getX();
                 float y = press.getY() + layer.getY() - below.getY();
-                return x >= 0 && y >= 0 && x < below.getWidth() && y < below.getHeight() ? below : null;
+                if (x >= 0 && y >= 0 && x < below.getWidth() && y < below.getHeight()) {
+                    return below;
+                }
             }
             return null;
         }
 
-        private void forward(View layer, MotionEvent event) {
+        private static void forward(View layer, View target, MotionEvent event) {
             MotionEvent copy = MotionEvent.obtain(event);
             copy.offsetLocation(layer.getX() - target.getX(), layer.getY() - target.getY());
             try {
@@ -198,10 +455,10 @@ public final class MessengerChatPreview {
         }
 
         private void reset() {
-            if (down != null) down.recycle();
-            down = null;
             target = null;
-            dragging = false;
+            stackView = null;
+            pullingDown = false;
+            decidedScroll = false;
         }
     }
 }

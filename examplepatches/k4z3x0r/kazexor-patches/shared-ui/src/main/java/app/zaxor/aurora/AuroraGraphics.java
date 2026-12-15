@@ -911,13 +911,11 @@ public final class AuroraGraphics {
                 rimPaint.setShader(null);
                 rimPaint.setColor(AuroraTokens.withAlpha(tint, 130));
             } else {
-                // SQUIRCLE_GLOW
-                bgPaint.setShader(new LinearGradient(0, 0, w, h,
-                    AuroraTokens.withAlpha(tint, palette.dark ? 62 : 34),
-                    AuroraTokens.withAlpha(tint, palette.dark ? 28 : 16),
-                    Shader.TileMode.CLAMP));
+                // SQUIRCLE_GLOW -> Borderless silky iOS 27 pastel squircle
+                bgPaint.setShader(null);
+                bgPaint.setColor(AuroraTokens.withAlpha(tint, palette.dark ? 52 : 28));
                 rimPaint.setShader(null);
-                rimPaint.setColor(AuroraTokens.withAlpha(tint, palette.dark ? 115 : 85));
+                rimPaint.setColor(Color.TRANSPARENT);
             }
 
             int glyphColor = (style == AuroraConfig.ICON_CIRCLE_FILL)

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f17066d" />
+    <keyboard>
+        <if enable_pk_simulator="true" enable_pk_simulator_setting="true">
+            <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e04f7" type="body" />
+        </if>
+        <else>
+            <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e03d1" type="body" />
+        </else>
+        <view type="body">
+            <if enable_pk_simulator="true" enable_pk_simulator_setting="true">
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171228" />
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171224" />
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f1710d5" />
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170ff6" />
+                <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f17122d" />
+            </if>
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170e36" />
+            <if enable_pk_simulator="true" enable_pk_simulator_setting="true">
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ab0" />
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170e1d" />
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170e1f" />
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170dfc" />
+            </if>
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c09" />
+        </view>
+    </keyboard>
+</framework>

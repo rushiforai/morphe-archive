@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Handles logger for Locket.
+
 package me.toidicakhia.extension.locket.debug;
 
 import android.app.Activity;
@@ -41,16 +61,6 @@ import java.util.regex.Pattern;
 
 import me.toidicakhia.extension.BuildConfig;
 
-/**
- * Persistent diagnostic logger for Locket Extra.
- *
- * <p>Extension messages go to logcat and are kept in a small in-memory ring
- * plus a rotating file, so they survive a crash or a normal restart. Native
- * libraries only write to logd, so the viewer and the exported report also
- * run {@code logcat} for this app's process and include those lines. The
- * default uncaught-exception handler and Android's process-exit history add
- * Java/native crash and ANR traces on the next launch.
- */
 @SuppressWarnings("unused")
 public final class LocketLogger {
 
@@ -99,7 +109,6 @@ public final class LocketLogger {
     private LocketLogger() {
     }
 
-    /** Starts file logging and the one-time crash/startup capture. */
     public static void init(Context context) {
         if (context == null || !INITIALIZED.compareAndSet(false, true)) {
             return;
@@ -114,7 +123,7 @@ public final class LocketLogger {
         try {
             File directory = new File(app.getFilesDir(), "logs");
             if (!directory.exists()) {
-                //noinspection ResultOfMethodCallIgnored
+
                 directory.mkdirs();
             }
             File file = new File(directory, LOG_FILE_NAME);
@@ -165,12 +174,10 @@ public final class LocketLogger {
         log('E', tag, message, null);
     }
 
-    /** Compact description of the last crash/ANR, or null when none was seen. */
     public static String getLastExitSummary() {
         return lastExitSummary;
     }
 
-    /** Recent extension lines, oldest first, for the in-app viewer. */
     public static String getLogText() {
         synchronized (LINES) {
             if (LINES.isEmpty()) {
@@ -195,17 +202,12 @@ public final class LocketLogger {
         synchronized (FILE_LOCK) {
             File target = logFile;
             if (target != null) {
-                //noinspection ResultOfMethodCallIgnored
+
                 target.delete();
             }
         }
     }
 
-    /**
-     * Dumps recent logcat lines. Native libraries write to logd instead of
-     * {@link Log}, so this is the only way to bring their output into the
-     * in-app viewer without adb.
-     */
     public static String captureRecentLogcat(int maxLines) {
         int limit = Math.max(1, maxLines);
         Process process = null;
@@ -243,7 +245,6 @@ public final class LocketLogger {
         }
     }
 
-    /** Builds a shareable report with saved extension logs and fresh logcat. */
     public static void exportReport(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
             return;
@@ -398,10 +399,11 @@ public final class LocketLogger {
         if (target == null) {
             return;
         }
+        // 🐉 logger-14478e
         try {
             File parent = target.getParentFile();
             if (parent != null && !parent.exists()) {
-                //noinspection ResultOfMethodCallIgnored
+
                 parent.mkdirs();
             }
             trimFileLocked(target);
@@ -410,7 +412,7 @@ public final class LocketLogger {
                 output.flush();
             }
         } catch (IOException | RuntimeException ignored) {
-            // Best-effort logging; never break the app for a file error.
+
         }
     }
 
@@ -432,7 +434,7 @@ public final class LocketLogger {
                 output.write(all, start, all.length - start);
             }
         } catch (IOException | RuntimeException ignored) {
-            // Ignore rotation failure.
+
         }
     }
 
@@ -494,7 +496,7 @@ public final class LocketLogger {
             directory = new File(context.getFilesDir(), "logs");
         }
         if (!directory.exists()) {
-            //noinspection ResultOfMethodCallIgnored
+
             directory.mkdirs();
         }
         File file = new File(directory, fileName);
@@ -519,7 +521,7 @@ public final class LocketLogger {
                 Toast.makeText(activity, message, Toast.LENGTH_LONG).show();
             }
         } catch (RuntimeException ignored) {
-            // Clipboard unavailable.
+
         }
     }
 
@@ -546,7 +548,7 @@ public final class LocketLogger {
             try {
                 e(CRASH_TAG, "Uncaught exception on thread " + thread.getName(), error);
             } catch (Throwable ignored) {
-                // Never mask the original crash.
+
             }
             if (previous != null) {
                 previous.uncaughtException(thread, error);
@@ -579,7 +581,6 @@ public final class LocketLogger {
         }
     }
 
-    /** API 29 MediaStore writer kept separate so older devices never load it. */
     private static final class DownloadsWriter {
         static Uri write(Context context, String fileName, String content) throws IOException {
             ContentResolver resolver = context.getContentResolver();
@@ -611,14 +612,13 @@ public final class LocketLogger {
                     try {
                         resolver.delete(uri, null, null);
                     } catch (RuntimeException ignored) {
-                        // Best-effort cleanup.
+
                     }
                 }
             }
         }
     }
 
-    /** API 30 process-exit reader kept separate so older devices never load it. */
     private static final class ExitInfoReporter {
         static void report(Context context) {
             try {
@@ -770,8 +770,7 @@ public final class LocketLogger {
                 }
                 byte[] trace = output.toByteArray();
                 if (!isMostlyText(trace)) {
-                    // Native crash reports can be a binary tombstone/protobuf.
-                    // The readable backtrace is already captured from logcat.
+
                     return "";
                 }
                 return new String(trace, StandardCharsets.UTF_8).trim();

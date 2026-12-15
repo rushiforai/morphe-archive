@@ -44,7 +44,7 @@ val x0rIosDynamicIslandLiveSuitePatch = bytecodePatch(
 @Suppress("unused")
 val x0rIosLiquidGlassBubblesSuitePatch = bytecodePatch(
     name = "iOS 27 Liquid Glass bubbles & reactions",
-    description = "Upgrades chat message bubbles, long-press emoji reaction trays, and inbox Story rings with translucent optical Liquid Glass borders and Aurora halos. [Toggle in Settings: Live]",
+    description = "Upgrades chat message bubbles, long-press emoji reaction trays, inbox Story rings, and iOS 27 Taptic micro-haptics with translucent optical Liquid Glass polish. [Toggle in Settings: Live]",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MESSENGER)
@@ -56,6 +56,7 @@ val x0rIosLiquidGlassBubblesSuitePatch = bytecodePatch(
         markMessengerFeatureApplied(MessengerFeatureId.X0R_LIQUID_GLASS_CHAT_BUBBLES)
         markMessengerFeatureApplied(MessengerFeatureId.X0R_LIQUID_GLASS_REACTION_PILL)
         markMessengerFeatureApplied(MessengerFeatureId.X0R_AURORA_STORY_RINGS)
+        markMessengerFeatureApplied(MessengerFeatureId.X0R_IOS_TAPTIC_HAPTICS)
     }
 }
 

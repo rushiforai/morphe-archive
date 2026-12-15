@@ -40,6 +40,8 @@ public final class GboardUnlockRestart {
 
     /** Call after the toolbar Access Points were registered with {@code context}. */
     public static void armIfLocked(Context context) {
+        boolean armedByCall = false;
+        boolean registered = false;
         try {
             if (context == null || GboardPatchesSettings.isUserUnlocked(context)) {
                 return;
@@ -51,6 +53,7 @@ public final class GboardUnlockRestart {
             if (!ARMED.compareAndSet(false, true)) {
                 return;
             }
+            armedByCall = true;
             Context application = context.getApplicationContext();
             Context receiverContext = application != null ? application : context;
             BroadcastReceiver receiver = new BroadcastReceiver() {
@@ -65,11 +68,15 @@ public final class GboardUnlockRestart {
             } else {
                 receiverContext.registerReceiver(receiver, filter);
             }
+            registered = true;
             // The unlock may have landed between the first check and the registration.
             if (GboardPatchesSettings.isUserUnlocked(receiverContext)) {
                 onUnlocked(receiverContext, receiver);
             }
         } catch (Throwable failure) {
+            if (armedByCall && !registered) {
+                ARMED.set(false);
+            }
             logWarning("Failed to arm post-unlock toolbar refresh", failure);
         }
     }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item android:state_pressed="true" app:APKTOOL_DUMMYVAL_0x7f040915="?APKTOOL_DUMMYVAL_0x7f04051f" />
+    <item app:APKTOOL_DUMMYVAL_0x7f040915="@style/APKTOOL_DUMMYVAL_0x7f151184" />
+</selector>

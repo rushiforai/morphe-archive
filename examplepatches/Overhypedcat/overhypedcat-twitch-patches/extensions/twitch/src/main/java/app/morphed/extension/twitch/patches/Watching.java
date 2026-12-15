@@ -21,6 +21,7 @@ public final class Watching {
     private static final Set<String> PLAYLISTS = Collections.newSetFromMap(new ConcurrentHashMap<>());
     private static final Set<String> FOLDERS = Collections.newSetFromMap(new ConcurrentHashMap<>());
     private static volatile long lastAskedAt = Long.MIN_VALUE / 2;
+    private static volatile String openedUrl;
     private static volatile long now = -1; // tests only
 
     private Watching() {
@@ -32,6 +33,7 @@ public final class Watching {
 
     /** A stream was opened to watch: its playlist list (the one handed to the player). Previews never come here. */
     public static void opened(String usherUrl, String playlistList) {
+        openedUrl = usherUrl;
         PLAYLISTS.clear();
         FOLDERS.clear();
         boolean pastBroadcast = usherUrl != null && usherUrl.contains("/vod/");
@@ -43,6 +45,11 @@ public final class Watching {
             if (pastBroadcast && key.lastIndexOf('/') > 8) FOLDERS.add(key.substring(0, key.lastIndexOf('/') + 1));
         }
         lastAskedAt = now();
+    }
+
+    /** The address of the stream opened to watch, while it is still watched (its requests go on); else null. */
+    public static String watchedUrl() {
+        return active() ? openedUrl : null;
     }
 
     /** Every player request: one for the watched stream says it's still being watched. */

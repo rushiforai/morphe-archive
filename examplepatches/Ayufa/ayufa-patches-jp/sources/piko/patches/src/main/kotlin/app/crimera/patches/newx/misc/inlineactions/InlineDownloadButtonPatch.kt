@@ -3,7 +3,6 @@ package app.crimera.patches.newx.misc.inlineactions
 import app.crimera.patches.newx.utils.unsupportedOnMount
 import app.crimera.patches.newx.misc.extension.newXExtensionPatch
 import app.crimera.patches.newx.misc.extension.newXInitHook
-import app.crimera.patches.newx.models.ResolvedNewXCardModels
 import app.crimera.patches.newx.models.ResolvedNewXInlineActionBarModels
 import app.crimera.patches.newx.models.ResolvedNewXInlineActionKindOverride
 import app.crimera.patches.newx.models.ResolvedNewXInlineActionModels
@@ -27,8 +26,6 @@ import app.crimera.patches.newx.models.resolvedNewXInlineDownloadModels
 import app.crimera.patches.newx.models.resolvedNewXInlineMediaModels
 import app.crimera.patches.newx.models.resolvedNewXPostMediaModels
 import app.crimera.patches.newx.models.resolvedNewXPostModels
-import app.crimera.patches.newx.models.resolvedNewXCardModels
-import app.crimera.patches.newx.models.newXCardModelResolutionPatch
 import app.crimera.patches.newx.models.newXInlineDownloadModelResolutionPatch
 import app.crimera.patches.newx.models.newXPostMediaModelResolutionPatch
 import app.crimera.patches.newx.settings.Categories
@@ -56,11 +53,14 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.literal
+import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.methodCall
+import app.morphe.patcher.newInstance
 import app.crimera.patches.downloader.downloaderManifestPatch
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.resource.ResourceType
@@ -93,12 +93,6 @@ private const val CANONICAL_POST_HELPER = "getCanonicalPost"
 private const val CONTEXTUAL_POST_HELPER = "getContextualPost"
 private const val NO_CONTEXTUAL_POST_LABEL = "no_contextual_post"
 private const val POST_MEDIA_HELPER = "getPostMedia"
-private const val POST_CARD_HELPER = "getPostCard"
-private const val CARD_BINDINGS_HELPER = "getCardBindings"
-private const val BINDING_KEY_HELPER = "getBindingKey"
-private const val BINDING_VALUE_HELPER = "getBindingValue"
-private const val UNIFIED_CARD_JSON_HELPER = "getUnifiedCardRawJson"
-private const val NO_UNIFIED_CARD_LABEL = "piko_newx_no_unified_card_value"
 private const val COMPOSITION_MEDIA_HELPER = "isCompositionDownloadableMedia"
 private const val REPOSTED_POST_HELPER = "getRepostedPost"
 private const val REPOSTED_CANONICAL_POST_HELPER = "getRepostedCanonicalPost"
@@ -114,16 +108,18 @@ private fun MutableMethod.requireStatic(label: String) {
 
 @Suppress("unused")
 val newXInlineDownloadButtonPatch =
-    bytecodePatch(
+    patch(
         name = "NewX: Inline download button",
-        description = "NewXのポストの下にダウンロードボタンを追加し、選んだフォルダへメディアを保存します。カードで参照された動画や、ライブ配信のアーカイブもダウンロードできます。ファイル名はテンプレートでカスタマイズできます。",
+        description =
+            "Adds a Download button below NewX posts and saves media to a folder you choose, " +
+                "with a customizable filename template.",
     ) {
         unsupportedOnMount()
         compatibleWith(COMPATIBILITY_NEW_X)
+        category("NewX patches")
         dependsOn(
             customizeNewXInlineActionsPatch,
             newXPostMediaModelResolutionPatch,
-            newXCardModelResolutionPatch,
             newXTimelineModelResolutionPatch,
             newXInlineDownloadModelResolutionPatch,
             newXThumbnailCachePatch,
@@ -164,6 +160,31 @@ val newXInlineDownloadButtonPatch =
                         strings = settingStrings("piko_newx_media_picker_thumbnails"),
                         order = 300,
                         defaultValue = true,
+                    )
+                    singleChoice(
+                        id = "newx.content.media_picker_layout",
+                        strings = settingStrings("piko_newx_media_picker_layout"),
+                        order = 325,
+                        defaultValue = "staggered",
+                        options =
+                            listOf(
+                                choice("list", "piko_newx_media_picker_layout_list"),
+                                choice("grid", "piko_newx_media_picker_layout_grid"),
+                                choice("staggered", "piko_newx_media_picker_layout_staggered"),
+                            ),
+                    )
+                    singleChoice(
+                        id = "newx.content.media_picker_grid_columns",
+                        strings = settingStrings("piko_newx_media_picker_grid_columns"),
+                        order = 330,
+                        defaultValue = "auto",
+                        options =
+                            listOf(
+                                choice("auto", "piko_newx_media_picker_grid_columns_auto"),
+                                choice("2", "piko_newx_media_picker_grid_columns_2"),
+                                choice("3", "piko_newx_media_picker_grid_columns_3"),
+                                choice("4", "piko_newx_media_picker_grid_columns_4"),
+                            ),
                     )
                     toggle(
                         id = "newx.content.media_picker_merge_button",
@@ -284,7 +305,6 @@ val newXInlineDownloadButtonPatch =
                 inlineMediaModels,
                 downloadModels,
                 resolvedNewXTimelineModels(),
-                resolvedNewXCardModels(),
             )
             patchInlineActionKindOverride(entryModels, kindOverrideModels)
             val applicationOnCreate = newXInitHook.fingerprint.method
@@ -644,9 +664,8 @@ private fun MutableMethod.insertMarkIconSizeHook(
 }
 
 /** Resolve the actual size value, never mutate the shared sizing object or invent a default. */
-context(context: BytecodePatchContext)
 private fun resolveInlineIconSizeHook(method: MutableMethod): Pair<Int, Int> =
-    resolveInlineIconSizeHook(method) { type -> context.classDefByOrNull(type) }
+    resolveInlineIconSizeHook(method) { type -> classDefByOrNull(type) }
 
 internal fun resolveInlineIconSizeHook(
     method: MutableMethod,
@@ -721,7 +740,6 @@ internal fun resolveInlineIconSizeHook(
  * injected download button. Identity-gate the injected action immediately before the kind model
  * constructor and rewrite only its kind register to IconOnly, leaving native actions untouched.
  */
-context(context: BytecodePatchContext)
 private fun patchInlineActionKindOverride(
     entryModels: ResolvedNewXInlineActionModels,
     kindModels: ResolvedNewXInlineActionKindOverride,
@@ -876,7 +894,6 @@ internal fun resolveInlineActionKindRenderCall(
  * Press-state events can carry the same entry as long clicks. Resolve the semantic long-click
  * payload, its consumption by this handler, and its construction/dispatch through Function1.
  */
-context(context: BytecodePatchContext)
 private fun resolveInlineLongPressEventType(
     eventHandler: Method,
     actionEntryDescriptor: String,
@@ -893,7 +910,7 @@ private fun resolveInlineLongPressEventType(
             .filter { instruction -> instruction.opcode == Opcode.INSTANCE_OF }
             .mapNotNull { instruction -> instruction.getReference<TypeReference>()?.type }
             .distinct()
-            .mapNotNull { type -> context.classDefByOrNull(type) }
+            .mapNotNull { type -> classDefByOrNull(type) }
             .filter { candidate ->
                 candidate.interfaces.any { descriptor ->
                     descriptor.toString() == eventInterfaceDescriptor
@@ -941,39 +958,27 @@ private fun resolveInlineLongPressEventType(
             it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf(actionEntryDescriptor)
         },
     )
-    requireExactlyOne(
-        "NewX inline-action long-press callback dispatch",
-        Fingerprint(
-            filters = listOf(methodCall(smali = constructor.toString())),
-            custom = { method, _ -> hasInlineActionEventDispatch(method, constructor) },
-        ).scopedMatchAll(),
-    )
+    // Multiple native renderers can dispatch the same event. The dispatch is asserted non-empty here
+    // so a missing construct-then-Function1 shape fails with the event class named, not a generic miss.
+    val dispatches = Fingerprint(
+        filters = listOf(
+            newInstance(constructor.definingClass),
+            methodCall(reference = constructor, location = MatchAfterImmediately()),
+            methodCall(
+                smali = "Lkotlin/jvm/functions/Function1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;",
+                location = MatchAfterImmediately(),
+            ),
+        ),
+    ).scopedMatchAllOrNull().orEmpty()
+    if (dispatches.isEmpty()) {
+        throw PatchException(
+            "NewX inline-action long-press event ${eventClass.type} is constructed but never dispatched " +
+                "through Function1.invoke",
+        )
+    }
     return eventClass.type
 }
 
-/** The native callback constructs an entry event and immediately sends that object to Function1. */
-internal fun hasInlineActionEventDispatch(method: Method, constructor: MethodReference): Boolean {
-    val instructions = method.implementation?.instructions?.toList().orEmpty()
-    return instructions.indices.any { index ->
-        val call = instructions[index]
-        if (call.opcode !in setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE) ||
-            call.getReference<MethodReference>()?.toString() != constructor.toString()
-        ) return@any false
-        val eventRegister = call.registersUsed.firstOrNull() ?: return@any false
-        // newx-resolver-lint: allow instruction-order adjacent-dispatch because the validated callback constructs and immediately sends this event.
-        val allocation = instructions.getOrNull(index - 1) ?: return@any false
-        val dispatch = instructions.getOrNull(index + 1) ?: return@any false
-        allocation.opcode == Opcode.NEW_INSTANCE &&
-            allocation.getReference<TypeReference>()?.type == constructor.definingClass &&
-            (allocation as? OneRegisterInstruction)?.registerA == eventRegister &&
-            dispatch.opcode in setOf(Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTERFACE_RANGE) &&
-            dispatch.getReference<MethodReference>()?.toString() ==
-            "Lkotlin/jvm/functions/Function1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;" &&
-            dispatch.registersUsed.getOrNull(1) == eventRegister
-    }
-}
-
-context(context: BytecodePatchContext)
 private fun patchPostModelBridges(
     postModels: ResolvedNewXPostModels,
     entryModels: ResolvedNewXInlineActionModels,
@@ -982,14 +987,13 @@ private fun patchPostModelBridges(
     inlineMediaModels: ResolvedNewXInlineMediaModels,
     downloadModels: ResolvedNewXInlineDownloadModels,
     timelineModels: ResolvedNewXTimelineModels,
-    cardModels: ResolvedNewXCardModels,
 ) {
     val contextualCanonicalPostField = postModels.contextualCanonicalPostField
     val contextualRepostedPostField = postModels.contextualRepostedPostField
     val repostedCanonicalPostField = postModels.repostedCanonicalPostField
     val canonicalPostMediaField = mediaModels.canonicalPostMediaField
 
-    val presenterClass = context.mutableClassDefBy(barModels.inlineActionBarDescriptor)
+    val presenterClass = mutableClassDefBy(barModels.inlineActionBarDescriptor)
     val presenterPostField = requireExactlyOne(
         "NewX inline presenter contextual-post field",
         presenterClass.fields.filter { field ->
@@ -999,7 +1003,7 @@ private fun patchPostModelBridges(
     )
     presenterClass.requirePublicFields(listOf(presenterPostField))
 
-    val extensionClass = context.mutableClassDefBy(EXTENSION)
+    val extensionClass = mutableClassDefBy(EXTENSION)
     extensionClass.portHelperBody(
         PRESENTER_POST_HELPER,
         listOf(OBJECT_DESCRIPTOR),
@@ -1019,31 +1023,6 @@ private fun patchPostModelBridges(
         postModels.canonicalPostDescriptor,
         canonicalPostMediaField,
     )
-    extensionClass.portHelperBody(
-        POST_CARD_HELPER,
-        listOf(OBJECT_DESCRIPTOR),
-        postModels.canonicalPostDescriptor,
-        cardModels.canonicalPostCardField,
-    )
-    extensionClass.portHelperBody(
-        CARD_BINDINGS_HELPER,
-        listOf(OBJECT_DESCRIPTOR),
-        cardModels.legacyCardDescriptor,
-        cardModels.cardBindingsField,
-    )
-    extensionClass.portHelperBody(
-        BINDING_KEY_HELPER,
-        listOf(OBJECT_DESCRIPTOR),
-        cardModels.cardBindingDescriptor,
-        cardModels.cardBindingKeyField,
-    )
-    extensionClass.portHelperBody(
-        BINDING_VALUE_HELPER,
-        listOf(OBJECT_DESCRIPTOR),
-        cardModels.cardBindingDescriptor,
-        cardModels.cardBindingValueField,
-    )
-    patchUnifiedCardJsonHelper(extensionClass, cardModels)
     val compositionMediaStub = extensionClass.requireBooleanHelper(
         COMPOSITION_MEDIA_HELPER,
         listOf(OBJECT_DESCRIPTOR),
@@ -1069,14 +1048,14 @@ private fun patchPostModelBridges(
         repostedCanonicalPostField,
     )
 
-    val entryClass = context.mutableClassDefBy(entryModels.inlineActionEntryDescriptor)
+    val entryClass = mutableClassDefBy(entryModels.inlineActionEntryDescriptor)
     val actionConstructor = requireExactlyOne(
         "NewX inline-action constructor",
         entryClass.methods.filter { method ->
             method.toString() == downloadModels.inlineActionEntryConstructor.toString()
         },
     )
-    val actionTypeClass = context.mutableClassDefBy(entryModels.postActionTypeDescriptor)
+    val actionTypeClass = mutableClassDefBy(entryModels.postActionTypeDescriptor)
     val carrierField = requireExactlyOne(
         "NewX TwitterShare action constant",
         actionTypeClass.fields.filter { field ->
@@ -1105,50 +1084,16 @@ private fun patchPostModelBridges(
 }
 
 /**
- * Fills the unified-card JSON bridge: only a UnifiedCardValue carries the raw card JSON, so any
- * other binding value yields null instead of failing the cast the plain field bridges perform.
- */
-context(context: BytecodePatchContext)
-private fun patchUnifiedCardJsonHelper(
-    extensionClass: MutableClass,
-    cardModels: ResolvedNewXCardModels,
-) {
-    val stub = extensionClass.requireHelper(UNIFIED_CARD_JSON_HELPER, listOf(OBJECT_DESCRIPTOR))
-    val helper =
-        stub.cloneMutable(additionalRegisters = stub.numberOfParameterRegisters + 1).also { expanded ->
-            extensionClass.methods.remove(stub)
-            extensionClass.methods.add(expanded)
-        }
-    val value = helper.p0Register
-    if (value < 2) {
-        throw PatchException("NewX unified card JSON helper has no spare registers: $helper")
-    }
-    helper.insertHook(0, relocateBranchTargets = false) {
-        val workRegister = 0
-        val typeCheckRegister = 1
-        instanceOf(typeCheckRegister, value, cardModels.unifiedCardValueDescriptor)
-        ifEqz(typeCheckRegister, Target.Local(NO_UNIFIED_CARD_LABEL))
-        checkCast(value, cardModels.unifiedCardValueDescriptor)
-        iget(value, value, cardModels.unifiedCardRawJsonField)
-        returnObject(value)
-        label(NO_UNIFIED_CARD_LABEL)
-        constInt(workRegister, 0)
-        returnObject(workRegister)
-    }
-}
-
-/**
  * Unwraps a timeline post item to its contextual post. The item's result is a union, so anything
  * that is not a contextual post yields null.
  */
-context(context: BytecodePatchContext)
 private fun patchContextualPostHelper(
     extensionClass: MutableClass,
     postModels: ResolvedNewXPostModels,
     timelineModels: ResolvedNewXTimelineModels,
 ) {
     val resultAccessor =
-        context.mutableClassDefBy(timelineModels.postDescriptor)
+        mutableClassDefBy(timelineModels.postDescriptor)
             .resolveFieldAccessor(timelineModels.postResultField, "timeline post result")
     val stub = extensionClass.requireHelper(CONTEXTUAL_POST_HELPER, listOf(OBJECT_DESCRIPTOR))
     val helper =
@@ -1226,7 +1171,6 @@ private fun MutableClass.requireBooleanHelper(
         },
     )
 
-context(_: BytecodePatchContext)
 private fun resolveIconField(resourceName: String): FieldReference {
     val iconResourceId = resourceId(ResourceType.DRAWABLE, resourceName)
     val fields =

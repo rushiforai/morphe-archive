@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.widgets.SoftKeyboardView android:layout_height="wrap_content" android:paddingStart="9.0dip" android:paddingEnd="9.0dip" style="@style/APKTOOL_DUMMYVAL_0x7f15037e"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <com.google.android.apps.inputmethod.libs.jarvis.prompt.JarvisPromptExtensionView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0449" android:layout_width="fill_parent" android:layout_height="fill_parent">
+        <LinearLayout android:orientation="vertical" android:layout_width="fill_parent" android:layout_height="fill_parent">
+            <LinearLayout android:orientation="vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b044b" android:paddingTop="6.0dip" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="wrap_content">
+                <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e01a3" />
+            </LinearLayout>
+            <include android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="1.0" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e019e" />
+            <LinearLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0443" android:paddingTop="12.0dip" android:paddingBottom="12.0dip" android:layout_width="fill_parent" android:layout_height="60.0dip">
+                <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b043f" android:tag=".jarvis-prompt-edit-text-holder" android:background="@drawable/APKTOOL_DUMMYVAL_0x7f08029c" android:layout_width="36.0dip" android:layout_height="36.0dip" android:contentDescription="@string/APKTOOL_DUMMYVAL_0x7f1405f3" style="@style/APKTOOL_DUMMYVAL_0x7f15037f">
+                    <ImageView android:src="@drawable/APKTOOL_DUMMYVAL_0x7f0806aa" android:importantForAccessibility="no" style="@style/APKTOOL_DUMMYVAL_0x7f15023a" />
+                </FrameLayout>
+                <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e01aa" />
+            </LinearLayout>
+        </LinearLayout>
+        <include android:layout_gravity="end|center|top" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="40.0dip" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e084b" />
+    </com.google.android.apps.inputmethod.libs.jarvis.prompt.JarvisPromptExtensionView>
+</com.google.android.libraries.inputmethod.widgets.SoftKeyboardView>

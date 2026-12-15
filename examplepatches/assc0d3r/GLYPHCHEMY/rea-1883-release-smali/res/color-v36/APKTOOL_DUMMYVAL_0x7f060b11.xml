@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_enabled="false" android:state_checked="false" android:color="@color/APKTOOL_DUMMYVAL_0x7f060b2c" android:alpha="0.38" />
+    <item android:state_enabled="false" android:state_checked="true" android:color="@color/APKTOOL_DUMMYVAL_0x7f060b37" android:alpha="0.38" />
+    <item android:state_checked="true" android:color="@color/APKTOOL_DUMMYVAL_0x7f060b1d" />
+    <item android:state_checked="false" android:color="@color/APKTOOL_DUMMYVAL_0x7f060b2c" android:state_hovered="true" />
+    <item android:state_focused="true" android:state_checked="false" android:color="@color/APKTOOL_DUMMYVAL_0x7f060b2c" />
+    <item android:state_checked="false" android:state_pressed="true" android:color="@color/APKTOOL_DUMMYVAL_0x7f060b2c" />
+    <item android:state_checked="false" android:color="@color/APKTOOL_DUMMYVAL_0x7f060b2c" />
+</selector>

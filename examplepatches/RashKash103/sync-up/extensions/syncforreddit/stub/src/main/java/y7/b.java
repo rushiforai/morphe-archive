@@ -16,4 +16,12 @@ public class b {
     public static boolean b(Context context, String url) {
         throw new UnsupportedOperationException("Stub");
     }
+
+    /**
+     * Opens a post's picture, video, or album in Sync's viewer, as a small card does when its
+     * picture is tapped. The views are for the transition, and nothing is a valid answer.
+     */
+    public static boolean d(Context context, r0.d[] views, xa.d post) {
+        throw new UnsupportedOperationException("Stub");
+    }
 }

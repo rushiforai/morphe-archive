@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <softkeys>
+        <softkey_template alpha="@attr/APKTOOL_DUMMYVAL_0x7f040172" content_description="$desc$" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b2603" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e06ff" multi_touch="false">
+            <action data="$param_data$" keycode="$keycode$" type="PRESS" />
+            <icon location="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" value="$param_icon$" />
+        </softkey_template>
+        <softkey_template alpha="@attr/APKTOOL_DUMMYVAL_0x7f040172" content_description="$desc$" disable_lift_to_tap="true" id="@id/APKTOOL_DUMMYVAL_0x7f0b28ce" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0700" multi_touch="false">
+            <action data="$param_data$" keycode="$keycode$" type="PRESS" />
+            <icon location="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" value="$param_icon$" />
+        </softkey_template>
+    </softkeys>
+</framework>

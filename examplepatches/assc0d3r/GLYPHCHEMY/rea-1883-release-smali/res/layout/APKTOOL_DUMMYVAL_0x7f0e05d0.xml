@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.widgets.VoiceSolidPulsatingAnimationView android:gravity="center" android:layout_gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0650" android:tag=".voice-active-mic-circle" android:layout_width="?APKTOOL_DUMMYVAL_0x7f040248" android:layout_height="?APKTOOL_DUMMYVAL_0x7f040248" android:scaleType="center"
+  xmlns:android="http://schemas.android.com/apk/res/android" />

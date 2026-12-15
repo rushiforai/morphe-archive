@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120000">
+        <item quantity="other">%1$d Stunden</item>
+        <item quantity="one">%1$d Stunde</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120001">
+        <item quantity="other">%1$d Minuten</item>
+        <item quantity="one">%1$d Minute</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120002">
+        <item quantity="other">Du hast das Limit von %1$d Min. fast erreicht</item>
+        <item quantity="one">Du hast das Limit von %1$d Min. fast erreicht</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120003">
+        <item quantity="other">Wird in %1$d Sekunden geschlossen…</item>
+        <item quantity="one">Wird in %1$d Sekunde geschlossen…</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120004">
+        <item quantity="other">%d Tasten zugewiesen</item>
+        <item quantity="one">%d Taste zugewiesen</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120006">
+        <item quantity="other">%s sind jetzt installiert.</item>
+        <item quantity="one">%s ist jetzt installiert.</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120007">
+        <item quantity="other">%d Stunden</item>
+        <item quantity="one">%d Stunde</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120008">
+        <item quantity="other">%d Wörter importiert</item>
+        <item quantity="one">%d Wort importiert</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120009">
+        <item quantity="other">Du kannst maximal %d Wörter hinzufügen</item>
+        <item quantity="one">Du kannst maximal %d Wort hinzufügen</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f12000a">
+        <item quantity="other">%1$d von %2$d Sternen</item>
+        <item quantity="one">%1$d von %2$d Sternen</item>
+    </plurals>
+</resources>

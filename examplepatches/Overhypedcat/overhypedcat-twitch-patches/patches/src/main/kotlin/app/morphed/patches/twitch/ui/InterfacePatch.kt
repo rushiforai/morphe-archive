@@ -21,8 +21,8 @@ val interfacePatch = bytecodePatch(
     name = "Interface",
     description = "Adds an Interface row to Patch settings with switches, all off until switched on, that hide the " +
         "stories on Home, the banners above chat (top gifters, hype train, predictions, polls, the pinned message), " +
-        "the gift and subscribe buttons beside full screen chat, and on-screen celebrations, and that open the app " +
-        "on Home's Following tab.",
+        "the gift and subscribe buttons beside full screen chat, on-screen celebrations, and the message that names " +
+        "chat's layout when a double tap switches it, and that open the app on Home's Following tab.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_TWITCH)

@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Screenshot privacy.
+
 package me.toidicakhia.patches.locket.privacy
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -14,13 +34,6 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val SCREENSHOT_PRIVACY =
     "Lme/toidicakhia/extension/locket/privacy/LocketScreenshotPrivacy;"
 
-/**
- * Removes Locket's screenshot/recording restrictions while the Extra switch is
- * on. The main window flag is cleared on resume, and Sentry is stopped from
- * attaching screenshots to events. The 2.4.1 native build renders dialogs in
- * the activity window instead of React Native modal hosts, so there is no
- * separate modal secure-window helper to patch.
- */
 @Suppress("unused")
 val locketScreenshotPrivacyPatch = bytecodePatch(
     name = "Screenshot privacy",
@@ -34,12 +47,12 @@ val locketScreenshotPrivacyPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
+    // 🐉 screenshot-privacy-patch-575206
         LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
             addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
             addInstruction(1, "invoke-static {}, $SETTINGS->markScreenshotPrivacyPatchApplied()V")
         }
 
-        // Clear FLAG_SECURE whenever the activity comes back to the foreground.
         LocketMainActivityOnResumeFingerprint.matchSingle().method.apply {
             addInstruction(
                 1,
@@ -47,8 +60,6 @@ val locketScreenshotPrivacyPatch = bytecodePatch(
             )
         }
 
-        // SentryAndroidOptions.setAttachScreenshot(boolean) becomes a no-op.
-        // The field defaults to false, so Sentry never captures the UI.
         LocketSentryAttachScreenshotFingerprint.matchSingle().method.apply {
             removeInstructions(0, instructions.count())
             addInstructions(0, "return-void")

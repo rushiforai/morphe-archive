@@ -1,0 +1,58 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
+  "version": "1.0.0",
+  "patches": [
+    {
+      "name": "Bypass PairIP",
+      "description": "Skips the PairIP app-signature and Play licensing checks so a re-signed APK can start.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.musescore.playerlite",
+          "name": "MuseScore: sheet music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1F8FE5",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.14.61",
+              "versionCodes": {},
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Verified 2026-12-14 · vc2701843 · XAPK arm64-v8a"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Pro",
+      "description": "Grants Pro/PRO+ locally at launch through the app's own devSubscription launch argument.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.musescore.playerlite",
+          "name": "MuseScore: sheet music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1F8FE5",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.14.61",
+              "versionCodes": {},
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Verified 2026-12-14 · vc2701843 · XAPK arm64-v8a"
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

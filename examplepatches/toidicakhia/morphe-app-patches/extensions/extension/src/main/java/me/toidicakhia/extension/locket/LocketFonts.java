@@ -1,21 +1,33 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Handles fonts for Locket.
+
 package me.toidicakhia.extension.locket;
 
 import android.graphics.Typeface;
 
-/** Replaces Locket's bundled font families with a system font when selected. */
 @SuppressWarnings("unused")
 public final class LocketFonts {
 
     private LocketFonts() {
     }
 
-    /**
-     * Native (2.2.3) entry point called from the Compose resource-font
-     * resolver. When a custom font is selected, returns a system Typeface
-     * for the requested weight instead of the bundled font; otherwise null
-     * keeps the stock resolution. The font object is the app's flattened
-     * ResourceFont (weight in field `b`), handled reflectively.
-     */
     public static Typeface overrideForResource(Object resourceFont) {
         if (resourceFont == null || !LocketSettings.isCustomFontActive()) {
             return null;
@@ -29,10 +41,11 @@ public final class LocketFonts {
             valueField.setAccessible(true);
             Object value = valueField.get(weight);
             if (value instanceof Number && ((Number) value).intValue() >= 600) {
+            // 🐉 fonts-a7ddf0
                 style = Typeface.BOLD;
             }
         } catch (Throwable ignored) {
-            // Fall through with the normal style.
+
         }
         try {
             return Typeface.create(LocketSettings.getCustomFont(), style);
@@ -41,10 +54,6 @@ public final class LocketFonts {
         }
     }
 
-    /**
-     * Called from React Native's font loader. Returning null keeps the stock
-     * family so the switch only affects the request when a font is selected.
-     */
     public static Typeface override(int style) {
         if (!LocketSettings.isCustomFontActive()) {
             return null;

@@ -1,5 +1,8 @@
 package app.crimera.patches.newx.misc.dynamiccolor
 
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.crimera.patches.newx.utils.unsupportedOnMount
 import app.crimera.patches.newx.settings.Categories
 import app.crimera.patches.newx.settings.Groups
@@ -13,6 +16,7 @@ import app.crimera.patches.newx.misc.inlineactions.capturedInlineActionRendererC
 import app.crimera.patches.newx.misc.inlineactions.resolveCapturedInlineActionEntryRenderer
 import app.crimera.patches.newx.misc.inlineactions.hasOnlyFallThroughInto
 import app.crimera.patches.newx.misc.inlineactions.provesValueFromInstructionOnSourcePaths
+import app.crimera.patches.newx.misc.inlineactions.provesValueFromInstruction
 import app.crimera.patches.newx.models.newXInlineActionModelResolutionPatch
 import app.crimera.patches.newx.models.firstParameterSlot
 import app.crimera.patches.newx.models.isInlineActionEntryRenderer
@@ -35,10 +39,11 @@ import app.crimera.patches.common.valueReachesRegister
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.Match
 import app.morphe.patcher.fieldAccess
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.cloneMutable
 import app.morphe.patcher.util.getReference
@@ -205,12 +210,15 @@ private data class ResolvedLottieRenderer(
 
 @Suppress("unused")
 val dynamicColorPatch =
-    bytecodePatch(
+    patch(
         name = "NewX: Theme",
-        description = "NewX標準の色、Material You、高コントラスト、Dimの各テーマから選びます。",
+        description =
+            "Chooses between the original NewX colors and the Material You, high-contrast, " +
+                "and Dim themes.",
     ) {
         unsupportedOnMount()
         compatibleWith(COMPATIBILITY_NEW_X)
+        category("NewX patches")
         dependsOn(newXInlineActionModelResolutionPatch)
 
         val theme =
@@ -304,9 +312,8 @@ val dynamicColorPatch =
         }
     }
 
-context(context: BytecodePatchContext)
 private fun resolvePaletteConstructorReference(paletteDescriptor: String): PaletteConstructorContract {
-    val paletteClass = context.mutableClassDefBy(paletteDescriptor)
+    val paletteClass = mutableClassDefBy(paletteDescriptor)
     val constructors = paletteClass.methods.filter { method ->
         method.name == "<init>" && method.returnType == "V" &&
             method.parameterTypes.joinToString("") == PALETTE_CONSTRUCTOR_PARAMETERS
@@ -446,7 +453,6 @@ private fun Method.paletteParameterOriginsAt(targetIndex: Int): List<Set<Int>>? 
     return incoming.getOrNull(targetIndex)
 }
 
-context(context: BytecodePatchContext)
 private fun MutableMethod.resolvePaletteCacheFields(
     paletteDescriptor: String,
 ): Map<PaletteKind, FieldReference> {
@@ -498,12 +504,11 @@ private fun MutableMethod.resolvePaletteCacheFields(
     return fieldsByKind
 }
 
-context(context: BytecodePatchContext)
 private fun resolveThemeVariantSelectors(
     mappingArrayField: FieldReference,
 ): Map<PaletteKind, Int> {
     val initializer =
-        context.mutableClassDefBy(mappingArrayField.definingClass).methods.singleOrNull { method ->
+        mutableClassDefBy(mappingArrayField.definingClass).methods.singleOrNull { method ->
             method.name == "<clinit>" && method.parameterTypes.isEmpty() && method.returnType == "V"
         } ?: throw PatchException(
             "NewX theme-variant mapping holder has no class initializer: " +
@@ -625,7 +630,6 @@ private fun MutableMethod.paletteCacheFieldAt(
         ?: throw PatchException("NewX palette cache field is missing at $index: $this")
 }
 
-context(context: BytecodePatchContext)
 private fun resolveFactory(
     kind: PaletteKind,
     cacheField: FieldReference,
@@ -633,7 +637,7 @@ private fun resolveFactory(
     paletteDescriptor: String,
     constructorContract: PaletteConstructorContract,
 ): ResolvedFactory {
-    val holder = context.mutableClassDefBy(cacheField.definingClass)
+    val holder = mutableClassDefBy(cacheField.definingClass)
     val initializer =
         holder.methods.singleOrNull { method ->
             method.name == "<clinit>" && method.parameterTypes.isEmpty() && method.returnType == "V"
@@ -668,7 +672,7 @@ private fun resolveFactory(
         }
         val factoryDescriptor = allocation.value.getReference<TypeReference>()?.type
             ?: return@mapNotNull null
-        val factoryClass = context.classDefByOrNull(factoryDescriptor) ?: return@mapNotNull null
+        val factoryClass = classDefByOrNull(factoryDescriptor) ?: return@mapNotNull null
         if (FUNCTION0_DESCRIPTOR !in factoryClass.interfaces) return@mapNotNull null
         val invokes = factoryClass.methods.filter { method ->
             method.name == "invoke" &&
@@ -712,10 +716,12 @@ private fun resolveFactory(
         }
         if (selectorLiterals.size != 1) return@mapNotNull null
         if (!initializer.factoryResultFeedsStore(
+                allocationIndex = allocation.index,
                 constructorIndex = constructor.index,
                 storeIndex = storeIndex,
                 storeRegister = storeRegister,
                 allocationRegister = allocationRegister,
+                cacheFieldType = cacheField.type,
             )
         ) {
             return@mapNotNull null
@@ -731,7 +737,7 @@ private fun resolveFactory(
     val factoryDescriptor = factoryAllocation.descriptor
     val factorySelector = factoryAllocation.selector
 
-    val factoryClass = context.mutableClassDefBy(factoryDescriptor)
+    val factoryClass = mutableClassDefBy(factoryDescriptor)
     val invokes =
         factoryClass.methods.filter { method ->
             method.name == "invoke" &&
@@ -761,11 +767,18 @@ private fun Instruction.receiverRegister(): Int? =
         else -> null
     }
 
-private fun MutableMethod.factoryResultFeedsStore(
+/**
+ * True when exactly one consumer receives the factory allocated at [allocationIndex] and its result
+ * reaches [storeIndex] in [storeRegister]. Both links are CFG provenance, not literal register or
+ * adjacency checks: moves, check-casts and unrelated instructions between them are tolerated.
+ */
+internal fun MutableMethod.factoryResultFeedsStore(
+    allocationIndex: Int,
     constructorIndex: Int,
     storeIndex: Int,
     storeRegister: Int,
     allocationRegister: Int,
+    cacheFieldType: String,
 ): Boolean {
     val consumers = instructions.withIndex().filter { indexed ->
         indexed.index > constructorIndex &&
@@ -778,33 +791,60 @@ private fun MutableMethod.factoryResultFeedsStore(
                     Opcode.INVOKE_STATIC,
                     Opcode.INVOKE_STATIC_RANGE,
                     -> {
+                        val factoryArgument = registers.getOrNull(functionParameter) ?: return@let false
                         reference.returnType.startsWith("L") &&
-                            registers.getOrNull(functionParameter) == allocationRegister &&
+                            provesValueFromInstruction(allocationIndex, allocationRegister, indexed.index, factoryArgument) &&
                             instructions.getOrNull(indexed.index + 1)?.let { result ->
                                 result.opcode == Opcode.MOVE_RESULT_OBJECT &&
-                                    (result as? OneRegisterInstruction)?.registerA == storeRegister
+                                    provesValueFromInstruction(
+                                        indexed.index + 1,
+                                        (result as OneRegisterInstruction).registerA,
+                                        storeIndex,
+                                        storeRegister,
+                                    )
                             } == true
                     }
                     Opcode.INVOKE_DIRECT,
                     Opcode.INVOKE_DIRECT_RANGE,
                     -> {
-                        // Newer Kotlin lowers LazyKt.b(Function0) to a direct
-                        // kotlin.Lazy(Function0) constructor. The Function0 is
-                        // the second invoke register and the constructed Lazy
-                        // object is stored immediately, so no move-result exists.
+                        // Register 0 is the receiver; the Lazy implementation can take auxiliary arguments after its factory.
+                        val factoryArgument = registers.getOrNull(1) ?: return@let false
+                        val receiver = registers.firstOrNull() ?: return@let false
                         reference.name == "<init>" &&
                             reference.returnType == "V" &&
-                            reference.parameterTypes.map(CharSequence::toString) ==
-                                listOf(FUNCTION0_DESCRIPTOR) &&
-                            registers.getOrNull(functionParameter + 1) == allocationRegister &&
-                            registers.firstOrNull() == storeRegister &&
-                            indexed.index + 1 == storeIndex
+                            reference.definingClass == cacheFieldType &&
+                            functionParameter == 0 &&
+                            provesValueFromInstruction(allocationIndex, allocationRegister, indexed.index, factoryArgument) &&
+                            cacheObjectReachesStore(indexed.index, receiver, storeIndex, storeRegister, cacheFieldType)
                     }
                     else -> false
                 }
             } == true
     }
     return consumers.size == 1
+}
+
+/**
+ * The cache object built by the `<init>` at [initIndex] (receiver [receiver]) is the value that
+ * [storeRegister] holds at [storeIndex]. The unique `new-instance` of [cacheFieldType] that proves
+ * the receiver at the constructor is the origin; the store must prove the same object.
+ */
+private fun MutableMethod.cacheObjectReachesStore(
+    initIndex: Int,
+    receiver: Int,
+    storeIndex: Int,
+    storeRegister: Int,
+    cacheFieldType: String,
+): Boolean {
+    val origins = instructions.withIndex().filter { (index, instruction) ->
+        index < initIndex &&
+            instruction.opcode == Opcode.NEW_INSTANCE &&
+            instruction.getReference<TypeReference>()?.type == cacheFieldType &&
+            provesValueFromInstruction(index, (instruction as OneRegisterInstruction).registerA, initIndex, receiver)
+    }
+    val origin = origins.singleOrNull() ?: return false
+    val originRegister = (origin.value as OneRegisterInstruction).registerA
+    return provesValueFromInstruction(origin.index, originRegister, storeIndex, storeRegister)
 }
 
 private fun MutableMethod.resolvePaletteAllocationIndex(
@@ -968,7 +1008,6 @@ private fun MutableMethod.resolvePaletteConstructor(
     )
 }
 
-context(context: BytecodePatchContext)
 private fun patchDynamicAccentPalettes() {
     val providerMatches =
         NewXDynamicColorPaletteProviderFingerprint.scopedMatchAll()
@@ -986,7 +1025,7 @@ private fun patchDynamicAccentPalettes() {
             .filter { instruction -> instruction.opcode == Opcode.CHECK_CAST }
             .mapNotNull { instruction -> instruction.getReference<TypeReference>()?.type }
             .filter { descriptor ->
-                paletteInterfaceDescriptor in context.mutableClassDefBy(descriptor).interfaces
+                paletteInterfaceDescriptor in mutableClassDefBy(descriptor).interfaces
             }
     if (implementationCasts.size != 3) {
         throw PatchException(
@@ -1046,10 +1085,9 @@ private fun patchDynamicAccentPalettes() {
     )
 }
 
-context(context: BytecodePatchContext)
 private fun resolveNoArgConstructor(descriptor: String): MutableMethod {
     val constructors =
-        context.mutableClassDefBy(descriptor)
+        mutableClassDefBy(descriptor)
             .methods
             .filter { method ->
                 method.name == "<init>" &&
@@ -1062,7 +1100,6 @@ private fun resolveNoArgConstructor(descriptor: String): MutableMethod {
     )
 }
 
-context(context: BytecodePatchContext)
 private fun MutableMethod.expandForDynamicAccentTones(
     ownerDescriptor: String,
 ): ExpandedAccentConstructor {
@@ -1074,7 +1111,7 @@ private fun MutableMethod.expandForDynamicAccentTones(
             additionalRegisters =
                 numberOfParameterRegisters + ACCENT_SETTINGS_SCRATCH_REGISTER_COUNT,
         )
-    val owner = context.mutableClassDefBy(ownerDescriptor)
+    val owner = mutableClassDefBy(ownerDescriptor)
     owner.methods.remove(this)
     owner.methods.add(expandedMethod)
     return ExpandedAccentConstructor(
@@ -1115,10 +1152,9 @@ private fun resolveAccentRamp(
     return standardScales.first()
 }
 
-context(context: BytecodePatchContext)
 private fun patchInlineActionTints() {
     val models = resolvedNewXInlineActionModels()
-    val inlineActionEntryClass = context.mutableClassDefBy(models.inlineActionEntryDescriptor)
+    val inlineActionEntryClass = mutableClassDefBy(models.inlineActionEntryDescriptor)
     val actionTypeField = models.inlineActionTypeField
     val actionTypeDescriptor = models.postActionTypeDescriptor
     val staticEntryMatches =
@@ -1151,7 +1187,7 @@ private fun patchInlineActionTints() {
         val candidate = requireNotNull(capturedEntryMatch)
         requireExactlyOne(
             "NewX mutable captured inline action renderer",
-            context.mutableClassDefBy(candidate.method.definingClass).methods.filter { method ->
+            mutableClassDefBy(candidate.method.definingClass).methods.filter { method ->
                 method.name == candidate.method.name &&
                     method.parameterTypes == candidate.method.parameterTypes &&
                     method.returnType == candidate.method.returnType
@@ -1192,37 +1228,9 @@ private fun patchInlineActionTints() {
             } == true
     }
     val unfavoriteRead = requireExactlyOne("NewX Unfavorite enum read", unfavoriteReads)
-    val likeComposableConstructors =
-        tintMethod.instructions.drop(unfavoriteRead.index + 1)
-            .mapNotNull { instruction -> instruction.getReference<MethodReference>() }
-            .filter { reference ->
-                reference.name == "<init>" &&
-                    reference.parameterTypes.let { parameters ->
-                        when (parameters.size) {
-                            5 ->
-                                parameters[0] == "Ljava/lang/String;" &&
-                                    parameters[1] == "Z" &&
-                                    parameters[2] == "Ljava/lang/Long;" &&
-                                    parameters[3] == "F" &&
-                                    parameters[4].toString()
-                                        .startsWith("Landroidx/compose/runtime/")
-                            6 ->
-                                parameters[0] == "Ljava/lang/String;" &&
-                                    parameters[1] == "Z" &&
-                                    parameters[2] == "Ljava/lang/Long;" &&
-                                    parameters[3] == "F" &&
-                                    parameters[4] == "Lkotlin/jvm/functions/Function1;" &&
-                                    parameters[5].toString()
-                                        .startsWith("Landroidx/compose/runtime/")
-                            else -> false
-                        }
-                    } &&
-                    reference.definingClass.hasComposableLambdaInvoke()
-            }.distinctBy(MethodReference::toString)
-    val likeComposableConstructor =
-        requireAtMostOne("NewX standalone like icon composable constructor", likeComposableConstructors)
+    val likeComposable = tintMethod.resolveLikeIconComposable(unfavoriteRead.index)
     val unifiedLikeRendererCandidates =
-        if (likeComposableConstructor == null) tintMethod.unifiedLikeButtonRendererCalls() else emptyList()
+        if (likeComposable == null) tintMethod.unifiedLikeButtonRendererCalls() else emptyList()
 
     if (capturedRenderer == null) {
         // Historical renderers receive both colors as composable parameters. Resolve the wide
@@ -1280,8 +1288,8 @@ private fun patchInlineActionTints() {
         }
     }
     val activatedTint = tintMethod.injectActivatedLikeTint(unfavoriteRead.index)
-    if (likeComposableConstructor != null) {
-        patchLikeIconComposable(likeComposableConstructor.definingClass, activatedTint.field)
+    if (likeComposable != null) {
+        patchLikeIconComposable(likeComposable, activatedTint.field)
     } else {
         requireExactlyOne(
             "NewX unified like-button renderer receiving the activated tint",
@@ -1421,11 +1429,12 @@ private fun wideReadsByOwner(
  * callee rendering the labels. Hooking the source tints labels and icons together while the
  * slot's alpha-driven selection emphasis flows through untouched.
  */
-private fun isTabSlotColors(method: Method, horizon: String): Boolean {
+internal fun isTabSlotColors(method: Method, horizon: String): Boolean {
     val reads = wideReadsByOwner(method, horizon)
     if (reads.size != 1) return false
     val ownerReads = reads.values.first()
     if (ownerReads.size != 2) return false
+    if (ownerReads.map { it.value.getReference<FieldReference>() }.distinct().size != 2) return false
     return method.implementation?.instructions?.toList().orEmpty().any { instruction ->
         instruction.getReference<MethodReference>()?.let { reference ->
             reference.definingClass.startsWith(TAB_RENDERER_SCOPE) &&
@@ -1465,7 +1474,6 @@ private object NewXTabIndicatorRendererFingerprint : Fingerprint(
     custom = { method, _ -> isTabIndicatorRenderer(method) },
 )
 
-context(context: BytecodePatchContext)
 private fun patchTabTints(horizon: String) {
     val slots = tabSlotColorsFingerprint(horizon).scopedMatchAllOrNull().orEmpty()
     val indicatorMatches = NewXTabIndicatorRendererFingerprint.scopedMatchAllOrNull().orEmpty()
@@ -1481,7 +1489,7 @@ private fun patchTabTints(horizon: String) {
     // Resolve every site before the first mutation: the slot tints and the indicator
     // parameter tint must not shift the callback's instruction indices.
     val site = resolveTabIndicatorTintSite(slotMatch.method, horizon) { descriptor ->
-        context.mutableClassDefByOrNull(descriptor)
+        mutableClassDefByOrNull(descriptor)
     }
     val callbackMethod = site.method as? MutableMethod
         ?: throw PatchException("NewX tab indicator callback is not mutable: ${site.method}")
@@ -1504,11 +1512,14 @@ private fun Method.isSameMethodAs(other: Method): Boolean =
 
 /** The J field read is the indexable anchor; [isComposeModifierBackground] stays the shape check. */
 private object XdsChromeBackgroundFingerprint : Fingerprint(
-    filters = listOf(fieldAccess(opcode = Opcode.IGET_WIDE, type = "J")),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET_WIDE, type = "J"),
+        // The background call that uses the color returns a Modifier, which the instruction index finds.
+        methodCall(returnType = MODIFIER_DESCRIPTOR),
+    ),
     custom = { method, _ -> method.isComposeModifierBackground() },
 )
 
-context(context: BytecodePatchContext)
 private fun patchXdsChromeBackground(): Pair<MutableMethod, FieldReference> {
     val backgroundFields =
         XdsChromeBackgroundFingerprint
@@ -1535,7 +1546,7 @@ private fun patchXdsChromeBackground(): Pair<MutableMethod, FieldReference> {
 
     val schemeResolution = mutableListOf<String>()
     val schemeBackgroundFields = backgroundFields.filter { field ->
-        val schemeClass = context.classDefByOrNull(field.definingClass)
+        val schemeClass = classDefByOrNull(field.definingClass)
         if (schemeClass == null) {
             schemeResolution += "$field: owner missing"
             return@filter false
@@ -1585,7 +1596,7 @@ private fun patchXdsChromeBackground(): Pair<MutableMethod, FieldReference> {
     val backgroundField =
         primaryChromeBackgroundField(schemeBackgroundFields)
             ?: requireExactlyOne("NewX XDS chrome background field", schemeBackgroundFields)
-    val schemeClass = context.mutableClassDefBy(backgroundField.definingClass)
+    val schemeClass = mutableClassDefBy(backgroundField.definingClass)
     val constructor =
         requireExactlyOne(
             "NewX XDS scheme constructor for the chrome background",
@@ -1638,14 +1649,13 @@ private fun patchXdsChromeBackground(): Pair<MutableMethod, FieldReference> {
  * before any other color, so the first candidate it reads is the chrome background. Returns null
  * unless every candidate belongs to one class, so the caller's cardinality check still applies.
  */
-context(context: BytecodePatchContext)
 private fun primaryChromeBackgroundField(candidates: List<FieldReference>): FieldReference? {
     val owners = candidates.map { field -> field.definingClass }.distinct()
     if (owners.size != 1) return null
     val toStringMethod =
         requireAtMostOne(
             "NewX XDS scheme toString",
-            context.mutableClassDefBy(owners.single()).methods.filter { method ->
+            mutableClassDefBy(owners.single()).methods.filter { method ->
                 method.name == "toString" && method.parameterTypes.isEmpty()
             },
         ) ?: return null
@@ -1677,13 +1687,12 @@ private val XDS_PROPERTY_NAME = Regex("([A-Za-z0-9]+)=$")
  * background is the primary surface; the light scheme's copy is set by this same constructor,
  * since its colors are all constructor defaults and no call site ever passes them.
  */
-context(context: BytecodePatchContext)
 private fun patchXdsForegroundColors(constructor: MutableMethod, chromeBackground: FieldReference) {
     val schemeDescriptor = constructor.definingClass
     val schemeToString =
         requireExactlyOne(
             "NewX XDS scheme toString",
-            context.mutableClassDefBy(schemeDescriptor).methods.filter { method ->
+            mutableClassDefBy(schemeDescriptor).methods.filter { method ->
                 method.name == "toString" &&
                     method.parameterTypes.isEmpty() &&
                     method.returnType == "Ljava/lang/String;"
@@ -1809,10 +1818,9 @@ private fun MutableMethod.resolveXdsSchemeFields(schemeDescriptor: String): XdsS
  * Horizon and XDS hooks never see. The color is the first long after the text and modifier, and
  * the hook only changes that exact white, so other colors keep their values.
  */
-context(context: BytecodePatchContext)
 private fun patchMediaViewerTextColors() {
     val chromeClasses = mutableListOf<String>()
-    context.classDefForEach { classDef ->
+    classDefForEach { classDef ->
         if (classDef.type.startsWith(MEDIA_VIEWER_CHROME_PACKAGE)) chromeClasses += classDef.type
     }
     if (chromeClasses.isEmpty()) {
@@ -1820,7 +1828,7 @@ private fun patchMediaViewerTextColors() {
     }
     var hookCount = 0
     for (descriptor in chromeClasses) {
-        for (method in context.mutableClassDefBy(descriptor).methods) {
+        for (method in mutableClassDefBy(descriptor).methods) {
             val methodInstructions = method.instructions.toList()
             val textCalls =
                 methodInstructions.withIndex().filter { (_, instruction) ->
@@ -1858,11 +1866,10 @@ private fun patchMediaViewerTextColors() {
  * either explicit sRGB white or the ambient tint (raw zero with the default bit), so the hook
  * routes both through the palette, and clears the default bit only when the palette replaced it.
  */
-context(context: BytecodePatchContext)
 private fun patchMediaViewerIconTints(chromeClasses: List<String>) {
     var hookCount = 0
     for (descriptor in chromeClasses) {
-        for (method in context.mutableClassDefBy(descriptor).methods) {
+        for (method in mutableClassDefBy(descriptor).methods) {
             if (method.implementation == null) continue
             hookCount += method.hookIconTints()
         }
@@ -1877,10 +1884,9 @@ private fun patchMediaViewerIconTints(chromeClasses: List<String>) {
  * bit clear). Exact sRGB white is routed through the palette; other colors are unchanged, so other
  * buttons keep their values. Zero matches skip the pill; more than one throws.
  */
-context(context: BytecodePatchContext)
 private fun patchMediaViewerFollowPill(chromeClasses: List<String>) {
     val buttonCalls = chromeClasses.flatMap { descriptor ->
-        context.mutableClassDefBy(descriptor).methods.flatMap { caller ->
+        mutableClassDefBy(descriptor).methods.flatMap { caller ->
             caller.implementation?.instructions?.mapNotNull { instruction ->
                 if (instruction.opcode !in setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)) {
                     return@mapNotNull null
@@ -1892,7 +1898,7 @@ private fun patchMediaViewerFollowPill(chromeClasses: List<String>) {
         }
     }.distinctBy(MethodReference::toString)
     val buttonContentMethods = buttonCalls.mapNotNull { reference ->
-        val owner = context.mutableClassDefBy(reference.definingClass)
+        val owner = mutableClassDefBy(reference.definingClass)
         requireExactlyOne(
             "NewX media viewer button method $reference",
             owner.methods.filter { it.toString() == reference.toString() },
@@ -1929,14 +1935,13 @@ internal fun Method.isMediaViewerButtonContent(): Boolean {
  * color long through the palette themes both without touching the shared button composable. Only
  * exact sRGB white changes, and builds without such a call skip it.
  */
-context(context: BytecodePatchContext)
 private fun patchMediaViewerButtonContentColors() {
     val mediaClasses = mutableListOf<String>()
-    context.classDefForEach { classDef ->
+    classDefForEach { classDef ->
         if (classDef.type.startsWith(MEDIA_PLAYBACK_PACKAGE)) mediaClasses += classDef.type
     }
     for (descriptor in mediaClasses) {
-        for (method in context.mutableClassDefBy(descriptor).methods) {
+        for (method in mutableClassDefBy(descriptor).methods) {
             if (method.implementation == null) continue
             val methodInstructions = method.instructions.toList()
             val colorStateCalls =
@@ -2002,7 +2007,6 @@ private fun MutableMethod.hookExactWhiteIconTints(): Int {
  * (name, handle) and passes its color through to material Text. The viewer passes explicit sRGB
  * white to it, so only that exact white is routed through the palette.
  */
-context(context: BytecodePatchContext)
 private fun patchMediaViewerUserNameColors() {
     val nameMethods =
         findMethodsInPackage(USER_ROW_PACKAGE) { method ->
@@ -2020,16 +2024,15 @@ private fun patchMediaViewerUserNameColors() {
  * Collects the mutable methods in the package whose immutable form satisfies [predicate]. The
  * immutable scan keeps the mutable class lookup limited to the matching classes.
  */
-context(context: BytecodePatchContext)
 private fun findMethodsInPackage(
     packagePrefix: String,
     predicate: (com.android.tools.smali.dexlib2.iface.Method) -> Boolean,
 ): List<MutableMethod> {
     val matches = mutableListOf<MutableMethod>()
-    context.classDefForEach { classDef ->
+    classDefForEach { classDef ->
         if (!classDef.type.startsWith(packagePrefix)) return@classDefForEach
         if (classDef.methods.none(predicate)) return@classDefForEach
-        matches += context.mutableClassDefBy(classDef.type).methods.filter(predicate)
+        matches += mutableClassDefBy(classDef.type).methods.filter(predicate)
     }
     return matches
 }
@@ -2107,15 +2110,14 @@ private fun Instruction.isComposeIconCall(): Boolean {
  * viewer passes plain white there. Only the media playback package is hooked, so the same
  * composable keeps its color across the rest of the app.
  */
-context(context: BytecodePatchContext)
 private fun patchMediaViewerRichTextColors() {
     val mediaClasses = mutableListOf<String>()
-    context.classDefForEach { classDef ->
+    classDefForEach { classDef ->
         if (classDef.type.startsWith(MEDIA_PLAYBACK_PACKAGE)) mediaClasses += classDef.type
     }
     var hookCount = 0
     for (descriptor in mediaClasses) {
-        for (method in context.mutableClassDefBy(descriptor).methods) {
+        for (method in mutableClassDefBy(descriptor).methods) {
             // Abstract and native methods have no body to hook.
             if (method.implementation == null) continue
             val methodInstructions = method.instructions.toList()
@@ -2519,17 +2521,74 @@ private fun MutableMethod.injectTabIndicatorCallbackTint(site: TabIndicatorTintS
     }
 }
 
-context(context: BytecodePatchContext)
-private fun String.hasComposableLambdaInvoke(): Boolean =
-    context.mutableClassDefBy(this).methods.count { method ->
-        method.name == "invoke" &&
-            method.parameterTypes == listOf("Ljava/lang/Object;", "Ljava/lang/Object;") &&
-            method.returnType == "Ljava/lang/Object;"
-    } == 1
+private fun String.resolveComposableLambdaInvoke(): MutableMethod? =
+    requireAtMostOne(
+        "NewX like content invoke in $this",
+        mutableClassDefBy(this).methods.filter { method ->
+            method.name == "invoke" &&
+                method.parameterTypes == listOf("Ljava/lang/Object;", "Ljava/lang/Object;") &&
+                method.returnType == "Ljava/lang/Object;"
+        },
+    )
 
-context(context: BytecodePatchContext)
+private fun Instruction.likeIconCaptureConstructor(): MethodReference? {
+    if (opcode !in DIRECT_INVOKE_OPCODES) return null
+    val constructor = getReference<MethodReference>() ?: return null
+    val parameters = constructor.parameterTypes.map(CharSequence::toString)
+    return constructor.takeIf {
+        constructor.name == "<init>" &&
+            parameters.containsAll(listOf("Ljava/lang/String;", "Z", "Ljava/lang/Long;", "F")) &&
+            parameters.any { it.startsWith("Landroidx/compose/runtime/") }
+    }
+}
+
+private fun MutableMethod.resolveLikeIconComposable(unfavoriteIndex: Int): MutableMethod? {
+    val candidates = instructions.drop(unfavoriteIndex + 1)
+        .mapNotNull { it.likeIconCaptureConstructor() }
+        .distinctBy { it.definingClass }
+        .mapNotNull { it.definingClass.resolveComposableLambdaInvoke() }
+        .flatMap { outer ->
+            if (outer.lottieRendererCalls().isNotEmpty()) return@flatMap listOf(outer)
+            val code = outer.instructions.toList()
+            // A content wrapper can allocate a second lambda and pass it to the Compose factory.
+            code.withIndex().mapNotNull { (index, instruction) ->
+                val constructor = instruction.likeIconCaptureConstructor() ?: return@mapNotNull null
+                val receiver = instruction.registersUsed.firstOrNull() ?: return@mapNotNull null
+                val allocation = code.take(index).withIndex().singleOrNull { (sourceIndex, source) ->
+                    source.opcode == Opcode.NEW_INSTANCE &&
+                        source.getReference<TypeReference>()?.type == constructor.definingClass &&
+                        outer.provesValueFromInstruction(
+                            sourceIndex, (source as OneRegisterInstruction).registerA, index, receiver,
+                        )
+                } ?: return@mapNotNull null
+                val allocatedRegister = (allocation.value as OneRegisterInstruction).registerA
+                val wrapped = code.withIndex().drop(index + 1).any { (callIndex, call) ->
+                    val factory = call.getReference<MethodReference>() ?: return@any false
+                    val parameters = factory.parameterTypes.map(CharSequence::toString)
+                    val arguments = call.registersUsed
+                    // One register per parameter; a wide parameter would shift the mapping, so none is allowed.
+                    if (call.opcode != Opcode.INVOKE_STATIC || arguments.size != parameters.size ||
+                        parameters.any { it == "J" || it == "D" }
+                    ) return@any false
+                    factory.definingClass.startsWith("Landroidx/compose/runtime/internal/") &&
+                        parameters.indices.any { slot ->
+                            parameters[slot] in COMPOSE_CALLBACK_PARAMETER_TYPES &&
+                                outer.provesValueFromInstruction(
+                                    allocation.index, allocatedRegister, callIndex, arguments[slot],
+                                )
+                        }
+                }
+                if (!wrapped) return@mapNotNull null
+                constructor.definingClass.resolveComposableLambdaInvoke()?.takeIf {
+                    it.lottieRendererCalls().isNotEmpty()
+                }
+            }
+        }.distinct()
+    return requireAtMostOne("NewX like animation composable", candidates)
+}
+
 private fun MethodReference.resolveMutableMethod(label: String): MutableMethod =
-    context.mutableClassDefBy(definingClass)
+    mutableClassDefBy(definingClass)
         .methods.singleOrNull { method ->
             method.name == name &&
                 method.parameterTypes == parameterTypes &&
@@ -2538,6 +2597,9 @@ private fun MethodReference.resolveMutableMethod(label: String): MutableMethod =
 
 private val WIDE_MOVE_OPCODES =
     setOf(Opcode.MOVE_WIDE, Opcode.MOVE_WIDE_FROM16, Opcode.MOVE_WIDE_16)
+
+/** Parameter types that can carry a Compose content lambda into a runtime-internal factory. */
+private val COMPOSE_CALLBACK_PARAMETER_TYPES = setOf("Lkotlin/Function;", "Ljava/lang/Object;")
 
 private val BOOLEAN_NORMALIZATION_OPCODES =
     setOf(
@@ -2571,7 +2633,7 @@ private fun Instruction.isComposeRendererCall(): Boolean {
         "J" in parameters
 }
 
-private data class ResolvedActivatedLikeTint(
+internal data class ResolvedActivatedLikeTint(
     val field: FieldReference,
     val rendererCallIndex: Int,
 )
@@ -2590,7 +2652,7 @@ private fun MutableMethod.composeRendererCallsForWideValue(
     }
 }
 
-private fun MutableMethod.injectActivatedLikeTint(unfavoriteIndex: Int): ResolvedActivatedLikeTint {
+internal fun MutableMethod.injectActivatedLikeTint(unfavoriteIndex: Int): ResolvedActivatedLikeTint {
     val methodInstructions = instructions.toList()
     val unfavoriteRead = methodInstructions.getOrNull(unfavoriteIndex)
         ?: throw PatchException("NewX Unfavorite enum read is out of bounds: $this")
@@ -2622,9 +2684,15 @@ private fun MutableMethod.injectActivatedLikeTint(unfavoriteIndex: Int): Resolve
                 ?: return@flatMap emptyList()
 
             val mergeGotos = methodInstructions.withIndex().filter { indexed ->
-                indexed.index in (comparisonIndex + 1) until unary.index &&
-                    indexed.value.opcode in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32) &&
-                    (indexed.value as? BuilderOffsetInstruction)?.target?.location?.index == unary.index
+                if (indexed.index !in (comparisonIndex + 1) until unary.index ||
+                    indexed.value.opcode !in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
+                ) return@filter false
+                val join = (indexed.value as? BuilderOffsetInstruction)?.target?.location?.index
+                    ?: return@filter false
+                join in (comparisonTarget + 1)..unary.index &&
+                    methodInstructions.subList(join, unary.index).none {
+                        it is OffsetInstruction || !it.opcode.canContinue() || it.writesRegister(booleanRegister)
+                    }
             }
             if (mergeGotos.size != 1) return@flatMap emptyList()
             val mergeGotoIndex = mergeGotos.single().index
@@ -2670,7 +2738,7 @@ private fun MutableMethod.injectActivatedLikeTint(unfavoriteIndex: Int): Resolve
         }
     }
     val colorLoad =
-        requireExactlyOne("NewX activated-like tint load in the active branch", colorCandidates)
+        requireExactlyOne("NewX activated-like tint load in the active branch of $this", colorCandidates)
     val activeLikeField = colorLoad.value.getReference<FieldReference>()
         ?: throw PatchException("NewX activated-like tint field is missing: $this")
     val colorRegister = (colorLoad.value as? OneRegisterInstruction)?.registerA
@@ -2710,22 +2778,41 @@ private fun List<Instruction>.resolveBooleanNormalizationValue(
     return resolveLatestLiteral(write.index, move.registerB)
 }
 
-context(context: BytecodePatchContext)
-private fun MutableMethod.resolveLottieRenderer(): ResolvedLottieRenderer {
-    val candidates = instructions.withIndex().filter { indexed ->
+/**
+ * Compose lottie renderer by shape, not by slot: one Lottie animation, one Function0, one Modifier,
+ * one String, one Composer, exactly two Boolean flags, and trailing Int defaults. Slot order and the
+ * optional trailing Int count are not part of the contract.
+ */
+private fun MutableMethod.lottieRendererCalls(): List<IndexedValue<Instruction>> =
+    instructions.withIndex().filter { indexed ->
         val reference = indexed.value.getReference<MethodReference>() ?: return@filter false
-        if (reference.parameterTypes.size !in 8..9 || reference.returnType != "V") return@filter false
-        val parameters = reference.parameterTypes
-        parameters[0] == "Z" &&
-            parameters[2] == "Z" &&
-            parameters[3] == FUNCTION0_DESCRIPTOR &&
-            parameters[4] == COMPOSE_MODIFIER_DESCRIPTOR &&
-            parameters[5] == "Ljava/lang/String;" &&
-            parameters[6] == "Landroidx/compose/runtime/Composer;" &&
-            parameters[7] == "I" &&
-            (parameters.size == 8 || parameters[8] == "I")
+        if (reference.parameterTypes.size !in 8..10 || reference.returnType != "V") return@filter false
+        val parameters = reference.parameterTypes.map(CharSequence::toString)
+        val allowed = parameters.all { type ->
+            type == "Z" || type == "I" || type.startsWith("Lcom/x/lottie/") ||
+                type == FUNCTION0_DESCRIPTOR || type == COMPOSE_MODIFIER_DESCRIPTOR ||
+                type == "Ljava/lang/String;" || type == COMPOSE_RUNTIME_COMPOSER_DESCRIPTOR
+        }
+        allowed &&
+            parameters.count { it.startsWith("Lcom/x/lottie/") } == 1 &&
+            parameters.count { it == FUNCTION0_DESCRIPTOR } == 1 &&
+            parameters.count { it == COMPOSE_MODIFIER_DESCRIPTOR } == 1 &&
+            parameters.count { it == "Ljava/lang/String;" } == 1 &&
+            parameters.count { it == COMPOSE_RUNTIME_COMPOSER_DESCRIPTOR } == 1 &&
+            parameters.count { it == "Z" } == 2 &&
+            parameters.count { it == "I" } >= 1
     }
-    val candidate = requireExactlyOne("NewX like Lottie renderer call", candidates)
+
+/** Register slot of the animation flag: the second Boolean, which the inline hook overwrites. */
+private fun MethodReference.lottieAnimationFlagSlot(): Int {
+    val parameters = parameterTypes.map(CharSequence::toString)
+    val flags = parameters.indices.filter { parameters[it] == "Z" }
+    if (flags.size != 2) throw PatchException("NewX Lottie renderer must take exactly two Boolean flags: $this")
+    return flags[1]
+}
+
+private fun MutableMethod.resolveLottieRenderer(): ResolvedLottieRenderer {
+    val candidate = requireExactlyOne("NewX like Lottie renderer call", lottieRendererCalls())
     val reference = candidate.value.getReference<MethodReference>()
         ?: throw PatchException("NewX like Lottie renderer reference is missing: $this")
     return ResolvedLottieRenderer(
@@ -2735,21 +2822,16 @@ private fun MutableMethod.resolveLottieRenderer(): ResolvedLottieRenderer {
     )
 }
 
-context(context: BytecodePatchContext)
 private fun patchLikeIconComposable(
-    descriptor: String,
+    composable: MutableMethod,
     activeLikeField: FieldReference,
 ) {
-    val composable =
-        context.mutableClassDefBy(descriptor).methods.singleOrNull { method ->
-            method.name == "invoke" &&
-                method.parameterTypes == listOf("Ljava/lang/Object;", "Ljava/lang/Object;") &&
-                method.returnType == "Ljava/lang/Object;"
-        } ?: throw PatchException("NewX like icon composable invoke method not found: $descriptor")
     val lottieRenderer = composable.resolveLottieRenderer()
     val rangeInstruction = lottieRenderer.instruction as? RegisterRangeInstruction
         ?: throw PatchException("NewX like Lottie renderer is not an invoke-range: $composable")
-    val animationRegister = rangeInstruction.startRegister + 2
+    val renderer = lottieRenderer.instruction.getReference<MethodReference>()
+        ?: throw PatchException("NewX like Lottie renderer reference is missing: $composable")
+    val animationRegister = rangeInstruction.startRegister + renderer.lottieAnimationFlagSlot()
 
     composable.insertHook(
         index = lottieRenderer.index,

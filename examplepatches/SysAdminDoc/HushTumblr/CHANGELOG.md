@@ -3,6 +3,7 @@
 ## Unreleased
 
 * **Tooling:** The release walk knows the new settings pages. It used to take every category page for the settings home, since each page keeps the search box, and failed all ten. A screen dump that comes back empty while Tumblr is busy is tried again too, and a fix to the walk can now land between a release's cut and its publish.
+* **Tooling:** Each unit test run empties its temporary folder first. The test JVMs left unpacked class files there on every run (5,497 had piled up here), and Morphe's settings plugin walks that folder before every build, so builds took longer to start the more piled up.
 
 ## 0.0.13 (2026-12-12)
 

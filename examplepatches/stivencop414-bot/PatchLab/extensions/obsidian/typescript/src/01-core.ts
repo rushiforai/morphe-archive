@@ -71,6 +71,76 @@ namespace PatchLab {
     }
   }
 
+  export function getUiLanguage(): "auto" | "en" | "es" {
+    const raw = String(getPref("ui_language", "auto") || "auto").toLowerCase();
+    if (raw === "en") return "en";
+    if (raw === "es") return "es";
+    return "auto";
+  }
+
+  export function setUiLanguage(lang: string): void {
+    const norm = lang === "en" ? "en" : (lang === "es" ? "es" : "auto");
+    setPref("ui_language", norm);
+  }
+
+  export function isSpanishUi(): boolean {
+    const lang = getUiLanguage();
+    if (lang === "es") return true;
+    if (lang === "en") return false;
+    try {
+      const navLang = (typeof navigator !== "undefined" && (navigator.language || (navigator as any).userLanguage)) || "";
+      return String(navLang).toLowerCase().startsWith("es");
+    } catch {
+      return false;
+    }
+  }
+
+  export function tr(en: string, es: string): string {
+    return isSpanishUi() ? es : en;
+  }
+
+  export function escapeHtml(s: string): string {
+    return String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  export function encodePathSegments(path: string): string {
+    return String(path || "")
+      .replace(/\\/g, "/")
+      .split("/")
+      .filter((seg) => seg.length > 0)
+      .map((seg) => encodeURIComponent(seg))
+      .join("/");
+  }
+
+  export function utf8ToBase64(text: string): string {
+    if (typeof TextEncoder !== "undefined") {
+      const bytes = new TextEncoder().encode(text);
+      let bin = "";
+      const chunk = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunk) {
+        bin += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + chunk)) as any);
+      }
+      return btoa(bin);
+    }
+    return btoa(unescape(encodeURIComponent(text)));
+  }
+
+  export function base64ToUtf8(b64: string): string {
+    const clean = String(b64 || "").replace(/\s+/g, "");
+    const bin = atob(clean);
+    if (typeof TextDecoder !== "undefined") {
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder("utf-8").decode(bytes);
+    }
+    return decodeURIComponent(escape(bin));
+  }
+
   export function setSecret(key: string, val: string): boolean {
     const r = callNative("setSecret", key, val);
     return r.ok;
@@ -253,7 +323,10 @@ namespace PatchLab {
     if (!ev || !ev.type) return;
     log("NativeEvent", "Received " + ev.type);
     if (ev.type === "oauth_device_code") {
-      notify(`GitHub code: ${ev.userCode} (enter it in browser)`);
+      notify(tr(
+        `GitHub code: ${ev.userCode} (enter it in browser)`,
+        `Código GitHub: ${ev.userCode} (ingrésalo en el navegador)`
+      ));
       try { window.dispatchEvent(new CustomEvent("patchlab-oauth-updated", { detail: ev })); } catch {}
       return;
     }
@@ -262,9 +335,12 @@ namespace PatchLab {
       if (ev.ok) {
         const who = ev.email || ev.displayName || ev.provider;
         const label = ev.provider === "gdrive" ? "Google Drive" : (ev.provider === "github" ? "GitHub" : "OneDrive");
-        notify(`Signed in to ${label} (${who})`);
+        notify(tr(`Signed in to ${label} (${who})`, `Sesión iniciada en ${label} (${who})`));
       } else {
-        notify(`Sign-in error (${ev.provider}): ${ev.error || "failed"}`);
+        notify(tr(
+          `Sign-in error (${ev.provider}): ${ev.error || "failed"}`,
+          `Error al iniciar sesión (${ev.provider}): ${ev.error || "falló"}`
+        ));
       }
       try { window.dispatchEvent(new CustomEvent("patchlab-oauth-updated", { detail: ev })); } catch {}
       return;
@@ -281,7 +357,7 @@ namespace PatchLab {
       const tagsLine = ev.tags ? `\ntags: [${ev.tags.split(/\s+/).map((t: string) => t.replace(/^#/, "")).filter(Boolean).join(", ")}]` : "";
       const md = `---\ncreated: ${new Date().toISOString()}\nsource: patchlab-quick-note${tagsLine}\n---\n\n${ev.body || ""}\n`;
       await app.vault.create(filePath, md);
-      notify("Saved Quick Note: " + filePath);
+      notify(tr("Saved Quick Note: ", "Nota rápida guardada: ") + filePath);
     } else if (ev.type === "append_daily") {
       const today = new Date().toISOString().slice(0, 10);
       const path = sanitizePath(getPref("daily_folder", "Daily") + "/" + today + ".md");
@@ -294,7 +370,7 @@ namespace PatchLab {
       } else {
         await app.vault.create(path, `# ${today}\n${line}`);
       }
-      notify("Appended to daily note: " + path);
+      notify(tr("Appended to daily note: ", "Añadido a la nota diaria: ") + path);
     } else if (ev.type === "share_capture") {
       PatchLab.Capture.openUniversalCaptureModal(ev);
     } else if (ev.type === "intent_automation") {

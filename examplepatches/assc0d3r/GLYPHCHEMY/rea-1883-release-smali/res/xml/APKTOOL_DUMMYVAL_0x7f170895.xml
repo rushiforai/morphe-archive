@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <keyboard class=".latin.keyboard.LatinPasswordKeyboard" popup="@attr/APKTOOL_DUMMYVAL_0x7f040277" />
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170894" />
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170643" />
+</framework>

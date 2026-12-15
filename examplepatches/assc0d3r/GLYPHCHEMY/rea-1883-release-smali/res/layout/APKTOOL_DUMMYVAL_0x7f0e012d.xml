@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:layout_width="fill_parent" android:layout_height="fill_parent" android:paddingStart="?android:listPreferredItemPaddingStart" android:paddingEnd="?android:listPreferredItemPaddingEnd"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <Button android:textAppearance="?android:textAppearanceListItem" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b018a" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/APKTOOL_DUMMYVAL_0x7f14017a" android:textAlignment="textStart" style="@style/APKTOOL_DUMMYVAL_0x7f150fd7" />
+    <com.google.android.material.card.MaterialCardView android:layout_gravity="top" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0342" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="8.0dip" android:layout_marginBottom="8.0dip" app:APKTOOL_DUMMYVAL_0x7f040429="?APKTOOL_DUMMYVAL_0x7f0404e5" app:APKTOOL_DUMMYVAL_0x7f04042a="28.0dip" app:APKTOOL_DUMMYVAL_0x7f04042b="0.0dip" app:APKTOOL_DUMMYVAL_0x7f040987="0.0dip">
+        <android.support.v7.widget.Toolbar android:layout_width="fill_parent" android:layout_height="52.0dip" app:APKTOOL_DUMMYVAL_0x7f040868="@string/APKTOOL_DUMMYVAL_0x7f1403dd" app:APKTOOL_DUMMYVAL_0x7f040869="@drawable/APKTOOL_DUMMYVAL_0x7f0806e6">
+            <EditText android:textSize="20.0sp" android:ellipsize="end" android:layout_gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0343" android:background="@null" android:layout_width="fill_parent" android:layout_height="wrap_content" android:minHeight="48.0dip" android:hint="@string/APKTOOL_DUMMYVAL_0x7f1403dd" android:singleLine="true" android:inputType="text" android:importantForAutofill="no" />
+        </android.support.v7.widget.Toolbar>
+    </com.google.android.material.card.MaterialCardView>
+    <android.support.v7.widget.RecyclerView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b033e" android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="1.0" />
+</LinearLayout>

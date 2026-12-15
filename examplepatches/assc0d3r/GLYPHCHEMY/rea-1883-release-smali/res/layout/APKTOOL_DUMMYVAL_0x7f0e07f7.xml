@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b29bb" android:layout_width="@dimen/APKTOOL_DUMMYVAL_0x7f0709c6" android:layout_height="@dimen/APKTOOL_DUMMYVAL_0x7f0709c5"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.material.card.MaterialCardView android:duplicateParentState="true" style="@style/APKTOOL_DUMMYVAL_0x7f150b6e">
+        <com.google.android.material.card.MaterialCardView style="@style/APKTOOL_DUMMYVAL_0x7f150b6f">
+            <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b29b5" android:layout_width="fill_parent" android:layout_height="fill_parent" />
+            <LinearLayout android:orientation="horizontal" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b29b6" android:layout_width="fill_parent" android:layout_height="fill_parent" android:layoutDirection="ltr" />
+            <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e07f2" />
+            <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e07f3" />
+        </com.google.android.material.card.MaterialCardView>
+    </com.google.android.material.card.MaterialCardView>
+    <com.google.android.libraries.inputmethod.widgets.text.AutoCenterScaleTextView android:textSize="@dimen/APKTOOL_DUMMYVAL_0x7f0709c4" android:textColor="?APKTOOL_DUMMYVAL_0x7f0404bd" android:gravity="bottom|center" android:layout_gravity="center_horizontal" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b29b4" android:scrollbars="none" android:layout_width="fill_parent" android:layout_height="0.0dip" android:layout_weight="1.0" app:APKTOOL_DUMMYVAL_0x7f0408f9="APKTOOL_DUMMYVAL_0x7f0b0781" />
+</LinearLayout>

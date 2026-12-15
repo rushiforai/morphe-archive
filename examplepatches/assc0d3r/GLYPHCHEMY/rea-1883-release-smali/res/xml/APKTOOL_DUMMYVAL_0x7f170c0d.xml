@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <merge_key_mapping>
+        <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1067" view_id="@id/A08" />
+    </merge_key_mapping>
+</framework>

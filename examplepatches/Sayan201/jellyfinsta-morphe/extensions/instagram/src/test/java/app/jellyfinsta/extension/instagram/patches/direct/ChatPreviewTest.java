@@ -67,6 +67,12 @@ public class ChatPreviewTest {
         }
     }
 
+    private enum MenuRowWithUnusedCall {
+        AUDIO_CALL,
+        THREAD_LEVEL_DEBUG,
+        MARK_AS_UNREAD
+    }
+
     private ChatPreview.Access originalAccess;
     private boolean originalPreviewChatsStatus;
 
@@ -83,10 +89,14 @@ public class ChatPreviewTest {
         SharedPref.setBooleanPref(Settings.PREVIEW_CHATS_TIMESTAMPS.key, true);
         SharedPref.setBooleanPref(Settings.PREVIEW_CHATS_HIDE_ACTION_LOGS.key, true);
         SharedPref.setBooleanPref(Settings.PREVIEW_CHATS_MENU_PLACEMENT.key, true);
+        SharedPref.setBooleanPref(Settings.PREVIEW_CHATS_HIDE_UPSELL.key, true);
+        SharedPref.setBooleanPref(Settings.PREVIEW_CHATS_GHOST_OPEN.key, true);
+        ChatPreview.endGhostSession();
     }
 
     @After
     public void tearDown() {
+        ChatPreview.endGhostSession();
         ChatPreview.access = originalAccess;
         SettingsStatus.previewChats = originalPreviewChatsStatus;
     }
@@ -108,6 +118,12 @@ public class ChatPreviewTest {
         List<Object> disabledRows = new ArrayList<>(Arrays.asList(MenuRow.MARK_AS_UNREAD));
         ChatPreview.offer(disabledRows, MenuRow.class, () -> false);
         assertEquals(1, disabledRows.size());
+
+        List<Object> nonColliding = new ArrayList<>(Arrays.asList(MenuRowWithUnusedCall.MARK_AS_UNREAD));
+        ChatPreview.offer(nonColliding, MenuRowWithUnusedCall.class, () -> true);
+        assertEquals(Arrays.asList(MenuRowWithUnusedCall.AUDIO_CALL, MenuRowWithUnusedCall.MARK_AS_UNREAD), nonColliding);
+        assertTrue(ChatPreview.isRow(MenuRowWithUnusedCall.AUDIO_CALL));
+        assertFalse(ChatPreview.isRow(MenuRowWithUnusedCall.THREAD_LEVEL_DEBUG));
     }
 
     @Test
@@ -172,21 +188,125 @@ public class ChatPreviewTest {
     }
 
     @Test
-    public void timestampsSubSettingControlsTimestampViews() {
+    public void timestampsSubSettingControlsGroupedTimestampHeaders() {
+        Context context = RuntimeEnvironment.getApplication();
+        LinearLayout list = new LinearLayout(context);
+        TextView status = new TextView(context);
+        long t0 = 1_700_000_000_000_000L;
+        long t1 = t0 + 60_000_000L;         // 1 min later -> same cluster
+        long t2 = t0 + 20L * 60_000_000L;   // 20 min later -> new timestamp header
+        List<ChatPreview.Line> lines = Arrays.asList(
+                new ChatPreview.Line("hi", t0, false, new Object()),
+                new ChatPreview.Line("how are you?", t1, false, new Object()),
+                new ChatPreview.Line("still there?", t2, false, new Object())
+        );
+
+        ChatPreview.fill(list, status, lines, true);
+        // 3 message rows + 2 grouped timestamp headers = 5 children
+        assertEquals(5, list.getChildCount());
+        assertTrue(list.getChildAt(0) instanceof TextView);
+        assertTrue(list.getChildAt(3) instanceof TextView);
+
+        ChatPreview.fill(list, status, lines, false);
+        assertEquals(3, list.getChildCount());
+    }
+
+    @Test
+    public void mediaCardsClassifyAndInvokeGhostOpenOnTap() {
         Context context = RuntimeEnvironment.getApplication();
         LinearLayout list = new LinearLayout(context);
         TextView status = new TextView(context);
         List<ChatPreview.Line> lines = Arrays.asList(
-                new ChatPreview.Line("hi", 1_700_000_000_000_000L, false, new Object())
+                new ChatPreview.Line("Reel", 1_700_000_000_000_000L, false, new Object(), "msg_reel_1", ChatPreview.MediaType.REEL),
+                new ChatPreview.Line("hello", 1_700_000_010_000_000L, true, new Object(), "msg_txt_2", ChatPreview.MediaType.NONE)
+        );
+        String[] clickedId = {null};
+        ChatPreview.fill(list, status, lines, false, true, line -> clickedId[0] = line.messageId);
+        assertEquals(2, list.getChildCount());
+
+        LinearLayout reelRow = (LinearLayout) list.getChildAt(0);
+        View reelCard = reelRow.getChildAt(0);
+        assertTrue(reelCard.isClickable());
+        reelCard.performClick();
+        assertEquals("msg_reel_1", clickedId[0]);
+
+        assertEquals(ChatPreview.MediaType.REEL, ChatPreview.classifyMedia(null, "CLIP"));
+        assertEquals(ChatPreview.MediaType.POST, ChatPreview.classifyMedia("", "XMA_SHARE"));
+        assertEquals(ChatPreview.MediaType.NONE, ChatPreview.classifyMedia("hi", "TEXT"));
+    }
+
+    @Test
+    public void ghostSessionSuppressesSeenUntilClearedOrExplicitlyMarkedRead() {
+        SettingsStatus.previewChats();
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        String[] openedTarget = {null};
+        boolean[] seenCalled = {false};
+        boolean[] unreadCleared = {false};
+        FakeMessage newest = new FakeMessage("item_42", "sender_7", "Reel", "1000", "CLIP", false);
+
+        ChatPreview.Access fake = new ChatPreview.Access() {
+            @Override public List<Object> messages(Object s, Object k) { return Arrays.asList(newest); }
+            @Override public void send(Object s, Object k, String t) {}
+            @Override public boolean isMessage(Object m) { return true; }
+            @Override public String text(Object m) { return null; }
+            @Override public String time(Object m) { return ((FakeMessage) m).time; }
+            @Override public String kind(Object m) { return ((FakeMessage) m).kind; }
+            @Override public boolean mine(Object m) { return false; }
+            @Override public String id(Object m) { return ((FakeMessage) m).id; }
+            @Override public String sender(Object m) { return ((FakeMessage) m).sender; }
+            @Override public String account(Object s) { return "self"; }
+            @Override public String threadId(Object k) { return String.valueOf(k); }
+            @Override public boolean hasMarkReadHooks() { return true; }
+            @Override public void sendSeen(Object s, String tid, String mid, String sid) {
+                assertFalse(ChatPreview.shouldSuppressSeen(tid));
+                seenCalled[0] = true;
+            }
+            @Override public void markUnread(Object s, Object k, boolean u) { unreadCleared[0] = true; }
+            @Override public boolean canOpenThread() { return true; }
+            @Override public boolean openThread(Activity a, Object am, Object s, Object k) {
+                openedTarget[0] = String.valueOf(k);
+                return true;
+            }
+        };
+        ChatPreview.access = fake;
+
+        assertFalse(ChatPreview.shouldSuppressSeen("thread_99"));
+        assertTrue(ChatPreview.openInGhostMode(activity, new Object(), "thread_99", new Object(), "item_42"));
+        assertEquals("thread_99", openedTarget[0]);
+        assertTrue(ChatPreview.isGhostSessionActive());
+        assertTrue(ChatPreview.shouldSuppressSeen("thread_99"));
+        assertFalse(ChatPreview.shouldSuppressSeen("other_thread"));
+
+        android.os.Bundle bundle = new android.os.Bundle();
+        ChatPreview.applyPendingScrollTarget(bundle);
+        assertEquals("item_42", bundle.getString("DirectFragment.DIRECT_FRAGMENT_ARGUMENT_SCROLL_TO_MESSAGE_ID"));
+
+        // Fragment attachment and destruction end ghost mode automatically and notify user
+        Object frag = new Object();
+        ChatPreview.onThreadFragmentCreated(frag);
+        assertTrue(ChatPreview.shouldSuppressSeen("thread_99"));
+        ChatPreview.onThreadFragmentDestroyed(frag);
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        assertFalse(ChatPreview.isGhostSessionActive());
+        assertFalse(ChatPreview.shouldSuppressSeen("thread_99"));
+        assertEquals(
+                "Exited Ghost preview • Read receipts resumed",
+                org.robolectric.shadows.ShadowToast.getTextOfLatestToast()
         );
 
-        ChatPreview.fill(list, status, lines, true);
-        LinearLayout entryWithTs = (LinearLayout) list.getChildAt(0);
-        assertEquals(2, entryWithTs.getChildCount());
+        // Normal inbox open also clears any active ghost session
+        assertTrue(ChatPreview.openInGhostMode(activity, new Object(), "thread_99", new Object(), null));
+        assertTrue(ChatPreview.shouldSuppressSeen("thread_99"));
+        ChatPreview.onNativeThreadLaunch();
+        assertFalse(ChatPreview.shouldSuppressSeen("thread_99"));
 
-        ChatPreview.fill(list, status, lines, false);
-        LinearLayout entryNoTs = (LinearLayout) list.getChildAt(0);
-        assertEquals(1, entryNoTs.getChildCount());
+        // Explicit Mark as read succeeds even if ghost session was active, and clears ghost session
+        ChatPreview.beginGhostSession("thread_99");
+        List<ChatPreview.Line> lines = Arrays.asList(new ChatPreview.Line("Reel", 1000L, false, newest));
+        assertTrue(ChatPreview.markRead(new Object(), "thread_99", lines, fake));
+        assertTrue(seenCalled[0]);
+        assertTrue(unreadCleared[0]);
+        assertFalse(ChatPreview.isGhostSessionActive());
     }
 
     @Test
@@ -247,15 +367,15 @@ public class ChatPreviewTest {
         };
 
         SharedPref.setBooleanPref(Settings.PREVIEW_CHATS_REPLY.key, false);
-        AlertDialog readOnly = ChatPreview.show(activity, new Object(), new Object(), false);
+        AlertDialog readOnly = ChatPreview.show(activity, new Object(), new Object(), null, false);
         assertNull(findFirstEditText(readOnly.getWindow().getDecorView()));
-        assertEquals(View.GONE, readOnly.getButton(AlertDialog.BUTTON_POSITIVE).getVisibility());
+        assertNull(findTextViewByText(readOnly.getWindow().getDecorView(), "Mark as read"));
         readOnly.dismiss();
 
         SharedPref.setBooleanPref(Settings.PREVIEW_CHATS_REPLY.key, true);
-        AlertDialog withReply = ChatPreview.show(activity, new Object(), new Object(), true);
+        AlertDialog withReply = ChatPreview.show(activity, new Object(), new Object(), new Object(), true);
         assertNotNull(findFirstEditText(withReply.getWindow().getDecorView()));
-        assertEquals(View.VISIBLE, withReply.getButton(AlertDialog.BUTTON_POSITIVE).getVisibility());
+        assertNotNull(findTextViewByText(withReply.getWindow().getDecorView(), "Mark as read"));
         withReply.dismiss();
     }
 
@@ -293,6 +413,8 @@ public class ChatPreviewTest {
         SwitchPref timestamps = (SwitchPref) screen.findPreference(Settings.PREVIEW_CHATS_TIMESTAMPS.key);
         SwitchPref hideLogs = (SwitchPref) screen.findPreference(Settings.PREVIEW_CHATS_HIDE_ACTION_LOGS.key);
         SwitchPref placement = (SwitchPref) screen.findPreference(Settings.PREVIEW_CHATS_MENU_PLACEMENT.key);
+        SwitchPref hideUpsell = (SwitchPref) screen.findPreference(Settings.PREVIEW_CHATS_HIDE_UPSELL.key);
+        SwitchPref ghostOpen = (SwitchPref) screen.findPreference(Settings.PREVIEW_CHATS_GHOST_OPEN.key);
 
         assertNotNull(master);
         assertNotNull(reply);
@@ -300,6 +422,23 @@ public class ChatPreviewTest {
         assertNotNull(timestamps);
         assertNotNull(hideLogs);
         assertNotNull(placement);
+        assertNotNull(hideUpsell);
+        assertNotNull(ghostOpen);
+        assertTrue(ChatPreview.hidePlusUpsell() == false);
+    }
+
+    private static TextView findTextViewByText(View root, String text) {
+        if (root instanceof TextView && text.equals(((TextView) root).getText().toString())) {
+            return (TextView) root;
+        }
+        if (root instanceof android.view.ViewGroup) {
+            android.view.ViewGroup vg = (android.view.ViewGroup) root;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                TextView found = findTextViewByText(vg.getChildAt(i), text);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private static EditText findFirstEditText(View root) {

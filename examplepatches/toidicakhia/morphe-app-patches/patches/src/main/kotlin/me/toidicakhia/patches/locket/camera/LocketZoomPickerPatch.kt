@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Camera zoom picker.
+
 package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -13,21 +33,6 @@ private const val ZOOM_PICKER =
 private const val CAMERA_CONTROLS =
     "Lme/toidicakhia/extension/locket/camera/LocketCameraControls;"
 
-/**
- * Shows Locket's camera zoom button on every device. Tapping it cycles
- * through 0.5x, 1x, 2x, 3x and 5x (limited to the zoom range the active
- * lens reports), wrapping back to the first ratio after the highest;
- * pinch-to-zoom still works continuously.
- *
- * <p>The stock zoom button only toggles between the minimum and neutral
- * ratios and only appears for lenses reporting a usable range, so this
- * patch silences it and embeds an extension button in the preview frame
- * instead (in the same corner, below the microphone button in video
- * mode). The button drives the CameraX zoom controller captured by the
- * Clamp camera zoom patch, and hides and shows together with Locket's
- * camera controls by mirroring the flash button's AnimatedVisibility
- * state (`e02.a`).
- */
 @Suppress("unused")
 val locketZoomPickerPatch = bytecodePatch(
     name = "Camera zoom picker",
@@ -43,19 +48,16 @@ val locketZoomPickerPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
-        // Insert before the final return-void: 2.4.1 appends a cold
-        // null-check branch after it that overwrites p0 with a String, so
-        // the old "before the last instruction" index would land there.
+
         val onCreate = LocketMainActivityOnCreateFingerprint.matchSingle().method
         val returnIndex = onCreate.implementation!!.instructions
             .indexOfLast { it.opcode == Opcode.RETURN_VOID }
+            // 🐉 zoom-picker-patch-24eb15
         onCreate.addInstruction(
             returnIndex,
             "invoke-static {p0}, $ZOOM_PICKER->install(Landroid/app/Activity;)V"
         )
 
-        // p0 is the visibility flag, p3 the (remembered) content lambda:
-        // the extension only reacts to the flash button's content.
         LocketCameraControlVisibilityFingerprint.matchSingle().method.apply {
             addInstruction(
                 0,
@@ -63,7 +65,6 @@ val locketZoomPickerPatch = bytecodePatch(
             )
         }
 
-        // Replace the stock toggle button with the cycling button above.
         LocketZoomButtonFingerprint.matchSingle().method.apply {
             addInstruction(0, "return-void")
         }

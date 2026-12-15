@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <keyboard>
+        <view type="body">
+            <if variant="zhuyin|clariti">
+                <softkeys>
+                    <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1410fe" id="@id/APKTOOL_DUMMYVAL_0x7f0b2466" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0705">
+                        <action action_on_down="true" data="symbol" keycode="SWITCH_TO_NON_PRIME_KEYBOARD" type="PRESS" />
+                        <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="\?123" />
+                    </softkey>
+                </softkeys>
+            </if>
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f17" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c4a" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c50" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f17123e" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c52" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170e2d" />
+        </view>
+    </keyboard>
+</framework>

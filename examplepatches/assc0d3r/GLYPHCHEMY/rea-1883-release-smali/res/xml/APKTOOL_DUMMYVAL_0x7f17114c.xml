@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f1711a3" />
+    <softkeys>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1404ff" id="@id/APKTOOL_DUMMYVAL_0x7f0b2418">
+            <action data="RECENTS" keycode="UNKNOWN" type="PRESS" />
+        </softkey>
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141101" id="@id/APKTOOL_DUMMYVAL_0x7f0b2417">
+            <action data="GENERAL" keycode="UNKNOWN" type="PRESS" />
+        </softkey>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f17119f" />
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141100" id="@id/APKTOOL_DUMMYVAL_0x7f0b2417">
+            <action data="BRACKETS" keycode="UNKNOWN" type="PRESS" />
+        </softkey>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f17119c" />
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1410fc" id="@id/APKTOOL_DUMMYVAL_0x7f0b2417">
+            <action data="ARROWS" keycode="UNKNOWN" type="PRESS" />
+        </softkey>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f17119b" />
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141102" id="@id/APKTOOL_DUMMYVAL_0x7f0b2417">
+            <action data="MATHEMATICS" keycode="UNKNOWN" type="PRESS" />
+        </softkey>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1711a0" />
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141103" id="@id/APKTOOL_DUMMYVAL_0x7f0b2417">
+            <action data="NUMBERS" keycode="UNKNOWN" type="PRESS" />
+        </softkey>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1711a1" />
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f141104" id="@id/APKTOOL_DUMMYVAL_0x7f0b2417">
+            <action data="SHAPES" keycode="UNKNOWN" type="PRESS" />
+        </softkey>
+        <include href="@xml/APKTOOL_DUMMYVAL_0x7f1711a2" />
+        <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f1410fd" id="@id/APKTOOL_DUMMYVAL_0x7f0b2417">
+            <action data="FULL_WIDTH" keycode="UNKNOWN" type="PRESS" />
+        </softkey>
+        <if keyboard_mode="floating_panel">
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f17119e" />
+        </if>
+        <else>
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f17119d" />
+        </else>
+    </softkeys>
+</framework>

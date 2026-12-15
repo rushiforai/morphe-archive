@@ -1,3 +1,14 @@
+## [2.0.0-dev.4](https://github.com/Nezumi-2711/morphe-patches/compare/v2.0.0-dev.3...v2.0.0-dev.4) (2026-12-15)
+
+### ✨ New Features
+
+* **Zalo:** open documents in app ([9989f65](https://github.com/Nezumi-2711/morphe-patches/commit/9989f6562604e63a030e9550d335d6083bf5e8ec))
+* **Zalo:** show what's new tour after updates ([e7773b1](https://github.com/Nezumi-2711/morphe-patches/commit/e7773b10f6102c89982854ca242b97c1fc366a1a))
+
+### 🐛 Bug Fixes
+
+* **Zalo:** keep mini chat camera and microphone alive ([af5120b](https://github.com/Nezumi-2711/morphe-patches/commit/af5120b40252c5181d0a7c3ea327700fff97f9ba)), closes [#98](https://github.com/Nezumi-2711/morphe-patches/issues/98)
+
 ## [2.0.0-dev.3](https://github.com/Nezumi-2711/morphe-patches/compare/v2.0.0-dev.2...v2.0.0-dev.3) (2026-12-13)
 
 ### 🐛 Bug Fixes

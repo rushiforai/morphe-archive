@@ -300,7 +300,7 @@ public class MessengerExtensionTest {
 
     @Test
     public void curatedFlagship151FeaturesPureViEnAndHelpersWorkCorrectly() {
-        assertEquals(237, MessengerPatchFeature.values().length);
+        assertEquals(238, MessengerPatchFeature.values().length);
         assertTrue(MessengerPatchFeature.LIQUID_GLASS_TAB_BAR.defaultEnabled);
         assertTrue(MessengerPatchFeature.TRANSLUCENT_CHAT_BARS.defaultEnabled);
         assertTrue(MessengerPatchFeature.FLOATING_TAB_BAR.defaultEnabled);
@@ -312,11 +312,24 @@ public class MessengerExtensionTest {
             assertFalse("Blank descEn for " + f.id, f.descEn == null || f.descEn.trim().isEmpty());
         }
 
-        // Call recording WAV builder (stereo & mono)
+        // Call recording WAV builder (stereo & mono) + #235 InCallActivity & video recorder guards
         byte[] wavStereo = MessengerSystemAndCallsHelpers.buildWav(new byte[]{1, 0, 2, 0}, new byte[]{3, 0, 4, 0}, 16000, true);
         assertEquals(44 + 8, wavStereo.length);
         assertEquals('R', wavStereo[0]);
         assertEquals('W', wavStereo[8]);
+
+        assertTrue(MessengerSystemAndCallsHelpers.isCallActivityClassName("com.facebook.rtc.activities.InCallActivity"));
+        assertTrue(MessengerSystemAndCallsHelpers.isCallActivityClassName("com.facebook.messenger.RtcCallActivity"));
+        assertFalse(MessengerSystemAndCallsHelpers.isCallActivityClassName("com.facebook.orca.CallSettingsActivity"));
+        assertFalse(MessengerSystemAndCallsHelpers.isCallActivityClassName("com.facebook.orca.MainActivity"));
+
+        int[] dims = MessengerCallVideoRecorder.computeAlignedDimensions(1280, 2772);
+        assertEquals(0, dims[0] % 16);
+        assertEquals(0, dims[1] % 16);
+        assertTrue(Math.max(dims[0], dims[1]) <= 720);
+        assertEquals(android.media.MediaCodec.BUFFER_FLAG_KEY_FRAME,
+                MessengerCallVideoRecorder.sanitizeMuxerFlags(android.media.MediaExtractor.SAMPLE_FLAG_SYNC | 4));
+        assertEquals(0, MessengerCallVideoRecorder.sanitizeMuxerFlags(4));
 
         // Material You color remap + See-through tab bar alpha scaling
         MessengerSettings.markApplied(MessengerPatchFeature.MATERIAL_YOU_THEME.id);
@@ -535,20 +548,19 @@ public class MessengerExtensionTest {
         assertEquals("Mark chats read locally when opened", MessengerPatchFeature.MARK_CHATS_READ_LOCALLY.titleEn);
 
         // 2. Token-aware search must reliably find local-read settings across English, Vietnamese, and IDs
-        assertTrue(MessengerSettingsDialog.matchesFeatureSearch(
-                MessengerPatchFeature.MARK_CHATS_READ_LOCALLY, "Mark chat read locally when opened"));
-        assertTrue(MessengerSettingsDialog.matchesFeatureSearch(
-                MessengerPatchFeature.MARK_CHATS_READ_LOCALLY, "read locally"));
-        assertTrue(MessengerSettingsDialog.matchesFeatureSearch(
-                MessengerPatchFeature.MARK_CHATS_READ_LOCALLY, "mark_chats_read_locally"));
-        assertTrue(MessengerSettingsDialog.matchesFeatureSearch(
-                MessengerPatchFeature.MARK_CHATS_READ_LOCALLY, "da doc cuc bo"));
-        assertTrue(MessengerSettingsDialog.matchesFeatureSearch(
-                MessengerPatchFeature.MARK_READ_BUTTON, "blue checkmark"));
-        assertTrue(MessengerSettingsDialog.matchesFeatureSearch(
-                MessengerPatchFeature.MARK_READ_BUTTON, "tich xanh"));
-        assertFalse(MessengerSettingsDialog.matchesFeatureSearch(
-                MessengerPatchFeature.MARK_CHATS_READ_LOCALLY, "video call recorder"));
+        assertTrue(new MessengerFeatureSearch("Mark chat read locally when opened").matches(MessengerPatchFeature.MARK_CHATS_READ_LOCALLY));
+        assertTrue(new MessengerFeatureSearch("read locally").matches(MessengerPatchFeature.MARK_CHATS_READ_LOCALLY));
+        assertTrue(new MessengerFeatureSearch("mark_chats_read_locally").matches(MessengerPatchFeature.MARK_CHATS_READ_LOCALLY));
+        assertTrue(new MessengerFeatureSearch("da doc cuc bo").matches(MessengerPatchFeature.MARK_CHATS_READ_LOCALLY));
+        assertTrue(new MessengerFeatureSearch("blue checkmark").matches(MessengerPatchFeature.MARK_READ_BUTTON));
+        assertTrue(new MessengerFeatureSearch("tich xanh").matches(MessengerPatchFeature.MARK_READ_BUTTON));
+        assertFalse(new MessengerFeatureSearch("video call recorder").matches(MessengerPatchFeature.MARK_CHATS_READ_LOCALLY));
+
+        MessengerFeatureSearch query = new MessengerFeatureSearch("  MARK-chats_read  ");
+        assertTrue(query.matches(MessengerPatchFeature.MARK_CHATS_READ_LOCALLY));
+        assertFalse(query.matches(null));
+        assertTrue(new MessengerFeatureSearch(null).matches(MessengerPatchFeature.MARK_READ_BUTTON));
+        assertTrue(new MessengerFeatureSearch(" --_ ").isEmpty());
 
         // 3. Local read maps must NEVER leak into JSON backups or be overwritten by crafted imports
         MessengerSettings.putString(MessengerSettings.KEY_LOCAL_READ_MAP, "{\"ONE_TO_ONE:1:2\":1700000000000}");

@@ -9,6 +9,7 @@
 package app.zaxor.extension.zalo.shared;
 
 import android.app.Activity;
+import app.zaxor.extension.zalo.messages.ZaloDynamicIsland;
 import android.app.Application;
 import android.content.Context;
 import android.os.Bundle;
@@ -58,6 +59,7 @@ public final class ZaloEnv {
                 @Override public void onActivityPaused(Activity a) {
                     lastActivityPausedAtMs = System.currentTimeMillis();
                     if (resumedActivityRef.get() == a) resumedActivityRef = new WeakReference<>(null);
+                    ZaloDynamicIsland.dismissActiveCapsuleNow();
                 }
                 @Override public void onActivityStopped(Activity a) {
                     if (resumedActivityRef.get() == a) resumedActivityRef = new WeakReference<>(null);
@@ -328,7 +330,21 @@ public final class ZaloEnv {
         return null;
     }
 
+    private static volatile long turkishCacheTsMs;
+    private static volatile boolean turkishCacheVal;
+
     public static boolean isTurkish(Context context) {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now - turkishCacheTsMs < 1000L && turkishCacheTsMs != 0L) {
+            return turkishCacheVal;
+        }
+        boolean result = resolveTurkishUncached(context);
+        turkishCacheVal = result;
+        turkishCacheTsMs = now;
+        return result;
+    }
+
+    private static boolean resolveTurkishUncached(Context context) {
         String override = "";
         if (context != null) {
             try {

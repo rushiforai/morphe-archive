@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView style="@style/APKTOOL_DUMMYVAL_0x7f150b6e"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <com.google.android.material.card.MaterialCardView style="@style/APKTOOL_DUMMYVAL_0x7f150b6f">
+        <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b29b3" android:layout_width="fill_parent" android:layout_height="fill_parent" />
+        <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e07f2" />
+        <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e07f3" />
+    </com.google.android.material.card.MaterialCardView>
+</com.google.android.material.card.MaterialCardView>

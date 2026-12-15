@@ -56,11 +56,10 @@ private val legacyAllAccessFingerprint = Fingerprint(
     strings = listOf("pref_is_allaccess", "PREMIUM_STATE"),
 )
 
-/** `UserInventoryStatus.<init>()` loads cached owned watchfaces; its ownership check sits on the same class. */
+/** `UserInventoryStatus.<init>` loads cached owned watchfaces; its ownership check sits on the same class. */
 private val userInventoryInitFingerprint = Fingerprint(
     name = "<init>",
     returnType = "V",
-    parameters = listOf(),
     strings = listOf("OwnedFaces"),
 )
 

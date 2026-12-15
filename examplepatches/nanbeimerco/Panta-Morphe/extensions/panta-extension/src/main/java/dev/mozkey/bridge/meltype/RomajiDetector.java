@@ -405,7 +405,10 @@ public final class RomajiDetector {
             case '-': return "ー";
             case ',': return "、";
             case '.': return "。";
-            case '/': return "・";
+            // '/' stays '/': it comes from the ?123 page (Gboard's Japanese QWERTY has no
+            // '/' letter key), which the engine types as is too (mozcjni.cc, AS_IS).
+            // Rebuilt as ・, a Meltype sentence turned 15km/h into 15km・h. z/ still gives ・.
+            case '/': return "/";
             case '[': return "「";
             case ']': return "」";
             default: return String.valueOf(c);

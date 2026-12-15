@@ -27,7 +27,7 @@ import java.util.regex.Pattern;
  *     <li>Media playlist without ads: passed through.</li>
  *     <li>Ad markers only (client side ad): markers removed so the app does not start the ad.</li>
  *     <li>Ad segments (stitched ad): replaced by a clean backup playlist; if none exists the ad
- *     segments are cut out and the player waits for live content.</li>
+ *     segments are served empty and the player holds its last picture.</li>
  * </ul>
  */
 public final class AdBlocker {
@@ -106,14 +106,6 @@ public final class AdBlocker {
             onWaiting(adLeftMs);
         }
 
-        /**
-         * Called on every playlist poll whose ad goes to the player as Twitch sent it: no ad-free copy was found, so it
-         * plays (covered black, its sound off). adLeftMs as for {@link #onWaiting(long)}.
-         */
-        default void onAdPlaying(long adLeftMs) {
-            onWaiting(adLeftMs);
-        }
-
         /** In a break, a poll without ad segments: the stream plays again (the break itself ends after two). */
         default void onHoldOver() {
         }
@@ -131,6 +123,8 @@ public final class AdBlocker {
     private final BreakListener breaks;
     private final Problem.Reporter problems;
     private final Later later;
+    /** The ad segments answered with an empty MP4 (no ad-free copy for them). */
+    private final BlankedAds blanked = new BlankedAds();
     private final Map<String, StreamSession> sessionsByVariant = new ConcurrentHashMap<>();
     /**
      * Qualities of previews, oldest first. Only the oldest are dropped when it is full: forgetting a
@@ -192,11 +186,25 @@ public final class AdBlocker {
         return false;
     }
 
+    /** Whether the stream watched is in an ad break now (its playlist carries ad markers, and it's still polled). */
+    public boolean inBreak() {
+        long now = clock.getAsLong();
+        for (StreamSession session : sessionsByVariant.values()) {
+            if (!session.quiet && session.inAdBreak && now - session.lastSeen < WATCHING_MS) return true;
+        }
+        return false;
+    }
+
     public boolean isKnownMediaPlaylist(String url) {
         return sessionsByVariant.containsKey(UrlKey.of(url));
     }
 
     /** A quality of a stream preview, which is left alone. */
+    /** The empty MP4 to answer a player's request for url with (an ad segment with no ad-free copy), or null. */
+    public byte[] blankAnswer(String url) {
+        return blanked.answer(url);
+    }
+
     boolean isPreviewPlaylist(String url) {
         return previewVariants.contains(UrlKey.of(url));
     }
@@ -354,6 +362,8 @@ public final class AdBlocker {
         if (playing != null) {
             for (Map.Entry<String, String> known : playing.backupMasters.entrySet()) {
                 session.backupMasters.putIfAbsent(known.getKey(), known.getValue());
+                Long at = playing.backupMastersAt.get(known.getKey());
+                if (at != null) session.backupMastersAt.putIfAbsent(known.getKey(), at);
             }
         }
         for (MasterPlaylist.Variant variant : master.variants) {
@@ -448,55 +458,42 @@ public final class AdBlocker {
         }
 
         if (playlist.hasAdSegments() && stale && backup == null) {
-            // (its ads as the newer poll gave them: kept once an ad of this break played, else cut out)
-            boolean played = session.breakAdPlayed();
-            logger.log("A poll that searched outlived a newer one: its ads " + (played ? "kept" : "cut out") + ", no wait started");
-            return stitcher.process(playlist, body, PlaylistStitcher.NATIVE, played);
+            logger.log("A poll that searched outlived a newer one: its ads served empty, no wait started");
+            blanked.add(url, playlist);
+            return stitcher.process(playlist, body, PlaylistStitcher.NATIVE, true);
         }
         if (playlist.hasAdSegments()) {
             quality.swappingAds = true;
             quality.cleanPolls = 0;
             if (backup != null) {
                 logger.log("Serving " + backup.playerType + " " + backup.resolution + " instead" + searchNote);
-                breaks.onBlocking(qualityLabel(backup.resolution));
+                if (newest == null || newest.isAd()) {
+                    breaks.onBlocking(qualityLabel(backup.resolution));
+                } else {
+                    // The ad's over at the live edge (Twitch lists its segments up to ~30 s more): the label goes, the
+                    // copy plays on to the hand-back so the player's numbering carries on.
+                    breaks.onHoldOver();
+                }
                 MediaPlaylist backupPlaylist = MediaPlaylist.parse(backup.playlist, backup.url);
                 return stitcher.process(backupPlaylist, backup.playlist, "backup:" + backup.playerType);
             }
             long left = AdMarkers.adLeftMs(playlist, body);
             String ends = left == Long.MIN_VALUE ? "its end not given" : "ends " + Math.round(left / 1000.0)
                     + " s past the newest segment";
-            // No ad-free stream yet, but one is still being looked for: the ad is held back and the player waits on
-            // what it has, for that search only. Once a search came back with nothing, the ad plays, covered black
-            // with its sound off, while the searches go on (as Mor: a stream left standing on a cut-out ad is
-            // reloaded by Twitch's player on the web, into a fresh pre-roll). Never on an empty playlist (at a
-            // pre-roll the player would have nothing at all), and not once an ad of this break has played on any
-            // quality (its segments are the player's already). A player on its own (no copy is looked for for it)
-            // still has its ad cut out.
+            // No ad-free stream: the ad's segments stay, served empty (BlankedAds): the player holds its last picture,
+            // silent, until the ad is over or a copy found later takes over (the searches go on). It is never left
+            // with a playlist without segments, and the ad is never downloaded.
             boolean waiting = othersSearch || session.searchRunning();
-            // (an ad held back that is over at the live edge by now stays cut: given now, the player waiting on the
-            // last live segment would play it after all, and uncovered)
-            boolean heldPastIt = !newest.isAd() && !session.breakAdPlayed();
-            if (heldPastIt || !session.breakAdPlayed() && (waiting || session.standalone) && stitcher.canHoldBack(playlist)) {
-                logger.log("No ad-free stream" + searchNote + (waiting ? " yet, holding the ad back while one is looked for ("
-                        : ", cutting the ad out (") + ends + ")");
-                if (newest.isAd()) {
-                    breaks.onWaiting(left, waiting);
-                } else {
-                    // The ad's over at the live edge (its segments still in the window, cut out): the stream moves
-                    // again, uncovered; the break itself still ends with the ad segments gone.
-                    breaks.onHoldOver();
-                }
-                return stitcher.process(playlist, body, PlaylistStitcher.NATIVE);
-            }
-            // Nothing ad-free to play in its place: the ad goes to the player as Twitch sent it (the searches go on;
-            // a copy found later takes over, its segments following on after the ad already given).
-            quality.adPlayed = true;
-            logger.log("No ad-free stream" + searchNote + ", the ad plays covered (" + ends + ")");
+            logger.log("No ad-free stream" + searchNote + (waiting ? " yet, holding the stream while one is looked for ("
+                    : ", holding the stream until the ad is over (") + ends + ")");
             if (newest.isAd()) {
-                breaks.onAdPlaying(left);
+                breaks.onWaiting(left, waiting);
             } else {
-                breaks.onHoldOver(); // (the live edge is past the ad: the cover goes once the picture is too)
+                // The ad's over at the live edge (its segments still in the window, served empty): the stream moves again;
+                // the break itself still ends with the ad segments gone.
+                breaks.onHoldOver();
             }
+            blanked.add(url, playlist);
             return stitcher.process(playlist, body, PlaylistStitcher.NATIVE, true);
         }
 
@@ -605,11 +602,41 @@ public final class AdBlocker {
                 if (session.inAdBreak || !sessionsByVariant.containsValue(session)) return; // (the break's end asks)
                 if (stillPlayed(session) && !session.searching.get()) {
                     backups.askAhead(session);
+                    keepAhead(session);
                 } else if (triesLeft > 1) {
                     askAheadLater(session, triesLeft - 1); // (not played yet, or paused a moment, or searching)
                 }
             } catch (Throwable t) {
                 problems.report(Problem.PROCESSING_FAILED, "asking ahead: " + t);
+            }
+        });
+    }
+
+    /** How often asking ahead is looked at again: a failed ask is retried, an old master renewed (RENEW_MS). */
+    static final long KEEP_AHEAD_MS = 30_000;
+
+    /**
+     * Keeps the other players' masters fresh while the session is kept: every KEEP_AHEAD_MS, outside a break and
+     * while it's played, what failed is asked again and what grew old is renewed. One round at a time per session;
+     * it ends with the session.
+     */
+    private void keepAhead(StreamSession session) {
+        if (!session.keptAhead.compareAndSet(false, true)) return;
+        keepAheadLater(session);
+    }
+
+    private void keepAheadLater(StreamSession session) {
+        later.after(KEEP_AHEAD_MS, () -> {
+            try {
+                if (!sessionsByVariant.containsValue(session)) {
+                    session.keptAhead.set(false);
+                    return;
+                }
+                if (!session.inAdBreak && stillPlayed(session) && !session.searching.get()) backups.askAhead(session);
+                keepAheadLater(session);
+            } catch (Throwable t) {
+                session.keptAhead.set(false);
+                problems.report(Problem.PROCESSING_FAILED, "keeping ahead: " + t);
             }
         });
     }

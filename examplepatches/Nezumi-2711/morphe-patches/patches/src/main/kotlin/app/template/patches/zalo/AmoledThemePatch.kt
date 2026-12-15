@@ -194,7 +194,7 @@ private object GroupCallOnCreateFingerprint : Fingerprint(
 @Suppress("unused")
 val amoledThemePatch = patch(
     name = "AMOLED dark theme",
-    description = "Use true-black backgrounds in Zalo's dark mode, with slightly lifted popups, sheets and chat bubbles, and a dimmed call screen that can be made true black in Nezumi's Settings.",
+    description = "Uses true-black backgrounds in Zalo's dark mode, with slightly lifted popups, sheets and chat bubbles.",
     default = false,
 ) {
     compatibleWith(amoledCompatibility)

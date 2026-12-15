@@ -2,6 +2,77 @@
 
 All notable changes to Rambler Bangla. Dates are AEST/AEDT.
 
+## [40.16.0] - 2026-12-15
+
+**Polished About Page — ordered Rambler Bangla section and cleaner labels.**
+
+### About Page Organization
+- **Sequential section:** Gboard **Settings → About** keeps the stock rows untouched and appends a single **Rambler Bangla** `PreferenceCategory` in a fixed, logical order: **Patch Version**, **Author**, **App updates**, **Buy Me a Coffee**.
+- **Consistent rows:** every Rambler Bangla row is selectable/focusable and clickable, with concise summaries ("Check GitHub Releases for a newer version", "Support Rambler Bangla development") and stable keys (`gboard_about_*`).
+- **Idempotent and migration-safe:** existing flat rows from v40.15.0 are moved into the category instead of duplicated; the App updates row is cleanly omitted when the standalone Gboard build has no RamblerEnhancementsActivity.
+- Validation tests now assert the exact category order and labels.
+
+### CI Reliability
+- **Toolchain downloads:** `scripts/bootstrap_tools.sh` retries Maven Central and falls back to Google's Maven Central mirror when the primary host answers HTTP 429.
+- **Gradle & Robolectric:** dependency resolution and Robolectric's runtime SDK fetcher now use the same mirror, avoiding the transient Maven Central rate-limit failures seen on shared GitHub runners.
+
+### Included
+- **Help & feedback → GitHub Issues** and **Buy Me a Coffee under About** from v40.15.0, plus the **Show in all apps** emoji-row fix from v40.14.1.
+
+## [40.15.0] - 2026-12-15
+
+**Help & Feedback Opens GitHub Issues, Buy Me a Coffee Under About, and Emoji Row In Every App.**
+
+### Help & Feedback → GitHub Issues
+- Tapping **Help & feedback** in Gboard settings now launches `https://github.com/muhib-karim/Rambler-Bangla/issues` instead of Google's support/feedback flow, via a fail-closed bytecode redirect in the settings click listener (`Lfbx;->b` cid 7) under the Settings Homepage Override patch.
+
+### Buy Me a Coffee Under About
+- The Gboard **Settings → About** page now includes a **Buy Me a Coffee** row linking to `https://buymeacoffee.com/muhib.karim`, alongside Author, Patch Version, and App auto-updates.
+
+### Included from v40.14.1
+- **Show in all apps** switch now reads Gboard's internal `qvt` preference store via the Context supplied at activation, so the emoji row appears in every app.
+- Docs, README, GitHub Pages, and release manifests updated through **v40.15.0**.
+
+## [40.14.1] - 2026-12-15
+
+**Fix `Show in all apps` Not Taking Effect — the switch is now read from Gboard's own preference store, the same store the settings screen writes to.**
+
+### Root Cause
+- Gboard's settings host installs a `PreferenceDataStore` backed by its internal preference singleton (`qvt`) on every AndroidX preference fragment. The new `Show in all apps` switch therefore persisted into that store, not into the default SharedPreferences file the runtime was reading, so `whitelistOrAllApps()` always saw `false` and the stock app whitelist kept hiding the row.
+- The runtime also obtained its context reflectively from `ActivityThread.currentApplication()`; the activation call site already has Gboard's context.
+
+### Fix
+- `GboardEmojiFastAccessRowRuntime.whitelistOrAllApps(boolean, Context)` now receives the context directly from `jkw.ai` (via `Lhcp.A()`), and reads the switch through Gboard's preference singleton (`qvt.I(context).k(key, false)`) with a default-SharedPreferences fallback.
+- Fail-closed validation covers the new context lookup/result instructions.
+
+## [40.14.0] - 2026-12-15
+
+**Emoji Row In Every App & A Row That Actually Stays Mounted — the emoji fast-access row gains a `Show in all apps` switch on the same Gboard settings screen, the stock app whitelist stops hiding it in every other app, and the 40.13.0 teardown patch is rebuilt so the row is no longer orphaned mid-lifecycle.**
+
+### Show The Emoji Fast-Access Row In Every App
+- **Why It Was Missing:** Stock Gboard only activates the emoji fast-access row for a fixed package whitelist (WhatsApp, Messenger, Facebook, Messages, YouTube, Snapchat, Viber, Gmail, Discord). In every other app the extension was refused activation, so enabling the row appeared to do nothing.
+- **New `Show in all apps` Switch:** Gboard → **Emoji, Stickers & GIFs** now carries a second switch directly under **Emoji fast access row**. It is stored in Gboard's own default preferences (`rambler_emoji_row_all_apps`), defaults to off, and takes effect the next time the keyboard opens.
+- **Whitelist Bypass At The Source:** When the switch is on, the activation path widens the stock whitelist verdict (`obk.w`) instead of replacing it, so whitelisted apps keep behaving exactly like stock while every other app now gets the row too.
+
+### Rebuilt Teardown Patch (40.13.0 regression)
+- **No Lost Field Reset:** The 40.13.0 bytecode patch swapped three stock instructions instead of one and dropped the row-controller reset plus the pending-loader cancel in `jlh.h()`. That left a stale controller in the peer after teardown. The replacement now swaps exactly one instruction and the validator asserts the field reset, the loader cancel, and the final `return-void` all survive.
+- **Stronger Fail-Closed Checks:** Both emoji patches now refuse to apply when the surrounding stock sequence does not match, instead of writing a half-patched body.
+
+### Docs & Pages
+- README, `docs/index.html`, `docs/USER_GUIDE.md`, the release banner set, and `patches-bundle.json` now describe the `Show in all apps` switch and the corrected teardown behaviour.
+
+## [40.13.0] - 2026-12-15
+
+**Stable Emoji Fast-Access Row & Version On The Gboard Settings First Page — the emoji fast-access strip no longer collapses and re-animates on every globe-key or spacebar language switch, and the installed Rambler Bangla version is now visible right on Gboard's first settings page.**
+
+### Stable Emoji Fast-Access Row (Issue #155)
+- **No Re-render On Language Switch:** With **Gboard → Emoji, Stickers & GIFs → emoji fast access row** enabled and two or more languages active, every language switch used to tear the strip down and animate it back in. The row now stays mounted while the keyboard itself is still on screen, so switching languages only refreshes the emoji list instead of flickering the whole strip.
+- **Collapse Still Honoured When It Should Be:** The guarded collapse only skips teardown while the keyboard view is attached and visible; closing the keyboard, leaving the app, or tapping the strip's own dismiss control still collapses it exactly like stock.
+- **New Public Patch (`Stable Emoji Fast-Access Row`):** Applies as `patches-40.13.0.mpp` patch #69, default-on, with the same fail-closed target validation as the rest of the suite.
+
+### Version On The Gboard Settings First Page (Issue #156)
+- **Installed Version At A Glance:** The **Patches** row on Gboard's first settings page now shows `Rambler Bangla v40.13.0` directly underneath, on both the modern and legacy settings layouts, so checking the installed version no longer requires navigating to **Patches → System & Preferences → App Updates**.
+
 ## [40.12.0] - 2026-12-10
 
 **Top-Row Swipe Group Selector & Non-Destructive Example Import — Bind Horizontal Top-Row Swipe to Any Specific Action Group (Defaulting to `Default`) So Adding or Reordering Scripts in Other Groups Never Displaces Top-Row Emojis, Plus `+ Add as new action` in JavaScript Examples.**

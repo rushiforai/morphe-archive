@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-09T00:30:00",
-  "description": "## [1.1.0](https://github.com/mjyoke1111/gphotos-ultimate/compare/v1.0.0...v1.1.0) (2026-12-09)\n\n### ✨ New Features\n\n* **Google Photos:** Full-Speed v2 timed boost & Stop action, Storage Rescue dry-run planner, Library Power smart views & manifest export, and Flag Snapshot JSON import/export ([5208b03](https://github.com/mjyoke1111/gphotos-ultimate/commit/5208b03c07c1f30c0bfa6cbec6557a75d43fc4bc))\n\n### 🐛 Bug Fixes\n\n* **Google Photos:** harden Android 15-16 FGS timeout, timed boost state, clipboard bounds, Storage Rescue & Library Power FUSE/stock-first gates, and nav-bar insets ([af4a9dc](https://github.com/mjyoke1111/gphotos-ultimate/commit/af4a9dc6e02c8a85d317764fe0324e83b271d268))",
-  "download_url": "https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.1.0/patches-1.1.0.mpp",
+  "created_at": "2026-12-14T23:35:59",
+  "description": "## [1.2.0](https://github.com/mjyoke1111/gphotos-ultimate/compare/v1.1.0...v1.2.0) (2026-12-14)\n\n### \u2728 New Features\n\n* **Google Photos:** merge MGP v1.20.0 \u2014 22 selectable patches, 8.4.0 support, Ultimate extras as standalone patches ([184e55c](https://github.com/mjyoke1111/gphotos-ultimate/commit/184e55c90e743423c63e87622d387cf7d22fc13d))\n\n### \ud83d\udc1b Bug Fixes\n\n* **Google Photos:** align branding/package-name with MGP v1.20 and update regression check ([841ba0a](https://github.com/mjyoke1111/gphotos-ultimate/commit/841ba0a696e84edef2845063fc507aeda32dd092))\n* **Google Photos:** drop package-name option from Custom branding (lives on GmsCore support) ([e60a63f](https://github.com/mjyoke1111/gphotos-ultimate/commit/e60a63f42d8a849a3b82e6f8535d4dff9137aad3))\n* **Google Photos:** restore branding package-name option and update dialog regression check ([25a7d6f](https://github.com/mjyoke1111/gphotos-ultimate/commit/25a7d6f9541b377a5581754e378a79a2892892eb))",
+  "download_url": "https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.2.0/patches-1.2.0.mpp",
   "signature_download_url": "",
-  "version": "1.1.0"
+  "version": "1.2.0"
 }

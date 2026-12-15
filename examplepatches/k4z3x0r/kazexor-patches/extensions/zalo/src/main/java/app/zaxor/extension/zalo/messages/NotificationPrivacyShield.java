@@ -54,9 +54,15 @@ public final class NotificationPrivacyShield {
         return MODE_OFF;
     }
 
+    public static int resolveEffectiveMode(int rawMode, boolean masterPaused) {
+        return masterPaused ? MODE_OFF : normalizeMode(rawMode);
+    }
+
     public static int currentMode(Context context) {
         if (context == null) return MODE_OFF;
-        return normalizeMode(ZaxorPrefs.integer(context, ZaxorPrefs.NOTIFICATION_PRIVACY_MODE, MODE_OFF));
+        return resolveEffectiveMode(
+            ZaxorPrefs.integer(context, ZaxorPrefs.NOTIFICATION_PRIVACY_MODE, MODE_OFF),
+            ZaxorPrefs.isMasterPaused(context));
     }
 
     /**
@@ -155,11 +161,12 @@ public final class NotificationPrivacyShield {
                     notification.fullScreenIntent != null, extraType, channelId);
 
             if (mode == MODE_OFF) {
-                return app.zaxor.extension.zalo.chat.ChatHeadAction.maybeAutoExpandIncomingBubble(
+                Notification expanded = app.zaxor.extension.zalo.chat.ChatHeadAction.maybeAutoExpandIncomingBubble(
                     context, notification, exempt, false);
+                return ZaloDynamicIsland.enhanceNotification(context, expanded, false);
             }
             if (exempt) {
-                return notification;
+                return ZaloDynamicIsland.enhanceNotification(context, notification, false);
             }
 
             boolean vietnamese = ZaloEnv.isVietnamese(Patch.NOTIFICATION_PRIVACY_SHIELD, context);
@@ -178,7 +185,7 @@ public final class NotificationPrivacyShield {
                 notification.publicVersion = redactedPublic;
                 ZaxorLog.i(Patch.NOTIFICATION_PRIVACY_SHIELD, TAG,
                     "lock-screen masked id=" + notificationId + " vis=" + lockVisibility);
-                return notification;
+                return ZaloDynamicIsland.enhanceNotification(context, notification, false);
             }
 
             // Mode 2 (Stealth everywhere): build a brand-new Notification containing ONLY safe operational
@@ -188,7 +195,7 @@ public final class NotificationPrivacyShield {
                 context, notification, channelId, maskedTitle, maskedBody, true, lockVisibility, redactedPublic);
             ZaxorLog.i(Patch.NOTIFICATION_PRIVACY_SHIELD, TAG,
                 "stealth rebuilt id=" + notificationId + " vis=" + lockVisibility);
-            return stealth;
+            return ZaloDynamicIsland.enhanceNotification(context, stealth, true);
         } catch (Throwable failure) {
             ZaxorLog.swallowedOnce(Patch.NOTIFICATION_PRIVACY_SHIELD, TAG, "privacy shield apply failed", failure);
             return notification;

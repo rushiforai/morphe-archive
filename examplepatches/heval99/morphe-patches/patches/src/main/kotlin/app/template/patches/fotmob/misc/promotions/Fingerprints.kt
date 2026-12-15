@@ -53,3 +53,28 @@ internal object PlusPromoEligibilityFingerprint : Fingerprint(
         string("Promo not enabled in config: %s", StringComparisonType.EQUALS),
     ),
 )
+
+// The Predictor onboarding model keeps its name.
+internal const val PREDICTOR_ONBOARDING = "Lcom/fotmob/models/predictor/PredictorOnboarding;"
+
+// The match page coroutine that decides whether the poll card links to the Predictor game (245:
+// xh8.invokeSuspend): it reads the "predictor_onboarding" value through the typed Remote Config reader
+// and, when the object is set and lists the match's league, passes true to the card builder; a null
+// object gives false (the stock card without the Predictor link). The other reader of the key, the poll
+// result's click handler (245: kh8.z(View, AdapterItem)V), has a different shape.
+internal object PredictorOnboardingCardFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;"),
+    strings = listOf(string("predictor_onboarding", StringComparisonType.EQUALS)),
+)
+
+// The FotMob+ resubscribe sheet check (245: mfc.b): after the "seen before" check it asks the Remote
+// Config boolean getter for "fotmobplus_show_expire_sheet" and, when false, logs the text below and
+// shows nothing.
+internal object PlusExpireSheetFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    strings = listOf(
+        string("fotmobplus_show_expire_sheet", StringComparisonType.EQUALS),
+        string("Resubscribe message not enabled in remote config", StringComparisonType.EQUALS),
+    ),
+)

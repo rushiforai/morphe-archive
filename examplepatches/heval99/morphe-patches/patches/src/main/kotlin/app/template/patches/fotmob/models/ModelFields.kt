@@ -176,6 +176,8 @@ internal const val T_MATCH_STATUS = "Lcom/fotmob/models/Match\$MatchStatus;"
 internal const val T_AGGREGATE_STATUS = "Lcom/fotmob/models/Match\$AggregateStatus;"
 internal const val T_LEAGUE = "Lcom/fotmob/models/League;"
 internal const val T_TEAM = "Lcom/fotmob/models/Team;"
+internal const val T_LEAGUE_TABLE = "Lcom/fotmob/models/LeagueTable;"
+internal const val T_TABLE = "Lcom/fotmob/models/Table;"
 internal const val T_LEAGUE_MATCHES = "Lcom/fotmob/models/LeagueMatches;"
 internal const val T_LIVE_MATCHES = "Lcom/fotmob/models/LiveMatches;"
 private const val SEARCH = "Lcom/fotmob/models/search/"
@@ -213,8 +215,21 @@ internal fun resolveSpoilerFields(source: ModelSource): ResolvedNames {
     val leagueId = toStringField(league, "League(id:", source)
     names.put("League.id", leagueId, "I")
     names.put("League.parentId", leagueParentId(league, leagueId), "I")
+    // 2026-12-15: the kickoff of a marked match (kept with the mark for "Keep final scores hidden" on
+    // league tables) and the league table's id, sub-table list and two extra Table fields.
+    names.put("Match.matchDate", toStringField(match, ",matchDateEx:", source), "Ljava/util/Date;")
+    val table = source.cls(T_LEAGUE_TABLE)
+    names.put("LeagueTable.id", toStringField(table, "', id=", source), "I")
+    names.put("LeagueTable.tables", table.fieldOfType("Ljava/util/List;"))
+    // The two extra Table fields (standings the parser builds next to the sub-table list) get the same
+    // treatment, so which one is "1" does not matter: they are taken in field order, one helper each.
+    val extra = table.instanceFields().filter { it.type == T_TABLE }.sortedBy { it.name }
+    if (extra.size != 2) throw PatchException("$T_LEAGUE_TABLE: ${extra.size} Table fields, expected two")
+    names.put("LeagueTable.table1", extra[0])
+    names.put("LeagueTable.table2", extra[1])
     names.requireDistinct("Match")
     names.requireDistinct("League")
+    names.requireDistinct("LeagueTable")
     return names
 }
 

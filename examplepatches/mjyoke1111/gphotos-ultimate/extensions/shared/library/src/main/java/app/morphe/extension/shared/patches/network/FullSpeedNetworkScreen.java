@@ -17,7 +17,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import app.morphe.extension.shared.patches.PhenotypeFlagManager;
-import app.morphe.extension.shared.patches.PhenotypeFlagManager.Theme;
+import app.morphe.extension.shared.settings.MorpheUiPrimitives.Theme;
 
 /**
  * Material 3 configuration dialog for the Full-Speed Background Network Engine and Time-Window Scheduler.

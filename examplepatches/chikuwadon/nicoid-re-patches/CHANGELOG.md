@@ -1,3 +1,15 @@
+## v2.5.1
+
+### 🐛 Bug Fixes
+
+- **nicoid:** Fix horizontal swipes on the video switching tabs instead of seeking
+- **nicoid:** Fix the background playback bar briefly appearing after closing the mini-player
+- **nicoid:** Avoid reusing cached search results when Android manages cookies for the request
+
+### 🔧 Improvements
+
+- **nicoid:** Reduce memory allocations when loading cached Shorts thumbnails
+
 ## 2.5.0
 
 ## ✨ New Features

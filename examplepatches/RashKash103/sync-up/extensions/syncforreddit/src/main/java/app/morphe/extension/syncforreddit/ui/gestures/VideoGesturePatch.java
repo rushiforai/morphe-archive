@@ -21,6 +21,7 @@ import android.view.ViewParent;
 import java.lang.reflect.Field;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.syncforreddit.ui.haptics.Motion;
 import com.laurencedawson.reddit_sync.ui.views.video.CustomExoPlayerView;
 
 /**
@@ -317,6 +318,8 @@ public final class VideoGesturePatch {
             lastLiftedX = event.getX();
             lastLiftedY = event.getY();
 
+            Motion.seekEnded(player);
+            Motion.volumeEnded(player);
             if (was == SEEKING) {
                 player.seekTo(seekingTo);
                 if (playingBeforeSeek) {
@@ -366,6 +369,8 @@ public final class VideoGesturePatch {
 
         private Boolean ended(boolean handOn) {
             boolean ours = doing == SEEKING || doing == CHANGING_VOLUME;
+            Motion.seekEnded(player);
+            Motion.volumeEnded(player);
             if (doing == SEEKING && playingBeforeSeek) {
                 resumePlaying();
             }
@@ -474,6 +479,7 @@ public final class VideoGesturePatch {
             seekedBy += sideways / width * across * PRECISION[band];
 
             seekingTo = Math.max(0, Math.min(duration, seekingFrom + Math.round(seekedBy)));
+            Motion.sought(player, seekingTo, duration, PRECISION[band]);
             overlay.show(overlay.describeSeek(seekingTo, duration, seekingTo - seekingFrom,
                     PRECISION[band], PRECISION_NAMED[band]));
 
@@ -506,6 +512,7 @@ public final class VideoGesturePatch {
                     startingVolume + Math.round(-upOrDown / height * steps)));
 
             audio.setStreamVolume(AudioManager.STREAM_MUSIC, wanted, 0);
+            Motion.volumeAt(player, startingVolume, wanted);
             // Raising the volume of a video Sync opened muted should be heard.
             if (wanted > 0) {
                 player.setMuted(false);

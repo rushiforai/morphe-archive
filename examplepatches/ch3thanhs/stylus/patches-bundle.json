@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-12T03:50:26",
-  "description": "## [1.13.1](https://github.com/ch3thanhs/stylus/compare/v1.13.0...v1.13.1) (2026-12-12)\n\n### 🚀 Updated App Support\n\n* **Bitwarden:** Update app support to 2026.12.0 ([c76c896](https://github.com/ch3thanhs/stylus/commit/c76c896016f04856bdc689d7c867841256ff249c))\n* **ChatGPT:** Update app support to 1.2026.342 ([0ead512](https://github.com/ch3thanhs/stylus/commit/0ead512f7288ded04a9712d3f48877d1f1156087))\n* **GitHub:** Update app support to 1.287.0 ([71c301d](https://github.com/ch3thanhs/stylus/commit/71c301d67bf7e985a2e40ac0c21b2af8dc7199ab))",
-  "download_url": "https://github.com/ch3thanhs/stylus/releases/download/v1.13.1/patches-1.13.1.mpp",
+  "created_at": "2026-12-14T19:05:00",
+  "description": "## [1.13.2](https://github.com/ch3thanhs/stylus/compare/v1.13.1...v1.13.2) (2026-12-14)\n\n### 🐛 Bug Fixes\n\n* **GitHub:** Use system font for inflated views and text spans ([ec5a2de](https://github.com/ch3thanhs/stylus/commit/ec5a2de0c723e20601da2267b5de434228181dc6))",
+  "download_url": "https://github.com/ch3thanhs/stylus/releases/download/v1.13.2/patches-1.13.2.mpp",
   "signature_download_url": "",
-  "version": "1.13.1",
+  "version": "1.13.2",
   "public_key": "cWGf3WaVbkfbXxmHi+zYBAhD/stTunPUMpe/xsR7TdM="
 }

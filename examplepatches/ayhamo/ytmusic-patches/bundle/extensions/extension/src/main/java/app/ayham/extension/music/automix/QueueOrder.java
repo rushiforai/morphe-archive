@@ -184,10 +184,7 @@ public final class QueueOrder {
 
     private static Jam jam() {
         try {
-            Class<?> bridge = Class.forName(JAM);
-            java.lang.reflect.Field f = bridge.getDeclaredField("queue");
-            f.setAccessible(true);
-            Object access = ((java.lang.ref.WeakReference<?>) f.get(null)).get();
+            Object access = MorpheQueue.access();
             if (access == null) return null;
             Jam j = new Jam();
             j.access = access;

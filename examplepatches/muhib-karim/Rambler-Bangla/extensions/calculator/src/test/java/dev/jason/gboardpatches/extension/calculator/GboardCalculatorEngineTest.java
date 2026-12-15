@@ -128,6 +128,27 @@ public final class GboardCalculatorEngineTest {
                 GboardCalculatorEngine.evaluate("2^").getStatus());
     }
 
+    @Test
+    public void rejectsFractionalPowerUnderflowAndNonSupportedUnicodeDigits() {
+        GboardCalculatorEngine.Evaluation baseUnderflow =
+                GboardCalculatorEngine.evaluate("(10^-400)^0.5");
+        Assert.assertEquals(GboardCalculatorEngine.Status.ERROR, baseUnderflow.getStatus());
+        Assert.assertEquals("Result out of range", baseUnderflow.getMessage());
+
+        GboardCalculatorEngine.Evaluation powUnderflow =
+                GboardCalculatorEngine.evaluate("(10^-200)^2.5");
+        Assert.assertEquals(GboardCalculatorEngine.Status.ERROR, powUnderflow.getStatus());
+        Assert.assertEquals("Result out of range", powUnderflow.getMessage());
+
+        // Restrict digits strictly to ASCII 0-9 and Bengali 0-9; reject Arabic-Indic / Devanagari / fullwidth.
+        Assert.assertEquals(GboardCalculatorEngine.Status.ERROR,
+                GboardCalculatorEngine.evaluate("\u0662+\u0663").getStatus());
+        Assert.assertEquals(GboardCalculatorEngine.Status.ERROR,
+                GboardCalculatorEngine.evaluate("\u0968+\u0969").getStatus());
+        Assert.assertEquals(GboardCalculatorEngine.Status.ERROR,
+                GboardCalculatorEngine.evaluate("\uff12+\uff13").getStatus());
+    }
+
     private static void assertResult(String expression, String expected) {
         GboardCalculatorEngine.Evaluation evaluation =
                 GboardCalculatorEngine.evaluate(expression);

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item android:icon="@drawable/APKTOOL_DUMMYVAL_0x7f0806a9" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b00c5" android:title="@string/APKTOOL_DUMMYVAL_0x7f1404e9" app:APKTOOL_DUMMYVAL_0x7f04092f="APKTOOL_DUMMYVAL_0x7f0b0103" />
+    <item android:id="@id/APKTOOL_DUMMYVAL_0x7f0b00d6" android:title="@string/APKTOOL_DUMMYVAL_0x7f14087d" />
+    <item android:id="@id/APKTOOL_DUMMYVAL_0x7f0b00d3" android:title="@string/APKTOOL_DUMMYVAL_0x7f14087c" />
+</menu>

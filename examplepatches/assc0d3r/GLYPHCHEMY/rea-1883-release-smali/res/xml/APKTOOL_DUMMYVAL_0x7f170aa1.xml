@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <if expressions="policy_transparency">
+        <key_mapping>
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b245a" view_id="@id/key_pos_number_panel_0_0" />
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b245f" view_id="@id/key_pos_number_panel_1_0" />
+        </key_mapping>
+    </if>
+    <else_if expressions="hidden">
+        <key_mapping>
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0fcd" view_id="@id/key_pos_number_panel_0_0" />
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0fcd" view_id="@id/key_pos_number_panel_1_0" />
+        </key_mapping>
+    </else_if>
+    <else>
+        <key_mapping>
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2459" view_id="@id/key_pos_number_panel_0_0" />
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b245e" view_id="@id/key_pos_number_panel_1_0" />
+        </key_mapping>
+        <key_mapping state="EMOJI_AVAILABLE">
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2456" view_id="@id/key_pos_number_panel_0_0" />
+        </key_mapping>
+        <key_mapping state="EMOTICON_AVAILABLE">
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b245b" view_id="@id/key_pos_number_panel_1_0" />
+        </key_mapping>
+    </else>
+</framework>

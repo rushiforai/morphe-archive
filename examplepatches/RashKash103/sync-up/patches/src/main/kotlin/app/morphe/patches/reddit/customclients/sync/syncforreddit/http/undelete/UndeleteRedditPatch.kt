@@ -15,7 +15,8 @@ private const val EXTENSION_CLASS_DESCRIPTOR =
 val undeleteRedditPatch = bytecodePatch(
     name = "Automatically undelete Reddit content",
     description = "Restores the text of removed posts and comments, and the names of deleted " +
-            "authors, from Project Arctic Shift.",
+            "authors, from Project Arctic Shift, automatically as a thread opens. This takes the " +
+            "place of Sync Ultra's Restore comment button.",
     default = true
 ) {
     category("3. Archives")

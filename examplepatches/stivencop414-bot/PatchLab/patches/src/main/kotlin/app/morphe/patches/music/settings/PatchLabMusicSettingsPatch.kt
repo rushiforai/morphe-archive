@@ -147,7 +147,7 @@ val patchLabMusicSettingsPatch = patch(
             val pref = xml.createElement("Preference")
             pref.setAttributeNS(ANDROID_NS, "android:persistent", "false")
             pref.setAttributeNS(ANDROID_NS, "android:title", "PatchLab")
-            pref.setAttributeNS(ANDROID_NS, "android:summary", "AI DJ, sin anuncios, sin Premium y ajustes")
+            pref.setAttributeNS(ANDROID_NS, "android:summary", "AI DJ · Ad-free · Playback · Settings")
             pref.setAttributeNS(ANDROID_NS, "android:key", "patchlab_music_settings")
             pref.setAttributeNS(APP_NS, "app:allowDividerAbove", "false")
             pref.setAttributeNS(APP_NS, "app:allowDividerBelow", "true")

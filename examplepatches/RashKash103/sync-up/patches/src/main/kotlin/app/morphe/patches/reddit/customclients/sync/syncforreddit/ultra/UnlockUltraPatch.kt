@@ -122,8 +122,9 @@ private val KEPT_BACK_FROM_EVERYONE = listOf(
  *       report from a patched copy claim a subscription.
  * </ul>
  *
- * <p>The rest are left because they need Sync's own servers, which no longer answer — paints,
- * tags, cloud backup — or because they are developer-only paths, or because `translatePatch`
+ * <p>The rest are left because they need Sync's own servers, which no longer answer — copying
+ * paints and tags to those servers, and cloud backup (painting and tagging on the phone both work)
+ * — or because they are developer-only paths, or because `translatePatch`
  * already covers them. `CLAUDE.md` carries the whole sweep.
  */
 private val BEHIND_THE_SUBSCRIPTION = listOf(
@@ -167,8 +168,10 @@ private val BEHIND_THE_SUBSCRIPTION = listOf(
 @Suppress("unused")
 val unlockUltraPatch = bytecodePatch(
     name = "Unlock Sync Ultra",
-    description = "Turns on the Sync Ultra features that work on the device alone, and removes " +
-            "the offers to buy it.",
+    description = "Turns on the Sync Ultra features that work on the phone alone, including " +
+            "painting users and reading text out of images, and removes the offers to buy it. " +
+            "Tagging users works without it, and removed comments are restored by " +
+            "Automatically undelete Reddit content.",
     default = true,
 ) {
     category("1. Essentials")
@@ -284,6 +287,13 @@ val unlockUltraPatch = bytecodePatch(
         Fingerprint(
             definingClass = PREVIEW_PICTURE_CLASS_DESCRIPTOR,
             name = "isPatchIncluded",
+        ).method.returnEarly(true)
+
+        // Paints are drawn once this patch has applied, so the list of them is worth offering.
+        // Without it, `Lists of painted and tagged users` offers only the tags.
+        Fingerprint(
+            definingClass = "Lapp/morphe/extension/syncforreddit/ultra/PaintsAndTags;",
+            name = "paintsAreDrawn",
         ).method.returnEarly(true)
 
 

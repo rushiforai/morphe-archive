@@ -41,8 +41,8 @@ val hideAdsPatch = patch(
     execute {
         register(HIDE_ADS)
 
-        // Legacy (RecyclerView) home feed. The server driven feed is handled by the SDUI filter.
-        SponsoredDuplicatesFilterFingerprint.let {
+        // Legacy (RecyclerView) home feed, removed in 4.1.1284. The server driven feed is handled by the SDUI filter.
+        SponsoredDuplicatesFilterFingerprint.takeIf { it.methodOrNull != null }?.let {
             val index = it.instructionMatches.last().index
 
             // Replace collection.copyWithNewElements(list) in place rather than inserting before it,

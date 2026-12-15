@@ -9,7 +9,7 @@
  * - kondratjev (https://github.com/kondratjev)
  *
  * Licensed under the GNU General Public License v3.0.
- * Modified by lavinhoque33, 2026-12-11
+ * Modified by lavin33, 2026-12-04.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -133,6 +133,16 @@ public final class TranslationPlaybackController {
             GoogleVoiceOverTranslationPatch.onPlaybackPaused();
         });
         return result;
+    }
+
+    /** A request may be rejected by the director, for example while an ad is playing. */
+    public static void onNativeVideoSeeked(Object player, long targetMs) {
+        if (nativePlayer.get() != player || !Settings.GOOGLE_VOT_ENABLED.get()) return;
+        Utils.runOnMainThreadNowOrLater(() -> {
+            if (nativePlayer.get() == player && state.matchesVideo(VideoInformation.getVideoId())) {
+                GoogleVoiceOverTranslationPatch.onNativeVideoSeekRequested(targetMs);
+            }
+        });
     }
 
     /** Injection point using the actual video-ID register, never the cached metadata bridge. */

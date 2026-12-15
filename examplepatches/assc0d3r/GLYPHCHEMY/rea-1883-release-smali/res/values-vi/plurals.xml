@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120000">
+        <item quantity="other">%1$d giờ</item>
+        <item quantity="one">%1$d giờ</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120001">
+        <item quantity="other">%1$d phút</item>
+        <item quantity="one">%1$d phút</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120002">
+        <item quantity="other">Bạn sắp đạt đến giới hạn %1$d phút</item>
+        <item quantity="one">Bạn sắp đạt đến giới hạn %1$d phút</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120003">
+        <item quantity="other">Sẽ đóng sau %1$d giây…</item>
+        <item quantity="one">Sẽ đóng sau %1$d giây…</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120004">
+        <item quantity="other">Đã chỉ định %d phím</item>
+        <item quantity="one">Đã chỉ định %d phím</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120006">
+        <item quantity="other">%s hiện đã được cài đặt.</item>
+        <item quantity="one">%s hiện đã được cài đặt.</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120007">
+        <item quantity="other">%d giờ</item>
+        <item quantity="one">%d giờ</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120008">
+        <item quantity="other">Đã nhập %d từ</item>
+        <item quantity="one">Đã nhập %d từ</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120009">
+        <item quantity="other">Bạn có thể thêm tối đa %d từ</item>
+        <item quantity="one">Bạn có thể thêm tối đa %d từ</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f12000a">
+        <item quantity="other">%1$d/%2$d sao</item>
+        <item quantity="one">%1$d/%2$d sao</item>
+    </plurals>
+</resources>

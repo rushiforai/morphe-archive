@@ -183,6 +183,9 @@ public class OkHttpRequestHook extends BaseOkHttpRequestHook {
         // Beside the Instagram mirror and for the same reason: a mirrored post is not
         // Reddit's and never reaches it, so nothing below has anything to say about one.
         interceptors.add(new app.morphe.extension.syncforreddit.http.x.XPatch());
+        // Answers a request Reddit no longer serves outright, so it goes before anything that
+        // would read Reddit's answer.
+        interceptors.add(new app.morphe.extension.syncforreddit.http.random.RandomSubredditPatch());
         interceptors.add(new UndeleteRedditPatch());
         interceptors.add(new PlayCommentVideoPatch());
         interceptors.add(new TappableLinksPatch());
@@ -190,6 +193,10 @@ public class OkHttpRequestHook extends BaseOkHttpRequestHook {
         // this one takes a backslash off a bracket rather than adding any, so neither can make
         // work for the other whichever order they run in.
         interceptors.add(new SuperscriptBracketsPatch());
+        // Fills in what a crosspost of a gallery leaves out; touches nothing the others rewrite.
+        interceptors.add(new app.morphe.extension.syncforreddit.http.posts.CrosspostGalleriesPatch());
+        // Felt as a vote, a save, or something sent leaves; it changes nothing it passes on.
+        interceptors.add(new app.morphe.extension.syncforreddit.ui.haptics.HapticsInterceptor());
         interceptors.add(new ArchivedProfilePatch());
         // Ahead of the undelete: both of these answer by reissuing the request against an
         // ordinary Imgur address, and a request reissued from here carries on down the chain
@@ -210,6 +217,7 @@ public class OkHttpRequestHook extends BaseOkHttpRequestHook {
         // Last, so that the listing it builds is seen by everything above that reads one,
         // exactly as the response it stands in for would have been.
         interceptors.add(new FixPostLookupPatch());
+        interceptors.add(new app.morphe.extension.syncforreddit.http.posts.OtherDiscussionsPatch());
         interceptors.add(new FixMoreCommentsPatch());
         interceptors.add(new SubmitPicturePatch());
         interceptors.add(new InsertPicturePatch());

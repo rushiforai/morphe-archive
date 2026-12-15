@@ -1,13 +1,14 @@
 package app.ra1nify.f4t.bilibili
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.ra1nify.f4t.shared.BILIBILI
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -17,7 +18,7 @@ private const val ANCHOR_ACCOUNT = "accountMigrate"
 private const val ANCHOR_PASSPORT = "bili.passport.auth"
 
 @Suppress("unused")
-val gateBypassPatch = bytecodePatch(
+val gateBypassPatch = patch(
     name = "No Limit",
     default = false,
 ) {
@@ -52,7 +53,7 @@ val gateBypassPatch = bytecodePatch(
     }
 }
 
-private fun BytecodePatchContext.diagnoseAnchors(cause: Throwable): String {
+private fun diagnoseAnchors(cause: Throwable): String {
     val onlyAccount = mutableListOf<String>()
     val onlyPassport = mutableListOf<String>()
     val both = mutableListOf<String>()
@@ -87,7 +88,7 @@ private fun ClassDef.usesString(value: String): Boolean = methods.any { method -
 }
 
 private fun MutableMethod.forceReturnTrue() {
-    val body = implementation as? MutableMethodImplementation
+    val body = implementation
         ?: throw PatchException("$definingClass->$name has no mutable implementation")
     if (body.registerCount < 1) {
         throw PatchException("$definingClass->$name has no registers to return a value in")

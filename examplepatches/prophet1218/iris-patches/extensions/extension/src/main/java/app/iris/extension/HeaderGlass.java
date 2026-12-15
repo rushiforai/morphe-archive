@@ -110,6 +110,7 @@ final class HeaderGlass {
             float r = 24f * d;
             cap.set(-r - 4f * d, -r - 4f * d, content.getWidth() + r + 4f * d, bandBottom);
         }
+        boolean wasVisible = visible;
         visible = headerOn;
         if (lens != null) {
             if (headerOn) lens.setSlot(slot, cap.left, cap.top, cap.right, cap.bottom, 24f * d, 2f * d, 1f, 0f);
@@ -119,10 +120,55 @@ final class HeaderGlass {
             if (statusBand && statusTop > 0) lens.setTop(statusTop, 18f * d, 12f * d, tint);
             else lens.setTop(0f, 0f, 0f, 0);
         }
-        ghost.invalidate();
+        // the overlay is drawn again only when something it shows changed: invalidating it on
+        // every frame kept the whole window redrawing all the time (battery, heat)
+        int state = 1;
+        if (visible) {
+            h.getLocationInWindow(loc);
+            state = 31 * state + loc[0];
+            state = 31 * state + loc[1];
+            state = 31 * state + h.getWidth();
+            state = 31 * state + h.getHeight();
+            state = 31 * state + Float.floatToIntBits(h.getScaleX());
+            state = 31 * state + Float.floatToIntBits(cap.bottom);
+            state = 31 * state + System.identityHashCode(h);
+            content.getLocationInWindow(loc2);
+            state = 31 * state + loc2[0];
+            state = 31 * state + loc2[1];
+            // what Instagram does with the parts (an alpha change doesn't mark a view dirty)
+            state = 31 * state + Float.floatToIntBits(igAlpha(h));
+            if (h instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) h;
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    View c = g.getChildAt(i);
+                    state = 31 * state + c.getVisibility();
+                    state = 31 * state + Float.floatToIntBits(igAlpha(c));
+                    state = 31 * state + c.getLeft();
+                    state = 31 * state + c.getTop();
+                    state = 31 * state + c.getWidth();
+                    state = 31 * state + Float.floatToIntBits(c.getTranslationX());
+                    state = 31 * state + Float.floatToIntBits(c.getTranslationY());
+                }
+            }
+        }
+        if (wasVisible != visible || state != lastState || (visible && dirty(h, 0))) ghost.invalidate();
+        lastState = state;
     }
 
-    private final Set<View> hidden = Collections.newSetFromMap(new WeakHashMap<>());
+    private int lastState = 0;
+
+    /** Whether Instagram changed anything in the header since it was last drawn. */
+    private static boolean dirty(View v, int depth) {
+        if (v.isDirty()) return true;
+        if (depth < 4 && v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) if (dirty(g.getChildAt(i), depth + 1)) return true;
+        }
+        return false;
+    }
+
+    /** The views made invisible here, with the alpha Instagram gave them (restored later). */
+    private final WeakHashMap<View, Float> hidden = new WeakHashMap<>();
     private final WeakHashMap<View, BackdropGlass> glazed = new WeakHashMap<>();
     /** The glazed bar showing now, whose status bar part the overlay draws. */
     private BackdropGlass current;
@@ -230,21 +276,29 @@ final class HeaderGlass {
      * header's own alpha back every frame, but not its children's.
      */
     private void hide(View h) {
-        if (h.getAlpha() != 0f) h.setAlpha(0f);
-        hidden.add(h);
+        hideOne(h);
         if (h instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) h;
-            for (int i = 0; i < g.getChildCount(); i++) {
-                View c = g.getChildAt(i);
-                if (c.getAlpha() != 0f) c.setAlpha(0f);
-                hidden.add(c);
-            }
+            for (int i = 0; i < g.getChildCount(); i++) hideOne(g.getChildAt(i));
         }
     }
 
+    private void hideOne(View v) {
+        float a = v.getAlpha();
+        // a non-zero alpha is Instagram's (ours is 0); a view first seen at 0 was hidden by Instagram
+        if (a != 0f || !hidden.containsKey(v)) hidden.put(v, a);
+        if (a != 0f) v.setAlpha(0f);
+    }
+
+    /** The alpha Instagram wants for [v] (1 if it isn't one of ours). */
+    private float igAlpha(View v) {
+        Float a = hidden.get(v);
+        return a == null ? 1f : a;
+    }
+
     private void unhide() {
-        for (View v : hidden) {
-            try { v.setAlpha(1f); } catch (Throwable ignored) { }
+        for (java.util.Map.Entry<View, Float> e : hidden.entrySet()) {
+            try { e.getKey().setAlpha(e.getValue()); } catch (Throwable ignored) { }
         }
         hidden.clear();
     }
@@ -252,6 +306,7 @@ final class HeaderGlass {
     /** No top glass (e.g. on Reels): Instagram's header shows as it is. */
     void off(LensEffect lens, int slot) {
         unhide();
+        boolean was = visible || header != null;
         header = null;
         headerOn = false;
         visible = false;
@@ -259,7 +314,8 @@ final class HeaderGlass {
             lens.clearSlot(slot);
             lens.setTop(0f, 0f, 0f, 0);
         }
-        ghost.invalidate();
+        if (was) ghost.invalidate();
+        lastState = 0;
     }
 
     /** No top glass, only Lucent's blur under the status bar while the page is scrolled. */
@@ -341,20 +397,27 @@ final class HeaderGlass {
             frost.setBounds(Math.round(left), Math.round(top) - 4, Math.round(left) + getWidth(), Math.round(top + cap.bottom));
             frost.draw(canvas);
             if (!headerOn || h == null) return;
+            float ha = igAlpha(h);
+            if (ha <= 0.004f) return;
             h.getLocationInWindow(hl);
             int s = canvas.save();
             canvas.translate(hl[0] - own[0], hl[1] - own[1]);
             canvas.scale(h.getScaleX(), h.getScaleY());
+            if (ha < 1f) canvas.saveLayerAlpha(0f, 0f, h.getWidth(), h.getHeight(), Math.round(255 * ha));
             if (h instanceof ViewGroup) {
                 ViewGroup g = (ViewGroup) h;
                 for (int i = 0; i < g.getChildCount(); i++) {
                     View c = g.getChildAt(i);
                     if (c.getVisibility() != View.VISIBLE || c.getWidth() == 0) continue;
+                    // a part Instagram keeps hidden stays hidden here too
+                    float ca = igAlpha(c);
+                    if (ca <= 0.004f) continue;
                     // e.g. search's status bar backing, pushed up above the bar: not on the glass
                     if (c.getTop() + c.getTranslationY() + c.getHeight() <= 1f) continue;
                     int cs = canvas.save();
                     canvas.translate(c.getLeft() + c.getTranslationX() - g.getScrollX(), c.getTop() + c.getTranslationY() - g.getScrollY());
                     canvas.scale(c.getScaleX(), c.getScaleY());
+                    if (ca < 1f) canvas.saveLayerAlpha(0f, 0f, c.getWidth(), c.getHeight(), Math.round(255 * ca));
                     c.draw(canvas);
                     canvas.restoreToCount(cs);
                 }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shape android:shape="oval"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <size android:height="44.0dip" android:width="44.0dip" />
+    <solid android:color="@android:color/transparent" />
+    <stroke android:width="@dimen/APKTOOL_DUMMYVAL_0x7f070051" android:color="@color/APKTOOL_DUMMYVAL_0x7f0605d0" />
+</shape>

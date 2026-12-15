@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
 import dev.jason.gboardpatches.extension.webclipboard.WebClipboardPreferences;
 
@@ -149,6 +150,63 @@ public final class GboardClipboardSettingsFeatureTest {
         Assert.assertEquals(1, clientsScreen.getStatusBlocks().size());
         Assert.assertEquals("Connected clients: 0", clientsScreen.getStatusBlocks().get(0).getTitle());
         Assert.assertEquals(0, clientsScreen.getSections().size());
+    }
+
+    @Test
+    public void entryBadgeReadsClipboardPreferenceFileAndShowsOffWhenDisabled() {
+        InMemorySharedPreferences patchesPrefs = new InMemorySharedPreferences();
+        patchesPrefs.edit()
+                .putBoolean(GboardClipboardSettings.PREF_KEY_CLIPBOARD_ENABLED, true)
+                .apply();
+        InMemorySharedPreferences clipboardPrefs = new InMemorySharedPreferences();
+        clipboardPrefs.edit()
+                .putBoolean(GboardClipboardSettings.PREF_KEY_CLIPBOARD_ENABLED, false)
+                .apply();
+
+        Context namedPrefsContext = new ContextWrapper(null) {
+            @Override
+            public Context getApplicationContext() {
+                return this;
+            }
+
+            @Override
+            public boolean isDeviceProtectedStorage() {
+                return false;
+            }
+
+            @Override
+            public SharedPreferences getSharedPreferences(String name, int mode) {
+                if (GboardClipboardSettings.PREF_FILE.equals(name)) {
+                    return clipboardPrefs;
+                }
+                if (GboardPatchesSettings.PREF_FILE.equals(name)) {
+                    return patchesPrefs;
+                }
+                return new InMemorySharedPreferences();
+            }
+        };
+
+        GboardClipboardSettingsFeature feature = new GboardClipboardSettingsFeature();
+        Assert.assertEquals("Off", feature.getEntryBadge(namedPrefsContext));
+
+        clipboardPrefs.edit()
+                .putBoolean(GboardClipboardSettings.PREF_KEY_CLIPBOARD_ENABLED, true)
+                .apply();
+        Assert.assertEquals("On", feature.getEntryBadge(namedPrefsContext));
+
+        Context deviceProtectedOnlyContext = new ContextWrapper(null) {
+            @Override
+            public Context getApplicationContext() {
+                return this;
+            }
+
+            @Override
+            public boolean isDeviceProtectedStorage() {
+                return true;
+            }
+        };
+        Assert.assertNull(feature.getEntryBadge(deviceProtectedOnlyContext));
+        Assert.assertNull(feature.getEntryBadge(null));
     }
 
     private static List<String> sectionTitles(List<GboardPatchesSettingsContract.Section> sections) {

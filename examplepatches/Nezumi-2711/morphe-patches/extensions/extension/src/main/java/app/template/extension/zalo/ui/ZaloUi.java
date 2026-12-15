@@ -892,6 +892,29 @@ public final class ZaloUi {
                 context.getResources().getDisplayMetrics()));
     }
 
+    /** Clips {@code view} and its children to a rounded rectangle of {@code radiusPx}. */
+    public static void clipRounded(View view, float radiusPx) {
+        view.setClipToOutline(true);
+        view.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override public void getOutline(View target, android.graphics.Outline outline) {
+                outline.setRoundRect(0, 0, target.getWidth(), target.getHeight(), radiusPx);
+            }
+        });
+    }
+
+    /** {start, end, on-header} of Zalo's classic header (blue, or the Custom accent gradient), for drawn previews. */
+    public static int[] classicHeader(Context context, boolean darkMode) {
+        int[] accent = darkMode ? null : accentHeader();
+        if (accent != null) return accent;
+        int fill = headerColor(context, darkMode);
+        return new int[] { fill, fill, 0xFFFFFFFF };
+    }
+
+    /** {fill, on-header} of Modern UI's flat header, for drawn previews. */
+    public static int[] flatHeader(Context context, boolean darkMode) {
+        return new int[] { flatHeaderColor(context, darkMode), textColor(context, darkMode) };
+    }
+
     /** {start, end, on-header} of the accented light header, or null for the stock blue header. */
     private static int[] accentHeader() {
         try {

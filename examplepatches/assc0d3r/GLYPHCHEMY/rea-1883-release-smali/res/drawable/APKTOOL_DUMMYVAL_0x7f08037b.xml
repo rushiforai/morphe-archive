@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="ring" android:useLevel="false" android:innerRadius="@dimen/APKTOOL_DUMMYVAL_0x7f070838" android:thickness="@dimen/APKTOOL_DUMMYVAL_0x7f070839">
+            <size android:height="@dimen/APKTOOL_DUMMYVAL_0x7f070837" android:width="@dimen/APKTOOL_DUMMYVAL_0x7f07083a" />
+            <solid android:color="@color/APKTOOL_DUMMYVAL_0x7f060ab3" />
+        </shape>
+    </item>
+    <item android:left="@dimen/APKTOOL_DUMMYVAL_0x7f07083d" android:top="@dimen/APKTOOL_DUMMYVAL_0x7f07083d" android:right="@dimen/APKTOOL_DUMMYVAL_0x7f07083d" android:bottom="@dimen/APKTOOL_DUMMYVAL_0x7f07083d">
+        <shape android:shape="oval">
+            <solid android:color="@color/APKTOOL_DUMMYVAL_0x7f060ab3" />
+            <size android:height="@dimen/APKTOOL_DUMMYVAL_0x7f07083b" android:width="@dimen/APKTOOL_DUMMYVAL_0x7f07083c" />
+        </shape>
+    </item>
+    <item android:gravity="center" android:height="@dimen/APKTOOL_DUMMYVAL_0x7f070833" android:width="@dimen/APKTOOL_DUMMYVAL_0x7f070832" android:drawable="@drawable/APKTOOL_DUMMYVAL_0x7f0803ba" />
+</layer-list>

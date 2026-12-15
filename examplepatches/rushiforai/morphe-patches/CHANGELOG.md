@@ -1,3 +1,17 @@
+## [1.24.0-dev.1](https://github.com/rushiforai/morphe-patches/compare/v1.23.2-dev.1...v1.24.0-dev.1) (2026-12-15)
+
+### ✨ New Features
+
+* **life360:** support 26.45.0 (2945440) ([db62a6a](https://github.com/rushiforai/morphe-patches/commit/db62a6a70454d17efa27c2a2b464b53586bf8b74))
+
+## [1.23.2-dev.1](https://github.com/rushiforai/morphe-patches/compare/v1.23.1...v1.23.2-dev.1) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **Blek:** bypass unsupported version dialog ([7bb8057](https://github.com/rushiforai/morphe-patches/commit/7bb8057d0f1fc1c4260fa630160ac8d660fe4093))
+* **flightradar24:** support 11.16.1 ([b4c0d92](https://github.com/rushiforai/morphe-patches/commit/b4c0d92d1273cfc0479c6fb6cb2dfbdf3835749d)), closes [#1301](https://github.com/rushiforai/morphe-patches/issues/1301)
+* **Google Photos:** Hide "Uncertified device" dialog ([3736f83](https://github.com/rushiforai/morphe-patches/commit/3736f83762cfb60524ce5ca3dd2d0128ac30751d))
+
 ## [1.23.1](https://github.com/rushiranpise/morphe-patches/compare/v1.23.0...v1.23.1) (2026-10-28)
 
 ### 🐛 Bug Fixes

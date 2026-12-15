@@ -4,6 +4,7 @@ import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
+import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 import androidx.preference.Preference;
@@ -110,10 +111,114 @@ public final class SettingsRows {
                 float middle = (wasAt[0] - rowAt[0]) - icon.getTranslationX()
                         + icon.getWidth() / 2f;
                 icon.setTranslationX(wanted - middle);
+                lineTheWordsUp(itemView);
             } catch (Exception ex) {
                 Logger.printInfo(() -> "Could not place a settings row's icon: " + ex);
             }
         });
+    }
+
+    /**
+     * Moves a row's title and summary to where the rows around it start theirs. The library's
+     * layout starts its words a little further right than Sync's, which on the two-pane
+     * settings left the row's words visibly out of line with the rest. Read off the
+     * neighbours rather than written down, since the two layouts differ by a different amount
+     * depending on the width the list is given.
+     */
+    private static void lineTheWordsUp(View itemView) {
+        TextView words = wordsIn(itemView);
+        if (words == null || !(itemView.getParent() instanceof ViewGroup)) {
+            return;
+        }
+        View block = (View) words.getParent();
+        ViewGroup list = (ViewGroup) itemView.getParent();
+        Map<Integer, Integer> seen = new java.util.HashMap<>();
+        TextView[] like = new TextView[2];
+        int[] at = new int[2];
+        for (int i = 0; i < list.getChildCount(); i++) {
+            View other = list.getChildAt(i);
+            if (other == itemView || iconIn(other) == null) {
+                continue;
+            }
+            TextView theirs = wordsIn(other);
+            if (theirs == null || theirs.getWidth() <= 0) {
+                continue;
+            }
+            if (like[0] == null) {
+                like[0] = theirs;
+                like[1] = secondWordsIn(other, theirs);
+            }
+            theirs.getLocationInWindow(at);
+            int left = at[0] - Math.round(theirs.getTranslationX());
+            Integer count = seen.get(left);
+            seen.put(left, count == null ? 1 : count + 1);
+        }
+        Integer usual = null;
+        for (Map.Entry<Integer, Integer> entry : seen.entrySet()) {
+            if (usual == null || entry.getValue() > seen.get(usual)) {
+                usual = entry.getKey();
+            }
+        }
+        if (usual == null) {
+            return;
+        }
+        // In the same sizes as theirs, which Sync draws a little larger than the library does.
+        TextView summary = secondWordsIn(itemView, words);
+        if (words.getTextSize() != like[0].getTextSize()) {
+            words.setTextSize(TypedValue.COMPLEX_UNIT_PX, like[0].getTextSize());
+        }
+        if (summary != null && like[1] != null
+                && summary.getTextSize() != like[1].getTextSize()) {
+            summary.setTextSize(TypedValue.COMPLEX_UNIT_PX, like[1].getTextSize());
+        }
+        words.getLocationInWindow(at);
+        // As with the icon, the move already made is taken out first, so a rebind is safe.
+        float mine = at[0] - block.getTranslationX();
+        float move = usual - mine;
+        // Only a small correction: a neighbour laid out some other way is no guide at all.
+        if (Math.abs(move) <= TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 24f,
+                itemView.getResources().getDisplayMetrics())) {
+            block.setTranslationX(move);
+        }
+    }
+
+    /** @return The words a row draws after its title, its summary. */
+    @Nullable
+    private static TextView secondWordsIn(View row, TextView title) {
+        java.util.List<TextView> all = new java.util.ArrayList<>();
+        allWordsIn(row, all);
+        int at = all.indexOf(title);
+        return at >= 0 && at + 1 < all.size() ? all.get(at + 1) : null;
+    }
+
+    private static void allWordsIn(View view, java.util.List<TextView> into) {
+        if (view instanceof TextView) {
+            into.add((TextView) view);
+        } else if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int at = 0; at < group.getChildCount(); at++) {
+                allWordsIn(group.getChildAt(at), into);
+            }
+        }
+    }
+
+    /** @return The first words a row draws, its title. */
+    @Nullable
+    private static TextView wordsIn(View view) {
+        if (view instanceof TextView) {
+            return (TextView) view;
+        }
+        if (!(view instanceof ViewGroup)) {
+            return null;
+        }
+        ViewGroup group = (ViewGroup) view;
+        for (int at = 0; at < group.getChildCount(); at++) {
+            TextView found = wordsIn(group.getChildAt(at));
+            if (found != null) {
+                return found;
+            }
+        }
+        return null;
     }
 
     /** @return The row's own icon, found by type rather than by an id the minifier may have. */

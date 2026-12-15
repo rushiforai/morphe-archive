@@ -148,7 +148,7 @@ private fun MutableMethod.returnEarlyWhenHidden(index: Int, register: Int, retur
 @Suppress("unused")
 val hideZaloVideoAdsPatch = patch(
     name = "Hide Zalo Video ads",
-    description = "Stop Zalo Video from loading sponsored videos, overlay, comment and outstream ads when enabled in Nezumi Settings.",
+    description = "Stops Zalo Video from loading sponsored videos and overlay, comment and outstream ads.",
     default = true,
 ) {
     compatibleWith(Compatibility(

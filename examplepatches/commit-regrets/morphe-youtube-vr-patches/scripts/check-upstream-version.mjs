@@ -16,15 +16,13 @@ import {
   parseSupportedVersions as parseSupportedVersionsFrom,
   readSupportedVersionsFile,
 } from './supported-versions.mjs';
+// The store question itself (newest LIVE binary) lives in the shared lib: the APK fetcher
+// (scripts/fetch-stock-apk.mjs) names the download after the same answer.
+import { APP_ID, fetchLatestStoreBinary } from './lib/oculus-store.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '..');
-
-const APP_ID = '2002317119880945';
-const STORE_ACCESS_TOKEN = 'OC|752908224809889|';
-const GRAPHQL_ENDPOINT = 'https://graph.oculus.com/graphql';
-const DOC_ID_RELEASE_CHANNELS = '3828663700542720';
 
 const STORE_PAGE_URL = 'https://www.meta.com/en-gb/experiences/youtube/2002317119880945/';
 // Meta's crawler UA gets the full server-rendered payload, which is where the binary lives. If
@@ -32,45 +30,6 @@ const STORE_PAGE_URL = 'https://www.meta.com/en-gb/experiences/youtube/200231711
 const STORE_PAGE_UA = 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)';
 
 const ISSUE_BODY_FILE = path.join(REPO_ROOT, 'scripts', 'upstream-update-issue.md');
-
-async function fetchLatestStoreBinary() {
-  const body = new URLSearchParams({
-    access_token: STORE_ACCESS_TOKEN,
-    doc_id: DOC_ID_RELEASE_CHANNELS,
-    variables: JSON.stringify({ applicationID: APP_ID }),
-  });
-
-  const res = await fetch(GRAPHQL_ENDPOINT, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: body.toString(),
-  });
-
-  if (!res.ok) {
-    throw new Error(`Meta Quest Store API returned HTTP ${res.status}: ${res.statusText}`);
-  }
-
-  const data = await res.json();
-  const channels = data?.data?.node?.release_channels?.nodes;
-  if (!channels || channels.length === 0) {
-    throw new Error('No release channels found in Meta Quest Store response');
-  }
-
-  const liveChannel = channels.find((c) => c.channel_name === 'LIVE') || channels[0];
-  const binary = liveChannel.latest_supported_binary;
-  if (!binary || !binary.version) {
-    throw new Error(`No latest_supported_binary found in channel "${liveChannel.channel_name}"`);
-  }
-
-  return {
-    channel: liveChannel.channel_name,
-    channelId: liveChannel.id,
-    version: binary.version,
-    versionCode: binary.version_code,
-    createdDate: binary.created_date ? new Date(binary.created_date * 1000).toISOString() : null,
-    binaryId: binary.id,
-  };
-}
 
 /**
  * The binary the public store page advertises to a signed-out visitor, read out of its payload.
@@ -273,8 +232,8 @@ ${
   result.pageLagsChannel
     ? `
 > **Heads-up**: the signed-out store page still lists \`${page.version}\` — it has lagged the
-> LIVE channel by days on every release, and DownQuest can fetch the new build before the page
-> catches up (see docs/GETTING-THE-APK.md).
+> LIVE channel by days on every release, and \`node scripts/fetch-stock-apk.mjs\` fetches the
+> LIVE build before the page catches up (see docs/GETTING-THE-APK.md).
 `
     : ''
 }
@@ -283,7 +242,8 @@ ${
 ### Maintainer Checklist (from [\`docs/VERSIONING.md\`](docs/VERSIONING.md))
 
 - [ ] **1. Obtain the APK**:
-  - Back up the APK from headset using Quest Games Optimizer (QGO) or \`adb pull\` (see [\`docs/GETTING-THE-APK.md\`](docs/GETTING-THE-APK.md)).
+  - \`node scripts/fetch-stock-apk.mjs\` — downloads this build straight into \`apk/\` through your own Meta session (paste the \`oc_ac_at\` cookie into \`apk/.meta-token\` when it asks; see [\`docs/GETTING-THE-APK.md\`](docs/GETTING-THE-APK.md)).
+  - Or back up the APK from headset using Quest Games Optimizer (QGO) or \`adb pull\` (same doc).
 - [ ] **2. Register in \`Constants.kt\`**:
   - Add \`AppTarget(version = "${target.version}", isExperimental = true, description = "Untested: ...")\` to [\`Constants.kt\`](patches/src/main/kotlin/app/ytvr/patches/shared/Constants.kt).
 - [ ] **3. Test with diagnostics**:

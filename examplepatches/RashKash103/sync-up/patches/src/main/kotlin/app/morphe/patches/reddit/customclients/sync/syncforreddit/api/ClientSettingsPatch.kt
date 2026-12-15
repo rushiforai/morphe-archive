@@ -19,9 +19,6 @@ private const val HEADER = "$PREFERENCES.HeaderPreference"
 /** The way in to the screen these rows are added to, as the main settings screen names it. */
 private const val THE_WAY_IN = "Everything else"
 
-/** The section of that screen naming who had a hand in the app. */
-private const val CREDITS = "Credits"
-
 /**
  * Adds the rows that let what the app identifies itself with be typed in.
  *
@@ -44,8 +41,6 @@ internal val clientSettingsPatch = resourcePatch(
             reference = "OTHER",
         )
 
-        // The credits are something to read where they stand rather than a setting.
-        GatheredSettings.notGathered("sync_up_credit", "sync_up_repository")
         GatheredSettings.gather(
             "Reddit client",
             "What Sync signs in to Reddit and Imgur as",
@@ -114,44 +109,6 @@ internal val clientSettingsPatch = resourcePatch(
                 screen.insertBefore(category, screen.firstChild)
             } else {
                 screen.insertBefore(category, title.nextSibling)
-            }
-
-            // Beside the people Sync credits. This is the one place in the app that says the
-            // app has been patched at all; everywhere else reads as Sync's own.
-            //
-            // Left out rather than insisted on where that section is not where this expects:
-            // a credit is a courtesy, and failing the patch over one would take the client id
-            // rows down with it and leave the app unable to sign in at all. The Pro and Dev
-            // packages are offered here and have never been read, so this cannot assume their
-            // settings are laid out like the free one's.
-            val headers = document.getElementsByTagName(CATEGORY_HEADER)
-            val credits = (0 until headers.length)
-                .map { headers.item(it) as Element }
-                .firstOrNull { it.getAttribute("app:categoryTitle") == CREDITS }
-                ?.parentNode as? Element
-
-            fun credit(key: String, title: String, summary: String, icon: String) {
-                val preference = document.createElement(ROW)
-                preference.setAttribute("android:key", key)
-                preference.setAttribute("android:title", title)
-                preference.setAttribute("android:summary", summary)
-                drawableNamed(icon)?.let { preference.setAttribute("android:icon", it) }
-                credits?.appendChild(preference)
-            }
-
-            if (credits != null) {
-                credit(
-                    "sync_up_credit",
-                    "Sync Up patches",
-                    "RashKash103",
-                    "outline_person_24",
-                )
-                credit(
-                    "sync_up_repository",
-                    "Sync Up on GitHub",
-                    "github.com/RashKash103/sync-up",
-                    "outline_link_24",
-                )
             }
         }
 

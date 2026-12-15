@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170498" />
+    <keyboard>
+        <if device="tablet" device_size="large" keyboard_mode="normal">
+            <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0483" type="body" />
+        </if>
+        <else_if keyboard_mode="split">
+            <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e02a0" type="body" />
+        </else_if>
+        <else>
+            <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e029f" type="body" />
+        </else>
+        <view type="body">
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171037" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f08" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171217" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c6f" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c09" />
+            <if device="tablet" device_size="large" keyboard_mode="normal">
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c23" />
+            </if>
+            <else>
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c22" />
+            </else>
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170cb6" />
+        </view>
+    </keyboard>
+</framework>

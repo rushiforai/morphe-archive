@@ -34,6 +34,9 @@ public final class GboardDataBackupManager {
     private static final String WORK_DIRECTORY = "gboard-data-backup-work";
     private static final long UNLIMITED_COLLECTOR_QUOTA = Long.MAX_VALUE / 4L;
     private static final int MAX_SETTINGS_BYTES = 8 * 1024 * 1024;
+    static final long MAX_RESTORE_ARCHIVE_BYTES = 192L * 1024L * 1024L;
+    static final long MAX_RESTORE_DECOMPRESSED_BYTES = 256L * 1024L * 1024L;
+    static final long MAX_RESTORE_ENTRY_BYTES = 128L * 1024L * 1024L;
 
     private GboardDataBackupManager() {
     }
@@ -123,7 +126,7 @@ public final class GboardDataBackupManager {
         File work = createWorkDirectory(appContext);
         try {
             File archiveFile = new File(work, "archive.zip");
-            copy(input, archiveFile);
+            copyBounded(input, archiveFile, MAX_RESTORE_ARCHIVE_BYTES);
             try (ZipFile archive = new ZipFile(archiveFile)) {
                 GboardDataBackupArchive.Manifest manifest =
                         GboardDataBackupArchive.readManifest(archive);
@@ -153,6 +156,7 @@ public final class GboardDataBackupManager {
         Map<String, Map<String, File>> requestedFiles = new LinkedHashMap<>();
         Map<String, List<String>> missingKeys = new LinkedHashMap<>();
         int fileIndex = 0;
+        long totalDecompressedBytes = 0L;
         for (GboardDataBackupArchive.ProviderEntry entry : manifest.getProviders()) {
             String id = entry.getId();
             if (selectedIds != null && !selectedIds.contains(id)) {
@@ -172,9 +176,14 @@ public final class GboardDataBackupManager {
                     missing.add(key);
                     continue;
                 }
+                long remainingBudget = MAX_RESTORE_DECOMPRESSED_BYTES - totalDecompressedBytes;
+                long entryBudget = Math.min(MAX_RESTORE_ENTRY_BYTES, remainingBudget);
+                if (entryBudget < 0L) {
+                    throw new IOException("Backup decompressed size exceeded limit");
+                }
                 File file = new File(work, "restore-" + fileIndex++);
                 try (InputStream input = archive.getInputStream(zipEntry)) {
-                    copy(input, file);
+                    totalDecompressedBytes += copyBounded(input, file, entryBudget);
                 }
                 files.put(key, file);
             }
@@ -245,15 +254,32 @@ public final class GboardDataBackupManager {
 
     private static void collect(GboardDataBackupBinding binding, Object provider, File target)
             throws Exception {
-        Object collector = binding.collectorConstructor.newInstance(
-                new FileOutputStream(target));
+        FileOutputStream output = new FileOutputStream(target);
+        Object collector;
+        try {
+            collector = binding.collectorConstructor.newInstance(output);
+        } catch (Throwable failure) {
+            try {
+                output.close();
+            } catch (Throwable closeFailure) {
+                failure.addSuppressed(closeFailure);
+            }
+            throw failure;
+        }
         try {
             if (binding.collectorQuota != null) {
                 binding.collectorQuota.setLong(collector, UNLIMITED_COLLECTOR_QUOTA);
             }
             binding.backup.invoke(provider, collector);
         } finally {
-            binding.collectorClose.invoke(collector);
+            try {
+                binding.collectorClose.invoke(collector);
+            } finally {
+                try {
+                    output.close();
+                } catch (Throwable ignored) {
+                }
+            }
         }
     }
 
@@ -396,11 +422,32 @@ public final class GboardDataBackupManager {
         return work;
     }
 
-    private static void copy(InputStream input, File target) throws IOException {
+    static long copyBounded(InputStream input, File target, long maxBytes) throws IOException {
+        if (maxBytes < 0L) {
+            throw new IOException("Backup stream exceeded maximum allowed size");
+        }
         try (InputStream buffered = new BufferedInputStream(input);
                 OutputStream output = new BufferedOutputStream(new FileOutputStream(target))) {
-            pump(buffered, output);
+            return pumpBounded(buffered, output, maxBytes);
+        } catch (IOException failure) {
+            deleteRecursively(target);
+            throw failure;
         }
+    }
+
+    private static long pumpBounded(InputStream input, OutputStream output, long maxBytes)
+            throws IOException {
+        byte[] buffer = new byte[64 * 1024];
+        long total = 0L;
+        for (int read; (read = input.read(buffer)) > 0;) {
+            total += read;
+            if (total > maxBytes) {
+                throw new IOException("Backup stream exceeded maximum allowed size ("
+                        + maxBytes + " bytes)");
+            }
+            output.write(buffer, 0, read);
+        }
+        return total;
     }
 
     private static void pump(InputStream input, OutputStream output) throws IOException {

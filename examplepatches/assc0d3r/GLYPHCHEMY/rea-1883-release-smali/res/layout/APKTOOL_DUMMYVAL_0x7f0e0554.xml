@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.inputview.KeyboardSideFrame android:layout_gravity="bottom|center|right" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05e3" style="@style/APKTOOL_DUMMYVAL_0x7f1503c1"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <RelativeLayout android:gravity="center_horizontal" android:layout_gravity="center" android:layout_width="fill_parent" android:layout_height="fill_parent">
+        <ImageView android:layout_gravity="center|top" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b02a5" android:src="?APKTOOL_DUMMYVAL_0x7f0401bc" android:layout_alignParentTop="true" android:contentDescription="@string/APKTOOL_DUMMYVAL_0x7f1403a0" style="@style/APKTOOL_DUMMYVAL_0x7f1503c0" />
+        <ImageView android:layout_gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b2964" android:src="?APKTOOL_DUMMYVAL_0x7f040181" android:layout_centerVertical="true" android:contentDescription="@string/APKTOOL_DUMMYVAL_0x7f140af9" style="@style/APKTOOL_DUMMYVAL_0x7f1503c0" />
+        <ImageView android:layout_gravity="bottom|center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0255" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f0805c9" android:layout_alignParentBottom="true" android:contentDescription="@string/APKTOOL_DUMMYVAL_0x7f1402c6" style="@style/APKTOOL_DUMMYVAL_0x7f1503c0" />
+    </RelativeLayout>
+</com.google.android.libraries.inputmethod.inputview.KeyboardSideFrame>

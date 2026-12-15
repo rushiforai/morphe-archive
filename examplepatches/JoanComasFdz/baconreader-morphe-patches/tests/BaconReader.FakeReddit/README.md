@@ -128,6 +128,8 @@ without is logged out, and Reddit's API refuses it with `HTTP 403 Blocked`, as R
 | `GET /_imgur/3/album/{id}/images` | Imgur's API, "Imgur" below: the album's images (`{"data": [image…], "success": true, "status": 200}`); 404 with `"album not found"` for an album the world doesn't have |
 | `GET /_imgur/3/gallery/{id}` | Imgur's gallery post: the album with its title and images; Imgur's HTML 404 page for one the world doesn't have |
 | `POST /_imgur/3/image` | an upload: the raw file stored at `i.imgur.com/<id>.<ext>` and answered as Imgur does (`link`, `type`, `deletehash`…), recorded in `Imgur.Uploads` with its content type; one sent as a form (`application/x-www-form-urlencoded`, BaconReader's without "Fix Imgur API") or that isn't a PNG or a JPEG is refused, 400 |
+| `GET`, `HEAD /_duckduckgo/iu/?u=…` | DuckDuckGo's image proxy, "Image proxies" below: the image at the encoded address `u` |
+| `GET`, `HEAD /_proxy/<address>` | a custom image proxy, "Image proxies" below: the image at the address after the path |
 | `GET /_redgifs/v2/auth/temporary` | RedGIFs' API, "RedGIFs" below: a temporary token for the request's User-Agent (`token`, `addr`, `agent`, `session`, `rtfm`) |
 | `GET /_redgifs/v2/gifs/{id}` | the video's information (`gif.urls`: `hd`, `sd`, `poster`, `thumbnail`, `html`), with a token RedGIFs gave and its User-Agent; RedGIFs' errors otherwise |
 | `GET /_youtube/oembed?format=json&url=…` | YouTube's oEmbed, "YouTube" below: the linked video's title and channel; 404 `Not Found` for one YouTube removed or never had |
@@ -156,6 +158,18 @@ upload images there. `RedditWorld.Imgur` holds the albums and the uploads.
 - A request without Imgur's `Authorization: Client-ID …` is refused, 401.
 - Unconfirmed: what Imgur answers an upload it refuses (the fake doesn't upload to the real Imgur to see).
 
+
+## Image proxies
+
+"Imgur proxy" fetches Imgur's images through an image proxy, DuckDuckGo's or a custom one, which the fake answers too:
+
+- "E2E fake Reddit" moves DuckDuckGo's, `https://external-content.duckduckgo.com/`, to `<base>/_duckduckgo/`: it serves
+  `iu/?u=<address, encoded>`.
+- The custom one is `<base>/_proxy/`, which a scenario types in "Custom proxy URL": the image's address follows it as it
+  is.
+- Each serves an image the world has at that address: one of the media store's, or an Imgur image at Imgur's own address.
+  `Imgur.AddImageAtImgursAddress()` makes one, `https://i.imgur.com/<id>.jpg`, which only a proxy reaches: a post's
+  address is data, which "E2E fake Reddit" doesn't move ("Real addresses in content"). Anything else is unhandled.
 ## RedGIFs
 
 "E2E fake Reddit" moves RedGIFs' API, `https://api.redgifs.com/`, to `<base>/_redgifs/`: "Fix Redgifs API" asks it for a

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120000">
+        <item quantity="other">%1$d de ore</item>
+        <item quantity="one">%1$d oră</item>
+        <item quantity="few">%1$d ore</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120001">
+        <item quantity="other">%1$d de minute</item>
+        <item quantity="one">%1$d minut</item>
+        <item quantity="few">%1$d minute</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120002">
+        <item quantity="other">Te apropii de limita de %1$d de minute</item>
+        <item quantity="one">Te apropii de limita de %1$d minut</item>
+        <item quantity="few">Te apropii de limita de %1$d minute</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120003">
+        <item quantity="other">Se închide în %1$d de secunde…</item>
+        <item quantity="one">Se închide în %1$d secundă…</item>
+        <item quantity="few">Se închide în %1$d secunde…</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120004">
+        <item quantity="other">%d de taste atribuite</item>
+        <item quantity="one">%d tastă atribuită</item>
+        <item quantity="few">%d taste atribuite</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120006">
+        <item quantity="other">%s s-au instalat.</item>
+        <item quantity="one">%s s-a instalat.</item>
+        <item quantity="few">%s s-au instalat.</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120007">
+        <item quantity="other">%d de ore</item>
+        <item quantity="one">%d oră</item>
+        <item quantity="few">%d ore</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120008">
+        <item quantity="other">S-au importat %d de cuvinte</item>
+        <item quantity="one">S-a importat %d cuvânt</item>
+        <item quantity="few">S-au importat %d cuvinte</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120009">
+        <item quantity="other">Poți adăuga maximum %d de cuvinte</item>
+        <item quantity="one">Poți adăuga maximum %d cuvânt</item>
+        <item quantity="few">Poți adăuga maximum %d cuvinte</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f12000a">
+        <item quantity="other">%1$d de stele din %2$d</item>
+        <item quantity="one">%1$d stea din %2$d</item>
+        <item quantity="few">%1$d stele din %2$d</item>
+    </plurals>
+</resources>

@@ -29,7 +29,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 // Lock chats (issue 85, part A): per-chat lock with the device's biometrics / screen lock. "Always"
 // covers the chat with an authentication gate when it opens or comes back from the background; the
 // share sheet mode, notification masking and previews are separate parts.
-// Evidence: analysis/zalo-26.11.01/notes/issue-85-spec.md, ChatView.k5 / ChatView.A5 (Zalo 26.12.01).
+// Evidence: ChatView.k5 / ChatView.A5 (Zalo 26.12.01).
 private const val LOCK_CHAT_VIEW = "Lcom/zing/zalo/ui/chat/ChatView;"
 
 /**
@@ -245,9 +245,7 @@ private fun hookAfterSuper(method: MutableMethod, hook: String) {
 @Suppress("unused")
 val lockChatsPatch = patch(
     name = "Lock chats",
-    description = "Lock individual chats behind your fingerprint or screen lock. Locked chats open only after " +
-        "you authenticate, and stay open until you leave the app or turn the screen off (optionally a few " +
-        "minutes longer). Adds a Lock chat row to chat info and a Locked chats list to Nezumi's Settings.",
+    description = "Locks individual chats behind your fingerprint or screen lock, with a Lock chat row in chat info. Locked chats stay open until you leave Zalo.",
     default = true,
 ) {
     compatibleWith(Compatibility(

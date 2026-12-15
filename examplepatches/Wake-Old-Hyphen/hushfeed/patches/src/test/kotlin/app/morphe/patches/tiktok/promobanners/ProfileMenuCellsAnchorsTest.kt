@@ -308,6 +308,57 @@ class ProfileMenuCellsAnchorsTest {
         }
     }
 
+    /**
+     * #697: the Minis icon card's own view. One method of the card's UI makes it from the cell's
+     * config, answering null for a cell with no card data, and the guard answers null the same way
+     * before any of TikTok's code runs.
+     */
+    @Test
+    fun `the Minis icon card's view is guarded at entry and answers null when hidden`() {
+        Fixtures.forEachDeclared { apk ->
+            val version = Fixtures.versionOf(apk)
+            val taken = mutableListOf<Method>()
+            val container = Fixtures.dexContainer(apk, Opcodes.getDefault())
+            for (entry in container.dexEntryNames) {
+                for (classDef in container.getEntry(entry)!!.dexFile.classes) {
+                    for (method in classDef.methods) {
+                        if (ProfileMinisCardViewFingerprint.takes(method, classDef)) taken += method
+                    }
+                }
+            }
+            assertEquals("$version: card views ${taken.map { "${it.definingClass}->${it.name}" }}", 1, taken.size)
+            val native = taken.single()
+            assertEquals(PROFILE_MINIS_CARD_UI, native.definingClass)
+            val before = native.implementation!!.instructions.toList()
+            // TikTok's own way out for a cell with no card: a null it returns.
+            assertTrue("$version: the view never answers null itself", before.any { it.opcode == Opcode.RETURN_OBJECT } &&
+                before.any { it.opcode == Opcode.CONST_4 && (it as NarrowLiteralInstruction).narrowLiteral == 0 })
+            assertTrue("$version: it no longer reads the cell's card data", before.any {
+                it.getReference<MethodReference>()?.name == "getRichCard"
+            })
+
+            val patched = MutableMethod(native)
+            patched.leaveOutMinisCard(PATCH)
+            val after = patched.implementation!!.instructions.toList()
+            assertEquals(
+                "$version: the guard",
+                listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_4, Opcode.RETURN_OBJECT, Opcode.NOP),
+                after.take(GUARD_SIZE).map { it.opcode },
+            )
+            val call = after[0].getReference<MethodReference>()!!
+            assertEquals("Lapp/morphe/extension/tiktok/profile/ProfileMenuCells;", call.definingClass)
+            assertEquals("hideMinisCard", call.name)
+            assertEquals(emptyList<String>(), call.parameterTypes.map { it.toString() })
+            assertEquals("Z", call.returnType)
+            assertEquals("$version: the answer lands in v0", 0, (after[1] as OneRegisterInstruction).registerA)
+            assertEquals("$version: the branch tests the answer", 0, (after[2] as OneRegisterInstruction).registerA)
+            assertEquals("$version: a hidden card gets null", 0, (after[3] as NarrowLiteralInstruction).narrowLiteral)
+            assertEquals("$version: and it is the one returned", 0, (after[4] as OneRegisterInstruction).registerA)
+            assertEquals("$version: a no skips to TikTok's own code", GUARD_SIZE - 1, (after[2] as BuilderOffsetInstruction).target.location.index)
+            assertEquals(before.map { it.opcode }, after.drop(GUARD_SIZE).map { it.opcode })
+        }
+    }
+
     @Test
     fun `only a static question that asks a cell provider is taken`() {
         assertTrue("the question", isProfileMenuCellQuestion(question(static = true, asks = PROFILE_SIDEBAR_CELL_PROVIDER)))
@@ -321,7 +372,7 @@ class ProfileMenuCellsAnchorsTest {
     private fun question(static: Boolean, asks: String, returns: String = "Z"): Method {
         val parameters = listOf("LX/0Gson;", "Ljava/lang/String;")
         return ImmutableMethod(
-            "LX/1DrU;", "LIZ", parameters.map { ImmutableMethodParameter(it, null, null) }, "Z",
+            "LX/11mv;", "LIZ", parameters.map { ImmutableMethodParameter(it, null, null) }, "Z",
             AccessFlags.PUBLIC.value or (if (static) AccessFlags.STATIC.value else 0), null, null,
             ImmutableMethodImplementation(
                 1 + parameters.size + (if (static) 0 else 1),

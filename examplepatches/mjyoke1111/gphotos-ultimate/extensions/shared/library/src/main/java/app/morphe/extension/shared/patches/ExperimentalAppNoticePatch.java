@@ -50,6 +50,27 @@ public class ExperimentalAppNoticePatch {
     }
 
     /**
+     * Compares dotted version strings numerically segment-by-segment so e.g. 8.10 sorts after 8.9.
+     */
+    private static int compareVersionNames(String left, String right) {
+        String[] leftParts = left.split("\\.");
+        String[] rightParts = right.split("\\.");
+        int len = Math.max(leftParts.length, rightParts.length);
+        for (int i = 0; i < len; i++) {
+            String lPart = i < leftParts.length ? leftParts[i] : "0";
+            String rPart = i < rightParts.length ? rightParts[i] : "0";
+            try {
+                int cmp = Long.compare(Long.parseLong(lPart), Long.parseLong(rPart));
+                if (cmp != 0) return cmp;
+            } catch (NumberFormatException ignored) {
+                int cmp = lPart.compareTo(rPart);
+                if (cmp != 0) return cmp;
+            }
+        }
+        return 0;
+    }
+
+    /**
      * Injection point.
      * <p>
      * Checks if YouTube watch history endpoint cannot be reached.
@@ -59,9 +80,9 @@ public class ExperimentalAppNoticePatch {
             String appVersionName = Utils.getAppVersionName();
             String recommendedAppVersion = Utils.getRecommendedAppVersion();
 
-            // The current app is the same or less than the recommended.
-            // YT 21.x uses nn.nn.nnn numbers but still sorts correctly compared to older releases.
-            if (appVersionName.compareTo(recommendedAppVersion) <= 0) {
+            if (appVersionName == null || appVersionName.isEmpty()
+                    || recommendedAppVersion == null || recommendedAppVersion.isEmpty()
+                    || compareVersionNames(appVersionName, recommendedAppVersion) <= 0) {
                 return;
             }
 

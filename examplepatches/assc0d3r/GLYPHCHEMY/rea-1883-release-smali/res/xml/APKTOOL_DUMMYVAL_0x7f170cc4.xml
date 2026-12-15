@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c35" />
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c3c" />
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c3d" />
+    <key_mapping>
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0f2b" view_id="@id/key_pos_number_line1_1" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0f2c" view_id="@id/key_pos_number_line1_2" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0f2d" view_id="@id/key_pos_number_line1_3" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2019" view_id="@id/key_pos_number_line1_4" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0f2e" view_id="@id/key_pos_number_line2_1" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0f2f" view_id="@id/key_pos_number_line2_2" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0f30" view_id="@id/key_pos_number_line2_3" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2406" view_id="@id/key_pos_number_line2_4" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0f31" view_id="@id/key_pos_number_line3_1" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0f32" view_id="@id/key_pos_number_line3_2" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0f33" view_id="@id/key_pos_number_line3_3" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0df7" view_id="@id/key_pos_number_line3_4" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b23f6" view_id="@id/key_pos_number_line4_1" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0f2a" view_id="@id/key_pos_number_line4_2" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b238b" view_id="@id/key_pos_number_line4_3" />
+    </key_mapping>
+    <key_mapping state="INPUT_TYPE_DATE">
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b23f5" view_id="@id/key_pos_number_line4_1" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b238a" view_id="@id/key_pos_number_line4_3" />
+    </key_mapping>
+    <key_mapping state="INPUT_TYPE_TIME">
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b0cb3" view_id="@id/key_pos_number_line4_1" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b238b" view_id="@id/key_pos_number_line4_3" />
+    </key_mapping>
+</framework>

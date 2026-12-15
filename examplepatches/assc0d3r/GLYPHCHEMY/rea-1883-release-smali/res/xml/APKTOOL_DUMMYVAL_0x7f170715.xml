@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <keyboard>
+        <view layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0278" type="body">
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f171224" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170e1d" />
+            <if device="tablet" device_size="large" keyboard_mode="normal">
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170cc2" />
+            </if>
+            <else>
+                <include href="@xml/APKTOOL_DUMMYVAL_0x7f170cc0" />
+            </else>
+        </view>
+    </keyboard>
+</framework>

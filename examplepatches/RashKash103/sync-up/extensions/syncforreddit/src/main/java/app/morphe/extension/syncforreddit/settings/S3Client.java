@@ -285,7 +285,7 @@ final class S3Client {
                 case "SignatureDoesNotMatch":
                     return "The secret access key does not match the access key ID.";
                 case "InvalidAccessKeyId":
-                    return "The storage does not recognise the access key ID.";
+                    return "The storage does not recognize the access key ID.";
                 case "NoSuchBucket":
                     return "There is no bucket called " + bucket + ".";
                 case "AccessDenied":

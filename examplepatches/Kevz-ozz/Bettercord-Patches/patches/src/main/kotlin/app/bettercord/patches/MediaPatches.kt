@@ -14,10 +14,10 @@ import org.w3c.dom.Element
 internal const val BACKGROUND_MEDIA = "Lapp/bettercord/media/BackgroundMedia;"
 internal const val MEDIA_SERVICE = "app.bettercord.media.MediaService"
 private const val MAIN_ACTIVITY = "Lcom/discord/main/MainActivity;"
-private const val REACT_ACTIVITY = "Lsn/g;"
+private const val REACT_ACTIVITY = "Llo/g;"
 private const val AUDIO_PLAYER_MANAGER = "Lcom/discord/chat/presentation/message/view/voicemessages/AudioPlayerModule;"
 private const val MEDIA_VIEW = "Lcom/discord/chat/presentation/message/view/MediaView;"
-private const val MEDIA_VIEW_LIFECYCLE = "Lfc/g1;"
+private const val MEDIA_VIEW_LIFECYCLE = "Lkc/d1;"
 private const val MEDIA_PLAYBACK_PERMISSION = "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
 
 /**
@@ -68,17 +68,6 @@ private fun requireLocals(method: MutableMethod, count: Int) {
     val ins = (if (isStatic) 0 else 1) + method.parameterTypes.sumOf { val t = it.toString(); if (t == "J" || t == "D") 2.toInt() else 1.toInt() }
     if (implementation.registerCount - ins < count)
         throw PatchException("${method.definingClass}->${method.name} no longer has $count free registers")
-}
-
-/**
- * Fails the patch if a parameter sits above v15. The guards below pass p-registers to instructions with 4-bit register
- * fields (invoke-static {p0}, invoke-super, invoke-virtual {p1, v0}), which can't reach v16 and up; the encoded instruction
- * would read the wrong register and ART would reject the whole class at runtime.
- */
-private fun requireLowRegisters(method: MutableMethod) {
-    val implementation = method.implementation ?: throw PatchException("${method.name} has no code")
-    if (implementation.registerCount > 16)
-        throw PatchException("${method.definingClass}->${method.name} now has ${implementation.registerCount} registers")
 }
 
 /**

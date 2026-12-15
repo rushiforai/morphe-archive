@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout style="@style/APKTOOL_DUMMYVAL_0x7f15035c"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <com.google.android.libraries.inputmethod.widgets.ShadowedFrameLayout android:background="@drawable/APKTOOL_DUMMYVAL_0x7f08029f" android:clipChildren="false" android:layout_margin="@dimen/APKTOOL_DUMMYVAL_0x7f070354" app:APKTOOL_DUMMYVAL_0x7f04046f="18.0dip" style="@style/APKTOOL_DUMMYVAL_0x7f150359">
+        <ImageView android:tint="@color/APKTOOL_DUMMYVAL_0x7f06095d" android:contentDescription="@null" android:tintMode="multiply" android:layout_marginHorizontal="@dimen/APKTOOL_DUMMYVAL_0x7f07034c" android:layout_marginVertical="@dimen/APKTOOL_DUMMYVAL_0x7f07034d" style="@style/APKTOOL_DUMMYVAL_0x7f15035a" />
+        <com.google.android.libraries.inputmethod.accessory.indicator.BitmapTextView android:textColor="@color/APKTOOL_DUMMYVAL_0x7f06095d" android:contentDescription="@null" android:layout_marginHorizontal="@dimen/APKTOOL_DUMMYVAL_0x7f0703ee" android:layout_marginVertical="@dimen/APKTOOL_DUMMYVAL_0x7f0703ef" app:APKTOOL_DUMMYVAL_0x7f0408f9="APKTOOL_DUMMYVAL_0x7f0b0781" style="@style/APKTOOL_DUMMYVAL_0x7f15035b" />
+    </com.google.android.libraries.inputmethod.widgets.ShadowedFrameLayout>
+</FrameLayout>

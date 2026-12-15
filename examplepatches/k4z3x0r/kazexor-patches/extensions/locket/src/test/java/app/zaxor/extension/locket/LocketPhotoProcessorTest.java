@@ -119,4 +119,39 @@ public class LocketPhotoProcessorTest {
         }
         assertFalse(LocketPhotoProcessor.shouldUseCompatiblePreviewMode());
     }
+
+    @Test
+    public void locketNew03AtomicDraftWriteAndSafePayloadCaps() throws Exception {
+        assertEquals(1920, LocketPhotoProcessor.resolveSafeDraftMaxDimensionPx(false));
+        assertEquals(1440, LocketPhotoProcessor.resolveSafeDraftMaxDimensionPx(true));
+        assertEquals(90, LocketPhotoProcessor.resolveSafeDraftJpegQuality(false));
+        assertEquals(86, LocketPhotoProcessor.resolveSafeDraftJpegQuality(true));
+
+        java.io.File dir = java.nio.file.Files.createTempDirectory("locket_atomic_draft_test").toFile();
+        try {
+            java.io.File target = new java.io.File(dir, "image.jpg");
+            byte[] initial = new byte[]{1, 2, 3, 4};
+            byte[] updated = new byte[]{9, 8, 7, 6, 5, 4, 3, 2, 1};
+            assertTrue(LocketPhotoProcessor.writeFileAtomically(target, initial));
+            assertEquals(4L, target.length());
+            assertTrue(LocketPhotoProcessor.writeFileAtomically(target, updated));
+            assertEquals(9L, target.length());
+            assertFalse(new java.io.File(dir, ".image.jpg.zaxor.tmp").exists());
+            assertFalse(LocketPhotoProcessor.writeFileAtomically(target, new byte[0]));
+        } finally {
+            for (java.io.File f : dir.listFiles()) {
+                //noinspection ResultOfMethodCallIgnored
+                f.delete();
+            }
+            //noinspection ResultOfMethodCallIgnored
+            dir.delete();
+        }
+    }
+
+    @Test
+    public void locketNew04FocusPeakingLabelsExplainGreenViewfinderCorners() {
+        assertTrue(LocketPatchFeature.LIVE_FOCUS_PEAKING.subtitle.toLowerCase().contains("green"));
+        assertTrue(LocketPatchFeature.LIVE_FOCUS_PEAKING.title.toLowerCase().contains("green"));
+        assertFalse(LocketI18n.featureSubtitle(LocketPatchFeature.LIVE_FOCUS_PEAKING).isEmpty());
+    }
 }

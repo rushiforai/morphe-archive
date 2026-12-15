@@ -99,6 +99,8 @@ public final class UpdateChecker {
             if (installed || !(context instanceof Application)) return;
             installed = true;
             if (!isMainProcess(context)) return;
+            // Before StarPrompt.init: a missing first-launch record is how a fresh install is told apart.
+            WhatsNewPrompt.init(context);
             StarPrompt.init(context);
             ((Application) context).registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
                 @Override public void onActivityCreated(Activity activity, Bundle state) { }
@@ -224,6 +226,7 @@ public final class UpdateChecker {
     private static void onResumed(Activity activity) {
         try {
             resumed = new WeakReference<>(activity);
+            WhatsNewPrompt.onResumed(activity);
             StarPrompt.onResumed(activity);
             if (!autoStarted) {
                 autoStarted = true;
@@ -239,6 +242,7 @@ public final class UpdateChecker {
 
     private static void onPaused(Activity activity) {
         if (resumed.get() == activity) resumed = new WeakReference<>(null);
+        WhatsNewPrompt.onPaused(activity);
         StarPrompt.onPaused(activity);
     }
 

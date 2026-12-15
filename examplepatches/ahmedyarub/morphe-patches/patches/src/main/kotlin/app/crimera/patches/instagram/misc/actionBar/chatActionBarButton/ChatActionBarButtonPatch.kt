@@ -13,20 +13,29 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.all.misc.resources.ResourceType
+import app.morphe.patches.all.misc.resources.getResourceId
 import app.morphe.patches.all.misc.resources.resourceLiteral
 import app.morphe.patches.all.misc.resources.resourceMappingPatch
 import app.morphe.util.indexOfFirstInstruction
 import app.morphe.util.registersUsed
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import app.morphe.library.instagram.patches.instagramExtensionPatch
 
+/**
+ * The DM thread header builder: it looks up the header container by id. It inflated the header
+ * layout itself up to 458; 459 moved that into a helper of the same class, so the layout is looked
+ * for anywhere in the builder's class.
+ */
 object ChatActionBarBuilderFingerprint : Fingerprint(
     returnType = "V",
-    filters =
-        listOf(
-            resourceLiteral(ResourceType.ID, "direct_thread_header"),
-            resourceLiteral(ResourceType.LAYOUT, "layout_direct_thread_header"),
-        ),
+    filters = listOf(resourceLiteral(ResourceType.ID, "direct_thread_header")),
+    custom = { _, classDef ->
+        val layout = getResourceId(ResourceType.LAYOUT, "layout_direct_thread_header").toLong()
+        classDef.methods.any { method ->
+            method.implementation?.instructions?.any { (it as? NarrowLiteralInstruction)?.narrowLiteral?.toLong() == layout } == true
+        }
+    },
 )
 
 val chatActionBarButtonPatch =

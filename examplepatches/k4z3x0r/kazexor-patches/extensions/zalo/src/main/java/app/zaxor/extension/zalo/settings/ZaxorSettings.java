@@ -548,4 +548,16 @@ public final class ZaxorSettings {
     public static void attachHiddenZaloFeatures(View root, View anchor) {
         ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_HIDDEN_ZALO_FEATURES);
     }
+
+    public static void attachImproveCameraQuality(View root, View anchor) {
+        ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_IMPROVE_CAMERA_QUALITY);
+    }
+
+    public static void attachChatFileKeeper(View root, View anchor) {
+        ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_CHAT_FILE_KEEPER);
+    }
+
+    public static void attachDeleteAllChatMedia(View root, View anchor) {
+        ZaxorSettingsPage.attach3(root, anchor, ZaxorSettingsPage.FEATURE3_DELETE_ALL_CHAT_MEDIA);
+    }
 }

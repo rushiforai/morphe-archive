@@ -322,6 +322,37 @@ public class GboardSeamlessNavBarRuntimeTest {
                 OptionalInt.empty(), OptionalInt.empty(), false)));
     }
 
+    @Test public void reentrantEntriesPreserveOuterWindowAndUnbalancedEntriesStayBounded()
+            throws Exception {
+        try (Fixture outer = new Fixture(); Fixture inner = new Fixture()) {
+            Params outerParams = outer.params(true);
+            Params innerParams = inner.params(true);
+            GboardSeamlessNavBarRuntime.onFrostedSurfaceApplied(outer.window);
+            GboardSeamlessNavBarRuntime.onFrostedSurfaceApplied(inner.window);
+            outer.window.setNavigationBarColor(Color.RED);
+            inner.window.setNavigationBarColor(Color.BLUE);
+
+            Params actualOuter = (Params) GboardFrostedGlassLifecycleRuntime.onApplyNavBarEntry(
+                    outer.window, outer.controller, outerParams);
+            Params actualInner = (Params) GboardFrostedGlassLifecycleRuntime.onApplyNavBarEntry(
+                    inner.window, inner.controller, innerParams);
+            GboardFrostedGlassLifecycleRuntime.onApplyNavBarExit(actualInner);
+            assertEquals(Color.TRANSPARENT, inner.window.getNavigationBarColor());
+            assertEquals("outer window stays untouched until its own exit",
+                    Color.RED, outer.window.getNavigationBarColor());
+            GboardFrostedGlassLifecycleRuntime.onApplyNavBarExit(actualOuter);
+            assertEquals(Color.TRANSPARENT, outer.window.getNavigationBarColor());
+
+            for (int index = 0; index < 24; index++) {
+                GboardFrostedGlassLifecycleRuntime.onApplyNavBarEntry(
+                        outer.window, outer.controller, outerParams);
+            }
+            for (int index = 0; index < 24; index++) {
+                GboardFrostedGlassLifecycleRuntime.onApplyNavBarExit(outerParams);
+            }
+        }
+    }
+
     public static final class Ambiguous {
         public void f(Window window, Params params) {}
         public void g(Window window, Params params) {}

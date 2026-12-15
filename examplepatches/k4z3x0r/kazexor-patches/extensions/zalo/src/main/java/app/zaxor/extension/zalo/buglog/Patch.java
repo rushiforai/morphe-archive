@@ -75,7 +75,7 @@ public enum Patch {
         "chat.ChatOptions#shouldForceHdClipboardPhoto"),
     UNLIMITED_QUICK_MESSAGES("unlimited-quick-messages", "quickmessage."),
     VIEW_ONLINE_STATUS_PRIVATELY("view-online-status-privately", "chat.OnlineStatus"),
-    CHAT_FILE_KEEPER("chat-file-keeper", "vault."),
+    CHAT_FILE_KEEPER("chat-file-keeper", "vault.", "media.ChatFileKeeper"),
     HIDE_STORY_VIEWS("hide-story-views", "extras.ZaxorExtras#isStoryViewsHidden"),
     FORCE_HIGHEST_VIDEO_QUALITY("force-highest-video-quality",
         "extras.ZaxorExtras#isHighVideoQualityForced",
@@ -317,7 +317,9 @@ public enum Patch {
     DUAL_PANE_FOLDABLE_LAYOUT("dual-pane-foldable-layout", "ui.DualPaneFoldableLayout"),
     COMPACT_INBOX_LAYOUT("compact-inbox-layout", "messages.CompactInboxLayout"),
     HIDE_QUICK_MEDIA_BUTTONS("hide-quick-media-buttons", "chat.MinimalMediaButtons"),
-    HIDDEN_ZALO_FEATURES("hidden-zalo-features", "extras.ZaloRemoteConfig");
+    HIDDEN_ZALO_FEATURES("hidden-zalo-features", "extras.ZaloRemoteConfig"),
+    IMPROVE_CAMERA_CAPTURE_QUALITY("improve-camera-capture-quality", "media.CameraQualityEngine"),
+    DELETE_ALL_CHAT_MEDIA("delete-all-chat-media", "media.ChatMediaPurger");
 
     static final String EXTENSION_PACKAGE = "app.zaxor.extension.zalo.";
 

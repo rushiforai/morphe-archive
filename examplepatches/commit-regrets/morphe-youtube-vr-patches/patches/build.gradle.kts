@@ -113,7 +113,7 @@ val extensionResourceDir = layout.buildDirectory.dir("generated/extension-resour
 fun jdkTool(name: String): String =
     File(System.getProperty("java.home"), "bin/$name").absolutePath
 
-val compileExtension by tasks.registering(Exec::class) {
+val compileExtension = tasks.register<Exec>("compileExtension") {
     description = "Compiles the YouTube VR patch extension sources."
     val sources = fileTree("$rootDir/extensions/src") { include("**/*.java") }
     inputs.files(sources)
@@ -139,7 +139,7 @@ val compileExtension by tasks.registering(Exec::class) {
     }
 }
 
-val dexyExtension by tasks.registering(Exec::class) {
+val dexyExtension = tasks.register<Exec>("dexyExtension") {
     description = "Dexes the extension with d8."
     dependsOn(compileExtension)
     val r8Jar = toolJar("r8Jar", "R8_JAR", "r8/r8.jar")
@@ -168,7 +168,7 @@ val dexyExtension by tasks.registering(Exec::class) {
     }
 }
 
-val packageExtensionDex by tasks.registering(Copy::class) {
+val packageExtensionDex = tasks.register<Copy>("packageExtensionDex") {
     description = "Puts the extension dex into the bundle resources."
     dependsOn(dexyExtension)
     from(extensionDexDir) {

@@ -3,6 +3,7 @@ package app.morphe.extension.shared.patches.toolkit
 import app.morphe.extension.shared.Logger
 import app.morphe.extension.shared.patches.toolkit.ExportSessionLedger.Entry
 import app.morphe.extension.shared.patches.toolkit.ItemStateMachine.Kind
+import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
@@ -22,6 +23,12 @@ internal interface TrashGateway {
 
     /** Asks Photos to give [target]'s copy what it lacks of the original: [missing]. */
     fun carryOver(target: OffloadTarget, missing: LibraryState)
+
+    /**
+     * Moves [entry]'s exported copy back to its original local folder if it existed locally before
+     * export; returns the new file when moved, or null to keep it in the export directory.
+     */
+    fun restoreToLocalFolder(entry: Entry): File? = null
 }
 
 /**
@@ -376,6 +383,7 @@ constructor(
                     seen.isNotEmpty()
                 }
                 mayRun() -> {
+                    restoreToLocalFolders(cleared)
                     sent(cleared, gateway.trash(cleared.map { it.item }))
                 }
                 else -> {
@@ -386,6 +394,12 @@ constructor(
         gateway.ledgerChanged()
         topUpUploads()
         return committed
+    }
+
+    private fun restoreToLocalFolders(cleared: List<Entry>) {
+        for (entry in cleared) {
+            gateway.restoreToLocalFolder(entry)?.let(entry::copyMoved)
+        }
     }
 
     private fun sent(cleared: List<Entry>, accepted: Map<String, OriginalRow>): Boolean {

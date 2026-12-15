@@ -56,6 +56,43 @@ public final class FacebookLiquidGlassNavBar {
         );
     }
 
+    /** Live surface style check used by {@link GlassBar}: true = Classic Facebook pill, false = Liquid Glass. */
+    public static boolean isCleanSurface(Activity activity) {
+        return FacebookPrefs.getInt(
+            activity,
+            FacebookPrefs.LIQUID_GLASS_STYLE,
+            FacebookPrefs.DEFAULT_LIQUID_GLASS_STYLE
+        ) == FacebookPrefs.GLASS_STYLE_CLASSIC;
+    }
+
+    /** Called live when the user switches floating tab bar style in Aqua Settings. */
+    public static void setGlassStyle(Activity activity, int style) {
+        FacebookPrefs.setInt(activity, FacebookPrefs.LIQUID_GLASS_STYLE, style);
+        GlassBar.refreshAll();
+    }
+
+    /** Returns the configured Liquid Glass transparency percent in [0, 100]. */
+    public static int glassTransparencyPercent(Activity activity) {
+        int val = FacebookPrefs.getInt(
+            activity,
+            FacebookPrefs.LIQUID_GLASS_TRANSPARENCY,
+            FacebookPrefs.DEFAULT_LIQUID_GLASS_TRANSPARENCY
+        );
+        return Math.max(0, Math.min(100, val));
+    }
+
+    /** Maps transparency percent (0..100) to shader tint (1.0 = most frosted, 0.0 = clearest). */
+    public static float glassTint(Activity activity) {
+        return (100 - glassTransparencyPercent(activity)) / 100f;
+    }
+
+    /** Called live when the user adjusts the Liquid Glass transparency slider in Aqua Settings. */
+    public static void setGlassTransparency(Activity activity, int percent) {
+        int clamped = Math.max(0, Math.min(100, percent));
+        FacebookPrefs.setInt(activity, FacebookPrefs.LIQUID_GLASS_TRANSPARENCY, clamped);
+        GlassBar.refreshAll();
+    }
+
     /** Called live when the user toggles Bottom Navigation Bar in Aqua Settings. */
     public static void toggleBottomTabBar(Activity activity, boolean enabled) {
         FacebookPrefs.setBool(activity, FacebookPrefs.BOTTOM_NAV_BAR, enabled);
@@ -118,7 +155,8 @@ public final class FacebookLiquidGlassNavBar {
             FacebookLiquidGlassNavBar::isHideOnScrollEnabled,
             true,
             false,
-            true
+            FacebookLiquidGlassNavBar::isCleanSurface,
+            FacebookLiquidGlassNavBar::glassTint
         );
     }
 
@@ -133,7 +171,8 @@ public final class FacebookLiquidGlassNavBar {
             FacebookLiquidGlassNavBar::isHideOnScrollEnabled,
             true,
             true,
-            true
+            FacebookLiquidGlassNavBar::isCleanSurface,
+            FacebookLiquidGlassNavBar::glassTint
         );
     }
 

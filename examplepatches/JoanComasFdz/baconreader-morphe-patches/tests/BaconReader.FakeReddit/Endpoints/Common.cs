@@ -18,7 +18,9 @@ internal static class RedditPaths
     /// </summary>
     public static string Normalize(string path)
     {
-        if (path.StartsWith("/_media/", StringComparison.Ordinal) || path.StartsWith("/_fake/", StringComparison.Ordinal))
+        // An image proxy's path holds the image's whole address, "//" included.
+        if (path.StartsWith("/_media/", StringComparison.Ordinal) || path.StartsWith("/_fake/", StringComparison.Ordinal)
+            || path.StartsWith(ImageProxies.CustomPath, StringComparison.Ordinal))
         {
             return path;
         }

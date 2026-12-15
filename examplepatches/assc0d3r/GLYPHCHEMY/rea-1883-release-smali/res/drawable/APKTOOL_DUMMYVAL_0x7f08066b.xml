@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector android:drawable="@drawable/APKTOOL_DUMMYVAL_0x7f08067a"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt">
+    <target android:name="@string/APKTOOL_DUMMYVAL_0x7f1407c1" android:animation="@drawable/APKTOOL_DUMMYVAL_0x7f080190" />
+</animated-vector>

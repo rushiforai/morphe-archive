@@ -1464,6 +1464,12 @@ public enum MessengerPatchFeature {
             "Phân tích dung lượng bộ nhớ đệm ngoại tuyến", "On-device storage & chat insights",
             "Quét hoàn toàn ngoại tuyến ngay trên điện thoại để hiển thị chi tiết dung lượng ảnh, video, ghi âm và tệp tạm mà không gửi dữ liệu ra ngoài.",
             "Runs a 100% offline local scan breaking down cached photos, videos, voice notes, and temporary files with zero telemetry."
+    ),
+    X0R_IOS_TAPTIC_HAPTICS(
+            "x0r_ios_taptic_haptics", "msg_x0r_ios_taptic_haptics", false, Section.APPEARANCE, false,
+            "Rung vi mô chuẩn Taptic iOS 27", "iOS 27 Taptic micro-haptics",
+            "Phát nhịp rung vi mô siêu mịn chuẩn động cơ rung iPhone mỗi khi bung Đảo động, mở khay cảm xúc, bấm phím khóa hoặc nhận cuộc gọi.",
+            "Delivers crisp Apple Taptic-style micro-haptics on Dynamic Island morphs, reaction trays, Glass PIN keys, and call confirmations."
     );
 
     public enum Section {

@@ -105,13 +105,25 @@ public class SettingsNavigationTest {
         BaseSettings.PAUSED.resetToDefault();
         app.morphe.extension.shared.settings.preference.ReopenSettingsAfterRestart.setRestarterForTests(null);
         PauseForTests.resume();
+        app.morphe.extension.facebook.theme.MaterialYouForTests.forget();
+    }
+
+    /**
+     * The Material You switch on and read afresh, as on a start with the theme picked. The switch's
+     * answer is kept for the whole process, so a read another class made while paused or with the
+     * switch off would otherwise still hold here, and the dark page would get no Material colors
+     * (ScreenColors.shown null) only when such a class happened to run first in the same worker.
+     */
+    private static void materialYouSwitchedOn() {
+        Settings.MATERIAL_YOU.resetToDefault();
+        app.morphe.extension.facebook.theme.MaterialYouForTests.forget();
     }
 
     @Test public void homeAndEveryCategoryAreReachableWithoutRemovingTheModel() {
         assertNotNull(page.navigation);
-        // The chips, five group names, every category, the ten rows that end the page and compact
+        // The chips, five group names, every category, the eight rows that end the page and compact
         // build details stay on the main list.
-        assertEquals(38, home);
+        assertEquals(36, home);
         assertEquals(21, page.sections().size());
         int total = page.getPreferenceScreen().getRootAdapter().getCount();
         Map<String, Object> before = savedValues();
@@ -124,11 +136,17 @@ public class SettingsNavigationTest {
             assertFalse(page.navigation.isExpanded(id));
             tap(key);
             assertTrue(page.navigation.isExpanded(id));
-            assertEquals(home + ((PreferenceCategory) section).getPreferenceCount(), list().getCount());
+            // Switches that are on and Restart Facebook lead Pause, backup and diagnostics.
+            int lead = "Pause, backup and diagnostics".equals(id) ? 2 : 0;
+            assertEquals(home + lead + ((PreferenceCategory) section).getPreferenceCount(), list().getCount());
             int header = position(key);
+            if (lead > 0) {
+                assertEquals(FavoriteSwitchesScreen.ROW, ((Preference) list().getItemAtPosition(header + 1)).getKey());
+                assertEquals(SettingsNavigation.RESTART_NOW, ((Preference) list().getItemAtPosition(header + 2)).getKey());
+            }
             for (int child = 0; child < ((PreferenceCategory) section).getPreferenceCount(); child++) {
                 assertTrue("the visible row is a copy in " + id,
-                        list().getItemAtPosition(header + child + 1) == ((PreferenceCategory) section).getPreference(child));
+                        list().getItemAtPosition(header + lead + child + 1) == ((PreferenceCategory) section).getPreference(child));
             }
             assertEquals(total, page.getPreferenceScreen().getRootAdapter().getCount());
             assertNotNull(page.findPreference(Settings.TAP_TO_PLAY.key));
@@ -182,9 +200,10 @@ public class SettingsNavigationTest {
     }
 
     /**
-     * Switches that are on (#353) and Export and Import settings (#608) are in the rows that end the
-     * main page, in HushGram's order, with only the build details under Support Hushfacebook, and
-     * search finds them. The chips lead the page.
+     * Export and Import settings (#608) and Switches Meta can see are in the rows that end the main
+     * page, in HushGram's order, with only the build details under Support Hushfacebook, and search
+     * finds them. Switches that are on (#353) leads Pause, backup and diagnostics, and search finds
+     * it too. The chips lead the page.
      */
     @Test public void theRowsThatEndTheMainPageHoldExportImportAndTheSwitchesThatAreOnRow() {
         assertEquals(CategoryStripTest.STRIP, ((Preference) list().getItemAtPosition(0)).getKey());
@@ -192,20 +211,23 @@ public class SettingsNavigationTest {
         assertTrue(report > position("section_About"));
         List<String> bottom = new ArrayList<>();
         for (int i = report; i < home - 1; i++) bottom.add(((Preference) list().getItemAtPosition(i)).getKey());
-        assertEquals(Arrays.asList(SettingsNavigation.REPORT, SettingsNavigation.RESTART_NOW,
-                SettingsNavigation.LIST_TOGGLE, SettingsNavigation.GRID_TOGGLE, FavoriteSwitchesScreen.ROW,
-                "action_meta_sees_switches",
-                "action_export_settings", "action_import_settings", SettingsNavigation.SUSPENDED,
-                HushfacebookPages.SUPPORT), bottom);
+        assertEquals(Arrays.asList(SettingsNavigation.REPORT,
+                SettingsNavigation.LIST_TOGGLE, SettingsNavigation.GRID_TOGGLE,
+                "action_export_settings", "action_import_settings", "action_meta_sees_switches",
+                SettingsNavigation.SUSPENDED, HushfacebookPages.SUPPORT), bottom);
         for (String key : new String[]{"action_export_settings", "action_import_settings"}) {
             assertFalse(key + " still sits in a section's card",
                     page.findPreference(key).getParent() instanceof android.preference.PreferenceCategory);
         }
+        page.navigation.navigate("Pause, backup and diagnostics");
+        assertEquals(FavoriteSwitchesScreen.ROW, ((Preference) list().getItemAtPosition(
+                position("section_Pause, backup and diagnostics") + 1)).getKey());
         tap(FavoriteSwitchesScreen.ROW);
         AlertDialog opened = (AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
         assertNotNull("the row opened nothing", opened);
         assertTrue(opened.isShowing());
         opened.dismiss();
+        page.navigation.navigate("");
 
         EditText search = findSearch(dialog.getView());
         search.setText("switches that are on");
@@ -289,7 +311,7 @@ public class SettingsNavigationTest {
     @Test public void supportHushfacebookEndsTheMainPageAndOpensTheProjectLink() {
         Map<String, Object> before = savedValues();
         assertTrue(contains(SettingsNavigation.REPORT));
-        assertTrue(contains(SettingsNavigation.RESTART_NOW));
+        assertFalse("Restart Facebook is on the main page", contains(SettingsNavigation.RESTART_NOW));
         int count = list().getCount();
         Preference row = (Preference) list().getItemAtPosition(count - 2);
         assertEquals(HushfacebookPages.SUPPORT, row.getKey());
@@ -306,8 +328,9 @@ public class SettingsNavigationTest {
         assertEquals("the tap changed the page", count, list().getCount());
         shadowOf(RuntimeEnvironment.getApplication()).checkActivities(true);
         tap(HushfacebookPages.SUPPORT);
-        assertEquals("No app on this phone can open the link. The address is " + L10n.isolate("ko-fi.com/X8K126YVER") + ".",
-                ShadowToast.getTextOfLatestToast());
+        // The address follows on a toast of its own, so neither runs past two lines.
+        assertTrue(ShadowToast.showedToast("No app on this phone can open the link."));
+        assertEquals("ko-fi.com/X8K126YVER", ShadowToast.getTextOfLatestToast());
         assertFalse(controller.get().isFinishing());
         assertEquals(before, savedValues());
         assertEquals(home, list().getCount());
@@ -427,6 +450,8 @@ public class SettingsNavigationTest {
             String line = lines[0];
             assertTrue(line, line.contains("couldn't be removed") && line.endsWith("then tap Resume again."));
             assertEquals(HushfacebookPreferenceFragment.overviewBuildDetails(), lines[1]);
+            // The toast leaves the file name and folder to the card, so it fits two short lines.
+            assertEquals("The safe mode file is still there. Delete it first.", ShadowToast.getTextOfLatestToast());
         } finally {
             held.delete();
             marker.delete();
@@ -598,14 +623,14 @@ public class SettingsNavigationTest {
         layout(dialog.getView(), 1200);
         assertTrue(restartShown());
         assertVisible("section_Opening Facebook");
-        assertEquals(categoryCount("Opening Facebook") + home - 1, list().getCount());
+        assertEquals(categoryCount("Opening Facebook") + home, list().getCount());
         page.navigation.navigate("");
         page.navigation.navigate("Playback");
         assertTrue(restartShown());
-        assertEquals(categoryCount("Playback") + home - 1, list().getCount());
+        assertEquals(categoryCount("Playback") + home, list().getCount());
         page.navigation.navigate("");
         assertTrue(restartShown());
-        assertEquals(home - 1, list().getCount());
+        assertEquals(home, list().getCount());
 
         // Two changes keep it up, and it goes once neither is owed.
         app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending.add(
@@ -617,8 +642,9 @@ public class SettingsNavigationTest {
         page.navigation.restartChanged();
         ShadowLooper.idleMainLooper();
         assertFalse(restartShown());
-        assertTrue(contains(SettingsNavigation.RESTART_NOW));
         assertEquals(home, list().getCount());
+        page.navigation.navigate("Pause, backup and diagnostics");
+        assertTrue("Restart Facebook didn't come back once nothing waits", contains(SettingsNavigation.RESTART_NOW));
     }
 
     /**
@@ -737,14 +763,18 @@ public class SettingsNavigationTest {
     }
 
     /**
-     * Restart Facebook sits under Report a problem while nothing waits. A pending change puts the
-     * green button in its place, and a restart from the row brings back the open section.
+     * Restart Facebook sits under Switches that are on, atop Pause, backup and diagnostics, while
+     * nothing waits. A pending change puts the green button in its place, and a restart from the
+     * row brings back the open section.
      */
-    @Test public void restartFacebookSitsUnderReportAProblemUntilAChangeWaits() {
+    @Test public void restartFacebookLeadsThePausePageUntilAChangeWaits() {
         List<Context> restarted = new ArrayList<>();
         app.morphe.extension.shared.settings.preference.ReopenSettingsAfterRestart.setRestarterForTests(restarted::add);
+        assertFalse("Restart Facebook is on the main page", contains(SettingsNavigation.RESTART_NOW));
+        page.navigation.navigate("Pause, backup and diagnostics");
         int own = position(SettingsNavigation.RESTART_NOW);
-        assertEquals(SettingsNavigation.REPORT, ((Preference) list().getItemAtPosition(own - 1)).getKey());
+        assertEquals(FavoriteSwitchesScreen.ROW, ((Preference) list().getItemAtPosition(own - 1)).getKey());
+        assertEquals("section_Pause, backup and diagnostics", ((Preference) list().getItemAtPosition(own - 2)).getKey());
         Preference row = (Preference) list().getItemAtPosition(own);
         assertEquals("Restart Facebook", String.valueOf(row.getTitle()));
         assertEquals("Facebook closes and reopens on this page.", String.valueOf(row.getSummary()));
@@ -763,12 +793,11 @@ public class SettingsNavigationTest {
         assertEquals(own, position(SettingsNavigation.RESTART_NOW));
 
         Map<String, Object> before = savedValues();
-        page.navigation.navigate("Privacy");
         tap(SettingsNavigation.RESTART_NOW);
         assertEquals(1, restarted.size());
         assertEquals(before, savedValues());
         reopenFromRestart();
-        assertTrue(page.navigation.isExpanded("Privacy"));
+        assertTrue(page.navigation.isExpanded("Pause, backup and diagnostics"));
         assertTrue(contains(SettingsNavigation.RESTART_NOW));
         assertTrue(contains(SettingsNavigation.REPORT));
         assertMainToolbar();
@@ -946,8 +975,8 @@ public class SettingsNavigationTest {
 
         shadowOf(RuntimeEnvironment.getApplication()).checkActivities(true);
         tap(SettingsNavigation.REPORT);
-        assertEquals("No app on this phone can open the link. The address is "
-                + L10n.isolate("github.com/SysAdminDoc/Hushfacebook") + ".", ShadowToast.getTextOfLatestToast());
+        assertTrue(ShadowToast.showedToast("No app on this phone can open the link."));
+        assertEquals("github.com/SysAdminDoc/Hushfacebook", ShadowToast.getTextOfLatestToast());
         assertFalse(controller.get().isFinishing());
     }
 
@@ -2110,6 +2139,7 @@ public class SettingsNavigationTest {
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
     public void renderEveryPageAndSearchInMaterialDarkOffscreen() throws Exception {
         PatchFamily.inBuildForTests.add(PatchFamily.MATERIAL_YOU_THEME);
+        materialYouSwitchedOn();
         recreate();
         assertFalse(ScreenColors.shown.light);
         renderPagesAndSearch("material-dark-");
@@ -2119,6 +2149,7 @@ public class SettingsNavigationTest {
     @Config(qualifiers = "w390dp-h844dp-notnight-xhdpi")
     public void renderEveryPageAndSearchInMaterialLightOffscreen() throws Exception {
         PatchFamily.inBuildForTests.add(PatchFamily.MATERIAL_YOU_THEME);
+        materialYouSwitchedOn();
         recreate();
         assertTrue(ScreenColors.shown.light);
         renderPagesAndSearch("material-light-");

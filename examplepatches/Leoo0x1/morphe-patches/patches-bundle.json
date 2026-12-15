@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-13T17:33:03",
-  "description": "## 1.0.0 (2026-12-13)\n\n### ✨ New Features\n\n* Universal MicroG support patch ([4fde041](https://github.com/Leoo0x1/morphe-patches/commit/4fde041839bec15160a9176ce953babca11bd79b))",
-  "download_url": "https://github.com/Leoo0x1/morphe-patches/releases/download/v1.0.0/patches-1.0.0.mpp",
+  "created_at": "2026-12-15T17:00:45",
+  "description": "## [1.2.0](https://github.com/Leoo0x1/morphe-patches/compare/v1.1.0...v1.2.0) (2026-12-15)\n\n### ✨ New Features\n\n* **pixelcamera:** add Pixel Camera privacy and hardening patches ([fe2e74d](https://github.com/Leoo0x1/morphe-patches/commit/fe2e74d4177f7b01ce22b5442f918a3b9e0dd716))\n* **pixelcamera:** open system gallery instead of Google Photos ([975141e](https://github.com/Leoo0x1/morphe-patches/commit/975141e14d0145630e291af9cb9cdd6ced5b84b2))\n\n### 🐛 Bug Fixes\n\n* **pixelcamera:** show videos in gallery with image/jpeg intent ([f476484](https://github.com/Leoo0x1/morphe-patches/commit/f4764845e083c82afb1163c8baf2cbf5ed73fadb))",
+  "download_url": "https://github.com/Leoo0x1/morphe-patches/releases/download/v1.2.0/patches-1.2.0.mpp",
   "signature_download_url": "",
-  "version": "1.0.0"
+  "version": "1.2.0"
 }

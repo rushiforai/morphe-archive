@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <keyboard class="com.google.android.apps.inputmethod.libs.search.gif.GifKeyboardTablet">
+        <view direction="locale" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0215" type="body">
+            <motion_event_handler class=".motioneventhandler.BasicMotionEventHandler" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170f01" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a9c" />
+            <softkeys href="@xml/APKTOOL_DUMMYVAL_0x7f170efd" />
+            <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c01" />
+        </view>
+    </keyboard>
+</framework>

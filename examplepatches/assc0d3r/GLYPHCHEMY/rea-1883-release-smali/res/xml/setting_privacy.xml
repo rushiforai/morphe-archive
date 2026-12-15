@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen android:title="@string/APKTOOL_DUMMYVAL_0x7f140c46" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a72"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <androidx.preference.PreferenceCategory android:title="@string/APKTOOL_DUMMYVAL_0x7f140c15" android:key="@string/APKTOOL_DUMMYVAL_0x7f140bd9">
+        <extra android:name="NON_INDEXABLE" android:value="true" />
+        <SwitchPreferenceCompat android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140ba7" android:key="@string/APKTOOL_DUMMYVAL_0x7f140976" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140b9a" />
+        <com.google.android.libraries.inputmethod.preferencewidgets.LinkableSwitchPreference android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140c37" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a41" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140c35" />
+        <com.google.android.libraries.inputmethod.preferencewidgets.LinkableSwitchPreference android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140bb0" android:key="@string/APKTOOL_DUMMYVAL_0x7f140aa9" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140baf" />
+        <Preference android:persistent="false" android:title="@string/APKTOOL_DUMMYVAL_0x7f140b61" android:key="@string/APKTOOL_DUMMYVAL_0x7f140cb1" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140b60" />
+    </androidx.preference.PreferenceCategory>
+    <androidx.preference.PreferenceCategory android:title="@string/APKTOOL_DUMMYVAL_0x7f140c4a" android:key="@string/APKTOOL_DUMMYVAL_0x7f140c49">
+        <com.google.android.libraries.inputmethod.preferencewidgets.AutoSyncedSwitchPreference android:persistent="true" android:title="@string/APKTOOL_DUMMYVAL_0x7f140ba8" android:key="@string/APKTOOL_DUMMYVAL_0x7f140978" android:summary="@string/APKTOOL_DUMMYVAL_0x7f140cc4" />
+    </androidx.preference.PreferenceCategory>
+</PreferenceScreen>

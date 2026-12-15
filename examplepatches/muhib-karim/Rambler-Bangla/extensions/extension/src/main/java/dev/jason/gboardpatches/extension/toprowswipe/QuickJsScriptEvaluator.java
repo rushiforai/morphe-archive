@@ -67,6 +67,7 @@ public final class QuickJsScriptEvaluator {
                 : GboardTopRowSwipeSettings.defaultJavaScriptRuntimeLimits();
         long effectiveTimeoutMs = GboardQuickJsFeature.effectiveExecutionTimeoutMs(
                 timeoutMs, scriptBody, globalJavaScript);
+        String effectiveInput = GboardQuickJsFeature.isManualIncognitoActive() ? "" : input;
         SettingsTestHostEnvironment hostEnvironment = new SettingsTestHostEnvironment(
                 context, sampleText, selectionStart, selectionEnd, limits.storageLimitBytes,
                 effectiveTimeoutMs);
@@ -77,7 +78,7 @@ public final class QuickJsScriptEvaluator {
                         hostEnvironment,
                         hostEnvironment::persistIfDirty),
                 scriptBody,
-                input,
+                effectiveInput,
                 effectiveTimeoutMs,
                 globalJavaScript));
     }
@@ -119,7 +120,8 @@ public final class QuickJsScriptEvaluator {
                     return "";
                 }
                 ClipData clip = cm.getPrimaryClip();
-                if (clip == null || clip.getItemCount() == 0) {
+                if (clip == null || clip.getItemCount() == 0
+                        || GboardQuickJsFeature.isSensitiveClip(clip)) {
                     return "";
                 }
                 CharSequence text = clip.getItemAt(0).coerceToText(context);
@@ -144,12 +146,18 @@ public final class QuickJsScriptEvaluator {
 
         @Override
         public synchronized String getTextBeforeCursor(int maxChars) {
+            if (GboardQuickJsFeature.isManualIncognitoActive()) {
+                return "";
+            }
             int start = Math.max(0, cursorStart - Math.max(0, maxChars));
             return buffer.substring(start, cursorStart);
         }
 
         @Override
         public synchronized String getTextAfterCursor(int maxChars) {
+            if (GboardQuickJsFeature.isManualIncognitoActive()) {
+                return "";
+            }
             int end = Math.min(buffer.length(), cursorEnd + Math.max(0, maxChars));
             return buffer.substring(cursorEnd, end);
         }
@@ -199,6 +207,9 @@ public final class QuickJsScriptEvaluator {
 
         @Override
         public void storageSet(String key, String value) {
+            if (GboardQuickJsFeature.isManualIncognitoActive()) {
+                return;
+            }
             storage.set(key, value);
         }
 
@@ -247,6 +258,9 @@ public final class QuickJsScriptEvaluator {
 
         @Override
         public synchronized String getAllText() {
+            if (GboardQuickJsFeature.isManualIncognitoActive()) {
+                return "";
+            }
             return buffer.toString();
         }
 
@@ -301,6 +315,9 @@ public final class QuickJsScriptEvaluator {
         }
 
         void persistIfDirty() {
+            if (GboardQuickJsFeature.isManualIncognitoActive()) {
+                return;
+            }
             if (context != null && storage.isDirty()) {
                 GboardTopRowSwipeSettings.writeJavaScriptStorageJson(context, storage.toJson());
             }

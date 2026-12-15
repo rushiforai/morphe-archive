@@ -36,7 +36,7 @@ val amoledSettingsPatch = bytecodePatch(
             )
         )
     )
-    extendWith("colorwheel.dex")
+    extendWith("extensions/colorwheel.dex")
 
     execute {
         val preferenceClass = mutableClassDefByOrNull(PREFERENCE_CLASS)

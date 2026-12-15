@@ -99,22 +99,32 @@ val hideAdsPatch = bytecodePatch(
 
         // Up to 452 and again from 454 the controller calls Media's is-ad getter; on 453 it calls
         // the getter's static helper inline, and the getter is the one Media boolean getter
-        // calling that helper.
+        // calling that helper. From 459 R8 outlined the getter itself into a static method taking
+        // one of Media's interfaces, which the controller calls with the Media.
         val insertion = FeedAdInsertionFingerprint.method.instructions.toList()
-        val isAdName = insertion.uniqueVirtualCall {
+        val staticBooleans = insertion.filter { it.opcode == Opcode.INVOKE_STATIC }
+            .mapNotNull { it.getReference<MethodReference>() }
+            .filter { it.returnType == "Z" && it.parameterTypes.size == 1 }
+            .distinctBy { it.toString() }
+        val isAdCall = insertion.uniqueVirtualCall {
             it.definingClass == MEDIA && it.parameterTypes.isEmpty() && it.returnType == "Z"
-        }?.name ?: run {
-            val helpers = insertion.filter { it.opcode == Opcode.INVOKE_STATIC }
-                .mapNotNull { it.getReference<MethodReference>() }
-                .filter { it.returnType == "Z" && it.parameterTypes.size == 1 }
-                .map { it.toString() }
-                .toSet()
+        }?.let { "invoke-virtual" to "$MEDIA->${it.name}()Z" } ?: run {
+            val helpers = staticBooleans.map { it.toString() }.toSet()
             classDefBy(MEDIA).methods.filter { getter ->
                 getter.returnType == "Z" && getter.parameterTypes.isEmpty() &&
                     getter.implementation?.instructions?.any { it.getReference<MethodReference>()?.toString() in helpers } == true
-            }.singleOrNull()?.name
+            }.singleOrNull()?.let { "invoke-virtual" to "$MEDIA->${it.name}()Z" }
+        } ?: run {
+            val mediaTypes = mutableSetOf<String>()
+            fun collect(type: String) {
+                if (!mediaTypes.add(type)) return
+                classDefByOrNull(type)?.let { classDef -> classDef.interfaces.forEach(::collect) }
+            }
+            collect(MEDIA)
+            staticBooleans.singleOrNull { it.parameterTypes.single().toString() in mediaTypes }
+                ?.let { "invoke-static" to it.toString() }
         } ?: throw PatchException("The ad controller does not ask Media whether it is an ad once")
-        val isAd = "$MEDIA->$isAdName()Z"
+        val (isAdInvoke, isAd) = isAdCall
 
         // The Following feed gets its ads in its own response, so the ad pod check above never
         // sees them. The filter now rejects any item whose Media is an ad.
@@ -141,7 +151,7 @@ val hideAdsPatch = bytecodePatch(
                 invoke-virtual/range { p1 .. p1 }, $getMedia
                 move-result-object v$register
                 if-eqz v$register, :original
-                invoke-virtual/range { v$register .. v$register }, $isAd
+                $isAdInvoke/range { v$register .. v$register }, $isAd
                 move-result v$register
                 if-eqz v$register, :original
                 const/16 v$register, 0x0

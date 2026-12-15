@@ -32,8 +32,9 @@ public final class PatchSettings {
     public static final String HIDE_PLAYER_GIFTS = "hide_player_gifts";
     public static final String HIDE_CHAT_TOP = "hide_chat_top";
     public static final String HIDE_CELEBRATIONS = "hide_celebrations";
+    public static final String HIDE_CHAT_MODE_MESSAGE = "hide_chat_mode_message";
     public static final java.util.List<String> INTERFACE = java.util.Collections.unmodifiableList(java.util.Arrays.asList(
-            HIDE_STORIES, OPEN_FOLLOWING, HIDE_PLAYER_GIFTS, HIDE_CHAT_TOP, HIDE_CELEBRATIONS));
+            HIDE_STORIES, OPEN_FOLLOWING, HIDE_PLAYER_GIFTS, HIDE_CHAT_TOP, HIDE_CELEBRATIONS, HIDE_CHAT_MODE_MESSAGE));
 
     public interface Listener {
         void changed(String key, boolean on);

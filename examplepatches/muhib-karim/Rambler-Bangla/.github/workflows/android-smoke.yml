@@ -125,6 +125,10 @@ jobs:
             echo "APK URL must use https" >&2
             exit 1
           fi
+          if [[ "$APK_URL" == *\\* || "$APK_URL" =~ [[:space:]] ]]; then
+            echo "APK URL must not contain whitespace or backslashes" >&2
+            exit 1
+          fi
           # Match the real host only: take the authority (cut at the first
           # "/", "?" or "#"), then drop any "userinfo@" and any ":port".
           host="${APK_URL#https://}"
@@ -137,7 +141,14 @@ jobs:
             exit 1
           fi
           case "$host" in
-            github.com|litter.catbox.moe|catbox.moe|gofile.io|store*.gofile.io|tmpfiles.org)
+            github.com|litter.catbox.moe|catbox.moe|gofile.io|tmpfiles.org)
+              echo "APK host allowlisted: $host"
+              ;;
+            store[0-9]*.gofile.io)
+              if [[ ! "$host" =~ ^store[0-9]+\.gofile\.io$ ]]; then
+                echo "APK host not allowlisted: $host" >&2
+                exit 1
+              fi
               echo "APK host allowlisted: $host"
               ;;
             *)
@@ -153,8 +164,16 @@ jobs:
           # embeds a fresh /dl/ token link. Scrape it and download from this
           # same runner so any token/IP binding is satisfied.
           if [[ "$host" == "tmpfiles.org" ]]; then
-            dl="$(curl -sS --fail --location --proto =https --proto-redir =https --connect-timeout 30 --max-time 60 "$APK_URL" \
-              | grep -oE 'https://tmpfiles\.org/dl/[^"]+' | head -n 1)"
+            html_file="$(mktemp)"
+            if ! curl -sS --fail --location --proto =https --proto-redir =https --connect-timeout 30 --max-time 60 \
+                --output "$html_file" "$APK_URL"; then
+              rm -f "$html_file"
+              echo "Failed to fetch tmpfiles page" >&2
+              exit 1
+            fi
+            dl="$(grep -oE -m1 'https://tmpfiles\.org/dl/[^"]+' "$html_file" || true)"
+            rm -f "$html_file"
+            dl="${dl%%$'\n'*}"
             if [[ -z "$dl" ]]; then
               echo "No /dl/ link found on tmpfiles page" >&2
               exit 1

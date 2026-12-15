@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 using BaconReader.E2E.Infrastructure;
+using BaconReader.E2E.Infrastructure.Phone.BaconReader.Dialogs;
 using BaconReader.E2E.Infrastructure.Phone.BaconReader.Screens;
 using BaconReader.E2E.Infrastructure.Reddit;
 using BaconReader.E2E.Infrastructure.Vocabulary;
@@ -15,7 +16,8 @@ namespace BaconReader.E2E.Scenarios.LoggedIn.Media;
 /// while loading" is off; a gallery's thumbnail strip loads small
 /// previews, not the full images; and "JavaScript in link posts", "Blocked sites" and "Allowed sites" decide whether a
 /// link post's page runs its script, in the post's slide show (BaconReader's own browser always runs it); and when an
-/// image fails to load, the bar turns red, which the media view's description tells ("Media failed to load"); and a
+/// image, a video or a gallery's image fails to load, the bar turns red, which the media view's description tells ("Media
+/// failed to load"), and "Error details" opens the post, the addresses BaconReader loaded and their errors; and a
 /// RedGIFs video RedGIFs deleted or never had shows a message in place of RedGIFs' page.
 /// </summary>
 public sealed class ImprovePostMediaLoadingTests : BaseE2E
@@ -24,7 +26,7 @@ public sealed class ImprovePostMediaLoadingTests : BaseE2E
     [PatchedWithEveryPatch]
     [TestDescription("""
         @phone
-        Scenario: Improve post media loading shows the download of post media and runs JavaScript in link posts by its settings
+        Scenario: Improve post media loading shows the download of post media and why it failed, and runs JavaScript in link posts by its settings
           Given Reddit has a GIF post "Slow GIF" in r/e2e
           And Reddit answers the media of "Slow GIF" 8 seconds late
           And Reddit has a GIF post "Another slow GIF" in r/e2e
@@ -32,6 +34,10 @@ public sealed class ImprovePostMediaLoadingTests : BaseE2E
           And Reddit has a gallery post "Album" in r/e2e of 3 images
           And Reddit has an image post "Broken image" in r/e2e
           And Reddit answers the image of "Broken image" with an error
+          And Reddit has a video post "Broken video" in r/e2e
+          And Reddit answers the video of "Broken video" with "403 Forbidden"
+          And Reddit has a gallery post "Broken album" in r/e2e of 2 images
+          And Reddit answers the images of "Broken album" with "404 Not Found"
           And Reddit has a RedGIFs post "Deleted clip" in r/e2e whose video was deleted
           And Reddit has a RedGIFs post "Missing clip" in r/e2e whose video RedGIFs never had
           And Reddit has a link post "Link with a preview" in r/e2e to a page that runs JavaScript
@@ -56,7 +62,23 @@ public sealed class ImprovePostMediaLoadingTests : BaseE2E
           When I go back to the posts
           And I tap the thumbnail of "Broken image"
           Then the media shows its loading bar as failed
-          When I go back to the posts
+          When I tap "Error details"
+          # Glide tries the image first, then OkHttp: Reddit answers both with its error.
+          Then the dialog "Media failed to load" shows the post "Broken image", the address of its image and "HTTP 500 Internal Server Error"
+          When I tap "Close"
+          And I go back to the posts
+          And I tap the thumbnail of "Broken video"
+          Then the media shows its loading bar as failed
+          When I tap "Error details"
+          Then the dialog "Media failed to load" shows the post "Broken video", the address of its video and "Response code: 403"
+          When I tap "Close"
+          And I go back to the posts
+          And I tap the thumbnail of "Broken album"
+          Then the gallery shows its loading bar as failed
+          When I tap "Error details"
+          Then the dialog "Media failed to load" shows the address of the gallery's first image and "HTTP 404 Not Found"
+          When I tap "Close"
+          And I go back to the posts
           And I tap the thumbnail of "Deleted clip"
           Then the media shows "This RedGIFs video was deleted"
           When I go back to the posts
@@ -126,7 +148,7 @@ public sealed class ImprovePostMediaLoadingTests : BaseE2E
           Then the media shows no loading bar
           And Reddit didn't serve the preview of "Another slow GIF"
         """)]
-    public async Task ImprovePostMediaLoadingShowsTheDownloadOfPostMediaAndRunsJavaScriptInLinkPostsByItsSettings(Screen screen)
+    public async Task ImprovePostMediaLoadingShowsTheDownloadOfPostMediaAndWhyItFailedAndRunsJavaScriptInLinkPostsByItsSettings(Screen screen)
     {
         // Given
         Reddit.HasAGifPost("Slow GIF", "e2e");
@@ -136,6 +158,10 @@ public sealed class ImprovePostMediaLoadingTests : BaseE2E
         Reddit.HasAGalleryPostOf("Album", "e2e", 3);
         Reddit.HasAnImagePost("Broken image", "e2e");
         Reddit.AnswersTheImageOfThePostWithAnError("Broken image");
+        Reddit.HasAVideoPost("Broken video", "e2e");
+        Reddit.AnswersTheVideoOfThePostWith("Broken video", "403 Forbidden");
+        Reddit.HasAGalleryPostOf("Broken album", "e2e", 2);
+        Reddit.AnswersTheImagesOfThePostWith("Broken album", "404 Not Found");
         Reddit.HasARedGifsPostWhoseVideoWasDeleted("Deleted clip", "e2e");
         Reddit.HasARedGifsPostWhoseVideoRedGifsNeverHad("Missing clip", "e2e");
         Reddit.HasALinkPostToAPageThatRunsJavaScript("Link with a preview", "e2e");
@@ -190,6 +216,58 @@ public sealed class ImprovePostMediaLoadingTests : BaseE2E
         Asserting.That(failed).ShowsItsLoadingBarAsFailed();
 
         // When
+        await Phone.BaconReader.MediaViewer.ClickErrorDetailsAsync();
+        await Phone.BaconReader.MediaFailedToLoad.WaitUntilShownAsync();
+
+        // Then
+        // Glide tries the image first, then OkHttp: Reddit answers both with its error.
+        var imageDetails = await Phone.BaconReader.MediaFailedToLoad.ReadAsync();
+        var image = Reddit.TheAddressOfTheMediaOf("Broken image");
+        Asserting.That(imageDetails).IsMediaFailedToLoad().ShowsThePost("Broken image").ShowsTheAddress(image).ShowsTheError("HTTP 500 Internal Server Error");
+
+        // When
+        await Phone.BaconReader.MediaFailedToLoad.ClickCloseAsync();
+        await Phone.BaconReader.MediaFailedToLoad.WaitUntilClosedAsync();
+        await Phone.BaconReader.GoBackToThePostsAsync();
+        await Phone.BaconReader.Main.Posts.ClickThumbnailAsync("Broken video");
+        await Phone.BaconReader.MediaViewer.WaitUntilLoadingFailedAsync();
+
+        // Then
+        var failedVideo = await Phone.BaconReader.MediaViewer.ReadAsync();
+        Asserting.That(failedVideo).ShowsItsLoadingBarAsFailed();
+
+        // When
+        await Phone.BaconReader.MediaViewer.ClickErrorDetailsAsync();
+        await Phone.BaconReader.MediaFailedToLoad.WaitUntilShownAsync();
+
+        // Then
+        var videoDetails = await Phone.BaconReader.MediaFailedToLoad.ReadAsync();
+        var video = Reddit.TheAddressOfTheMediaOf("Broken video");
+        Asserting.That(videoDetails).IsMediaFailedToLoad().ShowsThePost("Broken video").ShowsTheAddress(video).ShowsTheError("Response code: 403");
+
+        // When
+        await Phone.BaconReader.MediaFailedToLoad.ClickCloseAsync();
+        await Phone.BaconReader.MediaFailedToLoad.WaitUntilClosedAsync();
+        await Phone.BaconReader.GoBackToThePostsAsync();
+        await Phone.BaconReader.Main.Posts.ClickThumbnailAsync("Broken album");
+        await Phone.BaconReader.MediaViewer.WaitUntilGalleryLoadingFailedAsync();
+
+        // Then
+        var failedGallery = await Phone.BaconReader.MediaViewer.ReadAsync();
+        Asserting.That(failedGallery).ShowsTheGalleryWithItsLoadingBarAsFailed();
+
+        // When
+        await Phone.BaconReader.MediaViewer.ClickErrorDetailsAsync();
+        await Phone.BaconReader.MediaFailedToLoad.WaitUntilShownAsync();
+
+        // Then
+        var galleryDetails = await Phone.BaconReader.MediaFailedToLoad.ReadAsync();
+        var firstImage = Reddit.TheAddressOfTheFirstImageOf("Broken album");
+        Asserting.That(galleryDetails).IsMediaFailedToLoad().ShowsTheAddress(firstImage).ShowsTheError("HTTP 404 Not Found");
+
+        // When
+        await Phone.BaconReader.MediaFailedToLoad.ClickCloseAsync();
+        await Phone.BaconReader.MediaFailedToLoad.WaitUntilClosedAsync();
         await Phone.BaconReader.GoBackToThePostsAsync();
         await Phone.BaconReader.Main.Posts.ClickThumbnailAsync("Deleted clip");
         await Phone.BaconReader.MediaViewer.WaitUntilMessageShownAsync("This RedGIFs video was deleted");

@@ -426,7 +426,7 @@ class ExtensionSyncTest {
             }
             .map { it.name to it.readText() }
             .toList()
-        assertEquals(141, patchSources.size, "Expected 141 Kotlin Locket patch files (140 modules + LocketFlagshipSuites.kt).")
+        assertEquals(142, patchSources.size, "Expected 142 Kotlin Locket patch files (140 modules + LocketFlagshipSuites.kt + LocketWave14ApexPatches.kt).")
 
         // 1. Parse all enum feature IDs and runtimeConfigKeys from LocketPatchFeature.java.
         val enumEntryRegex = Regex(
@@ -436,7 +436,7 @@ class ExtensionSyncTest {
         val javaFeatureEntries = enumEntryRegex.findAll(featureJava).toList()
         val javaFeatureIds = javaFeatureEntries.map { it.groupValues[1] }.toSet()
         val javaConfigKeys = javaFeatureEntries.mapNotNull { it.groupValues[4].takeIf(String::isNotEmpty) }.toSet()
-        assertEquals(138, javaFeatureIds.size, "Expected 138 feature entries in LocketPatchFeature.java.")
+        assertEquals(173, javaFeatureIds.size, "Expected 173 feature entries in LocketPatchFeature.java.")
 
         // 2. Every PatchFeatureId.* constant matches a LocketPatchFeature.id 1-to-1.
         val kotlinFeatureIds = setOf(
@@ -578,6 +578,41 @@ class ExtensionSyncTest {
             PatchFeatureId.SCREENSHOT_PRIVACY_UNBLOCK,
             PatchFeatureId.BYPASS_PLAY_INTEGRITY,
             PatchFeatureId.BYPASS_SSL_PINNING,
+            PatchFeatureId.SYNCED_LYRICS_PHOTO_CARD,
+            PatchFeatureId.GALLERY_VIDEO_COMPRESSOR,
+            PatchFeatureId.AUTO_APPLY_APEX_FX,
+            PatchFeatureId.LIVE_FOCUS_PEAKING,
+            PatchFeatureId.CINEMA_ASPECT_MASKS,
+            PatchFeatureId.KELVIN_WHITE_BALANCE,
+            PatchFeatureId.ORGANIC_FILM_GRAIN,
+            PatchFeatureId.OPTICAL_VIGNETTE_GLOW,
+            PatchFeatureId.WARM_RING_LIGHT_FILL,
+            PatchFeatureId.ONE_HANDED_SHUTTER_SHIFT,
+            PatchFeatureId.VIP_QUICK_REACT_MACROS,
+            PatchFeatureId.CLOSE_FRIENDS_FEED_FILTER,
+            PatchFeatureId.BIRTHDAY_COUNTDOWN_RIBBON,
+            PatchFeatureId.FRIEND_NICKNAME_ALIASES,
+            PatchFeatureId.CAPTION_BILINGUAL_TRANSLATOR,
+            PatchFeatureId.MOOD_AURA_RING_OVERLAYS,
+            PatchFeatureId.DAILY_PHOTO_PROMPT_SPARK,
+            PatchFeatureId.SOCIAL_STORY_CROSS_SHARE,
+            PatchFeatureId.WIDGET_CLOCK_WEATHER_HUD,
+            PatchFeatureId.WIDGET_CUSTOM_CORNER_RADIUS,
+            PatchFeatureId.WIDGET_AMOLED_NIGHT_DIMMER,
+            PatchFeatureId.WIDGET_CUSTOM_FRAME_UPLOADER,
+            PatchFeatureId.WIDGET_NIGHT_BATTERY_GUARD,
+            PatchFeatureId.WIDGET_FRIEND_BORDER_PALETTE,
+            PatchFeatureId.PRIVATE_ONLY_ME_POSTING,
+            PatchFeatureId.QUIET_HOURS_DND_SCHEDULER,
+            PatchFeatureId.CUSTOM_EXIF_MODEL_SIGNATURE,
+            PatchFeatureId.WIFI_ONLY_HD_UPLOAD_GUARD,
+            PatchFeatureId.THERMAL_VIDEO_BITRATE_SHIELD,
+            PatchFeatureId.POCKET_SHUTTER_TOUCH_LOCK,
+            PatchFeatureId.PIN_FAVORITE_MOMENTS_TOP,
+            PatchFeatureId.HISTORY_INSTANT_DATE_JUMPER,
+            PatchFeatureId.PER_FRIEND_FOLDER_ORGANIZER,
+            PatchFeatureId.MONTHLY_ARCHIVE_EXPORTER,
+            PatchFeatureId.SMART_STORAGE_AUTO_CLEANER,
         )
         assertEquals(javaFeatureIds, kotlinFeatureIds, "Kotlin PatchFeatureId must match Java LocketPatchFeature 1-to-1.")
 
@@ -589,7 +624,7 @@ class ExtensionSyncTest {
             .findAll(patchSources.joinToString("\n") { it.second })
             .map { it.groupValues[1] }
             .toSet()
-        assertEquals(138, markedConsts.size, "All 138 PatchFeatureId constants must be marked applied by patches.")
+        assertEquals(173, markedConsts.size, "All 173 PatchFeatureId constants must be marked applied by patches.")
 
         // 4. Every configKey used in runtime-guarded Hermes mutations is declared in LocketPatchFeature or LocketPatchOption.
         val optionEntryRegex = Regex(

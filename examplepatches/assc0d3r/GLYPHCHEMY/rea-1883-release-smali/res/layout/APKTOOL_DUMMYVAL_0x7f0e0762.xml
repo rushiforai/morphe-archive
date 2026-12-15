@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout android:gravity="center" android:layout_gravity="center" android:duplicateParentState="true" android:layout_width="38.0dip" android:layout_height="38.0dip"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <ImageView android:tag=".background-icon.for-action-key.for-action-default-key" android:layout_width="fill_parent" android:layout_height="fill_parent" android:src="@drawable/APKTOOL_DUMMYVAL_0x7f08029c" android:scaleType="centerInside" />
+    <com.google.android.libraries.inputmethod.widgets.NonLinearScaleImageView android:gravity="center" android:layout_gravity="center" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" android:tag=".icon.for-access-point-icon.non-linear-scale" android:layout_width="wrap_content" android:layout_height="wrap_content" android:scaleType="centerInside" />
+</FrameLayout>

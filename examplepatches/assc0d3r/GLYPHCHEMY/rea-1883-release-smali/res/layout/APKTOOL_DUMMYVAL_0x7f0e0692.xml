@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b07ac" android:tag=".expression-query-candidate-icon" android:foreground="@drawable/APKTOOL_DUMMYVAL_0x7f080297" style="@style/APKTOOL_DUMMYVAL_0x7f1502bb" />
+    <FrameLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b0258" android:layout_width="0.0dip" android:layout_height="fill_parent" android:layout_weight="1.0" />
+    <ImageView android:id="@id/key_pos_search_header_cancel" android:tag=".expression-query-candidate-icon" android:foreground="@drawable/APKTOOL_DUMMYVAL_0x7f080297" android:contentDescription="@string/APKTOOL_DUMMYVAL_0x7f140419" style="@style/APKTOOL_DUMMYVAL_0x7f1502bc" />
+</merge>

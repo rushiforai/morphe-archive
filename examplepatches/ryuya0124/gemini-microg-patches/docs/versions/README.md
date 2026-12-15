@@ -46,7 +46,7 @@ scripts/build-all.sh
 scripts/build-mpp.sh
 ```
 
-7. パッチ適用と検証だけでなく実機ログイン・チャットも確認し、validationとHANDOFFを更新する。JSONを再生成してコミットする。
+7. Google・Gemini の両方の追加手順に、実機ログイン・チャットと [Issue #13 の動作確認6項目](../templates/issue-13-regression.md) と [Issue #15・#16 の動作確認表](../templates/issue-15-16-regression.md) を含める。結果・未確認の範囲を validation と HANDOFF に記録する。JSONを再生成してコミットする。
 
 登録していないversionNameや異なるversionCodeでは適用を停止します。APKの厳密な内容一致はローカルビルドのハッシュ検証で行います。バージョン名が同じでも改変されたAPKをMorpheに手渡した場合、ハッシュ検証の代替にはなりません。
 

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120000">
+        <item quantity="other">%1$d klukkustundir</item>
+        <item quantity="one">%1$d klukkustund</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120001">
+        <item quantity="other">%1$d mínútur</item>
+        <item quantity="one">%1$d mínúta</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120002">
+        <item quantity="other">Þú nálgast %1$d mínútna hámarkið</item>
+        <item quantity="one">Þú nálgast %1$d mínútu hámarkið</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120003">
+        <item quantity="other">Lokar eftir %1$d sekúndur...</item>
+        <item quantity="one">Lokar eftir %1$d sekúndu...</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120004">
+        <item quantity="other">%d lyklum úthlutað</item>
+        <item quantity="one">%d lykli úthlutað</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120006">
+        <item quantity="other">Uppsetningu lokið fyrir: %s.</item>
+        <item quantity="one">Uppsetningu lokið fyrir: %s.</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120007">
+        <item quantity="other">%d klukkustundir</item>
+        <item quantity="one">%d klukkustund</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120008">
+        <item quantity="other">%d orð flutt inn</item>
+        <item quantity="one">%d orð flutt inn</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120009">
+        <item quantity="other">Þú getur bætt við allt að %d orðum</item>
+        <item quantity="one">Þú getur bætt við allt að %d orði</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f12000a">
+        <item quantity="other">%1$d stjörnur af %2$d</item>
+        <item quantity="one">%1$d stjarna af %2$d</item>
+    </plurals>
+</resources>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120000">
+        <item quantity="other">පැය %1$d</item>
+        <item quantity="one">පැය %1$d</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120001">
+        <item quantity="other">විනාඩි %1$d</item>
+        <item quantity="one">විනාඩි %1$d</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120002">
+        <item quantity="other">ඔබ විනාඩි %1$d සීමාවට ළඟා වෙමින් සිටී</item>
+        <item quantity="one">ඔබ විනාඩි %1$d සීමාවට ළඟා වෙමින් සිටී</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120003">
+        <item quantity="other">තත්පර %1$dකින් වැසෙයි…</item>
+        <item quantity="one">තත්පර %1$dකින් වැසෙයි…</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120004">
+        <item quantity="other">යතුරු %dක් පැවරුවා</item>
+        <item quantity="one">යතුරු %dක් පැවරුවා</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120006">
+        <item quantity="other">%s දැන් ස්ථාපනය කර ඇත.</item>
+        <item quantity="one">%s දැන් ස්ථාපනය කර ඇත.</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120007">
+        <item quantity="other">පැය %d</item>
+        <item quantity="one">පැය %d</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120008">
+        <item quantity="other">වචන %dක් ආයාත කරන ලදි</item>
+        <item quantity="one">වචන %dක් ආයාත කරන ලදි</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120009">
+        <item quantity="other">ඔබට වචන %dක් දක්වා එක් කළ හැක</item>
+        <item quantity="one">ඔබට වචන %dක් දක්වා එක් කළ හැක</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f12000a">
+        <item quantity="other">තරු %2$dකින් %1$dක්</item>
+        <item quantity="one">තරු %2$dකින් %1$dක්</item>
+    </plurals>
+</resources>

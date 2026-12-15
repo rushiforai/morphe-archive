@@ -304,11 +304,15 @@ public final class SettingsActivity extends Activity {
             File f = DataAssets.mozcFile(this);
             if (f.isFile()) {
                 String state = MozkeyBridge.isBound() ? "有効" : "導入済み（キーボード再表示で有効）";
-                setText(mozcStatusView, state + " ・ " + DataAssets.formatSize(f.length()));
+                String status = state + " ・ " + DataAssets.formatSize(f.length());
+                if (f.length() != DataAssets.MOZC_EXPECTED_BYTES) {
+                    status += "\n新しい辞書があります（タップして更新・約 46 MB）";
+                }
+                setText(mozcStatusView, status);
             } else if (DataAssets.hasAsset(this, DataAssets.MOZC_ASSET_PATH)) {
                 setText(mozcStatusView, "APK 同梱辞書を使用中");
             } else {
-                setText(mozcStatusView, "未導入（タップして取得・約 19 MB）\n未導入時は Gboard 標準エンジンで動作します");
+                setText(mozcStatusView, "未導入（タップして取得・約 46 MB）\n未導入時は Gboard 標準エンジンで動作します");
             }
         }
         if (zenzStatusView != null && !zenzBusy) {
@@ -329,7 +333,7 @@ public final class SettingsActivity extends Activity {
         File target = isZenz ? DataAssets.zenzFile(this) : DataAssets.mozcFile(this);
         Sheet d = new Sheet(title);
         d.actionOption(
-            isZenz ? "GitHub Releases からダウンロード（約 74 MB）" : "GitHub Releases からダウンロード（約 19 MB）",
+            isZenz ? "GitHub Releases からダウンロード（約 74 MB）" : "GitHub Releases からダウンロード（約 46 MB）",
             () -> {
                 d.dismissAnimated();
                 startDownload(isZenz);

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170ef9" />
+    <softkeys>
+        <softkey_list splitter="," template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2669">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0eef" long_press_data="१,ॽ,॰,ऽ" merge_index="1" press_data="ट" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0f14" long_press_data="२" merge_index="1" press_data="ौ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0f18" long_press_data="३" merge_index="1" press_data="े" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0ea7" long_press_data="४" merge_index="1" press_data="र" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0ee0" long_press_data="५" merge_index="1" press_data="त" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0f01" long_press_data="६" merge_index="1" press_data="य" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0f21" long_press_data="७" merge_index="1" press_data="ु" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0f19" long_press_data="८" merge_index="1" press_data="ि" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0f1b" long_press_data="९" merge_index="1" press_data="ो" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e9c" long_press_data="०" merge_index="1" press_data="प" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0f0d" long_press_data="ऽ" press_data="्" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0f06" long_press_data="ः,ँ,़" press_data="ं" />
+        </softkey_list>
+        <softkey_list splitter="," template_id="@id/APKTOOL_DUMMYVAL_0x7f0b266f">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0f1a" press_data="ी" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0f13" press_data="ै" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0f12" press_data="ा" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0f23" press_data="ू" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0f27" press_data="ृ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0f08" press_data="ँ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0ef2" press_data="ठ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e10" press_data="औ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0eed" press_data="थ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e97" press_data="ञ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e99" press_data="ओ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0ea3" press_data="फ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e5b" press_data="ई" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e59" press_data="इ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e0d" press_data="आ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0ece" press_data="श" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e41" press_data="ध" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0ef6" press_data="ऊ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e4d" press_data="घ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e0b" press_data="अ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e61" press_data="झ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e6d" press_data="ख" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e09" press_data="॥" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e0f" press_data="ऐ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0f0f" press_data="ः" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0ec3" press_data="स" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e2c" press_data="द" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0ef4" press_data="उ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e47" press_data="ग" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e52" press_data="ह" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e5c" press_data="ज" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e63" press_data="क" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e71" press_data="ल" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e45" press_data="ए" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0f05" press_data="ॐ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0eff" press_data="ऋ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e40" press_data="ढ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e2a" press_data="छ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e1b" press_data="भ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e93" press_data="ण" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e91" press_data="ङ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0ed8" press_data="ष" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e3a" press_data="ड" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e1f" press_data="च" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0ef8" press_data="व" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e12" press_data="ब" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e87" press_data="न" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b0e7c" press_data="म" />
+        </softkey_list>
+    </softkeys>
+</framework>

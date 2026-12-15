@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a85" />
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a86" />
+    <key_mapping>
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b23fd" view_id="@id/key_pos_space" />
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b217e" view_id="@id/A03" />
+    </key_mapping>
+    <key_mapping state="NO_IME_PICKER">
+        <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b23fe" view_id="@id/key_pos_space" />
+    </key_mapping>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c3a" />
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c3c" />
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c3d" />
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a88" />
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170a87" />
+</framework>

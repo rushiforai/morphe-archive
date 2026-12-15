@@ -93,10 +93,67 @@ public final class MessengerQuicksnapVault {
     private static volatile WeakReference<View> lastViewerRoot = new WeakReference<>(null);
     private static volatile String lastCapturedUrl;
 
+    private static volatile String lastPrunedDateKey = "";
+
     private MessengerQuicksnapVault() {}
+
+    /**
+     * Automatically wipes every prior day's temporary Quicksnap replay folder as soon as the
+     * local clock rolls past 00:00 (24h reset), keeping only today's replay cache fresh.
+     * Photos the user manually saved via the Save button stay safely in the device Gallery.
+     */
+    public static void pruneExpiredDays(final Context ctx) {
+        if (ctx == null) return;
+        final String today = todayDateKey();
+        if (today.equals(lastPrunedDateKey)) return;
+        lastPrunedDateKey = today;
+        RECENT_CAPTURE_KEYS.clear();
+        IO_EXEC.execute(() -> {
+            try {
+                File root = new File(ctx.getFilesDir(), VAULT_DIR_NAME);
+                if (!root.isDirectory()) return;
+                File[] children = root.listFiles();
+                if (children == null) return;
+                for (File child : children) {
+                    if (child != null && !today.equals(child.getName())) {
+                        deleteRecursive(child);
+                    }
+                }
+            } catch (Throwable ignored) {}
+        });
+    }
+
+    private static void deleteRecursive(File target) {
+        if (target == null || !target.exists()) return;
+        if (target.isDirectory()) {
+            File[] kids = target.listFiles();
+            if (kids != null) {
+                for (File k : kids) deleteRecursive(k);
+            }
+        }
+        //noinspection ResultOfMethodCallIgnored
+        target.delete();
+    }
 
     public static boolean isVaultActive() {
         return MessengerSettings.isActive(MessengerPatchFeature.X0R_QUICKSNAP_DAILY_VAULT);
+    }
+
+    /** Returns true when Quicksnap mark-as-seen should be blocked so viewed snaps never vanish and can be replayed. */
+    public static boolean shouldBlockMarkSeen() {
+        return isVaultActive();
+    }
+
+    /** Returns {@code kotlin.Unit.INSTANCE} so intercepted Kotlin suspend mark-seen coroutines complete cleanly. */
+    public static Object kotlinUnitOrNull() {
+        return MessengerWave7Helpers.kotlinUnitOrNull();
+    }
+
+    /** Strips volatile Facebook CDN signature query params (?oh=...&_nc_gid=...) for stable deduplication. */
+    static String canonicalUrlKey(String uriStr) {
+        if (uriStr == null) return "";
+        int q = uriStr.indexOf('?');
+        return q > 0 ? uriStr.substring(0, q) : uriStr;
     }
 
     public static String todayDateKey() {
@@ -113,6 +170,7 @@ public final class MessengerQuicksnapVault {
         if (media == null || !isVaultActive()) return;
         final Context ctx = MessengerSettings.getAppContext();
         if (ctx == null) return;
+        pruneExpiredDays(ctx);
 
         try {
             Field[] fields = cachedMediaFields;
@@ -131,6 +189,11 @@ public final class MessengerQuicksnapVault {
                     if (isImageCandidateUri(s)) {
                         candidateUrls.add(s);
                     }
+                } else if (val instanceof Uri) {
+                    String s = val.toString().trim();
+                    if (isImageCandidateUri(s)) {
+                        candidateUrls.add(s);
+                    }
                 } else if (val instanceof Long) {
                     long lv = (Long) val;
                     if (lv > 1_600_000_000_000L && lv < 2_500_000_000_000L) {
@@ -142,14 +205,15 @@ public final class MessengerQuicksnapVault {
             }
             if (candidateUrls.isEmpty()) return;
 
-            final String bestUrl = selectBestUrl(candidateUrls);
+            final List<String> orderedUrls = orderCandidateUrls(candidateUrls);
+            final String bestUrl = orderedUrls.get(0);
             lastCapturedUrl = bestUrl;
-            final String dedupKey = sha256Short(bestUrl);
+            final String dedupKey = sha256Short(canonicalUrlKey(bestUrl));
             if (!RECENT_CAPTURE_KEYS.add(dedupKey)) return;
             if (RECENT_CAPTURE_KEYS.size() > MAX_CACHED_KEYS) RECENT_CAPTURE_KEYS.clear();
 
             final long ts = timestampMs;
-            IO_EXEC.execute(() -> archiveImageFromUri(ctx, bestUrl, ts, dedupKey));
+            IO_EXEC.execute(() -> archiveImageFromCandidates(ctx, orderedUrls, ts, dedupKey));
         } catch (Throwable ignored) {}
     }
 
@@ -164,28 +228,60 @@ public final class MessengerQuicksnapVault {
                 || lower.endsWith(".png") || lower.endsWith(".webp")));
     }
 
-    static String selectBestUrl(List<String> urls) {
+    static List<String> orderCandidateUrls(List<String> urls) {
+        List<String> local = new ArrayList<>();
+        List<String> remote = new ArrayList<>();
+        List<String> other = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
         for (String u : urls) {
-            if (u.startsWith("https://") || u.startsWith("http://")) return u;
+            if (u == null || !seen.add(u)) continue;
+            if (u.startsWith("file://") || u.startsWith("content://") || u.startsWith("/")) {
+                local.add(u);
+            } else if (u.startsWith("https://") || u.startsWith("http://")) {
+                remote.add(u);
+            } else {
+                other.add(u);
+            }
         }
-        return urls.get(0);
+        List<String> out = new ArrayList<>(urls.size());
+        out.addAll(local);
+        out.addAll(remote);
+        out.addAll(other);
+        return out;
     }
 
-    private static void archiveImageFromUri(Context ctx, String uriStr, long timestampMs, String key) {
-        try {
-            byte[] bytes = readBytesFromUri(ctx, uriStr);
-            if (bytes == null || bytes.length < 256) return;
-            Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
-            if (bmp == null) return;
-            bmp.recycle();
+    static String selectBestUrl(List<String> urls) {
+        List<String> ordered = orderCandidateUrls(urls);
+        return ordered.isEmpty() ? "" : ordered.get(0);
+    }
 
-            String dateKey = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date(timestampMs));
-            String timeStr = new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date(timestampMs));
-            File saved = saveBytesToDailyVault(ctx, dateKey, timeStr, key, bytes, uriStr);
-            if (saved != null && MessengerSettings.isQuicksnapAutoSaveGallery()) {
-                exportFileToGallery(ctx, saved, dateKey);
+    private static void archiveImageFromCandidates(Context ctx, List<String> candidateUrls, long timestampMs, String key) {
+        boolean savedOk = false;
+        try {
+            pruneExpiredDays(ctx);
+            for (String uriStr : candidateUrls) {
+                byte[] bytes = readBytesFromUri(ctx, uriStr);
+                if (bytes == null || bytes.length < 256) continue;
+                Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                if (bmp == null) continue;
+                bmp.recycle();
+
+                // Cache only into today's internal replay buffer (reset at 00:00) so the user can
+                // revisit snaps from the first swipe; NEVER auto-save to device Gallery until user taps Save.
+                String dateKey = todayDateKey();
+                String timeStr = new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date(timestampMs));
+                if (saveBytesToDailyVault(ctx, dateKey, timeStr, key, bytes, uriStr) != null) {
+                    savedOk = true;
+                    break;
+                }
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        } finally {
+            if (!savedOk) {
+                // Allow retry if all candidate URLs failed (e.g. transient network/CDN hiccup)
+                RECENT_CAPTURE_KEYS.remove(key);
+            }
+        }
     }
 
     private static byte[] readBytesFromUri(Context ctx, String uriStr) {
@@ -195,15 +291,20 @@ public final class MessengerQuicksnapVault {
                 conn.setConnectTimeout(10000);
                 conn.setReadTimeout(15000);
                 conn.setInstanceFollowRedirects(true);
-                try (InputStream in = conn.getInputStream();
-                     ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-                    byte[] buf = new byte[8192];
-                    int n;
-                    while ((n = in.read(buf)) > 0) {
-                        out.write(buf, 0, n);
-                        if (out.size() > 25 * 1024 * 1024) break;
+                conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Mobile Safari/537.36");
+                try {
+                    int code = conn.getResponseCode();
+                    if (code < 200 || code >= 300) return null;
+                    try (InputStream in = conn.getInputStream();
+                         ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                        byte[] buf = new byte[8192];
+                        int n;
+                        while ((n = in.read(buf)) > 0) {
+                            out.write(buf, 0, n);
+                            if (out.size() > 25 * 1024 * 1024) break;
+                        }
+                        return out.toByteArray();
                     }
-                    return out.toByteArray();
                 } finally {
                     conn.disconnect();
                 }
@@ -237,7 +338,10 @@ public final class MessengerQuicksnapVault {
     // ── 2. Viewer Overlay & On-Demand Bitmap Capture ─────────────────────────
 
     public static void attachViewerOverlay(Object fragmentObj, View rootView) {
-        if (rootView == null || !isVaultActive()) return;
+        if (rootView == null) return;
+        MessengerWave7Helpers.clearEphemeralSecureFlagForFragment(fragmentObj);
+        if (!isVaultActive()) return;
+        pruneExpiredDays(rootView.getContext());
         lastViewerRoot = new WeakReference<>(rootView);
         if (!(rootView instanceof ViewGroup)) return;
         final ViewGroup container = (ViewGroup) rootView;
@@ -264,7 +368,7 @@ public final class MessengerQuicksnapVault {
         });
         bar.addView(btnSave);
 
-        TextView btnVault = makeOverlayPill(ctx, MessengerI18n.t("📅 Kho ngày", "📅 Daily"), false);
+        TextView btnVault = makeOverlayPill(ctx, MessengerI18n.t("◀ Xem lại hôm nay", "◀ Replay Today"), false);
         LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         vlp.leftMargin = dp(ctx, 6);
@@ -281,6 +385,65 @@ public final class MessengerQuicksnapVault {
         flp.topMargin = dp(ctx, 56);
         flp.rightMargin = dp(ctx, 14);
         container.addView(bar, flp);
+
+        // Auto-cache rendered Quicksnap cards (including LithoView / E2EE CDN cards) into today's
+        // internal Replay Vault on open and after every ViewPager2 swipe — never auto-saving to Gallery.
+        final Runnable silentCapture = () -> captureViewerSilentlyToDailyVault(ctx, container);
+        MAIN.postDelayed(silentCapture, 750L);
+        try {
+            container.getViewTreeObserver().addOnScrollChangedListener(() -> {
+                if (!container.isAttachedToWindow() || !isVaultActive()) return;
+                MAIN.removeCallbacks(silentCapture);
+                MAIN.postDelayed(silentCapture, 550L);
+            });
+        } catch (Throwable ignored) {}
+    }
+
+    private static void captureViewerSilentlyToDailyVault(Context ctx, View root) {
+        if (ctx == null || root == null || !root.isAttachedToWindow() || !isVaultActive()) return;
+        Bitmap bmp = extractLargestViewerBitmap(root);
+        if (bmp == null) return;
+        final Bitmap copy = bmp.copy(Bitmap.Config.ARGB_8888, false);
+        if (copy == null) return;
+        IO_EXEC.execute(() -> {
+            try {
+                String pixelKey = computeBitmapContentKey(copy);
+                if (pixelKey == null || !RECENT_CAPTURE_KEYS.add(pixelKey)) return;
+                if (RECENT_CAPTURE_KEYS.size() > MAX_CACHED_KEYS) RECENT_CAPTURE_KEYS.clear();
+                ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                copy.compress(Bitmap.CompressFormat.JPEG, 92, baos);
+                byte[] bytes = baos.toByteArray();
+                if (bytes.length >= 256) {
+                    saveBytesToDailyVault(ctx, todayDateKey(), formatTimeNow(), pixelKey, bytes,
+                            lastCapturedUrl != null ? lastCapturedUrl : "viewer_auto");
+                } else {
+                    RECENT_CAPTURE_KEYS.remove(pixelKey);
+                }
+            } catch (Throwable ignored) {
+            } finally {
+                try { copy.recycle(); } catch (Throwable ignored) {}
+            }
+        });
+    }
+
+    private static String computeBitmapContentKey(Bitmap bmp) {
+        if (bmp == null || bmp.isRecycled() || bmp.getWidth() < 32 || bmp.getHeight() < 32) return null;
+        try {
+            Bitmap tiny = Bitmap.createScaledBitmap(bmp, 24, 24, true);
+            int[] pixels = new int[24 * 24];
+            tiny.getPixels(pixels, 0, 24, 0, 0, 24, 24);
+            tiny.recycle();
+            ByteArrayOutputStream baos = new ByteArrayOutputStream(pixels.length * 3);
+            for (int px : pixels) {
+                // Quantize top 4 bits per channel to remain stable across subtle alpha/overlay redraws
+                baos.write((px >> 20) & 0xF);
+                baos.write((px >> 12) & 0xF);
+                baos.write((px >> 4) & 0xF);
+            }
+            return "v_" + sha256Short(new String(baos.toByteArray(), StandardCharsets.ISO_8859_1));
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
     private static TextView makeOverlayPill(Context ctx, String text, boolean primary) {
@@ -342,19 +505,64 @@ public final class MessengerQuicksnapVault {
 
     private static Bitmap extractLargestViewerBitmap(View view) {
         ImageView best = findLargestImageView(view, null);
-        if (best == null || best.getDrawable() == null) return null;
-        Drawable d = best.getDrawable();
-        if (d instanceof BitmapDrawable && ((BitmapDrawable) d).getBitmap() != null) {
-            return ((BitmapDrawable) d).getBitmap();
+        if (best != null && best.getDrawable() != null) {
+            Drawable d = best.getDrawable();
+            if (d instanceof BitmapDrawable && ((BitmapDrawable) d).getBitmap() != null) {
+                return ((BitmapDrawable) d).getBitmap();
+            }
+            int w = Math.max(best.getWidth(), d.getIntrinsicWidth());
+            int h = Math.max(best.getHeight(), d.getIntrinsicHeight());
+            if (w > 64 && h > 64) {
+                Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                Canvas c = new Canvas(bmp);
+                d.setBounds(0, 0, w, h);
+                d.draw(c);
+                return bmp;
+            }
         }
-        int w = Math.max(best.getWidth(), d.getIntrinsicWidth());
-        int h = Math.max(best.getHeight(), d.getIntrinsicHeight());
-        if (w <= 64 || h <= 64) return null;
-        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        Canvas c = new Canvas(bmp);
-        d.setBounds(0, 0, w, h);
-        d.draw(c);
-        return bmp;
+        // Messenger 590 renders Quicksnap cards inside LithoView / ViewPager2 (not android.widget.ImageView).
+        View target = findLargestLithoOrMediaView(view, null);
+        if (target == null) target = view;
+        if (target == null || target.getWidth() < 120 || target.getHeight() < 120) return null;
+        View overlay = view != null ? view.findViewWithTag(TAG_OVERLAY) : null;
+        int prevVis = overlay != null ? overlay.getVisibility() : View.GONE;
+        try {
+            if (overlay != null) overlay.setVisibility(View.INVISIBLE);
+            int maxW = Math.min(target.getWidth(), 1440);
+            int maxH = Math.min(target.getHeight(), 2560);
+            Bitmap bmp = Bitmap.createBitmap(maxW, maxH, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(bmp);
+            float sx = (float) maxW / (float) target.getWidth();
+            float sy = (float) maxH / (float) target.getHeight();
+            c.scale(sx, sy);
+            target.draw(c);
+            return bmp;
+        } catch (Throwable ignored) {
+            return null;
+        } finally {
+            if (overlay != null) overlay.setVisibility(prevVis);
+        }
+    }
+
+    private static View findLargestLithoOrMediaView(View v, View currentBest) {
+        if (v == null || v.getVisibility() != View.VISIBLE || TAG_OVERLAY.equals(v.getTag())) {
+            return currentBest;
+        }
+        String cls = v.getClass().getName();
+        if (cls.endsWith("LithoView") || cls.contains("QuicksnapViewerSingleStackHost")) {
+            long area = (long) v.getWidth() * (long) v.getHeight();
+            long bestArea = currentBest == null ? 0L : (long) currentBest.getWidth() * (long) currentBest.getHeight();
+            if (area > bestArea && v.getWidth() >= 200 && v.getHeight() >= 200) {
+                currentBest = v;
+            }
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) v;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                currentBest = findLargestLithoOrMediaView(vg.getChildAt(i), currentBest);
+            }
+        }
+        return currentBest;
     }
 
     private static ImageView findLargestImageView(View v, ImageView currentBest) {
@@ -521,6 +729,7 @@ public final class MessengerQuicksnapVault {
 
     public static void showQuicksnapDailyVaultSheet(final Activity act) {
         if (act == null || act.isFinishing()) return;
+        pruneExpiredDays(act);
         final int accent = MessengerWave13Helpers.getCustomAccentColorInt();
         final List<String> dates = listAvailableDates(act);
         final String[] selectedDate = new String[]{dates.get(0)};
@@ -581,36 +790,28 @@ public final class MessengerQuicksnapVault {
             galleryList.removeAllViews();
             final List<VaultEntry> entries = listEntriesForDate(act, selectedDate[0]);
 
-            // Auto-save toggle row + Export all button
-            boolean autoSave = MessengerSettings.isQuicksnapAutoSaveGallery();
-            TextView autoToggle = new TextView(act);
-            autoToggle.setText(autoSave
-                    ? MessengerI18n.t("🟢 Tự động lưu ảnh Quicksnap ra Thư viện: ĐANG BẬT (Bấm để tắt)",
-                                      "🟢 Auto-save Quicksnap to Gallery: ON (Tap to disable)")
-                    : MessengerI18n.t("⚪ Tự động lưu ảnh Quicksnap ra Thư viện: ĐANG TẮT (Bấm để bật)",
-                                      "⚪ Auto-save Quicksnap to Gallery: OFF (Tap to enable)"));
-            autoToggle.setTextColor(0xFFE2E8F0);
-            autoToggle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-            autoToggle.setPadding(dp(act, 12), dp(act, 10), dp(act, 12), dp(act, 10));
+            // Manual-only save & 00:00 daily auto-reset policy badge
+            TextView policyBadge = new TextView(act);
+            policyBadge.setText(MessengerI18n.t(
+                    "🔒 Chỉ lưu Thư viện khi bấm Lưu • Tự xóa sạch lúc 00:00 cho ngày mới",
+                    "🔒 Manual Gallery Save Only • Auto-wipes at 00:00 for a fresh day"));
+            policyBadge.setTextColor(0xFFE2E8F0);
+            policyBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            policyBadge.setPadding(dp(act, 12), dp(act, 10), dp(act, 12), dp(act, 10));
             GradientDrawable atBg = new GradientDrawable();
             atBg.setColor(0x551E293B);
             atBg.setCornerRadius(dp(act, 12));
-            autoToggle.setBackground(atBg);
-            autoToggle.setOnClickListener(v -> {
-                haptic(v);
-                MessengerSettings.setQuicksnapAutoSaveGallery(!MessengerSettings.isQuicksnapAutoSaveGallery());
-                refreshRef[0].run();
-            });
+            policyBadge.setBackground(atBg);
             LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             alp.bottomMargin = dp(act, 10);
-            galleryList.addView(autoToggle, alp);
+            galleryList.addView(policyBadge, alp);
 
             if (entries.isEmpty()) {
                 TextView empty = new TextView(act);
                 empty.setText(MessengerI18n.t(
-                        "Chưa có ảnh Quicksnap nào được lưu trong ngày " + selectedDate[0] + ".\nKhi bạn mở xem Quicksnap trong ngày, ảnh sẽ tự động được lưu vào đây để xem lại bất cứ lúc nào!",
-                        "No Quicksnap photos archived for " + selectedDate[0] + " yet.\nWhenever you receive or view Quicksnaps today, they are archived here for full-day replay!"));
+                        "Chưa có Quicksnap nào trong ngày " + selectedDate[0] + ".\nKhi bạn lướt xem Quicksnap hôm nay, ảnh sẽ giữ tạm ở đây để quay lại từ ảnh đầu tiên (không tự lưu Thư viện) và tự xóa lúc 00:00!",
+                        "No Quicksnaps for " + selectedDate[0] + " yet.\nSwiped Quicksnaps stay here temporarily so you can revisit from the first swipe (never auto-saved to Gallery) and reset at 00:00!"));
                 empty.setTextColor(0xFF94A3B8);
                 empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
                 empty.setPadding(dp(act, 10), dp(act, 24), dp(act, 10), dp(act, 24));
@@ -712,9 +913,9 @@ public final class MessengerQuicksnapVault {
 
         refreshRef[0].run();
         MessengerWave13Helpers.showGlassSheetPublic(act,
-                MessengerI18n.t("📸 Kho Quicksnap Theo Ngày", "📸 Quicksnap Daily Replay Vault"),
-                MessengerI18n.t("Xem lại toàn bộ ảnh Quicksnap của ngày hôm nay & các ngày trước",
-                        "Replay every Quicksnap photo from today and past days"),
+                MessengerI18n.t("◀ Xem Lại Quicksnap Hôm Nay", "◀ Replay Today's Quicksnaps"),
+                MessengerI18n.t("Quay lại từ lúc lướt lần đầu • Chỉ lưu Thư viện khi bấm Lưu • Reset 00:00",
+                        "Revisit from your first swipe • Manual Gallery save only • Resets at 00:00"),
                 accent, root);
     }
 

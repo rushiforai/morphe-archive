@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static HBC98 contract & signature auditor for Bettercord bootstrap.js against Discord 355.10."""
+"""Static HBC98 contract & signature auditor for Bettercord bootstrap.js against Discord 357.17."""
 import os
 import re
 import sys
@@ -15,35 +15,43 @@ BOOTSTRAP = ROOT / "patches/src/main/resources/bettercord/bootstrap.js"
 
 # Explicit deep signature assertions for critical hooks & Phase 11 plugins.
 CRITICAL_SIGNATURES = {
-    7313: ["getAssetIds", "fetchAssetIds"],
-    9537: ["ClearAfterValues", "DONT_CLEAR", "HOURS_4", "TODAY"],
-    9540: ["default", "clearAfter"],
-    13019: ["maxVolume", "onValueChange", "perceptualToAmplitude"],
-    8725: ["getDraft", "DRAFT_CHANGE", "DRAFT_SAVE"],
-    9004: ["saveDraft", "changeDraft", "clearDraft"],
-    11018: ["shouldNotify"],
-    11031: ["playInAppMessageSound"],
-    1072: ["RTC_CONNECTED", "DISCONNECTED"],
-    12896: ["requestLock", "releaseLock"],
-    12897: ["NativeScreenWakeLockModule"],
-    15776: ["getNote"],
-    5131: ["ShowCurrentGame", "StatusSetting"],
-    14570: ["onStartShouldSetResponder"],
-    12633: ["default"],
-    10133: ["claimQuestReward", "fetchQuestRewardCode"],
-    6970: ["getGuildEmojis"],
-    7011: ["getStickersByGuildId"],
-    5248: ["getSince"],
-    11179: ["getIconById", "getIcons", "getOfficialAlternateIcons", "getLimitedAlternateIcons"],
-    15316: ["getAvailableIcons", "getCurrentIcon", "fetchCurrentAppIcon"],
-    18161: ["modules/user_settings/app_icon/native/UserSettingsAppIcons.tsx", "fetchCurrentAppIcon", "setAppIcon"],
-    18162: ["modules/app_icons/native/AppIconRows.tsx", "officialAppIcons", "limitedTimeAppIcons"],
-    20182: ["AppIconPremiumManager", "validateAndResetIfNeeded", "resetIcon"],
-    5330: ["ClientThemesBackgroundStore", "isPreview", "gradientPreset", "canUseClientThemes"],
-    17634: ["resetBackgroundGradientPreset"],
-    17891: ["gradientPreset", "handleSaveTheme"],
-    6009: ["BaseIconImage"],
-    13114: ["RootThemeContextProvider"],
+    7709: ["getAssetIds", "fetchAssetIds"],
+    9590: ["ClearAfterValues", "DONT_CLEAR", "HOURS_4", "TODAY"],
+    9593: ["default", "clearAfter"],
+    10457: ["maxVolume", "onValueChange", "perceptualToAmplitude"],
+    8175: ["getDraft", "DRAFT_CHANGE", "DRAFT_SAVE"],
+    8238: ["saveDraft", "changeDraft", "clearDraft"],
+    10663: ["shouldNotify"],
+    10692: ["playInAppMessageSound"],
+    1071: ["RTC_CONNECTED", "DISCONNECTED"],
+    10307: ["requestLock", "releaseLock"],
+    10308: ["NativeScreenWakeLockModule"],
+    15025: ["getNote"],
+    4926: ["ShowCurrentGame", "StatusSetting"],
+    13024: ["onStartShouldSetResponder"],
+    12271: ["default"],
+    9954: ["claimQuestReward", "claimQuestSeriesReward", "fetchQuestRewardCode"],
+    6942: ["getGuildEmojis"],
+    6986: ["getStickersByGuildId"],
+    5043: ["getSince"],
+    9717: ["getIconById", "getIcons", "getOfficialAlternateIcons", "getLimitedAlternateIcons"],
+    13968: ["getAvailableIcons", "getCurrentIcon", "fetchCurrentAppIcon"],
+    17221: ["modules/user_settings/app_icon/native/UserSettingsAppIcons.tsx", "fetchCurrentAppIcon", "setAppIcon"],
+    17222: ["modules/app_icons/native/AppIconRows.tsx", "officialAppIcons", "limitedTimeAppIcons"],
+    19739: ["AppIconPremiumManager", "validateAndResetIfNeeded", "resetIcon"],
+    5125: ["ClientThemesBackgroundStore", "isPreview", "gradientPreset", "canUseClientThemes"],
+    16680: ["resetBackgroundGradientPreset"],
+    16952: ["gradientPreset", "handleSaveTheme"],
+    5787: ["BaseIconImage"],
+    10649: ["RootThemeContextProvider"],
+    11359: ["nitroUpsellCta"],
+    6381: ["extractPriceByPurchaseTypes", "getFormattedPriceForCollectiblesProduct"],
+    6383: ["formatPrice"],
+    16749: ["trackPlayableEvent"],
+    19515: ["QuestContentImpressionTrackerNative", "PLAYABLE"],
+    19840: ["trackImageLoadMetric", "handleImageLoadMetricsBatch"],
+    18224: ["useIsCheckpointRelaunchCoachmarkEligible"],
+    18225: ["useIsCheckpointRelaunchCoachmarkEligible"],
 }
 
 
@@ -106,11 +114,16 @@ def main():
             if int(case_s) not in selected:
                 failures.append(f"SELECT: activatePlugins case #{case_s} is not in selectModules/targetModules")
 
-    # Every PATCH_CONTRACTS feature must have runtime telemetry via patchHit(), patchHitOnce(), wireFeature(), or MODULE_TELEMETRY.
+    # Every PATCH_CONTRACTS feature and MODULE_TELEMETRY module must have valid telemetry & module selection.
     telemetry = set(re.findall(r'(?:patchHit|patchHitOnce|wireFeature)\("([^"]+)"\)', source))
     mt_m = re.search(r"const MODULE_TELEMETRY\s*=\s*\{(.*?)\n\s*\};", source, re.S)
     if mt_m:
         telemetry.update(re.findall(r'"([A-Za-z0-9_]+)"', mt_m.group(1)))
+        mt_ids = [int(x) for x in re.findall(r"\b(\d+)\s*:\s*\[", mt_m.group(1))]
+        case_ids = set(int(x) for x in re.findall(r"case\s+(\d+)\s*:", ap_m.group(1))) if ap_m else set()
+        for mid in mt_ids:
+            if mid not in selected or (case_ids and mid not in case_ids):
+                failures.append(f"TELEMETRY_ID: MODULE_TELEMETRY #{mid} missing in selectModules or activatePlugins")
     for feat in sorted(contracts):
         if feat not in telemetry:
             failures.append(f"TELEMETRY: {feat} has no patchHit()/wireFeature()/MODULE_TELEMETRY hook")

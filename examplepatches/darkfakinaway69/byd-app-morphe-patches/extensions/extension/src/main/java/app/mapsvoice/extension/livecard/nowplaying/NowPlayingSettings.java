@@ -1,12 +1,16 @@
 package app.mapsvoice.extension.livecard.nowplaying;
 
 import app.mapsvoice.extension.livecard.MapCentre;
+import app.mapsvoice.extension.livecard.carinfo.CarInfo;
+import app.mapsvoice.extension.livecard.Order;
+import app.mapsvoice.extension.livecard.carinfo.CarInfoSettings;
 
 import app.mapsvoice.extension.settings.SettingsPage;
 
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Typeface;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -74,6 +78,14 @@ public final class NowPlayingSettings {
                 rows.add(SettingsPage.Row.open(LiveApps.label(app), appSummary(preferences, app),
                         () -> openApp(host, app)));
             }
+            if (CarInfo.patched()) {
+                rows.add(SettingsPage.Row.open(CarInfo.TITLE, CarInfo.on(preferences)
+                        ? "What the card shows, and your car's look" : "Card not shown", () -> {
+                    Typeface font = NowPlayingCard.mapsFont(host);
+                    CarInfoSettings.open(host, preferences, NowPlayingCard.weighted(font, NowPlayingCard.REGULAR),
+                            NowPlayingCard.weighted(font, NowPlayingCard.MEDIUM));
+                }));
+            }
             return rows;
         });
     }
@@ -94,8 +106,32 @@ public final class NowPlayingSettings {
                 rows.add(SettingsPage.Row.toggle(LiveApps.label(app), LiveApps.description(app),
                         LiveApps.on(preferences, app), on -> LiveApps.set(preferences, app, on)));
             }
+            if (CarInfo.patched()) {
+                rows.add(SettingsPage.Row.toggle(CarInfo.TITLE,
+                        "Battery, fuel and more from the car (needs the BYD Destroyer Services app)",
+                        CarInfo.on(preferences), on -> preferences.edit().putBoolean(CarInfo.KEY, on).apply()));
+            }
+            rows.add(SettingsPage.Row.open("Order", LiveApps.orderText(preferences), () -> openOrder(host)));
             rows.add(SettingsPage.Row.info("Switching cards",
-                    "With more than one card, swipe the large card sideways (the pill at its top shows which one)"));
+                    "With more than one card, swipe the " + (CarInfo.patched() ? "" : "large ")
+                            + "card sideways: after the last comes the first (the pill at its top shows which one)"));
+            return rows;
+        });
+    }
+
+    /** Which card comes after which when the card is swiped. */
+    private static void openOrder(Activity host) {
+        final SharedPreferences preferences = prefs(host);
+        SettingsPage.open(host, null, "Order", () -> {
+            List<SettingsPage.Row> rows = new ArrayList<>();
+            List<String> order = LiveApps.order(preferences);
+            for (int i = 0; i < order.size(); i++) {
+                final String card = order.get(i);
+                rows.add(SettingsPage.Row.move(LiveApps.label(card),
+                        preferences.getBoolean(LiveApps.key(card), false) ? null : "Card not shown",
+                        i == 0 ? null : () -> LiveApps.move(preferences, card, -1),
+                        i == order.size() - 1 ? null : () -> LiveApps.move(preferences, card, 1)));
+            }
             return rows;
         });
     }
@@ -222,8 +258,37 @@ public final class NowPlayingSettings {
         static final String YOUTUBE_MUSIC = "youtube_music", SPOTIFY = "spotify";
         static final String[] ALL = {YOUTUBE_MUSIC, SPOTIFY};
         static final String KEY_PREFIX = "card_shown_";
+        /** The order of the cards (see {@link Order}): the ids of the apps, and Car info's key. */
+        static final String ORDER_KEY = "cards_order";
 
         private LiveApps() {
+        }
+
+        /** Every card in the order chosen; until then the music apps (as in the patch option), then Car info. */
+        static List<String> order(SharedPreferences preferences) {
+            List<String> all = new ArrayList<>();
+            for (String pkg : NowPlaying.musicApps()) {
+                String app = of(pkg);
+                if (app != null && !all.contains(app)) all.add(app);
+            }
+            for (String app : ALL) if (!all.contains(app)) all.add(app);
+            if (CarInfo.patched()) all.add(CarInfo.KEY);
+            return Order.of(preferences.getString(ORDER_KEY, null), all);
+        }
+
+        static void move(SharedPreferences preferences, String card, int step) {
+            preferences.edit().putString(ORDER_KEY, Order.moved(order(preferences), card, step)).apply();
+        }
+
+        static String orderText(SharedPreferences preferences) {
+            StringBuilder text = new StringBuilder();
+            for (String card : order(preferences)) text.append(text.length() == 0 ? "" : ", ").append(label(card));
+            return text.toString();
+        }
+
+        /** The preference that turns [card] on. */
+        static String key(String card) {
+            return CarInfo.KEY.equals(card) ? card : KEY_PREFIX + card;
         }
 
         /** The app a music app's package is: YouTube Music or Spotify (renamed or not), else null. */
@@ -260,7 +325,7 @@ public final class NowPlayingSettings {
         }
 
         static String label(String app) {
-            return SPOTIFY.equals(app) ? "Spotify" : "YouTube Music";
+            return CarInfo.KEY.equals(app) ? CarInfo.TITLE : SPOTIFY.equals(app) ? "Spotify" : "YouTube Music";
         }
 
         static String description(String app) {
@@ -274,6 +339,10 @@ public final class NowPlayingSettings {
                 if (!on(preferences, a)) continue;
                 if (text.length() > 0) text.append(", ");
                 text.append(label(a));
+            }
+            if (CarInfo.on(preferences)) {
+                if (text.length() > 0) text.append(", ");
+                text.append(CarInfo.TITLE);
             }
             return text.length() == 0 ? "None" : text.toString();
         }

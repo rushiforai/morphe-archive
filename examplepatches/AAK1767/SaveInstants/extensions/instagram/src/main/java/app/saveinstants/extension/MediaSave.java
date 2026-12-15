@@ -13,11 +13,16 @@ import android.net.Uri;
 import android.os.Build;
 import android.provider.MediaStore;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.HttpURLConnection;
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+
+import app.saveinstants.extension.InstantsVault.Item;
 
 final class MediaSave {
     /** The gallery folder an Instant is saved into, under Pictures or Movies. */
@@ -56,58 +61,72 @@ final class MediaSave {
         }
         Context application = context.getApplicationContext() != null ? context.getApplicationContext() : context;
         String url = renditions.get(0).url;
-        boolean queued = Utils.runOnBackgroundThread(() -> write(application, url, details, video));
-        if (!queued) write(application, url, details, video);
+        boolean queued = Utils.runOnBackgroundThread(() -> {
+            try {
+                write(application, VaultMedia.openRemote(url), extensionOf(url, video), details, video);
+                Utils.showToastShort(L10n.t("Saved to ") + (video ? "Movies/" : "Pictures/") + FOLDER);
+            } catch (IOException | RuntimeException failure) {
+                Logger.printException(() -> "Save Instants: could not save an Instant", failure);
+                Utils.showToastShort(L10n.t("Couldn't save this Instant"));
+            }
+        });
+        if (!queued) Utils.showToastShort(L10n.t("Couldn't start the download"));
     }
 
-    private static void write(Context context, String url, PostDetails details, boolean video) {
+    static void download(Context context, Item item) throws IOException {
+        Date posted = item.takenAtMs == null ? null : new Date(item.takenAtMs);
+        PostDetails details = PostDetails.of(item.mediaId, item.username, posted);
+        File offline = VaultMedia.offlineFile(context, item);
+        boolean video = offline == null ? item.isVideo && item.videoUrl != null : VaultMedia.isVideo(offline);
+        String url = video ? item.videoUrl : item.imageUrl;
+        String extension = extensionOf(offline == null ? url : offline.getName(), video);
+        InputStream input = offline == null ? VaultMedia.openRemote(url) : new FileInputStream(offline);
+        write(context, input, extension, details, video);
+    }
+
+    private static void write(Context context, InputStream input, String extension, PostDetails details,
+            boolean video) throws IOException {
         ContentResolver resolver = context.getContentResolver();
         Uri target = null;
-        HttpURLConnection connection = null;
         try {
-            connection = MediaUrls.open(url);
-            String extension = extensionOf(url, video);
-            ContentValues values = new ContentValues();
-            values.put(MediaStore.MediaColumns.DISPLAY_NAME, details.fileStem() + "." + extension);
-            values.put(MediaStore.MediaColumns.MIME_TYPE, mimeOf(extension, video));
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                values.put(MediaStore.MediaColumns.RELATIVE_PATH,
-                        (video ? "Movies/" : "Pictures/") + FOLDER);
-                values.put(MediaStore.MediaColumns.IS_PENDING, 1);
-            }
-            Uri collection = video ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-                    : MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
-            target = resolver.insert(collection, values);
-            if (target == null) throw new java.io.IOException("The gallery refused the new file");
+            try (InputStream source = input) {
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.MediaColumns.DISPLAY_NAME, details.fileStem() + "." + extension);
+                values.put(MediaStore.MediaColumns.MIME_TYPE, mimeOf(extension, video));
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    values.put(MediaStore.MediaColumns.RELATIVE_PATH,
+                            (video ? "Movies/" : "Pictures/") + FOLDER);
+                    values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                }
+                Uri collection = video ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+                        : MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+                target = resolver.insert(collection, values);
+                if (target == null) throw new IOException("The gallery refused the new file");
 
-            try (InputStream in = connection.getInputStream(); OutputStream out = resolver.openOutputStream(target)) {
-                if (out == null) throw new java.io.IOException("No stream for the new file");
-                byte[] buffer = new byte[64 * 1024];
-                int read;
-                while ((read = in.read(buffer)) > 0) out.write(buffer, 0, read);
+                try (OutputStream out = resolver.openOutputStream(target)) {
+                    if (out == null) throw new IOException("No stream for the new file");
+                    VaultMedia.copy(source, out, Long.MAX_VALUE);
+                }
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 ContentValues done = new ContentValues();
                 done.put(MediaStore.MediaColumns.IS_PENDING, 0);
-                resolver.update(target, done, null, null);
+                if (resolver.update(target, done, null, null) == 0) throw new IOException("Couldn't publish the file");
             }
-            Utils.showToastShort(L10n.t("Saved to ") + (video ? "Movies/" : "Pictures/") + FOLDER);
-        } catch (Throwable failure) {
-            Logger.printException(() -> "Save Instants: could not save an Instant", failure);
+        } catch (IOException | RuntimeException failure) {
             if (target != null) {
                 try {
                     resolver.delete(target, null, null);
-                } catch (Throwable ignored) {
+                } catch (RuntimeException cleanupFailure) {
+                    failure.addSuppressed(cleanupFailure);
                 }
             }
-            Utils.showToastShort(L10n.t("Couldn't save this Instant"));
-        } finally {
-            if (connection != null) connection.disconnect();
+            throw failure;
         }
     }
 
-    private static String extensionOf(String url, boolean video) {
-        String path = url;
+    static String extensionOf(String url, boolean video) {
+        String path = url == null ? "" : url;
         int query = path.indexOf('?');
         if (query > 0) path = path.substring(0, query);
         int dot = path.lastIndexOf('.');

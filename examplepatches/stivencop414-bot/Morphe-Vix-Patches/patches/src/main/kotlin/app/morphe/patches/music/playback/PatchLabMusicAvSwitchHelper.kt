@@ -512,16 +512,34 @@ private val AV_SMALI_CLASS_1 = """
 
     iget-object v0, p0, Lapp/patchlab/music/PatchLabMusicAvSwitch${'$'}2;->val${'$'}appCtx:Landroid/content/Context;
 
+    invoke-static {}, Lapp/patchlab/music/PatchLabMusicPrefs;->isSpanishUi()Z
+
+    move-result v3
+
     iget-boolean v2, p0, Lapp/patchlab/music/PatchLabMusicAvSwitch${'$'}2;->val${'$'}toVideo:Z
 
     if-eqz v2, :cond_15d
+
+    if-eqz v3, :cond_pl_en_vid
 
     const-string v2, "PatchLab: no se encontr\u00f3 video para esta canci\u00f3n"
 
     goto :goto_15f
 
+    :cond_pl_en_vid
+    const-string v2, "PatchLab: no video found for this song"
+
+    goto :goto_15f
+
     :cond_15d
+    if-eqz v3, :cond_pl_en_aud
+
     const-string v2, "PatchLab: no se encontr\u00f3 versi\u00f3n de audio para este video"
+
+    goto :goto_15f
+
+    :cond_pl_en_aud
+    const-string v2, "PatchLab: no audio version found for this video"
 
     :goto_15f
     invoke-static {v0, v2}, Lapp/patchlab/music/PatchLabMusicAvSwitch;->-${'$'}${'$'}Nest${'$'}smshowToast(Landroid/content/Context;Ljava/lang/String;)V

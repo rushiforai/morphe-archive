@@ -34,16 +34,37 @@ namespace PatchLab.Storage {
     });
   }
 
+  const MAX_HISTORY_STORAGE_CHARS = 1_500_000;
+
   export function saveSnapshot(path: string, content: string): void {
+    if (content.length > 400_000) return; // avoid bloating WebView localStorage with massive binary-like notes
     const all = loadHistory();
     const hash = simpleHash(content);
     const list = all[path] || [];
     if (list.length > 0 && list[list.length - 1].hash === hash) return;
     list.push({ ts: Date.now(), path, content, hash });
-    const maxPerNote = PatchLab.getPref("version_history_retention", 20);
+    const maxPerNote = Math.max(1, Number(PatchLab.getPref("version_history_retention", 20)) || 20);
     while (list.length > maxPerNote) list.shift();
     all[path] = list;
-    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(all)); } catch {}
+
+    // Enforce global localStorage budget by evicting oldest snapshots across notes first
+    let serialized = JSON.stringify(all);
+    while (serialized.length > MAX_HISTORY_STORAGE_CHARS) {
+      let oldestPath = "";
+      let oldestTs = Infinity;
+      for (const k of Object.keys(all)) {
+        const arr = all[k];
+        if (arr && arr.length > 0 && arr[0].ts < oldestTs) {
+          oldestTs = arr[0].ts;
+          oldestPath = k;
+        }
+      }
+      if (!oldestPath) break;
+      all[oldestPath].shift();
+      if (all[oldestPath].length === 0) delete all[oldestPath];
+      serialized = JSON.stringify(all);
+    }
+    try { localStorage.setItem(HISTORY_KEY, serialized); } catch {}
   }
 
   export function loadHistory(): Record<string, HistorySnapshot[]> {
@@ -80,29 +101,33 @@ namespace PatchLab.Storage {
     } else {
       await app.vault.create(PatchLab.sanitizePath(path), snap.content);
     }
-    PatchLab.notify("Restored version from " + new Date(ts).toLocaleString());
+    PatchLab.notify(PatchLab.tr("Restored version from ", "Versión restaurada de ") + new Date(ts).toLocaleString());
     return true;
   }
 
   export async function runQuickBackup(passphrase: string = "", incremental: boolean = false): Promise<any> {
+    const tr = PatchLab.tr;
     const basePath = getVaultBasePath();
     if (!basePath) {
-      PatchLab.notify("Backup requires a local filesystem vault path");
+      PatchLab.notify(tr("Backup requires a local filesystem vault path", "El respaldo requiere una bóveda en el almacenamiento local"));
       return { ok: false, error: "no_vault_path" };
     }
     const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
     const ext = passphrase ? ".plenc.zip" : ".zip";
     const outPath = `${basePath}/.patchlab-backups/backup-${stamp}${ext}`;
     const sinceMs = incremental ? PatchLab.getPref("last_backup_ts", 0) : 0;
-    PatchLab.callNative("updateLiveActivity", 1, "PatchLab Backup", "Creating vault archive...", 30, 100, true);
+    PatchLab.callNative("updateLiveActivity", 1, "PatchLab Backup", tr("Creating vault archive...", "Creando archivo de respaldo..."), 30, 100, true);
     const res = PatchLab.callNative("createBackup", basePath, outPath, passphrase, sinceMs);
     PatchLab.callNative("clearLiveActivity", 1);
     if (res.ok) {
       PatchLab.setPref("last_backup_ts", Date.now());
       PatchLab.setPref("last_backup_path", outPath);
-      PatchLab.notify(`Backup OK (${res.data.fileCount} files, SHA256 ${String(res.data.sha256).slice(0, 10)}...)`);
+      PatchLab.notify(tr(
+        `Backup OK (${res.data.fileCount} files, SHA256 ${String(res.data.sha256).slice(0, 10)}...)`,
+        `Respaldo OK (${res.data.fileCount} archivos, SHA256 ${String(res.data.sha256).slice(0, 10)}...)`
+      ));
     } else {
-      PatchLab.notify("Backup failed: " + res.error);
+      PatchLab.notify(tr("Backup failed: ", "Error de respaldo: ") + res.error);
     }
     return res;
   }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout android:duplicateParentState="true" android:layout_width="fill_parent" android:layout_height="fill_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" android:paddingBottom="?APKTOOL_DUMMYVAL_0x7f04017f" style="@style/APKTOOL_DUMMYVAL_0x7f150336" />
+    <FrameLayout android:layout_width="fill_parent" android:layout_height="fill_parent" android:layout_marginTop="?APKTOOL_DUMMYVAL_0x7f04017e" android:layout_below="@id/APKTOOL_DUMMYVAL_0x7f0b03c6">
+        <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03c8" style="@style/APKTOOL_DUMMYVAL_0x7f150336" />
+    </FrameLayout>
+</RelativeLayout>

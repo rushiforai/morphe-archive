@@ -3,7 +3,7 @@ group = "app.ayufa"
 patches {
     about {
         name = "Ayufa Patches"
-        description = "Custom Morphe patches by Ayufa for various apps (Simeji, Yahoo! Transit and KakaoTalk: in-app settings with runtime toggles, ad and promotion removal, VIP utilities and more)"
+        description = "Custom Morphe patches by Ayufa for various apps (Simeji, Yahoo! Transit, KakaoTalk and Twitch: in-app settings with runtime toggles, Turbo playlist proxy, ad and promotion removal, VIP utilities and more)"
         source = "git@github.com:Ayufa/ayufa-patches.git"
         author = "Ayufa"
         contact = "https://github.com/Ayufa/ayufa-patches/issues"

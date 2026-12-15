@@ -3,5 +3,5 @@ extension {
 }
 
 android {
-    namespace = "app.dewaze.extension"
+    namespace = "app.dutchpharaoh.extension"
 }

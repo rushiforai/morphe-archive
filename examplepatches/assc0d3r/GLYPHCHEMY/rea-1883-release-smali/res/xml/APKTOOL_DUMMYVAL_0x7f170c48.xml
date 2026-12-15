@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <if device="tablet" device_size="large" keyboard_mode="normal">
+        <key_mapping state="CAPS,CAPS_LOCK">
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2396" view_id="@id/key_pos_shift" />
+            <mapping key_id="@id/APKTOOL_DUMMYVAL_0x7f0b2396" view_id="@id/key_pos_shift_right" />
+        </key_mapping>
+    </if>
+</framework>

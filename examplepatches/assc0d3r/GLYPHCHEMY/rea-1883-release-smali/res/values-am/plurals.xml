@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120000">
+        <item quantity="other">%1$d ሰዓታት</item>
+        <item quantity="one">%1$d ሰዓት</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120001">
+        <item quantity="other">%1$d ደቂቃዎች</item>
+        <item quantity="one">%1$d ደቂቃ</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120002">
+        <item quantity="other">የ%1$d-ደቂቃ ገደቡን እየተቃረቡ ነው</item>
+        <item quantity="one">የ%1$d-ደቂቃ ገደቡን እየተቃረቡ ነው</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120003">
+        <item quantity="other">በ%1$d ሰከንዶች ውስጥ በመዝጋት ላይ…</item>
+        <item quantity="one">በ%1$d ሰከንድ ውስጥ በመዝጋት ላይ…</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120004">
+        <item quantity="other">%d ቁልፎች ተመድበዋል</item>
+        <item quantity="one">%d ቁልፎች ተመድበዋል</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120006">
+        <item quantity="other">%s አሁን ተጭነዋል።</item>
+        <item quantity="one">%s አሁን ተጭኗል።</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120007">
+        <item quantity="other">%d ሰዓታት</item>
+        <item quantity="one">%d ሰዓት</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120008">
+        <item quantity="other">%d ቃላት መጥተዋል</item>
+        <item quantity="one">%d ቃል መጥቷል</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f120009">
+        <item quantity="other">እስከ %d ቃላት ድረስ ማከል ትችላለህ</item>
+        <item quantity="one">እስከ %d ቃላት ድረስ ማከል ትችያለሽ</item>
+    </plurals>
+    <plurals name="APKTOOL_DUMMYVAL_0x7f12000a">
+        <item quantity="other">%1$d ኮከቦች ከ%2$d</item>
+        <item quantity="one">%1$d ኮከቦች ከ%2$d</item>
+    </plurals>
+</resources>

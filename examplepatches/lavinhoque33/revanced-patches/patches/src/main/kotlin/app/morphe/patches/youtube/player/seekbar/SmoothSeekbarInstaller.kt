@@ -29,6 +29,8 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.youtube.utils.extension.Constants.PLAYER_PATH
 import app.morphe.patches.youtube.utils.playservice.is_21_04_or_greater
+import app.morphe.patches.youtube.utils.seekbar.hookShortsSeekCommit
+import app.morphe.patches.youtube.utils.seekbar.shortsSeekbarHooked
 import app.morphe.patches.youtube.utils.videoEndFingerprint
 import app.morphe.patches.youtube.video.information.PlayerInitFingerprint
 import app.morphe.patches.youtube.video.information.SeekFingerprint
@@ -246,13 +248,13 @@ internal fun BytecodePatchContext.installSmoothSeekbar(): Boolean {
 
     installSmoothSeekbarHooks(seams)
 
-    if (playbackCallbacks == null) {
-        printWarn(
-            "\"Smooth seekbar\" does not move the seekbar of Shorts: " +
-                "the pause of the media player could not be resolved."
-        )
+    if (playbackCallbacks == null || !shortsSeekbarHooked) {
+        val missingHook = if (playbackCallbacks == null) "media-player pause or play callback" else "scrub completion"
+        printWarn("\"Smooth seekbar\" keeps native Shorts drawing: $missingHook could not be resolved.")
     } else {
-        // The seekbar of Shorts is drawn as the app does unless the pause is known.
+        hookShortsSeekCommit("$EXTENSION->onShortsSeekCommitted(${VIEW}J)V")
+
+        // The seekbar of Shorts is drawn as the app does unless the required hooks are installed.
         // The player is `this`, which is above v15 in a method with many registers, so the range form is used.
         playbackCallbacks.pausing.forEach {
             it.addInstruction(

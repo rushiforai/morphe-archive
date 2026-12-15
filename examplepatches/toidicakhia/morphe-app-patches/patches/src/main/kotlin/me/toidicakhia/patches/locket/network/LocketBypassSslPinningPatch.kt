@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Bypass SSL pinning.
+
 package me.toidicakhia.patches.locket.network
 
 import app.morphe.patcher.patch.bytecodePatch
@@ -15,20 +35,13 @@ private val trustUserCertificatesPatch = resourcePatch(
     }
 }
 
-/**
- * Locket 1.247.3 does not configure its own certificate pins; the practical
- * obstacle to TLS inspection is that user-installed CAs are not trusted.
- *
- * This patch adds that trust and additionally makes the bundled OkHttp pinner
- * and hostname verifier no-ops, so a debugging proxy with any certificate can
- * be used.
- */
 @Suppress("unused")
 val locketBypassSslPinningPatch = bytecodePatch(
     name = "Bypass SSL pinning",
     description = "Trusts user certificates and disables pinning and hostname checks for TLS inspection.",
     default = false
 ) {
+// 🐉 bypass-ssl-pinning-5da34a
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.NETWORK)
     dependsOn(trustUserCertificatesPatch)

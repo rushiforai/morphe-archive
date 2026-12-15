@@ -6,7 +6,9 @@
 
 package app.crimera.patches.instagram.entity.mediadata
 
+import app.crimera.patches.instagram.entity.decoder.MEDIA_CLASS_NAME
 import app.crimera.patches.instagram.entity.decoder.USER_MODEL_CLASS_NAME
+import app.crimera.patches.instagram.entity.decoder.checkModelAnswersKey
 import app.crimera.patches.instagram.entity.decoder.decoderEntity
 import app.crimera.patches.instagram.entity.decoder.mediaValueType
 import app.crimera.patches.instagram.utils.Constants.MUSIC_INFO_CLASS
@@ -42,7 +44,8 @@ val mediaDataEntity =
             // The extension reads the media's own values by json key (Entity.byKey): 458 inlined
             // the media getters into their callers. Every key it reads must still be a media
             // field, so a renamed key fails here rather than in the middle of a download.
-            // ("pk" and "id" have no setter to check: the accessor answers them from the media's own fields.)
+            // "pk" and "id" have no setter: the accessor answers them from the media's own fields.
+            listOf("pk", "id").forEach { checkModelAnswersKey(MEDIA_CLASS_NAME, it) }
             listOf("user", "reel_mentions", "carousel_media", "video_versions", "image_versions2", "product_type")
                 .forEach { mediaValueType(it) }
 

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.widgets.DragConfirmationPopupView android:layout_width="fill_parent" android:layout_height="fill_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <RelativeLayout android:id="@id/APKTOOL_DUMMYVAL_0x7f0b024a" android:layout_width="fill_parent" android:layout_height="0.0dip">
+        <TextView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b024b" android:layout_above="@id/APKTOOL_DUMMYVAL_0x7f0b024c" style="@style/APKTOOL_DUMMYVAL_0x7f151197" />
+        <ImageView android:id="@id/APKTOOL_DUMMYVAL_0x7f0b024c" style="@style/APKTOOL_DUMMYVAL_0x7f151194" />
+    </RelativeLayout>
+</com.google.android.libraries.inputmethod.widgets.DragConfirmationPopupView>

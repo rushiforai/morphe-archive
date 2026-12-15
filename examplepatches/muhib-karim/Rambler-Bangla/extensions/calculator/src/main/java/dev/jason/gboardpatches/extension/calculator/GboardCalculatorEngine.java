@@ -142,14 +142,16 @@ public final class GboardCalculatorEngine {
         }
         double baseDouble = base.doubleValue();
         double expDouble = exponent.doubleValue();
-        if (!Double.isFinite(baseDouble) || !Double.isFinite(expDouble)) {
+        if (!Double.isFinite(baseDouble)
+                || !Double.isFinite(expDouble)
+                || (baseSign > 0 && baseDouble == 0.0)) {
             throw new ArithmeticException("Result out of range");
         }
         double powered = Math.pow(baseDouble, expDouble);
         if (Double.isNaN(powered)) {
             throw new ArithmeticException("Invalid power domain");
         }
-        if (Double.isInfinite(powered)) {
+        if (Double.isInfinite(powered) || (baseSign > 0 && powered == 0.0)) {
             throw new ArithmeticException("Result out of range");
         }
         return checkMagnitude(BigDecimal.valueOf(powered).round(DOUBLE_POW_CONTEXT));
@@ -307,7 +309,7 @@ public final class GboardCalculatorEngine {
                 return true;
             }
             return prevEndedWithParen && !hadSpace
-                    && (Character.isDigit(next) || next == '.');
+                    && (isAsciiDigit(next) || next == '.');
         }
 
         private ParsedValue parseUnary() throws ParseFailure {
@@ -404,7 +406,7 @@ public final class GboardCalculatorEngine {
 
             while (!isAtEnd()) {
                 char value = expression.charAt(index);
-                if (Character.isDigit(value)) {
+                if (isAsciiDigit(value)) {
                     digitSeen = true;
                     currentGroupDigits++;
                     if (clean != null) {
@@ -509,6 +511,10 @@ public final class GboardCalculatorEngine {
             while (!isAtEnd() && Character.isWhitespace(expression.charAt(index))) {
                 index++;
             }
+        }
+
+        private static boolean isAsciiDigit(char value) {
+            return value >= '0' && value <= '9';
         }
 
         private boolean isAtEnd() {

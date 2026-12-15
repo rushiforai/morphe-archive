@@ -43,6 +43,10 @@ import dev.jason.gboardpatches.patches.gboard.features.customtheme.gboardCustomT
 import dev.jason.gboardpatches.patches.gboard.features.customtheme.gboardCustomThemeManifestPatch
 import dev.jason.gboardpatches.patches.gboard.features.customtheme.gboardCustomThemeOfficialImportPatch
 import dev.jason.gboardpatches.patches.gboard.features.emojisize.gboardEmojiSizeFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.emojibar.gboardEmojiFastAccessRowAllAppsBytecodePatch
+import dev.jason.gboardpatches.patches.gboard.features.emojibar.gboardEmojiFastAccessRowAllAppsPreferencesPatch
+import dev.jason.gboardpatches.patches.gboard.features.emojibar.gboardEmojiFastAccessRowBytecodePatch
+import dev.jason.gboardpatches.patches.gboard.features.emojibar.gboardEmojiFastAccessRowFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.emojisize.gboardEmojiSizeFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.webclipboard.gboardWebClipboardAssetsPatch
 import dev.jason.gboardpatches.patches.gboard.features.webclipboard.gboardWebClipboardCapturePatch
@@ -80,6 +84,7 @@ import dev.jason.gboardpatches.patches.gboard.features.roundedkeyboard.gboardRou
 import dev.jason.gboardpatches.patches.gboard.features.frostedglass.gboardFrostedGlassFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.frostedglass.gboardFrostedGlassLifecyclePatch
 import dev.jason.gboardpatches.patches.gboard.features.settingshomepage.gboardSettingsHomepageBytecodePatch
+import dev.jason.gboardpatches.patches.gboard.features.settingshomepage.gboardHelpFeedbackBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.settingshomepage.gboardSettingsHomepageFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.signaturebypass.gboardSignatureBypassBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.splitkeyboard.gboardSplitKeyboardFeatureMarkerPatch
@@ -841,7 +846,8 @@ val gboardOcrScanTextPatch = gboardPublicResourcePatch(
 val gboardSettingsHomepagePatch = gboardPublicResourcePatch(
     featureId = "settings_homepage_override",
     name = "Settings Homepage Override",
-    description = "允許切換新版或舊版 Gboard 設定頁面\nAllow switching between the new and legacy Gboard settings pages.",
+    description = "允許切換新版或舊版 Gboard 設定頁面，並將「說明與意見回饋」連到 GitHub Issues\n" +
+        "Switch between the new and legacy Gboard settings pages, and open GitHub Issues from Help & feedback.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -849,7 +855,8 @@ val gboardSettingsHomepagePatch = gboardPublicResourcePatch(
     dependsOn(
         gboardPatchesSettingsPatch,
         gboardSettingsHomepageFeatureMarkerPatch,
-        gboardSettingsHomepageBytecodePatch
+        gboardSettingsHomepageBytecodePatch,
+        gboardHelpFeedbackBytecodePatch
     )
 }
 
@@ -866,6 +873,26 @@ val gboardLatinGlobeKeyIgnoreIntervalPatch = gboardPublicResourcePatch(
         gboardPatchesSettingsPatch,
         gboardLatinGlobeKeyIgnoreIntervalFeatureMarkerPatch,
         gboardLatinGlobeKeyIgnoreIntervalBytecodePatch
+    )
+}
+
+@Suppress("unused")
+val gboardEmojiFastAccessRowPatch = gboardPublicResourcePatch(
+    featureId = "emoji_fast_access_row_stability",
+    name = "Stable Emoji Fast-Access Row",
+    description = "切換語言時保留表情快速存取列避免整列重繪閃爍，並在表情設定加入「所有 App 都顯示表情列」開關\n" +
+        "Keep the emoji fast-access row mounted across language switches instead of re-animating it, " +
+        "and add a \"Show in all apps\" toggle in Emoji settings.",
+    default = true
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardEmojiFastAccessRowFeatureMarkerPatch,
+        gboardEmojiFastAccessRowBytecodePatch,
+        gboardEmojiFastAccessRowAllAppsPreferencesPatch,
+        gboardEmojiFastAccessRowAllAppsBytecodePatch
     )
 }
 
@@ -889,8 +916,8 @@ val gboardZhuyinBottomRowWeightPatch = gboardPublicResourcePatch(
 val gboardPackageRenamePatch = gboardPublicResourcePatch(
     featureId = "package_rename",
     name = "Package Rename",
-    description = "將套件名稱改成可自訂的值(預設 dev.jason.com...latin)，並可自訂 App 名稱，以便共存安裝\n" +
-        "Rename the package to a configurable name (default dev.jason.com...latin) and allow a " +
+    description = "將套件名稱改成可自訂的值(預設 com.aidev2024.ramblerbangla)，並可自訂 App 名稱，以便共存安裝\n" +
+        "Rename the package to a configurable name (default com.aidev2024.ramblerbangla) and allow a " +
         "custom app name so it can be installed alongside the official Gboard.",
     default = true
 ) {
@@ -1005,6 +1032,7 @@ object GboardPublishedPatchCatalog {
         gboardOcrScanTextPatch,
         gboardSettingsHomepagePatch,
         gboardLatinGlobeKeyIgnoreIntervalPatch,
+        gboardEmojiFastAccessRowPatch,
         gboardZhuyinBottomRowWeightPatch,
         gboardPackageRenamePatch,
         gboardSignatureBypassPatch,

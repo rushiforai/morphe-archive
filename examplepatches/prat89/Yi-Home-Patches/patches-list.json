@@ -1,0 +1,384 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "0.2.0",
+  "patches": [
+    {
+      "name": "Clone app",
+      "description": "Installs YI Home Clone beside the original, with its own package, provider authorities, permissions and local app data.",
+      "default": true,
+      "category": "General",
+      "compatiblePackages": [
+        {
+          "packageName": "com.ants360.yicamera.international",
+          "name": "YI Home",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.4_20261208034542",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Dark mode",
+      "description": "Adds a Dark Mode switch to App Settings (Android 12+). Uses Android Force Dark.",
+      "default": true,
+      "category": "​Appearance & Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.ants360.yicamera.international",
+          "name": "YI Home",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.4_20261208034542",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Default video quality",
+      "description": "Automatically requests the highest available live video quality up to a preferred limit on supported direct camera connections.",
+      "default": false,
+      "category": "​Video & Playback",
+      "compatiblePackages": [
+        {
+          "packageName": "com.ants360.yicamera.international",
+          "name": "YI Home",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.4_20261208034542",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Digital zoom",
+      "description": "Adds local focal-point pinch-to-zoom and drag for the received single-camera image (1–4x).",
+      "default": false,
+      "category": "​Video & Playback",
+      "compatiblePackages": [
+        {
+          "packageName": "com.ants360.yicamera.international",
+          "name": "YI Home",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.4_20261208034542",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix player overlay",
+      "description": "Fixes playback-controls shade and restores the portrait video layout after rotation.",
+      "default": true,
+      "category": "​Video & Playback",
+      "compatiblePackages": [
+        {
+          "packageName": "com.ants360.yicamera.international",
+          "name": "YI Home",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.4_20261208034542",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide AI tab",
+      "description": "Hides the AI button in bottom navigation and lets the remaining tabs distribute their width equally.",
+      "default": true,
+      "category": "​Appearance & Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.ants360.yicamera.international",
+          "name": "YI Home",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.4_20261208034542",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Activity risk banner",
+      "description": "Hides Know what matters / Unlock in Activity without changing risk filters or alerts.",
+      "default": true,
+      "category": "​Appearance & Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.ants360.yicamera.international",
+          "name": "YI Home",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.4_20261208034542",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Explore section",
+      "description": "Hides the Explore heading and promotional cards on Home.",
+      "default": true,
+      "category": "​Appearance & Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.ants360.yicamera.international",
+          "name": "YI Home",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.4_20261208034542",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Kami Cloud promotion",
+      "description": "Hides the entire Kami Cloud card in Account, including Try Free, Purchase Another Plan and Order History.",
+      "default": true,
+      "category": "​Ads & Promotions",
+      "compatiblePackages": [
+        {
+          "packageName": "com.ants360.yicamera.international",
+          "name": "YI Home",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.4_20261208034542",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide floating assistant",
+      "description": "Prevents creation of the floating support robot and its expandable feedback bubble.",
+      "default": true,
+      "category": "​Appearance & Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.ants360.yicamera.international",
+          "name": "YI Home",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.4_20261208034542",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Picture-in-Picture",
+      "description": "Adds an optional native Picture-in-Picture mode for single-camera preview (Android 8+).",
+      "default": true,
+      "category": "​Video & Playback",
+      "compatiblePackages": [
+        {
+          "packageName": "com.ants360.yicamera.international",
+          "name": "YI Home",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.4_20261208034542",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Blocks ads, promotional popups and banners; disables advertising consent locally. Does not unlock paid features.",
+      "default": true,
+      "category": "​Ads & Promotions",
+      "compatiblePackages": [
+        {
+          "packageName": "com.ants360.yicamera.international",
+          "name": "YI Home",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.4_20261208034542",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Video quality selection",
+      "description": "Allows requesting available live video resolutions over a direct camera connection. Device support may vary.",
+      "default": false,
+      "category": "​Video & Playback",
+      "compatiblePackages": [
+        {
+          "packageName": "com.ants360.yicamera.international",
+          "name": "YI Home",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.4_20261208034542",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Video stream information",
+      "description": "Adds an optional stream information button with live refresh of available playback statistics.",
+      "default": false,
+      "category": "​Video & Playback",
+      "compatiblePackages": [
+        {
+          "packageName": "com.ants360.yicamera.international",
+          "name": "YI Home",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.4_20261208034542",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

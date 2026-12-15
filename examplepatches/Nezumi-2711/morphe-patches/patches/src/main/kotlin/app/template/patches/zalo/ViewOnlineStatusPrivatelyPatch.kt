@@ -74,7 +74,7 @@ private object ChatOnlineListRefresh : Fingerprint(
 @Suppress("unused")
 val viewOnlineStatusPrivatelyPatch = patch(
     name = "View online status privately",
-    description = "Hide your activity and show confirmed current-online status in the individual chat header when available.",
+    description = "Hides your activity status and shows the other person's confirmed online status in the chat header when available.",
     default = true,
 ) {
     compatibleWith(Compatibility(
@@ -358,4 +358,4 @@ val viewOnlineStatusPrivatelyPatch = patch(
             response, friendResponse, lastSeen, refresh, chatArguments, subtitleMethod, subtitleSetter)
         attachNezumiSettings("attachOnlineStatus")
     }
-}
+}

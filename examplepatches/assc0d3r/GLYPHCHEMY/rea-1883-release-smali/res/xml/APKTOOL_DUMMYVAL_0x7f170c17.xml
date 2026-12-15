@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <if enable_secondary_symbols="true">
+        <merge_key_mapping exclude_state="ALT,CTRL,META,ALTGR">
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1169" view_id="@id/C01" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b123a" view_id="@id/C02" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1215" view_id="@id/C04" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1123" view_id="@id/C05" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b11ec" view_id="@id/C06" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1247" view_id="@id/C07" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1131" view_id="@id/C08" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1139" view_id="@id/C09" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1262" view_id="@id/C11" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1265" view_id="@id/C12" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b11df" view_id="@id/B00" />
+            <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b116b" view_id="@id/B10" />
+        </merge_key_mapping>
+        <if language="fa|prs-AF">
+            <merge_key_mapping exclude_state="ALT,CTRL,META,ALTGR">
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1125" view_id="@id/C10" />
+            </merge_key_mapping>
+        </if>
+        <else>
+            <merge_key_mapping exclude_state="ALT,CTRL,META,ALTGR">
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1255" view_id="@id/C10" />
+            </merge_key_mapping>
+        </else>
+        <if language="aii|ar-AE|ar-IQ|ar-MR|ar-TD|cld-IQ|gdq-YE|luz-IR|mde-TD">
+            <merge_key_mapping exclude_state="ALT,CTRL,META,ALTGR">
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1125" view_id="@id/B01" />
+            </merge_key_mapping>
+        </if>
+        <else_if>
+            <any_of>
+                <cond language="ar-EG|ar-MA|az-IR|doi-Arab|dv-MV|fa|prs-AF|khw|ks-Arab|ku-IQ|ku-IR|pa-PK|ps|sd-Arab|trw|ug|ur-PK" />
+                <cond language="dcc-IN|ur-IN" variant="qwerty" />
+            </any_of>
+            <merge_key_mapping exclude_state="ALT,CTRL,META,ALTGR">
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b124c" view_id="@id/B01" />
+            </merge_key_mapping>
+        </else_if>
+        <else>
+            <merge_key_mapping exclude_state="ALT,CTRL,META,ALTGR">
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b113e" view_id="@id/B01" />
+            </merge_key_mapping>
+        </else>
+        <if>
+            <any_of>
+                <cond language="ar-EG|ar-MA|az-IR|doi-Arab|fa|prs-AF|ks-Arab|ku-IQ|ku-IR|pa-PK|ps|sd-Arab|ur-PK" />
+                <cond language="dcc-IN|ur-IN" variant="qwerty" />
+            </any_of>
+            <merge_key_mapping exclude_state="ALT,CTRL,META,ALTGR">
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1136" view_id="@id/B02" />
+            </merge_key_mapping>
+        </if>
+        <else_if language="dv-MV|khw|trw|ug">
+            <merge_key_mapping exclude_state="ALT,CTRL,META,ALTGR">
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1245" view_id="@id/B02" />
+            </merge_key_mapping>
+        </else_if>
+        <else_if language="luz-IR">
+            <merge_key_mapping exclude_state="ALT,CTRL,META,ALTGR">
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1132" view_id="@id/B02" />
+            </merge_key_mapping>
+        </else_if>
+        <else>
+            <merge_key_mapping exclude_state="ALT,CTRL,META,ALTGR">
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b124a" view_id="@id/B02" />
+            </merge_key_mapping>
+        </else>
+        <if>
+            <any_of>
+                <cond language="ar-EG|ar-MA|dv-MV|khw|trw" />
+                <cond language="dcc-IN" variant="qwerty" />
+            </any_of>
+            <merge_key_mapping exclude_state="ALT,CTRL,META,ALTGR">
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b113e" view_id="@id/B03" />
+            </merge_key_mapping>
+        </if>
+        <else_if>
+            <any_of>
+                <cond language="az-IR|doi-Arab|ks-Arab|ku-IQ|ku-IR|pa-PK|ps|sd-Arab|ug|ur-PK" />
+                <cond language="ur-IN" variant="qwerty" />
+            </any_of>
+            <merge_key_mapping exclude_state="ALT,CTRL,META,ALTGR">
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1125" view_id="@id/B03" />
+            </merge_key_mapping>
+        </else_if>
+        <else_if language="fa|prs-AF">
+            <merge_key_mapping exclude_state="ALT,CTRL,META,ALTGR">
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1255" view_id="@id/B03" />
+            </merge_key_mapping>
+        </else_if>
+        <else_if language="luz-IR">
+            <merge_key_mapping exclude_state="ALT,CTRL,META,ALTGR">
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b113a" view_id="@id/B03" />
+            </merge_key_mapping>
+        </else_if>
+        <else>
+            <merge_key_mapping exclude_state="ALT,CTRL,META,ALTGR">
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1124" view_id="@id/B03" />
+            </merge_key_mapping>
+        </else>
+        <if>
+            <any_of>
+                <cond language="ar-EG|ar-MA|dv-MV|khw|trw|ur-PK" />
+                <cond language="dcc-IN|ur-IN" variant="qwerty" />
+            </any_of>
+            <merge_key_mapping exclude_state="ALT,CTRL,META,ALTGR">
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b124a" view_id="@id/B04" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1124" view_id="@id/B05" />
+            </merge_key_mapping>
+        </if>
+        <else_if language="az-IR|doi-Arab|fa|prs-AF|ks-Arab|ku-IQ|ku-IR|pa-PK|ps|sd-Arab|ug">
+            <merge_key_mapping exclude_state="ALT,CTRL,META,ALTGR">
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1132" view_id="@id/B04" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b113a" view_id="@id/B05" />
+            </merge_key_mapping>
+        </else_if>
+        <else>
+            <merge_key_mapping exclude_state="ALT,CTRL,META,ALTGR">
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1168" view_id="@id/B04" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b113c" view_id="@id/B05" />
+            </merge_key_mapping>
+        </else>
+        <if>
+            <any_of>
+                <cond language="ar-EG|ar-MA|az-IR|doi-Arab|dv-MV|fa|prs-AF|khw|ks-Arab|ku-IQ|ku-IR|pa-PK|ps|sd-Arab|trw|ug|ur-PK" />
+                <cond language="dcc-IN|ur-IN" variant="qwerty" />
+            </any_of>
+            <merge_key_mapping exclude_state="ALT,CTRL,META,ALTGR">
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1168" view_id="@id/B06" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b113c" view_id="@id/B07" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b11ca" view_id="@id/B08" />
+            </merge_key_mapping>
+        </if>
+        <else>
+            <merge_key_mapping exclude_state="ALT,CTRL,META,ALTGR">
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b11ca" view_id="@id/B06" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1137" view_id="@id/B07" />
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b124c" view_id="@id/B08" />
+            </merge_key_mapping>
+        </else>
+        <if>
+            <any_of>
+                <cond language="aii|ar-AE|ar-IQ|ar-MR|ar-TD|bal-PK|bcc-PK|bft-PK|bgn-PK|bgp-Arab|bgq-PK|brh-Arab|cld-IQ|gdq-YE|gjk-PK|gju-PK|gwc-PK|hnd-PK|hno-PK|kvx-PK|mde-TD|mki-PK|mve-PK|mvy-PK|phr-PK|plk-PK|scl-PK|skr" />
+                <cond language="dcc-IN" variant="dakhini" />
+            </any_of>
+            <merge_key_mapping exclude_state="ALT,CTRL,META,ALTGR">
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1245" view_id="@id/B09" />
+            </merge_key_mapping>
+        </if>
+        <else_if>
+            <any_of>
+                <cond language="ar-EG|ar-MA|az-IR|doi-Arab|dv-MV|fa|prs-AF|khw|ks-Arab|ku-IQ|ku-IR|pa-PK|ps|sd-Arab|trw|ug|ur-PK" />
+                <cond language="dcc-IN|ur-IN" variant="qwerty" />
+            </any_of>
+            <merge_key_mapping exclude_state="ALT,CTRL,META,ALTGR">
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1137" view_id="@id/B09" />
+            </merge_key_mapping>
+        </else_if>
+        <else>
+            <merge_key_mapping exclude_state="ALT,CTRL,META,ALTGR">
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1136" view_id="@id/B09" />
+            </merge_key_mapping>
+        </else>
+        <if language="ar-EG|ar-MA|doi-Arab|ks-Arab|pa-PK|ps|prs-AF|sd-Arab|ug">
+            <merge_key_mapping exclude_state="ALT,CTRL,META,ALTGR">
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b11c8" view_id="@id/B10" />
+            </merge_key_mapping>
+        </if>
+        <if language="prs-AF|ug">
+            <merge_key_mapping exclude_state="ALT,CTRL,META,ALTGR">
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b113e" view_id="@id/B11" />
+            </merge_key_mapping>
+        </if>
+        <if language="ps">
+            <merge_key_mapping exclude_state="ALT,CTRL,META,ALTGR">
+                <merge key_id="@id/APKTOOL_DUMMYVAL_0x7f0b1167" view_id="@id/B11" />
+            </merge_key_mapping>
+        </if>
+    </if>
+    <include href="@xml/APKTOOL_DUMMYVAL_0x7f170c1d" />
+</framework>

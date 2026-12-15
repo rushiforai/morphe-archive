@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <softkeys>
+        <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1092">
+            <action keycode="LAUNCH_PREFERENCE_ACTIVITY" popup_icon="@drawable/APKTOOL_DUMMYVAL_0x7f0805cb" popup_layout="@attr/APKTOOL_DUMMYVAL_0x7f04026f" type="LONG_PRESS" />
+        </softkey>
+        <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1094">
+            <action keycode="LAUNCH_PREFERENCE_ACTIVITY" popup_icon="@drawable/APKTOOL_DUMMYVAL_0x7f0805cb" popup_layout="@attr/APKTOOL_DUMMYVAL_0x7f04027d" type="LONG_PRESS" />
+        </softkey>
+        <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1093">
+            <action keycode="LAUNCH_PREFERENCE_ACTIVITY" popup_icon="@drawable/APKTOOL_DUMMYVAL_0x7f0805cb" popup_layout="@attr/APKTOOL_DUMMYVAL_0x7f04027f" type="LONG_PRESS" />
+        </softkey>
+    </softkeys>
+</framework>

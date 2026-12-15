@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.libraries.inputmethod.widgets.SoftKeyboardView style="@style/APKTOOL_DUMMYVAL_0x7f1502b0"
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <ViewSwitcher android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03b4" android:layout_width="fill_parent" android:layout_height="fill_parent">
+        <LinearLayout android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="fill_parent">
+            <FrameLayout android:gravity="start" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05e5" style="@style/APKTOOL_DUMMYVAL_0x7f150235">
+                <ImageView style="@style/APKTOOL_DUMMYVAL_0x7f150236" />
+            </FrameLayout>
+            <androidx.coordinatorlayout.widget.CoordinatorLayout android:layout_width="fill_parent" android:layout_height="fill_parent">
+                <com.google.android.apps.inputmethod.libs.expression.header.StartElementRecyclerView android:orientation="horizontal" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b05e6" android:layout_width="wrap_content" android:layout_height="fill_parent" android:overScrollMode="never" app:APKTOOL_DUMMYVAL_0x7f040719="com.google.android.apps.inputmethod.libs.expression.header.StartElementScrollBehavior" />
+                <com.google.android.libraries.inputmethod.recyclerview.BindingRecyclerView android:gravity="center_vertical" android:layout_gravity="center_vertical" android:id="@id/APKTOOL_DUMMYVAL_0x7f0b06d5" android:clipToPadding="false" android:layout_width="fill_parent" android:layout_height="?APKTOOL_DUMMYVAL_0x7f04009e" android:paddingStart="6.0dip" android:paddingEnd="@dimen/APKTOOL_DUMMYVAL_0x7f0703c9" android:keyboardNavigationCluster="true" app:APKTOOL_DUMMYVAL_0x7f040719="com.google.android.apps.inputmethod.libs.expression.header.MiddleElementScrollBehavior" />
+            </androidx.coordinatorlayout.widget.CoordinatorLayout>
+        </LinearLayout>
+        <ViewAnimator android:id="@id/APKTOOL_DUMMYVAL_0x7f0b03b3" android:layout_width="fill_parent" android:layout_height="fill_parent">
+            <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0797" />
+            <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e01fd" />
+            <include layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0686" />
+        </ViewAnimator>
+    </ViewSwitcher>
+</com.google.android.libraries.inputmethod.widgets.SoftKeyboardView>

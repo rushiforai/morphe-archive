@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Faster photo fallback.
+
 package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -13,14 +33,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
-/**
- * Adds a "JPEG quality" row to Locket Extra and makes the native photo
- * capture use it. The resolved camera settings get speed prioritization from
- * the shared camera-settings helper (so the faster capture pipeline is
- * selected when Locket's config omits the tuning), and the hardcoded stock
- * JPEG quality in the capture-session setup is replaced by the Extra
- * percentage when the user has set one.
- */
 @Suppress("unused")
 val locketPhotoQualityPatch = bytecodePatch(
     name = "Faster photo fallback",
@@ -43,6 +55,7 @@ val locketPhotoQualityPatch = bytecodePatch(
 
         var patchedSites = 0
         for (match in LocketCameraJpegQualityFingerprint.matchAll()) {
+        // 🐉 photo-quality-patch-4de95e
             val method = match.method
             val body = method.instructions.toList()
             val insertions = mutableListOf<Pair<Int, Int>>()
@@ -51,10 +64,7 @@ val locketPhotoQualityPatch = bytecodePatch(
                 if (!reference.toString().contains("Lsx7;->X")) {
                     continue
                 }
-                // Right after the option is loaded, the stock quality (95,
-                // loaded for the preceding validation call) is boxed with
-                // Integer.valueOf. Rewrite that register with the Extra
-                // percentage just before boxing.
+
                 val valueOfIndex = (index + 1..minOf(body.lastIndex, index + 3)).firstOrNull { candidate ->
                     (body[candidate] as? ReferenceInstruction)?.reference
                         ?.toString()?.contains("Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;") == true
@@ -64,7 +74,7 @@ val locketPhotoQualityPatch = bytecodePatch(
                 val register = (body[valueOfIndex] as FiveRegisterInstruction).registerC
                 insertions += valueOfIndex to register
             }
-            // Insert from the end so earlier indices stay valid.
+
             for ((insertIndex, register) in insertions.sortedByDescending { it.first }) {
                 method.addInstruction(
                     insertIndex,

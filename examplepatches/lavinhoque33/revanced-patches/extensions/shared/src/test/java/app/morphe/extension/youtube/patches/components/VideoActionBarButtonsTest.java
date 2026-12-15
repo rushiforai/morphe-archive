@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-13
  */
 package app.morphe.extension.youtube.patches.components;
@@ -10,6 +11,7 @@ import static app.morphe.extension.youtube.patches.components.VideoActionBarButt
 
 import java.io.ByteArrayOutputStream;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -157,6 +159,63 @@ public class VideoActionBarButtonsTest {
     }
 
     @Test
+    public void removesOverflowWhenTheLastRenderableRowIsHidden() throws Exception {
+        VideoActionBarItemContent report = icon("yt_outline_flag");
+        VideoActionBarItemContent channel = contentTypes().get(CHANNEL_PROFILE);
+        VideoActionBarItemContent listItem = VideoActionBarItemContent.newBuilder()
+                .setMenuListItem(VideoActionBarListItem.getDefaultInstance()).build();
+
+        Element empty = element(false, true, overflow(channel, report));
+        Element filtered = Element.parseFrom(VideoActionBarButtons.hide(empty.toByteArray(), EnumSet.of(REPORT)));
+        VideoActionBarViewModel bar = filtered.getType().getComponentType().getModel()
+                .getLockupModel().getViewModel().getVideoActionBarViewModel();
+        assertTrue(bar.hasSubscribeButton());
+        assertFalse(bar.getActions(0).hasContent());
+
+        var surviving = VideoActionBarButtons.getShownActions(
+                List.of(overflow(channel, report, listItem)), EnumSet.of(REPORT));
+        assertEquals(List.of(channel, listItem),
+                surviving.get(0).getContent().getOverflow().getMenuItemsList());
+    }
+
+    @Test
+    public void hidesCapturedListRowsIndependentlyAndDropsAnEmptyOverflow() throws Exception {
+        // Captured 21.49.128 rows reduced to their leading-image fields or contextual row tag.
+        // No display text, command parameters or identifiers from the test account are retained.
+        var hype = capturedRow("ioqNzQ4tIisKKRonEiV5dF9vdXRsaW5lX2V4cGVyaW1lbnRhbF9oeXBlX2JsYWNrXzI0");
+        var thanks = capturedRow("ioqNzQ46IjgKNho0EjJ5dF9vdXRsaW5lX2V4cGVyaW1lbnRhbF9kb2xs"
+                + "YXJfc2lnbl9oZWFydF9ibGFja18yNA==");
+        var ask = capturedRow("ioqNzQ4rIikKJxolEiN5dF9maWxsX2V4cGVyaW1lbnRhbF9zcGFya19ibGFja18yNA==");
+        var watchAdFree = capturedRow("6sYHAA==");
+        var report = icon("yt_outline_experimental_flag_black_24");
+        var save = contentTypes().get(PLAYLIST);
+        var download = contentTypes().get(DOWNLOAD);
+        var more = overflow(watchAdFree, save, download, hype, thanks, report);
+        more = more.toBuilder().setContent(more.getContent().toBuilder().setOverflow(
+                more.getContent().getOverflow().toBuilder().addShownItems(ask))).build();
+        var actions = List.of(item(ask), more);
+
+        for (ActionButton hidden : List.of(HYPE, THANKS)) {
+            var shown = VideoActionBarButtons.getShownActions(actions, EnumSet.of(hidden));
+            var remaining = shown.get(1).getContent().getOverflow();
+            assertEquals(List.of(watchAdFree, save, download, hidden == HYPE ? thanks : hype, report),
+                    remaining.getMenuItemsList());
+            assertEquals(ask, shown.get(0).getContent());
+            assertEquals(ask, remaining.getShownItems(2));
+        }
+
+        var reportOnly = VideoActionBarButtons.getShownActions(actions, EnumSet.of(PLAYLIST, DOWNLOAD, HYPE, THANKS));
+        assertEquals(List.of(watchAdFree, report),
+                reportOnly.get(1).getContent().getOverflow().getMenuItemsList());
+        assertEquals(List.of(item(ask)), VideoActionBarButtons.getShownActions(
+                actions, EnumSet.of(PLAYLIST, DOWNLOAD, HYPE, THANKS, REPORT)));
+    }
+
+    private static VideoActionBarItemContent capturedRow(String base64) throws Exception {
+        return VideoActionBarItemContent.parseFrom(Base64.getDecoder().decode(base64));
+    }
+
+    @Test
     public void minimalRetainsRenderingSentinelButTwoRowsCanHaveNoButtons() throws Exception {
         VideoActionBarItem like = item(contentTypes().get(LIKE));
         VideoActionBarItem share = item(icon("yt_outline_share"));
@@ -166,7 +225,7 @@ public class VideoActionBarButtonsTest {
             VideoActionBarViewModel bar = after.getType().getComponentType().getModel()
                     .getLockupModel().getViewModel().getVideoActionBarViewModel();
             assertEquals(channel ? 1 : 0, bar.getActionsCount());
-            if (channel) assertEquals(like, bar.getActions(0));
+            if (channel) assertFalse(bar.getActions(0).hasContent());
             assertEquals(channel, bar.hasSubscribeButton());
         }
     }

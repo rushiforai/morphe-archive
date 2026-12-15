@@ -85,19 +85,30 @@ public final class TutorialFlowTest {
     public void updateListsOnlyChangesAfterTheLastSeenVersion() {
         List<String> installed = Arrays.asList(LinimalFeature.AMOLED_THEME.getFeatureId(),
                 LinimalFeature.KEEP_UNSENT_MESSAGES.getFeatureId());
+        UpdateNotes latest = UpdateNotes.since("0.18.0");
+        assertEquals(1, latest.items.size());
+        assertEquals("送信取消時の案内を非表示", latest.items.get(0).title);
+        assertTrue(latest.items.get(0).description.contains("取消履歴"));
         // 検証版で旧ガイドや案内だけを閉じても、公開版と同じ変更内容を確認できます。
-        for (String previous : Arrays.asList("0.17.0", "0.17.0-camera.1", "0.17.0-camera.2", "0.17.0-dev")) {
+        for (String previous : Arrays.asList("0.18.0-unsend.1", "0.18.0-dev", "0.17.01-dev", "0.19.0")) {
             UpdateNotes notes = UpdateNotes.since(previous);
-            assertEquals(previous, 2, notes.items.size());
-            assertEquals(previous, "トーク内のカメラ", notes.items.get(0).title);
-            assertTrue(previous, notes.items.get(0).description.contains("AMOLED"));
-            assertEquals(previous, "更新時のご案内", notes.items.get(1).title);
+            assertEquals(previous, latest.items, notes.items);
             assertTrue(previous, notes.newFeatures(installed).isEmpty());
+        }
+        UpdateNotes skipped = UpdateNotes.since("0.17.0");
+        assertEquals(3, skipped.items.size());
+        assertEquals(latest.items.get(0).title, skipped.items.get(0).title);
+        assertEquals("トーク内のカメラ", skipped.items.get(1).title);
+        assertTrue(skipped.items.get(1).description.contains("AMOLED"));
+        assertEquals("更新時のご案内", skipped.items.get(2).title);
+        assertTrue(skipped.newFeatures(installed).isEmpty());
+        for (String previous : Arrays.asList("0.17.0-camera.1", "0.17.0-camera.2", "0.17.0-dev")) {
+            assertEquals(previous, skipped.items, UpdateNotes.since(previous).items);
         }
 
         // チュートリアル導入前の既存ユーザー。設定済みの別機能や未適用の機能は並べません。
         UpdateNotes legacy = UpdateNotes.since(null);
-        assertEquals(2, legacy.items.size());
+        assertEquals(3, legacy.items.size());
         assertEquals(1, legacy.newFeatures(installed).size());
         assertEquals(1, UpdateNotes.since("0.16.0").newFeatures(installed).size());
         assertEquals(LinimalFeature.KEEP_UNSENT_MESSAGES, legacy.newFeatures(installed).get(0).getFeature());

@@ -1,35 +1,40 @@
 {
   "schema": "kazexor-release-state-v1",
-  "updated_utc": "2026-12-12T00:08:00Z",
+  "updated_utc": "2026-12-15T09:28:31Z",
   "repository": "https://github.com/k4z3x0r/kazexor-patches",
   "latest_stable_release": {
-    "version": "v1.114.0",
-    "tag": "v1.114.0",
-    "commit_sha": "69c2958bac4c84ed74ff5ac0e1d2ec24d119b499",
-    "published_utc": "2026-12-11T23:59:48Z",
-    "url": "https://github.com/k4z3x0r/kazexor-patches/releases/tag/v1.114.0",
-    "asset_name": "patches-1.114.0.mpp",
-    "asset_size_bytes": 14065558,
-    "asset_sha256": "f66272d8a1631ac3bf9be9372f98ad1ddba7a362ffa7c8f614a6576433167473",
+    "version": "v1.152.0",
+    "tag": "v1.152.0",
+    "commit_sha": "7ee66c03f2c1622a24d0315ad70e3bd09e4dac8c",
+    "published_utc": "2026-12-15T09:28:31Z",
+    "url": "https://github.com/k4z3x0r/kazexor-patches/releases/tag/v1.152.0",
+    "asset_name": "patches-1.152.0.mpp",
+    "asset_size_bytes": 33644642,
+    "asset_sha256": "503772f605f8d77d2a1db6739788f95368a99f47cf016e22d1208d2ee27a33ae",
     "status": "PUBLISHED_STABLE"
   },
   "active_dev_cycle": {
     "branch": "dev",
-    "status": "READY_FOR_DEV_PUSH",
+    "status": "PROMOTED",
     "promotion_policy": "STANDARD_24_48H_DEV_VALIDATION_WINDOW (Observe 24-48h dev validation after dev pre-release publication before promoting automatic dev -> main PR)",
-    "target_changes": [
-      "fix(maps): add ART-verifier-safe normalizeGenericHeaderString bridge eliminating bwie VerifyError on 26.49.00",
-      "fix(maps): disable geofence.RestartDetectionBroadcastReceiver under MicroG-RE to eliminate 10s BOOT_COMPLETED ANR and move non-critical startup off main thread (-28.5% cold start: 1066ms -> 762ms)",
-      "fix(maps): remove overridePins=true from user CA trust config and add 1-tap MicroG-RE GPS permission check row in Hub",
-      "perf(shared-ui): cache PowerManager.getCurrentThermalStatus reflection in AuroraPerformanceGovernor and redact x-goog-spatula / x-firebase-appcheck in AuroraRedactor",
-      "docs(engineering): sync PATCHES.md and TITAN verification/decision ledgers"
-    ]
+    "pull_request": null
   },
   "rollback_procedure": {
     "rule": "Never force-push main or delete immutable stable tags.",
     "steps": [
-      "1. Trigger .github/workflows/canary-rollback.yml targeting last known-good stable tag (e.g., v1.112.0) and verify SHA256SUMS.",
+      "Run .github/workflows/canary-rollback.yml in rollback mode on a known-good tag. Verify the candidate before promotion.",
       "2. Or create a git revert commit on dev, pass full CI + 5-APK Morphe CLI validate, and promote via reviewed dev -> main PR."
     ]
+  },
+  "latest_dev_release": {
+    "version": "v1.152.0-dev.3",
+    "tag": "v1.152.0-dev.3",
+    "commit_sha": "9138e37d1e98b4fbcd25281da9e2d841da57a3d5",
+    "published_utc": "2026-12-15T09:17:45Z",
+    "url": "https://github.com/k4z3x0r/kazexor-patches/releases/tag/v1.152.0-dev.3",
+    "asset_name": "patches-1.152.0-dev.3.mpp",
+    "asset_size_bytes": 33644838,
+    "asset_sha256": "51c36877f346d121c1492ec4e412b71d9f1abceaeb997a342348e19e9e56a332",
+    "status": "PUBLISHED_PRERELEASE"
   }
 }

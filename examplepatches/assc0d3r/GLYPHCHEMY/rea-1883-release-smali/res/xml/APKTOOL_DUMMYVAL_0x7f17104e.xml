@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <softkeys>
+        <softkey_list>
+            <softkey_template content_description="$desc$" id="@id/APKTOOL_DUMMYVAL_0x7f0b2626" layout="$key_layout=@layout/softkey_ja_50keys_hiragana$" multi_touch="false" popup_timing="@string/APKTOOL_DUMMYVAL_0x7f140ae0" slide_sensitivity="NORMAL">
+                <action data="$press_data$" icon_background_level="@integer/APKTOOL_DUMMYVAL_0x7f0c0078" intention="DECODE" keycode="$press_keycode=PLAIN_TEXT$" popup_icon="$press_icon$" popup_label="$press_label$" type="PRESS" />
+                <action data="$long_press_data$" intention="DECODE" keycode="PLAIN_TEXT" popup_label="$long_press_data$" popup_layout="@attr/APKTOOL_DUMMYVAL_0x7f04027d" type="LONG_PRESS" />
+                <icon location="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" value="$key_icon$" />
+                <label location="@id/APKTOOL_DUMMYVAL_0x7f0b05e9" value="$press_label$" />
+            </softkey_template>
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2626">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1517" long_press_data="ぁ" press_data="あ" press_label="あ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b151e" long_press_data="ぃ" press_data="い" press_label="い" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b153f" long_press_data="ぅ ゔ" press_data="う" press_label="う" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1518" long_press_data="ぇ" press_data="え" press_label="え" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b152f" long_press_data="ぉ" press_data="お" press_label="お" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b151f" long_press_data="が" press_data="か" press_label="か" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1521" long_press_data="ぎ" press_data="き" press_label="き" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1523" long_press_data="ぐ" press_data="く" press_label="く" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1520" long_press_data="げ" press_data="け" press_label="け" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1522" long_press_data="ご" press_data="こ" press_label="こ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1535" long_press_data="ざ" press_data="さ" press_label="さ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1537" long_press_data="じ" press_data="し" press_label="し" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1539" long_press_data="ず" press_data="す" press_label="す" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1536" long_press_data="ぜ" press_data="せ" press_label="せ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1538" long_press_data="ぞ" press_data="そ" press_label="そ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b153a" long_press_data="だ" press_data="た" press_label="た" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b153c" long_press_data="ぢ" press_data="ち" press_label="ち" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b153e" long_press_data="っ づ" press_data="つ" press_label="つ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b153b" long_press_data="で" press_data="て" press_label="て" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b153d" long_press_data="ど" press_data="と" press_label="と" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b152a" press_data="な" press_label="な" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b152c" press_data="に" press_label="に" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b152e" press_data="ぬ" press_label="ぬ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b152b" press_data="ね" press_label="ね" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b152d" press_data="の" press_label="の" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1519" long_press_data="ば ぱ" press_data="は" press_label="は" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b151b" long_press_data="び ぴ" press_data="ひ" press_label="ひ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b151d" long_press_data="ぶ ぷ" press_data="ふ" press_label="ふ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b151a" long_press_data="べ ぺ" press_data="へ" press_label="へ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b151c" long_press_data="ぼ ぽ" press_data="ほ" press_label="ほ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1524" press_data="ま" press_label="ま" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1526" press_data="み" press_label="み" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1528" press_data="む" press_label="む" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1525" press_data="め" press_label="め" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1527" press_data="も" press_label="も" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1542" long_press_data="ゃ" press_data="や" press_label="や" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1544" long_press_data="ゅ" press_data="ゆ" press_label="ゆ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1543" long_press_data="ょ" press_data="よ" press_label="よ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1530" press_data="ら" press_label="ら" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1532" press_data="り" press_label="り" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1534" press_data="る" press_label="る" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1531" press_data="れ" press_label="れ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1533" press_data="ろ" press_label="ろ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1540" long_press_data="ゎ" press_data="わ" press_label="わ" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1541" press_data="を" press_label="を" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1529" press_data="ん" press_label="ん" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1546" press_data="ー" press_label="ー" />
+            <softkey desc="@string/APKTOOL_DUMMYVAL_0x7f140160" id="@id/APKTOOL_DUMMYVAL_0x7f0b1515" key_icon="@drawable/APKTOOL_DUMMYVAL_0x7f0805ae" key_layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0738" press_data="*" press_icon="@drawable/APKTOOL_DUMMYVAL_0x7f0805ae" press_keycode="MOZC_NO_START_COMPOSING" press_layout="@layout/APKTOOL_DUMMYVAL_0x7f0e0614" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1547" press_data="\?" press_label="\?" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1516" press_data="!" press_label="!" />
+        </softkey_list>
+        <softkey_list template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2626">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b154e" press_data="、" press_keycode="COMMA" press_label="、" />
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1563" press_data="。" press_keycode="PERIOD" press_label="。" />
+        </softkey_list>
+        <softkey_list splitter=" " template_id="@id/APKTOOL_DUMMYVAL_0x7f0b2626">
+            <softkey id="@id/APKTOOL_DUMMYVAL_0x7f0b1545" long_press_data="「 」" press_data="「」" press_label="「」" />
+        </softkey_list>
+        <softkey_list>
+            <softkey content_description="@string/APKTOOL_DUMMYVAL_0x7f14016b" id="@id/APKTOOL_DUMMYVAL_0x7f0b1548" layout="@layout/APKTOOL_DUMMYVAL_0x7f0e073b" popup_timing="@string/APKTOOL_DUMMYVAL_0x7f140ae0">
+                <action data="alphabet" keycode="SWITCH_KEYBOARD" type="PRESS" />
+                <icon location="@id/APKTOOL_DUMMYVAL_0x7f0b03c6" value="@drawable/APKTOOL_DUMMYVAL_0x7f080593" />
+            </softkey>
+        </softkey_list>
+    </softkeys>
+</framework>

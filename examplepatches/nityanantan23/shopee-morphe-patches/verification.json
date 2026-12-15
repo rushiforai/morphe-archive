@@ -1,0 +1,120 @@
+{
+  "bundle": "Shopee-MY-3.87.12-Nity-0.3.0-beta.1.mpp",
+  "bundleVersion": "0.3.0-beta.1",
+  "mppSha256": "a07f7ba57c547a3b01b002b0111334eb43c68c91caec0bd180d79735553b0abc",
+  "target": {
+    "package": "com.shopee.my",
+    "version": "3.87.12",
+    "versionCode": 38712,
+    "baseApkSha256": "040e1309f88b24f1cdcc8ab70a27e781823af3f65333a9b9602cc810eb276c37"
+  },
+  "patchCount": 10,
+  "basePatch": {
+    "success": true,
+    "packageName": "com.shopee.my",
+    "packageVersion": "3.87.12",
+    "isMount": false,
+    "appliedPatches": [
+      "Daily check-in assist (experimental)",
+      "Daily reward queue at 9 AM MY",
+      "Direct Coins navigation",
+      "Farm 5-coin seed assist",
+      "Farm harvest assist",
+      "Farm rainwater assist",
+      "Farm visible-friends assist",
+      "Farm watering assist",
+      "Nity rewards dashboard"
+    ],
+    "failedPatches": [],
+    "stepResults": [
+      {
+        "step": "PATCHING",
+        "success": true
+      },
+      {
+        "step": "REBUILDING",
+        "success": true
+      }
+    ]
+  },
+  "fullXapkPatch": {
+    "success": true,
+    "packageName": "com.shopee.my",
+    "packageVersion": "3.87.12",
+    "isMount": false,
+    "appliedPatches": [
+      "Daily check-in assist (experimental)",
+      "Daily reward queue at 9 AM MY",
+      "Direct Coins navigation",
+      "Farm 5-coin seed assist",
+      "Farm harvest assist",
+      "Farm rainwater assist",
+      "Farm visible-friends assist",
+      "Farm watering assist",
+      "Nity rewards dashboard"
+    ],
+    "failedPatches": [],
+    "stepResults": [
+      {
+        "step": "PATCHING",
+        "success": true
+      },
+      {
+        "step": "REBUILDING",
+        "success": true
+      }
+    ]
+  },
+  "selectionChecks": [
+    {
+      "mode": "none",
+      "selectedPatch": "Nity rewards dashboard",
+      "applied": [
+        "Nity rewards dashboard"
+      ],
+      "flags": [],
+      "passed": true
+    },
+    {
+      "mode": "water",
+      "selectedPatch": "Farm watering assist",
+      "applied": [
+        "Farm watering assist"
+      ],
+      "flags": [
+        "farm_water"
+      ],
+      "passed": true
+    }
+  ],
+  "androidGateTests": [
+    {
+      "selection": "all",
+      "passed": true,
+      "output": "PASS all: 14 strict-selection and Farm-action gate checks; no real taps dispatched."
+    },
+    {
+      "selection": "none",
+      "passed": true,
+      "output": "PASS none: 14 strict-selection and Farm-action gate checks; no real taps dispatched."
+    },
+    {
+      "selection": "water",
+      "passed": true,
+      "output": "PASS water: 14 strict-selection and Farm-action gate checks; no real taps dispatched."
+    },
+    {
+      "selection": "missing",
+      "passed": true,
+      "output": "PASS missing: 14 strict-selection and Farm-action gate checks; no real taps dispatched."
+    }
+  ],
+  "androidGateCheckCount": 56,
+  "engineTestsPassed": 9,
+  "recipeGuardChecksPassed": 4,
+  "mergedArm64Libraries": 167,
+  "directCoinsNavigationValidatedOnInstalledVersion": "3.86.41; routing module identical to supplied 3.87.12",
+  "fullTargetRuntimeTested": false,
+  "installedOrReplacedShopee": false,
+  "automaticDrawBoardgameOrLiveClaimsIncluded": false
+}

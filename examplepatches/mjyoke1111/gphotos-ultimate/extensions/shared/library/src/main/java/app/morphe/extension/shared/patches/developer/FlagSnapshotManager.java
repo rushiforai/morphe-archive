@@ -27,6 +27,9 @@ import app.morphe.extension.shared.patches.PhenotypeFlagManager;
  */
 public final class FlagSnapshotManager {
 
+    /** Rewritten to `true` at patch time when the matching patch is applied. */
+    public static boolean isPatchIncluded() { return false; }
+
     private static final String SNAPSHOT_DIR = "morphe_flag_snapshots";
     private static final int MAX_SNAPSHOTS = 15;
     private static final int MAX_SNAPSHOT_BYTES = 2 * 1024 * 1024;

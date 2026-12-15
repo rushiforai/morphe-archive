@@ -1,3 +1,23 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Unmute video playback.
+
 package me.toidicakhia.patches.locket.ui
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
@@ -11,12 +31,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
-/**
- * Plays Locket videos with sound instead of muting them. In 2.4.1 the
- * moment player writes its volume through the Media3 player wrapper; the
- * requested volume is replaced with 1.0 at the field write, so every
- * moment player stays audible.
- */
 @Suppress("unused")
 val locketUnmuteVideoPatch = bytecodePatch(
     name = "Unmute video playback",
@@ -27,6 +41,7 @@ val locketUnmuteVideoPatch = bytecodePatch(
     category(LocketCategories.APPEARANCE)
 
     execute {
+    // 🐉 unmute-video-patch-ff7bd7
         val method = LocketPlayerVolumeFingerprint.matchSingle().method
         val body = method.instructions.toList()
         val index = body.indexOfFirst { instruction ->

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen android:title="@string/APKTOOL_DUMMYVAL_0x7f140b73" android:key="@string/APKTOOL_DUMMYVAL_0x7f140a67"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <com.google.android.libraries.inputmethod.personaldictionary.preference.PersonalDictionaryPreference android:title="@string/APKTOOL_DUMMYVAL_0x7f140c33" android:key="@string/APKTOOL_DUMMYVAL_0x7f140c31" />
+    <androidx.preference.PreferenceCategory android:title="@string/APKTOOL_DUMMYVAL_0x7f140cc0" android:key="@string/APKTOOL_DUMMYVAL_0x7f140cbf" />
+</PreferenceScreen>

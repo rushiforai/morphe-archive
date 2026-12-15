@@ -5,6 +5,15 @@ import java.util.Properties
 import java.util.zip.ZipFile
 import javax.xml.parsers.DocumentBuilderFactory
 import groovy.json.JsonSlurper
+import org.gradle.api.DefaultTask
+import org.gradle.api.GradleException
+import org.gradle.api.file.ConfigurableFileCollection
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.tasks.InputFiles
+import org.gradle.api.tasks.OutputFile
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
 import org.w3c.dom.Element
 import org.w3c.dom.Node
 
@@ -698,6 +707,8 @@ val generateSettingsText = tasks.register("generateSettingsText") {
 
 // Settings assertions use English unless a test explicitly selects another locale.
 // -PupdateSettingsSearchIndex=true lets the snapshot test rewrite the packaged search index.
+// Robolectric's runtime SDK jars are downloaded by MavenArtifactFetcher outside
+// Gradle's repositories. Use Google's Maven Central mirror to avoid repo1 429s.
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
     maxHeapSize = "2g"
     // Independent test classes run in parallel JVMs; each JVM is recycled to bound the native
@@ -711,20 +722,28 @@ tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
         "gboard.updateSettingsSearchIndex",
         providers.gradleProperty("updateSettingsSearchIndex").getOrElse("false")
     )
+    systemProperty(
+        "robolectric.dependency.repo.url",
+        providers.gradleProperty("robolectricDependencyRepoUrl")
+            .orElse("https://maven-central.storage-download.googleapis.com/maven2")
+            .get(),
+    )
 }
 
 val generateLanFtpMessageResource = tasks.register("generateLanFtpMessageResource") {
-    val runtimeClasspath = configurations.named("releaseRuntimeClasspath")
+    val runtimeClasspathFiles = objects.fileCollection().from(
+        configurations.named("releaseRuntimeClasspath")
+    )
     val outputFile = generatedLanFtpMessagesJavaDir.map { directory ->
         directory.file(
             "dev/jason/gboardpatches/extension/lanftp/runtime/LanFtpMessageResource.java"
         )
     }
-    inputs.files(runtimeClasspath)
+    inputs.files(runtimeClasspathFiles)
     outputs.file(outputFile)
 
     doLast {
-        val ftpServerJar = runtimeClasspath.get().files.singleOrNull { file ->
+        val ftpServerJar = runtimeClasspathFiles.files.singleOrNull { file ->
             file.name.startsWith("ftpserver-core-") && file.extension == "jar"
         } ?: throw GradleException("Apache FTPServer core dependency was not resolved exactly once")
         val messages = Properties()
@@ -920,15 +939,48 @@ tasks.named("preBuild") {
     dependsOn(generateCustomThemeVersionBindings)
 }
 
-tasks.named("syncExtension") {
-    dependsOn("lintDebug")
+abstract class ExtractLanFtpStatusPropertiesTask : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val runtimeClasspath: ConfigurableFileCollection
+
+    @get:OutputFile
+    abstract val outputFile: RegularFileProperty
+
+    @TaskAction
+    fun extract() {
+        val ftpServerJar = runtimeClasspath.files.singleOrNull { file ->
+            file.name.startsWith("ftpserver-core-") && file.extension == "jar"
+        } ?: throw GradleException(
+            "Apache FTPServer core dependency was not resolved exactly once"
+        )
+        val messageOutput = outputFile.get().asFile
+        messageOutput.parentFile.mkdirs()
+        ZipFile(ftpServerJar).use { archive ->
+            val entry = archive.getEntry("org/apache/ftpserver/message/FtpStatus.properties")
+                ?: throw GradleException("Apache FTPServer status messages are missing")
+            archive.getInputStream(entry).use { input ->
+                messageOutput.outputStream().use(input::copyTo)
+            }
+        }
+    }
+}
+
+val extractLanFtpStatusProperties = tasks.register<ExtractLanFtpStatusPropertiesTask>(
+    "extractLanFtpStatusProperties"
+) {
+    runtimeClasspath.from(
+        objects.fileCollection().from(configurations.named("releaseRuntimeClasspath"))
+    )
+    outputFile.set(layout.buildDirectory.file("morphe/lan-ftp-res/FtpStatus.properties"))
 }
 
 tasks.named("syncExtension") {
+    dependsOn("lintDebug")
+    dependsOn(extractLanFtpStatusProperties)
+    val extensionDexFile = layout.buildDirectory.file("morphe/extensions/gboard-patches.rve")
     doLast {
-        val extensionDex = layout.buildDirectory.file(
-            "morphe/extensions/gboard-patches.rve"
-        ).get().asFile
+        val extensionDex = extensionDexFile.get().asFile
         check(extensionDex.isFile) {
             "Morphe extension dex was not generated: $extensionDex"
         }
@@ -946,23 +998,6 @@ tasks.named("syncExtension") {
         }
         check(!dexText.contains("Lcom/android/tools/r8/RecordTag;")) {
             "Morphe extension dex contains record classes without the required D8 global synthetic"
-        }
-        val ftpServerJar = configurations.getByName("releaseRuntimeClasspath").files
-            .singleOrNull { file ->
-                file.name.startsWith("ftpserver-core-") && file.extension == "jar"
-            } ?: throw GradleException(
-                "Apache FTPServer core dependency was not resolved exactly once"
-            )
-        val messageOutput = layout.buildDirectory.file(
-            "morphe/lan-ftp-res/FtpStatus.properties"
-        ).get().asFile
-        messageOutput.parentFile.mkdirs()
-        ZipFile(ftpServerJar).use { archive ->
-            val entry = archive.getEntry("org/apache/ftpserver/message/FtpStatus.properties")
-                ?: throw GradleException("Apache FTPServer status messages are missing")
-            archive.getInputStream(entry).use { input ->
-                messageOutput.outputStream().use(input::copyTo)
-            }
         }
     }
 }

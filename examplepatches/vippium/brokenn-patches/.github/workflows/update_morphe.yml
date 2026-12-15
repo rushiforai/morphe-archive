@@ -24,7 +24,7 @@ jobs:
           - name: morphe-gradle-plugin
             repo: MorpheApp/morphe-patches-gradle-plugin
             file: settings.gradle.kts
-            pattern: '(id\("app\.morphe\.patches"\) version ")[^"]+(")'
+            pattern: '(id\("[a-z]+\.morphe\.patches"\) version ")[^"]+(")'
     steps:
       - name: Checkout dev
         uses: actions/checkout@v7

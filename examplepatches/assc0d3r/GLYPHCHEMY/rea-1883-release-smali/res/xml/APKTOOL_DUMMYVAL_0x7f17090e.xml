@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<framework>
+    <if device="tablet" device_size="large" keyboard_mode="normal">
+        <keyboard def="@xml/APKTOOL_DUMMYVAL_0x7f1707ca" type="digit" />
+        <keyboard def="@xml/APKTOOL_DUMMYVAL_0x7f170882" type="symbol" />
+    </if>
+    <else>
+        <keyboard def="@xml/APKTOOL_DUMMYVAL_0x7f1707c9" type="digit" />
+        <keyboard def="@xml/APKTOOL_DUMMYVAL_0x7f170881" type="symbol" />
+    </else>
+</framework>

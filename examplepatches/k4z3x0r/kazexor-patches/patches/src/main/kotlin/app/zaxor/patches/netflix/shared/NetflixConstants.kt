@@ -42,6 +42,8 @@ object NetflixConstants {
         "86e17577ebe94bd64ff61590651863fb5a2d125f405fcbbf76ba0fe483a31d91"
     const val NETFLIX_CERT_SHA256_LEGACY =
         "363863596ea99241eb71b1a985553aa604de3ea3c5f0c546742390e682164e6b"
+    const val NETFLIX_CERT_SHA256_PLAY_LINEAGE =
+        "3257d599a49d2c961a471ca9843f59d341a405884583fc087df4237b733bbd6d"
 
     val COMPATIBILITY_NETFLIX = Compatibility(
         name = "Netflix",
@@ -50,7 +52,7 @@ object NetflixConstants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0xE50914,
         formFactor = FormFactor.MOBILE,
-        signatures = setOf(NETFLIX_CERT_SHA256_API33, NETFLIX_CERT_SHA256_LEGACY),
+        signatures = setOf(NETFLIX_CERT_SHA256_API33, NETFLIX_CERT_SHA256_LEGACY, NETFLIX_CERT_SHA256_PLAY_LINEAGE),
         targets = listOf(
             AppTarget(version = "9.95.0 build 3 74836", minSdk = 28),
             AppTarget(version = null, isExperimental = true, minSdk = 28),

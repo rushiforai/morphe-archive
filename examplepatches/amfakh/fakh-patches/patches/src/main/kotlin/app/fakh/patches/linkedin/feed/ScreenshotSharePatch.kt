@@ -16,11 +16,14 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 
-/** UpdateScreenCaptureManagerImpl.register(UpdateProvider, int), which starts listening for screenshots of a post. */
+/** The screenshot callback of UpdateScreenCaptureManagerImpl (a synthetic lambda whose number changes), which opens the Share sheet. */
 private object RegisterScreenCaptureFingerprint : Fingerprint(
-    definingClass = "Lcom/linkedin/android/feed/pages/shareactions/UpdateScreenCaptureManagerImpl;",
-    name = "register",
+    name = "onScreenCaptured",
     returnType = "V",
+    parameters = emptyList(),
+    custom = { _, classDef ->
+        classDef.type.startsWith("Lcom/linkedin/android/feed/pages/shareactions/UpdateScreenCaptureManagerImpl$")
+    },
 )
 
 /** The screenshot callback of an SDUI screen, which is what the feed is: SduiFragment's own ScreenCaptureCallback. */

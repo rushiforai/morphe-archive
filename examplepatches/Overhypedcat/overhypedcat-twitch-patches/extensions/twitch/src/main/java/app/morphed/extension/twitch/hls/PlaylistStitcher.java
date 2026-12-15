@@ -94,8 +94,8 @@ public final class PlaylistStitcher {
         return passThrough(playlist, text, false);
     }
 
-    /** keepAdTags: an ad that plays (nothing ad-free in its place) keeps its tags, as Twitch sent it. */
-    public synchronized String passThrough(MediaPlaylist playlist, String text, boolean keepAdTags) {
+    /** adsKept: the ad's segments stay (served empty), without its tags and the prefetch line (where the ad goes on). */
+    public synchronized String passThrough(MediaPlaylist playlist, String text, boolean adsKept) {
         if (!rewriting && (sequenceOffset != numbering.sequenceOffset
                 || discontinuityOffset != numbering.discontinuityOffset)) {
             // Another quality's break moved the stream's numbers: this one follows them from here.
@@ -127,7 +127,7 @@ public final class PlaylistStitcher {
             forgetOldSegments();
             discontinuities.headSet(nextSequence - MAX_REMEMBERED_SEGMENTS).clear();
         }
-        String out = keepAdTags ? text : AdMarkers.withoutAdTags(text, AdMarkers.breakAhead(text, newestTime(playlist)));
+        String out = AdMarkers.withoutAdTags(text, adsKept || AdMarkers.breakAhead(text, newestTime(playlist)));
         if (sequenceOffset != 0 || discontinuityOffset != 0) out = shifted(out, sequenceOffset, discontinuityOffset);
         lastOutput = out;
         lastNewestSequence = playlist.segments.isEmpty() ? Long.MIN_VALUE
@@ -214,9 +214,8 @@ public final class PlaylistStitcher {
     }
 
     /**
-     * keepAds: the ad's segments stay (nothing ad-free to play in their place; a player given no segments at all
-     * asks without end and gives the stream up): Twitch's playlist as it is, or, mid-stitch, with the ad's segments
-     * numbered on like the rest.
+     * keepAds: the ad's segments stay, to be served empty (nothing ad-free to play in their place): Twitch's playlist
+     * without its ad tags and prefetch line, or, mid-stitch, with the ad's segments numbered on like the rest.
      */
     public synchronized String process(MediaPlaylist playlist, String text, String source, boolean keepAds) {
         if (nextSequence == Long.MIN_VALUE) start(playlist);

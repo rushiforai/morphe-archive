@@ -201,4 +201,8 @@ public final class Hits {
     public static void deleteAllMedia() {
         NezumiLog.hit(Patch.DELETE_ALL_MEDIA);
     }
+
+    public static void openDocumentsInApp() {
+        NezumiLog.hit(Patch.OPEN_DOCUMENTS_IN_APP);
+    }
 }

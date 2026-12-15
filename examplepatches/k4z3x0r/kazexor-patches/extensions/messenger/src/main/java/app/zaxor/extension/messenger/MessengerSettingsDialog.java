@@ -1401,7 +1401,7 @@ public final class MessengerSettingsDialog {
         renderListRef[0] = () -> {
             rebuildChips.run();
             resultsHost.removeAllViews();
-            String needle = MessengerI18n.fold(state.searchQuery);
+            MessengerFeatureSearch search = new MessengerFeatureSearch(state.searchQuery);
             int totalShown = 0;
 
             Set<String> favSet = "FAV".equals(state.featureFilter) ? AuroraConfig.getFavorites(activity) : null;
@@ -1423,7 +1423,7 @@ public final class MessengerSettingsDialog {
                     if ("OFF".equals(state.featureFilter) && active) continue;
                     if ("FAV".equals(state.featureFilter) && (favSet == null || !favSet.contains(f.id))) continue;
                     if ("RECENT".equals(state.featureFilter) && (recentList == null || !recentList.contains(f.id))) continue;
-                    if (!needle.isEmpty() && !matchesFeatureSearch(f, state.searchQuery)) {
+                    if (!search.matches(f)) {
                         continue;
                     }
                     if (active) onInSec++;
@@ -1462,7 +1462,7 @@ public final class MessengerSettingsDialog {
                 ui.add(resultsHost, card, 0);
             }
 
-            matchSub.setText(needle.isEmpty() && "ALL".equals(state.featureFilter)
+            matchSub.setText(search.isEmpty() && "ALL".equals(state.featureFilter)
                     ? MessengerSettings.getAppliedCount() + " " + MessengerI18n.t("bản vá đã cài", "installed patches")
                     : totalShown + " " + MessengerI18n.t("tính năng phù hợp", "matching features"));
 
@@ -1703,11 +1703,17 @@ public final class MessengerSettingsDialog {
         if (f == MessengerPatchFeature.RECORD_CALLS) {
             LinearLayout box = ui.column();
             ui.add(box, buildNestedSubSwitch(ui,
+                    MessengerI18n.t("Quay video màn hình cuộc gọi + âm thanh (.mp4)", "Record call screen video + audio (.mp4)"),
+                    MessengerI18n.t("Quay cả hình ảnh cuộc gọi và âm thanh 2 chiều lưu thành .mp4 trong Movies/MessengerAurora; tắt để chỉ ghi âm .wav.",
+                            "Captures both call screen video and two-way audio into .mp4 in Movies/MessengerAurora; turn off for audio-only .wav."),
+                    MessengerSettings.isCallRecordingVideo(),
+                    MessengerSettings::setCallRecordingVideo), 0);
+            ui.add(box, buildNestedSubSwitch(ui,
                     MessengerI18n.t("Ghi âm 2 kênh tách biệt (Stereo)", "Stereo dual-channel recording"),
                     MessengerI18n.t("Tách giọng bạn (trái) và đối phương (phải); tắt để trộn Mono gọn nhẹ.",
                             "Separates local (L) and remote (R) voices; turn off for mixed Mono."),
                     MessengerSettings.isCallRecordingStereo(),
-                    MessengerSettings::setCallRecordingStereo), 0);
+                    MessengerSettings::setCallRecordingStereo), 6);
             return box;
         }
 
@@ -2327,6 +2333,14 @@ public final class MessengerSettingsDialog {
                 MessengerWave17ApexHelpers.showStorageInsightsDialog(activity);
             });
             ui.add(box, sBtn, 4);
+            return box;
+        }
+
+        if (f == MessengerPatchFeature.X0R_IOS_TAPTIC_HAPTICS) {
+            LinearLayout box = ui.column();
+            Button hBtn = ui.tonalButton(MessengerI18n.t("📳 Thử nhịp rung Taptic iOS 27 ngay", "📳 Test iOS 27 Taptic pulse now"));
+            hBtn.setOnClickListener(v -> MessengerWave17ApexHelpers.playTapticPreview(activity));
+            ui.add(box, hBtn, 4);
             return box;
         }
 
@@ -3158,6 +3172,29 @@ public final class MessengerSettingsDialog {
 
         ui.insetRule(backupCard, 66);
         ui.add(backupCard, buildSystemActionRow(
+                activity, ui, MessengerVectorIcons.INFO, ui.light ? 0xFF7C3AED : 0xFFA78BFA,
+                MessengerI18n.t("🧪 Mở Menu Ẩn Gatekeeper & MobileConfig", "🧪 Open Hidden Gatekeeper & MobileConfig"),
+                MessengerI18n.t("Truy cập trực tiếp công tắc tính năng nội bộ Meta.", "Launch Meta's hidden internal feature flags & experiments."),
+                false, () -> {
+                    try {
+                        android.content.Intent i = new android.content.Intent();
+                        i.setClassName(activity.getPackageName(), "com.facebook.abtest.gkprefs.GkSettingsListActivity");
+                        activity.startActivity(i);
+                    } catch (Throwable t) {
+                        try {
+                            android.content.Intent i2 = new android.content.Intent();
+                            i2.setClassName(activity.getPackageName(), "com.facebook.debug.mce2edebug.MobileConfigE2EDebugActivity");
+                            activity.startActivity(i2);
+                        } catch (Throwable ignored) {
+                            android.widget.Toast.makeText(activity,
+                                    MessengerI18n.t("Menu ẩn bị hạn chế trên bản build này", "Hidden internal lab restricted on this build"),
+                                    android.widget.Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                }), 0);
+
+        ui.insetRule(backupCard, 66);
+        ui.add(backupCard, buildSystemActionRow(
                 activity, ui, MessengerVectorIcons.INFO, ui.light ? 0xFF475569 : 0xFF94A3B8,
                 MessengerI18n.t("Xem nhật ký chẩn đoán", "View diagnostic logs"),
                 MessengerI18n.t("Kiểm tra nhật ký hoạt động của các bản vá.", "Inspect runtime patch status and hook logs."),
@@ -3767,37 +3804,6 @@ public final class MessengerSettingsDialog {
         } catch (Throwable ignored) {
             return false;
         }
-    }
-
-    /**
-     * Token-aware, diacritic-insensitive feature search supporting underscore/hyphen normalization
-     * and singular/plural English stems (e.g. "mark chat read locally" matches "Mark chats read locally when opened").
-     */
-    static boolean matchesFeatureSearch(MessengerPatchFeature f, String rawQuery) {
-        if (f == null) return false;
-        String normNeedle = normalizeSearchText(rawQuery);
-        if (normNeedle.isEmpty()) return true;
-        String hay = normalizeSearchText(
-                f.titleVi + " " + f.titleEn + " " + f.descVi + " " + f.descEn + " " + f.id + " " + f.prefKey);
-        if (hay.contains(normNeedle)) return true;
-        String[] tokens = normNeedle.split("\\s+");
-        int matched = 0;
-        for (String tok : tokens) {
-            if (tok.isEmpty()) continue;
-            matched++;
-            if (hay.contains(tok)) continue;
-            boolean pluralOk = (tok.length() >= 4 && tok.endsWith("s") && hay.contains(tok.substring(0, tok.length() - 1)))
-                    || (tok.length() >= 3 && hay.contains(tok + "s"));
-            if (!pluralOk) return false;
-        }
-        return matched > 0;
-    }
-
-    private static String normalizeSearchText(String raw) {
-        if (raw == null || raw.isEmpty()) return "";
-        String folded = MessengerI18n.fold(raw);
-        if (folded.isEmpty()) return "";
-        return folded.replace('_', ' ').replace('-', ' ').trim();
     }
 
     private interface OnToggle {

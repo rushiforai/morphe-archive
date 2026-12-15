@@ -70,6 +70,20 @@ public final class NezumiLog {
         return "";
     }
 
+    /**
+     * Whether the patch {@code id} ({@link Patch#id}) was applied to this APK. False for every id when the
+     * Bug log patch was not applied, as nothing was baked then.
+     */
+    public static boolean isPatchApplied(String id) {
+        String applied = appliedPatches();
+        if (applied == null || id == null) return false;
+        for (String line : applied.split("\n")) {
+            String trimmed = line.trim();
+            if (trimmed.equals(id) || trimmed.startsWith(id + " ")) return true;
+        }
+        return false;
+    }
+
     /** False when the Bug log patch is not applied (nothing baked): then nothing is ever buffered for a store. */
     private static final boolean BUG_LOG_APPLIED = !appliedPatches().isEmpty();
 

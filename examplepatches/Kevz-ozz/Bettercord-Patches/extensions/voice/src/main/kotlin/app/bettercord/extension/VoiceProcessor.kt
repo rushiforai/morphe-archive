@@ -45,9 +45,13 @@ object VoiceProcessor {
             when (command.getString("action")) {
                 "cancel" -> { jobs[id]?.set(true); promise.resolve("cancelled") }
                 "release" -> {
-                    val file = File(File(context.cacheDir, "bettercord-voice"), "$id.ogg")
-                    file.delete()
-                    promise.resolve("released")
+                    if (jobs.containsKey(id)) {
+                        promise.reject("BETTERCORD_BUSY", "Audio job is still active")
+                    } else {
+                        val file = File(File(context.cacheDir, "bettercord-voice"), "$id.ogg")
+                        file.delete()
+                        promise.resolve("released")
+                    }
                 }
                 "prepare" -> {
                     if (Build.VERSION.SDK_INT < 29) {
@@ -72,7 +76,7 @@ object VoiceProcessor {
                 }
                 else -> throw IllegalArgumentException("Unknown audio action")
             }
-        } catch (error: Exception) {
+        } catch (error: Throwable) {
             promise.reject("BETTERCORD_AUDIO", error.message ?: "Invalid audio request")
         }
         return true
@@ -101,7 +105,6 @@ object VoiceProcessor {
         var encoder: MediaCodec? = null
         var muxer: MediaMuxer? = null
         var success = false
-        var muxerStarted = false
         var decoderStarted = false
         var encoderStarted = false
         var pcmStream: InputStream? = null
@@ -123,14 +126,17 @@ object VoiceProcessor {
                 pcmStream = null
                 extractor.setDataSource(context, uri, null)
                 var track = -1
+                var decoderName: String? = null
                 val codecs = MediaCodecList(MediaCodecList.REGULAR_CODECS)
                 var candidate = 0
                 while (candidate < extractor.trackCount) {
-                    val candidateMime = extractor.getTrackFormat(candidate).getString(MediaFormat.KEY_MIME)
-                    if (candidateMime != null && candidateMime.length >= 6 &&
-                        java.util.Objects.equals(candidateMime.substring(0, 6), "audio/") &&
-                        codecs.findDecoderForFormat(extractor.getTrackFormat(candidate)) != null) {
+                    val fmt = extractor.getTrackFormat(candidate)
+                    val candidateMime = fmt.getString(MediaFormat.KEY_MIME)
+                    val foundDec = if (candidateMime != null && candidateMime.length >= 6 &&
+                        java.util.Objects.equals(candidateMime.substring(0, 6), "audio/")) codecs.findDecoderForFormat(fmt) else null
+                    if (foundDec != null) {
                         track = candidate
+                        decoderName = foundDec
                         break
                     }
                     candidate++
@@ -143,7 +149,7 @@ object VoiceProcessor {
                     require(inputFormat.getLong(MediaFormat.KEY_DURATION) <= 1200000000L) { "Audio exceeds 20 minutes" }
                 require(extractor.drmInitData == null) { "DRM-protected audio is not supported" }
                 inputFormat.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
-                decoder = MediaCodec.createDecoderByType(mime)
+                decoder = if (decoderName != null) MediaCodec.createByCodecName(decoderName) else MediaCodec.createDecoderByType(mime)
                 decoder.configure(inputFormat, null, null, 0)
                 decoder.start()
                 decoderStarted = true
@@ -270,7 +276,7 @@ object VoiceProcessor {
                 try { encoder.release() } catch (_: Exception) { }
             }
             if (muxer != null) {
-                if (muxerStarted || state?.muxerStarted == true) try { muxer.stop() } catch (_: Exception) { }
+                if (state?.muxerStarted == true) try { muxer.stop() } catch (_: Exception) { }
                 try { muxer.release() } catch (_: Exception) { }
             }
             if (pcmStream != null) try { pcmStream.close() } catch (_: Exception) { }
@@ -333,15 +339,23 @@ object VoiceProcessor {
                 drainEncoder(false)
                 val index = encoder.dequeueInputBuffer(10000)
                 if (index < 0) { drainEncoder(true); continue }
-                val buffer = encoder.getInputBuffer(index) ?: continue
+                val buffer = encoder.getInputBuffer(index)
+                if (buffer == null) {
+                    encoder.queueInputBuffer(index, 0, 0, queuedFrames * 1000000 / 48000, 0)
+                    drainEncoder(true)
+                    continue
+                }
                 buffer.clear()
-                val size = minOf(buffer.remaining(), bytes.size - position) and -2
-                if (bytes.isNotEmpty()) check(size > 0) { "Encoder input buffer too small" }
-                buffer.put(bytes, position, size)
+                val remaining = bytes.size - position
+                val usable = remaining and -2
+                val size = minOf(buffer.remaining() and -2, usable)
+                if (usable > 0) check(size > 0) { "Encoder input buffer too small" }
+                if (size > 0) buffer.put(bytes, position, size)
+                val isEnd = eos && position + size >= usable
                 encoder.queueInputBuffer(index, 0, size, queuedFrames * 1000000 / 48000,
-                    if (eos && position + size == bytes.size) MediaCodec.BUFFER_FLAG_END_OF_STREAM else 0)
-                if (eos && position + size == bytes.size) eosSubmitted = true
-                position += size
+                    if (isEnd) MediaCodec.BUFFER_FLAG_END_OF_STREAM else 0)
+                if (isEnd) eosSubmitted = true
+                position = if (usable == 0) bytes.size else position + size
                 queuedFrames += size / 2
                 drainEncoder(false)
             }

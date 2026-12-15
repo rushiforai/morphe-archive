@@ -33,6 +33,7 @@ import dev.jason.gboardpatches.patches.gboard.features.clipboard.gboardClipboard
 import dev.jason.gboardpatches.patches.gboard.features.clipboard.gboardClipboardLinkCleanerBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.clipboard.gboardClipboardLinkCleanerFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.ramblerSilenceStop
+import dev.jason.gboardpatches.patches.gboard.shared.gboardFlagFamilyComposerPatch
 import dev.zioyre.ramblercustomendpoint.patches.ramblerCustomEndpointPatch
 import dev.zioyre.ramblercustomendpoint.patches.ramblerCustomEndpointResourcePatch
 import dev.abotmaker.ramblerenhancements.patches.ramblerWaveformAnimationPatch
@@ -70,6 +71,17 @@ import dev.jason.gboardpatches.patches.gboard.features.customtheme.gboardCustomT
 import dev.jason.gboardpatches.patches.gboard.features.customtheme.gboardCustomThemeFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.customtheme.gboardCustomThemeManifestPatch
 import dev.jason.gboardpatches.patches.gboard.features.customtheme.gboardCustomThemeOfficialImportPatch
+import dev.jason.gboardpatches.patches.gboard.gboardRoundedKeyboardPanelPatch
+import dev.jason.gboardpatches.patches.gboard.gboardFrostedGlassPatch
+import dev.jason.gboardpatches.patches.gboard.gboardCustomThemePatch
+import dev.jason.gboardpatches.patches.gboard.gboardAmoledDynamicDarkPatch
+import dev.jason.gboardpatches.patches.gboard.gboardSpacebarLogoPatch
+import dev.jason.gboardpatches.patches.gboard.gboardToolbarRoundChipsPatch
+import dev.jason.gboardpatches.patches.gboard.gboardKeyShapeSelectionPatch
+import dev.jason.gboardpatches.patches.gboard.gboardOcrScanTextPatch
+import dev.jason.gboardpatches.patches.gboard.gboardAiWritingToolsPatch
+import dev.jason.gboardpatches.patches.gboard.features.smartpair.gboardSmartPairPatch
+import dev.jason.gboardpatches.patches.gboard.features.micunblock.gboardMicUnblockPatch
 import dev.jason.gboardpatches.patches.gboard.features.keyeffects.gboardCustomKeySoundsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.keyeffects.gboardKeyEffectsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.keyeffects.gboardKeyEffectsLifecyclePatch
@@ -79,6 +91,7 @@ import dev.jason.gboardpatches.patches.gboard.features.webclipboard.gboardWebCli
 import dev.jason.gboardpatches.patches.gboard.features.webclipboard.gboardWebClipboardManifestPatch
 import dev.jason.gboardpatches.patches.gboard.features.websearch.gboardFloatingWebSearchFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.websearch.gboardFloatingWebSearchManifestPatch
+import dev.jason.gboardpatches.patches.gboard.features.englishqwerty.gboardEnglishQwertyPointerPatch
 import dev.jason.gboardpatches.patches.gboard.features.englishqwerty.gboardEnglishUppercaseToggleFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.hidelongpressaccents.gboardHideLongPressAccentsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.vietnamesetone.gboardVietnameseToneBytecodePatch
@@ -106,6 +119,7 @@ import dev.jason.gboardpatches.patches.gboard.features.ioslayout.gboardIosQwerty
 import dev.jason.gboardpatches.patches.gboard.features.latinglobe.gboardLatinGlobeKeyIgnoreIntervalBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.latinglobe.gboardLatinGlobeKeyIgnoreIntervalFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gboardLongPressQuickActionsFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gboardLongPressQuickActionsPointerOwnerPatch
 import dev.jason.gboardpatches.patches.gboard.features.manualincognito.gboardManualIncognitoFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.manualincognito.gboardManualIncognitoLifecyclePatch
 import dev.jason.gboardpatches.patches.gboard.features.manualincognito.gboardManualIncognitoPolicyPatch
@@ -131,6 +145,7 @@ import dev.jason.gboardpatches.patches.gboard.features.symbolfooter.gboardSymbol
 import dev.jason.gboardpatches.patches.gboard.features.swipedismiss.gboardSwipeDismissBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.swipedismiss.gboardSwipeDismissFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.swipeleftdelete.gboardSwipeLeftDeletePatch
+import dev.jason.gboardpatches.patches.gboard.features.swipeleftdelete.gboardSwipeLeftDeletePointerPatch
 import dev.jason.gboardpatches.patches.gboard.features.swiperightundo.gboardSwipeRightUndoPatch
 import dev.jason.gboardpatches.patches.gboard.features.spacebargesture.gboardSpacebarGestureBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.spacebargesture.gboardSpacebarGestureFeatureMarkerPatch
@@ -146,10 +161,12 @@ import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8
 import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8Release
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesExtensionCarrierPatch
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesSettingsPatch
+import dev.jason.gboardpatches.patches.gboard.shared.gboardPointerOwnerComposerPatch
 import dev.jason.gboardpatches.patches.gboard.shared.accesspoint.gboardAccessPointContributions1803Patch
 import dev.jason.gboardpatches.patches.gboard.shared.generated.GboardTargetAdmission
 import dev.jason.gboardpatches.patches.gboard.features.zhuyinbottomrow.gboardZhuyinBottomRowWeightFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.zhuyinbottomrow.gboardZhuyinBottomRowWeightSoftKeyPatch
+import dev.jason.gboardpatches.patches.gboard.features.zhuyinslide.gboardZhuyinSlidePointerAnchorPatch
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 import dev.srwi.gintype.patches.gboard.registry.gintypeCustomHoldPopupsPatch
 import dev.srwi.gintype.patches.gboard.registry.gintypeMultiglidePatch
@@ -636,7 +653,7 @@ val gboardClipboardContentLimitPatch = gboardPublicResourcePatch(
     description = "自訂每個文字剪貼簿項目的最大字元數\nCustomize the maximum character count for each text clipboard item.",
     default = true
 ) {
-    compatibleWith(COMPATIBILITY_GBOARD)
+    compatibleWith(gboardCompatibility18_8Release())
 
     dependsOn(
         gboardPatchesSettingsPatch,
@@ -1249,6 +1266,12 @@ object GboardPublishedPatchCatalog {
     val morpheRegistrations: Set<Patch> = linkedSetOf(
         gboardZhuyinSlideInputPatch,
         gboardEnglishQwertySlideUppercaseTogglePatch,
+        gboardPointerOwnerComposerPatch,
+        gboardFlagFamilyComposerPatch,
+        gboardEnglishQwertyPointerPatch,
+        gboardLongPressQuickActionsPointerOwnerPatch,
+        gboardSwipeLeftDeletePointerPatch,
+        gboardZhuyinSlidePointerAnchorPatch,
         gboardHideLongPressAccentsPatch,
         gboardVietnameseToneStylePatch,
         gboardLearnTypedWordsPatch,
@@ -1267,6 +1290,7 @@ object GboardPublishedPatchCatalog {
         gboardZhuyinQuickTraditionalSimplifiedTogglePatch,
         gboardCustomSymbolsPatch,
         gboardRoundedKeyboardPatch,
+        gboardRoundedKeyboardPanelPatch,
         gboardCustomTopRowSwipePatch,
         gboardSecondToolbarRowPatch,
         gboardBackupRestorePatch,
@@ -1334,6 +1358,16 @@ object GboardPublishedPatchCatalog {
         gboardSwipeSelectionPatch,
         gboardFavemojiPatch,
         gboardCustomSettingsPatch,
+        gboardFrostedGlassPatch,
+        gboardCustomThemePatch,
+        gboardAmoledDynamicDarkPatch,
+        gboardOcrScanTextPatch,
+        gboardAiWritingToolsPatch,
+        gboardSmartPairPatch,
+        gboardMicUnblockPatch,
+        gboardSpacebarLogoPatch,
+        gboardToolbarRoundChipsPatch,
+        gboardKeyShapeSelectionPatch,
     ).filterTo(linkedSetOf()) { patch -> patch.name != null }
 
     fun publishedInventory(version: String): String {
