@@ -7809,6 +7809,54 @@
                 "sortOrder": 1119,
                 "createdAt": 1797360311621,
                 "updatedAt": 1797360311621
+            },
+            {
+                "name": "castle-busters-patches",
+                "source": "https://raw.githubusercontent.com/HASANALI117/castle-busters-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1120,
+                "createdAt": 1797420307039,
+                "updatedAt": 1797420307039
+            },
+            {
+                "name": "solo-patches",
+                "source": "https://raw.githubusercontent.com/SakethKanchi/solo-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1121,
+                "createdAt": 1797420309774,
+                "updatedAt": 1797420309774
+            },
+            {
+                "name": "vintage-discogs-patch",
+                "source": "https://raw.githubusercontent.com/blurp76/vintage-discogs-patch/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1122,
+                "createdAt": 1797420311768,
+                "updatedAt": 1797420311768
+            },
+            {
+                "name": "morphe-shark-patches",
+                "source": "https://raw.githubusercontent.com/scytalezero/morphe-shark-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1123,
+                "createdAt": 1797420317950,
+                "updatedAt": 1797420317950
+            },
+            {
+                "name": "TekelSilen",
+                "source": "https://raw.githubusercontent.com/syrupderg/TekelSilen/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1124,
+                "createdAt": 1797420318512,
+                "updatedAt": 1797420318512
+            },
+            {
+                "name": "AAWireless-ungoogled",
+                "source": "https://raw.githubusercontent.com/uberhalit/AAWireless-ungoogled/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1125,
+                "createdAt": 1797420319096,
+                "updatedAt": 1797420319096
             }
         ]
     }
