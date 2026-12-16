@@ -10,9 +10,10 @@ Extra features and privacy options for Discord on Android, patched in with **[Mo
 
 1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager/releases).
 2. Tap **[Add to Morphe](https://morphe.software/add-source?github=skmedix/Neptune-Patches&name=Neptune%20Patches)**, or add `https://github.com/skmedix/Neptune-Patches` as a source.
-3. Pick the **original** Discord 357.17 APKM from [APKMirror](https://www.apkmirror.com/apk/discord/discord-chat-for-gamers/), not an already patched one. APKPure and Uptodown files only carry the parts for one kind of phone and crash as soon as Discord opens, so Venus refuses to patch them when the parts your phone needs are missing.
-4. Keep the default selection (everything except **Custom branding**), then patch and install.
-5. Open **Discord Settings → Neptune → Features** and turn on what you want. Everything starts off.
+3. Pick the **original** Discord 357.17 APKM from [APKMirror](https://www.apkmirror.com/apk/discord/discord-chat-for-gamers/), not an already patched one. APKPure and Uptodown files only carry the parts for one kind of phone and crash as soon as Discord opens, so Neptune refuses to patch them when the parts your phone needs are missing.
+4. Make Neptune Patches your only Discord source: turn off Venus Patches and other Venus forks under **Sources**. They add the same patches again, and Venus Patches only supports Discord 351.11, so patching fails.
+5. Keep the default selection (everything except **Custom branding**), then patch and install.
+6. Open **Discord Settings → Neptune → Features** and turn on what you want. Everything starts off.
 
 You can also import `patches-<version>.mpp` from [Releases](https://github.com/skmedix/Neptune-Patches/releases) under **Sources → + → Local**.
 
@@ -102,7 +103,7 @@ Neptune settings also have **Language** (30 languages), **Backup and restore**, 
 
 ### Custom branding
 
-Select **Custom branding** in Morphe to install Neptune next to Discord. Options: **App name**, **Package name** (`com.discord.venus` by default), **Icon color** and **Icon picture**. The copy is a separate app with its own sign-in and settings; keep the same package name so updates install over the top.
+Select **Custom branding** in Morphe to install Neptune next to Discord. Options: **App name**, **Package name** (`com.discord.neptune` by default), **Icon color** and **Icon picture**. The copy is a separate app with its own sign-in and settings; keep the same package name so updates install over the top.
 
 ### Privacy options
 

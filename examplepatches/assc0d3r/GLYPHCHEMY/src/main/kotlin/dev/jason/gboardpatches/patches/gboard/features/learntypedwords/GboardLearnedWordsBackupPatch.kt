@@ -23,8 +23,11 @@ internal const val LEARNED_WORDS_LIST_ACTIVITY =
  * shared extension. They only need manifest entries, plus a marker so the settings page can hide
  * itself when this patch was not selected.
  */
-internal val gboardLearnedWordsBackupPatch = resourcePatch(
+@Suppress("unused")
+val gboardLearnedWordsBackupPatch = resourcePatch(
+    name = "Learned words backup",
     description = "Adds the Learned words backup settings screen.",
+    default = true,
 ) {
     compatibleWith(gboardCompatibility18_8And18_8_3())
 

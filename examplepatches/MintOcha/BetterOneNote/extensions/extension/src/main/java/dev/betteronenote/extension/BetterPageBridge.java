@@ -9,7 +9,11 @@ import android.view.inputmethod.InputConnection;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
 import java.text.DateFormat;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 @SuppressWarnings("unused")
@@ -47,6 +51,10 @@ public final class BetterPageBridge {
         void onSyncStateChanged(int syncState);
     }
 
+    public interface FontListListener {
+        void onFontListUpdated();
+    }
+
     private static volatile WeakReference<Object> activePageViewModel = new WeakReference<>(null);
     private static volatile WeakReference<InputConnection> activeInputConnection = new WeakReference<>(null);
 
@@ -56,7 +64,10 @@ public final class BetterPageBridge {
     private static volatile int textFormatFlags = 0;
     private static volatile int fontColorArgb = 0; // 0 = automatic
     private static volatile int highlightColorArgb = 0; // 0 = none
+    private static volatile String fontName = null;
     private static volatile String fontSize = null;
+    private static volatile int paraStyle = 0; // ONMPageViewModel.ParagraphStyle ordinal
+    private static volatile List<String> cachedNativeFonts = Collections.emptyList();
     private static volatile int syncState = SYNC_OK;
     private static volatile boolean hasUnsyncedEdits = false;
     private static volatile boolean dirtyDuringSync = false;
@@ -64,6 +75,7 @@ public final class BetterPageBridge {
 
     private static final CopyOnWriteArrayList<FormatListener> listeners = new CopyOnWriteArrayList<>();
     private static final CopyOnWriteArrayList<SyncListener> syncListeners = new CopyOnWriteArrayList<>();
+    private static final CopyOnWriteArrayList<FontListListener> fontListListeners = new CopyOnWriteArrayList<>();
 
     private static final Runnable SYNC_FALLBACK_SETTLE = () -> {
         if (syncState == SYNC_ACTIVE) {
@@ -89,13 +101,23 @@ public final class BetterPageBridge {
         syncListeners.remove(listener);
     }
 
+    public static void addFontListListener(FontListListener listener) {
+        if (listener != null) fontListListeners.addIfAbsent(listener);
+    }
+
+    public static void removeFontListListener(FontListListener listener) {
+        fontListListeners.remove(listener);
+    }
+
     public static boolean isInTable() { return inTable; }
     public static boolean isTableBordersVisible() { return tableBordersVisible; }
     public static int getTableCellArgb() { return tableCellArgb; }
     public static int getTextFormatFlags() { return textFormatFlags; }
     public static int getFontColorArgb() { return fontColorArgb; }
     public static int getHighlightColorArgb() { return highlightColorArgb; }
+    public static String getFontName() { return fontName; }
     public static String getFontSize() { return fontSize; }
+    public static int getParaStyle() { return paraStyle; }
     public static int getSyncState() { return syncState; }
 
     public static boolean hasPageViewModel() {
@@ -341,8 +363,11 @@ public final class BetterPageBridge {
             if (textProps != null) {
                 fontColorArgb = nativeToAndroidArgb(invokeInt(textProps, "getFontColor", NATIVE_NO_COLOR));
                 highlightColorArgb = nativeToAndroidArgb(invokeInt(textProps, "getHighlightColor", NATIVE_NO_COLOR));
+                String fn = invokeString(textProps, "getFontName");
+                if (fn != null && !fn.isEmpty()) fontName = fn;
                 String fs = invokeString(textProps, "getFontSize");
                 if (fs != null && !fs.isEmpty()) fontSize = fs;
+                paraStyle = invokeInt(textProps, "getParaStyle", paraStyle);
             }
             // Native JNI may pass a non-null default ONMTableFormatProperties even outside tables;
             // OneNote's own presenter strictly checks the FORMATTYPE_TABLE (0x1) bit.
@@ -366,11 +391,13 @@ public final class BetterPageBridge {
     }
 
     // Hooked from ONMPageViewCallbacks.onTextFormattingChanged(String, String, int, int, int, int)
-    public static void onTextFormattingFlags(String size, int flags, int nativeFontColor, int nativeHighlightColor) {
+    public static void onTextFormattingFlags(String name, String size, int flags, int nativeFontColor, int nativeHighlightColor, int style) {
+        if (name != null && !name.isEmpty()) fontName = name;
         if (size != null && !size.isEmpty()) fontSize = size;
         textFormatFlags = flags;
         fontColorArgb = nativeToAndroidArgb(nativeFontColor);
         highlightColorArgb = nativeToAndroidArgb(nativeHighlightColor);
+        paraStyle = style;
         notifyListeners();
     }
 
@@ -381,10 +408,109 @@ public final class BetterPageBridge {
             textFormatFlags = invokeInt(textProps, "getFormatFlags", 0);
             fontColorArgb = nativeToAndroidArgb(invokeInt(textProps, "getFontColor", NATIVE_NO_COLOR));
             highlightColorArgb = nativeToAndroidArgb(invokeInt(textProps, "getHighlightColor", NATIVE_NO_COLOR));
+            String fn = invokeString(textProps, "getFontName");
+            if (fn != null && !fn.isEmpty()) fontName = fn;
             String fs = invokeString(textProps, "getFontSize");
             if (fs != null && !fs.isEmpty()) fontSize = fs;
+            paraStyle = invokeInt(textProps, "getParaStyle", paraStyle);
             notifyListeners();
         } catch (Throwable ignored) {}
+    }
+
+    // Hooked from ONMUIAppModelHost.refreshFontsListUI(List<ONMSupportedFont>)
+    public static void onFontsListRefreshed(List<?> fonts) {
+        if (fonts == null || fonts.isEmpty()) return;
+        LinkedHashSet<String> names = new LinkedHashSet<>();
+        for (Object item : fonts) {
+            if (item == null) continue;
+            String n = invokeString(item, "getFontName");
+            if (n != null && !n.trim().isEmpty()) {
+                names.add(n.trim());
+            }
+        }
+        if (names.isEmpty()) return;
+        List<String> list = new ArrayList<>(names);
+        cachedNativeFonts = list;
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < list.size(); i++) {
+            if (i > 0) sb.append('\n');
+            sb.append(list.get(i));
+        }
+        BetterSettings.setCachedFontsRaw(sb.toString());
+        MAIN.post(() -> {
+            for (FontListListener l : fontListListeners) {
+                try {
+                    l.onFontListUpdated();
+                } catch (Throwable ignored) {}
+            }
+        });
+    }
+
+    private static final String[] OFFLINE_DEFAULT_FONTS = {
+        "Calibri", "Calibri Light", "Arial", "Arial Black", "Arial Narrow",
+        "Times New Roman", "Georgia", "Verdana", "Tahoma", "Trebuchet MS",
+        "Segoe UI", "Cambria", "Consolas", "Courier New", "Comic Sans MS",
+        "Garamond", "Impact", "Palatino Linotype", "Book Antiqua",
+        "Century Gothic", "Franklin Gothic Medium", "Lucida Console",
+        "Lucida Sans Unicode", "Roboto", "Sans-serif", "Serif", "Monospace"
+    };
+
+    public static List<String> getAvailableFonts() {
+        LinkedHashSet<String> merged = new LinkedHashSet<>();
+        if (fontName != null && !fontName.trim().isEmpty()) {
+            merged.add(fontName.trim());
+        }
+        List<String> live = cachedNativeFonts;
+        if (!live.isEmpty()) {
+            merged.addAll(live);
+        } else {
+            String raw = BetterSettings.cachedFontsRaw();
+            if (raw != null && !raw.isEmpty()) {
+                for (String line : raw.split("\n")) {
+                    String trimmed = line.trim();
+                    if (!trimmed.isEmpty()) merged.add(trimmed);
+                }
+            }
+        }
+        for (String f : OFFLINE_DEFAULT_FONTS) {
+            merged.add(f);
+        }
+        return new ArrayList<>(merged);
+    }
+
+    public static void requestFontsListUI() {
+        callVoid("requestFontsListUI");
+    }
+
+    public static void setFont(String name) {
+        Object vm = activePageViewModel.get();
+        if (vm == null || name == null || name.isEmpty()) return;
+        try {
+            vm.getClass().getMethod("setFont", String.class).invoke(vm, name);
+            fontName = name;
+            onLocalEdit();
+            notifyListeners();
+        } catch (Throwable t) {
+            Log.w(TAG, "setFont failed", t);
+        }
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void applyParagraphStyle(int ordinal) {
+        Object vm = activePageViewModel.get();
+        if (vm == null) return;
+        try {
+            ClassLoader cl = appClassLoader(vm);
+            Class<?> enumCls = Class.forName("com.microsoft.office.onenote.ui.canvas.views.ONMPageViewModel$ParagraphStyle", false, cl);
+            Object[] constants = enumCls.getEnumConstants();
+            if (constants == null || ordinal < 0 || ordinal >= constants.length) return;
+            vm.getClass().getMethod("applyParagraphStyle", enumCls).invoke(vm, constants[ordinal]);
+            paraStyle = ordinal;
+            onLocalEdit();
+            notifyListeners();
+        } catch (Throwable t) {
+            Log.w(TAG, "applyParagraphStyle(" + ordinal + ") failed", t);
+        }
     }
 
     private static void notifyListeners() {
@@ -579,6 +705,20 @@ public final class BetterPageBridge {
         MAIN.removeCallbacks(SYNC_FALLBACK_SETTLE);
         MAIN.postDelayed(SYNC_FALLBACK_SETTLE, 4000L);
         callVoid("triggerManualSync");
+    }
+
+    public static boolean insertImage(String filePath) {
+        if (filePath == null || filePath.isEmpty()) return false;
+        Object vm = activePageViewModel.get();
+        if (vm == null) return false;
+        try {
+            vm.getClass().getMethod("insertImage", String.class).invoke(vm, filePath);
+            onLocalEdit();
+            return true;
+        } catch (Throwable t) {
+            Log.w(TAG, "insertImage failed", t);
+            return false;
+        }
     }
 
     public static boolean insertDateTime() {

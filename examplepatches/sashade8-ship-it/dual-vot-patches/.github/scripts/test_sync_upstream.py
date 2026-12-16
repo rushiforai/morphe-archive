@@ -142,6 +142,36 @@ class SyncUpstreamTests(unittest.TestCase):
             with self.subTest(invalid=invalid), self.assertRaises(sync_upstream.SyncError):
                 merge(invalid)
 
+    def test_dev2703_streaming_keeps_direct_stream_parameters_without_resolver(self):
+        ours = (
+            "                if (isPlaybackFetch) passFetchGate(videoId);\n"
+            "                return fetch(resolveVideoIdToFetch(videoId), playerHeaders, includeVideoDetails,\n"
+            "                        clientOrder, isDownload, directStreamsOnly);\n"
+        )
+        theirs = (
+            "                if (!isDownload) passFetchGate(videoId);\n"
+            "                return fetch(videoId, playerHeaders, includeVideoDetails,\n"
+            "                        clientOrder, isDownload);\n"
+        )
+        conflict = "<<<<<<< HEAD\n" + ours + "=======\n" + theirs + ">>>>>>> v2.7.0-dev.3\n"
+        before = "        this.future = Utils.submitOnBackgroundThread(() -> {\n            try {\n"
+        after = "            } finally {\n"
+        merge = sync_upstream.merge_streaming_data_request_dev2703
+        self.assertEqual(
+            merge(before + conflict + after),
+            before
+            + "                if (isPlaybackFetch) passFetchGate(videoId);\n"
+            + "                return fetch(videoId, playerHeaders, includeVideoDetails,\n"
+            + "                        clientOrder, isDownload, directStreamsOnly);\n"
+            + after,
+        )
+        for invalid in (
+            conflict.replace("isPlaybackFetch", "needsPlayback"),
+            conflict + conflict,
+        ):
+            with self.subTest(invalid=invalid), self.assertRaises(sync_upstream.SyncError):
+                merge(invalid)
+
     def test_dev2602_patch_build_keeps_both_imports_and_metadata(self):
         dual_import = "import java.util.Properties\n"
         zopfli_imports = (
@@ -170,6 +200,9 @@ class SyncUpstreamTests(unittest.TestCase):
              sync_upstream.resolve_streaming_data_request_conflict),
             (sync_upstream.STREAMING_DATA_REQUEST_PATH,
              sync_upstream.STREAMING_DATA_REQUEST_DEV2602_CONFLICT_BLOBS,
+             sync_upstream.resolve_streaming_data_request_conflict),
+            (sync_upstream.STREAMING_DATA_REQUEST_PATH,
+             sync_upstream.STREAMING_DATA_REQUEST_DEV2703_CONFLICT_BLOBS,
              sync_upstream.resolve_streaming_data_request_conflict),
             (sync_upstream.DEV148_SETTINGS_PATH, sync_upstream.STABLE240_SETTINGS_CONFLICT_BLOBS,
              sync_upstream.resolve_dev2411_settings_conflict),
@@ -372,6 +405,53 @@ class SyncUpstreamTests(unittest.TestCase):
                 else:
                     path.write_text.assert_not_called()
                     run.assert_not_called()
+
+    def test_potoken_reset_migration_restores_dual_cache_reset(self):
+        removed_blob = "c664ab0a1f4595d02fb13c992a075501ed9aa53b"
+        anchor = (
+            "    private static final Map<String, PoTokenResult> poTokenResults = Collections.synchronizedMap(\n"
+            "            Utils.createSizeRestrictedMap(MAX_CACHED_PO_TOKENS));\n"
+            "\n"
+            "    private PoTokenManager() {\n"
+            "    }\n"
+        )
+        source = anchor + "\n    /**\n"
+        expected = (
+            anchor
+            + "\n    public static void reset() {\n"
+            + "        poTokenResults.clear();\n"
+            + "    }\n"
+            + "\n    /**\n"
+        )
+        for blob, should_migrate in (
+            (removed_blob, True),
+            ("0" * 40, False),
+        ):
+            with (self.subTest(blob=blob),
+                  mock.patch.object(sync_upstream, "output_of", return_value=blob),
+                  mock.patch.object(sync_upstream, "run") as run,
+                  mock.patch.object(sync_upstream, "ROOT") as root):
+                path = root.__truediv__.return_value
+                path.read_text.return_value = source
+                sync_upstream.migrate_potoken_reset()
+                if should_migrate:
+                    path.write_text.assert_called_once_with(
+                        expected, encoding="utf-8", newline=""
+                    )
+                    run.assert_called_once_with(
+                        "git", "add", "--", sync_upstream.POTOKEN_MANAGER_PATH
+                    )
+                else:
+                    path.write_text.assert_not_called()
+                    run.assert_not_called()
+        for invalid in (source.replace(anchor, ""), expected):
+            with (self.subTest(invalid=invalid),
+                  mock.patch.object(sync_upstream, "output_of", return_value=removed_blob),
+                  mock.patch.object(sync_upstream, "run"),
+                  mock.patch.object(sync_upstream, "ROOT") as root,
+                  self.assertRaises(sync_upstream.SyncError)):
+                root.__truediv__.return_value.read_text.return_value = invalid
+                sync_upstream.migrate_potoken_reset()
 
     def test_dev237_streaming_keeps_dual_clients_without_obsolete_web_skip(self):
         conflict = (MODULE_PATH.parent / "fixtures/StreamingDataRequest-dev237-conflicts.txt").read_text(

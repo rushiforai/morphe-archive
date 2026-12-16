@@ -9925,6 +9925,95 @@ test("an end dialog confirmed after the session ended saves nothing", async () =
   store.close();
 });
 
+test("ending can keep HuddleFM out of the rest of the huddle", async () => {
+  const store = new Store(":memory:");
+  const result = sessionSaveSetup(store);
+  await result.coordinator.start();
+  await result.coordinator.action(
+    interaction(result.coordinator, "open_end_session"),
+  );
+  const dialog = JSON.stringify(result.pushedModals.at(-1));
+  expect(dialog).toContain("block_huddle");
+  expect(dialog).toContain("Keep HuddleFM out of this huddle");
+  // Blocked before the bot leaves, so an invitation as it goes is declined.
+  let blockedAtLeave: unknown;
+  Reflect.set(result.coordinator, "leaveMedia", async () => {
+    blockedAtLeave = store.huddleBlock("call");
+  });
+  await result.coordinator.action(
+    submission(result.coordinator, "end_session_confirm", "host", {
+      save_to: { choice: { selected_option: { value: "none" } } },
+      block_huddle: {
+        enabled: { selected_options: [{ value: "enabled" }] },
+      },
+    }),
+  );
+  expect(Reflect.get(result.coordinator, "state")).toBe("ended");
+  expect(store.huddleBlock("call")).toMatchObject({
+    channelId: "channel",
+    blockedBy: "host",
+  });
+  expect(blockedAtLeave).toMatchObject({ blockedBy: "host" });
+  expect(JSON.stringify(result.updatedModals.at(-1))).toContain(
+    "The session has ended. HuddleFM won’t join this huddle again.",
+  );
+  store.close();
+});
+
+test("ending without the box ticked leaves the huddle open", async () => {
+  const store = new Store(":memory:");
+  const result = sessionSaveSetup(store);
+  await result.coordinator.start();
+  await result.coordinator.action(
+    submission(result.coordinator, "end_session_confirm", "host", {
+      save_to: { choice: { selected_option: { value: "none" } } },
+      block_huddle: { enabled: { selected_options: [] } },
+    }),
+  );
+  expect(Reflect.get(result.coordinator, "state")).toBe("ended");
+  expect(store.huddleBlock("call")).toBeUndefined();
+  expect(JSON.stringify(result.updatedModals.at(-1))).not.toContain(
+    "won’t join",
+  );
+  store.close();
+});
+
+test("an end dialog confirmed after the session ended keeps nobody out", async () => {
+  const store = new Store(":memory:");
+  const result = sessionSaveSetup(store);
+  await result.coordinator.start();
+  await result.coordinator.endFromSlack();
+  await result.coordinator.action(
+    submission(result.coordinator, "end_session_confirm", "host", {
+      block_huddle: {
+        enabled: { selected_options: [{ value: "enabled" }] },
+      },
+    }),
+  );
+  expect(store.huddleBlock("call")).toBeUndefined();
+  expect(JSON.stringify(result.updatedModals.at(-1))).toContain(
+    "The session had already ended, so HuddleFM wasn’t kept out of this huddle.",
+  );
+  store.close();
+});
+
+test("a denied end keeps the huddle open", async () => {
+  const store = new Store(":memory:");
+  const result = sessionSaveSetup(store);
+  await result.coordinator.start();
+  await result.coordinator.action(
+    submission(result.coordinator, "end_session_confirm", "guest", {
+      block_huddle: {
+        enabled: { selected_options: [{ value: "enabled" }] },
+      },
+    }),
+  );
+  expect(Reflect.get(result.coordinator, "state")).not.toBe("ended");
+  expect(store.huddleBlock("call")).toBeUndefined();
+  await result.coordinator.endFromSlack();
+  store.close();
+});
+
 test("a session that cannot be saved still ends", async () => {
   const store = new Store(":memory:");
   store.addSessionSave = () => {

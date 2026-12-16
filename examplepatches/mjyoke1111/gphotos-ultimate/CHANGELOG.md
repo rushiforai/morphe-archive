@@ -1,3 +1,10 @@
+## [1.2.1](https://github.com/mjyoke1111/gphotos-ultimate/compare/v1.2.0...v1.2.1) (2026-12-15)
+
+### 🔧 Improvements
+
+* **Google Photos - Extensions:** fix hot-path regex/cache/HTTP/crash-guard bugs and add JUnit benchmarks\n\n- Hoist 17 per-call Pattern.compile calls in StorageScanner, PhotosModelSeeder, and LocalCreationDownloader\n- Replace unbounded static caches with bounded LRU/WeakHashMap caches and fix HttpURLConnection disconnect leak in GooglePhotosAccountAvatar\n- Replace per-byte String.format in CdnAssetDownloader.calculateSha1 with zero-allocation hex lookup\n- Harden SessionLogManager and PhotosModelSeeder crash guards against re-entrancy and self-delegation\n- Add PonytailGPhotosAuditTest JUnit tests and microbenchmarks verified under Gradle R8 + AnimalSniffer ([c68bdb0](https://github.com/mjyoke1111/gphotos-ultimate/commit/c68bdb04532b11daa279c354e14d6056694ec4c2))
+* **Google Photos:** extreme >50% codebase optimization, unified E2E harness, and production homepage/site overhaul ([c429834](https://github.com/mjyoke1111/gphotos-ultimate/commit/c429834051f1d3291e96c5d18338d8dc0f3c6774))
+
 ## [1.2.0](https://github.com/mjyoke1111/gphotos-ultimate/compare/v1.1.0...v1.2.0) (2026-12-14)
 
 ### ✨ New Features

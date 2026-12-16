@@ -22,4 +22,5 @@ object Constants {
 
     val MATERIAL_YOU = Feature("fakh_material_you", "Material You", "Appearance")
     val EXPRESSIVE = Feature("fakh_material_3_expressive", "Material 3 Expressive", "Appearance")
+    val CUSTOM_FONT = Feature("fakh_custom_font", "Custom font", "Appearance", description = "Uses a font file you pick for the app's text.")
 }

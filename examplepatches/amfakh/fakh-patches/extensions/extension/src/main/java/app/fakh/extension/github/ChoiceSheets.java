@@ -1004,12 +1004,12 @@ final class ChoiceSheets {
                 colors[2], rows, null);
     }
 
-    /** The sheet of the font style: the app's own font or the system's, chosen with a tap, which also closes it. */
+    /** The sheet of the font style: the app's own font, the system's or a font file, chosen with a tap, which also closes it. */
     private static void openFontStyle() {
         Activity from = activity.get();
         if (from == null) return;
         int[] colors = colors(from);
-        String[] styles = {FontStyle.DEFAULT, FontStyle.SYSTEM};
+        String[] styles = {FontStyle.DEFAULT, FontStyle.SYSTEM, FontStyle.CUSTOM};
         String[] labels = new String[styles.length];
         int chosen = 0;
         for (int i = 0; i < styles.length; i++) {
@@ -1018,6 +1018,15 @@ final class ChoiceSheets {
         }
         TabSheet[] sheet = new TabSheet[1];
         View rows = TabSheet.radioRows(from, labels, chosen, colors[1], colors[3], colors[2], index -> {
+            if (FontStyle.CUSTOM.equals(styles[index])) {
+                // A tap on the font file always asks for a file, so it also replaces the one kept.
+                if (sheet[0] != null) sheet[0].close();
+                FontStyle.pick(from, () -> {
+                    refreshSummary(FONT_STYLE);
+                    MaterialYou.showRestartBar(from);
+                });
+                return;
+            }
             boolean changed = !styles[index].equals(FontStyle.style());
             Features.setText(FONT_STYLE, styles[index]);
             if (sheet[0] != null) sheet[0].close();
@@ -1026,7 +1035,7 @@ final class ChoiceSheets {
             MaterialYou.showRestartBar(from);
         });
         sheet[0] = TabSheet.show(from, from.findViewById(android.R.id.content), I18n.tr("Font style"),
-                I18n.tr("The font of the text in the app. Code keeps its monospace font."), colors[0], colors[1],
+                I18n.tr("The font of the text in the app: its own, your system font or a font file you pick. Code keeps its monospace font."), colors[0], colors[1],
                 colors[2], rows, null);
     }
 

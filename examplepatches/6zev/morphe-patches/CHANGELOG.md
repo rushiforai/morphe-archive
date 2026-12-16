@@ -1,3 +1,9 @@
+## [1.9.0](https://github.com/6zev/morphe-patches/compare/v1.8.6...v1.9.0) (2026-12-15)
+
+### ✨ New Features
+
+* **adb:** keep the engine server alive and open its log ([1c5296b](https://github.com/6zev/morphe-patches/commit/1c5296bcac9438007a5773613365f20416561c3e))
+
 ## [1.8.6](https://github.com/6zev/morphe-patches/compare/v1.8.5...v1.8.6) (2026-12-15)
 
 ### 🐛 Bug Fixes

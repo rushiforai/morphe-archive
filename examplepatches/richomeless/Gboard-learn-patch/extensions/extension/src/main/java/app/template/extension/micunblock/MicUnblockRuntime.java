@@ -1,14 +1,18 @@
 package app.template.extension.micunblock;
 
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
+import android.inputmethodservice.InputMethodService;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
+import android.view.inputmethod.EditorInfo;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
@@ -42,6 +46,16 @@ import rikka.shizuku.Shizuku;
  * ending can never block the microphone in the middle of the other one, a missed event is
  * corrected by the next tick, and a failed command is retried. Never throws into Gboard.
  *
+ * Keyboard-drop recovery: rarely, a Rambler session that was re-started while the keyboard stayed
+ * open is aborted ~0.55 s in by an input reload (log: onVoiceStart, then onStartInputView +
+ * "InputContext cleared due to: RELOAD" + abortVoiceSession) and the whole keyboard drops. When
+ * the window hides right after such an early abort, the keyboard is asked to show itself once
+ * (requestShowSelf) so the user does not have to reopen it by hand. The guard is deliberately
+ * narrow (abort within RECOVERY_MAX_VOICE_AGE_MS of voice start, window hidden within
+ * RECOVERY_WINDOW_MS of the abort, once per abort) so a manual close is not fought outside that
+ * exact pattern. Window shown/hidden, package and restarting flag are logged to identify what
+ * reloads the input view.
+ *
  * Diagnostic log: everything that happens (events, decisions, Shizuku results, Rambler's own log
  * lines) is kept in a small in-memory ring and written, a few seconds after the last change, to
  * /sdcard/.gboard-mic/mic-log.txt (a hidden folder) through Shizuku, so it can be opened and pasted.
@@ -65,6 +79,13 @@ public final class MicUnblockRuntime {
      * deactivates itself while the keyboard type switches, right before onVoiceStart arrives.
      */
     private static final long AGENTIC_GRACE_MS = 8_000L;
+
+    /** Recovery only for sessions aborted this soon after onVoiceStart (the reload pattern). */
+    private static final long RECOVERY_MAX_VOICE_AGE_MS = 2_000L;
+    /** ...and only when the keyboard window hides this soon after that abort. */
+    private static final long RECOVERY_WINDOW_MS = 2_000L;
+    /** Let the hide settle before asking the keyboard to show itself again. */
+    private static final long RECOVERY_DELAY_MS = 350L;
 
     private static final long TICK_MS = 1_000L;
     private static final long TICK_SLOW_MS = 10_000L;
@@ -116,6 +137,16 @@ public final class MicUnblockRuntime {
     /** Keep the microphone unblocked until this time (after a Rambler deactivation). */
     private static volatile long adHoldUntil;
 
+    // Keyboard-drop recovery + diagnostics.
+    private static WeakReference<InputMethodService> service = new WeakReference<>(null);
+    private static volatile boolean windowVisible;
+    private static volatile String lastPackage;
+    private static volatile long lastAbortAt;
+    private static volatile long lastAbortVoiceAgeMs = -1L;
+    /** The abort timestamp recovery already fired for, so it fires at most once per abort. */
+    private static volatile long recoveredAbortAt;
+    private static volatile long recoveryFiredAt;
+
     /** What we last asked the microphone toggle to be. */
     private static volatile int target = UNKNOWN;
     private static volatile int failStreak;
@@ -155,8 +186,15 @@ public final class MicUnblockRuntime {
      * Called (cheaply, repeatedly) from onStartInputView. Starts the Rambler log watcher, checks
      * now and then that it still receives lines, and re-runs the decision loop.
      */
-    public static void start() {
+    public static void start(Object receiver, EditorInfo info, boolean restarting) {
         try {
+            if (receiver instanceof InputMethodService) {
+                service = new WeakReference<>((InputMethodService) receiver);
+            }
+            if (info != null && info.packageName != null) {
+                lastPackage = info.packageName;
+            }
+            windowVisible = true;
             if (!startedOnce) {
                 startedOnce = true;
                 rec("=== Gboard process started: pid=" + android.os.Process.myPid()
@@ -164,14 +202,103 @@ public final class MicUnblockRuntime {
             }
             startWatcher();
             checkWatcher();
-            rec("keyboard shown: want=" + wanted(SystemClock.elapsedRealtime())
+            long now = SystemClock.elapsedRealtime();
+            rec("keyboard shown: pkg=" + lastPackage + ", restarting=" + restarting
+                    + ", orient=" + orientationName()
+                    + ", want=" + wanted(now)
                     + ", mic=" + targetName() + ", rambler=" + adActive
                     + ", ramblerVoice=" + adVoice
                     + ", dictating=" + dictating
                     + ", watcherAlive=" + (watcherThread != null && watcherThread.isAlive()));
+            if (recoveryFiredAt != 0L && now - recoveryFiredAt < 5_000L) {
+                rec("recovery: keyboard is back (" + (now - recoveryFiredAt)
+                        + " ms after requestShowSelf)");
+                recoveryFiredAt = 0L;
+            }
             kick();
         } catch (Throwable t) {
             Log.w(TAG, "start failed", t);
+        }
+    }
+
+    /**
+     * Hook in onWindowHidden: the keyboard window went away. If that happens right after a voice
+     * session was aborted almost as soon as it started (the input-reload pattern), ask the
+     * keyboard to show itself again, once. Any other hide (the user closing it, switching apps)
+     * is left alone.
+     */
+    public static void onWindowHidden(Object receiver) {
+        try {
+            if (receiver instanceof InputMethodService) {
+                service = new WeakReference<>((InputMethodService) receiver);
+            }
+            windowVisible = false;
+            long now = SystemClock.elapsedRealtime();
+            long sinceAbort = lastAbortAt == 0L ? -1L : now - lastAbortAt;
+            long sinceVoiceStart = adVoiceSince == 0L ? -1L : now - adVoiceSince;
+            rec("event: keyboard window hidden (pkg=" + lastPackage
+                    + ", orient=" + orientationName()
+                    + ", sinceVoiceStart=" + sinceVoiceStart + " ms"
+                    + ", sinceAbort=" + sinceAbort + " ms"
+                    + ", abortVoiceAge=" + lastAbortVoiceAgeMs + " ms"
+                    + ", ramblerVoice=" + adVoice + ")");
+            boolean reloadPattern = lastAbortAt != 0L
+                    && lastAbortVoiceAgeMs >= 0L
+                    && lastAbortVoiceAgeMs <= RECOVERY_MAX_VOICE_AGE_MS
+                    && sinceAbort >= 0L && sinceAbort <= RECOVERY_WINDOW_MS
+                    && recoveredAbortAt != lastAbortAt;
+            if (!reloadPattern) {
+                return;
+            }
+            recoveredAbortAt = lastAbortAt;
+            rec("recovery: keyboard dropped right after an aborted voice session, "
+                    + "asking it to show itself again");
+            MAIN.postDelayed(() -> {
+                try {
+                    if (windowVisible) {
+                        rec("recovery: keyboard already back, nothing to do");
+                        return;
+                    }
+                    InputMethodService ime = service.get();
+                    if (ime == null) {
+                        rec("recovery: no input service reference, cannot reopen");
+                        return;
+                    }
+                    recoveryFiredAt = SystemClock.elapsedRealtime();
+                    ime.requestShowSelf(0);
+                    rec("recovery: requestShowSelf sent");
+                } catch (Throwable t) {
+                    rec("recovery: requestShowSelf failed: " + t);
+                    Log.w(TAG, "recovery failed", t);
+                }
+            }, RECOVERY_DELAY_MS);
+        } catch (Throwable t) {
+            Log.w(TAG, "onWindowHidden failed", t);
+        }
+    }
+
+    private static String orientationName() {
+        try {
+            InputMethodService ime = service.get();
+            if (ime == null) {
+                return "?";
+            }
+            int orientation = ime.getResources().getConfiguration().orientation;
+            return orientation == Configuration.ORIENTATION_LANDSCAPE ? "landscape"
+                    : orientation == Configuration.ORIENTATION_PORTRAIT ? "portrait"
+                    : String.valueOf(orientation);
+        } catch (Throwable t) {
+            return "?";
+        }
+    }
+
+    /**
+     * Lets other extension code (per-app language) leave a line in this log, but only when the
+     * microphone patch itself is running, so an unselected mic patch stays completely silent.
+     */
+    public static void note(String message) {
+        if (startedOnce) {
+            rec(message);
         }
     }
 
@@ -244,7 +371,14 @@ public final class MicUnblockRuntime {
             rec("event: rambler " + why + " ignored (no voice session)");
             return;
         }
-        rec("event: rambler voice end (" + why + ")");
+        long now = SystemClock.elapsedRealtime();
+        long voiceAgeMs = adVoiceSince == 0L ? -1L : now - adVoiceSince;
+        rec("event: rambler voice end (" + why + ", voiceAge=" + voiceAgeMs + " ms)");
+        if ("abortVoiceSession".equals(why)) {
+            // Remembered for the keyboard-drop recovery in onWindowHidden.
+            lastAbortAt = now;
+            lastAbortVoiceAgeMs = voiceAgeMs;
+        }
         adVoice = false;
         adActive = false;
         adHoldUntil = 0L;

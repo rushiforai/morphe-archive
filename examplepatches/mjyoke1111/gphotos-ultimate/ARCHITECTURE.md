@@ -1,6 +1,6 @@
 # Architecture
 
-> Applies to `gphotos-ultimate` at bundle version `1.1.0` (four shipped patches). GPL-3.0 derivative of
+> Applies to `gphotos-ultimate` at bundle version `1.2.x` (**22 selectable patches**, `8.0.0–8.4.0`). GPL-3.0 derivative of
 > `Akash-Sriram/morphe-google-photos` (MGP), itself derived from `RookieEnough/De-Vanced`, built on the
 > Morphe patch engine (`app.morphe:morphe-patcher` 2.0.1, plugin `app.morphe.patches` 2.0.0).
 
@@ -42,12 +42,14 @@ in L3. Anything else is a build-time or runtime crash waiting for the next Photo
 
 ### 2.1 Shipped patches (what Morphe Manager lists)
 
-| Patch | Entry point | Type | Default | Notes |
+The bundle ships **22 individually selectable patches**: **16 core MGP v1.20 patches** (`Morphe settings`, `GmsCore support`, `Spoof features`, `Phenotype flag manager`, `Toolkit bindings`, `DCIM & backup control`, `Timeline folder filter`, `Restore Made for You & creation downloads`, `External storage & USB media scanner`, `Remove telemetry & analytics`, `Share privacy & EXIF scrubber`, `Auto-download AI models`, `Story fonts & Memory carousel`, `Floating tab bar`, `AMOLED dark theme`, `Custom branding`) plus **6 opt-in Ultimate suite patches** (all `default = false`): `Full-Speed Background Network`, `Backup Health & Pipeline Ledger`, `Storage Rescue Planner`, `Library Power`, `Comfort & Cleanup`, and `Flag Snapshots & Diff`.
+
+Shared helper consolidation keeps patch-time resolution uniform across `GooglePhotos`: `BindingHelpers.kt` (`googlephotos/misc/`) and `BytecodeUtils.kt` (`util/`), plus `PhenotypeFlagManagerPatch` / `SettingsPatch` / `ToolkitBindingsPatch` driving runtime bindings.
+
+| Patch | Primary Entry / Area | Type | Default | Notes |
 |---|---|---|:---:|---|
-| **Morphe Core** | `googlephotos/misc/flags/PhenotypeFlagManagerPatch.kt` | `bytecodePatch` | `true` | Umbrella patch; the only patch that touches the settings entry point |
-| **AMOLED dark theme** | `googlephotos/misc/theme/AmoledDarkThemePatch.kt` | `resourcePatch` | `true` | Colour resources only; no DEX |
-| **GmsCore support** | `googlephotos/misc/gms/GmsCoreSupportPatch.kt` | `bytecodePatch` | `true` | Package rename, GMS compat, push routing |
-| **Custom branding** | `googlephotos/branding/CustomBrandingPatch.kt` | `resourcePatch` | `false` | Name / icon / package options |
+| **Core MGP Suite (16)** | `googlephotos/...` | `bytecodePatch` / `resourcePatch` | `true` (`AI`/`Branding` `false`) | Full MGP v1.20.0 parity, Pixel spoof, USB scanner, EXIF scrubber, AMOLED, GmsCore |
+| **Ultimate Engine & Suite (6)** | `shared/.../patches/` + `flags/` | opt-in patches | `false` | Full-Speed v2, Backup Health Ledger, Storage Rescue Planner, Library Power, Comfort, Flag Snapshots |
 
 `Morphe Core` composes four sub-patches, in dependency order:
 
@@ -194,8 +196,8 @@ section master switch is off.
 |---|---|---|
 | `assets/toolkit/google_photos_toolkit.user.js` | ~4.0k lines, v3.3.0, MIT (xob0t) | Upstream bulk-organise script: search, filter, archive, trash, album ops, download |
 | `patches/toolkit/ToolkitWebViewDialog.java` | ~400 lines | WebView host; loads the asset from app assets, injects the bridge |
-| `patches/toolkit/NativeToolkitDialog.java` | ~8.4k lines | Native Material 3 toolkit surface; calls Photos internals directly, no WebView |
-| `patches/toolkit/StorageScanner.java` | ~5.8k lines | Local + cloud media enumeration, size accounting |
+| `patches/toolkit/NativeToolkitDialog.java` | ~2.8k lines | Native Material 3 toolkit surface; calls Photos internals directly, no WebView |
+| `patches/toolkit/StorageScanner.java` | ~1.1k lines | Local + cloud media enumeration, size accounting, bounded LRU regex/schema caches |
 | `patches/toolkit/ToolkitBindings.java` | ~120 lines | Static fields overwritten at patch time by `toolkitBindingsPatch` |
 | `patches/toolkit/ToolkitMappings.java` | ~140 lines | Version-tagged obfuscation map with candidate arrays (`TARGET_VERSION = 8.2.1.1030128190`) |
 | `patches/toolkit/StructuralSymbolResolver.java` | ~400 lines | Runtime structural search when no bound name matches |
@@ -229,7 +231,7 @@ it to the binding patch.
 | `scripts/align-toolkit.sh` | Wrapper: compiles the aligner against cached `smali-dexlib2` + `guava` jars, runs it on a target APK, `--version-only` mode for quick version checks |
 | `scripts/verify-bindings.sh` | Runs the built `.mpp` through `morphe-cli` against a set of stock APKs, asserts every `REQUIRED_BINDINGS` line is present, rejects `null` bindings and any `WARNING:`/`ERROR:`/`Exception` line |
 
-`verify-bindings.sh` is the highest-value gate in the repo. It reads `MORPHE_CLI` and `STOCK_APK_DIR` from the environment with repo-relative defaults (`stock_apks/`), runs automatically in CI when a stock APK is mounted, and runs on every Colab E2E factory execution against Google Photos `8.0.0.1011730683` and `8.3.0.1032258758`.
+`verify-bindings.sh` is the highest-value gate in the repo. It reads `MORPHE_CLI` and `STOCK_APK_DIR` from the environment with repo-relative defaults (`stock_apks/`), runs automatically in CI when a stock APK is mounted, and runs inside the unified Colab E2E harness (`scripts/e2e/colab_e2e.py`) against Google Photos `8.0.0.1011730683` and `8.3.0.1032258758`.
 
 ---
 
@@ -349,7 +351,7 @@ and re-check that the four shipped patch names/defaults are unchanged (`patches-
 | Tier | Version | Policy |
 |---|---|---|
 | Stable anchor | `8.0.0.1011730683` | Never dropped. Every release patches it cleanly with zero warnings. `verify-bindings.sh` must pass on it before any release |
-| Experimental | `8.1.0.1020990585`, `8.1.0.1023737660`, `8.2.0.1023899193`, `8.2.0.1026567706`, `8.2.1.1030128190`, `8.2.1.1030301731`, `8.3.0.1032258758` | Best-effort. Optional fingerprints may return `null` and degrade |
+| Experimental | `8.1.0.1020990585` – `8.4.0.1038368332` (incl. `8.3.0.1032258758`) | Best-effort across 8.x targets (`verify-bindings.sh` + 24-pt E2E green on `8.3.0.1032258758`) |
 | Unsupported | anything else | Patch is refused by the patcher's compatibility check |
 
 Adding a target is a three-part change, never one: `AppCompatibilities.kt` target list, a fingerprint risk

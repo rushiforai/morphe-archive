@@ -1,12 +1,12 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.15.2** (`main`) · **184 patches** across **14 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.15.3** (`main`) · **188 patches** across **14 apps** · back to [README](../README.md)
 
 ---
 
 <a id="1111-comcloudflareonedotonedotonedotone"></a>
 
-## <img src="../.github/assets/apps/com.cloudflare.onedotonedotonedotone.png" alt="" height="24"> 1.1.1.1 (com.cloudflare.onedotonedotonedotone)
+## <img src="../.github/assets/apps/com.cloudflare.onedotonedotonedotone.png" alt="" width="24" height="24"> 1.1.1.1 (com.cloudflare.onedotonedotonedotone)
 
 **Supported versions:** `6.38.12`
 
@@ -43,7 +43,7 @@
 
 <a id="ezviz-comezviz"></a>
 
-## <img src="../.github/assets/apps/com.ezviz.png" alt="" height="24"> EZVIZ (com.ezviz)
+## <img src="../.github/assets/apps/com.ezviz.png" alt="" width="24" height="24"> EZVIZ (com.ezviz)
 
 **Supported versions:** `7.6.11.1125`
 
@@ -57,7 +57,7 @@
 
 <a id="http-sniffer-comanetcapturemock"></a>
 
-## <img src="../.github/assets/apps/com.anetcapture.mock.png" alt="" height="24"> HTTP Sniffer (com.anetcapture.mock)
+## <img src="../.github/assets/apps/com.anetcapture.mock.png" alt="" width="24" height="24"> HTTP Sniffer (com.anetcapture.mock)
 
 **Supported versions:** `3.1.1-ad_mob`
 
@@ -70,9 +70,9 @@
 
 <a id="locket-widget-comlocketlocket"></a>
 
-## <img src="../.github/assets/apps/com.locket.Locket.png" alt="" height="24"> Locket Widget (com.locket.Locket)
+## <img src="../.github/assets/apps/com.locket.Locket.png" alt="" width="24" height="24"> Locket Widget (com.locket.Locket)
 
-**Supported versions:** `2.4.1` (Requires Android 8.1+.)
+**Supported versions:** `2.5.1` (Requires Android 8.1+.)
 
 | Patch | Details |
 |---|---|
@@ -101,7 +101,9 @@
 | **Clone app** | Install Locket alongside the original with separate app data. Use a unique package name for each clone. Some sign-in methods and app links may not work.<br><sub>Options: Package name, App name</sub> |
 | **Compact camera layout for cover screens** | Adapts the camera screen to short cover-screen viewports: the preview moves to the left and the capture buttons stack in a side rail so they stay on-screen. Tall screens are unchanged. |
 | **Config editor** | Lets you toggle and edit any hidden feature-config (Remote Config) value inside Locket Extra → Debug. Your overrides are applied on top of all other toggles and take effect after restart; with none set, stock values are used. |
+| **Custom captions studio** | Adds a Custom Captions Studio in Locket Extra to design up to 16 custom emoji and 2/3-stop gradient caption cards merged into the caption picker.<br><sub>Options: Initial custom caption cards</sub> |
 | **Custom font** | Replaces Locket's text with a system font chosen in Locket Extra. Applies after restart. |
+| **Custom home screen widget** | Hides captions, sender avatar, badges/streak, or decorative frames on the home-screen widget, and optionally adds a frosted privacy blur. Configure in Locket Extra. |
 | **Custom quick reactions** | Replaces the quick-reaction row with your own emojis, chosen in Locket Extra. Applies after restart. |
 | **Custom zoom tap stops** | Lets the zoom button cycle through your own zoom ratios, chosen in Locket Extra. |
 | **Default quick reaction** | Chooses which emoji appears first in the quick-reaction row. Applies after restart. |
@@ -122,6 +124,7 @@
 | **Force-silent shutter** | Silences the camera shutter sound, including regions where Android forces the click (for example Japan and Korea). |
 | **Fresher friend & profile cache** | Refreshes friends and profiles in 1 hour instead of 1-7 days. Applies after restart. |
 | **Friends-of-friends suggestions** | Shows people your friends know in the friends list so you can add new friends. Applies after restart. |
+| **Full-res avatar viewer & save** | Long-press any profile avatar to preview it in full resolution, save it to Pictures/Locket, or copy its URL. Toggleable in Locket Extra. |
 | **Ghost mode for chat** | Stops Locket from telling the other person that you read their chat messages. Your own unread state still updates. Off by default; enable it in Locket Extra. Applies after restart. |
 | **Ghost mode for Lockets** | Stops Locket from reporting that you viewed a friend's Locket. The sender will not see a new view. Off by default; enable it in Locket Extra. Applies after restart. |
 | **Gold colour** | Changes the Gold theme accent to another colour from Locket's own palette. Choose the colour in Locket Extra. Applies after restart. |
@@ -139,9 +142,10 @@
 | **Keep screen awake** | Keeps the screen on while Locket is open. A Locket Extra switch can turn it off. |
 | **Keep unsent messages** | Keeps the cached text of a chat message after the sender unsends it. The sender still sees the message removed. |
 | **Larger History cache & pages** | Fetches 48 moments per History page, caches 12 months of journal and batches friend lookups. Applies after restart. |
-| **Longer video recording** | Allows the configured video lengths (30 seconds standard, 60 seconds with Gold) on Locket 2.4.1 instead of capping recordings at 10 seconds. |
+| **Longer video recording** | Allows the configured video lengths (30 seconds standard, 60 seconds with Gold) on Locket 2.5.1 instead of capping recordings at 10 seconds. |
 | **Microphone toggle** | Adds a mic button to the top-right of Locket's camera preview in video mode. Tap it to record the next video with or without sound. |
 | **Mirror front camera** | Mirrors the front camera preview and photo. Turn off to keep the unmirrored camera. Applies after restart. |
+| **Moment drafts** | Saves captured photo and video moments locally so you can reload them into the post-capture composer later. Manage saved drafts in Locket Extra. |
 | **Monthly Rewind 24/7** | Keeps the Monthly Rewind recap window available throughout the month. Server availability still applies. Applies after restart. |
 | **Music caption** | Brings back the Now Playing caption card on Android. Applies after restart. |
 | **Notification privacy shield** | Silences push notifications (no sender or message previews) while on; widget updates pause too. Controlled by a Locket Extra switch (off by default). |
@@ -180,7 +184,7 @@
 
 <a id="netmonster-czmroczisnetmonster"></a>
 
-## <img src="../.github/assets/apps/cz.mroczis.netmonster.png" alt="" height="24"> NetMonster (cz.mroczis.netmonster)
+## <img src="../.github/assets/apps/cz.mroczis.netmonster.png" alt="" width="24" height="24"> NetMonster (cz.mroczis.netmonster)
 
 **Supported versions:** `5.5.0` (Requires Android 12L+.)
 
@@ -194,7 +198,7 @@
 
 <a id="proxyman-comproxymanproxymanandroid"></a>
 
-## <img src="../.github/assets/apps/com.proxyman.proxymanandroid.png" alt="" height="24"> Proxyman (com.proxyman.proxymanandroid)
+## <img src="../.github/assets/apps/com.proxyman.proxymanandroid.png" alt="" width="24" height="24"> Proxyman (com.proxyman.proxymanandroid)
 
 **Supported versions:** `1.33.0`
 
@@ -206,7 +210,7 @@
 
 <a id="scientific-calculator-991-advancedscientificcalculatorcalc991plus"></a>
 
-## <img src="../.github/assets/apps/advanced.scientific.calculator.calc991.plus.png" alt="" height="24"> Scientific Calculator 991+ (advanced.scientific.calculator.calc991.plus)
+## <img src="../.github/assets/apps/advanced.scientific.calculator.calc991.plus.png" alt="" width="24" height="24"> Scientific Calculator 991+ (advanced.scientific.calculator.calc991.plus)
 
 **Supported versions:** `7.7.8.345`
 
@@ -220,7 +224,7 @@
 
 <a id="terabox-comduboxdrive"></a>
 
-## <img src="../.github/assets/apps/com.dubox.drive.png" alt="" height="24"> TeraBox (com.dubox.drive)
+## <img src="../.github/assets/apps/com.dubox.drive.png" alt="" width="24" height="24"> TeraBox (com.dubox.drive)
 
 **Supported versions:** `4.30.0`
 
@@ -232,7 +236,7 @@
 
 <a id="universal-copy-comcamelcorpuniversalcopy"></a>
 
-## <img src="../.github/assets/apps/com.camel.corp.universalcopy.png" alt="" height="24"> Universal Copy (com.camel.corp.universalcopy)
+## <img src="../.github/assets/apps/com.camel.corp.universalcopy.png" alt="" width="24" height="24"> Universal Copy (com.camel.corp.universalcopy)
 
 **Supported versions:** `7.2.3`
 
@@ -246,7 +250,7 @@
 
 <a id="vtvgo-vnvtvvtvgo"></a>
 
-## <img src="../.github/assets/apps/vn.vtv.vtvgo.png" alt="" height="24"> VTVGo (vn.vtv.vtvgo)
+## <img src="../.github/assets/apps/vn.vtv.vtvgo.png" alt="" width="24" height="24"> VTVGo (vn.vtv.vtvgo)
 
 **Supported versions:** `12.12.10`
 
@@ -271,9 +275,9 @@
 
 <a id="w3schools-comw3schoolsappprod"></a>
 
-## <img src="../.github/assets/apps/com.w3schools.app.prod.png" alt="" height="24"> W3Schools (com.w3schools.app.prod)
+## <img src="../.github/assets/apps/com.w3schools.app.prod.png" alt="" width="24" height="24"> W3Schools (com.w3schools.app.prod)
 
-**Supported versions:** `1.0.11`
+**Supported versions:** `1.0.12`
 
 | Patch | Details |
 |---|---|
@@ -313,7 +317,7 @@
 
 <a id="wedj-compioneerdjwedj"></a>
 
-## <img src="../.github/assets/apps/com.pioneerdj.WeDJ.png" alt="" height="24"> WeDJ (com.pioneerdj.WeDJ)
+## <img src="../.github/assets/apps/com.pioneerdj.WeDJ.png" alt="" width="24" height="24"> WeDJ (com.pioneerdj.WeDJ)
 
 **Supported versions:** `1.1.4.5` (Requires Android 13+.)
 
@@ -326,7 +330,7 @@
 
 <a id="wifi-master-comhalowifikeywifilocating"></a>
 
-## <img src="../.github/assets/apps/com.halo.wifikey.wifilocating.png" alt="" height="24"> WiFi Master (com.halo.wifikey.wifilocating)
+## <img src="../.github/assets/apps/com.halo.wifikey.wifilocating.png" alt="" width="24" height="24"> WiFi Master (com.halo.wifikey.wifilocating)
 
 **Supported versions:** `5.6.7`
 

@@ -1,3 +1,9 @@
+## [2.0.6](https://github.com/DutchPharaoh/DutchPharaoh-Patches/compare/v2.0.5...v2.0.6) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **gearslip:** Ask for the dashboard focus again on a new car connection ([4e0cf4e](https://github.com/DutchPharaoh/DutchPharaoh-Patches/commit/4e0cf4e997c8d6b08b8564707d6e2d6be040aff0))
+
 ## [2.0.5](https://github.com/DutchPharaoh/DutchPharaoh-Patches/compare/v2.0.4...v2.0.5) (2026-12-15)
 
 ### 🐛 Bug Fixes

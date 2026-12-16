@@ -1,7 +1,10 @@
 package app.morphe.extension.youtube.patches;
 
+import android.graphics.drawable.Drawable;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.RelativeLayout;
+import android.widget.TextView;
 
 import app.morphe.extension.shared.utils.ResourceUtils;
 import app.morphe.extension.shared.utils.Utils;
@@ -14,6 +17,7 @@ public class WideSearchBarLegacyPatch {
     // Loads the search bar deprecated by Google.
     private static final boolean wideSearchbarWithHeaderEnabled = Settings.ENABLE_WIDE_SEARCH_BAR_WITH_HEADER.get();
     private static final boolean wideSearchbarYouTabEnabled = Settings.ENABLE_WIDE_SEARCH_BAR_IN_YOU_TAB.get();
+    private static final boolean wideSearchbarGlassEnabled = Settings.ENABLE_WIDE_SEARCH_BAR_GLASS.get();
 
     public static boolean enableWideSearchBar(boolean original) {
         return wideSearchbarEnabled || original;
@@ -61,13 +65,16 @@ public class WideSearchBarLegacyPatch {
         if (!(view.findViewById(searchBarId) instanceof RelativeLayout searchBarView))
             return;
 
+        if ((wideSearchbarWithHeaderEnabled || wideSearchbarGlassEnabled) && searchBoxId == 0) {
+            searchBoxId = ResourceUtils.getIdIdentifier("search_box");
+            searchIconId = ResourceUtils.getIdIdentifier("search_icon");
+        }
+
         // When the deprecated search bar is loaded, two search bars overlap.
         // Manually hides another search bar.
         if (wideSearchbarWithHeaderEnabled) {
             if (youtubeTextId == 0) {
                 youtubeTextId = ResourceUtils.getIdIdentifier("youtube_text");
-                searchBoxId = ResourceUtils.getIdIdentifier("search_box");
-                searchIconId = ResourceUtils.getIdIdentifier("search_icon");
             }
             final View searchIconView = searchBarView.findViewById(searchIconId);
             final View searchBoxView = searchBarView.findViewById(searchBoxId);
@@ -81,7 +88,10 @@ public class WideSearchBarLegacyPatch {
             // Assign onClickListener and disable the effect when clicked.
             if (searchIconView != null && searchBoxView != null) {
                 searchIconView.setOnClickListener(view1 -> searchBoxView.callOnClick());
-                searchIconView.getBackground().setAlpha(0);
+                Drawable iconBackground = searchIconView.getBackground();
+                if (iconBackground != null) {
+                    iconBackground.mutate().setAlpha(0);
+                }
             }
         } else {
             // This is the legacy method - Wide search bar without YouTube header.
@@ -100,6 +110,14 @@ public class WideSearchBarLegacyPatch {
             } else {
                 searchBarView.setPadding(paddingStart, paddingTop, paddingRight, paddingBottom);
             }
+        }
+
+        // Keep the host layout, search action and accessibility nodes. Unknown layouts use the native style.
+        if (wideSearchbarGlassEnabled && searchBoxId != 0 && searchIconId != 0
+                && searchBarView.findViewById(searchBoxId) instanceof TextView searchBox
+                && searchBarView.findViewById(searchIconId) instanceof ImageView searchIcon) {
+            GlassWideSearchBar.style(searchBox);
+            searchIcon.setColorFilter(searchBox.getCurrentTextColor());
         }
     }
 }

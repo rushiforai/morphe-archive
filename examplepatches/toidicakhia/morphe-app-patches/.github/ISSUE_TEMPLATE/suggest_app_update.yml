@@ -1,0 +1,91 @@
+name: 🔄 Suggest app update
+description: Request support for a newer version of an already supported app.
+title: "suggest app update: "
+labels: ["app update"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        # toidicakhia's patches — suggest an app update
+
+        _You can write in English or Vietnamese. / Bạn có thể viết bằng tiếng Anh hoặc tiếng Việt._
+
+        Before suggesting an app update, please keep the following in mind:
+
+        - **Check the supported versions first**: Only the exact versions in the [README table](https://github.com/toidicakhia/morphe-app-patches#whats-inside) are supported. If the version you want is already listed, use the *Bug report* template instead.
+        - **Do not submit a duplicate suggestion**: Search for existing suggestions [here](https://github.com/toidicakhia/morphe-app-patches/issues?q=is%3Aissue+label%3A%22app+update%22).
+        - **Updates need fingerprint work**: Supporting a newer version usually means re-checking every patch against the new APK, so it may take time and is not guaranteed. If the app is not supported at all, use *Suggest new app* instead.
+  # Keep the app options in sync with the supported-apps table in README.md.
+  - type: dropdown
+    id: app
+    attributes:
+      label: App
+      description: The supported app you want updated.
+      options:
+        - 1.1.1.1
+        - Claude
+        - EZVIZ
+        - HTTP Sniffer
+        - Locket Widget
+        - NetMonster
+        - Proxyman
+        - Scientific Calculator 991+
+        - TeraBox
+        - Universal Copy
+        - VTVGo
+        - W3Schools
+        - WeDJ
+        - WiFi Master
+    validations:
+      required: true
+  - type: input
+    id: requested-version
+    attributes:
+      label: Requested app version
+      description: The newer version you want to be supported. The latest stable version is recommended.
+      placeholder: "e.g. 2.5.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: tried-status
+    attributes:
+      label: Have you tried the current patches on this version?
+      description: This tells whether the new version breaks patching, breaks the patched app, or is simply required.
+      options:
+        - I tried patching this version and patching fails
+        - Patches apply, but the patched app crashes or misbehaves
+        - I have not tried patching; the app forces me to update to this version
+        - I have not tried patching; I would like to use this newer version
+    validations:
+      required: true
+  - type: input
+    id: download-link
+    attributes:
+      label: Download link for the exact version
+      description: A link to the exact version above (Play Store listing or a reputable mirror of the exact build), so the APK can be obtained for testing. App versions can differ by region and architecture.
+      placeholder: "e.g. https://play.google.com/store/apps/details?id=com.example.app"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error logs
+      description: If patching fails or the patched app crashes, paste the Morphe patching log here, or exceptions captured by running `logcat | grep AndroidRuntime` in a shell.
+      render: shell
+  - type: textarea
+    id: additional-context
+    attributes:
+      label: Additional context
+      description: Add anything helpful — whether the app forces the update and the old version stops working, what changed in the new version, your device and Android version if the patched app crashes, or relevant links.
+  - type: checkboxes
+    id: acknowledgements
+    attributes:
+      label: Acknowledgements
+      description: Your suggestion will be closed if you don't follow the checklist below.
+      options:
+        - label: I have checked the supported versions in the README table; the requested version is not supported yet.
+          required: true
+        - label: I have searched existing suggestions and this is not a duplicate.
+          required: true
+        - label: I understand that supporting a new app version is not guaranteed and has no guaranteed timeline.
+          required: true
+        - label: All requested information has been provided properly.
+          required: true

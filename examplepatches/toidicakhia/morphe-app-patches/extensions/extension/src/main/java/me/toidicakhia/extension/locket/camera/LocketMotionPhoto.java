@@ -200,9 +200,14 @@ public final class LocketMotionPhoto {
             LocketVideoUpload.buildDraft(context, Uri.fromFile(extracted), captureVm);
         } catch (Throwable error) {
             LocketLogger.w(TAG, "Motion photo conversion failed", error);
-            if (extracted != null && extracted.exists()) {
-                extracted.delete();
-            }
+        } finally {
+            deleteQuietly(extracted);
+        }
+    }
+
+    private static void deleteQuietly(File file) {
+        if (file != null && file.exists()) {
+            file.delete();
         }
     }
 
@@ -289,40 +294,57 @@ public final class LocketMotionPhoto {
         }
     }
 
+    private static boolean isFtypBox(byte[] buf, int offset) {
+        return offset + 4 <= buf.length
+                && buf[offset] == 'f'
+                && buf[offset + 1] == 't'
+                && buf[offset + 2] == 'y'
+                && buf[offset + 3] == 'p';
+    }
+
+    private static long readUint32(byte[] buf, int offset) {
+        return ((buf[offset] & 0xffL) << 24)
+                | ((buf[offset + 1] & 0xffL) << 16)
+                | ((buf[offset + 2] & 0xffL) << 8)
+                | (buf[offset + 3] & 0xffL);
+    }
+
+    private static boolean isPlausibleBoxSize(long boxSize) {
+        return boxSize == 0 || boxSize == 1 || (boxSize >= 8 && boxSize <= 4096);
+    }
+
     static long scanForVideoStart(InputStream in) throws Exception {
-            byte[] buffer = new byte[1024 * 1024];
-            byte[] tail = new byte[0];
-            long consumed = 0;
-            int read;
-            while ((read = in.read(buffer)) != -1) {
-                byte[] window = new byte[tail.length + read];
-                System.arraycopy(tail, 0, window, 0, tail.length);
-                System.arraycopy(buffer, 0, window, tail.length, read);
-                long windowStart = consumed - tail.length;
-                for (int i = 0; i + 8 <= window.length; i++) {
-                    if ((window[i] & 0xff) == 0xff && (window[i + 1] & 0xff) == 0xd9
-                            && i + 10 <= window.length
-                            && isMp4BoxType(new byte[]{window[i + 6], window[i + 7], window[i + 8], window[i + 9]})) {
-                        long eoiBoxSize = ((window[i + 2] & 0xffL) << 24) | ((window[i + 3] & 0xffL) << 16)
-                                | ((window[i + 4] & 0xffL) << 8) | (window[i + 5] & 0xffL);
-                        if (eoiBoxSize == 0 || eoiBoxSize == 1
-                                || (eoiBoxSize >= 8 && eoiBoxSize <= 4096)) {
-                            return windowStart + i + 2;
-                        }
-                    }
-                    if (isMp4BoxType(new byte[]{window[i + 4], window[i + 5], window[i + 6], window[i + 7]})) {
-                        long boxSize = ((window[i] & 0xffL) << 24) | ((window[i + 1] & 0xffL) << 16)
-                                | ((window[i + 2] & 0xffL) << 8) | (window[i + 3] & 0xffL);
-                        // MP4 boxes at the video start are small (ftyp) or 64-bit/zero sized.
-                        if (boxSize == 0 || boxSize == 1 || (boxSize >= 8 && boxSize <= 4096)) {
-                            return windowStart + i;
-                        }
-                    }
-                }
-                tail = new byte[7];
-                System.arraycopy(window, window.length - 7, tail, 0, 7);
-                consumed += read;
+        byte[] buffer = new byte[1024 * 1024];
+        byte[] tail = new byte[0];
+        long consumed = 0;
+        long fallbackStart = -1;
+        int read;
+        while ((read = in.read(buffer)) != -1) {
+            if (read == 0) {
+                continue;
             }
-            return -1;
+            byte[] window = new byte[tail.length + read];
+            System.arraycopy(tail, 0, window, 0, tail.length);
+            System.arraycopy(buffer, 0, window, tail.length, read);
+            long windowStart = consumed - tail.length;
+            for (int i = 0; i + 8 <= window.length; i++) {
+                if ((window[i] & 0xff) == 0xff && (window[i + 1] & 0xff) == 0xd9
+                        && i + 10 <= window.length
+                        && isFtypBox(window, i + 6)
+                        && isPlausibleBoxSize(readUint32(window, i + 2))) {
+                    return windowStart + i + 2;
+                }
+                if (fallbackStart < 0 && isFtypBox(window, i + 4)
+                        && isPlausibleBoxSize(readUint32(window, i))) {
+                    // MP4 boxes at the video start are small (ftyp) or 64-bit/zero sized.
+                    fallbackStart = windowStart + i;
+                }
+            }
+            int keep = Math.min(9, window.length);
+            tail = new byte[keep];
+            System.arraycopy(window, window.length - keep, tail, 0, keep);
+            consumed += read;
+        }
+        return fallbackStart;
     }
 }

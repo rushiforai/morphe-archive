@@ -1,0 +1,84 @@
+name: Publish verified v2.5.2 MPP
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Enter PUBLISH_V2_5_2 to publish the verified v2.5.2 candidate
+        required: true
+        type: string
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: publish-v2.5.2
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && inputs.confirmation == 'PUBLISH_V2_5_2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NICOID_OFFICIAL_RELEASE_APPROVED: APPROVE
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Require successful main verification on this exact commit
+        run: |
+          set -euo pipefail
+          for workflow in verify-main.yml verify-release-mpp.yml codeql-advanced.yml; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?head_sha=$GITHUB_SHA&branch=main&event=push&status=success" --jq '.workflow_runs | length' | grep -Eq '^[1-9][0-9]*$'
+          done
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          test -z "$(git ls-remote origin refs/tags/v2.5.2)"
+          bash .github/scripts/prepare-v2.5.2-mpp.sh
+          python3 porting/revisions/v2.5.2-release/online-metadata.py --output "$RUNNER_TEMP/morphe-meta"
+      - name: Create a draft, verify its only asset, then publish
+        run: |
+          set -euo pipefail
+          tag=v2.5.2
+          bundle=patches/build/libs/patches-2.5.2.mpp
+          notes=.github/release-notes/v2.5.2.md
+          digest=sha256:8ed0e2a936d4af5c49b9ded6db9eb1c27f396f6fb65f51b4a94a84064b8fb611
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          test -z "$(git ls-remote origin refs/tags/$tag)"
+          gh release create "$tag" "$bundle" --draft --target "$GITHUB_SHA" --title "$tag" --notes-file "$notes"
+          gh release view "$tag" --json isDraft,assets --jq '.isDraft and (.assets | length == 1)' | grep -Fx true
+          release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name == "v2.5.2" and .draft) | .id')
+          [[ "$release_id" =~ ^[0-9]+$ ]]
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq '.[] | select(.name == "patches-2.5.2.mpp") | .digest')" = "$digest"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          gh release edit "$tag" --draft=false --latest
+          test "$(git ls-remote origin refs/tags/$tag | cut -f1)" = "$GITHUB_SHA"
+          gh release download "$tag" --pattern patches-2.5.2.mpp --dir "$RUNNER_TEMP/published"
+          python3 .github/scripts/verify-release-mpp.py check 2.5.2 "$RUNNER_TEMP/published/patches-2.5.2.mpp"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq '.body' > "$RUNNER_TEMP/published-notes.md"
+          python3 - "$notes" "$RUNNER_TEMP/published-notes.md" <<'PY'
+          from pathlib import Path
+          import sys
+          expected, published = [Path(p).read_text(encoding="utf-8").strip() for p in sys.argv[1:]]
+          assert expected == published
+          PY
+      - name: Advance Morphe feed only after the asset is verified
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          test "$(git ls-remote origin refs/tags/v2.5.2 | cut -f1)" = "$GITHUB_SHA"
+          install -m 0644 "$RUNNER_TEMP/morphe-meta/patches-list.json" patches-list.json
+          install -m 0644 "$RUNNER_TEMP/morphe-meta/patches-bundle.json" patches-bundle.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- patches-list.json patches-bundle.json
+          git commit -m 'chore(release): update Morphe feed to v2.5.2'
+          git push origin HEAD:refs/heads/main
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"
+      - name: Fast-forward dev if no development changes arrived
+        run: |
+          set -euo pipefail
+          git fetch origin refs/heads/dev:refs/remotes/origin/dev
+          if git merge-base --is-ancestor origin/dev HEAD; then
+            git push origin HEAD:refs/heads/dev
+          else
+            echo 'dev has moved independently; leaving its history untouched' >&2
+          fi

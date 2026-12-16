@@ -1,12 +1,15 @@
 name: Build
 
 # Builds the bundle on every push and pull request, so a change that breaks the patch or the
-# extension is caught before a release is requested.
+# extension is caught before a release is requested. Once a day it also checks the extension against
+# the newest Morphe release, so a change on Morphe's side shows here before a tester meets it.
 
 on:
   push:
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: "47 5 * * *" # 05:47 UTC, every day
 
 permissions:
   contents: read
@@ -30,3 +33,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew :patches:buildAndroid --no-daemon
+
+      # The editor is one build for every Morphe version: what it calls in Morphe's classes has to
+      # exist in the library of the latest Morphe release and of the latest pre-release.
+      - name: The extension links against Morphe's current libraries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/check_morphe_api.py

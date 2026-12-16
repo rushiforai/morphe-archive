@@ -25,8 +25,8 @@ internal val removePushNotificationsOption = booleanOption(
 /**
  * Marquee text shown in the player's message strip.
  *
- * The app draws this from the remote `message` key, mirrored into `mc.a.e` and
- * `ProApplication.G`. Stock the app fills it with its own promo; with this option on it is replaced
+ * The app draws this from the remote `message` key, mirrored into `mc.a.d` and
+ * `ProApplication.F`. Stock the app fills it with its own promo; with this option on it is replaced
  * by [marqueeTextOption] instead of being blanked. One line, no newline escape needed - the
  * strip is a single TextView and scrolls whatever it is given.
  */

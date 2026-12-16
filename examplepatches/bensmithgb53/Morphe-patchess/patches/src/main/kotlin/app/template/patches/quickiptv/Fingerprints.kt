@@ -1,6 +1,7 @@
 package app.template.patches.quickiptv
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -68,4 +69,56 @@ internal object ComposeClickableOnKeyEventFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "Z",
     parameters = listOf("Landroid/view/KeyEvent;")
+)
+
+internal object PlayerControllerInitFingerprint : Fingerprint(
+    definingClass = "Lc33;",
+    name = "<init>",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
+    returnType = "V",
+    parameters = listOf("Landroid/app/Application;", "Lbs0;", "Lrq2;", "Lhx;"),
+    filters = listOf(
+        methodCall(
+            definingClass = "Lsr1;",
+            name = "<init>"
+        )
+    )
+)
+
+internal object PlayerControllerPlayUrlFingerprint : Fingerprint(
+    definingClass = "Lc33;",
+    name = "b",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("Ljava/lang/String;", "J")
+)
+
+internal object PlayerListenerOnPlaybackStateChangedFingerprint : Fingerprint(
+    definingClass = "Lb33;",
+    name = "k",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("I")
+)
+
+internal object PlayerListenerOnIsPlayingChangedFingerprint : Fingerprint(
+    definingClass = "Lb33;",
+    name = "G",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("Z")
+)
+
+internal object PlayerListenerOnPlayerErrorFingerprint : Fingerprint(
+    definingClass = "Lb33;",
+    name = "v",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("Lz31;"),
+    filters = listOf(
+        fieldAccess(
+            definingClass = "Lfe3;",
+            name = "a"
+        )
+    )
 )

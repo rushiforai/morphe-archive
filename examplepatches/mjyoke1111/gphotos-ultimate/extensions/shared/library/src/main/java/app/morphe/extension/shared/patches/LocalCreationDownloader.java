@@ -1,232 +1,136 @@
 package app.morphe.extension.shared.patches;
 
-import app.morphe.extension.shared.requests.TrustedGoogleMedia;
-
-import android.accounts.Account;
+import android.accounts.*;
 import android.annotation.SuppressLint;
-import android.accounts.AccountManager;
-import android.accounts.AccountManagerFuture;
-import android.content.BroadcastReceiver;
-import android.content.ContentResolver;
-import android.content.ContentValues;
-import android.content.Context;
-import android.content.Intent;
-import android.content.IntentFilter;
-import android.content.SharedPreferences;
+import android.content.*;
 import android.graphics.Bitmap;
-import android.media.ExifInterface;
-import android.media.MediaScannerConnection;
+import android.media.*;
 import android.net.Uri;
-import android.os.Build;
-import android.os.Bundle;
-import android.os.Environment;
-import android.os.Handler;
-import android.os.Looper;
-import android.os.Parcelable;
-import android.os.SystemClock;
+import android.os.*;
 import android.provider.MediaStore;
-import app.morphe.extension.shared.diagnostics.SafeLog;
-import android.widget.Toast;
-
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
+import java.io.*;
+import java.lang.ref.WeakReference;
+import java.lang.reflect.*;
+import java.net.HttpURLConnection;
 import java.text.SimpleDateFormat;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import java.util.SimpleTimeZone;
-import java.util.TimeZone;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.regex.*;
 
-/**
- * Intercepts saving memory collages in Google Photos.
- * Instead of committing the collage solely to Google's cloud server (which debits account storage quota),
- * this downloader exports the image stream directly to the device's Pictures/Google Photos folder.
- * Google Photos then detects the local file and can back it up under the Pixel XL quota-free exemption.
- *
- * Highlight videos are intentionally NOT intercepted — Google Photos handles their export natively
- * via its own pending-download pipeline (Lbgth;), naming them <Fife_hash>-ExportedMemoryVideo.mp4
- * and later renaming to IMG_<yyyyMMdd_HHmmss>-VIDEO_HIGHLIGHT.mp4.
- *
- * It also hooks into SaveCreationMixin->e(bwel) to check if a collage has already been saved
- * locally. While the permanent saved flag (SharedPreferences) is set, the Save button is
- * suppressed/hidden (matching official behavior), even if the local file is deleted later.
- */
+import app.morphe.extension.shared.diagnostics.SafeLog;
+import app.morphe.extension.shared.patches.storage.LocalLibraryIndex;
+import app.morphe.extension.shared.patches.toolkit.ToolkitBindings;
+import app.morphe.extension.shared.requests.TrustedGoogleMedia;
+import app.morphe.extension.shared.settings.MorpheUiPrimitives;
+
+/** Intercepts saving memory/MFY/hero collages locally into {@code Pictures/Google Photos} and hosts DCIM decoupling hooks. */
 public class LocalCreationDownloader {
     public static boolean isPatchIncluded() { return false; }
     public static boolean isDcimControlIncluded() { return false; }
     public static final String ACTION_CLEAR_SAVED_MEMORIES = "app.morphe.action.CLEAR_SAVED_MEMORIES";
-    private static final String TAG = "LocalCreationDownloader";
-    private static final String PREFS_NAME = "morphe_saved_creations";
-    private static final String PREF_KEY_DCIM_DECOUPLING = "morphe_dcim_decoupling_enabled";
-    private static volatile Boolean sDcimDecouplingEnabled = null;
+
+    private static final String TAG = "LocalCreationDownloader", PREFS_NAME = "morphe_saved_creations",
+            PREF_KEY_DCIM_DECOUPLING = "morphe_dcim_decoupling_enabled";
+    private static final int MAX_TRACKED_CREATIONS = 256;
+    private static final long MIN_TS_MS = 946684800000L;
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
-    private static final Set<String> sSavedKeys = Collections.synchronizedSet(new HashSet<>());
-    private static final Set<String> sSavingKeys = Collections.synchronizedSet(new HashSet<>());
-    private static final int MAX_TRACKED_CREATIONS = 256;
-    private static final Pattern ID_VALUE_PATTERN = Pattern.compile("idValue=(\\d+)");
-    private static final Pattern MEDIA_KEY_SHORT_PATTERN = Pattern.compile("(?:mediaKey='|dedupKey='|itm:)([A-Za-z0-9_-]{10,})");
-    private static final Pattern FIFE_URL_PATTERN = Pattern.compile("https?://[a-zA-Z0-9.-]*googleusercontent\\.com/[^'\"\\s,\\]\\}]+");
-    private static final Pattern GENERAL_URL_PATTERN = Pattern.compile("https?://[^'\"\\s,\\]\\}]+");
-    private static final Pattern MEDIA_KEY_LONG_PATTERN = Pattern.compile("(?:mediaKey='|itm:)([A-Za-z0-9_-]{20,})");
+    private static final Set<String> sSavedKeys = Collections.synchronizedSet(new HashSet<>()),
+            sSavingKeys = Collections.synchronizedSet(new HashSet<>());
+    private static final Pattern ID_VALUE_PATTERN = Pattern.compile("idValue=(\\d+)"),
+            MEDIA_KEY_SHORT_PATTERN = Pattern.compile("(?:mediaKey='|dedupKey='|itm:)([A-Za-z0-9_-]{10,})"),
+            FIFE_URL_PATTERN = Pattern.compile("https?://[a-zA-Z0-9.-]*googleusercontent\\.com/[^'\"\\s,\\]\\}]+"),
+            GENERAL_URL_PATTERN = Pattern.compile("https?://[^'\"\\s,\\]\\}]+"),
+            MEDIA_KEY_LONG_PATTERN = Pattern.compile("(?:mediaKey='|itm:)([A-Za-z0-9_-]{20,})");
 
-    private static <K, V> Map<K, V> createBoundedLruMap(int maxEntries) {
-        return Collections.synchronizedMap(new java.util.LinkedHashMap<K, V>(32, 0.75f, true) {
-            @Override
-            protected boolean removeEldestEntry(Map.Entry<K, V> eldest) {
-                return size() > maxEntries;
-            }
+    private static <K, V> Map<K, V> lruMap() {
+        return Collections.synchronizedMap(new LinkedHashMap<K, V>(32, 0.75f, true) {
+            @Override protected boolean removeEldestEntry(Map.Entry<K, V> e) { return size() > MAX_TRACKED_CREATIONS; }
         });
     }
 
-    private static final Map<String, Object> sCardMediaMap = createBoundedLruMap(MAX_TRACKED_CREATIONS);
-    private static final Map<Object, Object> sWsfMediaMap = Collections.synchronizedMap(new java.util.WeakHashMap<>());
-    private static final Map<String, Object> sIdMediaMap = createBoundedLruMap(MAX_TRACKED_CREATIONS);
-    private static final Map<String, String> sIdCardMap = createBoundedLruMap(MAX_TRACKED_CREATIONS);
-    private static final Map<Object, String> sWsfCardMap = Collections.synchronizedMap(new java.util.WeakHashMap<>());
-    private static final Map<String, Object> sCardWsfMap = createBoundedLruMap(MAX_TRACKED_CREATIONS);
-    private static volatile boolean sReceiverRegistered = false;
-    private static volatile Context sAppContext = null;
-    private static volatile java.lang.ref.WeakReference<Object> sCurrentMfyMixin = null;
-    private static volatile java.lang.ref.WeakReference<Object> sCurrentPresenter = null;
+    private static final Map<String, Object> sCardMediaMap = lruMap(), sIdMediaMap = lruMap(), sCardWsfMap = lruMap();
+    private static final Map<String, String> sIdCardMap = lruMap();
+    private static final Map<Object, Object> sWsfMediaMap = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Object, String> sWsfCardMap = Collections.synchronizedMap(new WeakHashMap<>());
+    private static volatile Boolean sDcimDecouplingEnabled;
+    private static volatile boolean sReceiverRegistered, sStatusInterfaceResolved;
+    private static volatile Context sAppContext;
+    private static volatile WeakReference<Object> sCurrentMfyMixin, sCurrentPresenter;
+    private static volatile Object sCurrentMfyDelegate;
+    private static Class<?> sCachedStatusInterface;
+
+    private static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE); }
+
+    private static Context resolveAppContext(Context hint) {
+        Context app = hint != null ? hint.getApplicationContext() : getApplicationContext();
+        if (app != null) { sAppContext = app; ensureReceiverRegistered(app); }
+        return app;
+    }
+
+    private static void copyStream(InputStream in, OutputStream out) throws IOException {
+        byte[] buf = new byte[16384]; int len;
+        while ((len = in.read(buf)) > 0) out.write(buf, 0, len);
+        out.flush();
+    }
+
+    private static void finishSaveToast(Context app, boolean ok) {
+        MorpheUiPrimitives.toast(app, ok ? "Saved creation to Google Photos" : "Failed to save creation");
+    }
+
+    private static void pruneSavedKeys(boolean removeCardKeys) {
+        synchronized (sSavedKeys) {
+            for (Iterator<String> it = sSavedKeys.iterator(); it.hasNext(); ) {
+                String k = it.next();
+                if (removeCardKeys ? k.startsWith("card_") : !(k.startsWith("card_") || sCardMediaMap.containsKey(k))) it.remove();
+            }
+        }
+    }
 
     public static synchronized void clearMfySavedRegistry(Context context) {
-        Context ctx = context != null ? context.getApplicationContext() : getApplicationContext();
+        Context ctx = resolveAppContext(context);
         if (ctx != null) {
-            SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-            SharedPreferences.Editor edit = prefs.edit();
-            Map<String, ?> all = prefs.getAll();
-            for (String key : all.keySet()) {
-                if (key.startsWith("card_")) {
-                    edit.remove(key);
-                    String rawId = key.substring(5);
-                    edit.remove(rawId);
-                    sSavedKeys.remove(key);
-                    sSavedKeys.remove(rawId);
-                } else if (sCardMediaMap.containsKey(key)) {
-                    edit.remove(key);
-                    sSavedKeys.remove(key);
-                    sSavedKeys.remove("card_" + key);
-                }
+            SharedPreferences p = prefs(ctx); SharedPreferences.Editor ed = p.edit();
+            for (String key : p.getAll().keySet()) {
+                if (key.startsWith("card_")) { String raw = key.substring(5); ed.remove(key).remove(raw); sSavedKeys.remove(key); sSavedKeys.remove(raw); }
+                else if (sCardMediaMap.containsKey(key)) { ed.remove(key); sSavedKeys.remove(key); sSavedKeys.remove("card_" + key); }
             }
-            edit.commit();
-        }
-
-        sSavedKeys.removeIf(k -> k.startsWith("card_"));
-        java.util.List<String> cardKeys;
-        synchronized (sCardMediaMap) {
-            cardKeys = new java.util.ArrayList<>(sCardMediaMap.keySet());
-        }
-        for (String id : cardKeys) {
-            sSavedKeys.remove(id);
-        }
-        sCardMediaMap.clear();
-        sWsfMediaMap.clear();
-        sIdMediaMap.clear();
-        sIdCardMap.clear();
-        sWsfCardMap.clear();
-        sCardWsfMap.clear();
-
-        // Reset active MfyMixin state flow
-        if (sCurrentMfyMixin != null && sCurrentMfyMixin.get() != null) {
+            ed.commit();
             try {
-                Object mfyMixin = sCurrentMfyMixin.get();
-                Object flow = getStateFlowObject(mfyMixin, getBoundMfyMixinStateFlowField());
-                if (flow != null && writeStateFlow(flow, new HashMap<>())) {
-                    SafeLog.i(TAG, "Cleared MFY state flow in clearMfySavedRegistry");
+                File[] accts = new File(ctx.getFilesDir(), "accountstorage").listFiles();
+                if (accts != null) for (File acct : accts) {
+                    File pb = new File(acct, "protodb/made_for_you_creation_initial_data.pb");
+                    if (pb.exists() && pb.delete()) SafeLog.i(TAG, "Deleted MFY initial data pb: " + pb.getAbsolutePath());
                 }
-            } catch (Throwable t) {
-                SafeLog.w(TAG, "Failed clearing MfyMixin state flow", t);
-            }
+            } catch (Throwable t) { SafeLog.w(TAG, "Error deleting mfy initial data pb", t); }
         }
+        pruneSavedKeys(true);
+        synchronized (sCardMediaMap) { for (String id : new ArrayList<>(sCardMediaMap.keySet())) sSavedKeys.remove(id); }
+        sCardMediaMap.clear(); sWsfMediaMap.clear(); sIdMediaMap.clear(); sIdCardMap.clear(); sWsfCardMap.clear(); sCardWsfMap.clear();
 
-        // Reset active Presenter state and sets
-        final Object pres = (sCurrentPresenter != null) ? sCurrentPresenter.get() : sCurrentMfyDelegate;
-        if (pres != null) {
-            try {
-                MAIN_HANDLER.post(() -> {
-                    try {
-                        updatePresenterSets(pres, null, null, false);
-                        updatePresenterStateFlow(pres, null, null, false);
-                        invokePresenterRefresh(pres);
-                    } catch (Throwable ignored) {}
-                });
-                SafeLog.i(TAG, "Cleared presenter saved sets and triggered refresh in clearMfySavedRegistry");
-            } catch (Throwable t) {
-                SafeLog.w(TAG, "Failed clearing presenter in clearMfySavedRegistry", t);
-            }
-        }
-
-        // Also clear made_for_you_creation_initial_data.pb across all accounts so fallback re-queries fresh state
-        try {
-            if (ctx != null) {
-                File filesDir = ctx.getFilesDir();
-                File accountStorage = new File(filesDir, "accountstorage");
-                if (accountStorage.exists() && accountStorage.isDirectory()) {
-                    File[] accts = accountStorage.listFiles();
-                    if (accts != null) {
-                        for (File acct : accts) {
-                            File pb = new File(acct, "protodb/made_for_you_creation_initial_data.pb");
-                            if (pb.exists()) {
-                                if (pb.delete()) {
-                                    SafeLog.i(TAG, "Deleted MFY initial data pb: " + pb.getAbsolutePath());
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        } catch (Throwable t) {
-            SafeLog.w(TAG, "Error deleting mfy initial data pb in clearMfySavedRegistry", t);
-        }
-
+        Object mixin = sCurrentMfyMixin != null ? sCurrentMfyMixin.get() : null;
+        if (mixin != null) writeStateFlow(getStateFlowObject(mixin, getBoundMfyMixinStateFlowField()), new HashMap<>());
+        Object pres = sCurrentPresenter != null ? sCurrentPresenter.get() : sCurrentMfyDelegate;
+        if (pres != null) MAIN_HANDLER.post(() -> {
+            updatePresenterSets(pres, null, null, false);
+            updatePresenterStateFlow(pres, null, null, false);
+            invokePresenterRefresh(pres);
+        });
         SafeLog.i(TAG, "Cleared MFY saved creations registry.");
     }
 
     public static synchronized void clearStorySavedRegistry(Context context) {
-        Context ctx = context != null ? context.getApplicationContext() : getApplicationContext();
+        Context ctx = resolveAppContext(context);
         if (ctx != null) {
-            SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-            SharedPreferences.Editor edit = prefs.edit();
-            Map<String, ?> all = prefs.getAll();
-            for (String key : all.keySet()) {
-                if (!key.startsWith("card_") && !sCardMediaMap.containsKey(key)) {
-                    edit.remove(key);
-                }
-            }
-            edit.commit();
+            SharedPreferences p = prefs(ctx); SharedPreferences.Editor ed = p.edit();
+            for (String key : p.getAll().keySet()) if (!key.startsWith("card_") && !sCardMediaMap.containsKey(key)) ed.remove(key);
+            ed.commit();
         }
-        sSavedKeys.removeIf(k -> !k.startsWith("card_") && !sCardMediaMap.containsKey(k));
-
+        pruneSavedKeys(false);
         SafeLog.i(TAG, "Cleared Story saved creations registry.");
     }
 
-    public static synchronized void clearSavedRegistry(Context context) {
-        clearMfySavedRegistry(context);
-        clearStorySavedRegistry(context);
-    }
+    public static synchronized void clearSavedRegistry(Context context) { clearMfySavedRegistry(context); clearStorySavedRegistry(context); }
 
     @SuppressLint("UnspecifiedRegisterReceiverFlag")
     private static void ensureReceiverRegistered(Context context) {
@@ -234,251 +138,98 @@ public class LocalCreationDownloader {
         synchronized (LocalCreationDownloader.class) {
             if (sReceiverRegistered) return;
             try {
-                Context appCtx = context.getApplicationContext();
-                BroadcastReceiver receiver = new BroadcastReceiver() {
-                    @Override
-                    public void onReceive(Context ctx, Intent intent) {
-                        if (intent != null && ACTION_CLEAR_SAVED_MEMORIES.equals(intent.getAction())) {
-                            clearSavedRegistry(ctx);
-                            MAIN_HANDLER.post(() -> {
-                                Toast.makeText(ctx, "Morphe: Saved memories registry reset", Toast.LENGTH_SHORT).show();
-                            });
+                Context app = context.getApplicationContext();
+                BroadcastReceiver rec = new BroadcastReceiver() {
+                    @Override public void onReceive(Context c, Intent i) {
+                        if (i != null && ACTION_CLEAR_SAVED_MEMORIES.equals(i.getAction())) {
+                            clearSavedRegistry(c);
+                            MAIN_HANDLER.post(() -> MorpheUiPrimitives.toast(c, "Morphe: Saved memories registry reset"));
                         }
                     }
                 };
-                IntentFilter filter = new IntentFilter(ACTION_CLEAR_SAVED_MEMORIES);
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    appCtx.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
-                } else {
-                    appCtx.registerReceiver(receiver, filter);
-                }
+                IntentFilter f = new IntentFilter(ACTION_CLEAR_SAVED_MEMORIES);
+                if (Build.VERSION.SDK_INT >= 33) app.registerReceiver(rec, f, Context.RECEIVER_NOT_EXPORTED);
+                else app.registerReceiver(rec, f);
                 sReceiverRegistered = true;
-                SafeLog.i(TAG, "Registered broadcast receiver for " + ACTION_CLEAR_SAVED_MEMORIES);
-            } catch (Throwable t) {
-                SafeLog.w(TAG, "Failed registering clear receiver", t);
-            }
+            } catch (Throwable t) { SafeLog.w(TAG, "Failed registering clear receiver", t); }
         }
     }
 
-    /**
-     * Interception entry point called directly from SaveCreationMixin (Lakxr->h).
-     *
-     * @param saveCreationMixin The SaveCreationMixin instance (this)
-     * @param mediaList         The collection of media items (Collection<_1846>) to save
-     * @return true if intercepted and handled locally; false to allow Google Photos standard cloud save
-     */
-    public static boolean onSaveRequested(Object saveCreationMixin, Object mediaList) {
-        if (saveCreationMixin == null || mediaList == null) {
-            return false;
-        }
-
+    public static boolean onSaveRequested(Object mixin, Object mediaList) {
+        if (mixin == null || !(mediaList instanceof Collection)) return false;
+        Collection<?> items = (Collection<?>) mediaList;
+        if (items.isEmpty()) return false;
         try {
-            Context context = extractContext(saveCreationMixin);
-            if (context == null) {
-                context = getApplicationContext();
+            Context app = resolveAppContext((Context) findFieldValByType(mixin, Context.class));
+            boolean allSaved = true, hasItem = false;
+            for (Object media : items) { if (media != null) { hasItem = true; if (!isCreationSaved(media)) allSaved = false; } }
+            if (!hasItem) return false;
+            if (allSaved) { notifySaveSuccess(mixin, mediaList, SystemClock.elapsedRealtime()); notifyStoryUi(mixin); return true; }
+            long startMs = SystemClock.elapsedRealtime();
+            Set<String> saving = new HashSet<>();
+            for (Object media : items) if (media != null) {
+                String ik = extractItemKey(media); if (ik != null) saving.add(ik);
+                CreationTime t = extractCreationTime(media); if (t != null && t.utcMs > 0) saving.add("file_" + getOfficialCollageFileName(t));
             }
-            if (context != null) {
-                sAppContext = context.getApplicationContext();
-                ensureReceiverRegistered(sAppContext);
-            }
+            sSavingKeys.addAll(saving); notifySaveStarted(mixin, mediaList); notifyStoryUi(mixin);
 
-            Collection<?> items = (mediaList instanceof Collection)
-                    ? (Collection<?>) mediaList
-                    : null;
-            if (items == null || items.isEmpty()) {
-                return false;
-            }
-
-            // Check if all items in the request are already saved locally
-            boolean allAlreadySaved = true;
-            for (Object media : items) {
-                if (media != null && !isCreationSaved(media)) {
-                    allAlreadySaved = false;
-                    break;
-                }
-            }
-
-            if (allAlreadySaved) {
-                SafeLog.i(TAG, "Creation is already saved locally on device. Suppressing duplicate download.");
-                notifySaveSuccess(saveCreationMixin, mediaList, SystemClock.elapsedRealtime());
-                notifyStoryUi(saveCreationMixin);
-                return true;
-            }
-
-
-            final Context appContext = sAppContext != null ? sAppContext : context.getApplicationContext();
-
-            // Pre-validate that at least one valid item exists in the request
-            boolean canAttemptSave = false;
-            for (Object media : items) {
-                if (media != null) {
-                    canAttemptSave = true;
-                    break;
-                }
-            }
-
-            if (!canAttemptSave) {
-                SafeLog.w(TAG, "No valid items in save request. Falling back to Google Photos standard cloud save.");
-                return false;
-            }
-
-            final long startTimeMs = SystemClock.elapsedRealtime();
-
-            // Mark items as saving so isCreationSaved() returns false during the save process
-            // and allows the toolbar button to display the saving state
-            final Set<String> currentSavingKeys = new HashSet<>();
-            for (Object media : items) {
-                if (media == null) continue;
-                String itemKey = extractItemKey(media);
-                if (itemKey != null) currentSavingKeys.add(itemKey);
-                CreationTime time = extractCreationTime(media);
-                if (time != null && time.utcMs > 0) {
-                    String fileName = getOfficialCollageFileName(time);
-                    if (fileName != null) currentSavingKeys.add("file_" + fileName);
-                }
-            }
-            sSavingKeys.addAll(currentSavingKeys);
-
-            // Notify listeners that saving has started (triggers Saving state in toolbar)
-            notifySaveStarted(saveCreationMixin, mediaList);
-            notifyStoryUi(saveCreationMixin);
-
-            SafeLog.i(TAG, "Intercepted creation save request for " + items.size() + " item(s). Redirecting to Pictures/Google Photos.");
-
-            // Dispatch background save to avoid blocking the main UI thread
             EXECUTOR.execute(() -> {
-                int successCount = 0;
-                for (Object media : items) {
-                    if (media == null) continue;
-                    if (saveSingleItem(appContext, media)) {
-                        successCount++;
-                    }
-                }
-
-                final int saved = successCount;
+                int ok = 0; for (Object media : items) if (media != null && app != null && saveSingleItem(app, media)) ok++;
+                int saved = ok;
                 MAIN_HANDLER.post(() -> {
-                    sSavingKeys.removeAll(currentSavingKeys);
+                    sSavingKeys.removeAll(saving);
                     if (saved > 0) {
-                        SafeLog.i(TAG, "Successfully exported " + saved + " creation(s) to Pictures/Google Photos.");
-                        for (Object media : items) {
-                            if (media == null) continue;
-                            String itemKey = extractItemKey(media);
-                            CreationTime time = extractCreationTime(media);
-                            String fileName = (time != null && time.utcMs > 0) ? getOfficialCollageFileName(time) : null;
-                            long utcMs = time != null ? time.utcMs : 0;
-                            recordSavedItem(appContext, itemKey, null, fileName, null, utcMs);
+                        for (Object media : items) if (media != null) {
+                            CreationTime t = extractCreationTime(media);
+                            recordSavedItem(app, extractItemKey(media), null, (t != null && t.utcMs > 0) ? getOfficialCollageFileName(t) : null);
                         }
-                        notifySaveSuccess(saveCreationMixin, mediaList, startTimeMs);
-                        notifyStoryUi(saveCreationMixin);
-                        if (appContext != null) {
-                            Toast.makeText(appContext, "Saved creation to Google Photos", Toast.LENGTH_SHORT).show();
-                        }
-                    } else {
-                        SafeLog.w(TAG, "Failed to resolve local stream for creation item(s).");
-                        if (appContext != null) {
-                            Toast.makeText(appContext, "Failed to save creation", Toast.LENGTH_SHORT).show();
-                        }
+                        notifySaveSuccess(mixin, mediaList, startMs); notifyStoryUi(mixin);
                     }
+                    finishSaveToast(app, saved > 0);
                 });
             });
-
             return true;
-        } catch (Throwable t) {
-            SafeLog.e(TAG, "Error during onSaveRequested interception", t);
-            return false;
-        }
+        } catch (Throwable t) { SafeLog.e(TAG, "Error during onSaveRequested", t); return false; }
     }
 
-    /**
-     * Intercepts saving Made-For-You creations from MFYCreationMixin (Lqkq->d).
-     */
+    private static void completeMfySavedUi(Object pres, Object mfyMixin, String id) {
+        recordCardSaved(id);
+        if (pres != null) updateMfyCardTileState(pres, id, true, false);
+        updateMfySaveStatus(mfyMixin, id, true);
+        MAIN_HANDLER.postDelayed(() -> {
+            if (pres != null) { updateMfyCardTileState(pres, id, true, true); invokePresenterRefresh(pres); }
+            updateMfySaveStatus(mfyMixin, id, null);
+        }, 700);
+    }
+
     public static boolean onMfySaveRequested(Object mfyMixin, Object mediaItem, String id) {
         if (mfyMixin == null || mediaItem == null) return false;
         try {
-            sCurrentMfyMixin = new java.lang.ref.WeakReference<>(mfyMixin);
-            Context context = extractContext(mfyMixin);
-            if (context == null) context = getApplicationContext();
-            if (context != null) {
-                sAppContext = context.getApplicationContext();
-                ensureReceiverRegistered(sAppContext);
-            }
-            final Context appContext = sAppContext != null ? sAppContext : (context != null ? context.getApplicationContext() : null);
-
-            final Object pres = (sCurrentPresenter != null) ? sCurrentPresenter.get() : sCurrentMfyDelegate;
-
-            // Immediately mark THIS specific card as Saving... in StateFlow and mixin
-            if (pres != null) {
-                updateMfyCardTileState(pres, id, false, false);
-            }
+            sCurrentMfyMixin = new WeakReference<>(mfyMixin);
+            Context app = resolveAppContext((Context) findFieldValByType(mfyMixin, Context.class));
+            Object pres = sCurrentPresenter != null ? sCurrentPresenter.get() : sCurrentMfyDelegate;
+            if (pres != null) updateMfyCardTileState(pres, id, false, false);
             updateMfySaveStatus(mfyMixin, id, false);
-
-            // If already saved in registry, show Saved and cleanly remove it after short delay
-            if (isCreationSaved(mediaItem) || isCardSaved(id)) {
-                SafeLog.i(TAG, "MFY creation " + id + " is already saved locally. Suppressing duplicate download.");
-                recordCardSaved(id);
-                if (pres != null) {
-                    updateMfyCardTileState(pres, id, true, false);
-                }
-                updateMfySaveStatus(mfyMixin, id, true);
-                MAIN_HANDLER.postDelayed(() -> {
-                    if (pres != null) {
-                        updateMfyCardTileState(pres, id, true, true);
-                        invokePresenterRefresh(pres);
-                    }
-                    updateMfySaveStatus(mfyMixin, id, null);
-                }, 700);
-                return true;
-            }
-
-            CreationTime time = extractCreationTime(mediaItem);
-            String collageFileName = (time != null && time.utcMs > 0) ? getOfficialCollageFileName(time) : null;
-            String animFileName = (time != null && time.utcMs > 0) ? ("IMG_" + time.formatLocalFileName() + "-ANIMATION.mp4") : null;
-            String itemKey = extractItemKey(mediaItem);
-            long utcMs = time != null ? time.utcMs : 0;
-            if (appContext != null) {
-                recordSavedItem(appContext, itemKey, id, collageFileName, null, utcMs);
-            }
-
-            SafeLog.i(TAG, "Intercepted MFY creation save for ID " + id + ". Exporting to Pictures/Google Photos in background.");
-
+            if (isCreationSaved(mediaItem) || isCardSaved(id)) { completeMfySavedUi(pres, mfyMixin, id); return true; }
+            CreationTime t = extractCreationTime(mediaItem);
+            if (app != null) recordSavedItem(app, extractItemKey(mediaItem), id, (t != null && t.utcMs > 0) ? getOfficialCollageFileName(t) : null);
             EXECUTOR.execute(() -> {
-                if (appContext != null) {
-                    boolean success = saveSingleItem(appContext, mediaItem);
-                    MAIN_HANDLER.post(() -> {
-                        if (success) {
-                            recordCardSaved(id);
-                            Toast.makeText(appContext, "Saved creation to Google Photos", Toast.LENGTH_SHORT).show();
-                            SafeLog.i(TAG, "Successfully exported MFY creation " + id + " to Pictures/Google Photos.");
-                            if (pres != null) {
-                                updateMfyCardTileState(pres, id, true, false);
-                            }
-                            updateMfySaveStatus(mfyMixin, id, true);
-                            MAIN_HANDLER.postDelayed(() -> {
-                                if (pres != null) {
-                                    updateMfyCardTileState(pres, id, true, true);
-                                    invokePresenterRefresh(pres);
-                                }
-                                updateMfySaveStatus(mfyMixin, id, null);
-                            }, 700);
-                        } else {
-                            Toast.makeText(appContext, "Failed to save creation", Toast.LENGTH_SHORT).show();
-                            SafeLog.w(TAG, "Failed exporting MFY creation " + id);
-                            if (pres != null) {
-                                updateMfyCardTileState(pres, id, null, false);
-                            }
-                            updateMfySaveStatus(mfyMixin, id, null);
-                        }
-                    });
-                }
+                if (app == null) return;
+                boolean ok = saveSingleItem(app, mediaItem);
+                MAIN_HANDLER.post(() -> {
+                    finishSaveToast(app, ok);
+                    if (ok) completeMfySavedUi(pres, mfyMixin, id);
+                    else {
+                        if (pres != null) updateMfyCardTileState(pres, id, null, false);
+                        updateMfySaveStatus(mfyMixin, id, null);
+                    }
+                });
             });
             return true;
-        } catch (Throwable t) {
-            SafeLog.e(TAG, "Error during onMfySaveRequested interception", t);
-            return false;
-        }
+        } catch (Throwable t) { SafeLog.e(TAG, "Error during onMfySaveRequested", t); return false; }
     }
 
-    // Patch-time bound MFY & MediaUriProvider symbols (rewritten by DCIMAndBackupControlPatch via returnEarly)
+    // Patch-time bound MFY & MediaUriProvider symbols (rewritten via returnEarly; keep names exact).
     private static String getBoundStatusInterfaceClass() { return ""; }
     private static String getBoundSavedStatusClass() { return ""; }
     private static String getBoundSavedStatusField() { return "a"; }
@@ -500,92 +251,68 @@ public class LocalCreationDownloader {
     private static String getBoundQualityEnumClass() { return ""; }
     private static String getBoundQualityOriginalField() { return "d"; }
 
-    private static boolean isStateFlowObject(Object val) {
-        if (val == null) return false;
-        Class<?> cls = val.getClass();
-        String getName = getBoundStateFlowGetMethod();
-        String setName = getBoundStateFlowSetMethod();
-        try {
-            cls.getMethod(getName);
-            cls.getMethod(setName, Object.class);
-            return true;
-        } catch (NoSuchMethodException ignored) {}
-        try {
-            cls.getMethod("getValue");
-            cls.getMethod("setValue", Object.class);
-            return true;
-        } catch (NoSuchMethodException ignored) {}
-        return false;
+    private static Object getFieldValue(Object target, String name) {
+        if (target == null || name == null || name.isEmpty()) return null;
+        try { Field f = target.getClass().getDeclaredField(name); f.setAccessible(true); return f.get(target); }
+        catch (Throwable ignored) { return null; }
     }
 
-    private static Object getStateFlowObject(Object owner, String boundFieldName) {
+    private static Field findFieldOfType(Object owner, Class<?> type) {
         if (owner == null) return null;
-        if (boundFieldName != null && !boundFieldName.isEmpty()) {
-            try {
-                Field f = owner.getClass().getDeclaredField(boundFieldName);
-                f.setAccessible(true);
-                Object v = f.get(owner);
-                if (v != null) return v;
-            } catch (Throwable ignored) {}
-        }
-        for (Field f : owner.getClass().getDeclaredFields()) {
-            try {
-                f.setAccessible(true);
-                Object v = f.get(owner);
-                if (isStateFlowObject(v)) return v;
-            } catch (Throwable ignored) {}
-        }
+        for (Field f : owner.getClass().getDeclaredFields()) if (type.isAssignableFrom(f.getType())) { f.setAccessible(true); return f; }
         return null;
     }
 
-    private static Object readStateFlow(Object flow) {
-        if (flow == null) return null;
-        try {
-            Method m = flow.getClass().getMethod(getBoundStateFlowGetMethod());
-            return m.invoke(flow);
-        } catch (Throwable ignored) {}
-        try {
-            Method m = flow.getClass().getMethod("getValue");
-            return m.invoke(flow);
+    private static Object findFieldValByType(Object owner, Class<?> type) {
+        Field f = findFieldOfType(owner, type);
+        if (f == null) return null;
+        try { return f.get(owner); } catch (Throwable ignored) { return null; }
+    }
+
+    private static Object invokeZeroArg(Object target, String... names) {
+        if (target == null) return null;
+        for (String n : names) if (n != null && !n.isEmpty()) try {
+            Method m = target.getClass().getMethod(n); m.setAccessible(true); return m.invoke(target);
         } catch (Throwable ignored) {}
         return null;
     }
+
+    private static Object unwrapWrapper(Object w) { Object v = invokeZeroArg(w, "a", "get"); return v != null ? v : w; }
+
+    private static boolean hasMethod(Class<?> c, String n, Class<?>... p) {
+        try { c.getMethod(n, p); return true; } catch (NoSuchMethodException e) { return false; }
+    }
+
+    private static Object getStateFlowObject(Object owner, String boundField) {
+        if (owner == null) return null;
+        Object bound = getFieldValue(owner, boundField);
+        if (bound != null) return bound;
+        for (Field f : owner.getClass().getDeclaredFields()) try {
+            f.setAccessible(true); Object v = f.get(owner);
+            if (v != null && ((hasMethod(v.getClass(), getBoundStateFlowGetMethod()) && hasMethod(v.getClass(), getBoundStateFlowSetMethod(), Object.class))
+                    || (hasMethod(v.getClass(), "getValue") && hasMethod(v.getClass(), "setValue", Object.class)))) return v;
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    private static Object readStateFlow(Object flow) { return invokeZeroArg(flow, getBoundStateFlowGetMethod(), "getValue"); }
 
     private static boolean writeStateFlow(Object flow, Object value) {
         if (flow == null) return false;
-        try {
-            Method m = flow.getClass().getMethod(getBoundStateFlowSetMethod(), Object.class);
-            m.invoke(flow, value);
-            return true;
-        } catch (Throwable ignored) {}
-        try {
-            Method m = flow.getClass().getMethod("setValue", Object.class);
-            m.invoke(flow, value);
-            return true;
+        for (String n : new String[]{getBoundStateFlowSetMethod(), "setValue"}) try {
+            flow.getClass().getMethod(n, Object.class).invoke(flow, value); return true;
         } catch (Throwable ignored) {}
         return false;
     }
 
-    private static void invokePresenterRefresh(Object presenter) {
-        if (presenter == null) return;
-        try {
-            Method m = presenter.getClass().getMethod(getBoundPresenterRefreshMethod(), boolean.class);
-            m.invoke(presenter, false);
-        } catch (Throwable ignored) {}
+    private static void invokePresenterRefresh(Object pres) {
+        if (pres != null) try { pres.getClass().getMethod(getBoundPresenterRefreshMethod(), boolean.class).invoke(pres, false); } catch (Throwable ignored) {}
     }
-
-    private static volatile boolean sStatusInterfaceResolved = false;
-    private static Class<?> sCachedStatusInterface = null;
 
     private static Class<?> getStatusInterface(ClassLoader cl) {
         if (sStatusInterfaceResolved) return sCachedStatusInterface;
-        List<String> interfaceCandidates = app.morphe.extension.shared.patches.toolkit.ToolkitBindings.candidates(
-                getBoundStatusInterfaceClass(), "tac", "ssf", "slm", "soc");
-        for (String ifaceName : interfaceCandidates) {
-            try {
-                sCachedStatusInterface = Class.forName(ifaceName, true, cl);
-                if (sCachedStatusInterface != null) break;
-            } catch (Throwable ignored) {}
+        for (String iface : ToolkitBindings.candidates(getBoundStatusInterfaceClass(), "tac", "ssf", "slm", "soc")) {
+            try { sCachedStatusInterface = Class.forName(iface, true, cl); break; } catch (Throwable ignored) {}
         }
         sStatusInterfaceResolved = true;
         return sCachedStatusInterface;
@@ -593,239 +320,88 @@ public class LocalCreationDownloader {
 
     private static Object resolveStatusObject(boolean saved) {
         ClassLoader cl = LocalCreationDownloader.class.getClassLoader();
-        Class<?> statusInterface = getStatusInterface(cl);
-        if (saved) {
-            List<String> savedClasses = app.morphe.extension.shared.patches.toolkit.ToolkitBindings.candidates(
-                    getBoundSavedStatusClass(), "tab", "sse", "sob", "sll");
-            String fieldName = getBoundSavedStatusField();
-            if (fieldName == null || fieldName.isEmpty()) fieldName = "a";
-            for (String clsName : savedClasses) {
-                try {
-                    Class<?> cls = Class.forName(clsName, true, cl);
-                    if (android.os.Parcelable.class.isAssignableFrom(cls) &&
-                            (statusInterface == null || statusInterface.isAssignableFrom(cls))) {
-                        Field f = cls.getDeclaredField(fieldName);
-                        f.setAccessible(true);
-                        Object val = f.get(null);
-                        if (val != null) return val;
-                    }
-                } catch (Throwable ignored) {}
+        Class<?> iface = getStatusInterface(cl);
+        List<String> clsList = saved ? ToolkitBindings.candidates(getBoundSavedStatusClass(), "tab", "sse", "sob", "sll")
+                : ToolkitBindings.candidates(getBoundSavingStatusClass(), "taa", "ssd", "soa", "slk");
+        String fn = saved ? getBoundSavedStatusField() : getBoundSavingStatusField();
+        if (fn == null || fn.isEmpty()) fn = "a";
+        for (String cn : clsList) try {
+            Class<?> c = Class.forName(cn, true, cl);
+            if (Parcelable.class.isAssignableFrom(c) && (iface == null || iface.isAssignableFrom(c))) {
+                Field f = c.getDeclaredField(fn); f.setAccessible(true); Object v = f.get(null); if (v != null) return v;
             }
-        } else {
-            List<String> savingClasses = app.morphe.extension.shared.patches.toolkit.ToolkitBindings.candidates(
-                    getBoundSavingStatusClass(), "taa", "ssd", "soa", "slk");
-            String fieldName = getBoundSavingStatusField();
-            if (fieldName == null || fieldName.isEmpty()) fieldName = "a";
-            for (String clsName : savingClasses) {
-                try {
-                    Class<?> cls = Class.forName(clsName, true, cl);
-                    if (android.os.Parcelable.class.isAssignableFrom(cls) &&
-                            (statusInterface == null || statusInterface.isAssignableFrom(cls))) {
-                        Field f = cls.getDeclaredField(fieldName);
-                        f.setAccessible(true);
-                        Object val = f.get(null);
-                        if (val != null) return val;
-                    }
-                } catch (Throwable ignored) {}
-            }
-        }
+        } catch (Throwable ignored) {}
         return null;
     }
 
-    public static String extractCardIdFromSna(Object snaObj) {
-        if (snaObj == null) return null;
+    public static String extractCardIdFromSna(Object sna) {
+        if (sna == null) return null;
+        Object a = getFieldValue(sna, "a");
+        if (a instanceof String) return (String) a;
+        return (String) findFieldValByType(sna, String.class);
+    }
+
+    private static Object rebuildWithCtor(Object orig, String[] fields, String overrideField, boolean overrideList, Object overrideVal) {
+        if (orig == null) return null;
         try {
-            Field aField = snaObj.getClass().getDeclaredField("a");
-            aField.setAccessible(true);
-            Object idVal = aField.get(snaObj);
-            return (idVal instanceof String) ? (String) idVal : null;
-        } catch (Throwable t) {
-            for (Field f : snaObj.getClass().getDeclaredFields()) {
-                if (f.getType() == String.class) {
-                    try {
-                        f.setAccessible(true);
-                        Object v = f.get(snaObj);
-                        if (v != null) return (String) v;
-                    } catch (Throwable ignored) {}
-                }
+            Class<?> c = orig.getClass(); Object[] args = new Object[fields.length];
+            for (int i = 0; i < fields.length; i++) {
+                String fn = fields[i];
+                if (overrideField != null && fn.equals(overrideField)) args[i] = overrideVal;
+                else { Field f = c.getDeclaredField(fn); f.setAccessible(true); args[i] = (overrideList && List.class.isAssignableFrom(f.getType())) ? overrideVal : f.get(orig); }
             }
-        }
+            for (Constructor<?> ctor : c.getConstructors()) if (ctor.getParameterTypes().length == args.length) { ctor.setAccessible(true); return ctor.newInstance(args); }
+        } catch (Throwable t) { SafeLog.w(TAG, "Failed rebuilding object via ctor", t); }
         return null;
     }
 
-    private static Object createUpdatedSna(Object originalTile, Object newStatus) {
-        if (originalTile == null) return null;
+    public static void updateMfyCardTileState(Object pres, String cardId, Boolean saved, boolean remove) {
+        if (pres == null || cardId == null) return;
         try {
-            Class<?> snaClass = originalTile.getClass();
-            String boundOrder = getBoundTileCtorFields();
-            String[] fieldNames = (boundOrder != null && !boundOrder.isEmpty())
-                    ? boundOrder.split(",")
-                    : new String[]{"a", "b", "c", "h", "d", "e", "f", "g"};
-            String statusField = getBoundTileStatusField();
-            Object[] args = new Object[fieldNames.length];
-            for (int i = 0; i < fieldNames.length; i++) {
-                String fn = fieldNames[i];
-                if (fn.equals(statusField)) {
-                    args[i] = newStatus;
-                } else {
-                    Field f = snaClass.getDeclaredField(fn);
-                    f.setAccessible(true);
-                    args[i] = f.get(originalTile);
-                }
-            }
-
-            for (Constructor<?> ctor : snaClass.getConstructors()) {
-                if (ctor.getParameterTypes().length == args.length) {
-                    ctor.setAccessible(true);
-                    return ctor.newInstance(args);
-                }
-            }
-        } catch (Throwable t) {
-            SafeLog.w(TAG, "Failed creating updated sna tile", t);
-        }
-        return null;
-    }
-
-    private static Object createUpdatedSny(Object originalSny, List<?> newTiles) {
-        if (originalSny == null) return null;
-        try {
-            Class<?> snyClass = originalSny.getClass();
-            String boundOrder = getBoundStateWrapperCtorFields();
-            String[] fieldNames = (boundOrder != null && !boundOrder.isEmpty())
-                    ? boundOrder.split(",")
-                    : new String[]{"d", "a", "b", "c"};
-            Object[] args = new Object[fieldNames.length];
-            for (int i = 0; i < fieldNames.length; i++) {
-                Field f = snyClass.getDeclaredField(fieldNames[i]);
-                f.setAccessible(true);
-                if (List.class.isAssignableFrom(f.getType())) {
-                    args[i] = newTiles;
-                } else {
-                    args[i] = f.get(originalSny);
-                }
-            }
-
-            for (Constructor<?> ctor : snyClass.getConstructors()) {
-                if (ctor.getParameterTypes().length == args.length) {
-                    ctor.setAccessible(true);
-                    return ctor.newInstance(args);
-                }
-            }
-        } catch (Throwable t) {
-            SafeLog.w(TAG, "Failed creating updated sny", t);
-        }
-        return null;
-    }
-
-    public static void updateMfyCardTileState(Object presenter, String cardId, Boolean saved, boolean remove) {
-        if (presenter == null || cardId == null) return;
-        try {
-            Object flow = getStateFlowObject(presenter, getBoundPresenterStateFlowField());
-            if (flow == null) return;
-
-            Object curSny = readStateFlow(flow);
-            if (curSny == null) return;
-
-            Field aField = null;
-            for (Field f : curSny.getClass().getDeclaredFields()) {
-                if (List.class.isAssignableFrom(f.getType())) {
-                    aField = f;
-                    break;
-                }
-            }
-            if (aField == null) return;
-            aField.setAccessible(true);
-            List<?> tiles = (List<?>) aField.get(curSny);
-            if (tiles == null || tiles.isEmpty()) return;
-
-            List<Object> newTiles = new ArrayList<>();
-            boolean found = false;
-            Object statusObj = (saved != null) ? resolveStatusObject(saved.booleanValue()) : null;
-
+            Object flow = getStateFlowObject(pres, getBoundPresenterStateFlowField()), curSny = readStateFlow(flow);
+            Field aF = findFieldOfType(curSny, List.class); if (aF == null) return;
+            List<?> tiles = (List<?>) aF.get(curSny); if (tiles == null || tiles.isEmpty()) return;
+            String to = getBoundTileCtorFields(), wo = getBoundStateWrapperCtorFields();
+            String[] tf = (to != null && !to.isEmpty()) ? to.split(",") : new String[]{"a", "b", "c", "h", "d", "e", "f", "g"};
+            String[] wf = (wo != null && !wo.isEmpty()) ? wo.split(",") : new String[]{"d", "a", "b", "c"};
+            Object stObj = saved != null ? resolveStatusObject(saved) : null;
+            List<Object> newTiles = new ArrayList<>(); boolean found = false;
             for (Object tile : tiles) {
                 if (tile == null) continue;
-                String tileId = extractCardIdFromSna(tile);
-                if (cardId.equals(tileId)) {
+                if (cardId.equals(extractCardIdFromSna(tile))) {
                     found = true;
-                    if (remove) {
-                        // Omit from newTiles
-                        continue;
-                    } else {
-                        Object updatedTile = createUpdatedSna(tile, statusObj);
-                        if (updatedTile != null) {
-                            newTiles.add(updatedTile);
-                        } else {
-                            newTiles.add(tile);
-                        }
-                    }
-                } else {
-                    newTiles.add(tile);
-                }
+                    if (!remove) { Object up = rebuildWithCtor(tile, tf, getBoundTileStatusField(), false, stObj); newTiles.add(up != null ? up : tile); }
+                } else newTiles.add(tile);
             }
+            if (found) { Object ns = rebuildWithCtor(curSny, wf, null, true, newTiles); if (ns != null) writeStateFlow(flow, ns); }
+        } catch (Throwable t) { SafeLog.w(TAG, "Error in updateMfyCardTileState", t); }
+    }
 
-            if (found) {
-                Object newSny = createUpdatedSny(curSny, newTiles);
-                if (newSny != null && writeStateFlow(flow, newSny)) {
-                    SafeLog.i(TAG, "updateMfyCardTileState: Successfully updated sny in StateFlow for " + cardId + " (saved=" + saved + ", remove=" + remove + ", newSize=" + newTiles.size() + ")");
-                }
-            }
-        } catch (Throwable t) {
-            SafeLog.w(TAG, "Error in updateMfyCardTileState", t);
+    private static Map<Object, Object> copySanitizedStatusMap(Object cur) {
+        Map<Object, Object> nm = (cur instanceof Map) ? new HashMap<>((Map<?, ?>) cur) : new HashMap<>();
+        Class<?> iface = getStatusInterface(LocalCreationDownloader.class.getClassLoader());
+        for (Iterator<Map.Entry<Object, Object>> it = nm.entrySet().iterator(); it.hasNext(); ) {
+            Object v = it.next().getValue();
+            if (!(v instanceof Parcelable) || (iface != null && !iface.isInstance(v))) it.remove();
         }
+        return nm;
     }
 
     public static void onMfyMixinBound(Object mfyMixin) {
         if (mfyMixin == null) return;
         try {
-            sCurrentMfyMixin = new java.lang.ref.WeakReference<>(mfyMixin);
-            Context ctx = getApplicationContext();
-            if (ctx == null) return;
-            SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-            Map<String, ?> all = prefs.getAll();
-            if (all == null || all.isEmpty()) return;
-
-            Object flow = getStateFlowObject(mfyMixin, getBoundMfyMixinStateFlowField());
-            if (flow != null) {
-                Object cur = readStateFlow(flow);
-                Map<Object, Object> newMap = (cur instanceof Map) ? new HashMap<>((Map<?, ?>) cur) : new HashMap<>();
-                // Purge any corrupted or non-status objects from map
-                ClassLoader cl = LocalCreationDownloader.class.getClassLoader();
-                Class<?> statusInterface = getStatusInterface(cl);
-                Iterator<Map.Entry<Object, Object>> it = newMap.entrySet().iterator();
-                while (it.hasNext()) {
-                    Map.Entry<Object, Object> entry = it.next();
-                    Object val = entry.getValue();
-                    if (val == null || !(val instanceof android.os.Parcelable)) {
-                        it.remove();
-                        continue;
-                    }
-                    if (statusInterface != null && !statusInterface.isInstance(val)) {
-                        it.remove();
-                    }
-                }
-
-                Object savedObj = resolveStatusObject(true);
-
-                if (savedObj instanceof android.os.Parcelable) {
-                    boolean changed = false;
-                    for (String k : all.keySet()) {
-                        if (k.startsWith("card_")) {
-                            newMap.put(k.substring(5), savedObj);
-                            changed = true;
-                        } else if (k.startsWith("itm:")) {
-                            newMap.put(k, savedObj);
-                            changed = true;
-                        }
-                    }
-
-                    if (changed && writeStateFlow(flow, newMap)) {
-                        SafeLog.d(TAG, "Pre-populated MFY state flow with saved creations in onMfyMixinBound");
-                    }
-                }
+            sCurrentMfyMixin = new WeakReference<>(mfyMixin);
+            Context ctx = getApplicationContext(); if (ctx == null) return;
+            Map<String, ?> all = prefs(ctx).getAll(); if (all == null || all.isEmpty()) return;
+            Object flow = getStateFlowObject(mfyMixin, getBoundMfyMixinStateFlowField()), savedObj = resolveStatusObject(true);
+            if (flow == null || !(savedObj instanceof Parcelable)) return;
+            Map<Object, Object> nm = copySanitizedStatusMap(readStateFlow(flow)); boolean changed = false;
+            for (String k : all.keySet()) {
+                if (k.startsWith("card_")) { nm.put(k.substring(5), savedObj); changed = true; }
+                else if (k.startsWith("itm:")) { nm.put(k, savedObj); changed = true; }
             }
-        } catch (Throwable t) {
-            SafeLog.w(TAG, "Error in onMfyMixinBound", t);
-        }
+            if (changed) writeStateFlow(flow, nm);
+        } catch (Throwable t) { SafeLog.w(TAG, "Error in onMfyMixinBound", t); }
     }
 
     private static void updateMfySaveStatus(Object mfyMixin, String id, Boolean saved) {
@@ -833,2005 +409,635 @@ public class LocalCreationDownloader {
         try {
             Object flow = getStateFlowObject(mfyMixin, getBoundMfyMixinStateFlowField());
             if (flow != null) {
-                Object cur = readStateFlow(flow);
-                Map<Object, Object> newMap = (cur instanceof Map) ? new HashMap<>((Map<?, ?>) cur) : new HashMap<>();
-                // Purge any corrupted or non-status objects from map
-                ClassLoader cl = LocalCreationDownloader.class.getClassLoader();
-                Class<?> statusInterface = getStatusInterface(cl);
-                Iterator<Map.Entry<Object, Object>> it = newMap.entrySet().iterator();
-                while (it.hasNext()) {
-                    Map.Entry<Object, Object> entry = it.next();
-                    Object val = entry.getValue();
-                    if (val == null || !(val instanceof android.os.Parcelable)) {
-                        it.remove();
-                        continue;
-                    }
-                    if (statusInterface != null && !statusInterface.isInstance(val)) {
-                        it.remove();
-                    }
-                }
-
-                if (saved == null) {
-                    newMap.remove(id);
-                } else {
-                    Object statusObj = resolveStatusObject(saved.booleanValue());
-                    if (statusObj instanceof android.os.Parcelable) {
-                        newMap.put(id, statusObj);
-                    }
-                }
-
-                if (writeStateFlow(flow, newMap)) {
-                    SafeLog.i(TAG, "Updated MFY state flow for ID " + id + " to " + (saved == null ? "REMOVED" : (saved ? "SAVED" : "SAVING")));
-                }
+                Map<Object, Object> nm = copySanitizedStatusMap(readStateFlow(flow));
+                if (saved == null) nm.remove(id);
+                else { Object st = resolveStatusObject(saved); if (st instanceof Parcelable) nm.put(id, st); }
+                writeStateFlow(flow, nm);
             }
-
-            // Remove from pending creations map
-            try {
-                Field pendingField = mfyMixin.getClass().getDeclaredField(getBoundMfyMixinPendingMapField());
-                pendingField.setAccessible(true);
-                Map<?, ?> pendingMap = (Map<?, ?>) pendingField.get(mfyMixin);
-                if (pendingMap != null) {
-                    pendingMap.remove(id);
-                }
-            } catch (Throwable ignored) {}
-        } catch (Throwable t) {
-            SafeLog.w(TAG, "Could not update MFY status for " + id, t);
-        }
+            Object pending = getFieldValue(mfyMixin, getBoundMfyMixinPendingMapField());
+            if (pending instanceof Map) ((Map<?, ?>) pending).remove(id);
+        } catch (Throwable t) { SafeLog.w(TAG, "Could not update MFY status for " + id, t); }
     }
-
 
     public static boolean isCardSaved(String cardId) {
         if (cardId == null) return false;
         if (sSavedKeys.contains("card_" + cardId) || sSavedKeys.contains(cardId)) return true;
         Context ctx = getApplicationContext();
         if (ctx != null) {
-            SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-            if (prefs.getBoolean("card_" + cardId, false) || prefs.getBoolean(cardId, false)) {
-                sSavedKeys.add("card_" + cardId);
-                sSavedKeys.add(cardId);
-                return true;
-            }
+            SharedPreferences p = prefs(ctx);
+            if (p.getBoolean("card_" + cardId, false) || p.getBoolean(cardId, false)) { sSavedKeys.add("card_" + cardId); sSavedKeys.add(cardId); return true; }
         }
         return false;
     }
 
     public static void recordCardSaved(String cardId) {
         if (cardId == null) return;
-        sSavedKeys.add("card_" + cardId);
-        sSavedKeys.add(cardId);
+        sSavedKeys.add("card_" + cardId); sSavedKeys.add(cardId);
         Context ctx = getApplicationContext();
-        if (ctx != null) {
-            try {
-                SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-                prefs.edit().putBoolean("card_" + cardId, true).putBoolean(cardId, true).commit();
-            } catch (Throwable ignored) {}
-        }
+        if (ctx != null) try { prefs(ctx).edit().putBoolean("card_" + cardId, true).putBoolean(cardId, true).commit(); } catch (Throwable ignored) {}
     }
 
-    private static volatile Object sCurrentMfyDelegate;
+    public static void onMfyDelegateInit(Object delegate) { if (delegate != null) { sCurrentMfyDelegate = delegate; sCurrentPresenter = new WeakReference<>(delegate); } }
+    public static Object onMfyLoadCreations(Object snnDelegate, Object sngResult) { return sngResult; }
 
-    /**
-     * Captures the MFYSectionDelegate instance at the beginning of snn.j execution
-     * before p0 can be overwritten by local register allocations.
-     */
-    public static void onMfyDelegateInit(Object delegate) {
-        if (delegate != null) {
-            sCurrentMfyDelegate = delegate;
-            sCurrentPresenter = new java.lang.ref.WeakReference<>(delegate);
-        }
-    }
-
-    /**
-     * Retained for backward compatibility. Simply returns sngResult directly without pulling
-     * old historical assistant cards from SQLite, matching official Google Photos behavior.
-     */
-    public static Object onMfyLoadCreations(Object snnDelegate, Object sngResult) {
-        return sngResult;
-    }
-
-    private static List<?> extractListFromSng(Object sngObj) {
-        if (sngObj == null) return null;
-        try {
-            for (Field f : sngObj.getClass().getDeclaredFields()) {
-                if (List.class.isAssignableFrom(f.getType())) {
-                    f.setAccessible(true);
-                    return (List<?>) f.get(sngObj);
-                }
-            }
-        } catch (Throwable ignored) {}
-        return null;
-    }
-
-    /**
-     * Called at instruction 0 of snn.q(str, bzdj).
-     * If the card has already been saved, returns true to signal q to return null immediately.
-     * This causes snn.d to cleanly skip saved cards and pull the next un-saved creation from SQLite.
-     */
-    public static boolean shouldFilterMfyCard(Object presenter, String cardId, Object mediaItem) {
-        if (presenter != null) {
-            sCurrentPresenter = new java.lang.ref.WeakReference<>(presenter);
-            sCurrentMfyDelegate = presenter;
-        }
+    public static boolean shouldFilterMfyCard(Object pres, String cardId, Object mediaItem) {
+        onMfyDelegateInit(pres);
         if (cardId == null) return false;
-        if (mediaItem != null) {
-            sCardMediaMap.put(cardId, mediaItem);
-        }
+        if (mediaItem != null) sCardMediaMap.put(cardId, mediaItem);
         try {
-            boolean saved = isCreationSaved(mediaItem) || isCardSaved(cardId);
-            if (saved) {
-                recordCardSaved(cardId);
-                updatePresenterSets(presenter, cardId, null, true);
-                SafeLog.d(TAG, "shouldFilterMfyCard: Skipping saved card " + cardId);
-                return true;
-            }
-        } catch (Throwable t) {
-            SafeLog.w(TAG, "Error in shouldFilterMfyCard", t);
-        }
+            if (isCreationSaved(mediaItem) || isCardSaved(cardId)) { recordCardSaved(cardId); updatePresenterSets(pres, cardId, null, true); return true; }
+        } catch (Throwable t) { SafeLog.w(TAG, "Error in shouldFilterMfyCard", t); }
         return false;
     }
 
-    /**
-     * Legacy hook retained for backward compatibility.
-     */
-    public static void onCheckHeroCardSaved(Object presenter, String cardId, Object mediaItem) {
-        shouldFilterMfyCard(presenter, cardId, mediaItem);
-    }
+    public static void onCheckHeroCardSaved(Object pres, String cardId, Object mediaItem) { shouldFilterMfyCard(pres, cardId, mediaItem); }
 
-    private static void updatePresenterSets(Object presenter, Object cardId, Object wsf, boolean saved) {
-        if (presenter == null) return;
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void updatePresenterSets(Object pres, Object cardId, Object wsf, boolean saved) {
+        if (pres == null) return;
         try {
-            for (Field f : presenter.getClass().getDeclaredFields()) {
-                f.setAccessible(true);
-                Object setObj = f.get(presenter);
-                if (setObj == null) continue;
-
-                String name = f.getName();
-                boolean isE = getBoundPresenterPendingSetField().equals(name);
-                boolean isJ = getBoundPresenterSavedSetField().equals(name);
-
-                if (!isE && !isJ && !Set.class.isAssignableFrom(f.getType()) && !f.getType().getName().contains("KeySetView")) {
-                    continue;
-                }
-
+            String pPend = getBoundPresenterPendingSetField();
+            for (Field f : pres.getClass().getDeclaredFields()) {
+                f.setAccessible(true); Object setObj = f.get(pres); if (setObj == null) continue;
+                boolean isE = pPend.equals(f.getName()), isJ = getBoundPresenterSavedSetField().equals(f.getName());
+                if (!isE && !isJ && !Set.class.isAssignableFrom(f.getType()) && !f.getType().getName().contains("KeySetView")) continue;
+                boolean add = (isE && !saved) || (!isE && saved), clr = !isE && !saved && cardId == null && wsf == null;
                 if (setObj instanceof Set) {
                     Set set = (Set) setObj;
-                    if (isE) {
-                        if (saved) {
-                            if (cardId != null) set.remove(cardId);
-                            if (wsf != null) set.remove(wsf);
-                        } else {
-                            if (cardId != null) set.add(cardId);
-                            if (wsf != null) set.add(wsf);
-                        }
-                    } else if (isJ) {
-                        if (saved) {
-                            if (cardId != null) set.add(cardId);
-                            if (wsf != null) set.add(wsf);
-                        } else {
-                            if (cardId != null) set.remove(cardId);
-                            if (wsf != null) set.remove(wsf);
-                            if (cardId == null && wsf == null) set.clear();
-                        }
-                    } else if (saved) {
-                        if (cardId != null) set.add(cardId);
-                        if (wsf != null) set.add(wsf);
-                    } else if (cardId == null && wsf == null) {
-                        set.clear();
+                    if (add) { if (cardId != null) set.add(cardId); if (wsf != null) set.add(wsf); }
+                    else { if (cardId != null) set.remove(cardId); if (wsf != null) set.remove(wsf); if (clr) set.clear(); }
+                } else try {
+                    String target = add ? "add" : "remove";
+                    for (Method sm : setObj.getClass().getMethods()) if (sm.getParameterTypes().length == 1 && target.equals(sm.getName())) {
+                        if (cardId != null) sm.invoke(setObj, cardId); if (wsf != null) sm.invoke(setObj, wsf); break;
                     }
-                } else {
-                    // Reflection for desugared ConcurrentHashMap$KeySetView
-                    try {
-                        Method addMethod = null;
-                        Method removeMethod = null;
-                        for (Method sm : setObj.getClass().getMethods()) {
-                            if (sm.getName().equals("add") && sm.getParameterTypes().length == 1) addMethod = sm;
-                            if (sm.getName().equals("remove") && sm.getParameterTypes().length == 1) removeMethod = sm;
-                        }
-                        if (isE) {
-                            if (saved && removeMethod != null) {
-                                if (cardId != null) removeMethod.invoke(setObj, cardId);
-                                if (wsf != null) removeMethod.invoke(setObj, wsf);
-                            } else if (!saved && addMethod != null) {
-                                if (cardId != null) addMethod.invoke(setObj, cardId);
-                                if (wsf != null) addMethod.invoke(setObj, wsf);
-                            }
-                        } else if (isJ) {
-                            if (saved && addMethod != null) {
-                                if (cardId != null) addMethod.invoke(setObj, cardId);
-                                if (wsf != null) addMethod.invoke(setObj, wsf);
-                            } else if (!saved) {
-                                if (removeMethod != null) {
-                                    if (cardId != null) removeMethod.invoke(setObj, cardId);
-                                    if (wsf != null) removeMethod.invoke(setObj, wsf);
-                                }
-                                if (cardId == null && wsf == null) {
-                                    try {
-                                        Method clearMethod = setObj.getClass().getMethod("clear");
-                                        clearMethod.invoke(setObj);
-                                    } catch (Throwable ignored) {}
-                                }
-                            }
-                        }
-                    } catch (Throwable ignored) {}
-                }
+                    if (clr) setObj.getClass().getMethod("clear").invoke(setObj);
+                } catch (Throwable ignored) {}
             }
-        } catch (Throwable t) {
-            SafeLog.w(TAG, "Error updating presenter sets", t);
-        }
+        } catch (Throwable t) { SafeLog.w(TAG, "Error updating presenter sets", t); }
     }
 
-    private static void updatePresenterStateFlow(Object presenter, Object cardId, Object wsf, boolean saved) {
-        if (presenter == null) return;
+    private static void updatePresenterStateFlow(Object pres, Object cardId, Object wsf, boolean saved) {
+        if (pres == null) return;
         try {
-            Object statusObj = resolveStatusObject(saved);
-            Object flow = getStateFlowObject(presenter, getBoundPresenterStateFlowField());
-            if (flow != null) {
-                Object qln = readStateFlow(flow);
-                if (qln != null) {
-                    Field aField = null;
-                    for (Field qf : qln.getClass().getDeclaredFields()) {
-                        if (List.class.isAssignableFrom(qf.getType())) {
-                            aField = qf;
-                            break;
-                        }
-                    }
-                    if (aField != null) {
-                        aField.setAccessible(true);
-                        List<?> list = (List<?>) aField.get(qln);
-                        if (list != null) {
-                            boolean changed = false;
-                            List<Object> newList = new ArrayList<>();
-                            for (Object card : list) {
-                                if (card != null) {
-                                    boolean match = false;
-                                    if (cardId == null && wsf == null && !saved) {
-                                        match = true;
-                                    } else {
-                                        for (Field cf : card.getClass().getDeclaredFields()) {
-                                            cf.setAccessible(true);
-                                            Object cv = cf.get(card);
-                                            if (wsf != null && wsf.equals(cv)) match = true;
-                                            if (cardId != null && cardId.equals(cv)) match = true;
-                                        }
-                                    }
-                                    if (match) {
-                                        for (Field cf : card.getClass().getDeclaredFields()) {
-                                            if (statusObj != null && cf.getType().isInstance(statusObj)) {
-                                                cf.setAccessible(true);
-                                                cf.set(card, statusObj);
-                                                changed = true;
-                                            }
-                                        }
-                                    }
-                                    newList.add(card);
-                                }
-                            }
-                            if (changed) {
-                                aField.set(qln, newList);
-                                if (writeStateFlow(flow, qln)) {
-                                    SafeLog.i(TAG, "Updated hero card in StateFlow to " + (saved ? "SAVED" : "SAVING"));
-                                }
-                            }
-                        }
-                    }
+            Object stObj = resolveStatusObject(saved), flow = getStateFlowObject(pres, getBoundPresenterStateFlowField()), qln = readStateFlow(flow);
+            Field aF = findFieldOfType(qln, List.class); List<?> list = aF != null ? (List<?>) aF.get(qln) : null;
+            if (list == null) return;
+            boolean changed = false; List<Object> newList = new ArrayList<>();
+            for (Object card : list) {
+                if (card == null) continue;
+                boolean match = cardId == null && wsf == null && !saved;
+                if (!match) for (Field cf : card.getClass().getDeclaredFields()) {
+                    cf.setAccessible(true); Object cv = cf.get(card);
+                    if ((wsf != null && wsf.equals(cv)) || (cardId != null && cardId.equals(cv))) match = true;
                 }
+                if (match && stObj != null) for (Field cf : card.getClass().getDeclaredFields()) {
+                    if (cf.getType().isInstance(stObj)) { cf.setAccessible(true); cf.set(card, stObj); changed = true; }
+                }
+                newList.add(card);
             }
-        } catch (Throwable t) {
-            SafeLog.w(TAG, "Error updating presenter StateFlow", t);
-        }
+            if (changed) { aF.set(qln, newList); writeStateFlow(flow, qln); }
+        } catch (Throwable t) { SafeLog.w(TAG, "Error updating presenter StateFlow", t); }
     }
 
-    /**
-     * Called when the user taps "Save" on a Create Tab hero card (Lqlb->n / Lqno->n / Lskw->n).
-     * Marks the card ID as saved immediately and dispatches background export to Pictures/Google Photos.
-     */
-    public static void onCreateHeroSaveRequested(Object presenter, Object wsf) {
-        if (presenter == null || wsf == null) return;
+    public static void onCreateHeroSaveRequested(Object pres, Object wsf) {
+        if (pres == null || wsf == null) return;
         try {
-            sCurrentPresenter = new java.lang.ref.WeakReference<>(presenter);
-            SafeLog.d(TAG, "onCreateHeroSaveRequested called with wsf: " + wsf);
-
-            Object mediaItem = sWsfMediaMap.get(wsf);
-            String targetCardId = sWsfCardMap.get(wsf);
-
-            // 1. If mediaItem not in map, check presenter's bound ConcurrentHashMap field
-            if (mediaItem == null) {
-                try {
-                    Field kField = presenter.getClass().getDeclaredField(getBoundPresenterMediaMapField());
-                    kField.setAccessible(true);
-                    Map<?, ?> kMap = (Map<?, ?>) kField.get(presenter);
-                    if (kMap != null) {
-                        Object bypn = kMap.get(wsf);
-                        if (bypn != null) {
-                            SafeLog.d(TAG, "Resolved mediaItem from presenter map: " + bypn);
-                            mediaItem = bypn;
-                        }
+            sCurrentPresenter = new WeakReference<>(pres);
+            Object mediaItem = sWsfMediaMap.get(wsf); String cid = sWsfCardMap.get(wsf);
+            if (mediaItem == null) { Object km = getFieldValue(pres, getBoundPresenterMediaMapField()); if (km instanceof Map) mediaItem = ((Map<?, ?>) km).get(wsf); }
+            if (mediaItem == null || cid == null) {
+                Matcher m = ID_VALUE_PATTERN.matcher(wsf.toString());
+                if (m.find()) { String iv = m.group(1); if (mediaItem == null) mediaItem = sIdMediaMap.get(iv); if (cid == null) cid = sIdCardMap.get(iv); }
+            }
+            if (cid == null || mediaItem == null) {
+                Object qln = readStateFlow(getStateFlowObject(pres, getBoundPresenterStateFlowField()));
+                List<?> list = (List<?>) findFieldValByType(qln, List.class);
+                if (list != null) for (Object card : list) if (card != null) {
+                    boolean matches = false; String foundId = null;
+                    for (Field cf : card.getClass().getDeclaredFields()) {
+                        cf.setAccessible(true); Object cv = cf.get(card);
+                        if (wsf.equals(cv)) matches = true; else if (cv instanceof String && ((String) cv).startsWith("itm:")) foundId = (String) cv;
                     }
-                } catch (Throwable ignored) {}
-            }
-
-            // 2. If mediaItem still not found, match by idValue (e.g. idValue=2948)
-            if (mediaItem == null || targetCardId == null) {
-                try {
-                    Matcher m = ID_VALUE_PATTERN.matcher(wsf.toString());
-                    if (m.find()) {
-                        String idVal = m.group(1);
-                        if (mediaItem == null) {
-                            mediaItem = sIdMediaMap.get(idVal);
-                        }
-                        if (targetCardId == null) {
-                            targetCardId = sIdCardMap.get(idVal);
-                        }
-                    }
-                } catch (Throwable ignored) {}
-            }
-
-            // 3. Fallback: inspect StateFlow in presenter
-            if (targetCardId == null || mediaItem == null) {
-                try {
-                    Object flow = getStateFlowObject(presenter, getBoundPresenterStateFlowField());
-                    Object qln = readStateFlow(flow);
-                    if (qln != null) {
-                        for (Field qf : qln.getClass().getDeclaredFields()) {
-                            if (List.class.isAssignableFrom(qf.getType())) {
-                                qf.setAccessible(true);
-                                List<?> list = (List<?>) qf.get(qln);
-                                if (list != null) {
-                                    for (Object card : list) {
-                                        if (card != null) {
-                                            boolean matches = false;
-                                            String cardId = null;
-                                            for (Field cf : card.getClass().getDeclaredFields()) {
-                                                cf.setAccessible(true);
-                                                Object cv = cf.get(card);
-                                                if (wsf.equals(cv)) {
-                                                    matches = true;
-                                                } else if (cv instanceof String && ((String) cv).startsWith("itm:")) {
-                                                    cardId = (String) cv;
-                                                }
-                                            }
-                                            if (matches && cardId != null) {
-                                                targetCardId = cardId;
-                                                if (mediaItem == null) {
-                                                    mediaItem = sCardMediaMap.get(cardId);
-                                                }
-                                                SafeLog.i(TAG, "Hero card " + cardId + " resolved from presenter StateFlow");
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                } catch (Throwable ignored) {}
-            }
-
-            if (mediaItem == null && targetCardId != null) {
-                mediaItem = sCardMediaMap.get(targetCardId);
-            }
-
-            // If targetCardId is still null, derive from mediaItem or wsf
-            if (targetCardId == null) {
-                if (mediaItem != null) {
-                    targetCardId = extractItemKey(mediaItem);
-                } else {
-                    targetCardId = "hero_" + Math.abs(wsf.toString().hashCode());
+                    if (matches && foundId != null) { cid = foundId; if (mediaItem == null) mediaItem = sCardMediaMap.get(foundId); }
                 }
             }
-
-            // Immediately mark as saving in presenter and MFY state flow
-            updatePresenterSets(presenter, targetCardId, wsf, false);
-            updatePresenterStateFlow(presenter, targetCardId, wsf, false);
-            if (sCurrentMfyMixin != null && sCurrentMfyMixin.get() != null && targetCardId != null) {
-                updateMfySaveStatus(sCurrentMfyMixin.get(), targetCardId, false);
-            }
-
-            Context context = extractContext(presenter);
-            if (context == null) context = getApplicationContext();
-            if (context != null) {
-                sAppContext = context.getApplicationContext();
-                ensureReceiverRegistered(sAppContext);
-            }
-            final Context appContext = sAppContext != null ? sAppContext : (context != null ? context.getApplicationContext() : null);
-            final Object finalMediaItem = mediaItem;
-            final String finalCardId = targetCardId;
-            final Object finalWsf = wsf;
-
-            if (appContext != null && finalMediaItem != null) {
-                SafeLog.i(TAG, "Dispatching local download for hero card: " + (finalCardId != null ? finalCardId : wsf));
-                EXECUTOR.execute(() -> {
-                    boolean success = saveSingleItem(appContext, finalMediaItem);
-                    MAIN_HANDLER.post(() -> {
-                        if (success) {
-                            if (finalCardId != null) {
-                                recordCardSaved(finalCardId);
-                            }
-                            updatePresenterSets(presenter, finalCardId, finalWsf, true);
-                            updatePresenterStateFlow(presenter, finalCardId, finalWsf, true);
-                            if (sCurrentMfyMixin != null && sCurrentMfyMixin.get() != null && finalCardId != null) {
-                                updateMfySaveStatus(sCurrentMfyMixin.get(), finalCardId, true);
-                            }
-                            // Trigger presenter refresh
-                            invokePresenterRefresh(presenter);
-                            Toast.makeText(appContext, "Saved creation to Google Photos", Toast.LENGTH_SHORT).show();
-                            SafeLog.i(TAG, "Successfully exported hero card creation to Pictures/Google Photos and updated UI to Saved.");
-                        } else {
-                            Toast.makeText(appContext, "Failed to save creation", Toast.LENGTH_SHORT).show();
-                            SafeLog.w(TAG, "Failed to download hero card creation locally.");
-                        }
-                    });
+            if (mediaItem == null && cid != null) mediaItem = sCardMediaMap.get(cid);
+            if (cid == null) cid = mediaItem != null ? extractItemKey(mediaItem) : ("hero_" + Math.abs(wsf.toString().hashCode()));
+            updatePresenterSets(pres, cid, wsf, false); updatePresenterStateFlow(pres, cid, wsf, false);
+            Object mixin = sCurrentMfyMixin != null ? sCurrentMfyMixin.get() : null;
+            if (mixin != null) updateMfySaveStatus(mixin, cid, false);
+            Context app = resolveAppContext((Context) findFieldValByType(pres, Context.class));
+            if (app == null || mediaItem == null) return;
+            Object finalMedia = mediaItem; String finalCid = cid;
+            EXECUTOR.execute(() -> {
+                boolean ok = saveSingleItem(app, finalMedia);
+                MAIN_HANDLER.post(() -> {
+                    if (ok) {
+                        recordCardSaved(finalCid); updatePresenterSets(pres, finalCid, wsf, true); updatePresenterStateFlow(pres, finalCid, wsf, true);
+                        Object curMixin = sCurrentMfyMixin != null ? sCurrentMfyMixin.get() : null;
+                        if (curMixin != null) updateMfySaveStatus(curMixin, finalCid, true);
+                        invokePresenterRefresh(pres);
+                    }
+                    finishSaveToast(app, ok);
                 });
-            } else {
-                SafeLog.w(TAG, "Cannot trigger hero card download: appContext=" + appContext + ", mediaItem=" + finalMediaItem);
-            }
-        } catch (Throwable t) {
-            SafeLog.w(TAG, "Error in onCreateHeroSaveRequested", t);
-        }
+            });
+        } catch (Throwable t) { SafeLog.w(TAG, "Error in onCreateHeroSaveRequested", t); }
     }
 
     public static class CreationTime {
-        public final long utcMs;
-        public final long tzOffsetMs;
-
-        public CreationTime(long utcMs, long tzOffsetMs) {
-            this.utcMs = utcMs;
-            this.tzOffsetMs = tzOffsetMs;
-        }
-
-        public String formatLocalFileName() {
-            SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US);
-            if (tzOffsetMs != 0) {
-                sdf.setTimeZone(new SimpleTimeZone((int) tzOffsetMs, "photo_tz"));
-            } else {
-                sdf.setTimeZone(TimeZone.getDefault());
-            }
-            return sdf.format(new Date(utcMs));
-        }
-
-        public String formatUtcFileName() {
-            SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US);
-            sdf.setTimeZone(TimeZone.getTimeZone("UTC"));
-            return sdf.format(new Date(utcMs));
-        }
+        public final long utcMs, tzOffsetMs;
+        public CreationTime(long utcMs, long tzOffsetMs) { this.utcMs = utcMs; this.tzOffsetMs = tzOffsetMs; }
+        public String formatLocalFileName() { return fmtTs(utcMs, tzOffsetMs != 0 ? new SimpleTimeZone((int) tzOffsetMs, "photo_tz") : TimeZone.getDefault(), "yyyyMMdd_HHmmss"); }
+        public String formatUtcFileName() { return fmtTs(utcMs, TimeZone.getTimeZone("UTC"), "yyyyMMdd_HHmmss"); }
     }
 
-    /**
-     * Called directly from SaveCreationMixin->e(bwel) to check if an item is already saved.
-     * When this returns true, the story button provider (Lakxp->c) returns null, causing
-     * the Save button to vanish from the UI.
-     * Once saved, this permanently remembers the item so deleting the local file after cloud
-     * backup does not resurrect the Save button.
-     */
-    public static boolean isCreationSaved(Object mediaItem) {
-        if (mediaItem == null) return false;
-        try {
-            Context ctx = getApplicationContext();
-            if (ctx != null) {
-                ensureReceiverRegistered(ctx);
-            }
+    private static String fmtTs(long ms, TimeZone tz, String pat) { SimpleDateFormat sdf = new SimpleDateFormat(pat, Locale.US); sdf.setTimeZone(tz); return sdf.format(new Date(ms)); }
 
-            String key = extractItemKey(mediaItem);
-            CreationTime time = extractCreationTime(mediaItem);
-            String fileName = (time != null && time.utcMs > 0) ? getOfficialCollageFileName(time) : null;
-            String animFileName = (time != null && time.utcMs > 0) ? ("IMG_" + time.formatLocalFileName() + "-ANIMATION.mp4") : null;
-
-            if (key != null && sSavingKeys.contains(key)) return false;
-            if (fileName != null && sSavingKeys.contains("file_" + fileName)) return false;
-            if (animFileName != null && sSavingKeys.contains("file_" + animFileName)) return false;
-
-            File gpDir = getGooglePhotosDir();
-
-            if (fileName != null && sSavedKeys.contains("file_" + fileName)) {
-                if (new File(gpDir, fileName).exists()) return true;
-            }
-            if (animFileName != null && sSavedKeys.contains("file_" + animFileName)) {
-                if (new File(gpDir, animFileName).exists()) return true;
-            }
-            if (key != null && sSavedKeys.contains(key)) {
-                if (fileName == null || new File(gpDir, fileName).exists()) return true;
-            }
-
-            if (ctx != null) {
-                SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-                if (fileName != null && prefs.getBoolean("file_" + fileName, false)) {
-                    if (new File(gpDir, fileName).exists()) {
-                        sSavedKeys.add("file_" + fileName);
-                        return true;
-                    }
-                }
-                if (animFileName != null && prefs.getBoolean("file_" + animFileName, false)) {
-                    if (new File(gpDir, animFileName).exists()) {
-                        sSavedKeys.add("file_" + animFileName);
-                        return true;
-                    }
-                }
-                if (key != null && (prefs.getBoolean(key, false) || prefs.getBoolean(key + "_saved", false))) {
-                    if (fileName == null || new File(gpDir, fileName).exists()) {
-                        sSavedKeys.add(key);
-                        return true;
-                    }
-                }
-            }
-        } catch (Throwable t) {
-            SafeLog.w(TAG, "Error in isCreationSaved", t);
+    private static boolean hasSavedFile(SharedPreferences prefs, File dir, String key, String fn) {
+        if (fn != null && !new File(dir, fn).exists()) return false;
+        if (sSavedKeys.contains(key)) return true;
+        if (prefs != null && (prefs.getBoolean(key, false) || prefs.getBoolean(key + "_saved", false))) {
+            sSavedKeys.add(key); return true;
         }
         return false;
     }
 
-    public static File getGooglePhotosDir() {
-        return new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Google Photos");
-    }
-
-    public static String getOfficialCollageFileName(CreationTime time) {
-        return "IMG_" + time.formatLocalFileName() + "-COLLAGE.jpg";
-    }
-
-    public static String getOfficialCollageFileName(long timestamp) {
-        SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US);
-        sdf.setTimeZone(TimeZone.getDefault());
-        return "IMG_" + sdf.format(new Date(timestamp)) + "-COLLAGE.jpg";
-    }
-
-    public static String getFileNameForKey(String key) {
-        return "Collage_" + sanitizeFileName(key) + ".jpg";
-    }
-
-    private static String sanitizeFileName(String input) {
-        if (input == null || input.isEmpty()) return "item";
-        return input.replaceAll("[^a-zA-Z0-9._-]", "_");
-    }
-
-    /**
-     * Extracts the historical capture timestamp (epoch ms) and timezone offset of the creation source media.
-     * In Google Photos, media items implement bwep which provides h() -> bwol (Timestamp object).
-     * bwol contains field e (UTC timestamp in ms) and field f (timezone offset in ms).
-     */
-    public static CreationTime extractCreationTime(Object mediaItem) {
-        if (mediaItem == null) {
-            return new CreationTime(System.currentTimeMillis(), 0);
-        }
-
-        // 1. Try bwep.h() returning bwol (Timestamp object in Google Photos)
+    public static boolean isCreationSaved(Object mediaItem) {
+        if (mediaItem == null) return false;
         try {
-            Method hMethod = mediaItem.getClass().getMethod("h");
-            Object bwol = hMethod.invoke(mediaItem);
-            if (bwol != null) {
-                long utc = 0;
-                long tzOffset = 0;
-                try {
-                    Field eField = bwol.getClass().getDeclaredField("e");
-                    eField.setAccessible(true);
-                    utc = eField.getLong(bwol);
-                } catch (Throwable ignored) {}
+            Context ctx = resolveAppContext(null); String key = extractItemKey(mediaItem); CreationTime t = extractCreationTime(mediaItem);
+            String fn = (t != null && t.utcMs > 0) ? getOfficialCollageFileName(t) : null,
+                    afn = (t != null && t.utcMs > 0) ? ("IMG_" + t.formatLocalFileName() + "-ANIMATION.mp4") : null;
+            if ((key != null && sSavingKeys.contains(key)) || (fn != null && sSavingKeys.contains("file_" + fn))
+                    || (afn != null && sSavingKeys.contains("file_" + afn))) return false;
+            File gp = getGooglePhotosDir(); SharedPreferences p = ctx != null ? prefs(ctx) : null;
+            return (fn != null && hasSavedFile(p, gp, "file_" + fn, fn))
+                    || (afn != null && hasSavedFile(p, gp, "file_" + afn, afn))
+                    || (key != null && hasSavedFile(p, gp, key, fn));
+        } catch (Throwable t) { SafeLog.w(TAG, "Error in isCreationSaved", t); return false; }
+    }
 
-                try {
-                    Field fField = bwol.getClass().getDeclaredField("f");
-                    fField.setAccessible(true);
-                    tzOffset = fField.getLong(bwol);
-                } catch (Throwable ignored) {}
+    public static File getGooglePhotosDir() { return new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Google Photos"); }
+    public static String getOfficialCollageFileName(CreationTime t) { return "IMG_" + t.formatLocalFileName() + "-COLLAGE.jpg"; }
+    public static String getOfficialCollageFileName(long ts) { return "IMG_" + fmtTs(ts, TimeZone.getDefault(), "yyyyMMdd_HHmmss") + "-COLLAGE.jpg"; }
+    public static String getFileNameForKey(String key) { return "Collage_" + sanitizeFileName(key) + ".jpg"; }
+    private static String sanitizeFileName(String s) { return (s == null || s.isEmpty()) ? "item" : s.replaceAll("[^a-zA-Z0-9._-]", "_"); }
 
-                if (utc > 946684800000L && utc < System.currentTimeMillis() + 86400000L * 365) {
-                    return new CreationTime(utc, tzOffset);
+    private static CreationTime parseBwolTimestamp(Object h) {
+        if (h == null) return null;
+        long utc = 0, tz = 0, maxF = System.currentTimeMillis() + 86400000L * 365L;
+        Object e = getFieldValue(h, "e"), f = getFieldValue(h, "f");
+        if (e instanceof Number) utc = ((Number) e).longValue();
+        if (f instanceof Number) tz = ((Number) f).longValue();
+        if (utc > MIN_TS_MS && utc < maxF) return new CreationTime(utc, tz);
+        Object res = invokeZeroArg(h, "a");
+        if (res instanceof Number) { long ts = ((Number) res).longValue(); if (ts > MIN_TS_MS && ts < maxF) return new CreationTime(ts, tz); }
+        return null;
+    }
+
+    public static CreationTime extractCreationTime(Object media) {
+        if (media == null) return new CreationTime(System.currentTimeMillis(), 0);
+        CreationTime direct = parseBwolTimestamp(invokeZeroArg(media, "h"));
+        if (direct != null) return direct;
+        long maxF = System.currentTimeMillis() + 86400000L * 365L;
+        for (Method m : media.getClass().getMethods()) {
+            if (m.getParameterTypes().length != 0) continue;
+            String rn = m.getReturnType().getSimpleName(), mn = m.getName().toLowerCase(Locale.US);
+            try {
+                if ("bwol".equals(rn) || "bwze".equals(rn) || rn.contains("Timestamp")) { CreationTime t = parseBwolTimestamp(m.invoke(media)); if (t != null) return t; }
+                else if ((m.getReturnType() == long.class || m.getReturnType() == Long.class) && (mn.contains("time") || mn.contains("date"))) {
+                    long ts = ((Number) m.invoke(media)).longValue(); if (ts > MIN_TS_MS && ts < maxF) return new CreationTime(ts, 0);
                 }
-
-                // If e field was missing/zero, try bwol.a() (wall-clock timestamp)
-                try {
-                    Method aMethod = bwol.getClass().getMethod("a");
-                    Object res = aMethod.invoke(bwol);
-                    if (res instanceof Number) {
-                        long ts = ((Number) res).longValue();
-                        if (ts > 946684800000L && ts < System.currentTimeMillis() + 86400000L * 365) {
-                            return new CreationTime(ts, tzOffset);
-                        }
-                    }
-                } catch (Throwable ignored) {}
-            }
-        } catch (Throwable ignored) {}
-
-        // 2. Try reflection for TimestampFeature / DateHeaderFeature or any method returning bwol
-        for (Method m : mediaItem.getClass().getMethods()) {
-            if (m.getParameterTypes().length == 0) {
-                String retName = m.getReturnType().getSimpleName();
-                if (retName.equals("bwol") || retName.equals("bwze") || retName.contains("Timestamp")) {
-                    try {
-                        Object obj = m.invoke(mediaItem);
-                        if (obj != null) {
-                            long utc = 0;
-                            long tzOffset = 0;
-                            try {
-                                Field eField = obj.getClass().getDeclaredField("e");
-                                eField.setAccessible(true);
-                                utc = eField.getLong(obj);
-                            } catch (Throwable ignored) {}
-                            try {
-                                Field fField = obj.getClass().getDeclaredField("f");
-                                fField.setAccessible(true);
-                                tzOffset = fField.getLong(obj);
-                            } catch (Throwable ignored) {}
-
-                            if (utc > 946684800000L && utc < System.currentTimeMillis() + 86400000L * 365) {
-                                return new CreationTime(utc, tzOffset);
-                            }
-
-                            Method aMethod = obj.getClass().getMethod("a");
-                            long ts = ((Number) aMethod.invoke(obj)).longValue();
-                            if (ts > 946684800000L && ts < System.currentTimeMillis() + 86400000L * 365) {
-                                return new CreationTime(ts, tzOffset);
-                            }
-                        }
-                    } catch (Throwable ignored) {}
-                } else if (m.getReturnType() == long.class || m.getReturnType() == Long.class) {
-                    String name = m.getName().toLowerCase(Locale.US);
-                    if (name.contains("time") || name.contains("date") || name.contains("timestamp")) {
-                        try {
-                            long ts = ((Number) m.invoke(mediaItem)).longValue();
-                            if (ts > 946684800000L && ts < System.currentTimeMillis() + 86400000L * 365) {
-                                return new CreationTime(ts, 0);
-                            }
-                        } catch (Throwable ignored) {}
-                    }
-                }
-            }
+            } catch (Throwable ignored) {}
         }
-
         return new CreationTime(System.currentTimeMillis(), 0);
     }
 
-    public static long extractCreationTimestamp(Object mediaItem) {
-        return extractCreationTime(mediaItem).utcMs;
-    }
+    public static long extractCreationTimestamp(Object media) { return extractCreationTime(media).utcMs; }
 
-    /**
-     * Extracts a stable identifier for a media item (_1846 / bwel).
-     */
-    public static String extractItemKey(Object mediaItem) {
-        if (mediaItem == null) return null;
-
-        // 1. Try bwep.e() returning long ID
+    public static String extractItemKey(Object media) {
+        if (media == null) return null;
         try {
-            Method eMethod = mediaItem.getClass().getMethod("e");
-            if (eMethod.getReturnType() == long.class || eMethod.getReturnType() == Long.class) {
-                long id = ((Number) eMethod.invoke(mediaItem)).longValue();
-                if (id != 0 && id != -1) {
-                    return "id_" + id;
-                }
+            Method eM = media.getClass().getMethod("e");
+            if (eM.getReturnType() == long.class || eM.getReturnType() == Long.class) {
+                long id = ((Number) eM.invoke(media)).longValue(); if (id != 0 && id != -1) return "id_" + id;
             }
         } catch (Throwable ignored) {}
-
-        // 2. Try f() returning calm (DedupKey/BurstIdentifier)
-        try {
-            Method fMethod = mediaItem.getClass().getMethod("f");
-            Object calm = fMethod.invoke(mediaItem);
-            if (calm != null) {
-                String str = calm.toString();
-                if (str != null && str.length() > 5) {
-                    return "dedup_" + sanitizeFileName(str);
-                }
-            }
-        } catch (Throwable ignored) {}
-
-        // 3. Check toString() for mediaKey, dedupKey, or itm
-        try {
-            String str = mediaItem.toString();
-            if (str != null) {
-                Matcher m = MEDIA_KEY_SHORT_PATTERN.matcher(str);
-                if (m.find()) {
-                    return "key_" + m.group(1);
-                }
-            }
-        } catch (Throwable ignored) {}
-
-        // 4. Check 0-arg methods returning String
-        for (Method m : mediaItem.getClass().getMethods()) {
-            if (m.getParameterTypes().length == 0 && m.getReturnType() == String.class) {
-                String name = m.getName().toLowerCase(Locale.US);
-                if (name.contains("key") || name.contains("dedup") || name.equals("i")) {
-                    try {
-                        String val = (String) m.invoke(mediaItem);
-                        if (val != null && val.length() > 5 && !val.contains("com.google") && !val.contains("@")) {
-                            return val;
-                        }
-                    } catch (Throwable ignored) {}
-                }
-            }
+        Object fVal = invokeZeroArg(media, "f");
+        if (fVal != null && fVal.toString().length() > 5) return "dedup_" + sanitizeFileName(fVal.toString());
+        Matcher sm = MEDIA_KEY_SHORT_PATTERN.matcher(String.valueOf(media));
+        if (sm.find()) return "key_" + sm.group(1);
+        for (Method m : media.getClass().getMethods()) if (m.getParameterTypes().length == 0 && m.getReturnType() == String.class) {
+            String n = m.getName().toLowerCase(Locale.US);
+            if (n.contains("key") || n.contains("dedup") || "i".equals(n)) try {
+                String v = (String) m.invoke(media); if (v != null && v.length() > 5 && !v.contains("com.google") && !v.contains("@")) return v;
+            } catch (Throwable ignored) {}
         }
-
-        // 3. Check fields
-        for (Field f : mediaItem.getClass().getDeclaredFields()) {
+        for (Field f : media.getClass().getDeclaredFields()) try {
+            f.setAccessible(true);
             if (f.getType() == String.class) {
-                String name = f.getName().toLowerCase(Locale.US);
-                if (name.contains("key") || name.contains("dedup")) {
-                    try {
-                        f.setAccessible(true);
-                        String val = (String) f.get(mediaItem);
-                        if (val != null && val.length() > 5 && !val.contains("com.google") && !val.contains("@")) {
-                            return val;
-                        }
-                    } catch (Throwable ignored) {}
-                }
-            } else if (f.getType() == long.class) {
-                try {
-                    f.setAccessible(true);
-                    long val = f.getLong(mediaItem);
-                    if (val > 0) return "id_" + val;
-                } catch (Throwable ignored) {}
-            }
-        }
-
-        // 4. Fallback to hash code
-        return "item_" + Math.abs(mediaItem.toString().hashCode());
+                String n = f.getName().toLowerCase(Locale.US), v = (String) f.get(media);
+                if ((n.contains("key") || n.contains("dedup")) && v != null && v.length() > 5 && !v.contains("com.google") && !v.contains("@")) return v;
+            } else if (f.getType() == long.class) { long v = f.getLong(media); if (v > 0) return "id_" + v; }
+        } catch (Throwable ignored) {}
+        return "item_" + Math.abs(media.toString().hashCode());
     }
 
     private static String extractKeyFromUri(Uri uri) {
-        if (uri == null) return null;
-        String path = uri.getPath();
-        if (path == null) return null;
-        int lastSlash = path.lastIndexOf('/');
-        if (lastSlash >= 0 && lastSlash < path.length() - 1) {
-            String seg = path.substring(lastSlash + 1);
-            int eq = seg.indexOf('=');
-            if (eq > 0) seg = seg.substring(0, eq);
+        String p = uri != null ? uri.getPath() : null; if (p == null) return null;
+        int sl = p.lastIndexOf('/');
+        if (sl >= 0 && sl < p.length() - 1) {
+            String seg = p.substring(sl + 1); int eq = seg.indexOf('='); if (eq > 0) seg = seg.substring(0, eq);
             if (seg.length() > 10) return seg;
         }
         return null;
     }
 
-    private static boolean saveSingleItem(Context context, Object mediaItem) {
-        Uri mediaUri = resolveMediaUri(context, mediaItem);
-
-        ContentResolver resolver = context.getContentResolver();
-        String mimeType = mediaUri != null ? resolver.getType(mediaUri) : null;
-        if (mimeType == null) {
-            mimeType = "image/jpeg";
-        }
-
-        boolean isVideo = mimeType.startsWith("video/");
-        String extension = isVideo ? ".mp4" : ".jpg";
-        if (isVideo && (mimeType.equals("video/mpeg") || mimeType.equals("video/mp4"))) {
-            mimeType = "video/mp4";
-        }
-
-        CreationTime creationTime = extractCreationTime(mediaItem);
-        String fileName = isVideo
-                ? ("IMG_" + creationTime.formatLocalFileName() + "-ANIMATION.mp4")
-                : ("IMG_" + creationTime.formatLocalFileName() + "-COLLAGE.jpg");
-        File targetFile = new File(getGooglePhotosDir(), fileName);
-
-        String itemKey = extractItemKey(mediaItem);
-        String uriKey = extractKeyFromUri(mediaUri);
-
-        // Download stream to a temporary cache file first
-        File tempFile = null;
+    private static void injectExifTimestamp(File file, CreationTime time) {
         try {
-            tempFile = File.createTempFile("morphe_creation_", extension, context.getCacheDir());
-
-            // 1. Try Glide first - handles both mediaItem model directly and mediaUri
-            boolean loaded = tryLoadWithGlide(context, mediaItem, mediaUri, tempFile);
-
-            // 2. If Glide did not produce file and we have a mediaUri, fallback to openMediaStream
-            if (!loaded && mediaUri != null) {
-                SafeLog.d(TAG, "Glide loading did not produce file, falling back to openMediaStream");
-                if (("http".equalsIgnoreCase(mediaUri.getScheme()) || "https".equalsIgnoreCase(mediaUri.getScheme()))
-                        && !TrustedGoogleMedia.isMediaUrl(mediaUri.toString())) {
-                    throw new java.io.IOException("Untrusted media URL blocked");
-                }
-                try (InputStream in = openMediaStream(context, resolver, mediaUri);
-                     OutputStream out = new FileOutputStream(tempFile)) {
-                    if (in != null) {
-                        byte[] buffer = new byte[16384];
-                        int len;
-                        while ((len = in.read(buffer)) > 0) {
-                            out.write(buffer, 0, len);
-                        }
-                        out.flush();
-                        loaded = tempFile.length() > 0;
-                    }
-                }
+            ExifInterface exif = new ExifInterface(file.getAbsolutePath());
+            String ds = fmtTs(time.utcMs, time.tzOffsetMs != 0 ? new SimpleTimeZone((int) time.tzOffsetMs, "photo_tz") : TimeZone.getDefault(), "yyyy:MM:dd HH:mm:ss");
+            exif.setAttribute(ExifInterface.TAG_DATETIME_ORIGINAL, ds); exif.setAttribute(ExifInterface.TAG_DATETIME, ds); exif.setAttribute(ExifInterface.TAG_DATETIME_DIGITIZED, ds);
+            if (Build.VERSION.SDK_INT >= 29 && time.tzOffsetMs != 0) {
+                int mins = (int) (time.tzOffsetMs / 60000);
+                String off = String.format(Locale.US, "%+03d:%02d", mins / 60, Math.abs(mins % 60));
+                try { exif.setAttribute("OffsetTimeOriginal", off); exif.setAttribute("OffsetTime", off); exif.setAttribute("OffsetTimeDigitized", off); } catch (Throwable ignored) {}
             }
-
-            if (!loaded || tempFile.length() == 0) {
-                SafeLog.e(TAG, "Failed to download creation via Glide and openMediaStream");
-                return false;
-            }
-
-            // For JPEG images, inject EXIF capture timestamp into the temporary file
-            if (!isVideo) {
-                try {
-                    ExifInterface exif = new ExifInterface(tempFile.getAbsolutePath());
-                    SimpleDateFormat exifSdf = new SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US);
-                    if (creationTime.tzOffsetMs != 0) {
-                        exifSdf.setTimeZone(new SimpleTimeZone((int) creationTime.tzOffsetMs, "photo_tz"));
-                    } else {
-                        exifSdf.setTimeZone(TimeZone.getDefault());
-                    }
-                    String dateStr = exifSdf.format(new Date(creationTime.utcMs));
-                    exif.setAttribute(ExifInterface.TAG_DATETIME_ORIGINAL, dateStr);
-                    exif.setAttribute(ExifInterface.TAG_DATETIME, dateStr);
-                    exif.setAttribute(ExifInterface.TAG_DATETIME_DIGITIZED, dateStr);
-
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && creationTime.tzOffsetMs != 0) {
-                        int totalMinutes = (int) (creationTime.tzOffsetMs / 60000);
-                        int hours = totalMinutes / 60;
-                        int minutes = Math.abs(totalMinutes % 60);
-                        String offsetStr = String.format(Locale.US, "%+03d:%02d", hours, minutes);
-                        try {
-                            exif.setAttribute("OffsetTimeOriginal", offsetStr);
-                            exif.setAttribute("OffsetTime", offsetStr);
-                            exif.setAttribute("OffsetTimeDigitized", offsetStr);
-                        } catch (Throwable ignored) {}
-                    }
-                    exif.saveAttributes();
-                    SafeLog.d(TAG, "Embedded EXIF DateTimeOriginal: " + dateStr + " into " + fileName);
-                } catch (Throwable t) {
-                    SafeLog.w(TAG, "Failed embedding EXIF attributes", t);
-                }
-            }
-
-            // Clean up any existing file or MediaStore entry with this exact name or duplicate suffixes
-            Uri tableUri = isVideo ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI : MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
-            try {
-                String basePrefix = fileName.substring(0, fileName.lastIndexOf('.'));
-                String selection = "(" + MediaStore.MediaColumns.DISPLAY_NAME + "=? OR " +
-                        MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ?) AND " +
-                        MediaStore.MediaColumns.RELATIVE_PATH + " LIKE ?";
-                String[] selectionArgs = new String[]{fileName, basePrefix + " (%)%", "%Google Photos%"};
-                resolver.delete(tableUri, selection, selectionArgs);
-            } catch (Throwable ignored) {}
-
-            try {
-                if (targetFile.exists()) {
-                    targetFile.delete();
-                }
-                File dir = getGooglePhotosDir();
-                if (dir.exists()) {
-                    String basePrefix = fileName.substring(0, fileName.lastIndexOf('.'));
-                    File[] dups = dir.listFiles((d, name) -> name.startsWith(basePrefix + " (") && name.endsWith(extension));
-                    if (dups != null) {
-                        for (File df : dups) {
-                            df.delete();
-                        }
-                    }
-                }
-            } catch (Throwable ignored) {}
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                ContentValues values = new ContentValues();
-                values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
-                values.put(MediaStore.MediaColumns.MIME_TYPE, mimeType);
-                values.put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/Google Photos");
-                values.put(MediaStore.MediaColumns.DATE_ADDED, creationTime.utcMs / 1000);
-                values.put(MediaStore.MediaColumns.DATE_MODIFIED, creationTime.utcMs / 1000);
-                if (isVideo) {
-                    values.put(MediaStore.Video.Media.DATE_TAKEN, creationTime.utcMs);
-                } else {
-                    values.put(MediaStore.Images.Media.DATE_TAKEN, creationTime.utcMs);
-                }
-                values.put(MediaStore.MediaColumns.IS_PENDING, 1);
-
-                Uri inserted = resolver.insert(tableUri, values);
-                if (inserted == null) {
-                    SafeLog.e(TAG, "Failed to create MediaStore entry for " + fileName);
-                    return false;
-                }
-
-                try (InputStream fin = new FileInputStream(tempFile);
-                     OutputStream out = resolver.openOutputStream(inserted)) {
-                    if (out == null) {
-                        return false;
-                    }
-                    byte[] buffer = new byte[16384];
-                    int len;
-                    while ((len = fin.read(buffer)) > 0) {
-                        out.write(buffer, 0, len);
-                    }
-                    out.flush();
-                }
-
-                values.clear();
-                values.put(MediaStore.MediaColumns.IS_PENDING, 0);
-                if (isVideo) {
-                    values.put(MediaStore.Video.Media.DATE_TAKEN, creationTime.utcMs);
-                } else {
-                    values.put(MediaStore.Images.Media.DATE_TAKEN, creationTime.utcMs);
-                }
-                values.put(MediaStore.MediaColumns.DATE_ADDED, creationTime.utcMs / 1000);
-                values.put(MediaStore.MediaColumns.DATE_MODIFIED, creationTime.utcMs / 1000);
-                resolver.update(inserted, values, null, null);
-
-                // Set file modification timestamp if accessible directly
-                if (targetFile.exists()) {
-                    targetFile.setLastModified(creationTime.utcMs);
-                }
-
-                // Index with MediaScanner so Google Photos sees it immediately
-                MediaScannerConnection.scanFile(context,
-                        new String[]{targetFile.getAbsolutePath()},
-                        new String[]{mimeType},
-                        null);
-
-                recordSavedItem(context, itemKey, uriKey, fileName, targetFile.getAbsolutePath(), creationTime.utcMs);
-                return true;
-            } else {
-                File dcimDir = getGooglePhotosDir();
-                if (!dcimDir.exists() && !dcimDir.mkdirs()) {
-                    SafeLog.e(TAG, "Failed to create directory: " + dcimDir.getAbsolutePath());
-                    return false;
-                }
-
-                try (InputStream fin = new FileInputStream(tempFile);
-                     OutputStream out = new FileOutputStream(targetFile)) {
-                    byte[] buffer = new byte[16384];
-                    int len;
-                    while ((len = fin.read(buffer)) > 0) {
-                        out.write(buffer, 0, len);
-                    }
-                    out.flush();
-                }
-
-                targetFile.setLastModified(creationTime.utcMs);
-
-                MediaScannerConnection.scanFile(context,
-                        new String[]{targetFile.getAbsolutePath()},
-                        new String[]{mimeType},
-                        null);
-
-                recordSavedItem(context, itemKey, uriKey, fileName, targetFile.getAbsolutePath(), creationTime.utcMs);
-                return true;
-            }
-        } catch (Throwable t) {
-            SafeLog.e(TAG, "Error streaming creation to local storage", t);
-            return false;
-        } finally {
-            if (tempFile != null && tempFile.exists()) {
-                tempFile.delete();
-            }
-        }
+            exif.saveAttributes();
+        } catch (Throwable t) { SafeLog.w(TAG, "Failed embedding EXIF attributes", t); }
     }
 
-    private static void recordSavedItem(Context context, String itemKey, String uriKey, String fileName, String filePath, long utcMs) {
-        if (itemKey != null) {
-            sSavedKeys.add(itemKey);
-        }
-        if (uriKey != null) {
-            sSavedKeys.add(uriKey);
-        }
-        if (fileName != null) {
-            sSavedKeys.add("file_" + fileName);
-        }
-        Context ctx = context != null ? context.getApplicationContext() : getApplicationContext();
-        if (ctx == null) return;
+    private static boolean saveSingleItem(Context ctx, Object mediaItem) {
+        Uri mediaUri = resolveMediaUri(ctx, mediaItem); ContentResolver cr = ctx.getContentResolver();
+        String mime = mediaUri != null ? cr.getType(mediaUri) : null; if (mime == null) mime = "image/jpeg";
+        boolean isVid = mime.startsWith("video/"); String ext = isVid ? ".mp4" : ".jpg";
+        if (isVid && ("video/mpeg".equals(mime) || "video/mp4".equals(mime))) mime = "video/mp4";
+        CreationTime t = extractCreationTime(mediaItem);
+        String fn = isVid ? ("IMG_" + t.formatLocalFileName() + "-ANIMATION.mp4") : ("IMG_" + t.formatLocalFileName() + "-COLLAGE.jpg");
+        File target = new File(getGooglePhotosDir(), fn), tmp = null;
         try {
-            SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-            SharedPreferences.Editor edit = prefs.edit();
-            if (itemKey != null) {
-                edit.putBoolean(itemKey, true);
-                edit.putBoolean(itemKey + "_saved", true);
+            tmp = File.createTempFile("morphe_creation_", ext, ctx.getCacheDir());
+            boolean loaded = tryLoadWithGlide(ctx, mediaItem, mediaUri, tmp);
+            if (!loaded && mediaUri != null) {
+                if (("http".equalsIgnoreCase(mediaUri.getScheme()) || "https".equalsIgnoreCase(mediaUri.getScheme())) && !TrustedGoogleMedia.isMediaUrl(mediaUri.toString()))
+                    throw new IOException("Untrusted media URL blocked");
+                try (InputStream in = openMediaStream(ctx, cr, mediaUri); OutputStream out = new FileOutputStream(tmp)) {
+                    if (in != null) { copyStream(in, out); loaded = tmp.length() > 0; }
+                }
             }
-            if (uriKey != null) {
-                edit.putBoolean(uriKey, true);
-                edit.putBoolean(uriKey + "_saved", true);
+            if (!loaded || tmp.length() == 0) return false;
+            if (!isVid) injectExifTimestamp(tmp, t);
+
+            Uri tblUri = isVid ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI : MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+            String basePfx = fn.substring(0, fn.lastIndexOf('.'));
+            try { cr.delete(tblUri, "(" + MediaStore.MediaColumns.DISPLAY_NAME + "=? OR " + MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ?) AND " + MediaStore.MediaColumns.RELATIVE_PATH + " LIKE ?", new String[]{fn, basePfx + " (%)%", "%Google Photos%"}); } catch (Throwable ignored) {}
+            try {
+                if (target.exists()) target.delete();
+                File[] dups = getGooglePhotosDir().listFiles((d, n) -> n.startsWith(basePfx + " (") && n.endsWith(ext));
+                if (dups != null) for (File df : dups) df.delete();
+            } catch (Throwable ignored) {}
+
+            if (Build.VERSION.SDK_INT >= 29) {
+                ContentValues cv = new ContentValues();
+                cv.put(MediaStore.MediaColumns.DISPLAY_NAME, fn); cv.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+                cv.put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/Google Photos");
+                cv.put(MediaStore.MediaColumns.DATE_ADDED, t.utcMs / 1000); cv.put(MediaStore.MediaColumns.DATE_MODIFIED, t.utcMs / 1000);
+                cv.put(isVid ? MediaStore.Video.Media.DATE_TAKEN : MediaStore.Images.Media.DATE_TAKEN, t.utcMs);
+                cv.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                Uri ins = cr.insert(tblUri, cv); if (ins == null) return false;
+                try (InputStream fin = new FileInputStream(tmp); OutputStream out = cr.openOutputStream(ins)) { if (out == null) return false; copyStream(fin, out); }
+                cv.clear(); cv.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                cv.put(isVid ? MediaStore.Video.Media.DATE_TAKEN : MediaStore.Images.Media.DATE_TAKEN, t.utcMs);
+                cv.put(MediaStore.MediaColumns.DATE_ADDED, t.utcMs / 1000); cv.put(MediaStore.MediaColumns.DATE_MODIFIED, t.utcMs / 1000);
+                cr.update(ins, cv, null, null);
+                if (target.exists()) target.setLastModified(t.utcMs);
+            } else {
+                File dir = getGooglePhotosDir(); if (!dir.exists() && !dir.mkdirs()) return false;
+                try (InputStream fin = new FileInputStream(tmp); OutputStream out = new FileOutputStream(target)) { copyStream(fin, out); }
+                target.setLastModified(t.utcMs);
             }
-            if (fileName != null) {
-                edit.putBoolean("file_" + fileName, true);
-            }
-            edit.commit(); // synchronous write
+            MediaScannerConnection.scanFile(ctx, new String[]{target.getAbsolutePath()}, new String[]{mime}, null);
+            recordSavedItem(ctx, extractItemKey(mediaItem), extractKeyFromUri(mediaUri), fn);
+            return true;
+        } catch (Throwable e) { SafeLog.e(TAG, "Error streaming creation to local storage", e); return false; }
+        finally { if (tmp != null && tmp.exists()) tmp.delete(); }
+    }
+
+    private static void recordSavedItem(Context ctx, String ik, String uk, String fn) {
+        if (ik != null) sSavedKeys.add(ik); if (uk != null) sSavedKeys.add(uk); if (fn != null) sSavedKeys.add("file_" + fn);
+        Context app = ctx != null ? ctx.getApplicationContext() : getApplicationContext(); if (app == null) return;
+        try {
+            SharedPreferences.Editor ed = prefs(app).edit();
+            if (ik != null) ed.putBoolean(ik, true).putBoolean(ik + "_saved", true);
+            if (uk != null) ed.putBoolean(uk, true).putBoolean(uk + "_saved", true);
+            if (fn != null) ed.putBoolean("file_" + fn, true);
+            ed.commit();
         } catch (Throwable ignored) {}
     }
 
-    private static boolean tryLoadWithGlide(Context context, Object mediaItem, Uri mediaUri, File tempFile) {
-        if (context == null || tempFile == null) return false;
-        try {
-            Class<?> glideClass = null;
-            List<String> glideCandidates = app.morphe.extension.shared.patches.toolkit.ToolkitBindings.candidates(
-                    app.morphe.extension.shared.patches.toolkit.ToolkitBindings.getGlideSingletonClass(),
-                    "mdm", "com.bumptech.glide.Glide");
-            for (String gName : glideCandidates) {
-                try {
-                    glideClass = Class.forName(gName);
-                    if (glideClass != null) break;
-                } catch (Throwable ignored) {}
-            }
-            if (glideClass == null) {
-                SafeLog.w(TAG, "Glide class not found");
-                return false;
-            }
-
-            Method withMethod = null;
-            for (Method m : glideClass.getMethods()) {
-                if (Modifier.isStatic(m.getModifiers()) &&
-                    m.getParameterTypes().length == 1 &&
-                    m.getParameterTypes()[0] == Context.class &&
-                    !m.getReturnType().equals(glideClass) &&
-                    !m.getReturnType().equals(void.class)) {
-                    withMethod = m;
-                    break;
-                }
-            }
-            if (withMethod == null) {
-                try {
-                    withMethod = glideClass.getMethod("e", Context.class);
-                } catch (Throwable ignored) {}
-            }
-            if (withMethod == null) {
-                try {
-                    withMethod = glideClass.getMethod("with", Context.class);
-                } catch (Throwable ignored) {}
-            }
-            if (withMethod == null) {
-                SafeLog.w(TAG, "Glide.with method not found");
-                return false;
-            }
-
-            Object requestManager = withMethod.invoke(null, context);
-            if (requestManager == null) {
-                SafeLog.w(TAG, "Glide.with(context) returned null");
-                return false;
-            }
-            SafeLog.d(TAG, "Resolved Glide requestManager: " + requestManager.getClass().getName());
-
-            // 1. Try asFile() -> meu
-            Method asFileMethod = null;
-            try {
-                asFileMethod = requestManager.getClass().getMethod("d");
-            } catch (Throwable t) {
-                try {
-                    asFileMethod = requestManager.getClass().getMethod("asFile");
-                } catch (Throwable ignored) {}
-            }
-            if (asFileMethod == null) {
-                for (Method m : requestManager.getClass().getMethods()) {
-                    if (m.getParameterTypes().length == 0 &&
-                        (m.getName().equals("d") || m.getReturnType().getSimpleName().equals("meu"))) {
-                        asFileMethod = m;
-                        break;
-                    }
-                }
-            }
-
-            List<Object> targets = new ArrayList<>();
-            if (mediaItem != null) targets.add(mediaItem);
-            if (mediaUri != null) {
-                targets.add(mediaUri.toString());
-                targets.add(mediaUri);
-            }
-
-            if (asFileMethod != null) {
-                for (Object model : targets) {
-                    try {
-                        Object requestBuilder = asFileMethod.invoke(requestManager);
-                        if (requestBuilder != null && submitAndCopyFile(requestBuilder, model, tempFile)) {
-                            SafeLog.i(TAG, "Successfully loaded file via Glide asFile() for model: " + model.getClass().getSimpleName());
-                            return true;
-                        }
-                    } catch (Throwable t) {
-                        SafeLog.d(TAG, "Glide asFile() failed: " + t.getClass().getSimpleName());
-                    }
-                }
-            }
-
-            // 2. Try asBitmap() -> meu
-            Method asBitmapMethod = null;
-            try {
-                asBitmapMethod = requestManager.getClass().getMethod("b");
-            } catch (Throwable t) {
-                try {
-                    asBitmapMethod = requestManager.getClass().getMethod("asBitmap");
-                } catch (Throwable ignored) {}
-            }
-            if (asBitmapMethod == null) {
-                for (Method m : requestManager.getClass().getMethods()) {
-                    if (m.getParameterTypes().length == 0 &&
-                        (m.getName().equals("b") || m.getReturnType().getSimpleName().equals("meu"))) {
-                        asBitmapMethod = m;
-                        break;
-                    }
-                }
-            }
-
-            if (asBitmapMethod != null) {
-                for (Object model : targets) {
-                    try {
-                        Object requestBuilder = asBitmapMethod.invoke(requestManager);
-                        if (requestBuilder != null && submitAndSaveBitmap(requestBuilder, model, tempFile)) {
-                            SafeLog.i(TAG, "Successfully loaded bitmap via Glide asBitmap() for model: " + model.getClass().getSimpleName());
-                            return true;
-                        }
-                    } catch (Throwable t) {
-                        SafeLog.d(TAG, "Glide asBitmap() failed: " + t.getClass().getSimpleName());
-                    }
-                }
-            }
-        } catch (Throwable t) {
-            SafeLog.w(TAG, "tryLoadWithGlide failed with exception", t);
-        }
-        return false;
-    }
-
-    private static Method findLoadMethod(Object requestBuilder, Object model) {
-        Class<?> modelClass = model.getClass();
-        for (Method m : requestBuilder.getClass().getMethods()) {
-            if (m.getParameterTypes().length == 1 &&
-                m.getParameterTypes()[0].isAssignableFrom(modelClass) &&
-                m.getReturnType().isAssignableFrom(requestBuilder.getClass())) {
-                if (m.getName().equals("k") || m.getName().equals("l") || m.getName().equals("i") || m.getName().equals("load")) {
-                    return m;
-                }
-            }
-        }
-        for (Method m : requestBuilder.getClass().getMethods()) {
-            if (m.getParameterTypes().length == 1 &&
-                m.getParameterTypes()[0] == Object.class &&
-                m.getReturnType().isAssignableFrom(requestBuilder.getClass())) {
-                return m;
-            }
-        }
+    private static Method findGlideAsMethod(Object rm, String obf, String full) {
+        for (String n : new String[]{obf, full}) try { return rm.getClass().getMethod(n); } catch (Throwable ignored) {}
+        for (Method m : rm.getClass().getMethods()) if (m.getParameterTypes().length == 0 && (obf.equals(m.getName()) || "meu".equals(m.getReturnType().getSimpleName()))) return m;
         return null;
     }
 
-    private static boolean submitAndCopyFile(Object requestBuilder, Object model, File tempFile) throws Exception {
-        Method loadMethod = findLoadMethod(requestBuilder, model);
-        if (loadMethod == null) return false;
-
-        Object loadedBuilder = loadMethod.invoke(requestBuilder, model);
-        if (loadedBuilder == null) loadedBuilder = requestBuilder;
-
-        Method submitMethod = null;
+    private static boolean tryLoadWithGlide(Context ctx, Object mediaItem, Uri mediaUri, File tmp) {
+        if (ctx == null || tmp == null) return false;
         try {
-            submitMethod = loadedBuilder.getClass().getMethod("u", int.class, int.class);
-        } catch (Throwable t) {
-            for (Method m : loadedBuilder.getClass().getMethods()) {
-                if (m.getParameterTypes().length == 2 &&
-                    m.getParameterTypes()[0] == int.class &&
-                    m.getParameterTypes()[1] == int.class &&
-                    Future.class.isAssignableFrom(m.getReturnType())) {
-                    submitMethod = m;
-                    break;
-                }
+            Class<?> gc = null;
+            for (String g : ToolkitBindings.candidates(ToolkitBindings.getGlideSingletonClass(), "mdm", "com.bumptech.glide.Glide")) try { gc = Class.forName(g); break; } catch (Throwable ignored) {}
+            if (gc == null) return false;
+            Method wm = null;
+            for (Method m : gc.getMethods()) if (Modifier.isStatic(m.getModifiers()) && m.getParameterTypes().length == 1 && m.getParameterTypes()[0] == Context.class && !m.getReturnType().equals(gc) && !m.getReturnType().equals(void.class)) { wm = m; break; }
+            if (wm == null) for (String n : new String[]{"e", "with"}) try { wm = gc.getMethod(n, Context.class); break; } catch (Throwable ignored) {}
+            Object rm = wm != null ? wm.invoke(null, ctx) : null; if (rm == null) return false;
+            List<Object> targets = new ArrayList<>(); if (mediaItem != null) targets.add(mediaItem); if (mediaUri != null) { targets.add(mediaUri.toString()); targets.add(mediaUri); }
+            for (int mode = 0; mode < 2; mode++) {
+                boolean asFile = mode == 0;
+                Method asM = findGlideAsMethod(rm, asFile ? "d" : "b", asFile ? "asFile" : "asBitmap");
+                if (asM != null) for (Object model : targets) try { Object rb = asM.invoke(rm); if (rb != null && submitGlide(rb, model, tmp, asFile)) return true; } catch (Throwable ignored) {}
             }
+        } catch (Throwable t) { SafeLog.w(TAG, "tryLoadWithGlide failed", t); }
+        return false;
+    }
+
+    private static Method findLoadMethod(Object rb, Object model) {
+        Class<?> mc = model.getClass(); Method fb = null;
+        for (Method m : rb.getClass().getMethods()) {
+            if (m.getParameterTypes().length != 1 || !m.getReturnType().isAssignableFrom(rb.getClass())) continue;
+            Class<?> pt = m.getParameterTypes()[0]; String n = m.getName();
+            if (pt.isAssignableFrom(mc) && ("k".equals(n) || "l".equals(n) || "i".equals(n) || "load".equals(n))) return m;
+            if (pt == Object.class && fb == null) fb = m;
         }
-        if (submitMethod == null) return false;
+        return fb;
+    }
 
-        Object futureTarget = submitMethod.invoke(loadedBuilder, Integer.MIN_VALUE, Integer.MIN_VALUE);
-        if (!(futureTarget instanceof Future)) return false;
-
-        Future<?> future = (Future<?>) futureTarget;
-        Object result = future.get(20, TimeUnit.SECONDS);
-        if (result instanceof File) {
-            File sourceFile = (File) result;
-            if (sourceFile.exists() && sourceFile.length() > 0) {
-                try (InputStream fin = new FileInputStream(sourceFile);
-                     OutputStream fout = new FileOutputStream(tempFile)) {
-                    byte[] buf = new byte[16384];
-                    int len;
-                    while ((len = fin.read(buf)) > 0) {
-                        fout.write(buf, 0, len);
-                    }
-                    fout.flush();
-                }
-                return tempFile.length() > 0;
-            }
+    private static boolean submitGlide(Object rb, Object model, File tmp, boolean expectFile) throws Exception {
+        Method loadM = findLoadMethod(rb, model); if (loadM == null) return false;
+        Object lb = loadM.invoke(rb, model); if (lb == null) lb = rb;
+        Method sub = null;
+        try { sub = lb.getClass().getMethod("u", int.class, int.class); } catch (Throwable t) {
+            for (Method m : lb.getClass().getMethods()) if (m.getParameterTypes().length == 2 && m.getParameterTypes()[0] == int.class && m.getParameterTypes()[1] == int.class && Future.class.isAssignableFrom(m.getReturnType())) { sub = m; break; }
+        }
+        Object fut = sub != null ? sub.invoke(lb, Integer.MIN_VALUE, Integer.MIN_VALUE) : null;
+        if (!(fut instanceof Future)) return false;
+        Object res = ((Future<?>) fut).get(20, TimeUnit.SECONDS);
+        if (expectFile && res instanceof File && ((File) res).exists() && ((File) res).length() > 0) {
+            try (InputStream in = new FileInputStream((File) res); OutputStream out = new FileOutputStream(tmp)) { copyStream(in, out); }
+            return tmp.length() > 0;
+        }
+        if (!expectFile && res instanceof Bitmap) {
+            try (OutputStream out = new FileOutputStream(tmp)) { ((Bitmap) res).compress(Bitmap.CompressFormat.JPEG, 95, out); out.flush(); }
+            return tmp.length() > 0;
         }
         return false;
     }
 
-    private static boolean submitAndSaveBitmap(Object requestBuilder, Object model, File tempFile) throws Exception {
-        Method loadMethod = findLoadMethod(requestBuilder, model);
-        if (loadMethod == null) return false;
+    public static String getAuthToken(Context context) { return getAuthToken(context, null); }
 
-        Object loadedBuilder = loadMethod.invoke(requestBuilder, model);
-        if (loadedBuilder == null) loadedBuilder = requestBuilder;
-
-        Method submitMethod = null;
-        try {
-            submitMethod = loadedBuilder.getClass().getMethod("u", int.class, int.class);
-        } catch (Throwable t) {
-            for (Method m : loadedBuilder.getClass().getMethods()) {
-                if (m.getParameterTypes().length == 2 &&
-                    m.getParameterTypes()[0] == int.class &&
-                    m.getParameterTypes()[1] == int.class &&
-                    Future.class.isAssignableFrom(m.getReturnType())) {
-                    submitMethod = m;
-                    break;
-                }
-            }
-        }
-        if (submitMethod == null) return false;
-
-        Object futureTarget = submitMethod.invoke(loadedBuilder, Integer.MIN_VALUE, Integer.MIN_VALUE);
-        if (!(futureTarget instanceof Future)) return false;
-
-        Future<?> future = (Future<?>) futureTarget;
-        Object result = future.get(20, TimeUnit.SECONDS);
-        if (result instanceof Bitmap) {
-            Bitmap bmp = (Bitmap) result;
-            try (OutputStream fout = new FileOutputStream(tempFile)) {
-                bmp.compress(Bitmap.CompressFormat.JPEG, 95, fout);
-                fout.flush();
-            }
-            return tempFile.length() > 0;
-        }
-        return false;
-    }
-
-    public static String getAuthToken(Context context) {
-        return getAuthToken(context, null);
-    }
-
-    public static String getAuthToken(Context context, String preferredAccountName) {
+    public static String getAuthToken(Context context, String preferredName) {
         if (context == null) context = sAppContext != null ? sAppContext : getApplicationContext();
         if (context == null) return null;
         try {
             AccountManager am = AccountManager.get(context);
-            Account[] accounts = am.getAccountsByType("app.revanced");
-            if (accounts == null || accounts.length == 0) {
-                accounts = am.getAccountsByType("com.google");
-            }
-            if (accounts == null || accounts.length == 0) {
-                return null;
-            }
-            String[] scopes = new String[] {
-                "oauth2:https://www.googleapis.com/auth/photos",
-                "oauth2:https://www.googleapis.com/auth/photos.image.readonly",
-                "oauth2:openid https://www.googleapis.com/auth/mobileapps.native https://www.googleapis.com/auth/photos.native"
-            };
-            Bundle options = new Bundle();
-            try {
-                options.putString("androidPackageName", context.getPackageName());
+            Account[] accs = am.getAccountsByType("app.revanced");
+            if (accs == null || accs.length == 0) accs = am.getAccountsByType("com.google");
+            if (accs == null || accs.length == 0) return null;
+            String email = preferredName;
+            if (email == null || email.trim().isEmpty()) try {
+                SharedPreferences pa = context.getSharedPreferences("accounts", Context.MODE_PRIVATE);
+                int k = pa.getInt("key.active-account-key", -99);
+                if (k >= 0) email = pa.getString(k + ".account_name", null);
             } catch (Throwable ignored) {}
-
-            String activeEmail = preferredAccountName;
-            if (activeEmail == null || activeEmail.trim().isEmpty()) {
-                try {
-                    SharedPreferences photosAccounts = context.getSharedPreferences("accounts", Context.MODE_PRIVATE);
-                    int activeKey = photosAccounts.getInt("key.active-account-key", -99);
-                    if (activeKey >= 0) {
-                        activeEmail = photosAccounts.getString(activeKey + ".account_name", null);
-                    }
-                } catch (Throwable ignored) {}
-            }
-
-            List<Account> orderedAccounts = new ArrayList<>();
-            if (activeEmail != null) {
-                for (Account acc : accounts) {
-                    if (acc.name != null && acc.name.equalsIgnoreCase(activeEmail.trim())) {
-                        orderedAccounts.add(acc);
-                    }
-                }
-            }
-            // Never silently use a different signed-in account's credentials.
-            if (activeEmail == null && accounts.length == 1) orderedAccounts.add(accounts[0]);
-
-            for (Account acc : orderedAccounts) {
-                for (String scope : scopes) {
-                    try {
-                        AccountManagerFuture<Bundle> future = am.getAuthToken(acc, scope, options, false, null, null);
-                        Bundle bundle = future.getResult(4, TimeUnit.SECONDS);
-                        if (bundle != null) {
-                            String token = bundle.getString(AccountManager.KEY_AUTHTOKEN);
-                            if (token != null && !token.isEmpty()) {
-                                SafeLog.d(TAG, "Successfully acquired media auth token");
-                                return token;
-                            }
-                        }
-                    } catch (Throwable ignored) {}
-                }
-            }
-        } catch (Throwable t) {
-            SafeLog.w(TAG, "Failed getting auth token", t);
-        }
+            List<Account> ordered = new ArrayList<>();
+            if (email != null) for (Account a : accs) if (a.name != null && a.name.equalsIgnoreCase(email.trim())) ordered.add(a);
+            if (email == null && accs.length == 1) ordered.add(accs[0]);
+            Bundle opts = new Bundle(); try { opts.putString("androidPackageName", context.getPackageName()); } catch (Throwable ignored) {}
+            for (Account acc : ordered) for (String sc : new String[]{
+                    "oauth2:https://www.googleapis.com/auth/photos",
+                    "oauth2:https://www.googleapis.com/auth/photos.image.readonly",
+                    "oauth2:openid https://www.googleapis.com/auth/mobileapps.native https://www.googleapis.com/auth/photos.native"}) try {
+                Bundle b = am.getAuthToken(acc, sc, opts, false, null, null).getResult(4, TimeUnit.SECONDS);
+                String tok = b != null ? b.getString(AccountManager.KEY_AUTHTOKEN) : null;
+                if (tok != null && !tok.isEmpty()) return tok;
+            } catch (Throwable ignored) {}
+        } catch (Throwable t) { SafeLog.w(TAG, "Failed getting auth token", t); }
         return null;
     }
 
-    public static void invalidateAuthToken(Context context, String token) {
+    public static void invalidateAuthToken(Context ctx, String token) {
         if (token == null || token.isEmpty()) return;
-        if (context == null) context = sAppContext != null ? sAppContext : getApplicationContext();
-        if (context == null) return;
-        try {
-            AccountManager am = AccountManager.get(context);
-            if (am != null) {
-                am.invalidateAuthToken("com.google", token);
-                am.invalidateAuthToken("app.revanced", token);
-            }
-        } catch (Throwable ignored) {}
+        if (ctx == null) ctx = sAppContext != null ? sAppContext : getApplicationContext();
+        if (ctx == null) return;
+        try { AccountManager am = AccountManager.get(ctx); if (am != null) { am.invalidateAuthToken("com.google", token); am.invalidateAuthToken("app.revanced", token); } } catch (Throwable ignored) {}
     }
 
-    private static InputStream openMediaStream(ContentResolver resolver, Uri uri) throws Exception {
-        return openMediaStream(sAppContext != null ? sAppContext : getApplicationContext(), resolver, uri);
-    }
-
-    private static InputStream openMediaStream(Context context, ContentResolver resolver, Uri uri) throws Exception {
-        String scheme = uri.getScheme();
-        if ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) {
-            String urlStr = uri.toString();
-
-            // Force original quality for Fife (googleusercontent) URLs.
-            if (urlStr.contains("googleusercontent.com") || urlStr.contains("lh3.google")) {
-                int eqPos = urlStr.lastIndexOf('=');
-                int slashAfterHost = urlStr.indexOf('/', urlStr.indexOf("://") + 3);
-                if (eqPos > 0 && eqPos > slashAfterHost) {
-                    String suffix = urlStr.substring(eqPos);
-                    if (!suffix.contains("&") && !suffix.contains("?")) {
-                        urlStr = urlStr.substring(0, eqPos) + "=d";
-                    } else {
-                        urlStr = urlStr.replaceAll("=s\\d+", "=d").replaceAll("=w\\d+-h\\d+", "=d");
-                    }
-                } else {
-                    urlStr = urlStr + "=d";
-                }
-                SafeLog.d(TAG, "Upgraded Fife URL to original quality");
-            }
-
-            if (!TrustedGoogleMedia.isMediaUrl(urlStr)) {
-                throw new java.io.IOException("Untrusted media URL blocked");
-            }
-            String authToken = getAuthToken(context);
-            java.net.HttpURLConnection conn = openHttpConnection(urlStr, authToken);
-            int responseCode = conn.getResponseCode();
-            if (responseCode >= 400) {
-                SafeLog.w(TAG, "HTTP " + responseCode + " — falling back to original URI");
-                conn.disconnect();
-                conn = openHttpConnection(uri.toString(), authToken);
-                responseCode = conn.getResponseCode();
-                if (responseCode >= 400 && authToken != null) {
-                    SafeLog.w(TAG, "HTTP " + responseCode + " with auth — trying anonymous connection to original URI");
-                    conn.disconnect();
-                    conn = openHttpConnection(uri.toString(), null);
-                }
-            }
-            final java.net.HttpURLConnection activeConnection = conn;
-            try {
-                return new java.io.FilterInputStream(conn.getInputStream()) {
-                    @Override public void close() throws java.io.IOException {
-                        try { super.close(); } finally { activeConnection.disconnect(); }
-                    }
-                };
-            } catch (Exception e) { conn.disconnect(); throw e; }
-        } else {
-            return resolver.openInputStream(uri);
+    private static InputStream openMediaStream(Context ctx, ContentResolver cr, Uri uri) throws Exception {
+        String sc = uri.getScheme();
+        if (!"http".equalsIgnoreCase(sc) && !"https".equalsIgnoreCase(sc)) return cr.openInputStream(uri);
+        String u = uri.toString();
+        if (u.contains("googleusercontent.com") || u.contains("lh3.google")) {
+            int eq = u.lastIndexOf('='), sl = u.indexOf('/', u.indexOf("://") + 3);
+            if (eq > 0 && eq > sl) {
+                String sfx = u.substring(eq);
+                u = (!sfx.contains("&") && !sfx.contains("?")) ? (u.substring(0, eq) + "=d") : u.replaceAll("=s\\d+", "=d").replaceAll("=w\\d+-h\\d+", "=d");
+            } else u += "=d";
         }
-    }
-
-    private static java.net.HttpURLConnection openHttpConnection(String urlStr, String authToken) throws Exception {
-        return TrustedGoogleMedia.open(urlStr, authToken);
-    }
-
-    private static Uri tryResolveViaProvider(Object provider, Object mediaItem, String[] qualityClasses) {
-        if (provider == null || mediaItem == null) return null;
-        // Unwrap lazy/provider wrapper if present (e.g. Component / ahtz / Provider)
-        try {
-            Method unwrapMethod = provider.getClass().getMethod("a");
-            if (unwrapMethod.getParameterTypes().length == 0) {
-                Object unwrapped = unwrapMethod.invoke(provider);
-                if (unwrapped != null && unwrapped != provider) {
-                    provider = unwrapped;
-                }
-            }
-        } catch (Throwable ignored) {}
-
-        // 1. Try provider.a(mediaItem) or any 1-arg method taking mediaItem returning Uri
-        try {
-            for (Method pm : provider.getClass().getMethods()) {
-                if (pm.getParameterTypes().length == 1 &&
-                    pm.getParameterTypes()[0].isInstance(mediaItem) &&
-                    Uri.class.isAssignableFrom(pm.getReturnType())) {
-                    Uri uri = (Uri) pm.invoke(provider, mediaItem);
-                    if (uri != null) return uri;
-                }
-            }
-        } catch (Throwable ignored) {}
-
-        // 2. Try 3-arg method taking (mediaItem, qualityEnum, int)
-        for (String qClassName : qualityClasses) {
-            try {
-                Class<?> qClass = Class.forName(qClassName);
-                Object origVal = null;
-                String origField = getBoundQualityOriginalField();
-                if (origField != null && !origField.isEmpty()) {
-                    try {
-                        origVal = qClass.getField(origField).get(null);
-                    } catch (Throwable ignored) {}
-                }
-                if (origVal == null && qClass.isEnum()) {
-                    Object[] constants = qClass.getEnumConstants();
-                    if (constants != null) {
-                        for (Object c : constants) {
-                            if (c != null && "ORIGINAL".equals(c.toString())) {
-                                origVal = c;
-                                break;
-                            }
-                        }
-                    }
-                }
-                if (origVal != null) {
-                    for (Method pm : provider.getClass().getMethods()) {
-                        if (pm.getParameterTypes().length == 3 &&
-                            pm.getParameterTypes()[0].isInstance(mediaItem) &&
-                            Uri.class.isAssignableFrom(pm.getReturnType())) {
-                            try {
-                                Uri uri = (Uri) pm.invoke(provider, mediaItem, origVal, 0);
-                                if (uri != null) return uri;
-                            } catch (Throwable ignored) {}
-                        }
-                    }
-                }
-            } catch (ClassNotFoundException ignored) {}
+        if (!TrustedGoogleMedia.isMediaUrl(u)) throw new IOException("Untrusted media URL blocked");
+        String tok = getAuthToken(ctx);
+        HttpURLConnection conn = TrustedGoogleMedia.open(u, tok);
+        if (conn.getResponseCode() >= 400) {
+            conn.disconnect(); conn = TrustedGoogleMedia.open(uri.toString(), tok);
+            if (conn.getResponseCode() >= 400 && tok != null) { conn.disconnect(); conn = TrustedGoogleMedia.open(uri.toString(), null); }
         }
+        HttpURLConnection active = conn;
+        try { return new FilterInputStream(conn.getInputStream()) { @Override public void close() throws IOException { try { super.close(); } finally { active.disconnect(); } } }; }
+        catch (Exception e) { conn.disconnect(); throw e; }
+    }
+
+    private static Uri tryResolveViaProvider(Object prov, Object mediaItem, String[] qualCls) {
+        if (prov == null || mediaItem == null) return null;
+        prov = unwrapWrapper(prov);
+        try {
+            for (Method pm : prov.getClass().getMethods()) {
+                Class<?>[] pt = pm.getParameterTypes();
+                if (pt.length == 1 && pt[0].isInstance(mediaItem) && Uri.class.isAssignableFrom(pm.getReturnType())) { Uri u = (Uri) pm.invoke(prov, mediaItem); if (u != null) return u; }
+            }
+        } catch (Throwable ignored) {}
+        for (String qcn : qualCls) try {
+            Class<?> qc = Class.forName(qcn); Object ov = null; String of = getBoundQualityOriginalField();
+            if (of != null && !of.isEmpty()) try { ov = qc.getField(of).get(null); } catch (Throwable ignored) {}
+            if (ov == null && qc.isEnum() && qc.getEnumConstants() != null) for (Object c : qc.getEnumConstants()) if (c != null && "ORIGINAL".equals(c.toString())) { ov = c; break; }
+            if (ov != null) for (Method pm : prov.getClass().getMethods()) {
+                Class<?>[] pt = pm.getParameterTypes();
+                if (pt.length == 3 && pt[0].isInstance(mediaItem) && Uri.class.isAssignableFrom(pm.getReturnType())) {
+                    try { Uri u = (Uri) pm.invoke(prov, mediaItem, ov, 0); if (u != null) return u; } catch (Throwable ignored) {}
+                }
+            }
+        } catch (ClassNotFoundException ignored) {}
         return null;
     }
 
-    private static Uri resolveMediaUri(Context context, Object mediaItem) {
-        // Attempt 1: Photos DI Binder (patch-time bound ServiceLocator + MediaUriProvider + QualityEnum)
-        List<String> binderClasses = app.morphe.extension.shared.patches.toolkit.ToolkitBindings.candidates(
-                app.morphe.extension.shared.patches.toolkit.ToolkitBindings.getServiceLocatorClass());
-        String boundLocatorMethod = app.morphe.extension.shared.patches.toolkit.ToolkitBindings.getServiceLocatorMethod();
-        List<String> providerClasses = app.morphe.extension.shared.patches.toolkit.ToolkitBindings.candidates(
-                getBoundMediaUriProviderClass());
-        List<String> qualityClassList = app.morphe.extension.shared.patches.toolkit.ToolkitBindings.candidates(
-                getBoundQualityEnumClass());
-        String[] qualityClasses = qualityClassList.toArray(new String[0]);
-
-        for (String binderName : binderClasses) {
-            try {
-                Class<?> binderCls = Class.forName(binderName);
-                for (String provName : providerClasses) {
-                    try {
-                        Class<?> provCls = Class.forName(provName);
-                        Object provider = null;
-
-                        // Try patch-time bound static method first, then fallback e/i/b
-                        if (boundLocatorMethod != null && !boundLocatorMethod.isEmpty()) {
-                            try {
-                                Method bm = binderCls.getMethod(boundLocatorMethod, Context.class, Class.class);
-                                provider = bm.invoke(null, context, provCls);
-                            } catch (Throwable ignored) {}
-                        }
-                        if (provider == null) {
-                            try {
-                                Method eMethod = binderCls.getMethod("e", Context.class, Class.class);
-                                provider = eMethod.invoke(null, context, provCls);
-                            } catch (Throwable ignored) {}
-                        }
-
-                        // Try static method i(Context, Class) on binder
-                        if (provider == null) {
-                            try {
-                                Method iMethod = binderCls.getMethod("i", Context.class, Class.class);
-                                provider = iMethod.invoke(null, context, provCls);
-                            } catch (Throwable ignored) {}
-                        }
-
-                        // Try static method b(Context, Class) / a(Context, Class)
-                        if (provider == null) {
-                            try {
-                                Method bMethod = binderCls.getMethod("b", Context.class, Class.class);
-                                provider = bMethod.invoke(null, context, provCls);
-                            } catch (Throwable ignored) {}
-                        }
-
-                        if (provider != null) {
-                            Uri uri = tryResolveViaProvider(provider, mediaItem, qualityClasses);
-                            if (uri != null) return uri;
-                        }
-                    } catch (ClassNotFoundException ignored) {}
-                }
-
-                // Dynamic DI Binder Registry Fallback:
-                // If known provider class names weren't present, inspect binder instance's internal bindings map
-                try {
-                    Method aMethod = binderCls.getMethod("a", Context.class);
-                    Object binderInstance = aMethod.invoke(null, context);
-                    if (binderInstance != null) {
-                        for (Field bf : binderInstance.getClass().getDeclaredFields()) {
-                            if (Map.class.isAssignableFrom(bf.getType())) {
-                                bf.setAccessible(true);
-                                Map<?, ?> map = (Map<?, ?>) bf.get(binderInstance);
-                                if (map != null) {
-                                    for (Object val : map.values()) {
-                                        if (val instanceof Map) {
-                                            for (Object innerVal : ((Map<?, ?>) val).values()) {
-                                                Uri u = tryResolveViaProvider(innerVal, mediaItem, qualityClasses);
-                                                if (u != null) return u;
-                                            }
-                                        } else if (val != null) {
-                                            Uri u = tryResolveViaProvider(val, mediaItem, qualityClasses);
-                                            if (u != null) return u;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                } catch (Throwable ignored) {}
+    private static Uri resolveMediaUri(Context ctx, Object mediaItem) {
+        String bm = ToolkitBindings.getServiceLocatorMethod();
+        List<String> provCls = ToolkitBindings.candidates(getBoundMediaUriProviderClass());
+        String[] qualCls = ToolkitBindings.candidates(getBoundQualityEnumClass()).toArray(new String[0]);
+        for (String bn : ToolkitBindings.candidates(ToolkitBindings.getServiceLocatorClass())) try {
+            Class<?> bc = Class.forName(bn);
+            for (String pn : provCls) try {
+                Class<?> pc = Class.forName(pn); Object prov = null;
+                for (String mn : new String[]{bm, "e", "i", "b"}) if (mn != null && !mn.isEmpty() && prov == null) try { prov = bc.getMethod(mn, Context.class, Class.class).invoke(null, ctx, pc); } catch (Throwable ignored) {}
+                Uri u = tryResolveViaProvider(prov, mediaItem, qualCls); if (u != null) return u;
             } catch (ClassNotFoundException ignored) {}
-        }
-
-        // Attempt 2: Check methods on mediaItem itself that return Uri
-        try {
-            for (Method m : mediaItem.getClass().getMethods()) {
-                if (m.getParameterTypes().length == 0 && Uri.class.isAssignableFrom(m.getReturnType())) {
-                    try {
-                        Uri uri = (Uri) m.invoke(mediaItem);
-                        if (uri != null && uri.toString().length() > 0) {
-                            return uri;
-                        }
-                    } catch (Throwable ignored) {}
+            try {
+                Object bi = bc.getMethod("a", Context.class).invoke(null, ctx);
+                if (bi != null) for (Field bf : bi.getClass().getDeclaredFields()) if (Map.class.isAssignableFrom(bf.getType())) {
+                    bf.setAccessible(true); Map<?, ?> map = (Map<?, ?>) bf.get(bi); if (map == null) continue;
+                    for (Object v : map.values()) {
+                        if (v instanceof Map) for (Object iv : ((Map<?, ?>) v).values()) { Uri u = tryResolveViaProvider(iv, mediaItem, qualCls); if (u != null) return u; }
+                        else { Uri u = tryResolveViaProvider(v, mediaItem, qualCls); if (u != null) return u; }
+                    }
                 }
-            }
-        } catch (Throwable ignored) {}
-
-        // Attempt 3: Check fields on mediaItem for Uri
+            } catch (Throwable ignored) {}
+        } catch (ClassNotFoundException ignored) {}
         try {
-            for (Field f : mediaItem.getClass().getDeclaredFields()) {
-                if (Uri.class.isAssignableFrom(f.getType())) {
-                    try {
-                        f.setAccessible(true);
-                        Uri uri = (Uri) f.get(mediaItem);
-                        if (uri != null && uri.toString().length() > 0) {
-                            return uri;
-                        }
-                    } catch (Throwable ignored) {}
-                }
+            for (Method m : mediaItem.getClass().getMethods()) if (m.getParameterTypes().length == 0 && Uri.class.isAssignableFrom(m.getReturnType())) {
+                Uri u = (Uri) m.invoke(mediaItem); if (u != null && u.toString().length() > 0) return u;
             }
-        } catch (Throwable ignored) {}
-
-        // Attempt 4: Direct regex extraction of Fife URL from mediaItem.toString()
-        try {
+            Uri uf = (Uri) findFieldValByType(mediaItem, Uri.class);
+            if (uf != null && uf.toString().length() > 0) return uf;
             String str = mediaItem.toString();
-            Matcher fm = FIFE_URL_PATTERN.matcher(str);
-            if (fm.find()) {
-                String url = fm.group();
-                SafeLog.d(TAG, "Extracted Fife URL from mediaItem");
-                return Uri.parse(url);
-            }
-            Matcher gm = GENERAL_URL_PATTERN.matcher(str);
-            if (gm.find()) {
-                String url = gm.group();
-                SafeLog.d(TAG, "Extracted URL from mediaItem");
-                return Uri.parse(url);
-            }
-            // Check for mediaKey in toString
-            Matcher km = MEDIA_KEY_LONG_PATTERN.matcher(str);
-            if (km.find()) {
-                String key = km.group(1);
-                String fifeUrl = "https://lh3.googleusercontent.com/" + key + "=d";
-                SafeLog.d(TAG, "Constructed Fife URL from mediaKey");
-                return Uri.parse(fifeUrl);
-            }
-        } catch (Throwable t) {
-            SafeLog.w(TAG, "Error matching URL in toString", t);
-        }
-
-        // Attempt 5: Extract URL from mediaItem features (e.g. MediaDisplayFeature -> RemoteMediaModel / FifeUrl)
-        try {
-            String url = extractUrlFromObject(mediaItem, 0);
-            if (url != null && !url.isEmpty()) {
-                SafeLog.d(TAG, "Resolved creation URL from mediaItem features");
-                return Uri.parse(url);
-            }
-        } catch (Throwable t) {
-            SafeLog.w(TAG, "Error in extractUrlFromObject", t);
-        }
-
-        SafeLog.w(TAG, "Failed resolving media URI via all providers");
+            for (Pattern p : new Pattern[]{FIFE_URL_PATTERN, GENERAL_URL_PATTERN}) { Matcher m = p.matcher(str); if (m.find()) return Uri.parse(m.group()); }
+            Matcher km = MEDIA_KEY_LONG_PATTERN.matcher(str); if (km.find()) return Uri.parse("https://lh3.googleusercontent.com/" + km.group(1) + "=d");
+            String url = extractUrlFromObject(mediaItem, 0, new HashSet<>()); if (url != null && !url.isEmpty()) return Uri.parse(url);
+        } catch (Throwable t) { SafeLog.w(TAG, "Error resolving media URI", t); }
         return null;
-    }
-
-    private static String extractUrlFromObject(Object obj, int depth) {
-        return extractUrlFromObject(obj, depth, new HashSet<>());
     }
 
     private static String extractUrlFromObject(Object obj, int depth, Set<Object> visited) {
         if (obj == null || depth > 4 || !visited.add(obj)) return null;
-        if (obj instanceof String) {
-            String s = (String) obj;
-            if (s.startsWith("http://") || s.startsWith("https://")) {
-                return s;
+        if (obj instanceof String || obj instanceof Uri) { String s = obj.toString(); return (s.startsWith("http://") || s.startsWith("https://")) ? s : null; }
+        try { String str = obj.toString(); if (str != null && str.contains("googleusercontent.com")) { Matcher fm = FIFE_URL_PATTERN.matcher(str); if (fm.find()) return fm.group(); } } catch (Throwable ignored) {}
+        if (obj instanceof Iterable || obj instanceof Map) {
+            for (Object item : obj instanceof Iterable ? (Iterable<?>) obj : ((Map<?, ?>) obj).values()) {
+                String res = extractUrlFromObject(item, depth + 1, visited); if (res != null) return res;
             }
             return null;
         }
-        if (obj instanceof Uri) {
-            Uri u = (Uri) obj;
-            String s = u.toString();
-            if (s.startsWith("http://") || s.startsWith("https://")) {
-                return s;
-            }
-            return null;
+        Class<?> clazz = obj.getClass(); String cn = clazz.getName();
+        if (cn.startsWith("java.lang.") || cn.startsWith("android.os.")) return null;
+        for (Method m : clazz.getMethods()) if (m.getParameterTypes().length == 0 && (m.getReturnType() == String.class || Uri.class.isAssignableFrom(m.getReturnType()))) {
+            String mn = m.getName().toLowerCase(Locale.US);
+            if (mn.contains("url") || mn.contains("uri") || mn.contains("link") || mn.contains("fife") || "a".equals(mn) || "b".equals(mn))
+                try { String res = extractUrlFromObject(m.invoke(obj), depth + 1, visited); if (res != null) return res; } catch (Throwable ignored) {}
         }
-
-        // Check if toString() contains a googleusercontent URL
-        try {
-            String str = obj.toString();
-            if (str != null && str.contains("googleusercontent.com")) {
-                Matcher fm = FIFE_URL_PATTERN.matcher(str);
-                if (fm.find()) {
-                    return fm.group();
-                }
-            }
-        } catch (Throwable ignored) {}
-
-        if (obj instanceof Iterable) {
-            for (Object item : (Iterable<?>) obj) {
-                String res = extractUrlFromObject(item, depth + 1, visited);
-                if (res != null) return res;
-            }
-            return null;
-        }
-        if (obj instanceof Map) {
-            for (Object val : ((Map<?, ?>) obj).values()) {
-                String res = extractUrlFromObject(val, depth + 1, visited);
-                if (res != null) return res;
-            }
-            return null;
-        }
-
-        Class<?> clazz = obj.getClass();
-        if (clazz.getName().startsWith("java.lang.") || clazz.getName().startsWith("android.os.")) {
-            return null;
-        }
-
-        for (Method m : clazz.getMethods()) {
-            if (m.getParameterTypes().length == 0 &&
-                (m.getReturnType() == String.class || Uri.class.isAssignableFrom(m.getReturnType()))) {
-                String mName = m.getName().toLowerCase(Locale.US);
-                if (mName.contains("url") || mName.contains("uri") || mName.contains("link") || mName.contains("fife") || mName.equals("a") || mName.equals("b")) {
-                    try {
-                        Object ret = m.invoke(obj);
-                        String res = extractUrlFromObject(ret, depth + 1, visited);
-                        if (res != null) return res;
-                    } catch (Throwable ignored) {}
-                }
-            }
-        }
-
-        for (Field f : clazz.getDeclaredFields()) {
-            try {
-                f.setAccessible(true);
-                Object val = f.get(obj);
-                if (val != null) {
-                    String res = extractUrlFromObject(val, depth + 1, visited);
-                    if (res != null) return res;
-                }
-            } catch (Throwable ignored) {}
-        }
-        return null;
-    }
-
-    private static Context extractContext(Object mixin) {
-        for (Field f : mixin.getClass().getDeclaredFields()) {
-            if (Context.class.isAssignableFrom(f.getType())) {
-                try {
-                    f.setAccessible(true);
-                    return (Context) f.get(mixin);
-                } catch (Throwable ignored) {}
-            }
-        }
+        for (Field f : clazz.getDeclaredFields()) try { f.setAccessible(true); String res = extractUrlFromObject(f.get(obj), depth + 1, visited); if (res != null) return res; } catch (Throwable ignored) {}
         return null;
     }
 
     private static Context getApplicationContext() {
         if (sAppContext != null) return sAppContext;
-        try {
-            Class<?> atCls = Class.forName("android.app.ActivityThread");
-            Method caMethod = atCls.getMethod("currentApplication");
-            Object app = caMethod.invoke(null);
-            if (app instanceof Context) {
-                sAppContext = ((Context) app).getApplicationContext();
-                return sAppContext;
-            }
-        } catch (Throwable ignored) {}
+        try { Object app = Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null); if (app instanceof Context) return sAppContext = ((Context) app).getApplicationContext(); } catch (Throwable ignored) {}
         return null;
     }
 
     private static void notifySaveStarted(Object mixin, Object mediaList) {
         if (mixin == null || mediaList == null) return;
-        // Direct call to SaveCreationMixin->c(cgmi) which notifies listeners that save started
-        try {
-            for (Method m : mixin.getClass().getDeclaredMethods()) {
-                if (m.getName().equals("c") && m.getParameterTypes().length == 1) {
-                    m.setAccessible(true);
-                    m.invoke(mixin, mediaList);
-                    SafeLog.d(TAG, "Invoked mixin.c(mediaList) directly for save start");
-                    return;
-                }
-            }
-        } catch (Throwable t) {
-            SafeLog.w(TAG, "Failed invoking mixin.c", t);
+        for (Method m : mixin.getClass().getDeclaredMethods()) if ("c".equals(m.getName()) && m.getParameterTypes().length == 1) {
+            try { m.setAccessible(true); m.invoke(mixin, mediaList); return; } catch (Throwable ignored) {}
         }
-
-        // Generic fallback for any 1-arg void method matching mediaList
-        for (Method m : mixin.getClass().getDeclaredMethods()) {
-            if (m.getReturnType() == void.class && m.getParameterTypes().length == 1) {
-                if (m.getParameterTypes()[0].isInstance(mediaList) ||
-                    m.getParameterTypes()[0].isAssignableFrom(mediaList.getClass())) {
-                    try {
-                        m.setAccessible(true);
-                        m.invoke(mixin, mediaList);
-                        SafeLog.d(TAG, "Invoked notify method: " + m.getName());
-                        return;
-                    } catch (Throwable t) {
-                        SafeLog.w(TAG, "Failed invoking notify method", t);
-                    }
-                }
-            }
+        for (Method m : mixin.getClass().getDeclaredMethods()) if (m.getReturnType() == void.class && m.getParameterTypes().length == 1
+                && (m.getParameterTypes()[0].isInstance(mediaList) || m.getParameterTypes()[0].isAssignableFrom(mediaList.getClass()))) {
+            try { m.setAccessible(true); m.invoke(mixin, mediaList); return; } catch (Throwable ignored) {}
         }
     }
 
     private static void notifySaveSuccess(Object mixin, Object mediaList, long startTimeMs) {
         if (mixin == null) return;
-
-        Bundle bundle = new Bundle();
-        ArrayList<Parcelable> parcelableList = new ArrayList<>();
-        if (mediaList instanceof Collection) {
-            for (Object o : (Collection<?>) mediaList) {
-                if (o instanceof Parcelable) {
-                    parcelableList.add((Parcelable) o);
-                }
-            }
-        } else if (mediaList instanceof Iterable) {
-            for (Object o : (Iterable<?>) mediaList) {
-                if (o instanceof Parcelable) {
-                    parcelableList.add((Parcelable) o);
-                }
-            }
-        }
-        bundle.putParcelableArrayList("com.google.android.apps.photos.core.media_list", parcelableList);
+        Bundle bundle = new Bundle(); ArrayList<Parcelable> pl = new ArrayList<>();
+        if (mediaList instanceof Iterable) for (Object o : (Iterable<?>) mediaList) if (o instanceof Parcelable) pl.add((Parcelable) o);
+        bundle.putParcelableArrayList("com.google.android.apps.photos.core.media_list", pl);
         bundle.putLong("launch_realtime_millis", startTimeMs);
-
-        // 1. Invoke mixin.i() if available (analytics/logger "memory_creation_saved")
-        try {
-            for (Method m : mixin.getClass().getDeclaredMethods()) {
-                if (m.getParameterTypes().length == 0 && m.getReturnType() == void.class && m.getName().length() == 1) {
-                    m.setAccessible(true);
-                    m.invoke(mixin);
-                    SafeLog.d(TAG, "Invoked mixin." + m.getName() + "()");
-                    break;
-                }
-            }
-        } catch (Throwable t) {
-            SafeLog.w(TAG, "Failed invoking mixin 0-arg method", t);
+        for (Method m : mixin.getClass().getDeclaredMethods()) if (m.getParameterTypes().length == 0 && m.getReturnType() == void.class && m.getName().length() == 1) {
+            try { m.setAccessible(true); m.invoke(mixin); break; } catch (Throwable ignored) {}
         }
-
-        // 2. Invoke mixin.d(Bundle) to trigger official save success flow
-        boolean successInvoked = false;
-        try {
-            for (Method m : mixin.getClass().getDeclaredMethods()) {
-                if (m.getParameterTypes().length == 1 &&
-                    m.getParameterTypes()[0] == Bundle.class &&
-                    m.getReturnType() == void.class) {
-                    m.setAccessible(true);
-                    m.invoke(mixin, bundle);
-                    successInvoked = true;
-                    SafeLog.i(TAG, "Invoked mixin." + m.getName() + "(Bundle) for save success completion");
-                    break;
-                }
-            }
-        } catch (Throwable t) {
-            SafeLog.w(TAG, "Failed invoking mixin(Bundle)", t);
+        for (Method m : mixin.getClass().getDeclaredMethods()) if (m.getParameterTypes().length == 1 && m.getParameterTypes()[0] == Bundle.class && m.getReturnType() == void.class) {
+            try { m.setAccessible(true); m.invoke(mixin, bundle); break; } catch (Throwable ignored) {}
         }
-
-        // 3. Fallback: Directly inspect listeners in mixin to ensure aojc.h = true and aojc.g = SAVED
-        forceSetListenersSaved(mixin);
-    }
-
-    private static void forceSetListenersSaved(Object mixin) {
-        if (mixin == null) return;
         try {
             for (Field f : mixin.getClass().getDeclaredFields()) {
-                f.setAccessible(true);
-                Object wrapper = f.get(mixin);
-                if (wrapper == null) continue;
-                Object unwrapped = null;
-                try {
-                    Method aMethod = wrapper.getClass().getMethod("a");
-                    unwrapped = aMethod.invoke(wrapper);
-                } catch (Throwable ignored) {
-                    try {
-                        Method getMethod = wrapper.getClass().getMethod("get");
-                        unwrapped = getMethod.invoke(wrapper);
-                    } catch (Throwable ignored2) {}
-                }
-                if (unwrapped == null) {
-                    unwrapped = wrapper;
-                }
-                if (unwrapped instanceof Iterable) {
-                    for (Object listener : (Iterable<?>) unwrapped) {
-                        if (listener == null) continue;
-                        applySavedToListener(listener);
-                    }
-                } else {
-                    applySavedToListener(unwrapped);
-                }
+                f.setAccessible(true); Object un = unwrapWrapper(f.get(mixin));
+                if (un instanceof Iterable) for (Object l : (Iterable<?>) un) applySavedToListener(l);
+                else applySavedToListener(un);
             }
-        } catch (Throwable t) {
-            SafeLog.w(TAG, "Error in forceSetListenersSaved", t);
-        }
+        } catch (Throwable t) { SafeLog.w(TAG, "Error in forceSetListenersSaved", t); }
     }
 
     private static void applySavedToListener(Object obj) {
         if (obj == null) return;
         try {
             updateAojcInstance(obj);
-            for (Field lf : obj.getClass().getDeclaredFields()) {
-                lf.setAccessible(true);
-                Object target = lf.get(obj);
-                if (target != null && target != obj) {
-                    updateAojcInstance(target);
-                }
-            }
+            for (Field lf : obj.getClass().getDeclaredFields()) { lf.setAccessible(true); Object t = lf.get(obj); if (t != null && t != obj) updateAojcInstance(t); }
         } catch (Throwable ignored) {}
     }
 
-    private static void updateAojcInstance(Object candidate) {
-        if (candidate == null) return;
-        Class<?> clazz = candidate.getClass();
-        Field booleanHField = null;
-        Field enumGField = null;
-        Object savedEnumVal = null;
+    private static void updateAojcInstance(Object cand) {
+        if (cand == null) return;
+        Class<?> clazz = cand.getClass(); Field boolF = null, enumF = null; Object savedVal = null;
         for (Field f : clazz.getDeclaredFields()) {
-            if (f.getType() == boolean.class) {
-                booleanHField = f;
-            } else if (f.getType().isEnum()) {
-                Object[] constants = f.getType().getEnumConstants();
-                if (constants != null && constants.length == 3) {
-                    enumGField = f;
-                    savedEnumVal = constants[2];
-                }
-            }
+            if (f.getType() == boolean.class) boolF = f;
+            else if (f.getType().isEnum()) { Object[] c = f.getType().getEnumConstants(); if (c != null && c.length == 3) { enumF = f; savedVal = c[2]; } }
         }
-        if (booleanHField != null && enumGField != null && savedEnumVal != null) {
-            try {
-                booleanHField.setAccessible(true);
-                booleanHField.setBoolean(candidate, true);
-
-                enumGField.setAccessible(true);
-                enumGField.set(candidate, savedEnumVal);
-
-                for (Method m : clazz.getDeclaredMethods()) {
-                    if (m.getParameterTypes().length == 1 &&
-                        m.getParameterTypes()[0] == enumGField.getType() &&
-                        m.getReturnType() == void.class) {
-                        m.setAccessible(true);
-                        m.invoke(candidate, savedEnumVal);
-                        SafeLog.d(TAG, "Directly updated aojc to SAVED and invoked " + m.getName() + "()");
-                        break;
-                    }
-                }
-            } catch (Throwable t) {
-                SafeLog.w(TAG, "Failed updating aojc instance directly", t);
+        if (boolF == null || enumF == null || savedVal == null) return;
+        try {
+            boolF.setAccessible(true); boolF.setBoolean(cand, true); enumF.setAccessible(true); enumF.set(cand, savedVal);
+            for (Method m : clazz.getDeclaredMethods()) if (m.getParameterTypes().length == 1 && m.getParameterTypes()[0] == enumF.getType() && m.getReturnType() == void.class) {
+                m.setAccessible(true); m.invoke(cand, savedVal); break;
             }
-        }
+        } catch (Throwable t) { SafeLog.w(TAG, "Failed updating aojc", t); }
     }
 
     private static void notifyStoryUi(Object mixin) {
+        if (mixin == null) return;
         try {
             for (Field f : mixin.getClass().getDeclaredFields()) {
-                f.setAccessible(true);
-                Object wrapper = f.get(mixin);
-                if (wrapper != null) {
-                    Method getMethod = null;
-                    try {
-                        getMethod = wrapper.getClass().getMethod("a");
-                    } catch (NoSuchMethodException ignored) {
-                        try {
-                            getMethod = wrapper.getClass().getMethod("get");
-                        } catch (NoSuchMethodException ignored2) {}
-                    }
-                    if (getMethod != null) {
-                        Object target = getMethod.invoke(wrapper);
-                        if (target != null) {
-                            for (Method tm : target.getClass().getDeclaredMethods()) {
-                                if (tm.getParameterTypes().length == 0 && tm.getReturnType() == void.class) {
-                                    if (tm.getName().equals("s") || tm.getName().equals("advance")) {
-                                        tm.setAccessible(true);
-                                        tm.invoke(target);
-                                        SafeLog.d(TAG, "Notified story UI via " + tm.getName());
-                                        return;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                f.setAccessible(true); Object t = unwrapWrapper(f.get(mixin)); if (t == null) continue;
+                if (invokeZeroArg(t, "s", "advance") != null) return;
             }
-        } catch (Throwable t) {
-            SafeLog.w(TAG, "Could not notify story UI: " + t.getMessage());
-        }
+        } catch (Throwable t) { SafeLog.w(TAG, "Could not notify story UI: " + t.getMessage()); }
     }
 
-    /**
-     * Safely validates and casts candidate creation state in koo.a.
-     * Prevents ClassCastException (e.g. cfdb cannot be cast to slm) when saving creations in the Create tab.
-     * If candidate is an instance of Parcelable (which all slm creation states implement), returns candidate.
-     * If candidate is not Parcelable (e.g. Flogger logger cfdb), returns skm.f (the original valid state)
-     * so that the equality check Intrinsics.areEqual(newSlm, skm.f) evaluates to true and safely skips updating.
-     */
-    public static Object safeSlm(Object candidate, Object skm) {
-        if (candidate == null) {
-            return null;
-        }
-        ClassLoader cl = LocalCreationDownloader.class.getClassLoader();
-        Class<?> statusInterface = getStatusInterface(cl);
-        if (candidate instanceof android.os.Parcelable) {
-            if (statusInterface == null || statusInterface.isInstance(candidate)) {
-                return candidate;
+    public static Object safeSlm(Object cand, Object skm) {
+        if (cand == null) return null;
+        Class<?> iface = getStatusInterface(LocalCreationDownloader.class.getClassLoader());
+        if (cand instanceof Parcelable && (iface == null || iface.isInstance(cand))) return cand;
+        if (skm != null) try {
+            String sf = getBoundTileStatusField();
+            for (Field f : skm.getClass().getDeclaredFields()) if (f.getName().equals(sf) || Parcelable.class.isAssignableFrom(f.getType())) {
+                f.setAccessible(true); Object orig = f.get(skm);
+                if (orig instanceof Parcelable && (iface == null || iface.isInstance(orig))) return orig;
             }
-        }
-        if (skm != null) {
-            try {
-                String statusField = getBoundTileStatusField();
-                for (Field f : skm.getClass().getDeclaredFields()) {
-                    if (f.getName().equals(statusField) || android.os.Parcelable.class.isAssignableFrom(f.getType())) {
-                        f.setAccessible(true);
-                        Object original = f.get(skm);
-                        if (original instanceof android.os.Parcelable) {
-                            if (statusInterface == null || statusInterface.isInstance(original)) {
-                                return original;
-                            }
-                        }
-                    }
-                }
-            } catch (Throwable t) {
-                SafeLog.w(TAG, "safeSlm fallback error: " + t.getMessage());
-            }
-        }
+        } catch (Throwable t) { SafeLog.w(TAG, "safeSlm fallback error: " + t.getMessage()); }
         return null;
     }
 
-    public static boolean getDefaultDcimDecoupling() {
-        return true;
-    }
+    public static boolean getDefaultDcimDecoupling() { return true; }
 
     public static boolean isDcimDecouplingEnabled() {
-        if (!isDcimControlIncluded()) {
-            return false;
-        }
-        Boolean cached = sDcimDecouplingEnabled;
-        if (cached != null) {
-            return cached;
-        }
-        boolean enabled = getDefaultDcimDecoupling();
-        try {
-            Context ctx = getApplicationContext();
-            if (ctx != null) {
-                SharedPreferences prefs = ctx.getSharedPreferences("morphe_settings", Context.MODE_PRIVATE);
-                enabled = prefs.getBoolean(PREF_KEY_DCIM_DECOUPLING, getDefaultDcimDecoupling());
-            }
-        } catch (Throwable ignored) {
-        }
-        sDcimDecouplingEnabled = enabled;
-        return enabled;
+        if (!isDcimControlIncluded()) return false;
+        Boolean cached = sDcimDecouplingEnabled; if (cached != null) return cached;
+        boolean en = getDefaultDcimDecoupling();
+        try { Context ctx = getApplicationContext(); if (ctx != null) en = LocalLibraryIndex.morphePrefs(ctx).getBoolean(PREF_KEY_DCIM_DECOUPLING, en); } catch (Throwable ignored) {}
+        return sDcimDecouplingEnabled = en;
     }
 
-    public static void setDcimDecouplingEnabled(Context context, boolean enabled) {
-        sDcimDecouplingEnabled = enabled;
-        try {
-            Context ctx = context != null ? context.getApplicationContext() : getApplicationContext();
-            if (ctx != null) {
-                ctx.getSharedPreferences("morphe_settings", Context.MODE_PRIVATE)
-                        .edit()
-                        .putBoolean(PREF_KEY_DCIM_DECOUPLING, enabled)
-                        .apply();
-            }
-        } catch (Throwable ignored) {
-        }
+    public static void setDcimDecouplingEnabled(Context ctx, boolean en) {
+        sDcimDecouplingEnabled = en;
+        try { Context app = ctx != null ? ctx.getApplicationContext() : getApplicationContext(); if (app != null) LocalLibraryIndex.morphePrefs(app).edit().putBoolean(PREF_KEY_DCIM_DECOUPLING, en).apply(); } catch (Throwable ignored) {}
     }
 
-    public static boolean resolveDecoupledCameraFlag(boolean originalFlag) {
-        return !isDcimDecouplingEnabled() && originalFlag;
-    }
-
-    public static Integer resolveBucketId(Integer bucketId) {
-        if (bucketId != null) {
-            return bucketId;
-        }
-        return -1739773001;
-    }
-
-    public static int resolveBucketIdInt(Integer bucketId) {
-        if (bucketId != null) {
-            return bucketId.intValue();
-        }
-        return -1739773001;
-    }
+    public static boolean resolveDecoupledCameraFlag(boolean orig) { return !isDcimDecouplingEnabled() && orig; }
+    public static Integer resolveBucketId(Integer bucketId) { return bucketId != null ? bucketId : -1739773001; }
+    public static int resolveBucketIdInt(Integer bucketId) { return bucketId != null ? bucketId.intValue() : -1739773001; }
 }
-

@@ -1080,13 +1080,9 @@ Use a dark color to keep player controls readable with a dark theme"</string>
     <string name="revanced_disable_music_video_in_album_redirect_type_entry_on_click">Tap Song / Video toggle</string>
     <string name="revanced_disable_music_video_in_album_redirect_type_entry_on_long_click">Tap and hold Song / Video toggle</string>
     <string name="revanced_disable_music_video_in_album_redirect_type_entry_redirect">Redirect</string>
-    <string name="revanced_disable_music_video_in_album_redirect_type_summary">Specifies how to redirect to official song</string>
+    <string name="revanced_disable_music_video_in_album_redirect_type_summary">Choose when to switch to songs.</string>
     <string name="revanced_disable_music_video_in_album_redirect_type_title">Redirection type</string>
-    <string name="revanced_disable_music_video_in_album_summary">"When a non-premium user plays a song included in an album, the music video is sometimes played instead of the official song
-
-Find the official song if a music video is detected playing from an album
-
-Limitations: Kids videos may not redirect"</string>
+    <string name="revanced_disable_music_video_in_album_summary">Prefer songs; kids videos may not redirect.</string>
     <string name="revanced_disable_music_video_in_album_title">Disable music video in album</string>
     <string name="revanced_disable_player_gesture_summary">Disables swipe to change tracks in the player</string>
     <string name="revanced_disable_player_gesture_title">Disable player gesture</string>

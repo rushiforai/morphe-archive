@@ -1,0 +1,12 @@
+[build]
+target = "aarch64-unknown-none"
+target-dir = "../../../build/oldskins-hooks"
+
+[target.aarch64-unknown-none]
+rustflags = [
+    # Android keeps x18 for the platform, so the compiler may not use it. (Stable Rust is phasing
+    # out the reserve-x18 target feature; this LLVM option keeps x18 out of register allocation.)
+    "-C", "llvm-args=--reserve-regs-for-regalloc=X18",
+    # Keeps the relocations in the output, for the build's check that none is absolute.
+    "-C", "link-arg=--emit-relocs",
+]

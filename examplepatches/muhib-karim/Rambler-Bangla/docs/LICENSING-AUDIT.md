@@ -1,6 +1,6 @@
-# Licensing audit (`v40.16.0`)
+# Licensing audit (`v40.17.0`)
 
-Scope: the Rambler Bangla source repository (`patches/`, `extensions/`, `legacy/` — `legacy/standalone-patcher/`, `legacy/extension-src/`, `legacy/rename/`, `legacy/fixtures/`, `legacy/fingerprints/`, `legacy/tools-src/` — scripts, and data) and all upstream open-source dependencies integrated through `v40.16.0`.
+Scope: the Rambler Bangla source repository (`patches/`, `extensions/`, `legacy/` — `legacy/standalone-patcher/`, `legacy/extension-src/`, `legacy/rename/`, `legacy/fixtures/`, `legacy/fingerprints/`, `legacy/tools-src/` — scripts, and data) and all upstream open-source dependencies integrated through `v40.17.0`.
 
 ## Open-source & third-party compliance
 

@@ -1,3 +1,42 @@
+## [1.12.1](https://github.com/windwanderer/morphe-patches/compare/v1.12.0...v1.12.1) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **stellarium:** hook getPackLocation at entry instead of wrapping return sites ([7ad8d3f](https://github.com/windwanderer/morphe-patches/commit/7ad8d3f25593d0126df29f155222be2ebd7a11f5))
+* **stellarium:** support the 1.17.0 native license API ([47aabbb](https://github.com/windwanderer/morphe-patches/commit/47aabbb6f580d014987c43c6974e77e19253b681))
+
+## [1.12.1-dev.2](https://github.com/windwanderer/morphe-patches/compare/v1.12.1-dev.1...v1.12.1-dev.2) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **stellarium:** hook getPackLocation at entry instead of wrapping return sites ([7ad8d3f](https://github.com/windwanderer/morphe-patches/commit/7ad8d3f25593d0126df29f155222be2ebd7a11f5))
+
+## [1.12.1-dev.1](https://github.com/windwanderer/morphe-patches/compare/v1.12.0...v1.12.1-dev.1) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **stellarium:** support the 1.17.0 native license API ([47aabbb](https://github.com/windwanderer/morphe-patches/commit/47aabbb6f580d014987c43c6974e77e19253b681))
+
+## [1.12.0](https://github.com/windwanderer/morphe-patches/compare/v1.11.0...v1.12.0) (2026-12-16)
+
+### ✨ New Features
+
+* update metservice version ([4d5e277](https://github.com/windwanderer/morphe-patches/commit/4d5e2779da3e95a10b11801d7e1a0cb9a192b7eb))
+
+### 🐛 Bug Fixes
+
+* typo error ([1623197](https://github.com/windwanderer/morphe-patches/commit/16231971fbb23164d7d64083b43530a3a0fb6ecd))
+
+## [1.12.0-dev.1](https://github.com/windwanderer/morphe-patches/compare/v1.11.0...v1.12.0-dev.1) (2026-12-16)
+
+### ✨ New Features
+
+* update metservice version ([4d5e277](https://github.com/windwanderer/morphe-patches/commit/4d5e2779da3e95a10b11801d7e1a0cb9a192b7eb))
+
+### 🐛 Bug Fixes
+
+* typo error ([1623197](https://github.com/windwanderer/morphe-patches/commit/16231971fbb23164d7d64083b43530a3a0fb6ecd))
+
 ## [1.11.0](https://github.com/windwanderer/morphe-patches/compare/v1.10.0...v1.11.0) (2026-12-01)
 
 ### ✨ New Features

@@ -1,3 +1,18 @@
+## [0.1.39](https://github.com/desumax/visual-settings-editor/compare/v0.1.38...v0.1.39) (2026-12-16)
+
+### ✨ New Features
+
+* Glass thumbnail badges turn from black into white frost and back, growing as they frost; Scrub thumbnails to preview shows six pictures ([c67d600](https://github.com/desumax/visual-settings-editor/commit/c67d6005ca36f667e825638cfcdfc5fd379530d8))
+
+### 🐛 Bug Fixes
+
+* a dragged order of Preferred languages is saved; the App view keeps its changes over a reload; a second finger ends a hold ([ecf63dc](https://github.com/desumax/visual-settings-editor/commit/ecf63dc0a13c091de7d1014038ef058d45e2b246))
+* a preview that opens no longer covers the card just switched ([fd64de9](https://github.com/desumax/visual-settings-editor/commit/fd64de9a801ab34c1516487e2db1a2f5575ceef2))
+* Disable resuming miniplayer and Disable pinch-to-zoom gesture previews draw what the setting does; a setting another YouTube version lacks is not drawn ([b3b67f9](https://github.com/desumax/visual-settings-editor/commit/b3b67f99f0a5fdce62b01f94cdfebea9c8a8d4bc))
+* search finds titles with accents typed plainly; Glass keeps every lens of a busy screen; the list is fitted again after a design switch ([d31dcc8](https://github.com/desumax/visual-settings-editor/commit/d31dcc8bf893a8f60c7884ba15b82b29c11e6f0e))
+* the editor and its entry are back on Morphe patches 2.7.0-dev; the saved on / off choice is kept ([cbec115](https://github.com/desumax/visual-settings-editor/commit/cbec11574c82e3fcb0e12ddfa954257fbb234f5a))
+* the editor closes with its screen when Android rebuilds it (dark mode, font size, language), and changes waiting for a restart are kept ([66cc07c](https://github.com/desumax/visual-settings-editor/commit/66cc07c7c26559bd00d011efdcfba2131a2ac460))
+
 ## [0.1.38](https://github.com/desumax/visual-settings-editor/compare/v0.1.37...v0.1.38) (2026-12-12)
 
 ### ✨ New Features

@@ -14,6 +14,7 @@ import app.morphe.patcher.patch.listApkEntries
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.plus.patches.shared.Constants.COMPATIBILITY_PLUS
+import app.plus.patches.shared.AppStoreLinkFingerprint
 import app.plus.patches.shared.SupportLinkFingerprint
 import app.plus.patches.shared.ThemeEditorColorHintFingerprint
 import app.plus.patches.shared.ThemesHouseAdClickFingerprint
@@ -99,9 +100,9 @@ val removeJunkFilesPatch = patch(
             "DebugProbesKt.bin и т.д.), конфигурацию рекламных сервисов gma_ad_services_config " +
             "(res/XrZ.xml) и лишние бинарные файлы локализаций из assets (остаются ru и en). " +
             "Также очищает строки брендинга: ссылку поддержки на t.me/DroidModded, " +
-            "строку ссылки канала Ln0a.r() (убирает https://t.me/plusmsgr, оставляет ChannelLink), " +
-            "подсказку цвета в редакторе темы на синий FF2196F3 и отключает домашнюю рекламу " +
-            "тем Plus. Автор: Айфона нет (4PDA).",
+            "строку ссылки канала Ln0a.r() (обе строки — ChannelLink и https://t.me/plusmsgr — " +
+            "очищаются), ссылку на приложение в Play Store, подсказку цвета в редакторе темы " +
+            "на синий FF2196F3 и отключает домашнюю рекламу тем Plus. Автор: Айфона нет (4PDA).",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_PLUS)
@@ -186,11 +187,16 @@ val removeJunkFilesPatch = patch(
             replaceStringConstant("https://t.me/+uufT4kle-OU0ZTJk", NEW_SUPPORT_LINK)
         }
 
-        // Ln0a.r() — строка ссылки на канал Plus: убираем из неё «https://t.me/plusmsgr»
-        // (оставляем «ChannelLink»).
+        // Ссылка на приложение в Google Play → пустая строка (обновление из Play Store отключено).
+        AppStoreLinkFingerprint.matchAllOrNull().orEmpty().forEach { match ->
+            match.method.replaceStringConstant("https://play.google.com/store/apps/details?id=org.telegram.plus", "")
+        }
+
+        // Ln0a.r() — строка ссылки на канал Plus: обе строки очищаются до пустых
+        // («ChannelLink» и «https://t.me/plusmsgr»).
         Ln0aChannelLinkFingerprint.methodOrNull?.apply {
             replaceStringConstant("https://t.me/plusmsgr", "")
-            replaceStringConstant("ChannelLink", "ChannelLink")
+            replaceStringConstant("ChannelLink", "")
         }
 
         // Theme editor blue color: подсказка HEX-цвета FF009688 (зелёный) → FF2196F3 (синий).

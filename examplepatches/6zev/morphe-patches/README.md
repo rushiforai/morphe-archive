@@ -55,15 +55,17 @@ https://github.com/6zev/morphe-patches
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.8.6](https://github.com/6zev/morphe-patches/releases/tag/v1.8.6)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;5 patches total
+> **[v1.9.0](https://github.com/6zev/morphe-patches/releases/tag/v1.9.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;7 patches total
 <details open>
-<summary>📦 tvQuickActions Pro&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
+<summary>📦 tvQuickActions Pro&nbsp;&nbsp;•&nbsp;&nbsp;7 patches</summary>
 <br>
 
 **Package name:** `dev.vodik7.tvquickactions`
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
+| [ADB speed-up: keep the server alive](#adb-speed-up-keep-the-server-alive) | Stops the ADB speed-up server from exiting a few seconds after it starts. The engine's shutdown routine calls System.exit from a watchdog and from the "no client connected" path, which leaves the app without a socket and makes every key press fall back to a slow `input` command. The routine is turned into a return instead. |  |
+| [ADB speed-up: verbose server logs](#adb-speed-up-verbose-server-logs) | Unlocks the engine's own log so a device log says why the ADB server stops. Every message the engine prints is gated by a level check that is always false in a release build; this patch makes it always true, so the lifecycle and both System.exit reasons show up under the "Server" tag. |  |
 | [Never stop itself](#never-stop-itself) | Keeps the app from stopping its own package. Stop recent apps, Restart app and Force stop app all end in `am force-stop <package>` run over ADB, and the app is in the recents list it works from, so once an ADB connection is up the app stops itself, restarts, and loops every few seconds. The app only skips the foreground app, and only when the matching preference is enabled, so this covers what the preference does not. Custom ADB command actions are covered too, and such a command is logged under the TVQA-GUARD tag before it is dropped. |  |
 | [Unlock native engine](#unlock-native-engine) | Patches libd.so so the engine runs on a re-signed APK: the anti-tamper constructor that destroys a global mutex is disabled, and the traps the verification routine plants inside its own code - udf #0 (SIGILL) and stores of the markers 0xdead and 0xdeadbeef (SIGSEGV) - become no-ops, leaving the routine's work intact. Without this the app aborts within a fraction of a second of launch. |  |
 | [Unlock native engine (3.9)](#unlock-native-engine-3-9) | Patches the 3.9 libraries so the engine runs on a re-signed APK: the constructors that carry the anti-tamper are turned into no-ops, the calls into its verification routine are removed, and the mutex the routine destroys is left alone so the threads that share it keep running. |  |

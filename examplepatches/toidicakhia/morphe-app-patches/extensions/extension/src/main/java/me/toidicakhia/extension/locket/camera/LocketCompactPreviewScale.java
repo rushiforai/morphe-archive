@@ -1,12 +1,14 @@
 package me.toidicakhia.extension.locket.camera;
 
 import android.app.Activity;
+import android.app.Application;
 import android.content.ComponentCallbacks2;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.util.DisplayMetrics;
 import android.util.Log;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 
@@ -33,6 +35,7 @@ public final class LocketCompactPreviewScale {
     private static volatile float historyViewportHeightDp;
     private static volatile Function0<?> returnToCameraAction;
     private static volatile Object cachedKotlinUnit;
+    private static volatile WeakReference<Activity> activityRef = new WeakReference<>(null);
 
     /**
      * Resolves Kotlin's Unit singleton reflectively so the extension does not
@@ -162,17 +165,25 @@ public final class LocketCompactPreviewScale {
     }
 
     public static void apply(Activity activity) {
-        if (activity == null || !LocketSettings.isCompactPreviewPatchApplied()) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()
+                || !LocketSettings.isCompactPreviewPatchApplied()) {
             return;
         }
+        activityRef = new WeakReference<>(activity);
         applyDensity(activity);
         if (!callbacksRegistered) {
+            Application application = activity.getApplication();
+            if (application == null) {
+                return;
+            }
             callbacksRegistered = true;
-            activity.getApplication().registerComponentCallbacks(new ComponentCallbacks2() {
+            application.registerComponentCallbacks(new ComponentCallbacks2() {
                 @Override
                 public void onConfigurationChanged(Configuration newConfig) {
-                    if (!LocketSettings.isPaused()) {
-                        applyDensity(activity);
+                    Activity current = activityRef.get();
+                    if (current != null && !current.isFinishing() && !current.isDestroyed()
+                            && !LocketSettings.isPaused()) {
+                        applyDensity(current);
                     }
                 }
 

@@ -180,7 +180,7 @@ aside) is Now playing's, so selecting this patch applies that one too. Without a
 - On or off: Morphe BYD Settings → Live cards → Cards shown → Car info. Off at first, like the music cards. With it on,
   the small card can be swiped sideways too. The page you left stays in front the next time.
 - The data comes from the BYD Destroyer Services app (its content provider `com.overlay.byd.destroyer.services.car`,
-  method `get_car_info`, API 4). It is only read, off the main thread, every 5 seconds and only while the page is open on
+  method `get_car_info`, API 4). It is only read, off the main thread, every 2 seconds and only while the page is open on
   the screen. The first time, press Allow on the card and allow Maps in that app. Measuring the real fuel use and
   entering litres stay in that app; the card's open button opens it.
 - No section is ever cut off: scrolling stops where a section starts, and one that doesn't fit whole stays hidden until
@@ -194,9 +194,16 @@ aside) is Now playing's, so selecting this patch applies that one too. Without a
   `car_info_destroyer05_`, so another car added later gets its own.
 - The litres are worked out: the car reports the fuel in whole percents, of a 48 L tank, so they are right to about half
   a litre.
-- Tyre pressure is in psi, without decimals: the car sends whole numbers. Readings of 100 or more are taken as kPa.
-- Doors, windows and tyre pressure aren't confirmed on a car yet. A tile is left out when the car reports nothing for it,
-  but a reading that is there and wrong can't be told apart: don't rely on "closed".
+- Tyre pressure is in psi with two decimals; the car sends whole kPa. Tyre temperature (°C) shows under it when the car
+  reports it. This needs BYD Destroyer Services 1.1.0 or newer (`tyre_temps`, API 6); 1.1.1 or newer puts them on the right tyres.
+- Doors, tyre pressure and the left front window are confirmed on a BYD Destroyer 05, which doesn't report its other
+  windows. A tile is left out when the car reports nothing for it.
+- On a BYD Destroyer 05 the open doors, hood and trunk are shown on the drawing (they swing open, with an orange edge),
+  not in text. With the doors closed the middle and rear pillars are black, as on the real car (the front ones are
+  in the paint); they take the paint colour while a door on that side is open. When the drawing is turned off or has no tyre readings, they are listed in text as on other cars.
+- The drawing's headlights follow the car (parking lights: the lamps; low or high beam: the light in front too). This
+  needs BYD Destroyer Services 1.1.0 or newer (`lights`, API 5); without a reading they are drawn off. Not
+  confirmed on a car yet.
 - The font is the one Maps' own text uses, as on the music card.
 - It is drawn with Jetpack Compose (Material 3 1.5.0). Compose can't be merged into Maps like the other code: Maps has
   its own, renamed copy, and Compose needs its own resources. So `prebuilt/livecards/` is a small package of its own.
@@ -204,7 +211,8 @@ aside) is Now playing's, so selecting this patch applies that one too. Without a
   loader and resources. Only Android's own types cross between the two (`Entry` in the module). If it can't load, the
   card works as without it.
 - After changing the module, run `prebuilt/livecards/build.sh` (needs the Android SDK, platform 37): it writes
-  `patches/src/main/resources/livecards/livecards.bin`, which is committed. The release build doesn't rebuild it.
+  `patches/src/main/resources/livecards/livecards.bin`, which is committed. The release build also rebuilds it and
+  commits the new one.
   The headlights' light in the drawing is a picture, made by `prebuilt/livecards/headlights.py`.
 - Logcat tag: `MapsCarInfo`.
 

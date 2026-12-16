@@ -16,7 +16,6 @@ import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.util.Arrays;
-import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
@@ -66,7 +65,7 @@ public final class CleanShareProvider extends ContentProvider {
         }
         files = dir.listFiles();
         if (files != null && files.length > MAX_CACHED_FILES) {
-            Arrays.sort(files, Comparator.comparingLong(File::lastModified));
+            Arrays.sort(files, (a, b) -> Long.compare(a.lastModified(), b.lastModified()));
             int toDelete = files.length - MAX_CACHED_FILES;
             for (int i = 0; i < toDelete; i++) {
                 if (files[i] != null) files[i].delete();

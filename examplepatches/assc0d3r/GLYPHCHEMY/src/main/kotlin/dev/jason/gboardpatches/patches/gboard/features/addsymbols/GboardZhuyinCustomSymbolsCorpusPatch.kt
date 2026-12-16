@@ -16,7 +16,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeAbiCatalo
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallEmitter
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
 
-private const val EXPRESSION_CORPUS_MANAGER_CLASS = "Lgva;"
+private const val EXPRESSION_CORPUS_MANAGER_CLASS = "Lgzo;"
 
 internal val gboardZhuyinCustomSymbolsCorpusPatch = bytecodePatch(
     description = "在 expression corpus list 追加自訂 symbol tab。"
@@ -27,7 +27,7 @@ internal val gboardZhuyinCustomSymbolsCorpusPatch = bytecodePatch(
         val mutableMethod = findMutableMethodOrThrow(
             classType = EXPRESSION_CORPUS_MANAGER_CLASS,
             name = "a",
-            returnType = "Lwhe;",
+            returnType = "Lwyx;",
             parameterTypes = listOf("Landroid/view/inputmethod/EditorInfo;", "Z")
         )
         mutableMethod.applyZhuyinCustomSymbolsCorpusDelegate()
@@ -38,7 +38,7 @@ internal fun MutableMethod.applyZhuyinCustomSymbolsCorpusDelegate(): MutableMeth
     check(
         definingClass.toString() == EXPRESSION_CORPUS_MANAGER_CLASS &&
             name.toString() == "a" &&
-            returnType.toString() == "Lwhe;" &&
+            returnType.toString() == "Lwyx;" &&
             parameterTypes.map(CharSequence::toString) ==
             listOf("Landroid/view/inputmethod/EditorInfo;", "Z"),
     ) {
@@ -47,15 +47,15 @@ internal fun MutableMethod.applyZhuyinCustomSymbolsCorpusDelegate(): MutableMeth
     }
     val state = requireGboardExpressionCorpusPatchState()
     val instructions = implementation?.instructions
-        ?: error("No instructions available in gri.a")
+        ?: error("No instructions available in gzo.a")
     val collectCallIndices = methodCallIndices(
         definingClass = "Lj$/util/stream/Stream;",
         name = "collect",
         returnType = "Ljava/lang/Object;",
         parameterTypes = listOf("Lj$/util/stream/Collector;")
     )
-    check(collectCallIndices.size == 2) {
-        "Expected exactly two Stream.collect calls in gri.a"
+    check(collectCallIndices.size == 1) {
+        "Expected exactly one Stream.collect call in gzo.a"
     }
     val customReferences = instructions.count {
         it.isMethodReference(CUSTOM_SYMBOLS_RUNTIME_DESCRIPTOR)
@@ -75,10 +75,10 @@ internal fun MutableMethod.applyZhuyinCustomSymbolsCorpusDelegate(): MutableMeth
 
     val collectCallIndex = collectCallIndices.last()
     val moveResultIndex = indexOfFirstMoveResultAfter(collectCallIndex)
-    check(moveResultIndex >= 0) { "Could not resolve final collect() move-result in gri.a" }
+    check(moveResultIndex >= 0) { "Could not resolve final collect() move-result in gzo.a" }
     val resultRegister = returnRegisterAt(moveResultIndex)
     check(instructions.getOrNull(moveResultIndex + 1)?.isOpcode("CHECK_CAST") == true) {
-        "Final collect() result in gri.a is not cast to vvw"
+        "Final collect() result in gzo.a is not cast to vwx"
     }
     addInstructions(moveResultIndex + 2, buildCorpusAppendDelegate(resultRegister))
     validateCustomSymbolsCorpusDelegate()
@@ -86,18 +86,18 @@ internal fun MutableMethod.applyZhuyinCustomSymbolsCorpusDelegate(): MutableMeth
 }
 
 private fun MutableMethod.validateCustomSymbolsCorpusDelegate() {
-    val instructions = implementation?.instructions ?: error("No instructions available in gri.a")
+    val instructions = implementation?.instructions ?: error("No instructions available in gzo.a")
     val collectCallIndices = methodCallIndices(
         definingClass = "Lj$/util/stream/Stream;",
         name = "collect",
         returnType = "Ljava/lang/Object;",
         parameterTypes = listOf("Lj$/util/stream/Collector;")
     )
-    check(collectCallIndices.size == 2) {
-        "Expected exactly two Stream.collect calls in gri.a"
+    check(collectCallIndices.size == 1) {
+        "Expected exactly one Stream.collect call in gzo.a"
     }
     val moveResultIndex = indexOfFirstMoveResultAfter(collectCallIndices.last())
-    check(moveResultIndex >= 0) { "Could not resolve final collect() move-result in gri.a" }
+    check(moveResultIndex >= 0) { "Could not resolve final collect() move-result in gzo.a" }
     val expectedResultRegister = returnRegisterAt(moveResultIndex)
     val customIndex = instructions.indexOfFirst {
         it.isMethodReference(CUSTOM_SYMBOLS_RUNTIME_DESCRIPTOR)
@@ -136,7 +136,7 @@ private fun buildCorpusAppendDelegate(register: Int): String = """
 
     move-result-object v$register
 
-    check-cast v$register, Lwhe;
+    check-cast v$register, Lwyx;
 """.trimIndent()
 
 private val CUSTOM_SYMBOLS_RUNTIME_DESCRIPTOR = RuntimeAbiCatalog.abi(

@@ -6,13 +6,9 @@ import androidx.compose.foundation.gestures.snapping.SnapLayoutInfoProvider
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -21,12 +17,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
@@ -94,7 +85,6 @@ internal fun Sections(ids: List<String>, flexible: String?, modifier: Modifier, 
         LaunchedEffect(places.stops) {   // the sections changed: not left between two stops
             if (!scroll.isScrollInProgress) scroll.animateScrollTo(places.nearest(scroll.value.toFloat()))
         }
-        if (places.last > 0) ScrollMark(scroll, view, Modifier.align(Alignment.CenterEnd))
     }
 
 /** Where each section is, and where scrolling may stop. */
@@ -140,19 +130,6 @@ private class Stops(private val scroll: ScrollState, private val places: Places)
         }
         return target - at
     }
-}
-
-/** How far it is scrolled, beside the sections: there is more to see. */
-@Composable
-private fun ScrollMark(scroll: ScrollState, view: Int, modifier: Modifier) {
-    val color = MaterialTheme.colorScheme.outlineVariant
-    Box(
-        modifier.offset(x = 9.dp).width(4.dp).fillMaxHeight().drawBehind {
-            val height = size.height * view / (view + scroll.maxValue)
-            val top = if (scroll.maxValue == 0) 0f else (size.height - height) * scroll.value / scroll.maxValue
-            drawRoundRect(color, Offset(0f, top), Size(size.width, height), CornerRadius(size.width / 2))
-        },
-    )
 }
 
 private val GAP = 8.dp

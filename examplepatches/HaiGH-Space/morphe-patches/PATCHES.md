@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.11.0** (`main`) · **30 patches** across **14 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.12.0** (`main`) · **34 patches** across **17 apps** · back to [README](README.md)
 
 ---
 
@@ -84,6 +84,18 @@
 
 ---
 
+## LWP+ (com.lb.lwp_plus)
+
+<img src="https://publicmetadata.co.uk/com.lb.lwp_plus" width="48" height="48" alt="">
+
+**Supported versions:** `3.83`
+
+| Patch | Details |
+|---|---|
+| **Unlock subscription &amp; Remove Ads** | Unlocks full subscription status and completely removes ads in LWP+. |
+
+---
+
 ## MAPS.ME (com.mapswithme.maps.pro)
 
 <img src="https://publicmetadata.co.uk/com.mapswithme.maps.pro" width="48" height="48" alt="">
@@ -136,6 +148,19 @@
 
 ---
 
+## PlayLingo (app.playlingo.android)
+
+<img src="https://publicmetadata.co.uk/app.playlingo.android" width="48" height="48" alt="">
+
+**Supported versions:** `6.44`
+
+| Patch | Details |
+|---|---|
+| **Remove PairIP Protection** | Removes Google PairIP license verification checks and prevents startup paywall/error triggers. |
+| **Unlock Premium** | Unlocks Pro / Premium features and bypasses paywalls for PlayLingo. |
+
+---
+
 ## Simply Piano (com.joytunes.simplypiano)
 
 <img src="https://publicmetadata.co.uk/com.joytunes.simplypiano" width="48" height="48" alt="">
@@ -172,6 +197,18 @@
 |---|---|
 | **MicroG Auth &amp; Play Services Bypass** | Bypasses Google Play Services availability checks and routes GMS calls to MicroG RE for Google Sign-In. |
 | **Unlock Pro** | Unlocks Pro / Premium features and removes restrictions in Video Converter. |
+
+---
+
+## Wish - Habit & Todo (com.habits.todolist.plan.wish)
+
+<img src="https://publicmetadata.co.uk/com.habits.todolist.plan.wish" width="48" height="48" alt="">
+
+**Supported versions:** `3.0.21`
+
+| Patch | Details |
+|---|---|
+| **Unlock Wish Permanent VIP** | Unlocks Permanent VIP features and bypasses free limits for Wish - Habit Tracker &amp; Todo List. (Backup cloud is not work, Local backup is work well) |
 
 ---
 

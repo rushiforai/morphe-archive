@@ -18,23 +18,6 @@ import com.android.tools.smali.dexlib2.Opcode
 // SecretMediaViewer), Lwzb (обработчик action сообщений), Lq25 (FileLoadOperation).
 // ════════════════════════════════════════════════════════════════════════════════
 
-// ─── Anti-screenshot notification ──────────────────────────────────────────
-// Lb2c.m0 — обработка действий сообщений; в ветке TL_messageActionScreenshotTaken
-// строит запрос TL_messages_sendScreenshotNotification (уведомление о снимке).
-internal object ScreenshotNotificationSenderFingerprint : Fingerprint(
-    definingClass = "Lb2c;",
-    name = "m0",
-    returnType = "Z",
-    parameters = listOf("J", "Lag8;", "Z"),
-    filters = listOf(
-        methodCall(
-            definingClass = "Lorg/telegram/tgnet/TLRPC\$TL_messages_sendScreenshotNotification;",
-            name = "<init>",
-            returnType = "V",
-        ),
-    ),
-)
-
 // ─── Bypass integrity check ─────────────────────────────────────────────────
 // Lojd.a(File)Z — проверка подписи APK (SHA-256 сертификата, «APK has more than one signature»).
 internal object ApkSignatureVerificationFingerprint : Fingerprint(
@@ -106,24 +89,6 @@ internal object GetPromoDataFingerprint : Fingerprint(
             name = "<init>",
             returnType = "V",
         ),
-    ),
-)
-
-// Lto8.U3(JILorg/telegram/tgnet/TLRPC$InputChannel;IJZ)V — отправка
-// спонсорского сообщения (сборка TL_messages_sendSponsoredMessage).
-// Ручная правка мода удаляет тело метода (return-void) — спонсорские
-// сообщения не отправляются.
-internal object SponsoredMessageSendFingerprint : Fingerprint(
-    definingClass = "Lto8;",
-    name = "U3",
-    returnType = "V",
-    parameters = listOf(
-        "J",
-        "I",
-        "Lorg/telegram/tgnet/TLRPC\$InputChannel;",
-        "I",
-        "J",
-        "Z",
     ),
 )
 

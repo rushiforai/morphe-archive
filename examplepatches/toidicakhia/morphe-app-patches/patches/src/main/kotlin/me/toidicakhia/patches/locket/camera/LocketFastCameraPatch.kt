@@ -20,34 +20,17 @@
 
 package me.toidicakhia.patches.locket.camera
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.util.matchSingle
-import me.toidicakhia.patches.locket.*
-import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
-import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
-
-private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
 @Suppress("unused")
-val locketFastCameraPatch = bytecodePatch(
+val locketFastCameraPatch = locketConfigTogglePatch(
     name = "Faster camera shutter",
     description = "Adds a Locket Extra switch between fast preview-frame capture and a full " +
         "photo. The switch overrides Remote Config camera flags; fast capture may miss " +
         "focus/exposure and loses HDR or low-light quality.",
-    default = false
-) {
-    compatibleWith(LOCKET_COMPATIBILITY)
-    category(LocketCategories.CAMERA)
-    dependsOn(locketExtraMenuPatch)
-    dependsOn(locketCameraSettingsPatch)
-    extendWith("extensions/extension.mpe")
-
-    execute {
-    // 🐉 fast-camera-patch-81eec6
-        LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
-            addInstruction(1, "invoke-static {}, $SETTINGS->markFastCameraPatchApplied()V")
-        }
-    }
-}
+    category = LocketCategories.CAMERA,
+    markMethod = "markFastCameraPatchApplied",
+    default = false,
+    extraDependencies = listOf(locketCameraSettingsPatch),
+)

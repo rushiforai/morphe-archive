@@ -65,6 +65,7 @@ final class ProjectionHost implements ServiceConnection {
     private final Context app;
     private final CarContext carContext;
     private IBinder projection;
+    private View carMicrophone;
     private boolean binding;
     private boolean started;
     private Runnable whenConnected;
@@ -309,7 +310,14 @@ final class ProjectionHost implements ServiceConnection {
     java.util.List<Rect> overlayCards() {
         if (projection == null) return java.util.Collections.emptyList();
         try {
-            return MapsViews.cards(MapsViews.root(projection));
+            View root = MapsViews.root(projection);
+            if (carMicrophone == null || !carMicrophone.isAttachedToWindow() || carMicrophone.getRootView() != root) {
+                carMicrophone = MapsViews.carMicrophone(root);
+            }
+            if (carMicrophone != null && carMicrophone.getVisibility() == View.VISIBLE) {
+                carMicrophone.setVisibility(View.GONE);
+            }
+            return MapsViews.cards(root);
         } catch (RuntimeException e) {
             return java.util.Collections.emptyList();
         }
@@ -489,6 +497,7 @@ final class ProjectionHost implements ServiceConnection {
         }
         binding = false;
         projection = null;
+        carMicrophone = null;
         started = false;
         whenConnected = null;
         pendingNavigation = null;
@@ -524,6 +533,7 @@ final class ProjectionHost implements ServiceConnection {
     public void onServiceDisconnected(ComponentName name) {
         Log.w(TAG, "projection service disconnected");
         projection = null;
+        carMicrophone = null;
         started = false;
         if (inputProjection != null) {
             finishInput(inputProjection);

@@ -1,3 +1,77 @@
+## [1.13.0](https://github.com/sjshb57/Morphe-Patches/compare/v1.12.0...v1.13.0) (2026-12-16)
+
+### ✨ New Features
+
+* **几何冲刺:** 为 DEX 及主 Activity 替换补丁新增 Lite 适配 ([62269d7](https://github.com/sjshb57/Morphe-Patches/commit/62269d76b07bf6e5863f81f8579513e216b78bdc))
+* **几何冲刺:** 为 DEX 及主 Activity 替换补丁新增 World 适配 ([0105010](https://github.com/sjshb57/Morphe-Patches/commit/0105010560460d5aa350d669100f40873b97e246))
+* **几何冲刺:** 新增 DEX 及主 Activity 替换补丁 ([7bad571](https://github.com/sjshb57/Morphe-Patches/commit/7bad57104fdf105e6d9ccedbb6ef3498b45da59a))
+* **几何冲刺:** 新增 Lite 应用适配 ([157a63c](https://github.com/sjshb57/Morphe-Patches/commit/157a63cdbec8f8d033716c1355e742a5b20c0e83))
+* **几何冲刺:** 新增 Meltdown 应用适配 ([e706acb](https://github.com/sjshb57/Morphe-Patches/commit/e706acb38e90a7e9e1e6a710230036e4d1f727c1))
+* **几何冲刺:** 新增 World 应用适配 ([f54008e](https://github.com/sjshb57/Morphe-Patches/commit/f54008ed144aa1842ae26f04a9cfb7a3319a5000))
+* **几何冲刺:** 清理 Unity Ads 原生库 ([6a0e9a3](https://github.com/sjshb57/Morphe-Patches/commit/6a0e9a323e2611ebab795362de4fc7c214142062))
+* **几何冲刺:** 适配语言清理及完善辅助文件清理 ([a33ea9d](https://github.com/sjshb57/Morphe-Patches/commit/a33ea9d91bb629d8a1c793d1f64e0b6b0e7871fa))
+
+### 🔧 Improvements
+
+* **几何冲刺:** 默认启用清理补丁及精简命名 ([45978dd](https://github.com/sjshb57/Morphe-Patches/commit/45978dd8cf23e891aabbce6d4c36374674ac592a))
+
+### 🐛 Bug Fixes
+
+* **几何冲刺:** 统一中文应用名称格式 ([c7e4f68](https://github.com/sjshb57/Morphe-Patches/commit/c7e4f68ef4535959f1fe14265969eff4f0c0b59b))
+
+## [1.13.0-dev.8](https://github.com/sjshb57/Morphe-Patches/compare/v1.13.0-dev.7...v1.13.0-dev.8) (2026-12-16)
+
+### ✨ New Features
+
+* **几何冲刺:** 清理 Unity Ads 原生库 ([6a0e9a3](https://github.com/sjshb57/Morphe-Patches/commit/6a0e9a323e2611ebab795362de4fc7c214142062))
+
+## [1.13.0-dev.7](https://github.com/sjshb57/Morphe-Patches/compare/v1.13.0-dev.6...v1.13.0-dev.7) (2026-12-16)
+
+### ✨ New Features
+
+* **几何冲刺:** 适配语言清理及完善辅助文件清理 ([a33ea9d](https://github.com/sjshb57/Morphe-Patches/commit/a33ea9d91bb629d8a1c793d1f64e0b6b0e7871fa))
+
+## [1.13.0-dev.6](https://github.com/sjshb57/Morphe-Patches/compare/v1.13.0-dev.5...v1.13.0-dev.6) (2026-12-16)
+
+### 🔧 Improvements
+
+* **几何冲刺:** 默认启用清理补丁及精简命名 ([45978dd](https://github.com/sjshb57/Morphe-Patches/commit/45978dd8cf23e891aabbce6d4c36374674ac592a))
+
+## [1.13.0-dev.5](https://github.com/sjshb57/Morphe-Patches/compare/v1.13.0-dev.4...v1.13.0-dev.5) (2026-12-16)
+
+### ✨ New Features
+
+* **几何冲刺:** 为 DEX 及主 Activity 替换补丁新增 Lite 适配 ([62269d7](https://github.com/sjshb57/Morphe-Patches/commit/62269d76b07bf6e5863f81f8579513e216b78bdc))
+
+## [1.13.0-dev.4](https://github.com/sjshb57/Morphe-Patches/compare/v1.13.0-dev.3...v1.13.0-dev.4) (2026-12-16)
+
+### ✨ New Features
+
+* **几何冲刺:** 新增 Lite 应用适配 ([157a63c](https://github.com/sjshb57/Morphe-Patches/commit/157a63cdbec8f8d033716c1355e742a5b20c0e83))
+
+## [1.13.0-dev.3](https://github.com/sjshb57/Morphe-Patches/compare/v1.13.0-dev.2...v1.13.0-dev.3) (2026-12-16)
+
+### ✨ New Features
+
+* **几何冲刺:** 为 DEX 及主 Activity 替换补丁新增 World 适配 ([0105010](https://github.com/sjshb57/Morphe-Patches/commit/0105010560460d5aa350d669100f40873b97e246))
+* **几何冲刺:** 新增 World 应用适配 ([f54008e](https://github.com/sjshb57/Morphe-Patches/commit/f54008ed144aa1842ae26f04a9cfb7a3319a5000))
+
+### 🐛 Bug Fixes
+
+* **几何冲刺:** 统一中文应用名称格式 ([c7e4f68](https://github.com/sjshb57/Morphe-Patches/commit/c7e4f68ef4535959f1fe14265969eff4f0c0b59b))
+
+## [1.13.0-dev.2](https://github.com/sjshb57/Morphe-Patches/compare/v1.13.0-dev.1...v1.13.0-dev.2) (2026-12-16)
+
+### ✨ New Features
+
+* **几何冲刺:** 新增 DEX 及主 Activity 替换补丁 ([7bad571](https://github.com/sjshb57/Morphe-Patches/commit/7bad57104fdf105e6d9ccedbb6ef3498b45da59a))
+
+## [1.13.0-dev.1](https://github.com/sjshb57/Morphe-Patches/compare/v1.12.0...v1.13.0-dev.1) (2026-12-16)
+
+### ✨ New Features
+
+* **几何冲刺:** 新增 Meltdown 应用适配 ([e706acb](https://github.com/sjshb57/Morphe-Patches/commit/e706acb38e90a7e9e1e6a710230036e4d1f727c1))
+
 ## [1.12.0](https://github.com/sjshb57/Morphe-Patches/compare/v1.11.1...v1.12.0) (2026-12-15)
 
 ### ✨ New Features

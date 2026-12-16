@@ -1,10 +1,8 @@
 package me.toidicakhia.patches.ezviz
 
-import me.toidicakhia.patches.shared.Constants.EZVIZ_COMPATIBILITY
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.returnEarly
+import me.toidicakhia.patches.shared.Constants.EZVIZ_COMPATIBILITY
 
 @Suppress("unused")
 val ezvizRemoveAdsPatch = bytecodePatch(
@@ -16,14 +14,7 @@ val ezvizRemoveAdsPatch = bytecodePatch(
     dependsOn(ezvizSignatureCheckPatch)
 
     execute {
-        EzvizAdsSwitchFingerprint.match().method.apply {
-            removeInstructions(0, instructions.count())
-            addInstructions(0, "const/4 v0, 0x0\nreturn v0")
-        }
-
-        EzvizHotSplashAdsFingerprint.match().method.apply {
-            removeInstructions(0, instructions.count())
-            addInstructions(0, "const/4 v0, 0x0\nreturn v0")
-        }
+        EzvizAdsSwitchFingerprint.match().method.returnEarly(false)
+        EzvizHotSplashAdsFingerprint.match().method.returnEarly(false)
     }
 }

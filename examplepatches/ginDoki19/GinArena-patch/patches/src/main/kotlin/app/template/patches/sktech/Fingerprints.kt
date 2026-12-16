@@ -183,6 +183,22 @@ internal object PlayerActivityExitUpdateCheckFingerprint : Fingerprint(
     ),
 )
 
+/** Player marquee text and click setup; used only when a custom marquee is requested. */
+internal object PlayerMarqueeOnCreateFingerprint : Fingerprint(
+    definingClass = "Lcom/live/sktechtv/activities/PlayerActivity;",
+    name = "onCreate",
+    returnType = "V",
+    parameters = listOf("Landroid/os/Bundle;"),
+)
+
+/** Category screen has a second copy of the same message and URL listener. */
+internal object CategoryMarqueeBindFingerprint : Fingerprint(
+    definingClass = "Llc/m;",
+    name = "F",
+    returnType = "V",
+    parameters = emptyList(),
+)
+
 /**
  * Matches `WebActivity.onCreate(Bundle)V` — the in-app WebView activity.
  *

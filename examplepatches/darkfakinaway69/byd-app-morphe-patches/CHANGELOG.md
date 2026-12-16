@@ -1,5 +1,51 @@
 # Changelog
 
+## 1.1.7
+
+- Car info on a BYD Destroyer 05: only the middle and rear pillars are black with the doors closed; the front pillars
+  are in the car's colour again, as on the real car.
+
+## 1.1.6
+
+- Car info on a BYD Destroyer 05: with the doors closed, the car's pillars are black, as on the real car. A side's
+  pillars take the paint colour again while a door on that side is open.
+- Fixed: tyre temperatures showed on the wrong tyres. The fix is in BYD Destroyer Services 1.1.1: update it too.
+
+## 1.1.5
+
+- Car info on a BYD Destroyer 05: an open door, hood or trunk now opens on the car's drawing, instead of being listed in
+  text. With the drawing (Tyre pressure) turned off, the text stays.
+- The pillar between the front and rear windows in the drawing is thicker.
+- Fixed: the "i" of "psi" could be cut off beside the car.
+
+## 1.1.4
+
+- Car info: tyre temperature under each tyre's pressure, when the car reports it. Needs BYD Destroyer Services
+  1.1.0 or newer.
+- Car info: "psi" no longer breaks onto a second line beside the car.
+- Car info: "(others not reported)" is gone from the windows, and the names of doors and windows start with a capital.
+
+## 1.1.3
+
+- Fixed: text on the map was missing on Android 10 (street names, the travel times in route pills, road shields).
+  It shows again. (The fix came in 1.1.2.)
+- Car info: tyre pressure in psi with two decimals (the car reports kPa), so small changes show.
+- Car info: no scroll bar on the card. Scrolling still stops at the start of each section.
+- The pull bar beside an open Live card hides where it would lie on Maps' search results or panels.
+- Headlights in the car's drawing need BYD Destroyer Services 1.1.0.dev-3 or newer: older versions don't send the lights.
+
+## 1.1.2
+
+- Android 10 support: street names, route-time pills and road shields on the map show their text again. On Android 10
+  and 11 the map's text is now drawn with Paint instead of Android 12's text shaper.
+
+## 1.1.1
+
+- Car info: the headlights in the car's drawing follow the car instead of always being on. Needs BYD Destroyer Services
+  1.1.0.dev-3 or newer.
+- Car info updates every 2 seconds (was 5).
+- Car info no longer says "Not confirmed on the car yet". When the car reports only some windows, the card says so.
+
 ## 1.1.0
 
 - New patch **Live card: Car info**: battery, fuel, combined range, fuel use, distance, doors, windows and tyre

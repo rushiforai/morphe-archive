@@ -1,14 +1,12 @@
 package app.template.patches.stellarium
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.template.patches.shared.Constants.COMPATIBILITY_Stellarium
-import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -195,11 +193,16 @@ private fun BytecodePatchContext.findLocationType(): String {
 /**
  * Makes getPackLocation() answer with the imported pack.
  *
- * The method is entered once for every pack name Play Core asks about. The pack
- * name is not available at the return sites (the register is reused by then), so
- * the entry hook stores it in a thread local stack and the return hook reads it
- * back. Every return site is wrapped: the original result is kept, the extension
- * is asked for the local pack, and the original is returned when there is none.
+ * The hook goes at the start of the method, not at its returns. The pack name is
+ * the parameter there, and the method has to be answered before Play Core starts
+ * looking for a pack it does not have. Hooked returns would need to catch every
+ * way the method can end (1.17.0 has four, two of them only reachable through
+ * branches and a catch handler, which would skip code added in front of them),
+ * and every one of them would have to fall back to the original register.
+ *
+ * The extension is asked for the pack the method was called with and returns
+ * null unless it is the extended catalog and a ZIP was imported, so the original
+ * method runs untouched in every other case.
  */
 private fun BytecodePatchContext.hookPackLocation(managerClass: ClassDef, locationType: String) {
     val manager = mutableClassDefBy(managerClass)
@@ -213,34 +216,15 @@ private fun BytecodePatchContext.hookPackLocation(managerClass: ClassDef, locati
 
     val implementation = method.implementation
         ?: throw PatchException("Play Core's getPackLocation(String) has no code")
-    if (implementation.registerCount < 3) {
-        throw PatchException(
-            "Play Core's getPackLocation(String) has only ${implementation.registerCount} " +
-                "registers, so the hook has no scratch registers"
-        )
-    }
 
-    if (containsCall(implementation.instructions, "rememberPackName")) {
+    if (containsCall(
+            implementation.instructions,
+            "getPackLocation",
+            listOf("Ljava/lang/String;", "Ljava/lang/String;"),
+        )
+    ) {
         logger.info("Play Core's getPackLocation(String) is already hooked")
         return
-    }
-
-    method.addInstructions(
-        0,
-        """
-            invoke-static {p1}, $ASSET_SHIM->rememberPackName(Ljava/lang/String;)V
-        """,
-    )
-
-    // Re-read the instructions because the entry hook moved every return site.
-    val returns = implementation.instructions.mapIndexedNotNull { index, instruction ->
-        if (instruction.opcode == Opcode.RETURN_OBJECT) index else null
-    }
-    if (returns.size != 3) {
-        throw PatchException(
-            "Expected three return sites in Play Core's getPackLocation(String), " +
-                "found ${returns.size}"
-        )
     }
 
     val locationName = locationType
@@ -248,29 +232,25 @@ private fun BytecodePatchContext.hookPackLocation(managerClass: ClassDef, locati
         .removeSuffix(";")
         .replace('/', '.')
 
-    // Highest index first, so the lower return sites do not move while the
-    // blocks are inserted. The branch target is the original return itself;
-    // addInstructionsWithLabels keeps that label pointing at it after the
-    // instructions are inserted.
-    for (site in returns.sortedDescending()) {
-        val originalReturn = implementation.instructions[site]
-        val original = "pack_original_$site"
-        method.addInstructionsWithLabels(
-            site,
-            """
-                const-string v1, "$locationName"
-                invoke-static {v1}, $ASSET_SHIM->getPackLocation(Ljava/lang/String;)Ljava/lang/Object;
-                move-result-object v2
-                if-eqz v2, :$original
-                check-cast v2, $ASSET_PACK_LOCATION
-                return-object v2
-            """,
-            ExternalLabel(original, originalReturn),
-        )
-    }
+    // The original method, which runs when the extension has no local pack. It is
+    // the branch target and stays where it is; the temporary registers are kept
+    // off its parameter registers because the branch can reach them.
+    val originalBody = implementation.instructions[0]
+    method.addInstructions(
+        0,
+        """
+            const-string t0, "$locationName"
+            invoke-static {p1, t0}, $ASSET_SHIM->getPackLocation(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/Object;
+            move-result-object t1
+            if-eqz t1, :pack_original
+            check-cast t1, $ASSET_PACK_LOCATION
+            return-object t1
+        """,
+        ExternalLabel("pack_original", originalBody),
+    )
 
     logger.info(
-        "Hooked getPackLocation(String) at ${returns.size} return sites, " +
+        "Hooked getPackLocation(String) at its start, " +
             "with $locationName as the pack location"
     )
 }

@@ -89,12 +89,12 @@ private object ProfileEntryAssets {
 private const val PKG = "com.grofers.customerapp"
 private val target = Compatibility(
     name = "Blinkit", packageName = PKG, apkFileType = ApkFileType.APKM,
-    appIconColor = 0xF8CB46, targets = listOf(AppTarget(version = "18.44.0",
-        versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180440), isExperimental = false))
+    appIconColor = 0xF8CB46, targets = listOf(AppTarget(version = "18.45.1",
+        versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180451), isExperimental = false))
 )
 private object ApplicationCreate : Fingerprint(definingClass = APP, name = "onCreate", parameters = emptyList(), returnType = "V")
 private const val PROFILE = "Lcom/blinkit/consumerapp/ui/screens/profile/views/"
-private object LegacyProfile : Fingerprint(definingClass = PROFILE + "ProfileActivity;", name = "E0",
+private object LegacyProfile : Fingerprint(definingClass = PROFILE + "ProfileActivity;", name = "C0",
     parameters = listOf("Landroid/os/Bundle;"), returnType = "V")
 private const val PAGE = "Lcom/blinkit/commonwidgetized/compose/models/page/response/CwPageResponseV2;"
 private const val RESPONSE = "Lcom/blinkit/commonwidgetized/compose/models/response/CwResponseV2;"
@@ -104,10 +104,10 @@ private object ProfileTransformer : Fingerprint(
     name = "a", parameters = listOf(PAGE), returnType = PAGE
 )
 private object ProfileClick : Fingerprint(
-    definingClass = "Lcom/blinkit/quickdelivery/base/action/i;",
+    definingClass = "Lcom/blinkit/quickdelivery/base/action/h;",
     name = "e", parameters = listOf("Landroid/content/Context;", DEEPLINK), returnType = "V"
 )
-private object ProfileFragment : Fingerprint(definingClass = PROFILE + "ProfileFragment;", name = "i3",
+private object ProfileFragment : Fingerprint(definingClass = PROFILE + "ProfileFragment;", name = "h3",
     parameters = emptyList(), returnType = "V")
 private object ReconcileIcons : Fingerprint(definingClass = ICON, name = "c", parameters = listOf("Landroid/content/Context;"), returnType = "V")
 private object SwitchIcons : Fingerprint(definingClass = ICON, name = "e", parameters = listOf("Landroid/content/Context;"), returnType = "V")
@@ -166,7 +166,7 @@ val inAppIconPicker = patch(
         val fragment = ProfileFragment.method
         check(legacy.accessFlags == 17 && legacy.implementation?.registerCount == 9)
         check(fragment.accessFlags == 17 && fragment.implementation?.registerCount == 1)
-        listOf(legacy to "E0").forEach { (m, name) ->
+        listOf(legacy to "C0").forEach { (m, name) ->
             val first = checkNotNull(m.implementation).instructions.first()
             val ref = (first as? ReferenceInstruction)?.reference as? MethodReference
             check(first.opcode == Opcode.INVOKE_SUPER && ref?.name == name && ref.parameterTypes.map { it.toString() } == listOf("Landroid/os/Bundle;"))
@@ -176,14 +176,14 @@ val inAppIconPicker = patch(
         val fragmentCall = (fragmentCode[1] as? ReferenceInstruction)?.reference as? MethodReference
         check(fragmentCall?.definingClass == PROFILE + "ProfileFragment;" && fragmentCall.name == "a4")
         val transformer = ProfileTransformer.method
-        check(transformer.accessFlags == 17 && transformer.implementation?.registerCount == 38)
+        check(transformer.accessFlags == 17 && transformer.implementation?.registerCount == 39)
         val code = checkNotNull(transformer.implementation).instructions.toList()
         val sites = code.withIndex().filter { (i, ins) ->
             val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
             val range = ins as? RegisterRangeInstruction
             val prev = code.getOrNull(i - 1)
             ins.opcode == Opcode.INVOKE_DIRECT_RANGE && ref?.definingClass == RESPONSE &&
-                ref.name == "<init>" && ref.parameterTypes.firstOrNull()?.toString() == "Ljava/util/List;" &&
+                ref.name == "<init>" && ref.parameterTypes.firstOrNull()?.toString() == "Ljava/util/ArrayList;" &&
                 range?.startRegister == 18 && range.registerCount == 8 &&
                 prev?.opcode == Opcode.NEW_INSTANCE && (prev as? OneRegisterInstruction)?.registerA == 18 &&
                 ((prev as? ReferenceInstruction)?.reference as? TypeReference)?.type == RESPONSE
@@ -204,7 +204,7 @@ val inAppIconPicker = patch(
             val app = apps.item(0) as Element
             val aliases = app.getElementsByTagName("activity-alias")
             val originals = (0 until aliases.length).map { aliases.item(it) as Element }
-            val stock = setOf("$PKG.DEFAULT", "$PKG.HFS", "$PKG.DIWALI")
+            val stock = setOf("$PKG.DEFAULT", "$PKG.HFS", "$PKG.CHRISTMAS")
             check(originals.count { it.getAttributeNS(NS, "name") in stock } == 3)
             val home = "com.blinkit.home.HomeActivity"
             check(originals.filter { it.getAttributeNS(NS, "name") in stock }.all { it.getAttributeNS(NS, "targetActivity") == home })
@@ -216,7 +216,7 @@ val inAppIconPicker = patch(
             app.appendChild(settings)
             // New disabled aliases are deliberately distinct from the stock aliases recolored by Custom app icon.
             val gallery = GalleryAssets.names.map { "PATCH_" + it.uppercase(java.util.Locale.ROOT) to "@drawable/community_icon_$it" }
-            val stockOptions = listOf("PATCH_HFS" to "@mipmap/ic_launcher_hfs", "PATCH_DIWALI" to "@mipmap/ic_launcher_diwali")
+            val stockOptions = listOf("PATCH_HFS" to "@mipmap/ic_launcher_hfs", "PATCH_CHRISTMAS" to "@mipmap/ic_launcher_christmas")
             (stockOptions + gallery).forEach { (id, iconResource) ->
                 check(originals.none { it.getAttributeNS(NS, "name") == "$PKG.$id" })
                 val alias = manifest.createElement("activity-alias")
@@ -226,7 +226,7 @@ val inAppIconPicker = patch(
                 alias.setAttributeNS(NS, "android:exported", "true")
                 // Inherit the original Blinkit application label.
                 alias.setAttributeNS(NS, "android:icon", iconResource)
-                alias.setAttributeNS(NS, "android:roundIcon", if (id in setOf("PATCH_HFS", "PATCH_DIWALI")) "${iconResource}_round" else iconResource)
+                alias.setAttributeNS(NS, "android:roundIcon", if (id in setOf("PATCH_HFS", "PATCH_CHRISTMAS")) "${iconResource}_round" else iconResource)
                 val filter = manifest.createElement("intent-filter")
                 val action = manifest.createElement("action")
                 action.setAttributeNS(NS, "android:name", "android.intent.action.MAIN")

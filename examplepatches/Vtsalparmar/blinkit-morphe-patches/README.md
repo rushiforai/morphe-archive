@@ -2,9 +2,9 @@
 
 <img src=".github/assets/project-banner.svg" width="960" alt="vts:) patches — Blinkit, refined.">
 
-# Blinkit Community Patches
+# vts:) patches
 
-<a href="https://morphe.software/add-source?github=Vtsalparmar/blinkit-morphe-patches&amp;app=com.grofers.customerapp"><img src=".github/assets/add-to-morphe.svg" width="200" alt="Add to Morphe"></a>
+<a href="https://morphe.software/add-source?github=Vtsalparmar/blinkit-morphe-patches"><img src=".github/assets/add-to-morphe.svg" width="200" alt="Add to Morphe"></a>
 <a href="https://github.com/Vtsalparmar/blinkit-morphe-patches/releases/latest"><img src=".github/assets/download-release.svg" width="200" alt="Download patches"></a>
 <a href="https://t.me/vtspatches"><img src=".github/assets/join-telegram.svg" width="200" alt="Join Telegram"></a>
 
@@ -20,6 +20,8 @@
 <img src=".github/assets/feature-shopping.svg" width="840" alt="Shopping insights, order history and live cart subtotal">
 
 <img src=".github/assets/feature-control.svg" width="840" alt="Personalization, theme, icons, comfort and selected privacy controls">
+
+**Restored maps** · Delivery tracking, rider icon and address selection
 
 <sub>Illustrative feature artwork · [Explore all patches](PATCHES.md)</sub>
 
@@ -42,16 +44,18 @@
 
 | 01 | 02 | 03 |
 | :---: | :---: | :---: |
-| [Get Morphe](https://github.com/MorpheApp/morphe-manager/releases) | [Add source](https://morphe.software/add-source?github=Vtsalparmar/blinkit-morphe-patches&amp;app=com.grofers.customerapp) | Patch & install |
-| Install Manager | Choose Blinkit | Use your original APKM |
+| [Get Morphe](https://github.com/MorpheApp/morphe-manager/releases) | [Add source](https://morphe.software/add-source?github=Vtsalparmar/blinkit-morphe-patches) | Patch & install |
+| Install Manager | Choose either app | Use the matching original APK/APKM |
 
 [Full installation guide →](docs/user-guide.md#install)
 
 ## Compatibility
 
-**Blinkit 18.44.0** · ARM64-v8a · APKM
+**Blinkit 18.45.1** · ARM64-v8a · APKM
 
-Use the supported build (280180440). [Compatibility & installation notes](docs/user-guide.md#compatibility).
+**Blinkit Lit 18.43.0** · ARM64-v8a · APK
+
+Use the matching supported build (Blinkit 280180451; Lit 280180430). [Compatibility & installation notes](docs/user-guide.md#compatibility).
 
 ## Patches
 
@@ -61,11 +65,12 @@ Use the supported build (280180440). [Compatibility & installation notes](docs/u
 <summary>Release & patch metadata</summary>
 
 <!-- PATCHES_START -->
-> **[v0.0.4](https://github.com/Vtsalparmar/blinkit-morphe-patches/releases/tag/v0.0.4)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**14 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v0.0.7](https://github.com/Vtsalparmar/blinkit-morphe-patches/releases/tag/v0.0.7)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**32 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Blinkit**](PATCHES.md#blinkit-comgroferscustomerapp) | 14 | `18.44.0` | [`com.grofers.customerapp`](https://play.google.com/store/apps/details?id=com.grofers.customerapp) |
+| 1 | [**Blinkit**](PATCHES.md#blinkit-comgroferscustomerapp) | 16 | `18.45.1` | [`com.grofers.customerapp`](https://play.google.com/store/apps/details?id=com.grofers.customerapp) |
+| 2 | [**Blinkit Lit**](PATCHES.md#blinkit-lit-comgroferscustomerapplit) | 16 | `18.43.0` | [`com.grofers.customerapp.lit`](https://play.google.com/store/apps/details?id=com.grofers.customerapp.lit) |
 <!-- PATCHES_END -->
 
 </details>

@@ -619,7 +619,7 @@ final class BridgeOps {
         if (reaction == ReactionKind.Standard.LAUGH) return "😂";
         if (reaction == ReactionKind.Standard.EMPHASIZE) return "‼️";
         if (reaction == ReactionKind.Standard.QUESTION) return "❓";
-        if (reaction == ReactionKind.Sticker.INSTANCE) return "🏷️";
+        if (reaction instanceof ReactionKind.Sticker) return "🏷️";
         if (reaction instanceof ReactionKind.Emoji) {
             String emoji = ((ReactionKind.Emoji) reaction).getEmoji();
             return blank(emoji) ? null : emoji;
@@ -655,7 +655,7 @@ final class BridgeOps {
         if (type != null) return type;
         if (reaction instanceof ReactionKind.Emoji)
             return "emoji:" + ((ReactionKind.Emoji) reaction).getEmoji();
-        if (reaction == ReactionKind.Sticker.INSTANCE) return "stickerback";
+        if (reaction instanceof ReactionKind.Sticker) return "stickerback";
         return null;
     }
 
@@ -871,7 +871,7 @@ final class BridgeOps {
         return message.isEmpty() ? "OpenBubbles could not complete the request." : bounded(message, 300);
     }
 
-    private static BackendService backend() {
+    static BackendService backend() {
         try {
             BackendState state = BackendForegroundService.Companion.getState().getValue();
             if (state instanceof BackendState.Ready) return ((BackendState.Ready) state).getBackend();
@@ -1447,11 +1447,11 @@ final class BridgeOps {
      * Runs a Kotlin suspend call outside a coroutine and waits for its result.
      * Only safe on a background thread, never the main thread.
      */
-    private interface SuspendCall<T> {
+    interface SuspendCall<T> {
         Object invoke(Continuation<Object> continuation) throws Exception;
     }
 
-    private static final class Await<T> implements Continuation<Object> {
+    static final class Await<T> implements Continuation<Object> {
         private final CountDownLatch latch = new CountDownLatch(1);
         private volatile Object value;
 

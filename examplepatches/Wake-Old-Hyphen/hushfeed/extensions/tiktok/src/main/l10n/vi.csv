@@ -2715,6 +2715,9 @@ Couldn't load your comments. Try again.,Không tải được bình luận của
 Loading your comments,Đang tải bình luận của bạn
 No comments to show,Không có bình luận nào
 No text,Không có chữ
+[Sticker],[Nhãn dán]
+[Voice comment],[Bình luận thoại]
+[No text],[Không có chữ]
 Nothing to remove,Không có gì để xóa
 Done. %1$d removed.,Xong. Đã xóa %1$d.
 Stopped. %1$d removed.,Đã dừng. Đã xóa %1$d.
@@ -3041,7 +3044,7 @@ Sort pinned videos with the rest,Sắp xếp video đã ghim cùng các video kh
 Hide or reorder profile tabs,Ẩn hoặc sắp xếp lại thẻ trang cá nhân
 "Pick the tabs to hide from the strip above a profile's videos, such as Reposts or Liked videos, and use the arrows to put the rest in your order. One tab always stays. Restart TikTok to apply this.","Chọn các thẻ cần ẩn khỏi dải phía trên video của trang cá nhân, chẳng hạn Đăng lại hoặc Video đã thích, và dùng các mũi tên để xếp các thẻ còn lại theo thứ tự của bạn. Luôn giữ lại một thẻ. Khởi động lại TikTok để áp dụng."
 Hide tips on your profile,Ẩn mẹo trên trang cá nhân của bạn
-Hide the Add bio prompt and the tip bubbles TikTok points at things on your own profile. You can still add a bio from Edit profile.,Ẩn lời nhắc Thêm tiểu sử và các bong bóng mẹo TikTok chỉ vào những mục trên trang cá nhân của bạn. Bạn vẫn có thể thêm tiểu sử trong Sửa hồ sơ.
+Hide the Add bio and Add college prompts and the tip bubbles TikTok points at things on your own profile. You can still add them from Edit profile.,Ẩn lời nhắc Thêm tiểu sử và Thêm trường đại học cùng các bong bóng mẹo TikTok chỉ vào những mục trên trang cá nhân của bạn. Bạn vẫn có thể thêm chúng trong Sửa hồ sơ.
 Show the picture before saving,Hiện ảnh trước khi lưu
 "With the long press save on, holding a profile picture opens it full screen at full size, with a Save button under it.","Khi bật lưu bằng nhấn giữ, nhấn giữ ảnh đại diện sẽ mở ảnh toàn màn hình ở kích thước đầy đủ, có nút Lưu bên dưới."
 The profile picture couldn't be loaded. Try again.,Không thể tải ảnh đại diện. Vui lòng thử lại.
@@ -3495,7 +3498,7 @@ TikTok didn't take the message.,TikTok không nhận tin nhắn.
 Hide the email prompt,Ẩn lời nhắc nhận email
 "The banner at the top of the Inbox that asks you to subscribe to emails about your account stops showing, and doesn't come back after a few days.",Biểu ngữ ở đầu Hộp thư đến mời bạn đăng ký nhận email về tài khoản sẽ ẩn đi và không quay lại sau vài ngày.
 Hide TikTok's sticker sets,Ẩn bộ nhãn dán của TikTok
-"The sticker sets TikTok adds to the sticker panel in comments and chats, the ones you can't remove, stop showing. Sets you made or added stay.","Các bộ nhãn dán TikTok thêm vào bảng nhãn dán trong bình luận và tin nhắn, những bộ bạn không xóa được, sẽ không hiện nữa. Các bộ bạn đã tạo hoặc đã thêm vẫn được giữ lại."
+"TikTok's own sticker sets stop showing in the sticker panel in comments and chats, the ones it adds for you and any from its sticker store. Sets you made stay.","Các bộ nhãn dán của chính TikTok sẽ không hiện nữa trong bảng nhãn dán ở bình luận và tin nhắn, cả những bộ TikTok thêm cho bạn lẫn những bộ từ cửa hàng nhãn dán. Các bộ bạn đã tạo vẫn được giữ lại."
 Hide the Create a story page,Ẩn trang Tạo tin
 The page asking you to post a story that TikTok can add after the last story when you swipe through them full screen. Restart TikTok to apply this.,Trang mời bạn đăng tin mà TikTok có thể thêm sau tin cuối cùng khi bạn lướt xem các tin ở chế độ toàn màn hình. Khởi động lại TikTok để áp dụng.
 "Ask before Not interested, Unfollow and Block","Hỏi trước khi Không quan tâm, bỏ theo dõi và chặn"
@@ -3698,3 +3701,16 @@ Views in the last day: %1$s,Lượt xem trong ngày qua: %1$s
 Video stats cleared,Đã xóa thống kê video
 Draw videos inside TikTok,Vẽ video ngay trong TikTok
 "Draws videos inside TikTok instead of on a layer of their own, so a video with no standard version (Dolby Vision, HDR10+) stays at normal brightness too. That takes more work and a little more battery, so turn it off if the feed feels choppy. Needs Play SDR instead of HDR.","Vẽ video ngay trong TikTok thay vì trên một lớp riêng, nên video không có phiên bản chuẩn (Dolby Vision, HDR10+) cũng giữ độ sáng bình thường. Việc này tốn công xử lý hơn và tốn pin hơn một chút, nên hãy tắt nếu bảng tin bị giật. Yêu cầu bật Phát định dạng SDR thay vì HDR."
+Keep the video below the top tabs,Giữ video bên dưới các tab trên cùng
+"With Fit the video to the screen on, a video in the main feed starts under TikTok's top tabs instead of behind them, and gets a little smaller when it has to.","Khi bật Hiển thị vừa vặn video trên màn hình, video trong bảng tin chính bắt đầu bên dưới các tab trên cùng của TikTok thay vì nằm sau chúng, và nhỏ lại một chút khi cần."
+Remove all notifications,Xóa tất cả thông báo
+Deletes every notification on your Activity page one after another.,Lần lượt xóa từng thông báo trên trang Hoạt động.
+Removing all notifications in %1$d,Xóa tất cả thông báo sau %1$d
+Removing notifications in %1$d,Xóa thông báo sau %1$d
+Notifications removed: %1$d,Đã xóa thông báo: %1$d
+Hide the Share with bar,Ẩn thanh Chia sẻ với
+Takes out the Share with bar with your friends' pictures that TikTok puts under some videos. The share button on the right still works.,Bỏ thanh Chia sẻ với có ảnh bạn bè của bạn mà TikTok đặt dưới một số video. Nút chia sẻ bên phải vẫn hoạt động.
+Date saves by when they were posted,Ghi ngày đăng cho nội dung đã lưu
+"Photos and videos you save carry the date the post went up, so your gallery sorts them by that day instead of the day you saved them.","Ảnh và video bạn lưu mang ngày bài viết được đăng, nên thư viện sắp xếp chúng theo ngày đó thay vì ngày bạn lưu."
+Folder per creator,Thư mục riêng cho từng nhà sáng tạo
+"Each creator's videos and photos go in a folder named after them, inside the destinations above. It's the same as starting a filename with {creator}/.","Video và ảnh của mỗi nhà sáng tạo được lưu vào một thư mục mang tên họ, bên trong các nơi lưu ở trên. Giống như bắt đầu tên tệp bằng {creator}/."

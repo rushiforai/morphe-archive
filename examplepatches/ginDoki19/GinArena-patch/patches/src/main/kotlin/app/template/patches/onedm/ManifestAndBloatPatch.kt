@@ -13,6 +13,7 @@ private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
  * ignored at runtime.
  */
 private const val IDM_PATCH_MARKER_META = "idm.patched.by.ginarena"
+private const val IDM_SELECTION_META = "idm.patched.by.ginarena.selection.v1"
 private const val INITIALIZATION_PROVIDER = "androidx.startup.InitializationProvider"
 private const val UNITY_ADS_INITIALIZER = "com.unity3d.services.core.configuration.AdsSdkInitializer"
 
@@ -173,18 +174,42 @@ private val REMOVABLE_ASSET_FILES = setOf(
     "assets/unmute_button.png",
 )
 
-internal val manifestAndBloatPatch = resourcePatch {
+// All cards depend on this lightweight session guard, including cards that do not
+// otherwise remove manifest components. Reset the state on every patching run.
+internal val idmSessionPatch = resourcePatch {
     execute {
         document("AndroidManifest.xml").use { manifest ->
-            // Read the run marker before touching anything, then stamp it. A rerun must recognise
-            // its own output here, in the one resource patch every card depends on, because the
-            // bytecode cards cannot tell a stock method from one they already rewrote. Reading and
-            // stamping happen inside this single open: opening the manifest a second time to check
-            // the marker re-encodes it twice per run, rewriting resource ids for nothing.
             idmAlreadyPatched = manifest.hasIdmMarker()
-            (manifest.getElementsByTagName("application").item(0) as? Element)
-                ?.upsertMetaData(manifest, mapOf(IDM_PATCH_MARKER_META to "true"))
+            idmCurrentSelections.clear()
+            val app = manifest.getElementsByTagName("application").item(0) as? Element
+                ?: throw IllegalStateException("1DM manifest has no application")
+            val selections = (0 until app.childNodes.length).mapNotNull { i ->
+                val child = app.childNodes.item(i) as? Element ?: return@mapNotNull null
+                if (child.tagName == "meta-data" && child.androidName() == IDM_SELECTION_META)
+                    child.getAttributeNS(ANDROID_NS, "value") else null
+            }
+            if (selections.size > 1 || (idmAlreadyPatched && selections.size != 1) || (!idmAlreadyPatched && selections.isNotEmpty()))
+                throw IllegalStateException("1DM previous selection is unknown; patch the stock APKM instead.")
+            idmPriorSelection = selections.singleOrNull()
+            app.upsertMetaData(manifest, mapOf(IDM_PATCH_MARKER_META to "true"))
+        }
+    }
+    finalize {
+        val selected = "v1:" + idmCurrentSelections.sorted().joinToString(",")
+        if (idmAlreadyPatched && selected != idmPriorSelection)
+            throw IllegalStateException("1DM patch selection or options changed; patch the stock APKM instead.")
+        document("AndroidManifest.xml").use { manifest ->
+            val app = manifest.getElementsByTagName("application").item(0) as? Element
+                ?: throw IllegalStateException("1DM manifest has no application")
+            app.upsertMetaData(manifest, mapOf(IDM_SELECTION_META to selected))
+        }
+    }
+}
 
+internal val manifestAndBloatPatch = resourcePatch {
+    dependsOn(idmSessionPatch)
+    execute {
+        document("AndroidManifest.xml").use { manifest ->
             manifest.removeByPredicate("uses-permission") { name ->
                 name in REMOVABLE_PERMISSIONS
             }
@@ -254,15 +279,10 @@ internal val manifestAndBloatPatch = resourcePatch {
 private fun Element.androidName(): String =
     getAttributeNS(ANDROID_NS, "name").ifEmpty { getAttribute("android:name") }
 
-/**
- * Set by [manifestAndBloatPatch], which runs first in every 1DM configuration: the other cards depend
- * on it directly, and `removeAdsAndPromotionsPatch` is their parent. Matching a Fingerprint marks its
- * class mutable, so a rerun would repackage dex even with nothing left to change; each card checks
- * this flag before resolving anything.
- *
- * A plain top-level flag is enough because one patching run is one JVM.
- */
+/** Reset from the input manifest by idmSessionPatch for each patching run. */
 internal var idmAlreadyPatched = false
+internal var idmPriorSelection: String? = null
+internal val idmCurrentSelections = mutableSetOf<String>()
 
 /** True when this manifest already carries [IDM_PATCH_MARKER_META] from an earlier run. */
 private fun Document.hasIdmMarker(): Boolean {

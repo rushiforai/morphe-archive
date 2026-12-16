@@ -110,14 +110,14 @@ public final class OverlaySettings implements SharedPreferences.OnSharedPreferen
             190, 200, 210, 220, 230, 240, 250, 260, 270, 280, 290, 300,
     };
 
-    /** Waze Mod's speedometer presets: the speed as a small badge, as a dial, or not shown. */
-    public static final int STYLE_BADGE = 2, STYLE_DIAL = 3, STYLE_SIGNS = 4;
-    public static final int[] STYLES = {STYLE_DIAL, STYLE_BADGE, STYLE_SIGNS};
-    public static final String[] STYLE_LABELS = {"Speed dial beside the sign", "Small speed badge on the sign", "Signs only"};
+    public static final int STYLE_BADGE = 2, STYLE_DIAL = 3, STYLE_SIGNS = 4, STYLE_INTEGRATED = 5;
+    public static final int[] STYLES = {STYLE_DIAL, STYLE_BADGE, STYLE_SIGNS, STYLE_INTEGRATED};
+    public static final String[] STYLE_LABELS = {"Speed dial beside the sign", "Small speed badge on the sign",
+            "Signs only", "Speedometer with alerts (V3)"};
 
     public static int style(Context context) {
         int style = preferences(context).getInt(STYLE, STYLE_DIAL);
-        return style == STYLE_BADGE || style == STYLE_SIGNS ? style : STYLE_DIAL;
+        return style == STYLE_BADGE || style == STYLE_SIGNS || style == STYLE_INTEGRATED ? style : STYLE_DIAL;
     }
 
     public static void setStyle(Context context, int style) {

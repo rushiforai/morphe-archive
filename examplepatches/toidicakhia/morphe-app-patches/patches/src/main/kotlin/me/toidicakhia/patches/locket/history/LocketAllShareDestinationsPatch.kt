@@ -20,36 +20,15 @@
 
 package me.toidicakhia.patches.locket.history
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.util.matchSingle
-import me.toidicakhia.patches.locket.*
-import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
-import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
-
-private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
 @Suppress("unused")
-val locketAllShareDestinationsPatch = bytecodePatch(
+val locketAllShareDestinationsPatch = locketConfigTogglePatch(
     name = "All History share destinations",
     description = "Offers every share destination (WhatsApp, Telegram, Messenger, Line, " +
         "KakaoTalk, Zalo, Instagram and more) when sharing from History. " +
         "Applies after restart.",
-    default = true
-) {
-    compatibleWith(LOCKET_COMPATIBILITY)
-    category(LocketCategories.HISTORY)
-    dependsOn(locketExtraMenuPatch)
-    dependsOn(locketConfigConstantsPatch)
-    extendWith("extensions/extension.mpe")
-
-    execute {
-    // 🐉 all-share-destinations-0f2def
-        LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(
-                1,
-                "invoke-static {}, $SETTINGS->markAllShareDestinationsPatchApplied()V"
-            )
-        }
-    }
-}
+    category = LocketCategories.HISTORY,
+    markMethod = "markAllShareDestinationsPatchApplied",
+)

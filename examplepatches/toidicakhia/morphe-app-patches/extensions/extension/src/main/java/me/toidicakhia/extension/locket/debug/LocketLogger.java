@@ -46,6 +46,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayDeque;
@@ -55,6 +57,8 @@ import java.util.Date;
 import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
@@ -88,14 +92,22 @@ public final class LocketLogger {
     private static final Pattern STORAGE_URL_KV = Pattern.compile(
             "(?i)(\\bstorageUrl\\s*[:=]\\s*)(https?://[^\\s\"',}\\]]+)"
     );
+    private static final Pattern FIREBASE_STORAGE_URL = Pattern.compile(
+            "(?i)https?://firebasestorage\\.googleapis\\.com[^\\s\"',}\\]]*"
+    );
     private static final Pattern TOKEN_QUERY = Pattern.compile(
-            "(?i)((?:[?&])(?:access_token|refresh_token|id_token|token|api_key|apikey"
+            "(?i)((?:[?&]|\\b)(?:access_token|refresh_token|id_token|token|api_key|apikey"
                     + "|sig|signature)=)[^&\\s\"'<>]+"
     );
 
     private static final Deque<String> LINES = new ArrayDeque<>();
     private static final Object FILE_LOCK = new Object();
     private static final AtomicBoolean INITIALIZED = new AtomicBoolean();
+    private static final ExecutorService IO_EXECUTOR = Executors.newSingleThreadExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "LocketLogIO");
+        thread.setDaemon(true);
+        return thread;
+    });
     private static final SimpleDateFormat TIME =
             new SimpleDateFormat("HH:mm:ss.SSS", Locale.US);
     private static final SimpleDateFormat FILE_TIME =
@@ -120,34 +132,33 @@ public final class LocketLogger {
 
         installCrashHandler();
 
-        try {
-            File directory = new File(app.getFilesDir(), "logs");
-            if (!directory.exists()) {
-
-                directory.mkdirs();
+        final Context appContext = app;
+        IO_EXECUTOR.execute(() -> {
+            try {
+                File directory = new File(appContext.getFilesDir(), "logs");
+                if (!directory.exists()) {
+                    directory.mkdirs();
+                }
+                File file = new File(directory, LOG_FILE_NAME);
+                synchronized (FILE_LOCK) {
+                    trimFileLocked(file);
+                    logFile = file;
+                    loadRecentLinesLocked(file);
+                }
+            } catch (Throwable error) {
+                Log.w(CRASH_TAG, "Could not open the Locket Extra log file", error);
             }
-            File file = new File(directory, LOG_FILE_NAME);
-            synchronized (FILE_LOCK) {
-                trimFileLocked(file);
-                logFile = file;
-                loadRecentLinesLocked(file);
-            }
-        } catch (Throwable error) {
-            Log.w(CRASH_TAG, "Could not open the Locket Extra log file", error);
-        }
+        });
 
         record("=== Locket Extra session started ===");
 
-        final Context appContext = app;
-        Thread startup = new Thread(() -> {
+        IO_EXECUTOR.execute(() -> {
             String logcat = captureRecentLogcat(STARTUP_LOGCAT_LINES);
             if (!logcat.isEmpty()) {
                 recordRaw("=== Recent process logcat at startup ===\n" + logcat);
             }
             reportPreviousExit(appContext);
-        }, "LocketLogInit");
-        startup.setDaemon(true);
-        startup.start();
+        });
     }
 
     public static void d(String tag, String message) {
@@ -183,15 +194,28 @@ public final class LocketLogger {
             if (LINES.isEmpty()) {
                 return "No logs yet.";
             }
-            StringBuilder text = new StringBuilder();
-            for (String line : LINES) {
-                if (text.length() > 0) {
-                    text.append('\n');
-                }
-                text.append(line);
-            }
-            return text.toString();
+            return joinLinesLocked();
         }
+    }
+
+    static String recentText() {
+        synchronized (LINES) {
+            if (LINES.isEmpty()) {
+                return "";
+            }
+            return joinLinesLocked();
+        }
+    }
+
+    private static String joinLinesLocked() {
+        StringBuilder text = new StringBuilder();
+        for (String line : LINES) {
+            if (text.length() > 0) {
+                text.append('\n');
+            }
+            text.append(line);
+        }
+        return text.toString();
     }
 
     public static void clear() {
@@ -303,6 +327,7 @@ public final class LocketLogger {
     }
 
     private static String buildReport(Context context) {
+        flushQuietly(1_000L);
         StringBuilder report = new StringBuilder(8192);
         report.append("=== LOCKET EXTRA DEBUG REPORT ===\n");
         report.append("Generated: ").append(formatReportTime(System.currentTimeMillis()))
@@ -336,61 +361,89 @@ public final class LocketLogger {
                 .append(": ")
                 .append(safeMessage);
         if (error != null) {
-            String trace = Log.getStackTraceString(error).trim();
+            String trace = stackTraceString(error);
             if (!trace.isEmpty()) {
                 line.append('\n').append(trace);
             }
         }
         record(line.toString());
 
-        switch (level) {
-            case 'D':
-                Log.d(safeTag, safeMessage);
-                break;
-            case 'W':
-                if (error != null) {
-                    Log.w(safeTag, safeMessage, error);
-                } else {
-                    Log.w(safeTag, safeMessage);
-                }
-                break;
-            case 'E':
-                if (error != null) {
-                    Log.e(safeTag, safeMessage, error);
-                } else {
-                    Log.e(safeTag, safeMessage);
-                }
-                break;
-            default:
-                Log.i(safeTag, safeMessage);
-                break;
+        String sanitizedMessage = sanitize(safeMessage);
+        try {
+            switch (level) {
+                case 'D':
+                    Log.d(safeTag, sanitizedMessage);
+                    break;
+                case 'W':
+                    if (error != null) {
+                        Log.w(safeTag, sanitizedMessage, error);
+                    } else {
+                        Log.w(safeTag, sanitizedMessage);
+                    }
+                    break;
+                case 'E':
+                    if (error != null) {
+                        Log.e(safeTag, sanitizedMessage, error);
+                    } else {
+                        Log.e(safeTag, sanitizedMessage);
+                    }
+                    break;
+                default:
+                    Log.i(safeTag, sanitizedMessage);
+                    break;
+            }
+        } catch (Throwable ignored) {
+            // Plain JVM unit tests use unmocked android.util.Log stubs.
+        }
+    }
+
+    private static String stackTraceString(Throwable error) {
+        try {
+            return Log.getStackTraceString(error).trim();
+        } catch (Throwable ignored) {
+            StringWriter writer = new StringWriter();
+            PrintWriter printer = new PrintWriter(writer);
+            error.printStackTrace(printer);
+            printer.flush();
+            return writer.toString().trim();
         }
     }
 
     private static void record(String line) {
-        synchronized (LINES) {
-            if (LINES.size() >= MAX_LINES) {
-                LINES.removeFirst();
-            }
-            LINES.addLast(line);
-        }
-        synchronized (FILE_LOCK) {
-            appendToFileLocked(line);
+        appendSanitized(sanitize(line));
+    }
+
+    static void recordRaw(String text) {
+        String clean = sanitize(text);
+        if (!clean.isEmpty()) {
+            appendSanitized(clean);
         }
     }
 
-    private static void recordRaw(String text) {
-        if (text == null || text.isEmpty()) {
-            return;
-        }
+    private static void appendSanitized(String clean) {
         synchronized (LINES) {
             if (LINES.size() >= MAX_LINES) {
                 LINES.removeFirst();
             }
-            LINES.addLast(text);
+            LINES.addLast(clean);
         }
-        synchronized (FILE_LOCK) {
-            appendToFileLocked(text);
+        IO_EXECUTOR.execute(() -> {
+            synchronized (FILE_LOCK) {
+                appendToFileLocked(clean);
+            }
+        });
+    }
+
+    static boolean flushQuietly(long timeoutMs) {
+        try {
+            IO_EXECUTOR.submit(() -> {
+            }).get(Math.max(0L, timeoutMs), TimeUnit.MILLISECONDS);
+            return true;
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
+            return false;
+        } catch (Throwable ignored) {
+            return false;
         }
     }
 
@@ -452,14 +505,25 @@ public final class LocketLogger {
                 if (tail.size() >= MAX_LINES) {
                     tail.removeFirst();
                 }
-                tail.addLast(line);
+                tail.addLast(sanitize(line));
             }
         } catch (IOException | RuntimeException ignored) {
             return;
         }
         synchronized (LINES) {
-            LINES.clear();
-            LINES.addAll(tail);
+            if (LINES.isEmpty()) {
+                LINES.addAll(tail);
+            } else {
+                Deque<String> merged = new ArrayDeque<>(tail);
+                for (String existing : LINES) {
+                    if (merged.size() >= MAX_LINES) {
+                        merged.removeFirst();
+                    }
+                    merged.addLast(existing);
+                }
+                LINES.clear();
+                LINES.addAll(merged);
+            }
         }
     }
 
@@ -532,9 +596,13 @@ public final class LocketLogger {
         return report.substring(report.length() - MAX_SHARE_CHARS);
     }
 
-    private static String sanitize(String text) {
+    public static String sanitize(String text) {
+        if (text == null || text.isEmpty()) {
+            return "";
+        }
         String output = STORAGE_URL_JSON.matcher(text).replaceAll("$1<redacted>$2");
         output = STORAGE_URL_KV.matcher(output).replaceAll("$1<redacted>");
+        output = FIREBASE_STORAGE_URL.matcher(output).replaceAll("<redacted>");
         output = BEARER_TOKEN.matcher(output).replaceAll("$1<redacted>");
         output = TOKEN_QUERY.matcher(output).replaceAll("$1<redacted>");
         output = JWT.matcher(output).replaceAll("<redacted-jwt>");
@@ -547,6 +615,7 @@ public final class LocketLogger {
         Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
             try {
                 e(CRASH_TAG, "Uncaught exception on thread " + thread.getName(), error);
+                flushQuietly(1_000L);
             } catch (Throwable ignored) {
 
             }

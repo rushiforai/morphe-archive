@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-13T10:19:11",
-  "description": "## [1.16.0](https://github.com/ShindouAris/morphe-patches/compare/v1.15.0...v1.16.0) (2026-12-13)\n\n### ✨ New Features\n\n* **maps:** rework V1 alerts and make phone overlays draggable ([d111cd2](https://github.com/ShindouAris/morphe-patches/commit/d111cd2e03a692a314cbf43e678d9a3d824a43d4))\n\n### 🐛 Bug Fixes\n\n* **maps:** refine Android Auto alert placement ([c1c5823](https://github.com/ShindouAris/morphe-patches/commit/c1c58231232536767de577a5a2446509b2aa9ed1))",
-  "download_url": "https://github.com/ShindouAris/morphe-patches/releases/download/v1.16.0/patches-1.16.0.mpp",
+  "created_at": "2026-12-16T04:14:46",
+  "description": "## [1.17.0](https://github.com/ShindouAris/morphe-patches/compare/v1.16.0...v1.17.0) (2026-12-16)\n\n### ✨ New Features\n\n* **maps:** integrate upcoming alerts into the V3 speedometer on phone and Android Auto ([4251052](https://github.com/ShindouAris/morphe-patches/commit/425105294bc0b88d83c568b8d6f37fa350d5e465))\n\n### 🐛 Bug Fixes\n\n* **maps:** explain missing microG sign-in requirements and support in-place updates ([af2bd09](https://github.com/ShindouAris/morphe-patches/commit/af2bd09b0ee5d0ac8510a6aea51d61f3f6546309))\n* **maps:** hide the extra microphone button on Android Auto ([d0af65c](https://github.com/ShindouAris/morphe-patches/commit/d0af65c041e148609e7face4e6fc58a4dd203e4f))",
+  "download_url": "https://github.com/ShindouAris/morphe-patches/releases/download/v1.17.0/patches-1.17.0.mpp",
   "signature_download_url": "",
-  "version": "1.16.0"
+  "version": "1.17.0"
 }

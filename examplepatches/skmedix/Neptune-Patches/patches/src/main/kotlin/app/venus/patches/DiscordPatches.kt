@@ -84,7 +84,7 @@ private fun checkNativeLibraries(context: app.morphe.patcher.patch.ResourcePatch
     }
     val shipped = nativeAbis(entries)
     val problem = nativeLibraryProblem(shipped, deviceAbis()) ?: return
-    throw PatchException(problem)
+    throw PatchException("Neptune Patches: $problem")
 }
 
 /** The ABIs whose `lib/<abi>/` folder has Discord's React Native library, in archive order. */

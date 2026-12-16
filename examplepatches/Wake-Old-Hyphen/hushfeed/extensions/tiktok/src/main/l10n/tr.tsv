@@ -2787,6 +2787,9 @@ Couldn't load your comments. Try again.	Yorumların yüklenemedi. Tekrar dene.
 Loading your comments	Yorumların yükleniyor
 No comments to show	Gösterilecek yorum yok
 No text	Metin yok
+[Sticker]	[Çıkartma]
+[Voice comment]	[Sesli yorum]
+[No text]	[Metin yok]
 Nothing to remove	Kaldırılacak bir şey yok
 Done. %1$d removed.	Bitti. %1$d kaldırıldı.
 Stopped. %1$d removed.	Durduruldu. %1$d kaldırıldı.
@@ -3216,7 +3219,7 @@ Pinned videos take their place in the order instead of staying at the top, so Ne
 Hide or reorder profile tabs	Profil sekmelerini gizle veya yeniden sırala
 Pick the tabs to hide from the strip above a profile's videos, such as Reposts or Liked videos, and use the arrows to put the rest in your order. One tab always stays. Restart TikTok to apply this.	Bir profilin videolarının üstündeki şeritte gizlenecek sekmeleri seç, örneğin Yeniden gönderilenler veya Beğenilen videolar, kalanları da oklarla istediğin sıraya koy. Bir sekme her zaman kalır. Bunu uygulamak için TikTok'u yeniden başlat.
 Hide tips on your profile	Profilindeki ipuçlarını gizle
-Hide the Add bio prompt and the tip bubbles TikTok points at things on your own profile. You can still add a bio from Edit profile.	Profilindeki Biyografi ekle istemini ve TikTok'un öğeleri gösterdiği ipucu balonlarını gizle. Biyografiyi yine Profili düzenle bölümünden ekleyebilirsin.
+Hide the Add bio and Add college prompts and the tip bubbles TikTok points at things on your own profile. You can still add them from Edit profile.	Profilindeki Biyografi ekle ve Üniversite ekle istemlerini ve TikTok'un öğeleri gösterdiği ipucu balonlarını gizle. Bunları yine Profili düzenle bölümünden ekleyebilirsin.
 Show the picture before saving	Kaydetmeden önce resmi göster
 With the long press save on, holding a profile picture opens it full screen at full size, with a Save button under it.	Uzun basarak kaydetme açıkken bir profil fotoğrafına basılı tutmak onu tam ekranda, tam boyutta açar ve altında bir Kaydet düğmesi olur.
 The profile picture couldn't be loaded. Try again.	Profil fotoğrafı yüklenemedi. Yeniden dene.
@@ -3972,7 +3975,7 @@ Hide the email prompt	E-posta önerisini gizle
 The banner at the top of the Inbox that asks you to subscribe to emails about your account stops showing, and doesn't come back after a few days.	Gelen Kutusu'nun üstünde hesabınla ilgili e-postalara abone olmanı isteyen banner artık görünmez ve birkaç gün sonra geri gelmez.
 # context: Comments: hide the sticker sets TikTok itself puts in the sticker panel of comments and chats, which can't be removed there (#640)
 Hide TikTok's sticker sets	TikTok'un çıkartma setlerini gizle
-The sticker sets TikTok adds to the sticker panel in comments and chats, the ones you can't remove, stop showing. Sets you made or added stay.	TikTok'un yorumlarda ve sohbetlerde çıkartma paneline eklediği, kaldıramadığın çıkartma setleri artık görünmez. Oluşturduğun veya eklediğin setler kalır.
+TikTok's own sticker sets stop showing in the sticker panel in comments and chats, the ones it adds for you and any from its sticker store. Sets you made stay.	TikTok'un kendi çıkartma setleri, senin için eklediği setler ve çıkartma mağazasındakiler, yorumlarda ve sohbetlerde çıkartma panelinde artık görünmez. Oluşturduğun setler kalır.
 # context: Inbox page: switch that hides the full-page prompt to post your own story that TikTok can add after the last story in the full-screen story viewer (#449). Not the Create circle in the tray; follow the existing 'Hide the Create circle in story rows' wording for Create
 Hide the Create a story page	Hikaye oluştur sayfasını gizle
 # context: Inbox page: note under 'Hide the Create a story page' (#449). The last sentence matches the existing 'Restart TikTok to apply this' entry
@@ -4266,3 +4269,25 @@ Video stats cleared	Video istatistikleri temizlendi
 Draw videos inside TikTok	Videoları TikTok'un içinde çiz
 # context: Playback page: summary of the switch under Play SDR instead of HDR (#698)
 Draws videos inside TikTok instead of on a layer of their own, so a video with no standard version (Dolby Vision, HDR10+) stays at normal brightness too. That takes more work and a little more battery, so turn it off if the feed feels choppy. Needs Play SDR instead of HDR.	Videoları ayrı bir katman yerine TikTok'un içinde çizer, böylece standart sürümü olmayan bir video (Dolby Vision, HDR10+) da normal parlaklıkta kalır. Bu daha fazla iş ve biraz daha fazla pil ister, akış takılıyorsa kapat. HDR yerine SDR oynat açık olmalıdır.
+# context: Playback page: switch under Fit the video to the screen (#647)
+Keep the video below the top tabs	Videoyu üst sekmelerin altında tut
+# context: Playback page: summary of the switch under Fit the video to the screen (#647)
+With Fit the video to the screen on, a video in the main feed starts under TikTok's top tabs instead of behind them, and gets a little smaller when it has to.	Videoyu ekrana sığdır açıkken ana akıştaki video TikTok'un üst sekmelerinin arkasında değil altında başlar ve gerektiğinde biraz küçülür.
+# context: Privacy page: the row that deletes every Activity notification one at a time, its countdown and its running count (#622)
+Remove all notifications	Tüm bildirimleri kaldır
+Deletes every notification on your Activity page one after another.	Etkinlik sayfandaki her bildirimi sırayla siler.
+Removing all notifications in %1$d	Bildirimler kaldırılıyor: %1$d
+Removing notifications in %1$d	Bildirimler kaldırılıyor: %1$d
+Notifications removed: %1$d	Kaldırılan bildirimler: %1$d
+# context: Feed row title: hides the Share with bar with friends' pictures TikTok shows under some videos (#713); Share with is the text TikTok shows in that bar
+Hide the Share with bar	Şununla paylaş çubuğunu gizle
+# context: Summary of the row above
+Takes out the Share with bar with your friends' pictures that TikTok puts under some videos. The share button on the right still works.	TikTok'un bazı videoların altına koyduğu, arkadaşlarının resimleri olan Şununla paylaş çubuğunu kaldırır. Sağdaki paylaş düğmesi çalışmaya devam eder.
+# context: Downloads row title: saved photos and videos get the date the post was published instead of the day they were saved (PR #712)
+Date saves by when they were posted	Kaydedilenlere paylaşım tarihini ver
+# context: Summary of the row above
+Photos and videos you save carry the date the post went up, so your gallery sorts them by that day instead of the day you saved them.	Kaydettiğin fotoğraf ve videolar gönderinin paylaşıldığı tarihi taşır, böylece galerin onları kaydettiğin gün yerine o güne göre sıralar.
+# context: Downloads row title: each creator's saves go in a folder named after that creator (#706); creator is the account that posted
+Folder per creator	Her içerik üreticisi için klasör
+# context: Summary of the row above; keep {creator}/ exactly as written
+Each creator's videos and photos go in a folder named after them, inside the destinations above. It's the same as starting a filename with {creator}/.	Her içerik üreticisinin video ve fotoğrafları, yukarıdaki konumların içinde onun adını taşıyan bir klasöre gider. Bu, dosya adını {creator}/ ile başlatmakla aynıdır.

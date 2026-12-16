@@ -139,16 +139,10 @@ object Constants {
         signatures = setOf(MXPLAYER_SIGNER_SHA256),
         targets = listOf(
             AppTarget(
-                version = "3.4.1",
-                versionCode = 2001003551,
+                version = "3.7.1",
+                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 2001003591, SupportedAbi.ARMEABI_V7A to 2001003591),
                 minSdk = 24,
-                description = "Standalone APK (arm64-v8a / armeabi-v7a, Android 7.0+), build 2001003551"
-            ),
-            AppTarget(
-                version = "3.4.3",
-                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 2001003553, SupportedAbi.ARMEABI_V7A to 2001003553),
-                minSdk = 24,
-                description = "Standalone APK (arm64-v8a / armeabi-v7a, Android 7.0+), build 2001003553"
+                description = "Standalone APK (arm64-v8a / armeabi-v7a, Android 7.0+), build 2001003591"
             ),
         )
     )
@@ -187,23 +181,6 @@ object Constants {
         formFactor = FormFactor.TV
     )
 
-    val COMPATIBILITY_APK_DECOMPILER = Compatibility(
-        name = "APK Decompiler",
-        packageName = "com.apktools.app.decompile",
-        apkFileType = ApkFileType.APK,
-        appIconColor = 0x456BDB,
-        signatures = setOf("80c8e7990b68af1301f76057e7eabe63de4240e3ca74da46c36a9c8084c68386"),
-        targets = listOf(
-            AppTarget(
-                version = "4.12.0",
-                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 4120, SupportedAbi.ARMEABI_V7A to 4120),
-                isExperimental = false,
-                minSdk = 28,
-                description = "Standalone APK (arm64-v8a / armeabi-v7a, Android 9.0+), build 4120"
-            )
-        )
-    )
-
     val COMPATIBILITY_WPS_OFFICE = Compatibility(
         name = "WPS Office",
         packageName = "cn.wps.moffice_eng",
@@ -212,33 +189,24 @@ object Constants {
         signatures = setOf(WPS_OFFICE_SIGNER_SHA256),
         targets = listOf(
             AppTarget(
-                version = "26.11.1",
-                versionCode = 1651,
-                minSdk = 29,
-                description = "Standalone APK (arm64-v8a, Android 10+), build 1651, APKMirror"
+                version = "26.11.2",
+                versionCode = 1653,
+                minSdk = 26,
+                description = "Standalone APK (arm64-v8a, Android 7.0+), build 1653, APKMirror"
             )
         )
     )
-
-    val COMPATIBILITY_DAYLIO = Compatibility(
-        name = "Daylio",
-        packageName = "net.daylio",
-        apkFileType = ApkFileType.APKM,
-        appIconColor = 0x00BFA5,
-        signatures = setOf("6afb7e4100413a77e13b6a1e4f8ac1f9e3421862b3678fb9abe6aa531e859a9d"),
-        targets = listOf(
-            AppTarget(
-                version = "1.72.0", versionCode = 291, isExperimental = false, minSdk = 26,
-                description = "APKM (arm64-v8a / armeabi-v7a / x86 / x86_64, 480-640 dpi, Android 8.0+), build 291"
-            )
-        )
-    )
-
 
     /** SHA-256 of the official AdGuard signing certificate (C=RU, ST=Moscow, O=Adguard). */
     private const val ADGUARD_SIGNER_SHA256 = "bdcc3c69c26d4627773ae6d7e7e5b2c89e94ed8dc02261525ff80ac4c9412db7"
 
-    /** AdGuard for Android. Single universal APK, no splits. */
+    /** AdGuard for Android 4.16.2 ships as two builds of the same release:
+     *  phone build 42422001 and Android TV build 42422002 — both universal
+     *  APKs (arm64-v8a, armeabi-v7a, x86, x86_64), same package, same
+     *  signer. One AppTarget holds both version codes in the versionCodes
+     *  map (same shape as Xodo): the patcher matches on the map values, so
+     *  both builds pass. The ABI keys are labels only — both builds ship
+     *  every ABI. */
     val COMPATIBILITY_ADGUARD = Compatibility(
         name = "AdGuard",
         packageName = "com.adguard.android",
@@ -247,22 +215,22 @@ object Constants {
         signatures = setOf(ADGUARD_SIGNER_SHA256),
         targets = listOf(
             AppTarget(
-                version = "4.16.1",
-                versionCode = 42421001,
+                version = "4.16.2",
+                versionCodes = mapOf(
+                    SupportedAbi.ARMEABI_V7A to 42422001, // phone build
+                    SupportedAbi.ARM64_V8A to 42422002,   // Android TV build
+                ),
                 minSdk = 28,
-                description = "Universal APK (arm64-v8a, armeabi-v7a, x86, x86_64), Android 9+"
+                description = "Universal APK (arm64-v8a, armeabi-v7a, x86, x86_64), Android 9+ — " +
+                    "phone build 42422001, Android TV build 42422002"
             )
         )
     )
 
-    /** SHA-256 of the official AdGuard Mini 3.1.1 signing certificate
-     *  (AdguardTeam/ContentBlocker GitHub release v3.1.1). */
-    private const val ADGUARD_MINI_SIGNER_SHA256 = "7e23148da1c93e19d3b1d7e96e3d30741af07b2dacc19cf2a4251c542b4db7c3"
+    /** GitHub release v3.1.1 and the supplied APK share AdGuard's signing certificate. */
+    private const val ADGUARD_MINI_SIGNER_SHA256 = "bdcc3c69c26d4627773ae6d7e7e5b2c89e94ed8dc02261525ff80ac4c9412db7"
 
-    /** AdGuard Mini (Content Blocker). Single universal APK, no splits.
-     *  NOTE: 3.1.0 builds used a different AdGuard signing certificate
-     *  (ce55a694b01249af61aeac7b05c29bbe36e584ab1b3b34ec5d85f6ffbba9c0be);
-     *  the fingerprints are verified against 3.1.1 only. */
+    /** AdGuard Mini (Content Blocker). Single universal APK, no splits. */
     val COMPATIBILITY_ADGUARD_MINI = Compatibility(
         name = "AdGuard Mini",
         packageName = "com.adguard.android.contentblocker",
@@ -325,29 +293,6 @@ object Constants {
      *  audited mod was built on. The dex anchors (kept thfoundation/library paths,
      *  getAccountStatus symbol, unobfuscated com/pairip/…) are identical in both
      *  flavors (verified: same obfuscation map, 53,599 shared classes). */
-    /** SHA-256 of the official signing certificate used by Quick Rename 7.3 (73). */
-    private const val QUICKRENAME_SIGNER_SHA256 = "d77177c55219ffabc4299f69adcbabaf0660fa99e87b8a539e490fb9cc351298"
-
-    val COMPATIBILITY_QUICKRENAME = Compatibility(
-        name = "Quick Rename",
-        packageName = "com.krepelstudio.quickrename",
-        apkFileType = ApkFileType.APK,
-        appIconColor = 0x00A884,
-        signatures = setOf(QUICKRENAME_SIGNER_SHA256),
-        targets = listOf(
-            AppTarget(
-                version = "7.3",
-                versionCodes = mapOf(
-                    SupportedAbi.ARMEABI_V7A to 73, // 32-bit APKCube bundle
-                    SupportedAbi.ARM64_V8A to 73,   // 64-bit APKCube bundle
-                ),
-                minSdk = 29,
-                description = "APKCube bundles (armeabi-v7a 32-bit & arm64-v8a 64-bit), build 73 — " +
-                    "dex byte-identical across ABIs (verified af9bde46/f71c0100)"
-            )
-        )
-    )
-
     val COMPATIBILITY_LIGHTROOM = Compatibility(
         name = "Lightroom",
         packageName = "com.adobe.lrmobile",

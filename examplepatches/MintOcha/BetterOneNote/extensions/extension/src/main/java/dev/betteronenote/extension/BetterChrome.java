@@ -1,6 +1,5 @@
 package dev.betteronenote.extension;
 
-import android.database.DataSetObserver;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.res.ColorStateList;
@@ -10,26 +9,18 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.InsetDrawable;
 import android.os.Handler;
 import android.os.Looper;
-import android.text.Editable;
-import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
-import android.widget.AdapterView;
-import android.widget.BaseAdapter;
-import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.ListAdapter;
 import android.widget.ListView;
 import android.widget.PopupWindow;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 import java.util.WeakHashMap;
 
@@ -343,8 +334,7 @@ public final class BetterChrome {
     }
 
     /**
-     * Restyles OneNote's native dropdown PopupWindow content with our cohesive Liquid Glass popover card,
-     * caps tall list popups (like Font) to a compact scrollable height, and adds live search for long font lists.
+     * Restyles OneNote's native dropdown PopupWindow content with our cohesive Liquid Glass popover card.
      */
     public static void styleNativePopup(Activity activity, PopupWindow popup) {
         if (activity == null || popup == null) return;
@@ -362,173 +352,8 @@ public final class BetterChrome {
                 content.setPadding(pad, pad, pad, pad);
             }
             stripOpaquePopupChildren(content, true);
-
-            int searchableId = activity.getResources().getIdentifier(SEARCHABLE_LIST_ID, "id", activity.getPackageName());
-            View searchable = searchableId != 0 ? content.findViewById(searchableId) : null;
-            ListView lv = searchable instanceof ListView ? (ListView) searchable : findFirstListView(content);
-            if (lv != null) {
-                int screenH = activity.getResources().getDisplayMetrics().heightPixels;
-                int maxH = Math.min(TablePopups.dp(activity, 340), Math.round(screenH * 0.48f));
-
-                // Font list fills asynchronously, so identify it by id rather than by its current item count.
-                // Shorter lists (Styles) keep native sizing, which already fits them.
-                if (lv == searchable || content.findViewWithTag(FONT_SEARCH_TAG) != null) {
-                    enhanceSearchableListPopup(activity, popup, content, lv, dark, maxH);
-                }
-            }
         } catch (Throwable t) {
             android.util.Log.w("BetterOneNote", "styleNativePopup failed", t);
-        }
-    }
-
-    private static final String SEARCHABLE_LIST_ID = "fontFaceList";
-    private static final String FONT_SEARCH_TAG = "better_font_search";
-
-    private static ListView findFirstListView(View v) {
-        if (v instanceof ListView) return (ListView) v;
-        if (v instanceof ViewGroup) {
-            ViewGroup vg = (ViewGroup) v;
-            for (int i = 0; i < vg.getChildCount(); i++) {
-                ListView found = findFirstListView(vg.getChildAt(i));
-                if (found != null) return found;
-            }
-        }
-        return null;
-    }
-
-    private static void enhanceSearchableListPopup(
-        Activity activity,
-        PopupWindow popup,
-        View content,
-        ListView lv,
-        boolean dark,
-        int maxH
-    ) {
-        int targetW = TablePopups.dp(activity, 240);
-        popup.setWidth(targetW);
-        popup.setHeight(maxH);
-        popup.setFocusable(true);
-        popup.setInputMethodMode(PopupWindow.INPUT_METHOD_NEEDED);
-        View existingSearch = content.findViewWithTag(FONT_SEARCH_TAG);
-        if (existingSearch instanceof EditText) {
-            ((EditText) existingSearch).setText("");
-            return;
-        }
-
-        ListAdapter origAdapter = lv.getAdapter();
-        if (origAdapter == null) return;
-
-        final FilteredListAdapter wrappedAdapter = new FilteredListAdapter(origAdapter);
-        final AdapterView.OnItemClickListener origClick = lv.getOnItemClickListener();
-        lv.setAdapter(wrappedAdapter);
-        if (origClick != null) {
-            lv.setOnItemClickListener((parent, view, position, id) -> {
-                int origPos = wrappedAdapter.originalIndex(position);
-                if (origPos >= 0) {
-                    origClick.onItemClick(parent, view, origPos, origAdapter.getItemId(origPos));
-                }
-            });
-        }
-
-        EditText search = popupInput(activity, dark, FONT_SEARCH_TAG, "Search fonts…");
-        search.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-            @Override
-            public void afterTextChanged(Editable s) {
-                wrappedAdapter.filter(s != null ? s.toString() : "");
-            }
-        });
-
-        lv.setVerticalScrollBarEnabled(true);
-        lv.setScrollbarFadingEnabled(false);
-        placeInputAboveList(activity, popup, lv, search, dark, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-    }
-
-    private static EditText popupInput(Activity activity, boolean dark, String tag, String hint) {
-        EditText input = new EditText(activity);
-        input.setTag(tag);
-        input.setHint(hint);
-        input.setHintTextColor(dark ? 0xFF8E8E9E : 0xFF70707E);
-        input.setTextColor(dark ? 0xFFF2F2F8 : 0xFF1A1A20);
-        input.setTextSize(13f);
-        input.setSingleLine(true);
-        input.setBackground(TablePopups.roundedBox(dark ? 0x26FFFFFF : 0x14000000, dark ? 0x33FFFFFF : 0x22000000, TablePopups.dp(activity, 10), 1));
-        int hp = TablePopups.dp(activity, 10);
-        int vp = TablePopups.dp(activity, 7);
-        input.setPadding(hp, vp, hp, vp);
-        return input;
-    }
-
-    /** Rebuilds the popup as a Liquid Glass card: input on top, the native list below with listParams. */
-    private static void placeInputAboveList(Activity activity, PopupWindow popup, ListView lv, EditText input, boolean dark, LinearLayout.LayoutParams listParams) {
-        LinearLayout container = new LinearLayout(activity);
-        container.setOrientation(LinearLayout.VERTICAL);
-        int pad = TablePopups.dp(activity, 8);
-        container.setPadding(pad, pad, pad, pad);
-        container.setBackground(new LiquidGlassDrawable(activity, dark, LiquidGlassDrawable.Variant.POPUP, 16f));
-        container.setClipToOutline(true);
-        container.setElevation(TablePopups.dp(activity, 14));
-
-        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        ilp.bottomMargin = TablePopups.dp(activity, 6);
-        container.addView(input, ilp);
-
-        if (lv.getParent() instanceof ViewGroup) {
-            ((ViewGroup) lv.getParent()).removeView(lv);
-        }
-        container.addView(lv, listParams);
-        popup.setContentView(container);
-    }
-
-    private static String extractItemLabel(Object item) {
-        if (item == null) return "";
-        try {
-            Method m = item.getClass().getMethod("getFontName");
-            Object res = m.invoke(item);
-            if (res instanceof String) return (String) res;
-        } catch (Throwable ignored) {}
-        return item.toString();
-    }
-
-    private static final class FilteredListAdapter extends BaseAdapter {
-        private final ListAdapter delegate;
-        private final List<Integer> visibleIndices = new ArrayList<>();
-        private String query = "";
-
-        FilteredListAdapter(ListAdapter delegate) {
-            this.delegate = delegate;
-            delegate.registerDataSetObserver(new DataSetObserver() {
-                @Override public void onChanged() { refilter(); }
-                @Override public void onInvalidated() { refilter(); }
-            });
-            refilter();
-        }
-
-        void filter(String query) {
-            this.query = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
-            refilter();
-        }
-
-        private void refilter() {
-            visibleIndices.clear();
-            for (int i = 0; i < delegate.getCount(); i++) {
-                if (query.isEmpty() || extractItemLabel(delegate.getItem(i)).toLowerCase(Locale.ROOT).contains(query)) {
-                    visibleIndices.add(i);
-                }
-            }
-            notifyDataSetChanged();
-        }
-
-        int originalIndex(int pos) {
-            return (pos >= 0 && pos < visibleIndices.size()) ? visibleIndices.get(pos) : -1;
-        }
-
-        @Override public int getCount() { return visibleIndices.size(); }
-        @Override public Object getItem(int position) { return delegate.getItem(visibleIndices.get(position)); }
-        @Override public long getItemId(int position) { return delegate.getItemId(visibleIndices.get(position)); }
-        @Override public View getView(int position, View convertView, ViewGroup parent) {
-            return delegate.getView(visibleIndices.get(position), convertView, parent);
         }
     }
 

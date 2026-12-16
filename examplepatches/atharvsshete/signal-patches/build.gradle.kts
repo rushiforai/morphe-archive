@@ -1,1 +1,1 @@
-// Root build configuration for signal-patches
+// Root build configuration for lumen

@@ -1,3 +1,9 @@
+## [1.1.0](https://github.com/TylerPauley/patches/compare/v1.0.1...v1.1.0) (2026-12-16)
+
+### ✨ New Features
+
+* add Untappd 5.0.3 patches ([4c2981b](https://github.com/TylerPauley/patches/commit/4c2981bddbbb3e5e06e882108ba894910ee15729))
+
 ## [1.0.1](https://github.com/TylerPauley/patches/compare/v1.0.0...v1.0.1) (2026-12-13)
 
 ### 🐛 Bug Fixes

@@ -21,6 +21,7 @@
 package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
@@ -30,7 +31,6 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction3rc
-import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
@@ -42,6 +42,13 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val MICROPHONE = "Lme/toidicakhia/extension/locket/camera/LocketMicrophone;"
 private const val RECORD_VIDEO = "Lme/toidicakhia/extension/locket/camera/LocketRecordVideo;"
+
+private val RECORD_WIDE_CONST_OPCODES = setOf(
+    Opcode.CONST_WIDE_16,
+    Opcode.CONST_WIDE_32,
+    Opcode.CONST_WIDE,
+    Opcode.CONST_WIDE_HIGH16
+)
 
 private val RECORDING_DURATION_REFERENCE = ImmutableMethodReference(
     SETTINGS,
@@ -85,6 +92,7 @@ val locketRecordVideoPatch = bytecodePatch(
     dependsOn(locketExtraMenuPatch)
     dependsOn(locketConfigConstantsPatch)
     dependsOn(locketCameraSettingsPatch)
+    dependsOn(locketMicrophonePermissionPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
@@ -101,11 +109,12 @@ val locketRecordVideoPatch = bytecodePatch(
                 throw PatchException("Feature-gates builder has no object return.")
             }
             val register = (implementation!!.instructions[returnIndex] as OneRegisterInstruction).registerA
-            addInstruction(
+            addInstructions(
                 returnIndex,
                 """
                     invoke-static/range {v$register .. v$register}, $RECORD_VIDEO->enableVideoGates(Ljava/lang/Object;)Ljava/lang/Object;
                     move-result-object v$register
+                    check-cast v$register, Ljava/util/LinkedHashMap;
                 """.trimIndent()
             )
         }
@@ -127,18 +136,17 @@ val locketRecordVideoPatch = bytecodePatch(
             val body = method.instructions.toList()
             val setsDuration = body.any { instruction ->
                 (instruction as? ReferenceInstruction)?.reference?.toString()
-                    ?.contains("Ldd5;->c1(J)V") == true
+                    ?.contains("Lc98;->E(J)V") == true
             }
             if (!setsDuration) {
                 continue
             }
             for (index in body.indices.reversed()) {
                 val instruction = body[index]
-                val literalValue = when (instruction) {
-                    is NarrowLiteralInstruction -> instruction.narrowLiteral.toLong()
-                    is WideLiteralInstruction -> instruction.wideLiteral
-                    else -> null
+                if (instruction.opcode !in RECORD_WIDE_CONST_OPCODES) {
+                    continue
                 }
+                val literalValue = (instruction as? WideLiteralInstruction)?.wideLiteral
                 if (literalValue == 10001L) {
                     val register = (instruction as OneRegisterInstruction).registerA
                     method.replaceInstruction(index, "const-wide v$register, 0xea61")
@@ -155,11 +163,10 @@ val locketRecordVideoPatch = bytecodePatch(
         var patchedTrigger = false
         for (index in triggerBody.indices.reversed()) {
             val instruction = triggerBody[index]
-            val literalValue = when (instruction) {
-                is NarrowLiteralInstruction -> instruction.narrowLiteral.toLong()
-                is WideLiteralInstruction -> instruction.wideLiteral
-                else -> null
+            if (instruction.opcode !in RECORD_WIDE_CONST_OPCODES) {
+                continue
             }
+            val literalValue = (instruction as? WideLiteralInstruction)?.wideLiteral
             if (literalValue == 10001L) {
                 val register = (instruction as OneRegisterInstruction).registerA
                 triggerMethod.replaceInstruction(index, "const-wide v$register, 0xea61")
@@ -190,11 +197,12 @@ val locketRecordVideoPatch = bytecodePatch(
                 throw PatchException("GoldAccess builder has no object return.")
             }
             val register = (implementation!!.instructions[returnIndex] as OneRegisterInstruction).registerA
-            addInstruction(
+            addInstructions(
                 returnIndex,
                 """
                     invoke-static/range {v$register .. v$register}, $RECORD_VIDEO->extendDurations(Ljava/lang/Object;)Ljava/lang/Object;
                     move-result-object v$register
+                    check-cast v$register, Ljr6;
                 """.trimIndent()
             )
         }
@@ -204,7 +212,8 @@ val locketRecordVideoPatch = bytecodePatch(
             .indexOfLast { it.opcode == Opcode.RETURN_VOID }
         onCreate.addInstruction(
             returnIndex,
-            "invoke-static {p0}, $MICROPHONE->requestIfNeeded(Landroid/app/Activity;)V"
+            // Range form: p0 is v16 in MainActivity.onCreate (.locals 16) in 2.5.1.
+            "invoke-static/range {p0 .. p0}, $MICROPHONE->requestIfNeeded(Landroid/app/Activity;)V"
         )
     }
 }

@@ -5,19 +5,22 @@
 A collection of patches for Android apps, built for [Morphe](https://morphe.software).
 
 <a href="https://morphe.software/add-source?github=toidicakhia/morphe-app-patches">
-  <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
+  <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" width="180" height="48">
 </a>
 
 > [!NOTE]
-> **Locket Widget:** the patches currently support Locket `2.4.1`.
+> **Locket Widget:** the patches currently support Locket `2.5.1`.
 
 > [!TIP]
-> Want a new feature, or found a bug? [Open an issue](https://github.com/toidicakhia/morphe-app-patches/issues).
-> Use the *Feature request* template for new features and *Bug report* for bugs.
+> Want a new feature, found a bug, or want a new or newer app version supported?
+> [Open an issue](https://github.com/toidicakhia/morphe-app-patches/issues) and pick a template:
+> *Bug report* for bugs on supported versions, *Feature request* for new features,
+> *Suggest new app* for apps not supported yet, and *Suggest app update* for newer
+> versions of supported apps.
 
 ## What's inside
 
-This bundle currently contains **184 patches** across **14 apps**:
+This bundle currently contains **188 patches** across **14 apps**:
 
 | # | App | Patches | Version | Package |
 |---:|-----|:------:|---------|---------|
@@ -25,14 +28,14 @@ This bundle currently contains **184 patches** across **14 apps**:
 | 2 | [**Claude**](docs/PATCHES.md#claude-comanthropicclaude) | 12 | `1.261211.51` | [`com.anthropic.claude`](https://play.google.com/store/apps/details?id=com.anthropic.claude) |
 | 3 | [**EZVIZ**](docs/PATCHES.md#ezviz-comezviz) | 3 | `7.6.11.1125` | [`com.ezviz`](https://play.google.com/store/apps/details?id=com.ezviz) |
 | 4 | [**HTTP Sniffer**](docs/PATCHES.md#http-sniffer-comanetcapturemock) | 2 | `3.1.1-ad_mob` | [`com.anetcapture.mock`](https://play.google.com/store/apps/details?id=com.anetcapture.mock) |
-| 5 | [**Locket Widget**](docs/PATCHES.md#locket-widget-comlocketlocket) | 99 | `2.4.1` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
+| 5 | [**Locket Widget**](docs/PATCHES.md#locket-widget-comlocketlocket) | 103 | `2.5.1` | [`com.locket.Locket`](https://play.google.com/store/apps/details?id=com.locket.Locket) |
 | 6 | [**NetMonster**](docs/PATCHES.md#netmonster-czmroczisnetmonster) | 3 | `5.5.0` | [`cz.mroczis.netmonster`](https://play.google.com/store/apps/details?id=cz.mroczis.netmonster) |
 | 7 | [**Proxyman**](docs/PATCHES.md#proxyman-comproxymanproxymanandroid) | 1 | `1.33.0` | [`com.proxyman.proxymanandroid`](https://play.google.com/store/apps/details?id=com.proxyman.proxymanandroid) |
 | 8 | [**Scientific Calculator 991+**](docs/PATCHES.md#scientific-calculator-991-advancedscientificcalculatorcalc991plus) | 3 | `7.7.8.345` | [`advanced.scientific.calculator.calc991.plus`](https://play.google.com/store/apps/details?id=advanced.scientific.calculator.calc991.plus) |
 | 9 | [**TeraBox**](docs/PATCHES.md#terabox-comduboxdrive) | 1 | `4.30.0` | [`com.dubox.drive`](https://play.google.com/store/apps/details?id=com.dubox.drive) |
 | 10 | [**Universal Copy**](docs/PATCHES.md#universal-copy-comcamelcorpuniversalcopy) | 3 | `7.2.3` | [`com.camel.corp.universalcopy`](https://play.google.com/store/apps/details?id=com.camel.corp.universalcopy) |
 | 11 | [**VTVGo**](docs/PATCHES.md#vtvgo-vnvtvvtvgo) | 14 | `12.12.10` | [`vn.vtv.vtvgo`](https://play.google.com/store/apps/details?id=vn.vtv.vtvgo) |
-| 12 | [**W3Schools**](docs/PATCHES.md#w3schools-comw3schoolsappprod) | 31 | `1.0.11` | [`com.w3schools.app.prod`](https://play.google.com/store/apps/details?id=com.w3schools.app.prod) |
+| 12 | [**W3Schools**](docs/PATCHES.md#w3schools-comw3schoolsappprod) | 31 | `1.0.12` | [`com.w3schools.app.prod`](https://play.google.com/store/apps/details?id=com.w3schools.app.prod) |
 | 13 | [**WeDJ**](docs/PATCHES.md#wedj-compioneerdjwedj) | 2 | `1.1.4.5` | [`com.pioneerdj.WeDJ`](https://play.google.com/store/apps/details?id=com.pioneerdj.WeDJ) |
 | 14 | [**WiFi Master**](docs/PATCHES.md#wifi-master-comhalowifikeywifilocating) | 7 | `5.6.7` | [`com.halo.wifikey.wifilocating`](https://play.google.com/store/apps/details?id=com.halo.wifikey.wifilocating) |
 
@@ -87,7 +90,7 @@ requests is already a great way to help.
 
 - **Ko-fi:** [ko-fi.com/toidicakhia](https://ko-fi.com/toidicakhia)
 - **MoMo / VietQR:**<br>
-  <img src=".github/assets/momo.webp" alt="MoMo QR code" width="180">
+  <img src=".github/assets/momo.webp" alt="MoMo QR code" width="180" height="197">
 - **Crypto:** (make sure to use the correct network for each address)
   - ETH (ERC20): `0x13bE2bDc9Fd8b548E504A61bcA34e3eE5549f786`
   - USDT (TRC20): `TBmbf3G7nhSiwkyrAqcRV9QFxsFTHStGcC`

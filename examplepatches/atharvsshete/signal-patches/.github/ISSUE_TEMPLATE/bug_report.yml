@@ -6,12 +6,12 @@ body:
   - type: markdown
     attributes:
       value: |
-        # Signal Patches bug report
+        # Lumen bug report
 
         Before creating a new bug report, please keep the following in mind:
 
-        - **Do not submit a duplicate bug report**: Search for existing bug reports [here](https://github.com/atharvsshete/signal-patches/issues?q=is%3Aissue).
-        - **Unofficial project**: Please do not report issues with patched APKs to Signal Messenger, LLC.
+        - **Do not submit a duplicate bug report**: Search for existing bug reports [here](https://github.com/atharvsshete/lumen/issues?q=is%3Aissue).
+        - **Unofficial project**: Please do not report issues with patched APKs to the original app developers.
   - type: textarea
     attributes:
       label: Bug description

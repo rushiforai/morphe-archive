@@ -60,7 +60,7 @@ SAMPLE_RAW = {
 class StatsCardTests(unittest.TestCase):
     def test_aggregate_excludes_drafts_and_pull_requests(self):
         m = generate_stats_card.aggregate_metrics(
-            SAMPLE_RAW, patch_count=69, generated_at="2026-12-08T23:30:00Z"
+            SAMPLE_RAW, patch_count=70, generated_at="2026-12-08T23:30:00Z"
         )
         self.assertEqual(m["published_releases"], 2)
         self.assertEqual(m["total_downloads"], 710)
@@ -80,7 +80,7 @@ class StatsCardTests(unittest.TestCase):
 
     def test_render_svg_is_valid_xml_and_escapes_special_chars(self):
         m = generate_stats_card.aggregate_metrics(
-            SAMPLE_RAW, patch_count=69, generated_at="2026-12-08T23:30:00Z"
+            SAMPLE_RAW, patch_count=70, generated_at="2026-12-08T23:30:00Z"
         )
         svg = generate_stats_card.render_stats_svg(m)
         root = ET.fromstring(svg)
@@ -88,7 +88,7 @@ class StatsCardTests(unittest.TestCase):
         self.assertIn("710", svg)
         self.assertIn("620 Morphe .mpp", svg)
         self.assertIn("80 Signed APKs", svg)
-        self.assertIn("69 Morphe 2.6 Patches", svg)
+        self.assertIn("70 Morphe 2.6 Patches", svg)
 
     def test_preserve_timestamp_if_unchanged_is_byte_idempotent(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -21,6 +21,7 @@
 package me.toidicakhia.patches.locket.camera
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -61,11 +62,11 @@ val locketPhotoQualityPatch = bytecodePatch(
             val insertions = mutableListOf<Pair<Int, Int>>()
             for (index in body.indices) {
                 val reference = (body[index] as? ReferenceInstruction)?.reference ?: continue
-                if (!reference.toString().contains("Lsx7;->X")) {
+                if (!reference.toString().contains("Lh08;->X")) {
                     continue
                 }
 
-                val valueOfIndex = (index + 1..minOf(body.lastIndex, index + 3)).firstOrNull { candidate ->
+                val valueOfIndex = (index + 1..minOf(body.lastIndex, index + 6)).firstOrNull { candidate ->
                     (body[candidate] as? ReferenceInstruction)?.reference
                         ?.toString()?.contains("Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;") == true
                 } ?: throw PatchException(
@@ -76,7 +77,7 @@ val locketPhotoQualityPatch = bytecodePatch(
             }
 
             for ((insertIndex, register) in insertions.sortedByDescending { it.first }) {
-                method.addInstruction(
+                method.addInstructions(
                     insertIndex,
                     """
                         invoke-static {v$register}, $SETTINGS->effectiveJpegQuality(I)I

@@ -26,6 +26,7 @@ import android.media.MediaExtractor;
 import android.media.MediaFormat;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
+import android.os.Build;
 import android.os.SystemClock;
 
 import java.io.File;
@@ -33,6 +34,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
@@ -59,8 +61,6 @@ public final class LocketVideoCrop {
     private static final int RES_TIER_368_MAX_BPS = 360_000;
     private static final int RES_TIER_256_MAX_BPS = 250_000;
     private static final int RES_TIER_176_MAX_BPS = 120_000;
-    private static final int MACROBLOCK_ALIGNMENT = 16;
-    private static final int MIN_DIMENSION_PX = 176;
     private static final long MAX_SAFE_DURATION_MS = 86_400_000L;
     private static final long PENDING_PLAN_TTL_MS = 120_000L;
 
@@ -72,50 +72,25 @@ public final class LocketVideoCrop {
     private static final class BitratePlan {
         final int bitrateBps;
         final int audioBitrateBps;
-        final int maxEdge;
-        final int originalWidth;
-        final int originalHeight;
-        final int scaledWidth;
-        final int scaledHeight;
         final long stagedAtMs;
-        boolean videoConsumed;
-        boolean audioConsumed;
+        final AtomicBoolean videoConsumed = new AtomicBoolean();
+        final AtomicBoolean audioConsumed = new AtomicBoolean();
 
         BitratePlan(
                 int bitrateBps,
                 int audioBitrateBps,
-                int maxEdge,
-                int originalWidth,
-                int originalHeight,
-                int scaledWidth,
-                int scaledHeight,
                 long stagedAtMs
         ) {
             this.bitrateBps = bitrateBps;
             this.audioBitrateBps = audioBitrateBps;
-            this.maxEdge = maxEdge;
-            this.originalWidth = originalWidth;
-            this.originalHeight = originalHeight;
-            this.scaledWidth = scaledWidth;
-            this.scaledHeight = scaledHeight;
             this.stagedAtMs = stagedAtMs;
         }
     }
 
-    private static void stagePlanInternal(
-            String uriString,
-            double requestedWidth,
-            double requestedHeight
-    ) {
+    private static void stagePlanInternal(String uriString) {
         pendingPlan = null;
         File source = sourceFile(uriString);
         if (source == null || !source.isFile() || !source.canRead()) {
-            return;
-        }
-
-        int width = (int) Math.round(requestedWidth);
-        int height = (int) Math.round(requestedHeight);
-        if (width <= 0 || height <= 0) {
             return;
         }
 
@@ -127,26 +102,13 @@ public final class LocketVideoCrop {
         long audioBitrateBps = probeAudioBitrateBps(source);
         BitrateRates rates = computeAdaptiveBitrates(durationMs, audioBitrateBps);
         int bitrateBps = rates.videoBps;
-        int maxEdge = resolveMaxEdgeForBitrate(bitrateBps);
-        int scaledWidth = width;
-        int scaledHeight = height;
-        if (maxEdge > 0 && Math.max(width, height) > maxEdge) {
-            scaledWidth = alignDown(scale(width, height, maxEdge), width);
-            scaledHeight = alignDown(scale(height, width, maxEdge), height);
-        }
 
         pendingPlan = new BitratePlan(
                 bitrateBps,
                 rates.audioBps,
-                maxEdge,
-                width,
-                height,
-                scaledWidth,
-                scaledHeight,
-                SystemClock.elapsedRealtime()
+                elapsedRealtimeMs()
         );
-        LocketLogger.i(TAG, "Video plan: " + width + "x" + height + " -> "
-                + scaledWidth + "x" + scaledHeight + " at " + (bitrateBps / 1000)
+        LocketLogger.i(TAG, "Video plan: " + (bitrateBps / 1000)
                 + " kbps video, " + (rates.audioBps / 1000)
                 + " kbps audio for " + durationMs + " ms");
     }
@@ -191,6 +153,7 @@ public final class LocketVideoCrop {
             }
             copy(source, output);
             if (poster != null && !writePoster(source, poster, size, rotation, durationMs)) {
+                deleteQuietly(output);
                 return false;
             }
             pendingPlan = null;
@@ -225,15 +188,15 @@ public final class LocketVideoCrop {
             return;
         }
         try {
-            stagePlanInternal(source.getAbsolutePath(), size, size);
+            stagePlanInternal(source.getAbsolutePath());
         } catch (Throwable error) {
             pendingPlan = null;
             LocketLogger.w(TAG, "Could not stage the video crop plan", error);
         }
     }
 
-    private static boolean writePoster(
-            File source, File poster, int size, int rotation, long durationMs) {
+    static boolean writePoster(
+            File source, File poster, int maxSize, int rotation, long durationMs) {
         MediaMetadataRetriever metadata = new MediaMetadataRetriever();
         Bitmap frame = null;
         Bitmap oriented = null;
@@ -241,8 +204,21 @@ public final class LocketVideoCrop {
         Bitmap scaled = null;
         try {
             metadata.setDataSource(source.getAbsolutePath());
+            if (rotation < 0) {
+                rotation = parseDimension(metadata.extractMetadata(
+                        MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION));
+            }
+            rotation = ((rotation % 360) + 360) % 360;
+            if (durationMs <= 0L) {
+                durationMs = parseDuration(metadata.extractMetadata(
+                        MediaMetadataRetriever.METADATA_KEY_DURATION));
+            }
+            int metaWidth = parseDimension(metadata.extractMetadata(
+                    MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));
+            int metaHeight = parseDimension(metadata.extractMetadata(
+                    MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
             frame = metadata.getFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
-            if (frame == null && durationMs > 0) {
+            if (frame == null && durationMs > 0L) {
                 frame = metadata.getFrameAtTime(
                         durationMs * 500L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
             }
@@ -250,8 +226,22 @@ public final class LocketVideoCrop {
                 return false;
             }
             oriented = frame;
-            if ((rotation == 90 || rotation == 270)
-                    && frame.getWidth() != size && frame.getHeight() == size) {
+            boolean shouldRotate = false;
+            if (rotation == 90 || rotation == 270) {
+                if (metaWidth > 0 && metaHeight > 0 && metaWidth != metaHeight) {
+                    // Rotated display dimensions swap width and height; rotate only when
+                    // the returned frame aspect disagrees with the rotated metadata dimensions.
+                    shouldRotate = (frame.getWidth() > frame.getHeight())
+                            != (metaHeight > metaWidth);
+                } else if (metaWidth <= 0 || metaHeight <= 0) {
+                    shouldRotate = frame.getWidth() > frame.getHeight();
+                }
+            } else if (rotation == 180) {
+                // Aspect ratio cannot distinguish 0° from 180°; Android API 27+ applies
+                // rotation inside getFrameAtTime while older devices may return raw frames.
+                shouldRotate = Build.VERSION.SDK_INT < 27;
+            }
+            if (shouldRotate) {
                 Matrix matrix = new Matrix();
                 matrix.postRotate(rotation);
                 oriented = Bitmap.createBitmap(frame, 0, 0,
@@ -262,15 +252,12 @@ public final class LocketVideoCrop {
             if (side > 0 && (square.getWidth() != side || square.getHeight() != side)) {
                 int left = (square.getWidth() - side) / 2;
                 int top = (square.getHeight() - side) / 2;
-                Bitmap cropped = Bitmap.createBitmap(square, left, top, side, side);
-                if (cropped != square && square != frame && square != oriented) {
-                    square.recycle();
-                }
-                square = cropped;
+                square = Bitmap.createBitmap(square, left, top, side, side);
             }
-            scaled = square.getWidth() == size && square.getHeight() == size
-                    ? square
-                    : Bitmap.createScaledBitmap(square, size, size, true);
+            scaled = maxSize > 0
+                    && (square.getWidth() > maxSize || square.getHeight() > maxSize)
+                    ? Bitmap.createScaledBitmap(square, maxSize, maxSize, true)
+                    : square;
             try (OutputStream out = new FileOutputStream(poster)) {
                 boolean ok = scaled.compress(Bitmap.CompressFormat.JPEG, 95, out);
                 out.flush();
@@ -282,7 +269,7 @@ public final class LocketVideoCrop {
             if (scaled != null && scaled != frame && scaled != oriented && scaled != square) {
                 scaled.recycle();
             }
-            if (square != null && square != frame && square != oriented && square != scaled) {
+            if (square != null && square != frame && square != oriented) {
                 square.recycle();
             }
             if (oriented != null && oriented != frame) {
@@ -358,7 +345,7 @@ public final class LocketVideoCrop {
         }
     }
 
-    private static Object coerceValue(Object value, Class<?> targetType) {
+    static Object coerceValue(Object value, Class<?> targetType) {
         if (value == null || targetType.isInstance(value)) {
             return value;
         }
@@ -388,26 +375,24 @@ public final class LocketVideoCrop {
 
     public static int consumePendingBitrateBps() {
         BitratePlan plan = freshPlan();
-        if (plan == null || plan.videoConsumed) {
+        if (plan == null || !plan.videoConsumed.compareAndSet(false, true)) {
             return 0;
         }
-        plan.videoConsumed = true;
         clearIfBothConsumed(plan);
         return plan.bitrateBps;
     }
 
     public static int consumePendingAudioBitrateBps() {
         BitratePlan plan = freshPlan();
-        if (plan == null || plan.audioConsumed) {
+        if (plan == null || !plan.audioConsumed.compareAndSet(false, true)) {
             return 0;
         }
-        plan.audioConsumed = true;
         clearIfBothConsumed(plan);
         return plan.audioBitrateBps;
     }
 
     private static void clearIfBothConsumed(BitratePlan plan) {
-        if (plan.videoConsumed && plan.audioConsumed && pendingPlan == plan) {
+        if (plan.videoConsumed.get() && plan.audioConsumed.get() && pendingPlan == plan) {
             pendingPlan = null;
         }
     }
@@ -444,11 +429,19 @@ public final class LocketVideoCrop {
         if (plan == null) {
             return null;
         }
-        if (SystemClock.elapsedRealtime() - plan.stagedAtMs > PENDING_PLAN_TTL_MS) {
+        if (elapsedRealtimeMs() - plan.stagedAtMs > PENDING_PLAN_TTL_MS) {
             pendingPlan = null;
             return null;
         }
         return plan;
+    }
+
+    private static long elapsedRealtimeMs() {
+        try {
+            return SystemClock.elapsedRealtime();
+        } catch (RuntimeException ignored) {
+            return System.nanoTime() / 1_000_000L;
+        }
     }
 
     private static long probeDurationMs(File source) {
@@ -525,7 +518,7 @@ public final class LocketVideoCrop {
         return Math.max(MIN_AUDIO_BITRATE_BPS, Math.min(detectedAudioBps, MAX_AUDIO_BITRATE_BPS));
     }
 
-    private static final class BitrateRates {
+    static final class BitrateRates {
         final int videoBps;
         final int audioBps;
 
@@ -541,7 +534,7 @@ public final class LocketVideoCrop {
                 / AUDIO_OVERHEAD_DENOMINATOR;
     }
 
-    private static BitrateRates computeAdaptiveBitrates(long durationMs, long audioBitrateBps) {
+    static BitrateRates computeAdaptiveBitrates(long durationMs, long audioBitrateBps) {
         long safeMs = Math.max(durationMs, 1_000L);
         long safeAudioBps = Math.max(0L, Math.min(audioBitrateBps, MAX_AUDIO_BITRATE_BPS));
         if (safeMs > MAX_SAFE_DURATION_MS) {
@@ -574,7 +567,7 @@ public final class LocketVideoCrop {
         return new BitrateRates(videoBps, (int) safeAudioBps);
     }
 
-    private static int resolveMaxEdgeForBitrate(int bitrateBps) {
+    static int resolveMaxEdgeForBitrate(int bitrateBps) {
         if (bitrateBps <= 0 || bitrateBps > RES_TIER_720_MAX_BPS) {
             return 0;
         }
@@ -594,28 +587,6 @@ public final class LocketVideoCrop {
             return 256;
         }
         return 176;
-    }
-
-    private static int scale(int dimension, int otherDimension, int maxEdge) {
-        int longEdge = Math.max(dimension, otherDimension);
-        if (longEdge <= maxEdge) {
-            return dimension;
-        }
-        return (int) Math.floor((double) dimension * maxEdge / longEdge);
-    }
-
-    private static int alignDown(int value, int originalDimension) {
-        if (originalDimension <= MIN_DIMENSION_PX) {
-            return originalDimension;
-        }
-        int aligned = (value / MACROBLOCK_ALIGNMENT) * MACROBLOCK_ALIGNMENT;
-        if (aligned < MIN_DIMENSION_PX) {
-            aligned = MIN_DIMENSION_PX;
-        }
-        if (aligned > originalDimension) {
-            aligned = (originalDimension / MACROBLOCK_ALIGNMENT) * MACROBLOCK_ALIGNMENT;
-        }
-        return aligned <= 0 ? originalDimension : aligned;
     }
 
     private static File sourceFile(String uriString) {

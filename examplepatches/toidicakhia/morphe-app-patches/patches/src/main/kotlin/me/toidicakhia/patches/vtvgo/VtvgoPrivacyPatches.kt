@@ -2,10 +2,9 @@ package me.toidicakhia.patches.vtvgo
 
 import me.toidicakhia.patches.shared.Constants.VTVGO_COMPATIBILITY
 import me.toidicakhia.patches.util.addMetaData
+import me.toidicakhia.patches.util.addUserTrustAnchors
 import me.toidicakhia.patches.util.removePermissions
-import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
-import org.w3c.dom.Element
 
 private const val ANDROID_MANIFEST = "AndroidManifest.xml"
 private const val NETWORK_SECURITY_CONFIG = "res/xml/network_security_config.xml"
@@ -106,25 +105,7 @@ val vtvgoTrustUserCertificatesPatch = resourcePatch(
 
     execute {
         document(NETWORK_SECURITY_CONFIG).use { config ->
-            val root = config.documentElement
-                ?: throw PatchException("$NETWORK_SECURITY_CONFIG has no root element")
-            val anchors = root.getElementsByTagName("trust-anchors")
-            if (anchors.length == 0) {
-                throw PatchException("$NETWORK_SECURITY_CONFIG has no trust-anchors element")
-            }
-
-            for (index in 0 until anchors.length) {
-                val set = anchors.item(index) as? Element ?: continue
-                val certificates = set.getElementsByTagName("certificates")
-                val user = (0 until certificates.length)
-                    .mapNotNull { certificates.item(it) as? Element }
-                    .firstOrNull { it.getAttribute("src") == "user" }
-                    ?: config.createElement("certificates").also {
-                        it.setAttribute("src", "user")
-                        set.appendChild(it)
-                    }
-                user.setAttribute("overridePins", "true")
-            }
+            config.addUserTrustAnchors(createIfMissing = false)
         }
     }
 }

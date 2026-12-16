@@ -43,6 +43,9 @@ public class YouTubeActivityHook extends BaseActivityHook {
             && !Settings.SETTINGS_DISABLE_BOLD_ICONS.get()
             && !isSpoofingToLessThan("20.31.00");
 
+    // Newer versions no longer use the old bold-icons flag for their action icons.
+    public static final boolean USE_BOLD_ACTION_ICONS = IS_21_12_OR_GREATER || USE_BOLD_ICONS;
+
     private static int currentThemeValueOrdinal = -1; // Must initially be a non-valid enum ordinal value.
     private static Boolean settingsDarkMode;
 
@@ -184,7 +187,7 @@ public class YouTubeActivityHook extends BaseActivityHook {
      * @return whether the extension flyout buttons should use the bold resources.
      */
     public static boolean useBoldFlyoutIcons() {
-        return IS_21_12_OR_GREATER || USE_BOLD_ICONS;
+        return USE_BOLD_ACTION_ICONS;
     }
 
     /**

@@ -69,8 +69,10 @@ val adGuardMiniUnlockPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(Constants.COMPATIBILITY_ADGUARD_MINI)
+    dependsOn(miniSessionPatch)
 
     execute {
+        miniSelections.add("premium")
         // -- re-patch guard: dexlib2 appends, so a second run must be a no-op ----
         // Read-only lookup by class name: resolving LicenseKeyStatusEnum.classDef binds that class for
         // mutation, which makes the patcher rewrite it into a fresh dex even when the guard then

@@ -25,9 +25,9 @@ private val SU_CONST_RE = Regex("""^const-string\s+[vp]\d+,\s*"su"$""")
  *    могут блокировать работу / показывать предупреждение. Строка «su»
  *    переписывается в «/no_su» (путь, который не существует):
  *    - b33.m()Z — new File("/system/xbin/su").exists() (проверка су-бинарника);
- *    - gae.<clinit>, wff.<init> ×2, uy5.<init> ×2 — const-string vX, "su"
- *      (константная строка «su»). Всего 6 мест. «/no_su» не существует →
- *      корень «не найден».
+ *    - константная строка «su» во всех методах (в сборке 13.4.6.0 их 5:
+ *      uy5, xff, hae — классы прежних сборок gae/wff переименованы в hae/xff).
+ *      «/no_su» не существует → корень «не найден».
  * 2. Проверка обновления. qac.I(TL_help_appUpdate)Z — сравнивает версию
  *    приложения с предложением обновления; переписывается в
  *    const/4 v0, 0x0; return v0 — обновление «не требуется».
@@ -37,8 +37,8 @@ private val SU_CONST_RE = Regex("""^const-string\s+[vp]\d+,\s*"su"$""")
 @Suppress("unused")
 val disableRootUpdateChecksPatch = bytecodePatch(
     name = "10 Disable root & update checks",
-    description = "Отключает проверку root-доступа (строка «su» → «/no_su» в " +
-            "6 местах: b33.m, gae.<clinit>, wff.<init> ×2, uy5.<init> ×2) и " +
+    description = "Отключает проверку root-доступа (строка «su» → «/no_su» во " +
+            "всех константах: b33.m + все const-string «su» в сборке) и " +
             "проверку обновления приложения (qac.I → всегда «обновление не нужно»).",
     default = true,
 ) {

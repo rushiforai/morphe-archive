@@ -109,6 +109,31 @@ public final class SpendingLedger {
         }
         return out;
     }
+    /** Reuse only a recent, fully parsed tail with an unbroken overlap.
+     * Changed status, missing head, reordered IDs or changed amounts require
+     * normal pagination. Never persist a shortcut as a new full scan. */
+    public List<Row> refreshedPrefix(List<Row> saved,int limit){
+        if(saved.size()<4||rows.size()<3||rows.size()>limit)return null;
+        List<Row> result=new ArrayList<>();
+        int overlap=0;
+        for(Row fresh:rows.values()){
+            if(fresh.amount==null)return null;
+            if(overlap>0||fresh.id.equals(saved.get(0).id)){
+                if(overlap>=saved.size())return null;
+                Row old=saved.get(overlap++);
+                if(!fresh.id.equals(old.id)||!fresh.dateKey().equals(old.dateKey())||
+                    fresh.amount.compareTo(old.amount)!=0)return null;
+            }
+            result.add(fresh);
+        }
+        if(overlap<3||overlap>=saved.size()||result.size()+saved.size()-overlap>limit)return null;
+        for(int i=overlap;i<saved.size();i++){
+            Row old=saved.get(i);
+            if(rows.containsKey(old.id))return null;
+            result.add(old);
+        }
+        return result;
+    }
     public void clear(){rows.clear();}
     public void merge(Collection<Row> records){for(Row r:records){if(r!=null)rows.put(r.id,r);}}
     public List<Row> delivered(){

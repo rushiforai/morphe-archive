@@ -20,33 +20,14 @@
 
 package me.toidicakhia.patches.locket.fixes
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.util.matchSingle
-import me.toidicakhia.patches.locket.*
-import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
-import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
-
-private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
 @Suppress("unused")
-val locketEmailLoginPatch = bytecodePatch(
+val locketEmailLoginPatch = locketConfigTogglePatch(
     name = "Show email login",
     description = "Keeps the email sign-in and sign-up options visible even when Locket's " +
         "Remote Config selects a phone-only login screen. Applies after restart.",
-    default = true
-) {
-    compatibleWith(LOCKET_COMPATIBILITY)
-    category(LocketCategories.FIXES)
-    dependsOn(locketExtraMenuPatch)
-    dependsOn(locketConfigConstantsPatch)
-    extendWith("extensions/extension.mpe")
-
-    execute {
-    // 🐉 email-login-patch-03cdb7
-        LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
-            addInstruction(1, "invoke-static {}, $SETTINGS->markEmailLoginPatchApplied()V")
-        }
-    }
-}
+    category = LocketCategories.FIXES,
+    markMethod = "markEmailLoginPatchApplied",
+)

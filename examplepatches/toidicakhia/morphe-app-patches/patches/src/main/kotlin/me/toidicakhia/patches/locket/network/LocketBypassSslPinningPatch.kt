@@ -24,7 +24,6 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.locket.*
-import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private val trustUserCertificatesPatch = resourcePatch(
@@ -45,7 +44,6 @@ val locketBypassSslPinningPatch = bytecodePatch(
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.NETWORK)
     dependsOn(trustUserCertificatesPatch)
-    dependsOn(locketExtraMenuPatch)
 
     execute {
         LocketCertificatePinnerCheckFingerprint.match().method.returnEarly()

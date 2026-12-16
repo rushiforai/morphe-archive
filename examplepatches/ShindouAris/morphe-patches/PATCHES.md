@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.16.0** (`main`) · **40 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.17.0** (`main`) · **40 patches** across **3 apps** · back to [README](README.md)
 
 ---
 
@@ -12,7 +12,7 @@
 |---|---|
 | **120 refresh rate** | Lifts the 60 Hz limit Maps puts on itself, on the app and on the map, so it can run at your screen's full refresh rate (such as 120 Hz). Uses more battery, most of all while navigating. Off by default: switch it on on the Customization screen. |
 | **Account sheet cleanup** | Removes the "More from this app" label from the account sheet, and keeps the sheet open when you come back from Settings or Customization or tap "Your profile", instead of dropping back to the map. |
-| **Add microG-RE support** | Builds microG Maps, a separate app that signs in to your Google account through microG-RE (MicroG-RE or ReVanced GmsCore). Not for root installs; for original microG, use Add original microG support. |
+| **Add microG-RE support** | Enables Google sign-in through microG-RE (MicroG-RE or ReVanced GmsCore). Not for root installs; for original microG, use Add original microG support. |
 | **Add original microG support** | Signs in through original microG on ROMs with signature spoofing. Keeps Maps' own package name; allow signature spoofing for it. |
 | **Android Auto Car App Library** | Adds a Car App Library service so Android Auto lists Maps as a navigation app and shows Maps' own car UI on it. Sends directions to supported vehicle displays. Adds speed and alert overlays from Waze Mod, the stock VIETMAP LIVE 3.4.3 widget, or WYN, plus xADAS distance and an optional flashing border when speeding on Android Auto. Off by default. |
 | **Any media app** | Navigation's Default media app (Settings &gt; Navigation) offers every music and podcast app that works with Android Auto, such as Poweramp, also where Google switches media controls off. YouTube Music and Spotify only connect to Google's own Maps. |
@@ -21,7 +21,7 @@
 | **Blue pin** | Chromium-coloured flat map pin on every in-app product logo and the search bar's leading icon. |
 | **Bypass Play Services checks** | Makes Maps' bundled Play services signature and availability checks always pass, so it runs re-signed and with Play services disabled or absent, and lets it load tiles, search and routing by sending Google's own package and certificate in the identity headers the Maps backend checks. Where Play services rejects the re-signed app, Maps degrades instead of crashing. Also skips Google's "isn't Play Protect certified" page, and with no Play services at all uses Android's own Cronet so the map still loads. |
 | **Change app name** | Sets the launcher and in-app app name.<br><sub>Options: App name</sub> |
-| **Change package name** | Installs alongside stock Google Maps under its own package name. On by default, because stock Maps comes built into most phones and cannot be replaced by a patched copy.<br><sub>Options: Package name</sub> |
+| **Change package name** | Installs alongside stock Google Maps under its own package name. On by default, because stock Maps comes built into most phones and cannot be replaced by a patched copy.<br><sub>Options: Package name, Update Ungoogled Maps with microG-RE</sub> |
 | **Customization screen** | Adds a Customization row under Settings on the account sheet and at the top of Settings, with switches for the patches here that can be turned back off inside the app. |
 | **Debug log export** | Adds a row in Customization to save the last five minutes of Maps logs as a ZIP file. |
 | **Follow playing media** | Navigation's media controls show what any app is playing (needs notification access). |
@@ -36,7 +36,7 @@
 | **Proxy** | Adds a Proxy screen to Customization that sends Maps' own traffic, map data included, through an HTTP proxy -- for example Orbot's (127.0.0.1:8118) to use Tor. Map data never falls back to a direct connection: if the proxy stops, Maps stops loading. Needs a recent Play services network engine (Cronet); Maps warns when it cannot take the proxy. |
 | **Rectangle shapes** | Squares off rounded corners across the UI, including the two round navigation buttons. |
 | **Remove permissions** | Removes physical activity, contacts, camera (Lens and Live View stop working), car speed, advertising ID, push messages and Google services settings. Left out with Add microG-RE support, whose account features need them. |
-| **Remove sign-in prompts** | Removes Google's sign-in prompts: the first-launch "Make it your map" page, the search screen's "Tired of typing?" card and the account sheet's "Sign in" pill. Tapping "Your profile" (or the pill, where it still shows) answers with a "Can't sign in" toast instead of nothing. With Add microG-RE support, which signs in, only the first-launch page and the card go. |
+| **Remove sign-in prompts** | Removes Google's sign-in prompts: the first-launch "Make it your map" page, the search screen's "Tired of typing?" card and the account sheet's "Sign in" pill. Tapping "Your profile" (or the pill, where it still shows) explains how to enable sign-in. With either microG patch, sign-in stays available and only the two promotions are removed. |
 | **Remove telemetry** | Points the Firebase Installations and Play services compliance check-ins at an unresolvable host, turns Firebase Analytics off, stops every ad impression and click ping from being sent, and deregisters Google's logging, performance-monitoring, survey and Location History libraries and the on-device federated-learning services. With Add microG-RE support, Firebase Installations and Location History are left alone, so Timeline, account sync and push messages keep working. |
 | **Review counts in navigation search** | Places found while navigating show their review count next to the rating. |
 | **Speeding chime** | Plays a chime when your speed passes the speed limit during navigation, as Waze does. Maps itself only turns its speedometer red. When it chimes is chosen in Speeding chime, a row on the account sheet. |

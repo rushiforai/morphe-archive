@@ -16,10 +16,9 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import me.toidicakhia.patches.claude.system.CLAUDE_ORIGINAL_CERT_SHA1
 import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
-
-private const val ORIGINAL_CERT_SHA1 = "A2FC9DB5A6A9FE2E3694A33CF32AAA9941FD5A1D"
-private val SHA1_HEX = Regex("^[0-9A-Fa-f]{40}$")
+import me.toidicakhia.patches.shared.gms.isValidSha1Hex
 
 /**
  * Firebase Installations transport: builds the `X-Android-Cert` request
@@ -77,16 +76,17 @@ val claudeSpoofFirebaseCertPatch = bytecodePatch(
 
     val originalCert by stringOption(
         key = "originalCertSha1",
-        default = ORIGINAL_CERT_SHA1,
+        default = CLAUDE_ORIGINAL_CERT_SHA1.uppercase(),
         title = "Original Firebase SHA-1",
         description = "SHA-1 of Claude's original signing certificate, sent as X-Android-Cert.",
-        required = true
+        required = true,
+        validator = { isValidSha1Hex(it) },
     )
 
     execute {
         val sha1 = originalCert?.trim()?.uppercase()
             ?: throw PatchException("Enter the original Firebase SHA-1.")
-        if (!SHA1_HEX.matches(sha1)) {
+        if (!isValidSha1Hex(sha1)) {
             throw PatchException("The certificate SHA-1 must be exactly 40 hex characters.")
         }
 

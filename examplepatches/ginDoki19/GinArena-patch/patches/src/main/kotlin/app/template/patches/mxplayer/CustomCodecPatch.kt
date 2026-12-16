@@ -58,6 +58,11 @@ private const val MAX_COMPANION_ZIP_BYTES = 16 * 1024 * 1024
 private const val CODEC_STATUS_FILE = "gin-arena-mx-codec-status-v1.txt"
 
 private data class OfficialCodec(val libraryHash: String, val archiveName: String, val archiveHash: String)
+/** SHA-256 of the stock libffmpeg.mx.so per ABI in the MX Player 3.7.1 standalone APK. */
+private val stockCodecHashes = mapOf(
+    "armeabi-v7a" to "ba0735b21fc22283c7da235dc9b77ef2cf4b578887a7b1c43293fc7ea8fa86a7",
+    "arm64-v8a" to "8bdd850fdd78e3566dc0918cff1203edaf26f4a3c87b9809ea2420295a250988",
+)
 private val officialCodecs = mapOf(
     "armeabi-v7a" to OfficialCodec(
         "f90ec3f3e21b9197802eb4231e3aec9f2ac8f9c2465294cfb13195b759f3ad74",
@@ -137,21 +142,39 @@ private val customCodecResourcePatch = rawResourcePatch {
             throw PatchException("The selected codec does not match any ABI in the input APK.")
         }
         val missingCustomCodecs = apkAbis - extractedCodecs.keys
+        // Idempotent re-patch: the target APK may already carry a non-stock codec for an ABI the
+        // option file does not cover (e.g. a companion bundled by an earlier run). Reuse those
+        // bytes instead of downloading, so re-patching never requires network access.
+        val reusedAbis = mutableSetOf<String>()
+        for (abi in missingCustomCodecs) {
+            val stockHash = stockCodecHashes[abi] ?: continue
+            val existing = get("lib/$abi/libffmpeg.mx.so", copy = true).readBytes()
+            if (existing.isNotEmpty() && existing.sha256Hex() != stockHash) {
+                extractedCodecs[abi] = existing
+                reusedAbis += abi
+            }
+        }
         val allSuppliedOfficial = suppliedAbis.all { abi -> isOfficialCodec(abi, extractedCodecs.getValue(abi)) }
-        if (missingCustomCodecs.isNotEmpty()) {
-            if (!allSuppliedOfficial || missingCustomCodecs.any { it !in officialCodecs }) {
+        val stillMissingCustomCodecs = apkAbis - extractedCodecs.keys
+        if (stillMissingCustomCodecs.isNotEmpty()) {
+            if (!allSuppliedOfficial || stillMissingCustomCodecs.any { it !in officialCodecs }) {
                 throw PatchException(
-                    "The selected codec is missing ABI(s): ${missingCustomCodecs.sorted().joinToString()}. " +
+                    "The selected codec is missing ABI(s): ${stillMissingCustomCodecs.sorted().joinToString()}. " +
                         "Automatic companions are available only for recognized official v3.1.0_r1 codecs. " +
                         "Provide a complete matching codec ZIP instead.",
                 )
             }
-            for (abi in missingCustomCodecs.sorted()) {
+            for (abi in stillMissingCustomCodecs.sorted()) {
                 extractedCodecs[abi] = downloadOfficialCodec(abi)
             }
         }
         val allOfficial = apkAbis.all { abi -> isOfficialCodec(abi, extractedCodecs.getValue(abi)) }
-        if (!allOfficial && allowUnverifiedCodecOption.value != true) {
+        // Reused codecs were already accepted in a previous run; only newly bundled bytes need
+        // the official-verification gate.
+        val unverifiedIntroduced = apkAbis.any { abi ->
+            abi !in reusedAbis && !isOfficialCodec(abi, extractedCodecs.getValue(abi))
+        }
+        if (unverifiedIntroduced && allowUnverifiedCodecOption.value != true) {
             throw PatchException(
                 "The selected codec is not a recognized official v3.1.0_r1 build. " +
                     "Use the official codec or explicitly enable 'Allow unverified codecs' in patch options.",
@@ -182,8 +205,12 @@ val customCodecPatch = bytecodePatch(
     dependsOn(mxIntegrityCorePatch, customCodecResourcePatch)
 
     execute {
-        // Same rerun rule as the other cards: skip only when this card itself already ran, so
-        // adding it to an already-patched APK still works.
+        // Bind the selection to codec bytes, not its filename; paths can be reused for other files.
+        val selectedCodec = File(codecFileOption.value?.trim().orEmpty())
+        if (!selectedCodec.isFile || !selectedCodec.canRead() || selectedCodec.length() > MAX_CODEC_FILE_BYTES)
+            throw PatchException("Cannot read the selected custom codec file.")
+        val codecHash = selectedCodec.readBytes().sha256Hex()
+        mxSelections.add("codec-" + codecHash + "-" + (allowUnverifiedCodecOption.value == true))
         if (mxAlreadyPatched) return@execute
         // 1. Disable `CustomCodecCheckerAsync.c()V` so MX Player does not scan `/sdcard/Download`
         //    on startup or prompt to re-import the same `.zip` file that is already bundled in `lib/`.
@@ -486,7 +513,7 @@ private fun parseAndValidateMxCodecElf(entryName: String, bytes: ByteArray): Str
     if (soname != "libffmpeg.mx.so") invalid("unexpected SONAME")
     if (!bytes.containsSequence(CODEC_3_1_0_MARKER)) {
         throw PatchException(
-            "Outdated custom codec '$entryName': MX Player 3.4.1/3.4.3 requires Custom Codec v3.1.0 " +
+            "Outdated custom codec '$entryName': MX Player 3.7.1 requires Custom Codec v3.1.0 " +
                 "(FFmpeg 4.2 + dav1d, e.g. aio-v3.1.0_r1.zip).",
         )
     }

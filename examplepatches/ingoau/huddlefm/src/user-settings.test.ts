@@ -460,6 +460,34 @@ test("Allow HuddleFM here turns a channel back on for whoever may", async () => 
   );
 });
 
+test("Remove block lets HuddleFM back into a huddle for whoever may", async () => {
+  let allowed = false;
+  const { store, settings, calls } = setup({
+    roles: () => ({ manage: false, block: allowed }),
+  });
+  store.setHuddleBlock("R1", { channelId: "C1", userId: "host" });
+  const allow = interaction("allow_huddle", {
+    value: "R1",
+    responseUrl: "https://hooks.slack.test/response",
+  });
+  expect(settings.handles(allow)).toBe(true);
+  await settings.action(allow);
+  expect(store.huddleBlock("R1")).toBeDefined();
+  expect((calls.at(-1) as { text?: string }).text).toContain("Only <#C1>");
+
+  allowed = true;
+  await settings.action(allow);
+  expect(store.huddleBlock("R1")).toBeUndefined();
+  expect((calls.at(-1) as { text?: string }).text).toContain(
+    "The block is removed.",
+  );
+
+  await settings.action(allow);
+  expect((calls.at(-1) as { text?: string }).text).toContain(
+    "isn’t blocked from that huddle anymore",
+  );
+});
+
 test("a slower pick doesn't replace the channel picked after it", async () => {
   let release!: () => void;
   const slow = new Promise<void>((resolve) => (release = resolve));

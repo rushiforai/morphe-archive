@@ -1,10 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.1",
+  "version": "1.6.0",
   "patches": [
     {
-      "name": "Disable trackers and analytics",
-      "description": "Disables Adjust ad attribution and Braze telemetry/outbound tracking requests.",
+      "name": "Better widgets",
+      "description": "Adds Clue-styled home-screen widgets (Clue Compact, Clue Dashboard with cycle ring, labeled timeline & stat tiles, and Clue Discreet) with live previews.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -21,6 +21,169 @@
               "version": null,
               "versionCodes": null,
               "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "282.0",
+              "versionCodes": {
+                "ARM64_V8A": 3202,
+                "ARMEABI_V7A": 3202,
+                "X86_64": 3202,
+                "X86": 3202
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "281.0",
+              "versionCodes": {
+                "ARM64_V8A": 3201,
+                "ARMEABI_V7A": 3201,
+                "X86_64": 3201,
+                "X86": 3201
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "275.0",
+              "versionCodes": {
+                "ARM64_V8A": 3195,
+                "ARMEABI_V7A": 3195,
+                "X86_64": 3195,
+                "X86": 3195
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "widgetTheme",
+          "title": "Widget theme",
+          "description": "Visual style for the custom Clue widgets.",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "clue",
+          "values": {
+            "Clue Native (default)": "clue",
+            "Clue Dark": "dark",
+            "Transparent": "transparent",
+            "Material You (Android 12+)": "material_you"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Custom app name",
+      "description": "Changes Clue's launcher and app name (e.g. to a discreet label like Journal or Notes).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.clue.android",
+          "name": "Clue Period & Cycle Tracker",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E91E63",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "282.0",
+              "versionCodes": {
+                "ARM64_V8A": 3202,
+                "ARMEABI_V7A": 3202,
+                "X86_64": 3202,
+                "X86": 3202
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "281.0",
+              "versionCodes": {
+                "ARM64_V8A": 3201,
+                "ARMEABI_V7A": 3201,
+                "X86_64": 3201,
+                "X86": 3201
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "275.0",
+              "versionCodes": {
+                "ARM64_V8A": 3195,
+                "ARMEABI_V7A": 3195,
+                "X86_64": 3195,
+                "X86": 3195
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "appName",
+          "title": "App name",
+          "description": "Custom name displayed in the launcher and app list.",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "Journal",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Disable trackers and analytics",
+      "description": "Disables Adjust, Braze telemetry, Datadog RUM, Firebase Analytics collection, and strips the AD_ID permission.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.clue.android",
+          "name": "Clue Period & Cycle Tracker",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E91E63",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "282.0",
+              "versionCodes": {
+                "ARM64_V8A": 3202,
+                "ARMEABI_V7A": 3202,
+                "X86_64": 3202,
+                "X86": 3202
+              },
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             },
@@ -72,6 +235,18 @@
               "version": null,
               "versionCodes": null,
               "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "282.0",
+              "versionCodes": {
+                "ARM64_V8A": 3202,
+                "ARMEABI_V7A": 3202,
+                "X86_64": 3202,
+                "X86": 3202
+              },
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             },
@@ -150,6 +325,18 @@
               "description": null
             },
             {
+              "version": "282.0",
+              "versionCodes": {
+                "ARM64_V8A": 3202,
+                "ARMEABI_V7A": 3202,
+                "X86_64": 3202,
+                "X86": 3202
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "281.0",
               "versionCodes": {
                 "ARM64_V8A": 3201,
@@ -197,6 +384,18 @@
               "version": null,
               "versionCodes": null,
               "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "282.0",
+              "versionCodes": {
+                "ARM64_V8A": 3202,
+                "ARMEABI_V7A": 3202,
+                "X86_64": 3202,
+                "X86": 3202
+              },
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             },

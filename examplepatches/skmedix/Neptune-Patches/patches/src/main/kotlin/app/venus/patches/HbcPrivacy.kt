@@ -40,13 +40,13 @@ internal object HbcPrivacy {
     }
     fun verifyOriginal(bytes: ByteArray) {
         require(digest(bytes) == ORIGINAL_SHA256) {
-            "Unsupported Discord JavaScript bundle; use the original 357.17 - Stable APKM"
+            "Neptune Patches: unsupported Discord JavaScript bundle; use the original 357.17 - Stable APKM"
         }
     }
     /** Same check, streamed: never holds the 55 MB bundle in memory on the patching device. */
     fun verifyOriginal(file: File) {
         require(streamDigest(file, "SHA-256", file.length()) == ORIGINAL_SHA256) {
-            "Unsupported Discord JavaScript bundle; use the original 357.17 - Stable APKM"
+            "Neptune Patches: unsupported Discord JavaScript bundle; use the original 357.17 - Stable APKM"
         }
     }
     private fun streamDigest(file: File, algorithm: String, length: Long): String =

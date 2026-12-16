@@ -95,6 +95,9 @@ rewriting the old one.
   for examples of patches and fingerprints.
 - When adding support for a new app version, verify every fingerprint against the exact
   APK and update the compatibility target in `shared/Constants.kt`.
+- When adding or removing a supported app, update the app dropdowns in
+  `.github/ISSUE_TEMPLATE/bug_report.yml`, `feature_request.yml`, and
+  `suggest_app_update.yml` so they match the supported-apps table in `README.md`.
 
 ## License
 

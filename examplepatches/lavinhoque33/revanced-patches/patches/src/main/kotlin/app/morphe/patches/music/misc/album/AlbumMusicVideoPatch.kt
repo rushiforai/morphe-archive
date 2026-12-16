@@ -9,6 +9,7 @@
  * - inotia00 (https://github.com/inotia00)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -44,8 +45,12 @@ package app.morphe.patches.music.misc.album
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.getReference
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.music.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE_MUSIC
 import app.morphe.patches.music.utils.extension.Constants.MISC_PATH
 import app.morphe.patches.music.utils.patch.PatchList.DISABLE_MUSIC_VIDEO_IN_ALBUM
@@ -60,12 +65,17 @@ import app.morphe.patches.music.video.information.videoInformationPatch
 import app.morphe.patches.music.video.playerresponse.Hook
 import app.morphe.patches.music.video.playerresponse.addPlayerResponseMethodHook
 import app.morphe.patches.music.video.playerresponse.playerResponseMethodHookPatch
-import app.morphe.util.findMethodOrThrow
-import app.morphe.util.fingerprint.methodOrThrow
-import app.morphe.util.indexOfFirstInstructionReversedOrThrow
+import app.morphe.util.Utils.printWarn
+import app.morphe.util.fingerprint.matchOrNull
+import app.morphe.util.fingerprint.methodOrNull
+import app.morphe.util.indexOfFirstInstruction
+import app.morphe.util.indexOfFirstInstructionReversed
+import app.morphe.util.numberOfParameterRegisters
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val EXTENSION_CLASS_DESCRIPTOR =
@@ -75,7 +85,6 @@ private const val EXTENSION_CLASS_DESCRIPTOR =
 val albumMusicVideoPatch = bytecodePatch(
     DISABLE_MUSIC_VIDEO_IN_ALBUM.title,
     DISABLE_MUSIC_VIDEO_IN_ALBUM.summary,
-    false,
 ) {
     compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC)
 
@@ -87,75 +96,18 @@ val albumMusicVideoPatch = bytecodePatch(
     )
 
     execute {
-        // region hook player response
+        if (!installAlbumActions()) {
+            return@execute printWarn(
+                "Disable music video in album: this Music version has no compatible Song/Video toggle. Skipping."
+            )
+        }
 
         addPlayerResponseMethodHook(
             Hook.VideoIdAndPlaylistId(
                 "$EXTENSION_CLASS_DESCRIPTOR->newPlayerResponse(Ljava/lang/String;Ljava/lang/String;I)V"
             ),
         )
-
-        // endregion
-
-        // region hook video id
-
         videoIdHook("$EXTENSION_CLASS_DESCRIPTOR->newVideoLoaded(Ljava/lang/String;)V")
-
-        // endregion
-
-        // region patch for hide snack bar
-
-        snackBarFingerprint
-            .methodOrThrow(snackBarAttributeFingerprint)
-            .addInstructionsWithLabels(
-                0, """
-                invoke-static {}, $EXTENSION_CLASS_DESCRIPTOR->hideSnackBar()Z
-                move-result v0
-                if-eqz v0, :hide
-                return-void
-                :hide
-                nop
-                """
-            )
-
-        // endregion
-
-        // region patch for setOnClick / setOnLongClick listener
-
-        audioVideoSwitchToggleConstructorFingerprint.methodOrThrow().apply {
-            val onClickListenerIndex = indexOfAudioVideoSwitchSetOnClickListenerInstruction(this)
-            val viewRegister =
-                getInstruction<FiveRegisterInstruction>(onClickListenerIndex).registerC
-
-            addInstruction(
-                onClickListenerIndex + 1,
-                "invoke-static { v$viewRegister }, " +
-                        "$EXTENSION_CLASS_DESCRIPTOR->setAudioVideoSwitchToggleOnLongClickListener(Landroid/view/View;)V"
-            )
-
-            val onClickListenerSyntheticIndex =
-                indexOfFirstInstructionReversedOrThrow(onClickListenerIndex) {
-                    opcode == Opcode.INVOKE_DIRECT &&
-                            getReference<MethodReference>()?.name == "<init>"
-                }
-            val onClickListenerSyntheticClass =
-                (getInstruction<ReferenceInstruction>(onClickListenerSyntheticIndex).reference as MethodReference).definingClass
-
-            findMethodOrThrow(onClickListenerSyntheticClass) {
-                name == "onClick"
-            }.addInstructionsWithLabels(
-                0, """
-                    invoke-static {}, $EXTENSION_CLASS_DESCRIPTOR->openMusic()Z
-                    move-result v0
-                    if-eqz v0, :ignore
-                    return-void
-                    :ignore
-                    nop
-                    """
-            )
-        }
-
-        // endregion
 
         addSwitchPreference(
             CategoryType.MISC,
@@ -169,6 +121,134 @@ val albumMusicVideoPatch = bytecodePatch(
         )
 
         updatePatchStatus(DISABLE_MUSIC_VIDEO_IN_ALBUM)
-
     }
+}
+
+context(_: BytecodePatchContext)
+private fun installAlbumActions(): Boolean {
+    val toggle = audioVideoSwitchToggleConstructorFingerprint.methodOrNull() ?: return false
+    val clickIndex = indexOfAudioVideoSwitchSetOnClickListenerInstruction(toggle)
+    if (clickIndex < 0) return false
+
+    val clickRegistration = toggle.getInstruction<FiveRegisterInstruction>(clickIndex)
+    val toggleViewType = clickRegistration.getReference<MethodReference>()?.definingClass ?: return false
+    val click = findToggleClick(toggle, clickIndex, clickRegistration.registerD) ?: return false
+
+    hookNativePillTouch(toggleViewType)
+    hookToggle(toggle, clickIndex, clickRegistration.registerC, click, toggleViewType)
+
+    // Snackbar suppression is cosmetic. If it's unavailable, leave the stock snackbar alone.
+    snackBarFingerprint.matchOrNull(snackBarAttributeFingerprint)?.method?.let(::hookSnackbar)
+    return true
+}
+
+context(context: BytecodePatchContext)
+private fun findToggleClick(toggle: MutableMethod, clickIndex: Int, listenerRegister: Int): MutableMethod? {
+    val constructorIndex = toggle.indexOfFirstInstructionReversed(clickIndex) {
+        opcode == Opcode.INVOKE_DIRECT &&
+                this is FiveRegisterInstruction && registerC == listenerRegister &&
+                getReference<MethodReference>()?.name == "<init>"
+    }
+    if (constructorIndex < 0) return null
+
+    val listenerType = toggle.getInstruction<ReferenceInstruction>(constructorIndex)
+        .getReference<MethodReference>()?.definingClass
+        ?: return null
+    if (context.classDefByOrNull(listenerType) == null) return null
+
+    return context.mutableClassDefBy(listenerType).methods.singleOrNull { method ->
+        method.name == "onClick" && method.returnType == "V" &&
+                method.parameterTypes.singleOrNull()?.toString() == "Landroid/view/View;" &&
+                method.implementation?.let { it.registerCount > method.numberOfParameterRegisters } == true
+    }
+}
+
+context(context: BytecodePatchContext)
+private fun hookNativePillTouch(toggleViewType: String) {
+    val touch = context.mutableClassDefBy(toggleViewType).methods.singleOrNull { method ->
+        method.name == "onTouchEvent" && method.returnType == "Z" &&
+                method.parameterTypes.singleOrNull()?.toString() == "Landroid/view/MotionEvent;"
+    } ?: return
+    val clickIndex = touch.indexOfFirstInstruction {
+        val reference = getReference<MethodReference>()
+        opcode == Opcode.INVOKE_VIRTUAL && reference?.name == "performClick" &&
+                reference.definingClass == toggleViewType && reference.returnType == "Z" &&
+                reference.parameterTypes.isEmpty()
+    }
+    if (clickIndex < 0) return
+
+    // Older builds can delegate touch to View. Hook the stock gesture-controller path only.
+    val viewRegister = touch.implementation!!.registerCount - touch.numberOfParameterRegisters
+    val index = touch.indexOfFirstInstruction {
+        opcode == Opcode.IGET_OBJECT && this is TwoRegisterInstruction &&
+                registerB == viewRegister && registerA < viewRegister &&
+                getReference<FieldReference>()?.definingClass == toggleViewType
+    }
+    if (index < 0) {
+        printWarn("Disable music video in album: the native Song/Video hold hook is unavailable.")
+        return
+    }
+
+    // Keep stock release/drag cleanup. Only a click generated by a claimed hold should be skipped.
+    val clickedView = touch.getInstruction<FiveRegisterInstruction>(clickIndex).registerC
+    touch.replaceInstruction(
+        clickIndex,
+        "invoke-static { v$clickedView }, $EXTENSION_CLASS_DESCRIPTOR->performNativeToggleClick(Landroid/view/View;)Z"
+    )
+
+    val scratch = "v${touch.getInstruction<TwoRegisterInstruction>(index).registerA}"
+    val callback = "$EXTENSION_CLASS_DESCRIPTOR->onNativeToggleTouch(Landroid/view/View;Landroid/view/MotionEvent;)Z"
+    touch.addInstructionsWithLabels(
+        index,
+        """
+            invoke-static/range { p0 .. p1 }, $callback
+            move-result $scratch
+            if-eqz $scratch, :stock
+            return $scratch
+        """,
+        ExternalLabel("stock", touch.getInstruction(index)),
+    )
+}
+
+private fun hookToggle(
+    toggle: MutableMethod,
+    clickIndex: Int,
+    viewRegister: Int,
+    click: MutableMethod,
+    toggleViewType: String,
+) {
+    toggle.addInstruction(
+        clickIndex + 1,
+        "invoke-static/range { v$viewRegister .. v$viewRegister }, $EXTENSION_CLASS_DESCRIPTOR->" +
+                "setAudioVideoSwitchToggleOnLongClickListener(Landroid/view/View;)V"
+    )
+
+    click.addInstructionsWithLabels(
+        0,
+        """
+            move-object/from16 v0, p1
+            instance-of v0, v0, $toggleViewType
+            if-eqz v0, :stock
+            invoke-static {}, $EXTENSION_CLASS_DESCRIPTOR->openMusic()Z
+            move-result v0
+            if-eqz v0, :stock
+            return-void
+        """,
+        ExternalLabel("stock", click.getInstruction(0)),
+    )
+}
+
+private fun hookSnackbar(snackBar: MutableMethod) {
+    if (snackBar.implementation!!.registerCount <= snackBar.numberOfParameterRegisters) return
+
+    snackBar.addInstructionsWithLabels(
+        0,
+        """
+            invoke-static {}, $EXTENSION_CLASS_DESCRIPTOR->hideSnackBar()Z
+            move-result v0
+            if-eqz v0, :stock
+            return-void
+        """,
+        ExternalLabel("stock", snackBar.getInstruction(0)),
+    )
 }

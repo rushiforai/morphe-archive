@@ -1,7 +1,34 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.14.3",
+  "version": "1.17.0",
   "patches": [
+    {
+      "name": "Ad-Free & Privacy Suite",
+      "description": "Removes History ads and upsell clutter, blocks telemetry/Sentry screenshots, enables Ghost mode (Lockets & Chat), EXIF scrubbing, watermark removal, screenshot privacy, and keeping deleted Lockets (configurable in Aqua Settings).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": "Android 10+ (arm64-v8a)"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Allow screenshots & bypass Profile Picture Guard",
       "description": "Removes FLAG_SECURE restrictions and bypasses Profile Picture Guard so you can take screenshots, record screens, and view guarded profile pictures freely. Supports live toggling in Aqua Settings.",
@@ -204,6 +231,33 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Camera Pro, Film Filters & Photobooth",
+      "description": "Unlocks 60s video recording, high-quality captures, silent shutter, no-crop photo fit, GLES2 live Film & Lens filters, and iOS-style viewfinder Photobooth.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": "Android 10+ (arm64-v8a)"
             }
           ]
         }
@@ -1598,6 +1652,33 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Locket Gold & Pro Features",
+      "description": "Unlocks Locket Gold, Gold badge, 60s video config, all overlays, catch-up, all share destinations, and Year of the Horse icon (configurable in Aqua Settings).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": "Android 10+ (arm64-v8a)"
             }
           ]
         }

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420" role="img" aria-labelledby="title desc">
-  <title id="title">Rambler Bangla v40.16.0 — AI Studio 2.0, Floating Voice Orb, GTA 5 Radial Wheel, 3-Mode Bangla Voice &amp; 69 Morphe 2.6 Patches</title>
-  <desc id="desc">Flagship banner for Rambler Bangla v40.16.0 (AI Studio 2.0) showcasing the reorderable Floating Voice Toolbar with Full-Bar Toolbar Glow and customizable Settings button, Shrinkable Circular Rambler+ Orb with Auto-Hide Split Wings (Enter + Backspace), Same-Cursor Tap Wake, 1-Tap Perplexity Liquid, Gemini, Claude, Siri Aura &amp; Liquid Glass Themes, Top-Split Toolbar &amp; Settings GTA 5 Radial Wheel, 3-Mode Bangla Voice Engine, 26 zero-alloc waveforms, and 69 Morphe 2.6 patches for Gboard 18.5.4.</desc>
+  <title id="title">Rambler Bangla v40.17.0 — AI Studio 2.0, Floating Voice Orb, GTA 5 Radial Wheel, 3-Mode Bangla Voice &amp; 70 Morphe 2.6 Patches</title>
+  <desc id="desc">Flagship banner for Rambler Bangla v40.17.0 (AI Studio 2.0) showcasing the reorderable Floating Voice Toolbar with Full-Bar Toolbar Glow and customizable Settings button, Shrinkable Circular Rambler+ Orb with Auto-Hide Split Wings (Enter + Backspace), Same-Cursor Tap Wake, 1-Tap Perplexity Liquid, Gemini, Claude, Siri Aura &amp; Liquid Glass Themes, Top-Split Toolbar &amp; Settings GTA 5 Radial Wheel, 3-Mode Bangla Voice Engine, 26 zero-alloc waveforms, and 70 Morphe 2.6 patches for Gboard 18.5.4.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#050A14"/>
@@ -76,7 +76,7 @@
 
       <rect x="64" y="9" width="268" height="30" rx="15" fill="#0D203C" stroke="#F59E0B" stroke-opacity="0.55" stroke-width="1.1"/>
       <circle cx="80" cy="24" r="4.2" fill="#34D399"/>
-      <text x="92" y="28.5" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12.5" font-weight="700" fill="#FCD34D" letter-spacing="0.4">v40.16.0  ·  AI STUDIO 2.0</text>
+      <text x="92" y="28.5" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12.5" font-weight="700" fill="#FCD34D" letter-spacing="0.4">v40.17.0  ·  AI STUDIO 2.0</text>
     </g>
 
     <!-- Primary Title -->
@@ -85,7 +85,7 @@
 
     <!-- Clean 1-line subtitle + micro line -->
     <text x="56" y="242" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="17.5" font-weight="600" fill="#E2E8F0">Floating Voice Orb · GTA 5 Radial Wheel · 3-Mode Bangla Voice</text>
-    <text x="56" y="272" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="500" fill="#94A3B8">69 Morphe 2.6 Patches · Live EN &amp; Bangla Voice Commands · &lt;1 ms On-Device</text>
+    <text x="56" y="272" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="500" fill="#94A3B8">70 Morphe 2.6 Patches · Live EN &amp; Bangla Voice Commands · &lt;1 ms On-Device</text>
 
     <!-- 3 Clean Pill Chips -->
     <g transform="translate(56 306)" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13.5" font-weight="700">

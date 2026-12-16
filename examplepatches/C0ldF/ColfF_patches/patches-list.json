@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "patches": [
     {
       "name": "Unlock Plus",
@@ -19,6 +19,33 @@
           "targets": [
             {
               "version": "3.43.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
+      "description": "Unlocks all INFRANOTE premium features (remove ads, CTB/Penalidade, Etilômetro, Fichas MBFT and the monthly subscription) without a Play Store purchase.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.infranote",
+          "name": "INFRANOTE",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0B5FFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.17",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

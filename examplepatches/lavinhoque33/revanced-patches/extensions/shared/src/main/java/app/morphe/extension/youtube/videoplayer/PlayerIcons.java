@@ -5,10 +5,13 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  *
- * Modified by lavinhoque33, 2026-10-25
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.youtube.videoplayer;
+
+import static app.morphe.extension.shared.utils.PackageUtils.isVersionOrGreater;
+import static app.morphe.extension.youtube.settings.YouTubeActivityHook.USE_BOLD_ACTION_ICONS;
 
 import android.graphics.drawable.Drawable;
 
@@ -55,6 +58,10 @@ public final class PlayerIcons {
     // Follows the thin or bold buttons the player itself shows, not the style of the settings screens.
     private static final String AUTO_SUFFIX = PlayerControlsPatch.restoreOldPlayerButtons() ? "" : "_bold";
 
+    // The same range in which LegacyOverlayButtonsPatch hooks the native top-control layouts.
+    private static final boolean TOP_CONTROLS_SUPPORT_LEGACY_LAYOUT =
+            isVersionOrGreater("21.13.00") && !isVersionOrGreater("21.36.00");
+
     // Buttons keep the drawable they were created with, so a style change only applies after a restart.
     private static final Style STYLE = Settings.PLAYER_ICON_STYLE.get();
 
@@ -73,6 +80,35 @@ public final class PlayerIcons {
 
     public static int id(String baseName) {
         return ResourceUtils.getIdentifierOrThrow(name(baseName), ResourceType.DRAWABLE);
+    }
+
+    /**
+     * The actions above the player share the weight of YouTube's action icons, not its transport buttons.
+     * An explicit Player icon style still takes priority.
+     */
+    public static int topActionId(String baseName) {
+        String name = resolve(STYLE, baseName, topActionsUseBoldIcons() ? Style.BOLD.suffix : "");
+        return ResourceUtils.getIdentifierOrThrow(name, ResourceType.DRAWABLE);
+    }
+
+    /** Like {@link #topActionId(String)}, but YouTube owns the thin and bold drawables. */
+    public static String topActionName(String baseName, String appRegularName, String appBoldName) {
+        String styled = styledVariant(STYLE, baseName);
+        if (styled != null) return styled;
+
+        return switch (STYLE) {
+            case REGULAR -> appRegularName;
+            case BOLD -> appBoldName;
+            default -> topActionsUseBoldIcons() ? appBoldName : appRegularName;
+        };
+    }
+
+    private static boolean topActionsUseBoldIcons() {
+        if (TOP_CONTROLS_SUPPORT_LEGACY_LAYOUT) {
+            return PlayerControlsPatch.useModernPlayerTopControls(true);
+        }
+
+        return USE_BOLD_ACTION_ICONS;
     }
 
     /**
@@ -110,10 +146,14 @@ public final class PlayerIcons {
     }
 
     public static String resolve(Style style, String baseName) {
+        return resolve(style, baseName, AUTO_SUFFIX);
+    }
+
+    private static String resolve(Style style, String baseName, String autoSuffix) {
         String styled = styledVariant(style, baseName);
         if (styled != null) return styled;
 
-        String auto = baseName + AUTO_SUFFIX;
+        String auto = baseName + autoSuffix;
         if (exists(auto)) return auto;
 
         return baseName;

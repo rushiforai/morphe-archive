@@ -1,3 +1,17 @@
+## [1.12.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.11.0...v1.12.0) (2026-12-16)
+
+### ✨ New Features
+
+* **LWP+:** Add subscription unlock and ad removal ([4ce5e2e](https://github.com/HaiGH-Space/morphe-patches/commit/4ce5e2ed339f7d0538e66bdf09471a3efa540ebf))
+* **PlayLingo:** Unlock premium and remove PairIP protection ([5aceedb](https://github.com/HaiGH-Space/morphe-patches/commit/5aceedb0d41eb082bc0dc3123f13873921d24ff3))
+* **Wish - Habit & Todo:** Add subscription unlock ([810e238](https://github.com/HaiGH-Space/morphe-patches/commit/810e238f82ef11d7302ee16ad498edbd8aba8933))
+
+## [1.12.0-dev.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.11.0...v1.12.0-dev.1) (2026-12-15)
+
+### ✨ New Features
+
+* **PlayLingo:** Unlock premium and remove PairIP protection ([5aceedb](https://github.com/HaiGH-Space/morphe-patches/commit/5aceedb0d41eb082bc0dc3123f13873921d24ff3))
+
 ## [1.11.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.10.0...v1.11.0) (2026-12-14)
 
 ### ✨ New Features

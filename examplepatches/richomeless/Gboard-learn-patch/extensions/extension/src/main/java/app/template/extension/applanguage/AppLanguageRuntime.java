@@ -11,6 +11,8 @@ import android.view.inputmethod.InputMethodSubtype;
 
 import java.util.Map;
 
+import app.template.extension.micunblock.MicUnblockRuntime;
+
 /**
  * Called from the hook the "Per-app keyboard language" patch adds to Gboard's onStartInputView.
  * When the keyboard opens in an app that has a language chosen, Gboard switches to it. When it then
@@ -46,7 +48,14 @@ public final class AppLanguageRuntime {
 
             if (wanted == null) {
                 if (forcedTag != null) {
-                    if (previousTag != null && KeyboardLanguages.sameLanguage(current, forcedTag)) {
+                    boolean switchingBack = previousTag != null
+                            && KeyboardLanguages.sameLanguage(current, forcedTag);
+                    // Logged into the mic patch log (when it runs): a subtype switch reloads
+                    // the input view, so it is a suspect when the keyboard drops mid-dictation.
+                    MicUnblockRuntime.note("app-language: pkg=" + info.packageName
+                            + " is Default, forced=" + forcedTag + ", current=" + current
+                            + ", switchingBack=" + switchingBack);
+                    if (switchingBack) {
                         switchTo(ime, imm, previousTag);
                     }
                     forcedTag = null;
@@ -59,6 +68,8 @@ public final class AppLanguageRuntime {
                 return;
             }
             String before = forcedTag != null && previousTag != null ? previousTag : current;
+            MicUnblockRuntime.note("app-language: pkg=" + info.packageName
+                    + ", switching " + current + " -> " + wanted);
             if (switchTo(ime, imm, wanted)) {
                 previousTag = before;
                 forcedTag = wanted;

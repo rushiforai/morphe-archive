@@ -27,16 +27,18 @@ java -jar morphe-desktop-*-all.jar patch \
 ## Apps
 
 <!-- PATCHES_START -->
-> **[v1.0.1](https://github.com/TylerPauley/patches/releases/tag/v1.0.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**4 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.1.0](https://github.com/TylerPauley/patches/releases/tag/v1.1.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**8 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | [**Paprika 4**](PATCHES.md#paprika-4-comhindsightlabspaprikaandroidv3) | 4 | `4.0.19` | [`com.hindsightlabs.paprika.android.v3`](https://play.google.com/store/apps/details?id=com.hindsightlabs.paprika.android.v3) |
+| 2 | [**Untappd**](PATCHES.md#untappd-comuntappdllcapp) | 4 | `5.0.3` | [`com.untappdllc.app`](https://play.google.com/store/apps/details?id=com.untappdllc.app) |
 <!-- PATCHES_END -->
 
 | App | Package | Suggested version | File |
 | --- | --- | --- | --- |
 | Paprika 4 | `com.hindsightlabs.paprika.android.v3` | 4.0.19 (89) | APKM |
+| Untappd | `com.untappdllc.app` | 5.0.3 (2147102969) | APKM |
 
 ## Paprika 4
 
@@ -81,6 +83,45 @@ the assembly keeps its real type, method and field names.
 - The patches are pinned to 4.0.19. A new version needs a compatibility bump and a check that
   the four anchors still exist (the patch fails loudly if an anchor is gone).
 - Play Store updates cannot be applied over a locally signed build.
+
+## Untappd
+
+| Patch | Default | What it does |
+| --- | --- | --- |
+| Remove ads | yes | Rejects `AppLovinMAXModuleImpl.initialize` so the JS `useAdUnitId` hook never sees ads as initialized and every `<Advertisement>` renders nothing. Also neutralizes the bundled ad SDK startup hooks (AppLovin, Vungle, Meta Audience Network, Unity Ads) and the full-screen AppLovin load/show methods. |
+| Remove tracking | yes | Disables Sentry (`RNSentryModule.initNativeSdk`, `captureEnvelope`, `captureReplay`), Firebase Analytics/Performance (manifest switches + native setters + `logEvent`) and Microsoft Clarity (`ClarityModule.initialize`). |
+| Show hidden dev settings | yes | Flips the `DevSettingsGate` Hermes bytecode so Settings exposes the hidden **Dev Settings** screen: location override (Enter / Change / Clear Location), Clear useShopStore persist data, Reset Discover onboarding tooltips, Reset personalization onboarding, Show Fake Promos, Show Fake Badges, Screenshot test tools, Present RevenueCat Paywall and the AppLovin MAX mediation debugger. |
+| Unlock Insider UI | no | Flips the `useCurrentUser` `is_supporter === 1` comparison to `!== 1`, so normal accounts report `isSupporter = true` in client state. Unlocks Insider-only app icons, flairs, saved check-in drafts, the ad-free UI flag and suppresses Insider upsell branches. |
+
+### How the Untappd patches work
+
+Untappd 5.0.3 is React Native (Hermes bytecode v96) with the app logic in
+`assets/index.android.bundle` and native React Native modules in DEX:
+
+- Ads are inline AppLovin MAX placements (`AdView`). Every placement goes through
+  `useAdUnitId`, which returns `null` unless `AppLovinMAX.initialize()` resolved and a
+  session ad limit allows it. Rejecting `initialize` leaves the JS `adsInitialized` flag
+  unset, so no ad view or "Remove ads" callout is rendered. The manifest's ad SDK
+  providers are no-oped in DEX and the Unity Ads `androidx.startup` entry is removed.
+- Tracking is native/JS hybrid: Firebase Analytics and Performance are explicitly enabled
+  from the JS entry (`setAnalyticsCollectionEnabled(true)`, `dataCollectionEnabled = true`),
+  so both the manifest switches and the native setters/`logEvent` are patched. Sentry's
+  native bridge resolves as if initialized but drops all envelopes/replays, and Clarity's
+  native `initialize` is a no-op.
+- The JS-only patches edit two Hermes opcodes and replace the hot-updater base URL
+  (`hot-updater-v1` -> `hot-updater-v0`) so OTA updates cannot overwrite the built-in
+  bundle. The Hermes trailing SHA-1 is recomputed after every bundle edit.
+
+### Limits
+
+- Insider status is fundamentally server-authoritative. `Unlock Insider UI` changes only
+  the client-side `useCurrentUser()` hook; a few screens read `user.is_supporter` directly
+  and backend checks (account-level stats, public Insider badge, server-gated actions)
+  remain enforced.
+- Patches are pinned to 5.0.3. Bundle edits are guarded by unique byte anchors and the
+  expected bundle size; DEX edits fail loudly if a class/method disappears.
+- With either JS patch enabled, OTA JS updates are disabled. A new app version needs a
+  compatibility bump and fresh anchor offsets.
 
 ## Build
 

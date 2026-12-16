@@ -1,427 +1,183 @@
 package app.morphe.extension.gphotos.usbscanner;
 
 import android.annotation.SuppressLint;
-import android.content.ContentResolver;
-import android.content.Context;
-import android.content.SharedPreferences;
-import android.content.UriPermission;
+import android.content.*;
 import android.content.pm.PackageManager;
 import android.net.Uri;
-import android.os.Build;
-import android.os.Environment;
-import android.os.Looper;
+import android.os.*;
 import android.os.Process;
-import android.os.storage.StorageManager;
-import android.os.storage.StorageVolume;
-import android.provider.DocumentsContract;
-import android.provider.MediaStore;
+import android.os.storage.*;
+import android.provider.*;
 import android.text.TextUtils;
 import android.util.Log;
 
-import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.InputStreamReader;
 import java.lang.reflect.Method;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Calendar;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.*;
+import java.util.regex.*;
 
-/**
- * Configuration, permissions, volume discovery, clean SAF path mapping,
- * and zero-I/O filename date parsing for the External Storage & USB Media Scanner.
- */
+import app.morphe.extension.shared.patches.storage.LocalLibraryIndex;
+
+/** Configuration, permissions, volume discovery, clean SAF path mapping, and filename date parser. */
 public final class UsbScannerConfig {
-    public static final String TAG = "MorpheUsbScanner";
-    public static final String PREFS_NAME = "morphe_usb_media_scanner_prefs";
+    public static final String TAG = "MorpheUsbScanner", PREFS_NAME = "morphe_usb_media_scanner_prefs",
+            KEY_CUSTOM_ROOTS = "custom_scan_roots", KEY_CUSTOM_SAF_URIS = "custom_saf_tree_uris",
+            KEY_ALWAYS_MIRROR = "always_mirror_mediastore", KEY_EXIF_ENRICHMENT = "exif_enrichment_enabled",
+            KEY_TAG_USB_FOLDERS = "tag_usb_folder_names", KEY_USE_USB_VOLUME_NAME = "use_usb_volume_name",
+            KEY_SAF_CACHE_LIMIT_MB = "saf_cache_limit_mb", KEY_RESPECT_NOMEDIA_NON_DCIM = "respect_nomedia_non_dcim",
+            KEY_COOL_MODE_HASHING = "cool_mode_usb_hashing", KEY_HASHING_SPEED_MODE = "usb_hashing_speed_mode",
+            KEY_HASH_ONLY_BACKED_UP = "hash_only_backed_up_folders",
+            ACTION_RESCAN = "app.morphe.gphotos.ACTION_USB_RESCAN", LEGACY_ACTION_RESCAN = "app.morphe.gphotos.ACTION_RESCAN";
+    public static final int HASHING_MODE_COOL = 0, HASHING_MODE_BALANCED = 1, HASHING_MODE_FAST = 2,
+            MEDIA_TYPE_IMAGE = MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE,
+            MEDIA_TYPE_VIDEO = MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO,
+            MAX_SCAN_DEPTH = 16, MAX_FILES_PER_SCAN = 250000;
+    public static final long MIN_VALID_FILE_SIZE_BYTES = 32L, LEGACY_BACKUP_SIZE_LIMIT_BYTES = 209_715_200L,
+            RAISED_BACKUP_SIZE_LIMIT_BYTES = 10_737_418_240L, DEFAULT_SAF_CACHE_LIMIT_MB = 256L,
+            MAX_SAF_MATERIALIZE_BYTES = 150L * 1024L * 1024L, DEFAULT_SCAN_INTERVAL_SEC = 900L,
+            PERMISSION_CACHE_TTL_MS = 2000L, SYNTHETIC_ID_BASE = 900_000_000L;
 
-    public static final String KEY_CUSTOM_ROOTS = "custom_scan_roots";
-    public static final String KEY_CUSTOM_SAF_URIS = "custom_saf_tree_uris";
-    public static final String KEY_ALWAYS_MIRROR = "always_mirror_mediastore";
-    public static final String KEY_EXIF_ENRICHMENT = "exif_enrichment_enabled";
-    public static final String KEY_TAG_USB_FOLDERS = "tag_usb_folder_names";
-    public static final String KEY_USE_USB_VOLUME_NAME = "use_usb_volume_name";
-    public static final String KEY_SAF_CACHE_LIMIT_MB = "saf_cache_limit_mb";
-    public static final String KEY_RESPECT_NOMEDIA_NON_DCIM = "respect_nomedia_non_dcim";
-    public static final String KEY_COOL_MODE_HASHING = "cool_mode_usb_hashing";
-    public static final String KEY_HASHING_SPEED_MODE = "usb_hashing_speed_mode";
-    public static final String KEY_HASH_ONLY_BACKED_UP = "hash_only_backed_up_folders";
+    public static boolean isPatchIncluded() { return false; }
+    public static boolean isBypass200MbLimitDefault() { return true; }
+    public static String getPatchConfiguredRoots() { return ""; }
+    public static boolean isAlwaysMirrorDefault() { return false; }
 
-    public static final int HASHING_MODE_COOL = 0;      // 20 MB/s single-stream + thermal backoff
-    public static final int HASHING_MODE_BALANCED = 1;  // 35 MB/s single-stream + thermal backoff (default)
-    public static final int HASHING_MODE_FAST = 2;      // Uncapped full speed
-
-    public static boolean isPatchIncluded() {
-        return false;
-    }
-
-    public static final String ACTION_RESCAN = "app.morphe.gphotos.ACTION_USB_RESCAN";
-    public static final String LEGACY_ACTION_RESCAN = "app.morphe.gphotos.ACTION_RESCAN";
-
-    public static final int MEDIA_TYPE_IMAGE = MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE; // 1
-    public static final int MEDIA_TYPE_VIDEO = MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO; // 3
-
-    public static final int MAX_SCAN_DEPTH = 16;
-    public static final int MAX_FILES_PER_SCAN = 250000;
-    public static final long MIN_VALID_FILE_SIZE_BYTES = 32L;
-    public static final long LEGACY_BACKUP_SIZE_LIMIT_BYTES = 209_715_200L;     // 200 MiB
-    public static final long RAISED_BACKUP_SIZE_LIMIT_BYTES = 10_737_418_240L;  // 10 GiB
-    public static final long DEFAULT_SAF_CACHE_LIMIT_MB = 256L;
-    public static final long MAX_SAF_MATERIALIZE_BYTES = 150L * 1024L * 1024L;  // 150 MiB guard
-    public static final long DEFAULT_SCAN_INTERVAL_SEC = 900L;                  // 15 min fallback (events handle plug/unplug)
-    public static final long PERMISSION_CACHE_TTL_MS = 2000L;
-
-    public static final long SYNTHETIC_ID_BASE = 900_000_000L;
-
-    private static final Map<String, String> IMAGE_EXT_TO_MIME = new HashMap<>();
-    private static final Map<String, String> VIDEO_EXT_TO_MIME = new HashMap<>();
+    private static final Map<String, String> IMAGE_EXT_TO_MIME = new HashMap<>(), VIDEO_EXT_TO_MIME = new HashMap<>();
     private static final Set<String> IGNORED_DIR_NAMES = new LinkedHashSet<>(Arrays.asList(
-            ".thumbnails",
-            ".trash",
-            ".trashed",
-            ".cache",
-            ".git",
-            ".svn",
-            "lost+found",
-            "$recycle.bin",
-            "system volume information"
-    ));
-
-    // Zero-I/O filename date patterns for instant Phase 1 chronological timeline sorting:
-    // Matches IMG_20260409_090233, IMG20260409090233, VID_20260409_090233, PXL_20260409_090233,
-    // Screenshot_2026-08-08-11-56-25, 2026-04-09_09-02-33, etc.
+            ".thumbnails", ".trash", ".trashed", ".cache", ".git", ".svn",
+            "lost+found", "$recycle.bin", "system volume information"));
     private static final Pattern PATTERN_COMPACT_DT = Pattern.compile(
-            "(?:^|[^0-9])(20[0-3][0-9])(0[1-9]|1[0-2])(0[1-9]|[12][0-9]|3[01])[_\\-T]?([01][0-9]|2[0-3])([0-5][0-9])([0-5][0-9])(?:[0-9]{3})?(?:$|[^0-9])"
-    );
+            "(?:^|[^0-9])(20[0-3][0-9])(0[1-9]|1[0-2])(0[1-9]|[12][0-9]|3[01])[_\\-T]?([01][0-9]|2[0-3])([0-5][0-9])([0-5][0-9])(?:[0-9]{3})?(?:$|[^0-9])");
     private static final Pattern PATTERN_DASHED_DT = Pattern.compile(
-            "(?:^|[^0-9])(20[0-3][0-9])-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])[_\\-T\\s]([01][0-9]|2[0-3])[-_:]([0-5][0-9])[-_:]([0-5][0-9])(?:$|[^0-9])"
-    );
+            "(?:^|[^0-9])(20[0-3][0-9])-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])[_\\-T\\s]([01][0-9]|2[0-3])[-_:]([0-5][0-9])[-_:]([0-5][0-9])(?:$|[^0-9])");
     private static final Pattern PATTERN_DATE_ONLY = Pattern.compile(
-            "(?:^|[^0-9])(20[0-3][0-9])[-_]?(0[1-9]|1[0-2])[-_]?(0[1-9]|[12][0-9]|3[01])(?:$|[^0-9])"
-    );
+            "(?:^|[^0-9])(20[0-3][0-9])[-_]?(0[1-9]|1[0-2])[-_]?(0[1-9]|[12][0-9]|3[01])(?:$|[^0-9])");
 
     static {
-        IMAGE_EXT_TO_MIME.put("jpg", "image/jpeg");
-        IMAGE_EXT_TO_MIME.put("jpeg", "image/jpeg");
-        IMAGE_EXT_TO_MIME.put("jpe", "image/jpeg");
-        IMAGE_EXT_TO_MIME.put("png", "image/png");
-        IMAGE_EXT_TO_MIME.put("webp", "image/webp");
-        IMAGE_EXT_TO_MIME.put("heic", "image/heic");
-        IMAGE_EXT_TO_MIME.put("heif", "image/heif");
-        IMAGE_EXT_TO_MIME.put("hif", "image/heif");
-        IMAGE_EXT_TO_MIME.put("gif", "image/gif");
-        IMAGE_EXT_TO_MIME.put("bmp", "image/bmp");
-        IMAGE_EXT_TO_MIME.put("dng", "image/x-adobe-dng");
-        IMAGE_EXT_TO_MIME.put("avif", "image/avif");
+        putPairs(IMAGE_EXT_TO_MIME, "jpg", "image/jpeg", "jpeg", "image/jpeg", "jpe", "image/jpeg",
+                "png", "image/png", "webp", "image/webp", "heic", "image/heic", "heif", "image/heif",
+                "hif", "image/heif", "gif", "image/gif", "bmp", "image/bmp", "dng", "image/x-adobe-dng", "avif", "image/avif");
+        putPairs(VIDEO_EXT_TO_MIME, "mp4", "video/mp4", "m4v", "video/mp4", "mov", "video/quicktime",
+                "qt", "video/quicktime", "3gp", "video/3gpp", "3gpp", "video/3gpp",
+                "mkv", "video/x-matroska", "webm", "video/webm", "avi", "video/x-msvideo");
+    }
 
-        VIDEO_EXT_TO_MIME.put("mp4", "video/mp4");
-        VIDEO_EXT_TO_MIME.put("m4v", "video/mp4");
-        VIDEO_EXT_TO_MIME.put("mov", "video/quicktime");
-        VIDEO_EXT_TO_MIME.put("qt", "video/quicktime");
-        VIDEO_EXT_TO_MIME.put("3gp", "video/3gpp");
-        VIDEO_EXT_TO_MIME.put("3gpp", "video/3gpp");
-        VIDEO_EXT_TO_MIME.put("mkv", "video/x-matroska");
-        VIDEO_EXT_TO_MIME.put("webm", "video/webm");
-        VIDEO_EXT_TO_MIME.put("avi", "video/x-msvideo");
+    private static void putPairs(Map<String, String> map, String... kv) {
+        for (int i = 0; i + 1 < kv.length; i += 2) map.put(kv[i], kv[i + 1]);
     }
 
     public static final class SafPathInfo {
-        public final String volumeId;
-        public final String relativePath;       // e.g. "USB/FB76-DFF0/Photos/"
-        public final String syntheticParentDir; // e.g. "/storage/FB76-DFF0/Photos"
-        public final String syntheticDataPath;  // e.g. "/storage/FB76-DFF0/Photos/IMG.jpg"
-        public final String bucketDisplayName;  // e.g. "Photos (USB)" or "Photos"
+        public final String volumeId, relativePath, syntheticParentDir, syntheticDataPath, bucketDisplayName;
         public final int bucketId;
 
-        public SafPathInfo(
-                String volumeId,
-                String relativePath,
-                String syntheticParentDir,
-                String syntheticDataPath,
-                String bucketDisplayName,
-                int bucketId
-        ) {
-            this.volumeId = volumeId;
-            this.relativePath = relativePath;
-            this.syntheticParentDir = syntheticParentDir;
-            this.syntheticDataPath = syntheticDataPath;
-            this.bucketDisplayName = bucketDisplayName;
-            this.bucketId = bucketId;
+        public SafPathInfo(String volumeId, String relativePath, String syntheticParentDir,
+                           String syntheticDataPath, String bucketDisplayName, int bucketId) {
+            this.volumeId = volumeId; this.relativePath = relativePath; this.syntheticParentDir = syntheticParentDir;
+            this.syntheticDataPath = syntheticDataPath; this.bucketDisplayName = bucketDisplayName; this.bucketId = bucketId;
         }
     }
 
-    // Lightweight permission & active-mode cache to avoid repeated IPC on UI threads
-    private static volatile boolean cachedStoragePermValue = false;
-    private static volatile long cachedStoragePermTimestampMs = 0L;
-    private static volatile boolean cachedSafPermValue = false;
-    private static volatile long cachedSafPermTimestampMs = 0L;
-    private static volatile boolean cachedActiveValue = false;
-    private static volatile long cachedActiveTimestampMs = 0L;
+    private static volatile boolean cachedStoragePermValue, cachedSafPermValue, cachedActiveValue;
+    private static volatile long cachedStoragePermTimestampMs, cachedSafPermTimestampMs, cachedActiveTimestampMs;
 
-    private UsbScannerConfig() {
-    }
+    private UsbScannerConfig() {}
 
-    /**
-     * Overridden at patch time when bypass200MbLimit patch option is disabled.
-     */
-    public static boolean isBypass200MbLimitDefault() {
-        return true;
-    }
-
-    /**
-     * Overridden at patch time when customScanRoots patch option is configured.
-     */
-    public static String getPatchConfiguredRoots() {
-        return "";
-    }
-
-    /**
-     * Overridden at patch time when alwaysMirrorDefault patch option is enabled.
-     */
-    public static boolean isAlwaysMirrorDefault() {
-        return false;
-    }
-
-    public static void invalidateCache() {
-        cachedStoragePermTimestampMs = 0L;
-        cachedSafPermTimestampMs = 0L;
-        cachedActiveTimestampMs = 0L;
-    }
+    public static void invalidateCache() { cachedStoragePermTimestampMs = cachedSafPermTimestampMs = cachedActiveTimestampMs = 0L; }
 
     public static boolean isMainThread() {
-        try {
-            Looper main = Looper.getMainLooper();
-            return main != null && main.getThread() == Thread.currentThread();
-        } catch (Throwable ignored) {
-            return false;
-        }
+        try { Looper main = Looper.getMainLooper(); return main != null && main.getThread() == Thread.currentThread(); }
+        catch (Throwable ignored) { return false; }
     }
 
-    public static SharedPreferences getPrefs(Context context) {
-        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+    public static SharedPreferences getPrefs(Context context) { return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE); }
+
+    private static boolean getBool(Context ctx, String key, boolean def) {
+        if (ctx == null) return def;
+        try { return getPrefs(ctx).getBoolean(key, def); } catch (Throwable ignored) { return def; }
     }
 
-    public static boolean isAlwaysMirrorEnabled(Context context) {
-        if (context == null) return isAlwaysMirrorDefault();
-        try {
-            return getPrefs(context).getBoolean(KEY_ALWAYS_MIRROR, isAlwaysMirrorDefault());
-        } catch (Throwable ignored) {
-            return isAlwaysMirrorDefault();
-        }
+    private static void setBool(Context ctx, String key, boolean val, boolean resetCache) {
+        if (ctx == null) return;
+        getPrefs(ctx).edit().putBoolean(key, val).apply();
+        if (resetCache) invalidateCache();
     }
 
-    public static void setAlwaysMirrorEnabled(Context context, boolean enabled) {
-        if (context == null) return;
-        getPrefs(context).edit().putBoolean(KEY_ALWAYS_MIRROR, enabled).apply();
-        invalidateCache();
-    }
-
-    public static boolean isExifEnrichmentEnabled(Context context) {
-        if (context == null) return true;
-        try {
-            return getPrefs(context).getBoolean(KEY_EXIF_ENRICHMENT, true);
-        } catch (Throwable ignored) {
-            return true;
-        }
-    }
-
-    public static void setExifEnrichmentEnabled(Context context, boolean enabled) {
-        if (context == null) return;
-        getPrefs(context).edit().putBoolean(KEY_EXIF_ENRICHMENT, enabled).apply();
-    }
-
-    public static boolean isTagUsbFoldersEnabled(Context context) {
-        if (context == null) return true;
-        try {
-            return getPrefs(context).getBoolean(KEY_TAG_USB_FOLDERS, true);
-        } catch (Throwable ignored) {
-            return true;
-        }
-    }
-
-    public static void setTagUsbFoldersEnabled(Context context, boolean enabled) {
-        if (context == null) return;
-        getPrefs(context).edit().putBoolean(KEY_TAG_USB_FOLDERS, enabled).apply();
-    }
-
-    public static boolean isUseUsbVolumeNameEnabled(Context context) {
-        if (context == null) return false;
-        try {
-            return getPrefs(context).getBoolean(KEY_USE_USB_VOLUME_NAME, false);
-        } catch (Throwable ignored) {
-            return false;
-        }
-    }
-
-    public static void setUseUsbVolumeNameEnabled(Context context, boolean enabled) {
-        if (context == null) return;
-        getPrefs(context).edit().putBoolean(KEY_USE_USB_VOLUME_NAME, enabled).apply();
-    }
+    public static boolean isAlwaysMirrorEnabled(Context c) { return getBool(c, KEY_ALWAYS_MIRROR, isAlwaysMirrorDefault()); }
+    public static void setAlwaysMirrorEnabled(Context c, boolean v) { setBool(c, KEY_ALWAYS_MIRROR, v, true); }
+    public static boolean isExifEnrichmentEnabled(Context c) { return getBool(c, KEY_EXIF_ENRICHMENT, true); }
+    public static void setExifEnrichmentEnabled(Context c, boolean v) { setBool(c, KEY_EXIF_ENRICHMENT, v, false); }
+    public static boolean isTagUsbFoldersEnabled(Context c) { return getBool(c, KEY_TAG_USB_FOLDERS, true); }
+    public static void setTagUsbFoldersEnabled(Context c, boolean v) { setBool(c, KEY_TAG_USB_FOLDERS, v, false); }
+    public static boolean isUseUsbVolumeNameEnabled(Context c) { return getBool(c, KEY_USE_USB_VOLUME_NAME, false); }
+    public static void setUseUsbVolumeNameEnabled(Context c, boolean v) { setBool(c, KEY_USE_USB_VOLUME_NAME, v, false); }
+    public static boolean isHashOnlyBackedUpFoldersEnabled(Context c) { return getBool(c, KEY_HASH_ONLY_BACKED_UP, true); }
+    public static void setHashOnlyBackedUpFoldersEnabled(Context c, boolean v) { setBool(c, KEY_HASH_ONLY_BACKED_UP, v, false); }
+    public static boolean isRespectNomediaNonDcim(Context c) { return getBool(c, KEY_RESPECT_NOMEDIA_NON_DCIM, true); }
+    public static boolean isCoolModeHashingEnabled(Context c) { return getHashingSpeedMode(c) != HASHING_MODE_FAST; }
+    public static void setCoolModeHashingEnabled(Context c, boolean v) { setHashingSpeedMode(c, v ? HASHING_MODE_BALANCED : HASHING_MODE_FAST); }
 
     public static int getHashingSpeedMode(Context context) {
         if (context == null) return HASHING_MODE_BALANCED;
         try {
-            SharedPreferences prefs = getPrefs(context);
-            if (prefs.contains(KEY_HASHING_SPEED_MODE)) {
-                int mode = prefs.getInt(KEY_HASHING_SPEED_MODE, HASHING_MODE_BALANCED);
-                return Math.max(HASHING_MODE_COOL, Math.min(HASHING_MODE_FAST, mode));
-            }
-            if (prefs.contains(KEY_COOL_MODE_HASHING) && !prefs.getBoolean(KEY_COOL_MODE_HASHING, true)) {
-                return HASHING_MODE_FAST;
-            }
-            return HASHING_MODE_BALANCED;
-        } catch (Throwable ignored) {
-            return HASHING_MODE_BALANCED;
-        }
+            SharedPreferences p = getPrefs(context);
+            if (p.contains(KEY_HASHING_SPEED_MODE)) return Math.max(HASHING_MODE_COOL, Math.min(HASHING_MODE_FAST, p.getInt(KEY_HASHING_SPEED_MODE, HASHING_MODE_BALANCED)));
+            if (p.contains(KEY_COOL_MODE_HASHING) && !p.getBoolean(KEY_COOL_MODE_HASHING, true)) return HASHING_MODE_FAST;
+        } catch (Throwable ignored) {}
+        return HASHING_MODE_BALANCED;
     }
 
     public static void setHashingSpeedMode(Context context, int mode) {
         if (context == null) return;
         int clamped = Math.max(HASHING_MODE_COOL, Math.min(HASHING_MODE_FAST, mode));
-        getPrefs(context).edit()
-                .putInt(KEY_HASHING_SPEED_MODE, clamped)
-                .putBoolean(KEY_COOL_MODE_HASHING, clamped != HASHING_MODE_FAST)
-                .apply();
+        getPrefs(context).edit().putInt(KEY_HASHING_SPEED_MODE, clamped).putBoolean(KEY_COOL_MODE_HASHING, clamped != HASHING_MODE_FAST).apply();
     }
 
     public static String getHashingSpeedLabel(int mode) {
-        switch (mode) {
-            case HASHING_MODE_COOL:
-                return "Cool (20 MB/s)";
-            case HASHING_MODE_FAST:
-                return "Fast (Uncapped)";
-            case HASHING_MODE_BALANCED:
-            default:
-                return "Balanced (35 MB/s)";
-        }
-    }
-
-    public static boolean isCoolModeHashingEnabled(Context context) {
-        return getHashingSpeedMode(context) != HASHING_MODE_FAST;
-    }
-
-    public static void setCoolModeHashingEnabled(Context context, boolean enabled) {
-        setHashingSpeedMode(context, enabled ? HASHING_MODE_BALANCED : HASHING_MODE_FAST);
-    }
-
-    public static boolean isHashOnlyBackedUpFoldersEnabled(Context context) {
-        if (context == null) return true;
-        try {
-            return getPrefs(context).getBoolean(KEY_HASH_ONLY_BACKED_UP, true);
-        } catch (Throwable ignored) {
-            return true;
-        }
-    }
-
-    public static void setHashOnlyBackedUpFoldersEnabled(Context context, boolean enabled) {
-        if (context == null) return;
-        getPrefs(context).edit().putBoolean(KEY_HASH_ONLY_BACKED_UP, enabled).apply();
+        return mode == HASHING_MODE_COOL ? "Cool (20 MB/s)" : (mode == HASHING_MODE_FAST ? "Fast (Uncapped)" : "Balanced (35 MB/s)");
     }
 
     public static String computeVolumeNameForSaf(String volumeId, boolean useRealVolumeName) {
-        if (!useRealVolumeName || TextUtils.isEmpty(volumeId) || "primary".equalsIgnoreCase(volumeId)) {
-            return "external_primary";
-        }
-        return volumeId.toLowerCase(Locale.US);
+        return (!useRealVolumeName || TextUtils.isEmpty(volumeId) || "primary".equalsIgnoreCase(volumeId)) ? "external_primary" : volumeId.toLowerCase(Locale.US);
     }
 
     public static long getSafCacheLimitBytes(Context context) {
         long mb = DEFAULT_SAF_CACHE_LIMIT_MB;
-        if (context != null) {
-            try {
-                mb = Math.max(64L, getPrefs(context).getLong(KEY_SAF_CACHE_LIMIT_MB, DEFAULT_SAF_CACHE_LIMIT_MB));
-            } catch (Throwable ignored) {
-            }
-        }
+        if (context != null) try { mb = Math.max(64L, getPrefs(context).getLong(KEY_SAF_CACHE_LIMIT_MB, DEFAULT_SAF_CACHE_LIMIT_MB)); } catch (Throwable ignored) {}
         return mb * 1024L * 1024L;
     }
 
-    public static boolean isRespectNomediaNonDcim(Context context) {
-        if (context == null) return true;
-        try {
-            return getPrefs(context).getBoolean(KEY_RESPECT_NOMEDIA_NON_DCIM, true);
-        } catch (Throwable ignored) {
-            return true;
-        }
-    }
-
-    /**
-     * Passthrough gate: returns false (zero SQLite overhead) until the user configures at least
-     * one SAF USB/folder grant, custom scan root, or turns on "Always mirror MediaStore".
-     */
     public static boolean isScannerActive(Context context) {
         if (context == null) return false;
         long now = System.currentTimeMillis();
-        if (cachedActiveTimestampMs > 0L && (now - cachedActiveTimestampMs) < PERMISSION_CACHE_TTL_MS) {
-            return cachedActiveValue;
-        }
-        boolean active = computeScannerActive(context);
-        cachedActiveValue = active;
+        if (cachedActiveTimestampMs > 0L && (now - cachedActiveTimestampMs) < PERMISSION_CACHE_TTL_MS) return cachedActiveValue;
+        boolean active = isAlwaysMirrorEnabled(context) || hasSafPersistedPermissions(context) || !parseConfiguredRoots(getPatchConfiguredRoots()).isEmpty();
+        if (!active) try { active = !getCustomRootStrings(getPrefs(context)).isEmpty(); } catch (Throwable ignored) {}
+        if (!active) { File extCfg = new File("/storage/emulated/0/DCIM/.morphe_scanner_roots.txt"); active = extCfg.isFile() && extCfg.length() > 0L; }
         cachedActiveTimestampMs = now;
-        return active;
-    }
-
-    private static boolean computeScannerActive(Context context) {
-        if (isAlwaysMirrorEnabled(context)) {
-            return true;
-        }
-        if (hasSafPersistedPermissions(context)) {
-            return true;
-        }
-        if (!parseConfiguredRoots(getPatchConfiguredRoots()).isEmpty()) {
-            return true;
-        }
-        try {
-            if (!getCustomRootStrings(getPrefs(context)).isEmpty()) {
-                return true;
-            }
-        } catch (Throwable ignored) {
-        }
-        File extCfg = new File("/storage/emulated/0/DCIM/.morphe_scanner_roots.txt");
-        if (extCfg.isFile() && extCfg.length() > 0L) {
-            return true;
-        }
-        return false;
+        return cachedActiveValue = active;
     }
 
     public static boolean isWithinBackupSizeLimit(long sizeBytes) {
-        if (sizeBytes < MIN_VALID_FILE_SIZE_BYTES) {
-            return false;
-        }
-        long maxLimit = isBypass200MbLimitDefault()
-                ? RAISED_BACKUP_SIZE_LIMIT_BYTES
-                : LEGACY_BACKUP_SIZE_LIMIT_BYTES;
-        return sizeBytes <= maxLimit;
+        return sizeBytes >= MIN_VALID_FILE_SIZE_BYTES
+                && sizeBytes <= (isBypass200MbLimitDefault() ? RAISED_BACKUP_SIZE_LIMIT_BYTES : LEGACY_BACKUP_SIZE_LIMIT_BYTES);
     }
 
-    public static List<String> parseConfiguredRoots(String raw) {
+    private static List<String> parseTokens(String raw, String splitRe, boolean skipComments) {
         if (TextUtils.isEmpty(raw)) return Collections.emptyList();
-        Set<String> result = new LinkedHashSet<>();
-        for (String token : raw.split("[;\r\n]+")) {
-            if (token == null) continue;
-            String trimmed = token.trim();
-            if (!trimmed.isEmpty() && !trimmed.startsWith("#")) {
-                result.add(trimmed);
-            }
+        Set<String> out = new LinkedHashSet<>();
+        for (String tok : raw.split(splitRe)) if (tok != null) {
+            String t = tok.trim();
+            if (!t.isEmpty() && (!skipComments || !t.startsWith("#"))) out.add(t);
         }
-        return new ArrayList<>(result);
+        return new ArrayList<>(out);
     }
+
+    public static List<String> parseConfiguredRoots(String raw) { return parseTokens(raw, "[;\r\n]+", true); }
 
     public static String getExtensionLower(String fileName) {
         if (fileName == null) return "";
         int dot = fileName.lastIndexOf('.');
-        if (dot <= 0 || dot == fileName.length() - 1) return "";
-        return fileName.substring(dot + 1).toLowerCase(Locale.US);
+        return (dot <= 0 || dot == fileName.length() - 1) ? "" : fileName.substring(dot + 1).toLowerCase(Locale.US);
     }
 
     public static String getTitleFromFileName(String fileName) {
@@ -431,23 +187,15 @@ public final class UsbScannerConfig {
     }
 
     public static boolean isTemporaryOrHiddenFile(String fileName) {
-        if (TextUtils.isEmpty(fileName)) return true;
-        if (fileName.startsWith(".")) return true;
+        if (TextUtils.isEmpty(fileName) || fileName.startsWith(".")) return true;
         String lower = fileName.toLowerCase(Locale.US);
-        return lower.endsWith(".tmp")
-                || lower.endsWith(".part")
-                || lower.endsWith(".crdownload")
-                || lower.endsWith(".temp")
-                || lower.startsWith(".pending-");
+        return lower.endsWith(".tmp") || lower.endsWith(".part") || lower.endsWith(".crdownload") || lower.endsWith(".temp") || lower.startsWith(".pending-");
     }
 
     public static boolean isIgnoredDirectoryName(String dirName, boolean isRootOfRemovableVolume) {
-        if (TextUtils.isEmpty(dirName)) return true;
+        if (TextUtils.isEmpty(dirName) || dirName.startsWith(".")) return true;
         String lower = dirName.toLowerCase(Locale.US);
-        if (IGNORED_DIR_NAMES.contains(lower)) return true;
-        if (dirName.startsWith(".")) return true;
-        if (isRootOfRemovableVolume && "android".equals(lower)) return true;
-        return false;
+        return IGNORED_DIR_NAMES.contains(lower) || (isRootOfRemovableVolume && "android".equals(lower));
     }
 
     public static int resolveMediaType(String fileName, String fallbackMimeType) {
@@ -462,200 +210,99 @@ public final class UsbScannerConfig {
     }
 
     public static String resolveMimeType(String fileName, String providedMimeType) {
-        String ext = getExtensionLower(fileName);
-        String mapped = IMAGE_EXT_TO_MIME.get(ext);
+        String ext = getExtensionLower(fileName), mapped = IMAGE_EXT_TO_MIME.get(ext);
+        if (mapped == null) mapped = VIDEO_EXT_TO_MIME.get(ext);
         if (mapped != null) return mapped;
-        mapped = VIDEO_EXT_TO_MIME.get(ext);
-        if (mapped != null) return mapped;
-        if (!TextUtils.isEmpty(providedMimeType)
-                && (providedMimeType.startsWith("image/") || providedMimeType.startsWith("video/"))) {
-            return providedMimeType;
-        }
-        return null;
+        return (!TextUtils.isEmpty(providedMimeType) && (providedMimeType.startsWith("image/") || providedMimeType.startsWith("video/"))) ? providedMimeType : null;
     }
 
-    /**
-     * Zero-I/O date-taken parser from common camera/screenshot filenames so Phase 1
-     * displays accurate chronological ordering in Google Photos before EXIF runs.
-     * Returns 0 if no recognizable timestamp pattern is present.
-     */
     public static long parseDateFromFileName(String fileName) {
         if (TextUtils.isEmpty(fileName)) return 0L;
         try {
-            Matcher m = PATTERN_DASHED_DT.matcher(fileName);
-            if (m.find()) {
-                return buildTimestampMs(
-                        Integer.parseInt(m.group(1)),
-                        Integer.parseInt(m.group(2)),
-                        Integer.parseInt(m.group(3)),
-                        Integer.parseInt(m.group(4)),
-                        Integer.parseInt(m.group(5)),
-                        Integer.parseInt(m.group(6))
-                );
+            for (Pattern p : new Pattern[]{PATTERN_DASHED_DT, PATTERN_COMPACT_DT}) {
+                Matcher m = p.matcher(fileName);
+                if (m.find()) return buildTimestampMs(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)),
+                        Integer.parseInt(m.group(3)), Integer.parseInt(m.group(4)), Integer.parseInt(m.group(5)), Integer.parseInt(m.group(6)));
             }
-            m = PATTERN_COMPACT_DT.matcher(fileName);
-            if (m.find()) {
-                return buildTimestampMs(
-                        Integer.parseInt(m.group(1)),
-                        Integer.parseInt(m.group(2)),
-                        Integer.parseInt(m.group(3)),
-                        Integer.parseInt(m.group(4)),
-                        Integer.parseInt(m.group(5)),
-                        Integer.parseInt(m.group(6))
-                );
-            }
-            m = PATTERN_DATE_ONLY.matcher(fileName);
-            if (m.find()) {
-                return buildTimestampMs(
-                        Integer.parseInt(m.group(1)),
-                        Integer.parseInt(m.group(2)),
-                        Integer.parseInt(m.group(3)),
-                        12, 0, 0
-                );
-            }
-        } catch (Throwable ignored) {
-        }
+            Matcher m = PATTERN_DATE_ONLY.matcher(fileName);
+            if (m.find()) return buildTimestampMs(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)), 12, 0, 0);
+        } catch (Throwable ignored) {}
         return 0L;
     }
 
-    private static long buildTimestampMs(int year, int month, int day, int hour, int min, int sec) {
-        if (year < 2000 || year > 2039 || month < 1 || month > 12 || day < 1 || day > 31) {
-            return 0L;
-        }
+    private static long buildTimestampMs(int y, int mo, int d, int h, int mi, int s) {
+        if (y < 2000 || y > 2039 || mo < 1 || mo > 12 || d < 1 || d > 31) return 0L;
         Calendar cal = Calendar.getInstance();
-        cal.set(Calendar.YEAR, year);
-        cal.set(Calendar.MONTH, month - 1);
-        cal.set(Calendar.DAY_OF_MONTH, day);
-        cal.set(Calendar.HOUR_OF_DAY, hour);
-        cal.set(Calendar.MINUTE, min);
-        cal.set(Calendar.SECOND, sec);
-        cal.set(Calendar.MILLISECOND, 0);
+        cal.set(y, mo - 1, d, h, mi, s); cal.set(Calendar.MILLISECOND, 0);
         long ts = cal.getTimeInMillis();
-        // Reject wildly future timestamps (> 1 day ahead)
-        long maxReasonable = System.currentTimeMillis() + 86_400_000L;
-        return (ts > 946_684_800_000L && ts <= maxReasonable) ? ts : 0L;
+        return (ts > 946_684_800_000L && ts <= System.currentTimeMillis() + 86_400_000L) ? ts : 0L;
     }
 
-    public static int computeBucketId(String parentDirPath) {
-        if (TextUtils.isEmpty(parentDirPath)) return 0;
-        String normalized = parentDirPath.replace('\\', '/');
-        if (normalized.length() > 1 && normalized.endsWith("/")) {
-            normalized = normalized.substring(0, normalized.length() - 1);
-        }
-        return normalized.toLowerCase(Locale.US).hashCode();
+    private static String normalizeDir(String path) {
+        String n = path.replace('\\', '/');
+        return (n.length() > 1 && n.endsWith("/")) ? n.substring(0, n.length() - 1) : n;
     }
+
+    public static int computeBucketId(String parentDirPath) { return TextUtils.isEmpty(parentDirPath) ? 0 : normalizeDir(parentDirPath).toLowerCase(Locale.US).hashCode(); }
 
     public static String computeBucketDisplayName(String parentDirPath) {
         if (TextUtils.isEmpty(parentDirPath)) return "0";
-        String normalized = parentDirPath.replace('\\', '/');
-        if (normalized.length() > 1 && normalized.endsWith("/")) {
-            normalized = normalized.substring(0, normalized.length() - 1);
-        }
-        int slash = normalized.lastIndexOf('/');
-        if (slash >= 0 && slash < normalized.length() - 1) {
-            return normalized.substring(slash + 1);
-        }
-        return normalized;
+        String n = normalizeDir(parentDirPath);
+        int slash = n.lastIndexOf('/');
+        return (slash >= 0 && slash < n.length() - 1) ? n.substring(slash + 1) : n;
     }
 
-    /**
-     * Clean SAF path builder that fixes the "FB76-DFF0:" colon bug:
-     * Given tree root "FB76-DFF0:" and child folder "Photos", produces:
-     *   volumeId          = "FB76-DFF0"
-     *   relativePath      = "USB/FB76-DFF0/Photos/"
-     *   syntheticParent   = "/storage/FB76-DFF0/Photos"
-     *   syntheticDataPath = "/storage/FB76-DFF0/Photos/<displayName>"
-     *   bucketDisplayName = "Photos (USB)" (or "Photos" when tagging disabled)
-     */
-    public static SafPathInfo buildCleanSafPathInfo(
-            String volumeIdRaw,
-            String folderWithinVolume,
-            String displayName,
-            boolean tagUsbFolder
-    ) {
+    public static SafPathInfo buildCleanSafPathInfo(String volumeIdRaw, String folderWithinVolume, String displayName, boolean tagUsbFolder) {
         String vol = sanitizeSegment(volumeIdRaw);
-        if (TextUtils.isEmpty(vol)) {
-            vol = "USB";
-        }
+        if (TextUtils.isEmpty(vol)) vol = "USB";
         boolean isPrimary = "primary".equalsIgnoreCase(vol);
-
         String cleanSub = folderWithinVolume == null ? "" : folderWithinVolume.replace('\\', '/').trim();
-        while (cleanSub.startsWith("/")) cleanSub = cleanSub.substring(1);
-        while (cleanSub.endsWith("/")) cleanSub = cleanSub.substring(0, cleanSub.length() - 1);
-        // Strip any stray volume prefix with colon if present
         int colonIdx = cleanSub.indexOf(':');
-        if (colonIdx >= 0) {
-            cleanSub = cleanSub.substring(colonIdx + 1);
-            while (cleanSub.startsWith("/")) cleanSub = cleanSub.substring(1);
-        }
+        if (colonIdx >= 0) cleanSub = cleanSub.substring(colonIdx + 1);
+        cleanSub = trimSlashes(cleanSub);
 
-        String syntheticParent;
-        String relativePath;
-        String baseFolderName;
-
+        String syntheticParent, relativePath, baseFolderName;
         if (isPrimary) {
-            syntheticParent = cleanSub.isEmpty()
-                    ? "/storage/emulated/0"
-                    : ("/storage/emulated/0/" + cleanSub);
+            syntheticParent = cleanSub.isEmpty() ? "/storage/emulated/0" : ("/storage/emulated/0/" + cleanSub);
             relativePath = cleanSub.isEmpty() ? "" : (cleanSub + "/");
             baseFolderName = cleanSub.isEmpty() ? "Internal" : computeBucketDisplayName(syntheticParent);
         } else {
-            syntheticParent = cleanSub.isEmpty()
-                    ? ("/storage/" + vol)
-                    : ("/storage/" + vol + "/" + cleanSub);
-            relativePath = cleanSub.isEmpty()
-                    ? ("USB/" + vol + "/")
-                    : ("USB/" + vol + "/" + cleanSub + "/");
+            syntheticParent = cleanSub.isEmpty() ? ("/storage/" + vol) : ("/storage/" + vol + "/" + cleanSub);
+            relativePath = cleanSub.isEmpty() ? ("USB/" + vol + "/") : ("USB/" + vol + "/" + cleanSub + "/");
             baseFolderName = cleanSub.isEmpty() ? vol : computeBucketDisplayName(syntheticParent);
         }
+        String bucketName = (!isPrimary && tagUsbFolder) ? (baseFolderName + " (USB)") : baseFolderName;
+        return new SafPathInfo(vol, relativePath, syntheticParent, syntheticParent + "/" + displayName, bucketName, computeBucketId(syntheticParent));
+    }
 
-        String bucketName = (!isPrimary && tagUsbFolder)
-                ? (baseFolderName + " (USB)")
-                : baseFolderName;
-
-        String syntheticData = syntheticParent + "/" + displayName;
-        int bucketId = computeBucketId(syntheticParent);
-        return new SafPathInfo(vol, relativePath, syntheticParent, syntheticData, bucketName, bucketId);
+    private static String trimSlashes(String s) {
+        while (s.startsWith("/")) s = s.substring(1);
+        while (s.endsWith("/")) s = s.substring(0, s.length() - 1);
+        return s;
     }
 
     public static String extractVolumeIdFromDocId(String docId) {
         if (TextUtils.isEmpty(docId)) return "USB";
         int colon = docId.indexOf(':');
-        String vol = colon > 0 ? docId.substring(0, colon) : docId;
-        return sanitizeSegment(vol);
+        return sanitizeSegment(colon > 0 ? docId.substring(0, colon) : docId);
     }
 
     public static String extractSubPathFromDocId(String docId) {
         if (TextUtils.isEmpty(docId)) return "";
         int colon = docId.indexOf(':');
-        if (colon < 0 || colon >= docId.length() - 1) {
-            return "";
-        }
-        String sub = docId.substring(colon + 1).replace('\\', '/').trim();
-        while (sub.startsWith("/")) sub = sub.substring(1);
-        while (sub.endsWith("/")) sub = sub.substring(0, sub.length() - 1);
-        return sub;
+        return (colon < 0 || colon >= docId.length() - 1) ? "" : trimSlashes(docId.substring(colon + 1).replace('\\', '/').trim());
     }
 
     public static String formatFriendlySafLabel(Uri treeUri) {
         if (treeUri == null) return "Unknown Folder";
         try {
-            String docId = DocumentsContract.getTreeDocumentId(treeUri);
-            String vol = extractVolumeIdFromDocId(docId);
-            String sub = extractSubPathFromDocId(docId);
-            if ("primary".equalsIgnoreCase(vol)) {
-                return sub.isEmpty() ? "Internal Storage (Root)" : ("Internal / " + sub);
-            }
+            String docId = DocumentsContract.getTreeDocumentId(treeUri), vol = extractVolumeIdFromDocId(docId), sub = extractSubPathFromDocId(docId);
+            if ("primary".equalsIgnoreCase(vol)) return sub.isEmpty() ? "Internal Storage (Root)" : ("Internal / " + sub);
             return sub.isEmpty() ? ("USB " + vol + " (Entire Drive)") : ("USB " + vol + " / " + sub);
-        } catch (Throwable ignored) {
-            return treeUri.toString();
-        }
+        } catch (Throwable ignored) { return treeUri.toString(); }
     }
 
-    private static String sanitizeSegment(String s) {
-        if (s == null) return "";
-        return s.replace(":", "").replace("/", "").replace("\\", "").trim();
-    }
+    private static String sanitizeSegment(String s) { return s == null ? "" : s.replace(":", "").replace("/", "").replace("\\", "").trim(); }
 
     public static String computeRelativePath(String fullFilePath) {
         if (TextUtils.isEmpty(fullFilePath)) return "DCIM/Camera/";
@@ -663,15 +310,8 @@ public final class UsbScannerConfig {
         int lastSlash = normalized.lastIndexOf('/');
         if (lastSlash <= 0) return "DCIM/";
         String parentPath = normalized.substring(0, lastSlash);
-        String[] prefixes = new String[]{
-                "/storage/emulated/0/",
-                "/storage/self/primary/",
-                "/sdcard/",
-                "/mnt/sdcard/"
-        };
-        for (String prefix : prefixes) {
-            String noSlash = prefix.substring(0, prefix.length() - 1);
-            if (parentPath.equalsIgnoreCase(noSlash)) return "";
+        for (String prefix : new String[]{"/storage/emulated/0/", "/storage/self/primary/", "/sdcard/", "/mnt/sdcard/"}) {
+            if (parentPath.equalsIgnoreCase(prefix.substring(0, prefix.length() - 1))) return "";
             if (parentPath.regionMatches(true, 0, prefix, 0, prefix.length())) {
                 String rel = parentPath.substring(prefix.length());
                 return rel.endsWith("/") ? rel : (rel + "/");
@@ -687,394 +327,150 @@ public final class UsbScannerConfig {
         return computeBucketDisplayName(parentPath) + "/";
     }
 
+    private static boolean hasPerm(Context ctx, int pid, int uid, String... perms) {
+        for (String p : perms) if (ctx.checkPermission(p, pid, uid) == PackageManager.PERMISSION_GRANTED) return true;
+        return false;
+    }
+
     public static boolean hasStorageRuntimePermission(Context context) {
         if (context == null) return false;
         long now = System.currentTimeMillis();
-        if (cachedStoragePermTimestampMs > 0L && (now - cachedStoragePermTimestampMs) < PERMISSION_CACHE_TTL_MS) {
-            return cachedStoragePermValue;
-        }
-        boolean granted = computeStorageRuntimePermission(context);
-        cachedStoragePermValue = granted;
+        if (cachedStoragePermTimestampMs > 0L && (now - cachedStoragePermTimestampMs) < PERMISSION_CACHE_TTL_MS) return cachedStoragePermValue;
+        boolean granted = false;
+        try { if (Build.VERSION.SDK_INT >= 30 && Environment.isExternalStorageManager()) granted = true; } catch (Throwable ignored) {}
+        if (!granted) try {
+            int pid = Process.myPid(), uid = Process.myUid();
+            if (Build.VERSION.SDK_INT >= 33) granted = hasPerm(context, pid, uid, "android.permission.READ_MEDIA_IMAGES", "android.permission.READ_MEDIA_VIDEO");
+            if (!granted && Build.VERSION.SDK_INT >= 34) granted = hasPerm(context, pid, uid, "android.permission.READ_MEDIA_VISUAL_USER_SELECTED");
+            if (!granted) granted = hasPerm(context, pid, uid, "android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE");
+        } catch (Throwable ignored) {}
         cachedStoragePermTimestampMs = now;
-        return granted;
-    }
-
-    private static boolean computeStorageRuntimePermission(Context context) {
-        try {
-            if (Build.VERSION.SDK_INT >= 30 && Environment.isExternalStorageManager()) {
-                return true;
-            }
-        } catch (Throwable ignored) {
-        }
-        try {
-            int pid = Process.myPid();
-            int uid = Process.myUid();
-            if (Build.VERSION.SDK_INT >= 33) {
-                boolean hasImages = context.checkPermission("android.permission.READ_MEDIA_IMAGES", pid, uid)
-                        == PackageManager.PERMISSION_GRANTED;
-                boolean hasVideo = context.checkPermission("android.permission.READ_MEDIA_VIDEO", pid, uid)
-                        == PackageManager.PERMISSION_GRANTED;
-                if (hasImages || hasVideo) return true;
-            }
-            if (Build.VERSION.SDK_INT >= 34) {
-                boolean hasPartial = context.checkPermission("android.permission.READ_MEDIA_VISUAL_USER_SELECTED", pid, uid)
-                        == PackageManager.PERMISSION_GRANTED;
-                if (hasPartial) return true;
-            }
-            return context.checkPermission("android.permission.READ_EXTERNAL_STORAGE", pid, uid)
-                    == PackageManager.PERMISSION_GRANTED
-                    || context.checkPermission("android.permission.WRITE_EXTERNAL_STORAGE", pid, uid)
-                    == PackageManager.PERMISSION_GRANTED;
-        } catch (Throwable ignored) {
-            return false;
-        }
+        return cachedStoragePermValue = granted;
     }
 
     public static boolean hasSafPersistedPermissions(Context context) {
         if (context == null) return false;
         long now = System.currentTimeMillis();
-        if (cachedSafPermTimestampMs > 0L && (now - cachedSafPermTimestampMs) < PERMISSION_CACHE_TTL_MS) {
-            return cachedSafPermValue;
-        }
-        boolean granted = !getAuthorizedSafTreeUris(context).isEmpty();
-        cachedSafPermValue = granted;
+        if (cachedSafPermTimestampMs > 0L && (now - cachedSafPermTimestampMs) < PERMISSION_CACHE_TTL_MS) return cachedSafPermValue;
         cachedSafPermTimestampMs = now;
-        return granted;
+        return cachedSafPermValue = !getAuthorizedSafTreeUris(context).isEmpty();
     }
 
-    public static boolean hasAnyMediaAccess(Context context) {
-        return hasStorageRuntimePermission(context) || hasSafPersistedPermissions(context);
-    }
+    public static boolean hasAnyMediaAccess(Context context) { return hasStorageRuntimePermission(context) || hasSafPersistedPermissions(context); }
 
-    /**
-     * Returns ONLY currently valid persisted SAF tree URIs actually held by the OS
-     * (ContentResolver.getPersistedUriPermissions()). Automatically prunes stale/revoked URIs
-     * from SharedPreferences so an unplugged/revoked USB drive never gets stuck in a zombie
-     * "ACTIVE + Unplugged" UI state.
-     */
     public static List<Uri> getAuthorizedSafTreeUris(Context context) {
         if (context == null) return Collections.emptyList();
         Set<Uri> validPersisted = new LinkedHashSet<>();
         try {
             ContentResolver resolver = context.getContentResolver();
-            if (resolver != null) {
-                List<UriPermission> perms = resolver.getPersistedUriPermissions();
-                if (perms != null) {
-                    for (UriPermission perm : perms) {
-                        if (perm != null && perm.isReadPermission() && perm.getUri() != null) {
-                            validPersisted.add(perm.getUri());
-                        }
-                    }
-                }
-            }
-        } catch (Throwable t) {
-            Log.w(TAG, "Failed reading persisted URI permissions", t);
-        }
-
-        // Keep SharedPreferences in sync by pruning any stale URIs the OS no longer grants
+            List<UriPermission> perms = resolver != null ? resolver.getPersistedUriPermissions() : null;
+            if (perms != null) for (UriPermission perm : perms) if (perm != null && perm.isReadPermission() && perm.getUri() != null) validPersisted.add(perm.getUri());
+        } catch (Throwable t) { Log.w(TAG, "Failed reading persisted URI permissions", t); }
         try {
             SharedPreferences prefs = getPrefs(context);
             String raw = prefs.getString(KEY_CUSTOM_SAF_URIS, "");
             if (!TextUtils.isEmpty(raw)) {
-                Set<String> validStrs = new LinkedHashSet<>();
+                Set<String> validStrs = new LinkedHashSet<>(), kept = new LinkedHashSet<>();
                 for (Uri u : validPersisted) validStrs.add(u.toString());
-                Set<String> kept = new LinkedHashSet<>();
                 boolean pruned = false;
-                for (String part : raw.split("\n")) {
-                    String trimmed = part.trim();
-                    if (trimmed.isEmpty()) continue;
-                    if (validStrs.contains(trimmed)) {
-                        kept.add(trimmed);
-                    } else {
-                        pruned = true;
-                    }
-                }
-                if (pruned) {
-                    prefs.edit().putString(KEY_CUSTOM_SAF_URIS, TextUtils.join("\n", kept)).apply();
-                }
+                for (String t : parseTokens(raw, "\n", false)) { if (validStrs.contains(t)) kept.add(t); else pruned = true; }
+                if (pruned) prefs.edit().putString(KEY_CUSTOM_SAF_URIS, TextUtils.join("\n", kept)).apply();
             }
-        } catch (Throwable ignored) {
-        }
-
+        } catch (Throwable ignored) {}
         return new ArrayList<>(validPersisted);
     }
 
-    public static void addCustomSafTreeUri(Context context, Uri treeUri) {
-        if (context == null || treeUri == null) return;
+    private static void editLinePref(Context context, String key, String entry, boolean add) {
+        if (context == null || TextUtils.isEmpty(entry)) return;
         SharedPreferences prefs = getPrefs(context);
-        Set<String> uris = new LinkedHashSet<>();
-        String existing = prefs.getString(KEY_CUSTOM_SAF_URIS, "");
-        if (!TextUtils.isEmpty(existing)) {
-            for (String s : existing.split("\n")) {
-                if (!s.trim().isEmpty()) uris.add(s.trim());
-            }
-        }
-        uris.add(treeUri.toString());
-        prefs.edit().putString(KEY_CUSTOM_SAF_URIS, TextUtils.join("\n", uris)).apply();
+        Set<String> lines = new LinkedHashSet<>(parseTokens(prefs.getString(key, ""), "\n", false));
+        if (add) lines.add(entry.trim()); else lines.remove(entry.trim());
+        prefs.edit().putString(key, TextUtils.join("\n", lines)).apply();
         invalidateCache();
     }
 
-    public static void removeSafTreeUri(Context context, Uri treeUri) {
-        if (context == null || treeUri == null) return;
-        try {
-            context.getContentResolver().releasePersistableUriPermission(
-                    treeUri,
-                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
-            );
-        } catch (Throwable ignored) {
-        }
-        try {
-            SharedPreferences prefs = getPrefs(context);
-            Set<String> uris = new LinkedHashSet<>();
-            String existing = prefs.getString(KEY_CUSTOM_SAF_URIS, "");
-            if (!TextUtils.isEmpty(existing)) {
-                for (String s : existing.split("\n")) {
-                    String t = s.trim();
-                    if (!t.isEmpty() && !t.equals(treeUri.toString())) {
-                        uris.add(t);
-                    }
-                }
-            }
-            prefs.edit().putString(KEY_CUSTOM_SAF_URIS, TextUtils.join("\n", uris)).apply();
-        } catch (Throwable ignored) {
-        }
-        invalidateCache();
+    public static void addCustomSafTreeUri(Context c, Uri u) { if (u != null) editLinePref(c, KEY_CUSTOM_SAF_URIS, u.toString(), true); }
+
+    public static void removeSafTreeUri(Context c, Uri u) {
+        if (c == null || u == null) return;
+        try { c.getContentResolver().releasePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Throwable ignored) {}
+        editLinePref(c, KEY_CUSTOM_SAF_URIS, u.toString(), false);
     }
 
-    public static void addCustomScanRoot(Context context, String path) {
-        if (context == null || TextUtils.isEmpty(path)) return;
-        SharedPreferences prefs = getPrefs(context);
-        Set<String> roots = new LinkedHashSet<>(getCustomRootStrings(prefs));
-        roots.add(path.trim());
-        prefs.edit().putString(KEY_CUSTOM_ROOTS, TextUtils.join("\n", roots)).apply();
-        invalidateCache();
-    }
+    public static void addCustomScanRoot(Context c, String path) { editLinePref(c, KEY_CUSTOM_ROOTS, path, true); }
+    public static void removeCustomScanRoot(Context c, String path) { editLinePref(c, KEY_CUSTOM_ROOTS, path, false); }
+    public static List<String> getCustomRootStrings(SharedPreferences prefs) { return prefs == null ? Collections.emptyList() : parseTokens(prefs.getString(KEY_CUSTOM_ROOTS, ""), "\n", false); }
 
-    public static void removeCustomScanRoot(Context context, String path) {
-        if (context == null || TextUtils.isEmpty(path)) return;
-        SharedPreferences prefs = getPrefs(context);
-        Set<String> roots = new LinkedHashSet<>(getCustomRootStrings(prefs));
-        roots.remove(path.trim());
-        prefs.edit().putString(KEY_CUSTOM_ROOTS, TextUtils.join("\n", roots)).apply();
-        invalidateCache();
-    }
-
-    public static List<String> getCustomRootStrings(SharedPreferences prefs) {
-        List<String> list = new ArrayList<>();
-        if (prefs == null) return list;
-        String raw = prefs.getString(KEY_CUSTOM_ROOTS, "");
-        if (!TextUtils.isEmpty(raw)) {
-            for (String line : raw.split("\n")) {
-                String trimmed = line.trim();
-                if (!trimmed.isEmpty()) list.add(trimmed);
-            }
-        }
-        return list;
-    }
-
-    /**
-     * Resolves active direct filesystem roots:
-     * - Primary internal storage: DCIM, Pictures, Movies (only when alwaysMirror is on or direct scan needed)
-     * - Secondary/removable volumes (SD cards / Android 10 USB): ENTIRE volume root (skipping Android/ & hidden dirs)
-     * - Patch-configured & user-configured custom roots
-     */
     public static List<File> getActiveFilesystemScanRoots(Context context) {
-        if (isMainThread() || !hasStorageRuntimePermission(context)) {
-            return Collections.emptyList();
-        }
-
-        Set<String> seenPaths = new LinkedHashSet<>();
+        if (isMainThread() || !hasStorageRuntimePermission(context)) return Collections.emptyList();
+        Set<String> seen = new LinkedHashSet<>();
         List<File> roots = new ArrayList<>();
-
         File primary = null;
-        try {
-            primary = Environment.getExternalStorageDirectory();
-        } catch (Throwable ignored) {
-        }
-        String primaryCanonical = canonicalOrAbsolute(primary);
-
-        // 1. Primary standard media folders
-        if (primary != null) {
-            addIfDirectory(roots, seenPaths, new File(primary, "DCIM"));
-            addIfDirectory(roots, seenPaths, new File(primary, "Pictures"));
-            addIfDirectory(roots, seenPaths, new File(primary, "Movies"));
-        }
-
-        // 2. Removable / secondary volumes: scan entire volume root (not just DCIM/Pictures/Movies!)
-        List<File> volumes = discoverRemovableVolumes(context, primaryCanonical);
-        for (File vol : volumes) {
-            addIfDirectory(roots, seenPaths, vol);
-        }
-
-        // 3. Patch-configured custom roots
-        for (String customPath : parseConfiguredRoots(getPatchConfiguredRoots())) {
-            addIfDirectory(roots, seenPaths, new File(customPath));
-        }
-
-        // 4. User-configured roots from prefs & config file
+        try { primary = Environment.getExternalStorageDirectory(); } catch (Throwable ignored) {}
+        if (primary != null) for (String sub : new String[]{"DCIM", "Pictures", "Movies"}) addIfDirectory(roots, seen, new File(primary, sub));
+        for (File vol : discoverRemovableVolumes(context, canonicalOrAbsolute(primary))) addIfDirectory(roots, seen, vol);
+        for (String p : parseConfiguredRoots(getPatchConfiguredRoots())) addIfDirectory(roots, seen, new File(p));
         if (context != null) {
-            try {
-                for (String customPath : getCustomRootStrings(getPrefs(context))) {
-                    addIfDirectory(roots, seenPaths, new File(customPath));
-                }
-            } catch (Throwable ignored) {
+            try { for (String p : getCustomRootStrings(getPrefs(context))) addIfDirectory(roots, seen, new File(p)); } catch (Throwable ignored) {}
+            for (File cfg : new File[]{new File(context.getFilesDir(), "morphe_scanner_roots.txt"), new File("/storage/emulated/0/DCIM/.morphe_scanner_roots.txt")}) {
+                for (String t : parseTokens(LocalLibraryIndex.readUtf8File(cfg), "\n", true)) addIfDirectory(roots, seen, new File(t));
             }
-            loadExternalConfigRoots(context, roots, seenPaths);
         }
-
         return roots;
     }
 
+    @SuppressLint({"DiscouragedPrivateApi", "SoonBlockedPrivateApi"})
     private static List<File> discoverRemovableVolumes(Context context, String primaryCanonical) {
         List<File> volumes = new ArrayList<>();
         Set<String> seen = new LinkedHashSet<>();
-        if (primaryCanonical != null) {
-            seen.add(primaryCanonical);
-        }
-
+        if (primaryCanonical != null) seen.add(primaryCanonical);
         if (context != null && Build.VERSION.SDK_INT >= 24) {
             try {
                 StorageManager sm = (StorageManager) context.getSystemService(Context.STORAGE_SERVICE);
-                if (sm != null) {
-                    List<StorageVolume> svList = sm.getStorageVolumes();
-                    Method getDirMethod = null;
-                    try {
-                        getDirMethod = StorageVolume.class.getMethod("getDirectory");
-                    } catch (NoSuchMethodException ignored) {
-                    }
-                    Method getPathMethod = (getDirMethod == null && Build.VERSION.SDK_INT < 30)
-                            ? resolveLegacyStorageVolumeGetPath()
-                            : null;
-                    for (StorageVolume sv : svList) {
-                        if (sv == null || sv.isPrimary()) continue;
-                        File volDir = null;
-                        if (getDirMethod != null) {
-                            volDir = (File) getDirMethod.invoke(sv);
-                        } else if (getPathMethod != null) {
-                            Object p = getPathMethod.invoke(sv);
-                            if (p instanceof String) volDir = new File((String) p);
-                        }
-                        if (volDir != null && volDir.isDirectory() && volDir.canRead()) {
-                            String c = canonicalOrAbsolute(volDir);
-                            if (c != null && seen.add(c)) {
-                                volumes.add(volDir);
-                            }
-                        }
-                    }
+                Method getDir = null, getPath = null;
+                try { getDir = StorageVolume.class.getMethod("getDirectory"); } catch (NoSuchMethodException ignored) {}
+                if (getDir == null && Build.VERSION.SDK_INT < 30) try { getPath = StorageVolume.class.getDeclaredMethod("getPath"); getPath.setAccessible(true); } catch (Throwable ignored) {}
+                List<StorageVolume> svList = sm != null ? sm.getStorageVolumes() : null;
+                if (svList != null) for (StorageVolume sv : svList) {
+                    if (sv == null || sv.isPrimary()) continue;
+                    addIfDirectory(volumes, seen, getDir != null ? (File) getDir.invoke(sv) : (getPath != null && getPath.invoke(sv) instanceof String ? new File((String) getPath.invoke(sv)) : null));
                 }
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) {}
         }
-
-        // Well-known Android 10 / head-unit fallback paths
-        String[] candidates = new String[]{
-                "/storage/sdcard1",
-                "/storage/usb0",
-                "/storage/usb1",
-                "/storage/usbotg"
-        };
-        for (String path : candidates) {
-            File f = new File(path);
-            if (f.isDirectory() && f.canRead()) {
-                String c = canonicalOrAbsolute(f);
-                if (c != null && seen.add(c)) {
-                    volumes.add(f);
-                }
-            }
-        }
+        for (String path : new String[]{"/storage/sdcard1", "/storage/usb0", "/storage/usb1", "/storage/usbotg"}) addIfDirectory(volumes, seen, new File(path));
         return volumes;
-    }
-
-    private static void loadExternalConfigRoots(Context context, List<File> roots, Set<String> seenPaths) {
-        File[] configCandidates = new File[]{
-                new File(context.getFilesDir(), "morphe_scanner_roots.txt"),
-                new File("/storage/emulated/0/DCIM/.morphe_scanner_roots.txt")
-        };
-        for (File cfg : configCandidates) {
-            if (!cfg.isFile() || !cfg.canRead()) continue;
-            try (BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(new FileInputStream(cfg), StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    String trimmed = line.trim();
-                    if (trimmed.isEmpty() || trimmed.startsWith("#")) continue;
-                    addIfDirectory(roots, seenPaths, new File(trimmed));
-                }
-            } catch (Throwable ignored) {
-            }
-        }
     }
 
     private static void addIfDirectory(List<File> list, Set<String> seen, File dir) {
         if (dir == null) return;
-        try {
-            if (!dir.exists() || !dir.isDirectory() || !dir.canRead()) return;
-            String canonical = canonicalOrAbsolute(dir);
-            if (canonical != null && seen.add(canonical)) {
-                list.add(dir);
-            }
-        } catch (Throwable ignored) {
-        }
+        try { if (dir.isDirectory() && dir.canRead()) { String c = canonicalOrAbsolute(dir); if (c != null && seen.add(c)) list.add(dir); } }
+        catch (Throwable ignored) {}
     }
 
-    @SuppressLint({"DiscouragedPrivateApi", "SoonBlockedPrivateApi"})
-    private static Method resolveLegacyStorageVolumeGetPath() {
-        try {
-            Method m = StorageVolume.class.getDeclaredMethod("getPath");
-            m.setAccessible(true);
-            return m;
-        } catch (Throwable ignored) {
-            return null;
-        }
-    }
-
-    /**
-     * Returns currently mounted removable StorageVolumes (USB OTG / SD cards) for one-tap SAF grant UI.
-     */
     public static List<StorageVolume> getMountedRemovableVolumes(Context context) {
         List<StorageVolume> result = new ArrayList<>();
         if (context == null || Build.VERSION.SDK_INT < 24) return result;
         try {
             StorageManager sm = (StorageManager) context.getSystemService(Context.STORAGE_SERVICE);
-            if (sm == null) return result;
-            List<StorageVolume> all = sm.getStorageVolumes();
-            if (all == null) return result;
-            for (StorageVolume sv : all) {
-                if (sv == null || sv.isPrimary()) continue;
-                if (!sv.isRemovable()) continue;
-                if (Environment.MEDIA_MOUNTED.equals(sv.getState())
-                        || Environment.MEDIA_MOUNTED_READ_ONLY.equals(sv.getState())) {
-                    result.add(sv);
-                }
+            List<StorageVolume> all = sm != null ? sm.getStorageVolumes() : null;
+            if (all != null) for (StorageVolume sv : all) {
+                if (sv != null && !sv.isPrimary() && sv.isRemovable() && (Environment.MEDIA_MOUNTED.equals(sv.getState()) || Environment.MEDIA_MOUNTED_READ_ONLY.equals(sv.getState()))) result.add(sv);
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) {}
         return result;
     }
 
     public static boolean isVolumeAlreadyAuthorized(Context context, String uuid) {
         if (context == null || TextUtils.isEmpty(uuid)) return false;
         String needle = uuid.toLowerCase(Locale.US);
-        for (Uri uri : getAuthorizedSafTreeUris(context)) {
-            if (uri == null) continue;
-            try {
-                String docId = DocumentsContract.getTreeDocumentId(uri);
-                String vol = extractVolumeIdFromDocId(docId);
-                if (needle.equals(vol.toLowerCase(Locale.US))) {
-                    return true;
-                }
-            } catch (Throwable ignored) {
-            }
-        }
+        for (Uri uri : getAuthorizedSafTreeUris(context)) if (uri != null) try {
+            if (needle.equals(extractVolumeIdFromDocId(DocumentsContract.getTreeDocumentId(uri)).toLowerCase(Locale.US))) return true;
+        } catch (Throwable ignored) {}
         return false;
     }
 
     private static String canonicalOrAbsolute(File f) {
         if (f == null) return null;
-        try {
-            return f.getCanonicalPath();
-        } catch (Throwable t) {
-            return f.getAbsolutePath();
-        }
+        try { return f.getCanonicalPath(); } catch (Throwable t) { return f.getAbsolutePath(); }
     }
 }

@@ -20,32 +20,14 @@
 
 package me.toidicakhia.patches.locket.history
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.util.matchSingle
-import me.toidicakhia.patches.locket.*
-import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
-import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
-
-private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
 @Suppress("unused")
-val locketCatchUpDeckPatch = bytecodePatch(
+val locketCatchUpDeckPatch = locketConfigTogglePatch(
     name = "Unlock Catch Up deck",
     description = "Shows the Catch Up swipe deck for moments you missed. " +
         "Applies after restart.",
-    default = true
-) {
-    compatibleWith(LOCKET_COMPATIBILITY)
-    category(LocketCategories.HISTORY)
-    dependsOn(locketExtraMenuPatch)
-    dependsOn(locketConfigConstantsPatch)
-    extendWith("extensions/extension.mpe")
-
-    execute {
-    // 🐉 catch-up-deck-cd3b19
-        LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(1, "invoke-static {}, $SETTINGS->markCatchUpDeckPatchApplied()V")
-        }
-    }
-}
+    category = LocketCategories.HISTORY,
+    markMethod = "markCatchUpDeckPatchApplied",
+)

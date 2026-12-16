@@ -4,6 +4,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/5606
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04.
  *
  * modified by lavinhoque33, 2026-10-17: ported to the RVX fork (shared extension module, fork
  * Logger/Utils/Requester packages, album redirect coexistence).
@@ -183,6 +184,7 @@ public final class EnableAudioVideoSwitchPatch {
 
     private static void openCounterpart(Context context) {
         if (busy || PillAvailability.keepsNativeSwitch() || !Utils.isInternetReachable()) return;
+        AlbumMusicVideoPatch.onManualVideoSwitch();
         busy = true;
 
         Utils.runOnBackgroundThread(() -> {

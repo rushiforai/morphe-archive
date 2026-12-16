@@ -29,10 +29,14 @@ final class WazeOverlay implements FrameRelay.Overlay {
     private final Paint image = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final WazeOverlayIcons icons;
     private final WazeAlertRail rail;
-    private final OverlayPlacement speedometerPlacement = new OverlayPlacement();
+    // Keep independent fit results for the header alone and each possible V3 row count.
+    private final OverlayPlacement[] speedometerPlacements = {
+            new OverlayPlacement(), new OverlayPlacement(), new OverlayPlacement()
+    };
     private final OverlayPlacement speedometerWithRailPlacement = new OverlayPlacement();
     private final OverlayPlacement alertPlacement = new OverlayPlacement();
     private WazeSpeedometer face;
+    private IntegratedSpeedometer integrated;
 
     WazeOverlay(AssetManager assets, OverlaySettings settings) {
         this.assets = assets;
@@ -66,20 +70,21 @@ final class WazeOverlay implements FrameRelay.Overlay {
     }
 
     @Override
-    public void draw(Canvas canvas, Rect area, Rect safe, float density) {
+    public boolean draw(Canvas canvas, Rect area, Rect safe, float density) {
         WazeData data = this.data;
-        int leadMeters = settings.xadas ? this.leadMeters : -1;
-        if (data == null && leadMeters < 0 || !settings.enabled) return;
-        if (data == null) data = WazeData.NONE;
-        boolean waze = data != WazeData.NONE;
-        if (face == null) face = new WazeSpeedometer(assets);
-        float scale = settings.scale / 100f;
         int style = settings.style;
+        boolean v3 = style == OverlaySettings.STYLE_INTEGRATED;
+        if (!v3) integrated = null;
+        int leadMeters = settings.xadas ? this.leadMeters : -1;
+        if (!settings.enabled || (!v3 && data == null && leadMeters < 0)) return false;
+        if (data == null) data = WazeData.NONE;
+        boolean waze = v3 || data != WazeData.NONE;
+        float scale = settings.scale / 100f;
         float diameter = Math.max(48, 88 * density * scale);
 
         // The cluster, as AaSpeedo lays it out.
-        float clusterWidth = waze ? WazeSpeedometer.width(style, diameter) : 0;
-        float clusterHeight = waze ? diameter : 0;
+        float clusterWidth = v3 ? IntegratedSpeedometer.width(diameter)
+                : waze ? WazeSpeedometer.width(style, diameter) : 0;
         Bitmap average = data.averageZone ? icons.icon("alerts/no_passing_in.png") : null;
         float gap = Math.max(3, 6 * density * scale);
         float signsWidth = waze ? clusterWidth + (average == null ? 0 : gap + diameter) : 0;
@@ -88,7 +93,7 @@ final class WazeOverlay implements FrameRelay.Overlay {
         boolean showLead = leadMeters >= 0;
         float leadSize = showLead ? Math.max(diameter * 1.2f, 64) : 0;
         float width = Math.max(signsWidth, leadSize);
-        float leadTop = clusterHeight + (showLead && clusterHeight > 0 ? gap : 0);
+        float leadTop = waze ? diameter + (showLead ? gap : 0) : 0;
 
         boolean right = settings.position == OverlaySettings.TOP_RIGHT;
         boolean ignoreSafeZone = settings.ignoreSpeedometerSafeZone;
@@ -96,23 +101,31 @@ final class WazeOverlay implements FrameRelay.Overlay {
         viewport.offset(-area.left, -area.top);
         float margin = 12 * density;
         int boxWidth = (int) Math.ceil(width);
-        int boxHeight = (int) Math.ceil(leadTop + leadSize);
         // Wide Maps layouts put a column of map controls along the left edge.
         float leftInset = (safe.width() / density >= 720 ? 112 : 12) * density;
         int x = right ? Math.round(viewport.right - margin) - boxWidth : Math.round(viewport.left + leftInset);
         int y = Math.round(viewport.top + (right ? margin : 136 * density));
-        Rect requested = new Rect(x, y, x + boxWidth, y + boxHeight);
+        Rect requested;
         // Keep the limit sign large enough to read even when the available gap is very small.
         float minimum = settings.dynamicSpeedometer ? Math.min(1, 36 * density / diameter) : 1;
         List<Rect> cards = this.cards;
         List<Rect> speedometerCards = ignoreSafeZone ? Collections.emptyList() : cards;
         int overlayGap = Math.round(8 * density);
-        OverlayPlacement.Result placement = speedometerPlacement.fit(viewport, requested, right, minimum,
-                overlayGap, speedometerCards);
+        // On a very short viewport keep the nearest alert, then the header, in that order.
+        int capacity = v3 ? 2 : 0;
+        OverlayPlacement.Result placement;
+        while (true) {
+            float tail = v3 ? IntegratedSpeedometer.height(diameter, capacity) - diameter : 0;
+            // OverlayPlacement retains the request as its cache key.
+            requested = new Rect(x, y, x + boxWidth, y + (int) Math.ceil(leadTop + leadSize + tail));
+            placement = speedometerPlacements[capacity].fit(viewport, requested, right, minimum, overlayGap, speedometerCards);
+            if (placement != null || capacity == 0) break;
+            capacity--;
+        }
         int alertPosition = settings.alertPosition;
         boolean useRail = settings.alertRail;
         List<WazeData.Alert> alerts = useRail ? data.upcoming : data.upcomingList;
-        if (!alerts.isEmpty()) {
+        if (!v3 && !alerts.isEmpty()) {
             WazeAlertRail.Layout layout = useRail ? WazeAlertRail.Layout.RAIL : WazeAlertRail.Layout.COLUMN;
             float alertWidth = layout.width(alerts.size());
             float alertHeight = layout.height(alerts.size(), false);
@@ -150,14 +163,22 @@ final class WazeOverlay implements FrameRelay.Overlay {
                 canvas.restoreToCount(saved);
             }
         }
-        if (placement == null) return;
+        if (placement == null) return false;
         int saved = canvas.save();
         canvas.translate(area.left + placement.bounds.left, area.top + placement.bounds.top);
         canvas.scale(placement.scale, placement.scale);
         float signsLeft = right ? width - signsWidth : 0;
 
+        boolean animating = false;
         if (waze) {
-            face.draw(canvas, signsLeft, 0, diameter, style, data.limit, data.speed, data.overspeed);
+            if (v3) {
+                if (integrated == null) integrated = new IntegratedSpeedometer(icons);
+                animating = integrated.draw(canvas, signsLeft, diameter, data, capacity);
+                leadTop = integrated.visibleHeight(diameter) + gap;
+            } else {
+                if (face == null) face = new WazeSpeedometer(assets);
+                face.draw(canvas, signsLeft, 0, diameter, style, data.limit, data.speed, data.overspeed);
+            }
             if (average != null) {
                 canvas.drawBitmap(average, null, new RectF(signsLeft + clusterWidth + gap, 0,
                         signsLeft + clusterWidth + gap + diameter, diameter), image);
@@ -170,6 +191,7 @@ final class WazeOverlay implements FrameRelay.Overlay {
         }
 
         canvas.restoreToCount(saved);
+        return animating;
     }
 
     private static Rect alertViewport(Rect area, Rect safe, float density, boolean right) {

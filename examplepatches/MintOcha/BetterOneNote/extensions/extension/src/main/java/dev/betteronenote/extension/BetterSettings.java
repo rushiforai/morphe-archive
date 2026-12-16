@@ -8,6 +8,7 @@ public final class BetterSettings {
     private static final String KEY_STYLUS_ONLY = "stylus_only_drawing";
     private static final String KEY_SHARPER_PRINTOUTS = "sharper_pdf_printouts";
     private static final String KEY_COMPACT_RIBBON = "ribbon_collapsed";
+    private static final String KEY_CACHED_FONTS = "cached_font_names";
 
     private static volatile SharedPreferences prefs;
 
@@ -43,5 +44,15 @@ public final class BetterSettings {
 
     public static void setRibbonCollapsed(boolean collapsed) {
         if (prefs != null) prefs.edit().putBoolean(KEY_COMPACT_RIBBON, collapsed).apply();
+    }
+
+    public static String cachedFontsRaw() {
+        return prefs != null ? prefs.getString(KEY_CACHED_FONTS, null) : null;
+    }
+
+    public static void setCachedFontsRaw(String raw) {
+        if (prefs != null && raw != null && !raw.isEmpty()) {
+            prefs.edit().putString(KEY_CACHED_FONTS, raw).apply();
+        }
     }
 }

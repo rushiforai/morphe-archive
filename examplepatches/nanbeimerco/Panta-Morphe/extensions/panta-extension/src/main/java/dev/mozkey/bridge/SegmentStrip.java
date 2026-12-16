@@ -42,6 +42,11 @@ public final class SegmentStrip {
     private static final long COMPLETE_DELAY_MS = 300;
     /** The completion shown after the sentence: {start, tail, key, value, reading}, or null. */
     private static String[] completion;
+    // Every completion found (the first is the one shown), for the list on a long press.
+    private static List<String[]> completionList = new ArrayList<>();
+    private static boolean listRaised;  // Gboard's candidate bar lists the completions
+    private static long listAskedAt;
+    private static final Object LIST_TOKEN = new Object();
 
     private static final Handler main = new Handler(Looper.getMainLooper());
     private static final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -836,8 +841,13 @@ public final class SegmentStrip {
             if ("\u0018".equals(r)) return;  // a key came: the next refresh asks again
             main.post(() -> {
                 if (gen != generation || !reading.equals(currentReading())) return;
-                String[] f = r.isEmpty() ? null : r.split("\t", -1);
-                completion = completionOn && f != null && f.length >= 5 && f[4].equals(reading) ? f : null;
+                List<String[]> list = new ArrayList<>();
+                for (String line : r.split("\n")) {
+                    String[] f = line.split("\t", -1);
+                    if (f.length >= 5 && f[4].equals(reading)) list.add(f);
+                }
+                completionList = list;
+                completion = completionOn && !list.isEmpty() ? list.get(0) : null;
                 if (completion != null) MozkeyBridge.trace("strip completion " + completion[3]);
                 render();
             });
@@ -866,6 +876,8 @@ public final class SegmentStrip {
         // It replaces the end (気まぐれ -> きまぐれオレンジ☆ロード): the part of the word for
         // what is typed goes first, small (the head), then the rest as a plain completion.
         int split = untypedStart(value, completion[2].substring(Math.min(completion[2].length(), completion[1].length())));
+        // The end in kanji (めぞん一刻: っこく is not in it): the head is found from the start.
+        if (split <= 0) split = typedEnd(value, completion[1]);
         if (split <= 0) return new String[] {value, "1", null};
         return new String[] {value.substring(split), "1", value.substring(0, split)};
     }
@@ -892,6 +904,75 @@ public final class SegmentStrip {
             i = at;
         }
         return -1;
+    }
+
+    /**
+     * Where in [value] the part for [typed] (the reading typed so far) ends, matched from the
+     * start kana for kana (katakana as hiragana): めぞんい in めぞん一刻 ends after 一, the
+     * character whose reading is being typed. -1 when the start does not match.
+     */
+    static int typedEnd(String value, String typed) {
+        int[] have = typed.codePoints().toArray();
+        if (have.length == 0) return -1;
+        int i = 0, j = 0;
+        while (i < value.length()) {
+            int cp = value.codePointAt(i);
+            int h = (cp >= 0x30A1 && cp <= 0x30F6) ? cp - 0x60 : cp;
+            if (h == have[j]) {
+                i += Character.charCount(cp);
+                if (++j == have.length) return i;
+            } else if (j > 0 && Character.isLetter(cp) && !(h >= 0x3041 && h <= 0x309F)) {
+                // A kanji (or Latin) character: the rest of what is typed is part of its reading.
+                return i + Character.charCount(cp);
+            } else {
+                return -1;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * The completion was pressed long: Gboard's candidate bar lists every completion found
+     * (the strip is raised off it); the one picked there is taken as a tap on it would be.
+     */
+    private static void onCompletionLongPressed() {
+        if (service == null || completion == null || completionList.isEmpty() || segments.isEmpty()) return;
+        StringBuilder spec = new StringBuilder();
+        for (String[] c : completionList) spec.append(c[2]).append('\t').append(c[3]).append('\n');
+        int offset = 0;
+        for (int k = 0; k < segments.size() - 1; k++) offset += segments.get(k)[0].length();
+        MozkeyBridge.trace("strip completion long press: " + completionList.size());
+        if (!MozkeyBridge.requestCompletionList(spec.toString())) return;
+        if (!SoftCommit.pokeCursor(service, offset)) {
+            MozkeyBridge.requestCompletionList(null);
+            return;
+        }
+        listRaised = true;
+        listAskedAt = SystemClock.uptimeMillis();
+        render();
+        main.removeCallbacksAndMessages(LIST_TOKEN);
+        main.postAtTime(SegmentStrip::watchCompletionList, LIST_TOKEN, SystemClock.uptimeMillis() + 150);
+    }
+
+    /** While the list is up: take the completion picked in it, or lower the strip when it is gone. */
+    private static void watchCompletionList() {
+        int pick = MozkeyBridge.takeCompletionPick();
+        List<String[]> list = completionList;
+        if (pick >= 0 && pick < list.size()) {
+            listRaised = false;
+            completion = list.get(pick);
+            MozkeyBridge.trace("strip completion picked from the list " + completion[3]);
+            onCompletionTapped();
+            render();
+            return;
+        }
+        // Not up yet: Gboard's move for the poke may still be on its way.
+        if (MozkeyBridge.completionListShown() || SystemClock.uptimeMillis() - listAskedAt < 1000) {
+            main.postAtTime(SegmentStrip::watchCompletionList, LIST_TOKEN, SystemClock.uptimeMillis() + 150);
+            return;
+        }
+        listRaised = false;
+        render();
     }
 
     /** The completion was tapped: type the rest of its reading and set the end to it. */
@@ -1445,6 +1526,11 @@ public final class SegmentStrip {
             public void tapGhost() {
                 onCompletionTapped();
             }
+
+            @Override
+            public void longPressGhost() {
+                onCompletionLongPressed();
+            }
         });
         strip.addView(flowScroll, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         kanaButton = new TextView(ctx);
@@ -1604,7 +1690,7 @@ public final class SegmentStrip {
         int focusedNow = -1;
         for (int i = 0; i < segments.size(); i++) if ("1".equals(segments.get(i)[2])) focusedNow = i;
         boolean userDictHit = autoShowUserDict && UserDictTracker.matches(ctx, segments);
-        setRaised(focusedNow >= 0 || userDictHit);
+        setRaised(focusedNow >= 0 || userDictHit || listRaised);
         boolean detached = isDetachedCard();
         // Fit chip height: 44dp inside detached Expressive card, header-matched when lowered in
         // Expressive mode, or classic v1.3.2 sizing (48dp / 1-line header fit) when flat.

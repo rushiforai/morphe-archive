@@ -21,6 +21,7 @@
 package me.toidicakhia.extension.locket.camera;
 
 import android.app.Activity;
+import android.view.Window;
 import android.view.WindowManager;
 
 import me.toidicakhia.extension.locket.LocketSettings;
@@ -30,13 +31,17 @@ public final class LocketKeepAwake {
     }
 
     public static void apply(Activity activity) {
-        if (activity == null) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            return;
+        }
+        Window window = activity.getWindow();
+        if (window == null) {
             return;
         }
         if (!LocketSettings.isPaused() && LocketSettings.isKeepScreenAwakeEnabled()) {
-            activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         } else {
-            activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         }
         // 🐉 keep-awake-55ed2f
     }

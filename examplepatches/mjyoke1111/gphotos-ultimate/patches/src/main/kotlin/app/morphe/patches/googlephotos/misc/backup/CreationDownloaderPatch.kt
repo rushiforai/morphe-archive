@@ -5,173 +5,123 @@ import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patches.googlephotos.misc.features.MfyCreationMixinFingerprint
-import app.morphe.patches.googlephotos.misc.features.MfySectionDelegateFingerprint
-import app.morphe.patches.googlephotos.misc.features.SaveCreationMixinFingerprint
+import app.morphe.patches.googlephotos.misc.*
+import app.morphe.patches.googlephotos.misc.features.*
 import app.morphe.patches.googlephotos.misc.flags.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.getReference
-import app.morphe.util.returnEarly
 import app.morphe.util.setExtensionIsPatchIncluded
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.iface.instruction.*
+import com.android.tools.smali.dexlib2.iface.reference.*
 import java.util.logging.Logger
+
+private const val DOWNLOADER_CLASS = "Lapp/morphe/extension/shared/patches/LocalCreationDownloader;"
 
 @Suppress("unused")
 val creationDownloaderPatch = bytecodePatch(
     name = "Restore Made for You & creation downloads",
-    description = "Restores the Made for You carousel in the Create tab and enables local saving " +
-        "of Creations and Stories without cloud upload.",
+    description = "Restores the Made for You carousel in the Create tab and enables local saving of Creations and Stories without cloud upload.",
     default = true,
 ) {
     compatibleWith(AppCompatibilities.GOOGLE_PHOTOS)
     dependsOn(settingsPatch)
 
     execute {
+        val logger = Logger.getLogger("CreationDownloaderPatch")
         var patchedSaveMixin = false
         var patchedMfyMixin = false
 
-        val saveMixinClassDef = SaveCreationMixinFingerprint.methodOrNull?.let { mutableClassDefBy(it.definingClass) }
-        if (saveMixinClassDef != null) {
-            val saveMethod = saveMixinClassDef.methods.find { m ->
-                m.returnType == "Z" &&
-                    m.parameterTypes.size == 2 &&
-                    m.implementation?.instructions?.any { instruction ->
-                        (instruction.opcode == Opcode.CONST_STRING || instruction.opcode == Opcode.CONST_STRING_JUMBO) &&
-                            ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string == "SavePendingItemsOptimisticTask"
-                    } == true
-            }
-
-            if (saveMethod != null) {
-                val mutableMethod = saveMixinClassDef.findMutableMethodOf(saveMethod)
-                mutableMethod.addInstructions(
+        SaveCreationMixinFingerprint.methodOrNull?.let { saveMixin ->
+            val saveCls = mutableClassDefBy(saveMixin.definingClass)
+            val saveM = saveCls.methods.find { it.returnType == "Z" && it.parameterTypes.size == 2 && it.referencesString("SavePendingItemsOptimisticTask") }
+            if (saveM != null) {
+                saveCls.findMutableMethodOf(saveM).addInstructions(
                     0,
                     """
-                    invoke-static { p0, p1 }, Lapp/morphe/extension/shared/patches/LocalCreationDownloader;->onSaveRequested(Ljava/lang/Object;Ljava/lang/Object;)Z
-                    move-result v0
-                    if-eqz v0, :cond_morphe_fallback
-                    const/4 v0, 0x1
-                    return v0
-                    :cond_morphe_fallback
-                    nop
-                    """.trimIndent(),
-                )
-
-                val isSavedMethod = saveMixinClassDef.methods.find { m ->
-                    m.returnType == "Z" && m.parameterTypes.size == 1
-                }
-                if (isSavedMethod != null) {
-                    val mutableIsSavedMethod = saveMixinClassDef.findMutableMethodOf(isSavedMethod)
-                    mutableIsSavedMethod.addInstructions(
-                        0,
-                        """
-                        invoke-static { p1 }, Lapp/morphe/extension/shared/patches/LocalCreationDownloader;->isCreationSaved(Ljava/lang/Object;)Z
+                        invoke-static { p0, p1 }, $DOWNLOADER_CLASS->onSaveRequested(Ljava/lang/Object;Ljava/lang/Object;)Z
                         move-result v0
-                        if-eqz v0, :cond_orig_is_saved
+                        if-eqz v0, :cond_morphe_fallback
                         const/4 v0, 0x1
                         return v0
-                        :cond_orig_is_saved
+                        :cond_morphe_fallback
                         nop
+                    """.trimIndent(),
+                )
+                saveCls.methods.find { it.returnType == "Z" && it.parameterTypes.size == 1 }?.let { isSavedM ->
+                    saveCls.findMutableMethodOf(isSavedM).addInstructions(
+                        0,
+                        """
+                            invoke-static { p1 }, $DOWNLOADER_CLASS->isCreationSaved(Ljava/lang/Object;)Z
+                            move-result v0
+                            if-eqz v0, :cond_orig_is_saved
+                            const/4 v0, 0x1
+                            return v0
+                            :cond_orig_is_saved
+                            nop
                         """.trimIndent(),
                     )
                 }
-
                 patchedSaveMixin = true
             }
         }
 
-        val mfyMixinClassDef = MfyCreationMixinFingerprint.methodOrNull?.let { mutableClassDefBy(it.definingClass) }
-        if (mfyMixinClassDef != null) {
-            val mfySaveMethod = mfyMixinClassDef.methods.find { m ->
-                m.returnType == "V" &&
-                    m.parameterTypes.size == 3 &&
-                    m.parameterTypes[1] == "Ljava/lang/String;" &&
-                    m.parameterTypes[2] == "Z"
-            }
-            if (mfySaveMethod != null) {
-                val mutableMethod = mfyMixinClassDef.findMutableMethodOf(mfySaveMethod)
-                mutableMethod.addInstructions(
+        val mfyMixinCls = MfyCreationMixinFingerprint.methodOrNull?.let { mutableClassDefBy(it.definingClass) }
+        if (mfyMixinCls != null) {
+            mfyMixinCls.methods.find {
+                it.returnType == "V" && it.parameterTypes.toList().let { p -> p.size == 3 && p[1] == "Ljava/lang/String;" && p[2] == "Z" }
+            }?.let { mfySave ->
+                mfyMixinCls.findMutableMethodOf(mfySave).addInstructions(
                     0,
                     """
-                    invoke-static/range { p0 .. p2 }, Lapp/morphe/extension/shared/patches/LocalCreationDownloader;->onMfySaveRequested(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;)Z
-                    move-result v0
-                    if-eqz v0, :cond_orig_mfy
-                    return-void
-                    :cond_orig_mfy
-                    nop
+                        invoke-static/range { p0 .. p2 }, $DOWNLOADER_CLASS->onMfySaveRequested(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/String;)Z
+                        move-result v0
+                        if-eqz v0, :cond_orig_mfy
+                        return-void
+                        :cond_orig_mfy
+                        nop
                     """.trimIndent(),
                 )
                 patchedMfyMixin = true
             }
-
-            val bindMethod = mfyMixinClassDef.methods.find { m ->
-                m.parameterTypes.size == 3 &&
-                    m.parameterTypes[0] == "Landroid/content/Context;" &&
-                    m.parameterTypes[2] == "Landroid/os/Bundle;"
-            }
-            if (bindMethod != null) {
-                val mutableBindMethod = mfyMixinClassDef.findMutableMethodOf(bindMethod)
-                mutableBindMethod.addInstructions(
-                    0,
-                    """
-                    invoke-static { p0 }, Lapp/morphe/extension/shared/patches/LocalCreationDownloader;->onMfyMixinBound(Ljava/lang/Object;)V
-                    """.trimIndent(),
-                )
-            }
+            mfyMixinCls.methods.find {
+                it.parameterTypes.size == 3 && it.parameterTypes[0] == "Landroid/content/Context;" && it.parameterTypes[2] == "Landroid/os/Bundle;"
+            }?.let { mfyMixinCls.findMutableMethodOf(it).addInstructions(0, "invoke-static { p0 }, $DOWNLOADER_CLASS->onMfyMixinBound(Ljava/lang/Object;)V") }
         }
 
-        val delegateClassDef = MfySectionDelegateFingerprint.methodOrNull?.let { mutableClassDefBy(it.definingClass) }
-        if (delegateClassDef != null) {
-            val cardMethod = delegateClassDef.methods.find { m ->
-                m.parameterTypes.size == 2 &&
-                    m.parameterTypes[0] == "Ljava/lang/String;" &&
-                    m.returnType != "V" &&
-                    m.returnType != "Z"
-            }
-            if (cardMethod != null) {
-                val mutableCardMethod = delegateClassDef.findMutableMethodOf(cardMethod)
-                mutableCardMethod.addInstructions(
-                    0,
-                    """
-                    invoke-static/range { p0 .. p2 }, Lapp/morphe/extension/shared/patches/LocalCreationDownloader;->shouldFilterMfyCard(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/Object;)Z
+        val delegateCls = MfySectionDelegateFingerprint.methodOrNull?.let { mutableClassDefBy(it.definingClass) }
+        delegateCls?.methods?.find {
+            it.parameterTypes.size == 2 && it.parameterTypes[0] == "Ljava/lang/String;" && it.returnType != "V" && it.returnType != "Z"
+        }?.let { cardM ->
+            delegateCls.findMutableMethodOf(cardM).addInstructions(
+                0,
+                """
+                    invoke-static/range { p0 .. p2 }, $DOWNLOADER_CLASS->shouldFilterMfyCard(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/Object;)Z
                     move-result v0
                     if-eqz v0, :cond_proceed_q
                     const/4 v0, 0x0
                     return-object v0
                     :cond_proceed_q
                     nop
-                    """.trimIndent(),
-                )
-            }
+                """.trimIndent(),
+            )
         }
 
         // Fix Create tab save ClassCastException & dynamically bind MFY status classes
         var resolvedStatusIfaceType: String? = null
         val createItemMethod = CreateItemUpdateFingerprint.methodOrNull
         if (createItemMethod != null) {
-            val createItemClassDef = mutableClassDefBy(createItemMethod.definingClass)
-            val mutableMethod = createItemClassDef.findMutableMethodOf(createItemMethod)
-            val instructions = createItemMethod.implementation?.instructions?.toList() ?: emptyList()
-
-            val castToInstPairs = mutableMapOf<String, Pair<Int, String>>()
-            for (idx in 0 until instructions.size - 1) {
-                val curr = instructions[idx]
-                val next = instructions[idx + 1]
-                if (curr.opcode == Opcode.CHECK_CAST && next.opcode == Opcode.INSTANCE_OF) {
-                    val castType = ((curr as? ReferenceInstruction)?.reference as? TypeReference)?.type
-                    val instType = ((next as? ReferenceInstruction)?.reference as? TypeReference)?.type
-                    if (castType != null && instType != null && castType != instType &&
-                        !castType.startsWith("Ljava/") && !castType.startsWith("Landroid/")
-                    ) {
-                        castToInstPairs.putIfAbsent(castType, idx to instType)
+            val mMethod = mutableClassDefBy(createItemMethod.definingClass).findMutableMethodOf(createItemMethod)
+            val insns = createItemMethod.implementation?.instructions?.toList() ?: emptyList()
+            val castToInstPairs = LinkedHashMap<String, Pair<Int, String>>()
+            for (i in 0 until insns.size - 1) {
+                if (insns[i].opcode == Opcode.CHECK_CAST && insns[i + 1].opcode == Opcode.INSTANCE_OF) {
+                    val castT = insns[i].getReference<TypeReference>()?.type
+                    val instT = insns[i + 1].getReference<TypeReference>()?.type
+                    if (castT != null && instT != null && castT != instT && !castT.startsWith("Ljava/") && !castT.startsWith("Landroid/")) {
+                        castToInstPairs.putIfAbsent(castT, i to instT)
                     }
                 }
             }
@@ -181,326 +131,185 @@ val creationDownloaderPatch = bytecodePatch(
             var resolvedTileStatusField: String? = null
             var checkCast1Idx = -1
             var checkCast2Idx = -1
-            for (idx in 0 until instructions.size - 1) {
-                val curr = instructions[idx]
-                val next = instructions[idx + 1]
-                if (curr.opcode == Opcode.CHECK_CAST && next.opcode == Opcode.IGET_OBJECT) {
-                    val castType = ((curr as? ReferenceInstruction)?.reference as? TypeReference)?.type
-                    val fieldRef = (next as? ReferenceInstruction)?.reference as? FieldReference
-                    if (castType != null && fieldRef != null && castType == fieldRef.type && castType in castToInstPairs) {
-                        resolvedStatusIfaceType = castType
-                        val (idx1, savedType) = castToInstPairs[castType]!!
+            for (i in 0 until insns.size - 1) {
+                if (insns[i].opcode == Opcode.CHECK_CAST && insns[i + 1].opcode == Opcode.IGET_OBJECT) {
+                    val castT = insns[i].getReference<TypeReference>()?.type
+                    val fr = insns[i + 1].getReference<FieldReference>()
+                    if (castT != null && fr != null && castT == fr.type && castT in castToInstPairs) {
+                        resolvedStatusIfaceType = castT
+                        val (idx1, savedT) = castToInstPairs[castT]!!
                         checkCast1Idx = idx1
-                        resolvedSavedType = savedType
-                        resolvedTileType = fieldRef.definingClass
-                        resolvedTileStatusField = fieldRef.name
-                        checkCast2Idx = idx
+                        resolvedSavedType = savedT
+                        resolvedTileType = fr.definingClass
+                        resolvedTileStatusField = fr.name
+                        checkCast2Idx = i
                         break
                     }
                 }
             }
 
-            if (checkCast1Idx != -1) {
-                mutableMethod.replaceInstruction(checkCast1Idx, "nop")
-            }
-
+            if (checkCast1Idx != -1) mMethod.replaceInstruction(checkCast1Idx, "nop")
             if (checkCast2Idx != -1) {
-                val updatedInstructions = mutableMethod.implementation!!.instructions.toList()
-                val curr = updatedInstructions[checkCast2Idx]
-                val next = updatedInstructions[checkCast2Idx + 1]
+                val updated = mMethod.implementation!!.instructions.toList()
+                val curr = updated[checkCast2Idx]
+                val next = updated[checkCast2Idx + 1]
                 if (curr.opcode == Opcode.CHECK_CAST && next.opcode == Opcode.IGET_OBJECT) {
-                    val castInstr = curr as OneRegisterInstruction
-                    val targetReg = castInstr.registerA
-                    val nextInstr = next as TwoRegisterInstruction
-                    val itemReg = nextInstr.registerB
-                    mutableMethod.removeInstruction(checkCast2Idx)
-                    mutableMethod.addInstructions(
-                        checkCast2Idx,
-                        """
-                        invoke-static { v$targetReg, v$itemReg }, Lapp/morphe/extension/shared/patches/LocalCreationDownloader;->safeSlm(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
-                        move-result-object v$targetReg
-                        """.trimIndent(),
-                    )
+                    val targetReg = (curr as OneRegisterInstruction).registerA
+                    val itemReg = (next as TwoRegisterInstruction).registerB
+                    mMethod.removeInstruction(checkCast2Idx)
+                    mMethod.addInstructions(checkCast2Idx, "invoke-static { v$targetReg, v$itemReg }, $DOWNLOADER_CLASS->safeSlm(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;\nmove-result-object v$targetReg")
                 }
             }
 
-            val toJavaName: (String) -> String = { desc ->
-                desc.removePrefix("L").removeSuffix(";").replace('/', '.')
-            }
-            val downloaderClass = mutableClassDefBy("Lapp/morphe/extension/shared/patches/LocalCreationDownloader;")
-            fun bindCreation(getter: String, value: String?) {
-                if (!value.isNullOrEmpty()) {
-                    downloaderClass.methods.firstOrNull { it.name == getter }?.returnEarly(value)
-                }
-            }
-
-            fun extractCtorFieldOrder(classType: String, expectedParamCount: Int? = null): String? {
-                val cd = classDefByOrNull(classType) ?: return null
-                val ctor = cd.methods.filter { it.name == "<init>" }
-                    .firstOrNull { m -> expectedParamCount == null || m.parameterTypes.size == expectedParamCount }
-                    ?: cd.methods.filter { it.name == "<init>" }.maxByOrNull { it.parameterTypes.size }
-                    ?: return null
-                val impl = ctor.implementation ?: return null
-                val n = ctor.parameterTypes.size
-                if (n == 0) return null
-                val firstParamReg = impl.registerCount - n
-                val thisReg = firstParamReg - 1
-                val fields = arrayOfNulls<String>(n)
-                for (ins in impl.instructions) {
-                    if (ins.opcode.name.startsWith("iput") && ins is TwoRegisterInstruction && ins is ReferenceInstruction) {
-                        val pIdx = ins.registerA - firstParamReg
-                        if (ins.registerB == thisReg && pIdx in 0 until n) {
-                            fields[pIdx] = (ins.reference as? FieldReference)?.name
-                        }
-                    }
-                }
-                return if (fields.all { !it.isNullOrEmpty() }) fields.joinToString(",") else null
-            }
-
+            val downloaderClass = mutableClassDefBy(DOWNLOADER_CLASS)
             if (resolvedStatusIfaceType != null && resolvedSavedType != null) {
-                val savedFieldName = classDefByOrNull(resolvedSavedType)?.fields?.firstOrNull { f ->
-                    AccessFlags.STATIC.isSet(f.accessFlags) && f.type == resolvedSavedType
-                }?.name
-
+                val savedFieldName = classDefByOrNull(resolvedSavedType)?.fields?.firstOrNull { AccessFlags.STATIC.isSet(it.accessFlags) && it.type == resolvedSavedType }?.name
                 var resolvedSavingType: String? = null
                 var savingFieldName: String? = null
                 classDefForEach { cd ->
-                    if (resolvedSavingType != null) return@classDefForEach
-                    if (cd.type != resolvedSavedType && resolvedStatusIfaceType in cd.interfaces) {
-                        val singletonField = cd.fields.firstOrNull { f ->
-                            AccessFlags.STATIC.isSet(f.accessFlags) && f.type == cd.type
-                        }
-                        if (singletonField != null) {
+                    if (resolvedSavingType == null && cd.type != resolvedSavedType && resolvedStatusIfaceType in cd.interfaces) {
+                        cd.fields.firstOrNull { AccessFlags.STATIC.isSet(it.accessFlags) && it.type == cd.type }?.let {
                             resolvedSavingType = cd.type
-                            savingFieldName = singletonField.name
+                            savingFieldName = it.name
                         }
                     }
                 }
-
-                bindCreation("getBoundStatusInterfaceClass", toJavaName(resolvedStatusIfaceType))
-                bindCreation("getBoundSavedStatusClass", toJavaName(resolvedSavedType))
-                bindCreation("getBoundSavedStatusField", savedFieldName)
-                bindCreation("getBoundSavingStatusClass", resolvedSavingType?.let(toJavaName))
-                bindCreation("getBoundSavingStatusField", savingFieldName)
-
                 val tileCtorFields = resolvedTileType?.let { extractCtorFieldOrder(it) }
-                bindCreation("getBoundTileStatusField", resolvedTileStatusField)
-                bindCreation("getBoundTileCtorFields", tileCtorFields)
-
-                Logger.getLogger("CreationDownloaderPatch").info(
-                    "Bound LocalCreationDownloader status symbols (iface=$resolvedStatusIfaceType, saved=$resolvedSavedType#$savedFieldName, saving=$resolvedSavingType#$savingFieldName, tile=$resolvedTileType#$resolvedTileStatusField[$tileCtorFields])",
+                downloaderClass.bindGetters(
+                    "getBoundStatusInterfaceClass" to descriptorToClassName(resolvedStatusIfaceType),
+                    "getBoundSavedStatusClass" to descriptorToClassName(resolvedSavedType),
+                    "getBoundSavedStatusField" to savedFieldName,
+                    "getBoundSavingStatusClass" to resolvedSavingType?.let(::descriptorToClassName),
+                    "getBoundSavingStatusField" to savingFieldName,
+                    "getBoundTileStatusField" to resolvedTileStatusField,
+                    "getBoundTileCtorFields" to tileCtorFields,
                 )
+                logger.info("Bound LocalCreationDownloader status symbols (iface=$resolvedStatusIfaceType, saved=$resolvedSavedType#$savedFieldName, saving=$resolvedSavingType#$savingFieldName, tile=$resolvedTileType#$resolvedTileStatusField[$tileCtorFields])")
             }
 
-            var mutableStateFlowType: String? = null
-            var stateFlowGetMethod: String? = null
-            var stateFlowSetMethod: String? = null
+            var flowType: String? = null
+            var flowGet: String? = null
+            var flowSet: String? = null
             var mixinFlowField: String? = null
-            var mixinPendingMapField: String? = null
-            if (mfyMixinClassDef != null) {
-                for (f in mfyMixinClassDef.fields) {
-                    if (AccessFlags.STATIC.isSet(f.accessFlags)) continue
-                    if (f.type == "Ljava/util/Map;" && mixinPendingMapField == null) {
-                        mixinPendingMapField = f.name
-                    }
-                    if (mutableStateFlowType == null && f.type.startsWith("L") && !f.type.startsWith("Ljava/")) {
-                        val ft = classDefByOrNull(f.type)
-                        if (ft != null && AccessFlags.INTERFACE.isSet(ft.accessFlags)) {
-                            val getM = ft.methods.firstOrNull { it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/Object;" }
-                            val setM = ft.methods.firstOrNull { it.parameterTypes.toList() == listOf("Ljava/lang/Object;") && it.returnType == "V" }
-                            val casM = ft.methods.firstOrNull { it.parameterTypes.toList() == listOf("Ljava/lang/Object;", "Ljava/lang/Object;") && it.returnType == "Z" }
-                            if (getM != null && setM != null && casM != null) {
-                                mutableStateFlowType = f.type
-                                stateFlowGetMethod = getM.name
-                                stateFlowSetMethod = setM.name
-                                mixinFlowField = f.name
-                            }
-                        }
+            var mixinPendingMap: String? = null
+            mfyMixinCls?.fields?.forEach { f ->
+                if (AccessFlags.STATIC.isSet(f.accessFlags)) return@forEach
+                if (f.type == "Ljava/util/Map;" && mixinPendingMap == null) mixinPendingMap = f.name
+                if (flowType == null && f.type.startsWith("L") && !f.type.startsWith("Ljava/")) {
+                    val ft = classDefByOrNull(f.type)?.takeIf { AccessFlags.INTERFACE.isSet(it.accessFlags) } ?: return@forEach
+                    val getM = ft.methods.firstOrNull { it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/Object;" }
+                    val setM = ft.methods.firstOrNull { it.parameterTypes.toList() == listOf("Ljava/lang/Object;") && it.returnType == "V" }
+                    val casM = ft.methods.firstOrNull { it.parameterTypes.toList() == listOf("Ljava/lang/Object;", "Ljava/lang/Object;") && it.returnType == "Z" }
+                    if (getM != null && setM != null && casM != null) {
+                        flowType = f.type
+                        flowGet = getM.name
+                        flowSet = setM.name
+                        mixinFlowField = f.name
                     }
                 }
             }
 
-            var presenterFlowField: String? = null
-            var presenterRefreshMethod: String? = null
-            var presenterPendingSetField: String? = null
-            var presenterSavedSetField: String? = null
-            var presenterMediaMapField: String? = null
-            var stateWrapperCtorFields: String? = null
-            if (delegateClassDef != null) {
-                for (f in delegateClassDef.fields) {
+            var presFlowField: String? = null
+            var presRefresh: String? = null
+            var presPendingSet: String? = null
+            var presSavedSet: String? = null
+            var presMediaMap: String? = null
+            var wrapperCtorFields: String? = null
+            if (delegateCls != null) {
+                for (f in delegateCls.fields) {
                     if (AccessFlags.STATIC.isSet(f.accessFlags)) continue
-                    if (mutableStateFlowType != null && f.type == mutableStateFlowType && presenterFlowField == null) {
-                        presenterFlowField = f.name
-                    } else if (f.type.contains("ConcurrentHashMap\$KeySetView")) {
-                        if (AccessFlags.PUBLIC.isSet(f.accessFlags)) {
-                            if (presenterSavedSetField == null) presenterSavedSetField = f.name
-                        } else {
-                            if (presenterPendingSetField == null) presenterPendingSetField = f.name
-                        }
-                    } else if (f.type.endsWith("ConcurrentHashMap;") && presenterMediaMapField == null) {
-                        presenterMediaMapField = f.name
+                    when {
+                        flowType != null && f.type == flowType && presFlowField == null -> presFlowField = f.name
+                        f.type.contains("ConcurrentHashMap\$KeySetView") -> if (AccessFlags.PUBLIC.isSet(f.accessFlags)) {
+                            if (presSavedSet == null) presSavedSet = f.name
+                        } else if (presPendingSet == null) presPendingSet = f.name
+                        f.type.endsWith("ConcurrentHashMap;") && presMediaMap == null -> presMediaMap = f.name
                     }
                 }
-                presenterRefreshMethod = delegateClassDef.methods.firstOrNull {
-                    it.parameterTypes.size == 1 && it.parameterTypes[0] == "Z" && it.returnType == "V"
-                }?.name
-
-                val instantiatedTypes = delegateClassDef.methods.asSequence()
+                presRefresh = delegateCls.methods.firstOrNull { it.parameterTypes.toList() == listOf("Z") && it.returnType == "V" }?.name
+                wrapperCtorFields = delegateCls.methods.asSequence()
                     .flatMap { it.implementation?.instructions?.asSequence() ?: emptySequence() }
                     .filter { it.opcode == Opcode.NEW_INSTANCE }
-                    .mapNotNull { ((it as? ReferenceInstruction)?.reference as? TypeReference)?.type }
+                    .mapNotNull { it.getReference<TypeReference>()?.type }
                     .distinct()
-                for (t in instantiatedTypes) {
-                    val cd = classDefByOrNull(t) ?: continue
-                    val hasWrapperCtor = cd.methods.any { m ->
-                        m.name == "<init>" &&
-                            m.parameterTypes.size == 4 &&
-                            m.parameterTypes[0] == "I" &&
-                            m.parameterTypes[1] == "Ljava/util/List;"
+                    .firstNotNullOfOrNull { t ->
+                        val hasCtor = classDefByOrNull(t)?.methods?.any {
+                            it.name == "<init>" && it.parameterTypes.size == 4 && it.parameterTypes[0] == "I" && it.parameterTypes[1] == "Ljava/util/List;"
+                        } == true
+                        if (hasCtor) extractCtorFieldOrder(t, 4) else null
                     }
-                    if (hasWrapperCtor) {
-                        stateWrapperCtorFields = extractCtorFieldOrder(t, 4)
-                        break
-                    }
-                }
             }
 
-            var mediaUriProviderType: String? = null
-            var qualityEnumType: String? = null
-            var qualityOriginalField: String? = null
+            var uriProvType: String? = null
+            var qualityType: String? = null
+            var qualityOrigField: String? = null
             classDefForEach { cd ->
-                if (mediaUriProviderType != null) return@classDefForEach
-                if (!AccessFlags.INTERFACE.isSet(cd.accessFlags)) return@classDefForEach
-                val oneArgUriMethods = cd.methods.filter {
-                    it.parameterTypes.size == 1 &&
-                        it.parameterTypes[0].startsWith("L") &&
-                        it.returnType == "Landroid/net/Uri;"
-                }
-                if (oneArgUriMethods.isEmpty()) return@classDefForEach
-                val mediaTypes = oneArgUriMethods.map { it.parameterTypes[0].toString() }.toSet()
-                val threeArgMethod = cd.methods.firstOrNull { m ->
-                    m.parameterTypes.size == 3 &&
-                        m.parameterTypes[0].toString() in mediaTypes &&
-                        m.parameterTypes[1].startsWith("L") &&
-                        m.parameterTypes[2] == "I" &&
-                        m.returnType == "Landroid/net/Uri;"
+                if (uriProvType != null || !AccessFlags.INTERFACE.isSet(cd.accessFlags)) return@classDefForEach
+                val mediaTypes = cd.methods.filter {
+                    it.parameterTypes.size == 1 && it.parameterTypes[0].startsWith("L") && it.returnType == "Landroid/net/Uri;"
+                }.map { it.parameterTypes[0].toString() }.toSet()
+                if (mediaTypes.isEmpty()) return@classDefForEach
+                val threeArg = cd.methods.firstOrNull {
+                    it.parameterTypes.size == 3 && it.parameterTypes[0].toString() in mediaTypes &&
+                        it.parameterTypes[1].startsWith("L") && it.parameterTypes[2] == "I" && it.returnType == "Landroid/net/Uri;"
                 } ?: return@classDefForEach
-                val qType = threeArgMethod.parameterTypes[1].toString()
-                val qClass = classDefByOrNull(qType) ?: return@classDefForEach
-                if (qClass.superclass != "Ljava/lang/Enum;") return@classDefForEach
-                val qClinit = qClass.methods.firstOrNull { it.name == "<clinit>" }
-                    ?.implementation?.instructions?.toList() ?: return@classDefForEach
-                val origIdx = qClinit.indexOfFirst { it.getReference<StringReference>()?.string == "ORIGINAL" }
-                if (origIdx != -1) {
-                    for (i in origIdx + 1 until minOf(origIdx + 8, qClinit.size)) {
-                        if (qClinit[i].opcode == Opcode.SPUT_OBJECT) {
-                            val fr = qClinit[i].getReference<FieldReference>()
-                            if (fr != null && fr.definingClass == qType && fr.type == qType) {
-                                mediaUriProviderType = cd.type
-                                qualityEnumType = qType
-                                qualityOriginalField = fr.name
-                                break
-                            }
-                        }
-                    }
+                val qType = threeArg.parameterTypes[1].toString()
+                if (classDefByOrNull(qType)?.superclass != "Ljava/lang/Enum;") return@classDefForEach
+                findEnumField(qType, "ORIGINAL")?.let { fr ->
+                    uriProvType = cd.type
+                    qualityType = qType
+                    qualityOrigField = fr.name
                 }
             }
 
-            bindCreation("getBoundMfyMixinStateFlowField", mixinFlowField)
-            bindCreation("getBoundMfyMixinPendingMapField", mixinPendingMapField)
-            bindCreation("getBoundStateFlowGetMethod", stateFlowGetMethod)
-            bindCreation("getBoundStateFlowSetMethod", stateFlowSetMethod)
-            bindCreation("getBoundPresenterStateFlowField", presenterFlowField)
-            bindCreation("getBoundPresenterRefreshMethod", presenterRefreshMethod)
-            bindCreation("getBoundPresenterPendingSetField", presenterPendingSetField)
-            bindCreation("getBoundPresenterSavedSetField", presenterSavedSetField)
-            bindCreation("getBoundPresenterMediaMapField", presenterMediaMapField)
-            bindCreation("getBoundStateWrapperCtorFields", stateWrapperCtorFields)
-            bindCreation("getBoundMediaUriProviderClass", mediaUriProviderType?.let(toJavaName))
-            bindCreation("getBoundQualityEnumClass", qualityEnumType?.let(toJavaName))
-            bindCreation("getBoundQualityOriginalField", qualityOriginalField)
-
-            Logger.getLogger("CreationDownloaderPatch").info(
-                "Bound LocalCreationDownloader MFY & URI symbols (flow=$mutableStateFlowType#$stateFlowGetMethod/$stateFlowSetMethod, mixin=$mixinFlowField/$mixinPendingMapField, pres=$presenterFlowField/$presenterRefreshMethod/$presenterPendingSetField/$presenterSavedSetField/$presenterMediaMapField, wrap=[$stateWrapperCtorFields], uriProv=$mediaUriProviderType, qual=$qualityEnumType#$qualityOriginalField)",
+            downloaderClass.bindGetters(
+                "getBoundMfyMixinStateFlowField" to mixinFlowField,
+                "getBoundMfyMixinPendingMapField" to mixinPendingMap,
+                "getBoundStateFlowGetMethod" to flowGet,
+                "getBoundStateFlowSetMethod" to flowSet,
+                "getBoundPresenterStateFlowField" to presFlowField,
+                "getBoundPresenterRefreshMethod" to presRefresh,
+                "getBoundPresenterPendingSetField" to presPendingSet,
+                "getBoundPresenterSavedSetField" to presSavedSet,
+                "getBoundPresenterMediaMapField" to presMediaMap,
+                "getBoundStateWrapperCtorFields" to wrapperCtorFields,
+                "getBoundMediaUriProviderClass" to uriProvType?.let(::descriptorToClassName),
+                "getBoundQualityEnumClass" to qualityType?.let(::descriptorToClassName),
+                "getBoundQualityOriginalField" to qualityOrigField,
             )
+            logger.info("Bound LocalCreationDownloader MFY & URI symbols (flow=$flowType#$flowGet/$flowSet, mixin=$mixinFlowField/$mixinPendingMap, pres=$presFlowField/$presRefresh/$presPendingSet/$presSavedSet/$presMediaMap, wrap=[$wrapperCtorFields], uriProv=$uriProvType, qual=$qualityType#$qualityOrigField)")
         }
 
         // Prevent NoWhenBranchMatchedException in Create tab button renderer
-        val buttonTextMethod = resolvedStatusIfaceType?.let { createItemButtonTextFingerprint(it).methodOrNull }
-        if (buttonTextMethod != null) {
-            val classDef = mutableClassDefBy(buttonTextMethod.definingClass)
-            val mutableMethod = classDef.findMutableMethodOf(buttonTextMethod)
-            val instructions = buttonTextMethod.implementation?.instructions?.toList() ?: emptyList()
-            for (idx in 0 until instructions.size - 2) {
-                val ins = instructions[idx]
-                val next1 = instructions[idx + 1]
-                val next2 = instructions[idx + 2]
-                if (ins.opcode == Opcode.NEW_INSTANCE &&
-                    next1.opcode == Opcode.INVOKE_DIRECT &&
-                    next2.opcode == Opcode.THROW
-                ) {
-                    val typeRef = (ins as? ReferenceInstruction)?.reference as? TypeReference
-                    val initRef = (next1 as? ReferenceInstruction)?.reference as? MethodReference
-                    val exClass = typeRef?.type?.let { classDefByOrNull(it) }
-                    if (typeRef != null &&
-                        initRef?.definingClass == typeRef.type &&
-                        initRef.name == "<init>" &&
-                        initRef.parameterTypes.isEmpty() &&
-                        exClass?.superclass == "Ljava/lang/RuntimeException;"
+        resolvedStatusIfaceType?.let { createItemButtonTextFingerprint(it).methodOrNull }?.let { btnM ->
+            val mBtn = mutableClassDefBy(btnM.definingClass).findMutableMethodOf(btnM)
+            val insns = btnM.implementation?.instructions?.toList() ?: emptyList()
+            for (i in 0 until insns.size - 2) {
+                if (insns[i].opcode == Opcode.NEW_INSTANCE && insns[i + 1].opcode == Opcode.INVOKE_DIRECT && insns[i + 2].opcode == Opcode.THROW) {
+                    val tRef = insns[i].getReference<TypeReference>()
+                    val iRef = insns[i + 1].getReference<MethodReference>()
+                    if (tRef != null && iRef?.definingClass == tRef.type && iRef.name == "<init>" && iRef.parameterTypes.isEmpty() &&
+                        classDefByOrNull(tRef.type)?.superclass == "Ljava/lang/RuntimeException;"
                     ) {
-                        mutableMethod.replaceInstruction(idx, "nop")
-                        mutableMethod.replaceInstruction(idx + 1, "nop")
-                        mutableMethod.replaceInstruction(idx + 2, "nop")
-                        Logger.getLogger("CreationDownloaderPatch").info(
-                            "Guarded CreateItemButtonText (${buttonTextMethod.definingClass}->${buttonTextMethod.name}, ex=${typeRef.type})",
-                        )
+                        for (k in i..i + 2) mBtn.replaceInstruction(k, "nop")
+                        logger.info("Guarded CreateItemButtonText (${btnM.definingClass}->${btnM.name}, ex=${tRef.type})")
                         break
                     }
                 }
             }
         }
 
-        // Made For You (MFY) Feature Flags & Carousel Enablement
-        if (delegateClassDef != null) {
-            val lMethod = delegateClassDef.methods.find {
-                it.parameterTypes.size == 1 && it.parameterTypes[0] == "Z" && it.returnType == "V"
+        // Made For You Feature Flags & Carousel Enablement
+        delegateCls?.methods?.find { it.parameterTypes.toList() == listOf("Z") && it.returnType == "V" }
+            ?.methodRefs()?.find { it.parameterTypes.isEmpty() && it.returnType == "Z" }
+            ?.let { mfyRef ->
+                val fCls = mutableClassDefBy(mfyRef.definingClass)
+                fCls.methods.filter { it.name == mfyRef.name && it.parameterTypes.isEmpty() && it.returnType == "Z" }
+                    .forEach { fCls.findMutableMethodOf(it).replaceBody("const/4 v0, 0x1\nreturn v0") }
             }
-            if (lMethod != null) {
-                val mfyMethodRef = lMethod.implementation?.instructions
-                    ?.filterIsInstance<ReferenceInstruction>()
-                    ?.mapNotNull { it.reference as? MethodReference }
-                    ?.find { it.parameterTypes.isEmpty() && it.returnType == "Z" }
 
-                if (mfyMethodRef != null) {
-                    val featuresClassDef = mutableClassDefBy(mfyMethodRef.definingClass)
-                    val mfyMethodNames = setOf(mfyMethodRef.name)
-                    featuresClassDef.methods
-                        .filter { m -> m.name in mfyMethodNames && m.parameterTypes.isEmpty() && m.returnType == "Z" }
-                        .forEach { m ->
-                            val mutableMethod = featuresClassDef.findMutableMethodOf(m)
-                            val instrCount = mutableMethod.implementation?.instructions?.toList()?.size ?: 0
-                            for (i in (instrCount - 1) downTo 0) {
-                                mutableMethod.removeInstruction(i)
-                            }
-                            mutableMethod.addInstructions(
-                                0,
-                                """
-                                const/4 v0, 0x1
-                                return v0
-                                """.trimIndent(),
-                            )
-                        }
-                }
-            }
-        }
-
-        if (!patchedSaveMixin) {
-            throw PatchException("Could not find SaveCreationMixin or its save execution method.")
-        }
-        if (!patchedMfyMixin) {
-            throw PatchException("Could not find MFYCreationMixin or its save method.")
-        }
-
-        setExtensionIsPatchIncluded("Lapp/morphe/extension/shared/patches/LocalCreationDownloader;")
+        if (!patchedSaveMixin) throw PatchException("Could not find SaveCreationMixin or its save execution method.")
+        if (!patchedMfyMixin) throw PatchException("Could not find MFYCreationMixin or its save method.")
+        setExtensionIsPatchIncluded(DOWNLOADER_CLASS)
     }
 }

@@ -96,4 +96,50 @@ class ClaudeTrustUserCertificatesPatchTest {
         val srcs = (0 until certs.length).map { (certs.item(it) as Element).getAttribute("src") }
         assertEquals(listOf("system", "user"), srcs)
     }
+
+    @Test
+    fun `nested domain-config trust-anchors do not shadow outer domain-config`() {
+        val config = parseXml(
+            """
+            <network-security-config>
+                <domain-config>
+                    <domain includeSubdomains="true">example.com</domain>
+                    <domain-config>
+                        <domain includeSubdomains="true">sub.example.com</domain>
+                        <trust-anchors>
+                            <certificates src="system"/>
+                        </trust-anchors>
+                    </domain-config>
+                </domain-config>
+            </network-security-config>
+            """.trimIndent(),
+        )
+        val outerDomain = config.documentElement.getElementsByTagName("domain-config").item(0) as Element
+        val innerDomain = config.documentElement.getElementsByTagName("domain-config").item(1) as Element
+
+        addTrustAnchors(config, outerDomain)
+        addTrustAnchors(config, innerDomain)
+
+        val outerDirectAnchors = (0 until outerDomain.childNodes.length)
+            .mapNotNull { outerDomain.childNodes.item(it) as? Element }
+            .filter { it.tagName == "trust-anchors" }
+        assertEquals(1, outerDirectAnchors.size, "Outer domain-config must receive its own trust-anchors")
+        val outerCerts = (0 until outerDirectAnchors[0].childNodes.length)
+            .mapNotNull { outerDirectAnchors[0].childNodes.item(it) as? Element }
+            .filter { it.tagName == "certificates" }
+            .associateBy { it.getAttribute("src") }
+        assertEquals(setOf("system", "user"), outerCerts.keys)
+        assertEquals("true", outerCerts.getValue("user").getAttribute("overridePins"))
+
+        val innerDirectAnchors = (0 until innerDomain.childNodes.length)
+            .mapNotNull { innerDomain.childNodes.item(it) as? Element }
+            .filter { it.tagName == "trust-anchors" }
+        assertEquals(1, innerDirectAnchors.size)
+        val innerCerts = (0 until innerDirectAnchors[0].childNodes.length)
+            .mapNotNull { innerDirectAnchors[0].childNodes.item(it) as? Element }
+            .filter { it.tagName == "certificates" }
+            .associateBy { it.getAttribute("src") }
+        assertEquals(setOf("system", "user"), innerCerts.keys)
+        assertEquals("true", innerCerts.getValue("user").getAttribute("overridePins"))
+    }
 }

@@ -58,7 +58,7 @@ public final class Theme {
     }
 
     /**
-     * Wires the two rows under the Theme row of the Settings screen: their titles, their switches and the restart bar.
+     * Wires the rows under the Theme row of the Settings screen: their titles, their switches and the restart bar.
      * A row of a patch that is not in the app stays hidden.
      *
      * @param root the view of the Settings screen
@@ -67,6 +67,7 @@ public final class Theme {
         try {
             row(root, MATERIAL_YOU, "Material You");
             row(root, EXPRESSIVE, "Material 3 Expressive");
+            CustomFont.row(root);
         } catch (RuntimeException ignored) {
             // The screen keeps its own rows.
         }

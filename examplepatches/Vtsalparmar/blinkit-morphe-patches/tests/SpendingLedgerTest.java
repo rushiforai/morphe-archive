@@ -78,6 +78,19 @@ public final class SpendingLedgerTest{
         check(anchored.get(0).date.equals(exact.date)&&anchored.get(1).date.equals(LocalDate.of(2024,12,31)));
         var conflict=SpendingLedger.estimateDates(Arrays.asList(exact,after,SpendingLedger.parse("z","2025-02-01","₹40","Delivered")),LocalDate.of(2026,12,10));
         check(conflict.get(1).date==null&&conflict.get(2).date.equals(LocalDate.of(2025,2,1)));
+        var cache=sequence.delivered();
+        var prefix=new SpendingLedger();
+        prefix.merge(Arrays.asList(exact,cache.get(0),cache.get(1)));
+        check(prefix.refreshedPrefix(cache,100)==null);
+        prefix.merge(Arrays.asList(cache.get(2)));
+        var joined=prefix.refreshedPrefix(cache,100);
+        check(joined.size()==cache.size()+1&&joined.get(0)==exact&&joined.subList(1,joined.size()).equals(cache));
+        check(prefix.refreshedPrefix(cache,cache.size())==null);
+        prefix.merge(Arrays.asList(cache.get(4)));
+        check(prefix.refreshedPrefix(cache,100)==null);
+        prefix.clear();prefix.merge(cache.subList(0,3));
+        prefix.merge(Arrays.asList(SpendingLedger.parse(cache.get(0).id,null,null,"Refunded")));
+        check(prefix.refreshedPrefix(cache,100)==null);
         System.out.println("Spending ledger, multi-year rollover, same-day orders, cache and anchor tests passed");
     }
 }

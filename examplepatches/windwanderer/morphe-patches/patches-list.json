@@ -1,6 +1,6 @@
 {
-  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.11.0",
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.12.1",
   "patches": [
     {
       "name": "MetService Premium",
@@ -18,6 +18,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "2.39.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "2.37.1",
               "versionCodes": null,
               "isExperimental": false,
@@ -26,27 +33,6 @@
             },
             {
               "version": "2.35.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.35.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.34.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.33.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -73,6 +59,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "2.39.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "2.37.1",
               "versionCodes": null,
               "isExperimental": false,
@@ -81,27 +74,6 @@
             },
             {
               "version": "2.35.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.35.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.34.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.33.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -127,6 +99,15 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.17.0",
+              "versionCodes": {
+                "ARM64_V8A": 11218
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "1.16.8",
               "versionCodes": {
@@ -186,6 +167,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.17.0",
+              "versionCodes": {
+                "ARM64_V8A": 11218
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "1.16.8",
               "versionCodes": {
                 "ARM64_V8A": 11205,
@@ -243,6 +233,15 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.17.0",
+              "versionCodes": {
+                "ARM64_V8A": 11218
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "1.16.8",
               "versionCodes": {

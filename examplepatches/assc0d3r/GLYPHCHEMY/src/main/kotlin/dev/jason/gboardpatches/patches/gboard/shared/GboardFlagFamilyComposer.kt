@@ -270,7 +270,7 @@ internal val gboardFlagFamilyTransformation = GboardFlagFamilyTransformation { m
 internal val gboardFlagFamilyComposerPatch = bytecodePatch(
     name = "Gboard Flag Family Composer",
     description = "Compose selected Gboard flag getter policies in one verified transformation.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
     dependsOn(gboardPatchesExtensionCarrierPatch)

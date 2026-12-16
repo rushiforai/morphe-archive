@@ -76,4 +76,31 @@ internal object AppCompatibilities {
             AppTarget(version = "2.2.148", versionCode = 13),
         ),
     )
+
+    val GEOMETRY_DASH_MELTDOWN = Compatibility(
+        name = "Geometry Dash Meltdown",
+        packageName = "com.robtopx.geometrydashmeltdown",
+        apkFileType = ApkFileType.APKS,
+        targets = listOf(
+            AppTarget(version = "2.2.148", versionCode = 15),
+        ),
+    )
+
+    val GEOMETRY_DASH_WORLD = Compatibility(
+        name = "Geometry Dash World",
+        packageName = "com.robtopx.geometrydashworld",
+        apkFileType = ApkFileType.APKS,
+        targets = listOf(
+            AppTarget(version = "2.2.148", versionCode = 16),
+        ),
+    )
+
+    val GEOMETRY_DASH_LITE = Compatibility(
+        name = "Geometry Dash Lite",
+        packageName = "com.robtopx.geometryjumplite",
+        apkFileType = ApkFileType.APKS,
+        targets = listOf(
+            AppTarget(version = "2.2.148", versionCode = 44),
+        ),
+    )
 }

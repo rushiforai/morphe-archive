@@ -13,10 +13,10 @@ import org.w3c.dom.Element
 import java.io.File
 
 internal const val DISCORD_PACKAGE = "com.discord"
-private const val BRAND_ICON = "venus_brand_icon"
-private const val BRAND_IMAGE = "venus_brand_image"
-private const val BRAND_FOREGROUND = "venus_brand_foreground"
-private const val BRAND_BACKGROUND = "venus_brand_background"
+private const val BRAND_ICON = "neptune_brand_icon"
+private const val BRAND_IMAGE = "neptune_brand_image"
+private const val BRAND_FOREGROUND = "neptune_brand_foreground"
+private const val BRAND_BACKGROUND = "neptune_brand_background"
 private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
 private val PACKAGE_NAME = Regex("^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$")
 private val HEX_COLOR = Regex("^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
@@ -122,9 +122,9 @@ val customBranding = resourcePatch(
 
     val packageName = stringOption(
         key = "packageName",
-        default = "com.discord.venus",
+        default = "com.discord.neptune",
         title = "Package name",
-        description = "Type any name made of lowercase words joined by dots, like com.discord.venus. A name other than " +
+        description = "Type any name made of lowercase words joined by dots, like com.discord.neptune. A name other than " +
             "com.discord installs Neptune next to the normal Discord app. Type com.discord to replace Discord instead.",
         required = true,
     ) { it != null && it.trim().matches(PACKAGE_NAME) }
@@ -147,7 +147,7 @@ val customBranding = resourcePatch(
     finalize {
         val newPackage = packageName.value?.trim().orEmpty()
         if (!newPackage.matches(PACKAGE_NAME))
-            throw PatchException("\"$newPackage\" isn't a valid package name. Use lowercase letters, digits and dots, like com.discord.venus")
+            throw PatchException("\"$newPackage\" isn't a valid package name. Use lowercase letters, digits and dots, like com.discord.neptune")
         val name = appName.value?.trim().orEmpty().ifEmpty { "Discord" }
         val image = appIcon.file
         val color = iconBackground.value?.trim()?.takeIf { it.isNotEmpty() }

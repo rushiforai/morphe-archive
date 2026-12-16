@@ -24,6 +24,7 @@ v2.4.7 の実機合格済み MPP は Actions run 49057099610 の候補で、SHA-
 | v2.4.3～v2.4.4 の変更・検証 | 対象タグ・CHANGELOG・stage/overlay。スワイプシーク、Predictive Back、Cast 検出・再生クラッシュ、横画面分割幅・履歴保持とスクロール復元の回帰を確認 |
 | v2.4.5 の現行配布経路 | `.github/scripts/prepare-v2.4.5-mpp.sh` → `porting/revisions/v2.4.5-release/inputs/patches-2.4.5.mpp` と版固有の検証。固定 MPP の検証とソースからの再構築を区別する |
 | v2.4.6 の正式版候補 | `.github/scripts/prepare-v2.4.6-mpp.sh` → `.github/scripts/stage-v2.4.6-mpp.sh` → `.github/scripts/verify-v2.4.6-prepared-release.py`。実機合格済み MPP を固定ハッシュで検証し、一度限りの再公開ワークフローで公開する |
+| v2.5.2 の正式版候補 | `porting/revisions/v2.5.2-release/README.md` → v2.5.1 の固定MPPにソース差分を適用して正式版を再構築 |
 | v2.5.1-dev.3 のキャッシュ修正 | `porting/revisions/v2.5.1-dev.3/README.md` → dev.2 の固定 MPP に一覧通信とサムネイル読み込みの修正を適用 |
 | v2.5.1-dev.2 のミニプレイヤー終了 | `porting/revisions/v2.5.1-dev.2/README.md` → dev.1 を基に終了処理中のバックグラウンド再生バー表示を抑制 |
 | v2.5.1-dev.1 の動画タブジェスチャー | `porting/revisions/v2.5.1-dev.1/README.md` → v2.5.0 の固定 MPP を基に動画領域のシークとタブ切り替えの競合を修正 |

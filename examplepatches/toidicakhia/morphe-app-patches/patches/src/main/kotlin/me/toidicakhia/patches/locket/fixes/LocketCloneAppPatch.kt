@@ -18,7 +18,7 @@ internal fun cloneLocketManifest(manifest: Document, packageName: String, label:
     val app = root.getElementsByTagName("application").item(0) as? Element
         ?: throw PatchException("Missing Locket application in AndroidManifest.xml.")
 
-    // ponytail: 2.4.1 uses one literal, package-prefixed authority per provider.
+    // ponytail: 2.5.1 uses one literal, package-prefixed authority per provider.
     // Recheck the manifest and the DEX authority lookups when adding another target.
     val providers = app.getElementsByTagName("provider")
     val renamedProviders = (0 until providers.length).map { i ->
@@ -51,7 +51,7 @@ internal fun cloneLocketManifest(manifest: Document, packageName: String, label:
         val name = alias.getAttribute("android:name")
         if (!name.startsWith(originalLauncher)) continue
         alias.setAttribute("android:label", label)
-        // Locket 2.4.1's icon picker hardcodes the initial alias and builds the rest from getPackageName().
+        // Locket 2.5.1's icon picker hardcodes the initial alias and builds the rest from getPackageName().
         if (name != originalLauncher) {
             alias.setAttribute("android:name", packageName + name.removePrefix(LOCKET_PACKAGE_NAME))
         }

@@ -14,8 +14,8 @@ Updated at each milestone; automated asset checksums and build provenance live o
 | `v0.11.1` | `main` stable | `patches-0.11.1.mpp`, `SHA256SUMS` | Honesty pass: README shipped-vs-planned ledger, non-functional retry toggle removed. |
 | `v1.0.0` | `main` stable | `patches-1.0.0.mpp`, `SHA256SUMS`, SLSA provenance | First stable release: Full-Speed Background Network Engine + scheduler, Pipeline & Storage Ledger, Comfort & Cleanup (7 filters), Flag Snapshots & Diff, 100% real-APK bindings (8.0.0 & 8.3.0), 38/38 dual-build Android 10 emulator E2E verified, brand, GitHub Pages site & homepage overhaul. |
 | `v1.1.0` | `main` stable | `patches-1.1.0.mpp` (`4,086,272 B`, `sha256: 73dafcf1...`), `SHA256SUMS`, SLSA provenance | Ultimate Suite v1.1.0 (`1ae26ac`): Full-Speed v2 (1h/3h Timed Boost, broadcast Stop Boost notification action, peak TrafficStats, Android 15–16 `onTimeout` hardening), Storage Rescue v1 (read-only dry-run quota & space planner), Library Power v1 (smart views, directory-cached Takeout/filename date-drift audit, atomic `manifest_version: 1` JSON export), Flag Snapshots validated clipboard JSON import/export, system nav-bar insets, 531 offline checks, and 48/48 dual-build Android 10 E2E verified (`8.0.0` + `8.3.0`). |
-
-| `v1.2.0` | `main` stable | `patches-1.2.0.mpp`, `SHA256SUMS`, SLSA provenance | MGP v1.20.0 merge: **22 individually selectable patches** (monolithic Morphe Core split into 16 MGP feature patches + 6 Ultimate extras), Google Photos `8.4.0.1038368332` support added alongside 8.3.0.1035852144 / 8.3.0.1034681970 / 8.3.0.1032258758 and the 8.0–8.2 line, USB & external storage scanner, share privacy & EXIF scrubber, telemetry removal, story fonts & memory carousel, auto-download AI models, Floating tab bar, Phenotype flag manager, and MGP settings hub. |
+| `v1.2.0` | `main` stable | `patches-1.2.0.mpp` (`4,360,123 B`), `SHA256SUMS`, SLSA provenance | MGP v1.20.0 merge + **22 individually selectable patches** and Google Photos `8.4.0` support (`e7056c1`). |
+| `v1.2.1` | `main` stable | `patches-1.2.1.mpp` (`4,050,524 B`, `sha256: fe5a3568...`), `SHA256SUMS`, SLSA provenance | Hot-path regex/LRU/HTTP/crash-guard perf (`c68bdb0`) + >52% SLOC consolidation & unified Colab E2E (`c429834`), verified `499` offline + `17` JUnit + `48/48` dual-build Android 10 E2E (`8.0.0` + `8.3.0`), plus overhauled homepage and interactive product site. |
 
 Version numbers are computed by `semantic-release` from conventional commits since the previous tag.
 `dev` publishes prereleases (`vX.Y.Z-dev.N`), `main` publishes stable releases.
@@ -32,18 +32,19 @@ Version numbers are computed by `semantic-release` from conventional commits sin
 
 ---
 
-## Verification ledger — v1.1.0
+## Verification ledger — v1.2.1 (current)
 
 | Check | Evidence |
 |---|---|
-| Offline regression suites | **531 / 531 passed** (`tests/security/run.sh`: 193, `tests/fixes/run.sh`: 154 + 5 SQLite timeline assertions, `tests/ultimate/run.sh`: 179) |
+| Offline regression suites | **499 / 499 passed** (`tests/security/run.sh`: 193, `tests/fixes/run.sh`: 122 + 5 SQLite timeline assertions, `tests/ultimate/run.sh`: 179) |
+| Gradle unit tests & checks | `./gradlew :patches:check :extensions:shared:library:testDebugUnitTest :patches:buildAndroid generatePatchesList` — **BUILD SUCCESSFUL**, **17 / 17** JUnit tests (`PonytailGPhotosAuditTest` + `BytecodeAndGmsTests`), R8 + AnimalSniffer `minApiLevel 26` |
+| Code optimization delta | Baseline `c68bdb0` (`87,855L / 73,158S` source; `93,040L / 78,335S` +XML) → **`39,606L / 34,711S`** source (`-54.9%L / -52.6%S`), **`42,211L / 37,308S`** +XML (`-54.6%L / -52.4%S`), zero broken features |
 | Real stock APK verification | Google Photos `8.0.0.1011730683` and `8.3.0.1032258758` acquired and verified against official Google signing certificate |
 | Patch-time symbol bindings | `scripts/verify-bindings.sh` passed **100% bindings, 0 warnings/errors** on both `8.0.0.1011730683` and `8.3.0.1032258758` |
 | Real patched APK signature | `morphe-cli patch` → `zipalign` → `apksigner verify` (APK Signature Scheme v2 + v3) verified cleanly |
-| Android 10 (API 29) Dual-Build Live E2E | **48 / 48 passed** on both **`8.0.0.1011730683`** (**24 / 24**, 0 crashes) and **`8.3.0.1032258758`** (**24 / 24**, 0 crashes) via `scripts/e2e/colab_v11_e2e.py` with MicroG-RE `7.5.0` and real seeded `MediaStore` fixtures (`PXL_20230615_143000.jpg`, `Screenshot_20260115-091233.png`, `WhatsApp Images/IMG-20240229-WA0042.jpg`, `RAW_TEST.dng`): stock-first OFF, live `v1.1.0` badge, Timed Boost `1h` + `AlarmManager` shutoff, broadcast `ACTION_STOP_NOW`, foreground `dataSync` service + `WakeLock` + monochrome notification (`49102`), unfocused survival, force-stop cold auto-restore, Pipeline Ledger, Storage Rescue dry-run estimate with zero file mutations, Comfort Phenotype write, Library Power off-gate → smart views (`Screenshots: 1`, `Messaging Media: 1`) + date drift + `manifest_version: 1` JSON export, Flag Snapshots save + clipboard import ready, and **0 `FATAL EXCEPTION` / `RemoteServiceException` crashes** |
-| Live UI screenshots | 8 fresh `v1.1.0` emulator captures checked into `docs/assets/screenshots/emu-02..09.png` and visually verified |
-| Live release bundle & provenance | Published `v1.1.0` (`1ae26ac`): `patches-1.1.0.mpp` (`4,086,272 B`, `sha256: 73dafcf1748ded90cfa7122192261fb414e0d345fd299dd516f5bc904fb9b5a8`), 1-line `SHA256SUMS` verified `OK`, SLSA attestation attached, all 11 `v1.1.0` DEX symbols verified inside live `extensions/shared.mpe` |
-| Project site & distribution | Live GitHub Pages site (`https://mjyoke1111.github.io/gphotos-ultimate/`), GitHub Discussions, `SECURITY.md`, `AGENTS.md`, `main` & `dev` synced, CI-gated `semantic-release`, and jsDelivr CDN purge (15/15 endpoints `HTTP 200`) |
+| Android 10 (API 29) Dual-Build Live E2E | **48 / 48 passed** on both **`8.0.0.1011730683`** (**24 / 24** in `2105s`, 0 crashes) and **`8.3.0.1032258758`** (**24 / 24** in `1570s`, 0 crashes) via `scripts/e2e/colab_e2e.py` with MicroG-RE `7.5.0` and real seeded `MediaStore` fixtures: stock-first OFF, live version badge, Timed Boost `1h` + `AlarmManager` shutoff, broadcast `ACTION_STOP_NOW`, foreground `dataSync` service + `WakeLock` + monochrome notification (`49102`), unfocused survival, force-stop cold auto-restore, Pipeline Ledger, Storage Rescue dry-run estimate with zero file mutations, Comfort Phenotype write, Library Power off-gate → smart views + date drift + `manifest_version: 1` JSON export, Flag Snapshots save + clipboard import ready, and **0 `FATAL EXCEPTION` / `RemoteServiceException` crashes** |
+| Live UI screenshots | 8 fresh emulator captures checked into `docs/assets/screenshots/emu-02..09.png` and visually verified (`8/8 PASS`) |
+| Project site & distribution | Live GitHub Pages site (`https://mjyoke1111.github.io/gphotos-ultimate/`), `SECURITY.md`, `AGENTS.md`, `main` & `dev` synced, CI-gated `semantic-release`, and jsDelivr CDN purge |
 
 Full reproduction commands: [docs/TESTING.md](TESTING.md).
 
@@ -52,7 +53,7 @@ Full reproduction commands: [docs/TESTING.md](TESTING.md).
 ## Infrastructure note — hosted runners (resolved)
 
 GitHub-hosted `ubuntu-latest` runners run both `CI` and `Release` normally on the public repository.
-The Colab E2E harnesses ([scripts/e2e/colab_v11_e2e.py](../scripts/e2e/colab_v11_e2e.py), [scripts/e2e/colab_live_release_e2e.py](../scripts/e2e/colab_live_release_e2e.py)) and Colab release runner (`scripts/colab/release_from_colab.py`) remain available for heavy Android emulator E2E runs and fallback publishing.
+The unified Colab E2E harness ([scripts/e2e/colab_e2e.py](../scripts/e2e/colab_e2e.py)) and Colab release runner (`scripts/colab/release_from_colab.py`) remain available for heavy Android emulator E2E runs and fallback publishing.
 
 ---
 

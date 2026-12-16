@@ -3,10 +3,10 @@ package app.template.patches.wps
 import app.morphe.patcher.Fingerprint
 
 // ============================================================================
-// WPS Office 26.11.1 (b1651) - privilege gate targets
+// WPS Office 26.11.2 (b1653) - privilege gate targets
 //
 // WPS is *not* obfuscated in this area: the class and method names below are
-// stable, readable symbols taken from the stock 26.11.1 bundle. They are pinned
+// stable, readable symbols taken from the stock 26.11.2 APK. They are pinned
 // by `COMPATIBILITY_WPS_OFFICE`, so exact-name fingerprints are correct here -
 // a fuzzy match would be less safe, not more.
 //
@@ -194,6 +194,40 @@ internal object WpsPrivilegeInterceptorFingerprint : Fingerprint(
 )
 
 /**
+ * Scan editor's callback-based membership bridge. The editor save/export
+ * coroutine awaits this membership result; if the entitlement service is
+ * missing, stock can return without invoking either callback and leave it
+ * suspended. This is a scan-specific callback gate, not an export rewrite.
+ */
+internal object WpsScanPrivilegeCallbackFingerprint : Fingerprint(
+    definingClass = "Lcn/wps/moffice/main/scan/bridge/PluginGlobalImpl;",
+    name = "j",
+    returnType = "V",
+    parameters = listOf(
+        "Landroid/app/Activity;",
+        "Ljava/lang/String;",
+        "Ljava/lang/Runnable;",
+        "Ljava/lang/Runnable;",
+    ),
+)
+
+/**
+ * Scan premium-effect checkEx coroutine used by EditorPayHelper, including the
+ * `remove_handwriting` effect. This is distinct from PluginGlobalImpl.j: it
+ * suspends on IPrivilegeAssembly.checkEx and may never receive either callback.
+ */
+internal object WpsScanPrivilegeWithTrailFingerprint : Fingerprint(
+    definingClass = "Lcn/wps/moffice/scan/a/common/MemberHelper\$Companion;",
+    name = "c",
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf(
+        "Landroid/app/Activity;",
+        "Ljava/lang/String;",
+        "Lkotlin/coroutines/jvm/internal/ContinuationImpl;",
+    ),
+)
+
+/**
  * The `run()` body that builds the PDF shop's "already owned" dialog. The
  * class is obfuscated, so it is matched by the analytics
  * label it logs right after showing the dialog rather than by name.
@@ -223,7 +257,7 @@ internal object WpsAdOnlineGateFingerprint : Fingerprint(
 // limit banners).
 //
 // This is NOT a premium gate and it is NOT what bypassAsyncPrivilegeChecks was
-// trying to reach. Read from stock 26.11.1:
+// trying to reach. Read from stock 26.11.2:
 //
 //   UpgradeOrExpandTipsBarProcessor.e(Bundle, CheckShowCallback)  225 units
 //     -> UpgradeOrExpandTipsBarMatcher.a(UpgradeType, String)Z    (called once,

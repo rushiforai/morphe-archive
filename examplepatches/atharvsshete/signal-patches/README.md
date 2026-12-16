@@ -1,19 +1,19 @@
-# 🖤 Signal Patches
+# Lumen
 
-Unofficial third-party patches for **Signal Android** (`org.thoughtcrime.securesms`), built for use with [Morphe](https://github.com/MorpheApp).
+Unofficial third-party Android app patches built for use with [Morphe](https://github.com/MorpheApp).
 
 > [!IMPORTANT]
-> **Disclaimer:** This is an **unofficial, independent third-party patch repository** for Signal Android. It is **not affiliated with, endorsed by, or sponsored by Signal Messenger, LLC, the Signal Technology Foundation, or the Morphe project**.
+> **Disclaimer:** **Lumen** is an **unofficial, independent third-party patch repository**. It is **not affiliated with, endorsed by, or sponsored by any target app developer (including Signal Messenger, LLC / Signal Technology Foundation) or the Morphe project**.
 >
-> - **"Signal"** and the Signal logo are trademarks of Signal Messenger, LLC.
+> - All app names and logos are trademarks of their respective owners.
 > - **"Morphe"** is referenced solely for descriptive compatibility purposes in accordance with the included [NOTICE](NOTICE).
-> - This repository **does not distribute Signal APKs or binaries**; it only contains patch source code and compiled `.mpp` patch bundles.
-> - **Do not report issues with patched APKs to Signal Support.** Report patch issues in this repository's issue tracker instead.
-> - Patching an APK re-signs it with a different signature. Always create an encrypted Signal local backup before uninstalling the official app to install a patched build.
+> - This repository **does not distribute app APKs or binaries**; it only contains patch source code and compiled `.mpp` patch bundles.
+> - **Do not report issues with patched APKs to the original app developers.** Report patch issues in this repository's issue tracker instead.
+> - Patching an APK re-signs it with a different signature. Always back up your app data before uninstalling an official build to install a patched build.
 
 ## ✨ Included Patches
 
-Currently focused on a clean **Pure Black (`#000000`) OLED dark mode**, with a modular package layout (`signal/layout/theme`, `signal/shared`) ready for additional Signal patches in the future.
+Currently includes a **Pure Black (`#000000`) OLED dark mode** patch for **Signal Android** (`org.thoughtcrime.securesms`), with a modular layout ready for additional apps and patches.
 
 ### Pure Black dark mode
 
@@ -34,20 +34,20 @@ All primary surface colors are exposed as configurable patch options in Morphe M
 
 Click the button below, or manually add this repository URL as a patch source in **Morphe Manager**:
 
-`https://github.com/atharvsshete/signal-patches`
+`https://github.com/atharvsshete/lumen`
 
-<a href="https://morphe.software/add-source?github=atharvsshete/signal-patches">
+<a href="https://morphe.software/add-source?github=atharvsshete/lumen">
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
 </a>
 
 ## 🩹 Patches List
 
 <!-- PATCHES_START -->
-> **[v1.0.1](https://github.com/atharvsshete/signal-patches/releases/tag/v1.0.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**1 patch** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.0.3](https://github.com/atharvsshete/lumen/releases/tag/v1.0.3)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**1 patch** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Signal**](PATCHES.md#signal-orgthoughtcrimesecuresms) | 1 | — | [`org.thoughtcrime.securesms`](https://play.google.com/store/apps/details?id=org.thoughtcrime.securesms) |
+| 1 | [**Signal**](PATCHES.md#signal-orgthoughtcrimesecuresms) | 1 | `8.38.5` | [`org.thoughtcrime.securesms`](https://play.google.com/store/apps/details?id=org.thoughtcrime.securesms) |
 <!-- PATCHES_END -->
 
 ## 🛠️ Build the patch bundle locally
@@ -80,14 +80,14 @@ After the asset is available, update [patches-bundle.json](patches-bundle.json)
 on `main` so Morphe Manager can discover the release. Set `version`,
 `created_at` (the release timestamp in UTC), and `description` (the release
 notes). Set `download_url` to
-`https://github.com/atharvsshete/signal-patches/releases/download/v<version>/patches-<version>.mpp`.
+`https://github.com/atharvsshete/lumen/releases/download/v<version>/patches-<version>.mpp`.
 Leave `signature_download_url` empty for an unsigned bundle.
 
 Regenerate the patch list and documentation for the same version.
 
 ```bash
 ./gradlew -Pversion="$version" :patches:generatePatchesList
-python3 .github/scripts/generate_patches_readme.py atharvsshete/signal-patches main
+python3 .github/scripts/generate_patches_readme.py atharvsshete/lumen main
 ```
 
 Commit and push the updated metadata and documentation to `main`.

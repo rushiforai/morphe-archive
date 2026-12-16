@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3786
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-10-24
  * Modified by lavinhoque33, 2026-12-04 and 2026-12-08
  */
@@ -41,6 +42,7 @@ import app.morphe.extension.shared.returnyoutubedislike.requests.RYDVoteData;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.ResourceUtils;
 import app.morphe.extension.youtube.patches.queue.ThumbnailQueuePatch;
+import app.morphe.extension.youtube.patches.GlassThumbnailBadgesPatch;
 import app.morphe.extension.youtube.patches.utils.FeedVideoCardsPatch;
 import app.morphe.extension.youtube.returnyoutubedislike.ReturnYouTubeDislike;
 import app.morphe.extension.youtube.settings.Settings;
@@ -256,6 +258,9 @@ public final class FeedEngagementCountsPatch {
         private final Path backgroundPath = new Path();
         private final float[] radii = new float[8];
         private final RectF rect = new RectF();
+        @Nullable
+        private final GlassThumbnailBadgesPatch.Glass glass = GlassThumbnailBadgesPatch.ENABLED
+                ? new GlassThumbnailBadgesPatch.Glass() : null;
         private final float density;
         private final WeakReference<ComponentHost> hostRef;
 
@@ -293,6 +298,7 @@ public final class FeedEngagementCountsPatch {
         /** Where the content of the row starts, and the divider is, relative to the left of the row. */
         private float rowContentLeft;
         private float rowDividerX;
+
 
         CountsBadge(ComponentHost host) {
             hostRef = new WeakReference<>(host);
@@ -684,6 +690,7 @@ public final class FeedEngagementCountsPatch {
             }
 
             row = true;
+
             setBounds(left, top, right, bottom);
             setJoined(host, join);
             if (!added) {
@@ -768,6 +775,7 @@ public final class FeedEngagementCountsPatch {
         }
 
         private void removeFromOverlay(ComponentHost host) {
+            if (glass != null) glass.releaseWindowBlur();
             row = false;
             setJoined(host, false);
             if (added) {
@@ -778,25 +786,27 @@ public final class FeedEngagementCountsPatch {
 
         @Override
         public void draw(@NonNull Canvas canvas) {
+            if (GlassThumbnailBadgesPatch.isDrawingCopy()) return;
             if (!confirmed || !hasContent() || !Settings.RYD_ENABLED.get()) {
+                if (glass != null) glass.releaseWindowBlur();
                 return;
             }
+
             ComponentHost host = hostRef.get();
-            if (host != null && FeedVideoCardsPatch.isCardPlayingInline(host)) {
-                // The inline player shows its own buttons over the thumbnail.
-                return;
-            }
+            final boolean inline = host != null && FeedVideoCardsPatch.isCardPlayingInline(host);
+            if (inline && glass == null) return;
+
+            Rect bounds = getBounds();
+            rect.set(bounds);
+            backgroundPaint.setAlpha(Color.alpha(BACKGROUND_COLOR) * alpha / 255);
+            if (!drawBackground(canvas, host, inline)) return;
+
             if (row) {
                 drawRow(canvas);
                 return;
             }
-            Rect bounds = getBounds();
-            final float radius = px(CORNER_RADIUS_DP);
-            backgroundPaint.setAlpha(Color.alpha(BACKGROUND_COLOR) * alpha / 255);
             countPaint.setAlpha(alpha);
             ratioPaint.setAlpha(alpha);
-            rect.set(bounds);
-            canvas.drawRoundRect(rect, radius, radius, backgroundPaint);
 
             final int padding = px(PADDING_DP);
             final int gap = px(GAP_DP);
@@ -846,25 +856,42 @@ public final class FeedEngagementCountsPatch {
             }
         }
 
+        private void setBackgroundRadii(float radius) {
+            // In a joined row, the view count continues the badge on its left.
+            final float left = row && joined ? 0 : radius;
+            radii[0] = radii[1] = radii[6] = radii[7] = left;
+            radii[2] = radii[3] = radii[4] = radii[5] = radius;
+        }
+
+        private boolean drawBackground(Canvas canvas, @Nullable View host, boolean inline) {
+            if (glass != null) {
+                if (host == null) {
+                    glass.releaseWindowBlur();
+                } else {
+                    setBackgroundRadii(GlassThumbnailBadgesPatch.getCornerRadius(rect.height()));
+                    if (glass.draw(canvas, host, rect, radii, 0, 0, alpha, inline)) return true;
+                }
+            }
+            if (inline) return false;
+
+            final float radius = px(CORNER_RADIUS_DP);
+            if (row) {
+                setBackgroundRadii(radius);
+                backgroundPath.reset();
+                backgroundPath.addRoundRect(rect, radii, Path.Direction.CW);
+                canvas.drawPath(backgroundPath, backgroundPaint);
+            } else {
+                canvas.drawRoundRect(rect, radius, radius, backgroundPaint);
+            }
+            return true;
+        }
+
         /**
          * Draws the row next to the view count: a divider, the like icon and the like count,
          * and a vertical like bar with the like ratio.
          */
         private void drawRow(Canvas canvas) {
             Rect bounds = getBounds();
-            // Same corners as the view count badge, which this row continues at its left.
-            final float radius = px(CORNER_RADIUS_DP);
-            final float leftRadius = joined ? 0 : radius;
-            // Top left, top right, bottom right and bottom left corners.
-            radii[0] = radii[1] = leftRadius;
-            radii[2] = radii[3] = radius;
-            radii[4] = radii[5] = radius;
-            radii[6] = radii[7] = leftRadius;
-            backgroundPaint.setAlpha(Color.alpha(BACKGROUND_COLOR) * alpha / 255);
-            rect.set(bounds);
-            backgroundPath.reset();
-            backgroundPath.addRoundRect(rect, radii, Path.Direction.CW);
-            canvas.drawPath(backgroundPath, backgroundPaint);
 
             final float textSize = rowPaint.getTextSize();
             final float centerY = bounds.exactCenterY();

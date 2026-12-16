@@ -479,10 +479,10 @@ internal object GboardVersionBindings {
     )
 
     val `customSymbolsCorpus` = GboardMethodTarget(
-        classType = "Lgva;",
+        classType = "Lgzo;",
         name = "a",
         parameterTypes = listOf("Landroid/view/inputmethod/EditorInfo;", "Z"),
-        returnType = "Lwhe;",
+        returnType = "Lwyx;",
     )
 
     val `customSymbolsCorpusItemExtension` = GboardFieldTarget(
@@ -616,7 +616,7 @@ internal object GboardVersionBindings {
     val `customSymbolsSelectedIndex` = GboardMethodTarget(
         classType = "Lcom/google/android/apps/inputmethod/libs/search/emoticon/EmoticonKeyboardM2;",
         name = "k",
-        parameterTypes = listOf("Lwhe;"),
+        parameterTypes = listOf("Lwyx;"),
         returnType = "I",
     )
 
@@ -1527,10 +1527,10 @@ internal object GboardVersionBindings {
     )
 
     val `symbolFooterCorpus` = GboardMethodTarget(
-        classType = "Lgva;",
+        classType = "Lgzo;",
         name = "a",
         parameterTypes = listOf("Landroid/view/inputmethod/EditorInfo;", "Z"),
-        returnType = "Lwhe;",
+        returnType = "Lwyx;",
     )
 
     // Advanced Voice chain: retargeted to 18.8.1 by shape, because ProposeRetarget can only offer

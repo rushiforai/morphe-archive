@@ -8,6 +8,8 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.COMPATIBILITY_SK_TECH_TV
 import app.template.patches.shared.patching.apkAlreadyPatched
+import app.template.patches.shared.patching.checkOptionMarker
+import app.template.patches.shared.patching.addOptionMarker
 import app.template.patches.shared.patching.replaceWithCleanBody
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -15,10 +17,12 @@ import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction30t
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 /** DEX access-flag bit for `native`; a method given a Java body must not keep it. */
@@ -49,18 +53,21 @@ val removeAdsTelemetryAndRestrictionsPatch = bytecodePatch(
     val removePushNotifications by removePushNotificationsOption()
     val bypassUpdateGate by bypassUpdateGateOption()
     val bypassEnvironmentChecks by bypassEnvironmentChecksOption()
-    stripNativeAndTelemetryBloatOption()
+    val stripNativeAndTelemetryBloat by stripNativeAndTelemetryBloatOption()
     val disableWebActivity by disableWebActivityOption()
     val marqueeOn by marqueeOption()
     val marqueeText by marqueeTextOption()
 
     execute {
-        // Re-running this patch on an APK it already cleaned up is a no-op, not a failure.
-        // Re-patching an output to add a *different* patch is a supported workflow, and the bundle
-        // re-enables every default patch each time, so this patch runs again. Without this guard the
-        // anchor below no longer matches and the whole run aborts with a bare fingerprint error,
-        // taking the patch the user actually asked for down with it.
-        if (apkAlreadyPatched(SKTECH_DATA_HELPER_CLASS)) return@execute
+        check(packageMetadata.packageName == "com.live.sktechtv" && packageMetadata.versionName == "2.8" && packageMetadata.versionCode == "18")
+        val alreadyCleaned = apkAlreadyPatched(SKTECH_DATA_HELPER_CLASS)
+        val optionMarkerToAdd = checkOptionMarker(
+            SKTECH_DATA_HELPER_CLASS, "ginSktech28Options",
+            listOf(removePushNotifications, bypassUpdateGate, bypassEnvironmentChecks, stripNativeAndTelemetryBloat, disableWebActivity, marqueeOn),
+            pristine = !alreadyCleaned && DataHelperClinitFingerprint.matchOrNull() != null,
+            textOption = marqueeText ?: "",
+        )
+        if (alreadyCleaned) return@execute
         // ====================================================================
         // 1. Replace Native Signature-Locked `DataHelper.AppData` in Pure Java
         // ====================================================================
@@ -281,9 +288,9 @@ val removeAdsTelemetryAndRestrictionsPatch = bytecodePatch(
                         # message / message_url = "" (mc/a d, e) and the application's
                         # mirrored copies (ProApplication F, G - G is the URL).
                         iput-object ${if (marqueeOn == true) "v6" else "v2"}, v0, ${SKTECH_CONFIG_CLASS}->d:Ljava/lang/String;
-                        iput-object ${if (marqueeOn == true) "v6" else "v2"}, v0, ${SKTECH_CONFIG_CLASS}->e:Ljava/lang/String;
-                        iput-object v2, v1, ${SKTECH_APPLICATION_CLASS}->F:Ljava/lang/String;
-                        iput-object ${if (marqueeOn == true) "v6" else "v2"}, v1, ${SKTECH_APPLICATION_CLASS}->G:Ljava/lang/String;
+                        iput-object v2, v0, ${SKTECH_CONFIG_CLASS}->e:Ljava/lang/String;
+                        iput-object ${if (marqueeOn == true) "v6" else "v2"}, v1, ${SKTECH_APPLICATION_CLASS}->F:Ljava/lang/String;
+                        iput-object v2, v1, ${SKTECH_APPLICATION_CLASS}->G:Ljava/lang/String;
 
                         # SharedPreferences injection - disable all ad-enable prefs.
                         # 2.8: `sc.b.j(Context)` now returns the SharedPreferences itself
@@ -327,6 +334,55 @@ val removeAdsTelemetryAndRestrictionsPatch = bytecodePatch(
             registerCount = 2,
             smaliBody = "return-void",
         )
+
+        // A custom message is not a link. The stock player attaches a listener that
+        // opens message_url, which we intentionally blank; don't install that listener.
+        if (marqueeOn == true) {
+            val playerCreate = PlayerMarqueeOnCreateFingerprint.method
+            val insns = playerCreate.instructions
+            val matches = insns.indices.filter { idx ->
+                if (idx < 3 || insns[idx].opcode != Opcode.INVOKE_VIRTUAL) return@filter false
+                val call = (insns[idx] as? ReferenceInstruction)?.reference as? MethodReference
+                val ctor = (insns[idx - 1] as? ReferenceInstruction)?.reference as? MethodReference
+                val literal = insns[idx - 2] as? NarrowLiteralInstruction
+                val created = (insns[idx - 3] as? ReferenceInstruction)?.reference as? TypeReference
+                call?.definingClass == "Landroid/view/View;" && call.name == "setOnClickListener" &&
+                    call.parameterTypes.map { it.toString() } == listOf("Landroid/view/View\$OnClickListener;") &&
+                    ctor?.definingClass == "Lfc/n;" && ctor.name == "<init>" &&
+                    ctor.parameterTypes.map { it.toString() } == listOf("Lcom/live/sktechtv/activities/PlayerActivity;", "I") &&
+                    literal?.narrowLiteral == 9 && insns[idx - 3].opcode == Opcode.NEW_INSTANCE && created?.type == "Lfc/n;"
+            }
+            check(matches.size == 1) { "Expected exactly one player marquee click listener; found ${matches.size}" }
+            val index = matches.single()
+            check(insns.none { it is BuilderOffsetInstruction && it.target.location.index == index }) {
+                "A branch directly targets the player marquee click registration"
+            }
+            playerCreate.replaceInstruction(index, BuilderInstruction10x(Opcode.NOP))
+
+            // The same custom message is also rendered on the category screen;
+            // its separate listener opens the likewise-blank message_url.
+            val categoryBind = CategoryMarqueeBindFingerprint.method
+            val categoryInsns = categoryBind.instructions
+            val categoryMatches = categoryInsns.indices.filter { idx ->
+                if (idx < 3 || categoryInsns[idx].opcode != Opcode.INVOKE_VIRTUAL) return@filter false
+                val call = (categoryInsns[idx] as? ReferenceInstruction)?.reference as? MethodReference
+                val ctor = (categoryInsns[idx - 1] as? ReferenceInstruction)?.reference as? MethodReference
+                val literal = categoryInsns[idx - 2] as? NarrowLiteralInstruction
+                val created = (categoryInsns[idx - 3] as? ReferenceInstruction)?.reference as? TypeReference
+                call?.definingClass == "Landroid/view/View;" && call.name == "setOnClickListener" &&
+                    call.parameterTypes.map { it.toString() } == listOf("Landroid/view/View\$OnClickListener;") &&
+                    ctor?.definingClass == "Lcom/google/android/material/datepicker/n;" && ctor.name == "<init>" &&
+                    ctor.parameterTypes.map { it.toString() } == listOf("I", "Ljava/lang/Object;") &&
+                    literal?.narrowLiteral == 11 && categoryInsns[idx - 3].opcode == Opcode.NEW_INSTANCE &&
+                    created?.type == "Lcom/google/android/material/datepicker/n;"
+            }
+            check(categoryMatches.size == 1) { "Expected one category marquee click listener; found ${categoryMatches.size}" }
+            val categoryIndex = categoryMatches.single()
+            check(categoryInsns.none { it is BuilderOffsetInstruction && it.target.location.index == categoryIndex }) {
+                "A branch directly targets the category marquee click registration"
+            }
+            categoryBind.replaceInstruction(categoryIndex, BuilderInstruction10x(Opcode.NOP))
+        }
 
         // 2c. Bypass the timed `SupportActivity` sponsor gate in `jc.i.V(...)`
         // so streams open directly in `PlayerActivity` or `FloatingPlayer`.
@@ -582,6 +638,7 @@ val removeAdsTelemetryAndRestrictionsPatch = bytecodePatch(
                 }
             }
         }
+        addOptionMarker(SKTECH_DATA_HELPER_CLASS, optionMarkerToAdd)
     }
 }
 

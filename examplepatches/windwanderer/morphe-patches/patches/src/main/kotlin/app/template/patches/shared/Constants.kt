@@ -23,19 +23,13 @@ object Constants {
             // redirect users to these sites. If an app version is not available
             // on ApkMirror or UpToDown, then the user is sent to Google search. 
             AppTarget(
+                version = "2.39.0"
+            ),
+            AppTarget(
                 version = "2.37.1"
             ), 
             AppTarget(
                 version = "2.35.1"
-            ), 
-            AppTarget(
-                version = "2.35.0"
-            ), 
-            AppTarget(
-                version = "2.34.1"
-            ), 
-            AppTarget(
-                version = "2.33.0"
             )
         )
     )
@@ -55,10 +49,19 @@ object Constants {
             // armeabi-v7a and 1.16.3 for arm64-v8a only. The patch rewrites whichever
             // library the XAPK holds, and every copy if it holds more than one.
             //
-            // Releases after 1.16.8 are not listed. Pinning the releases that were
+            // 1.17.0 renamed the native class the checks belong to, from StelAPI to
+            // SweEngine, and moved the extended data pack setup into the engine, so it
+            // is listed here with the arm64-v8a build that was inspected. The 32 bit
+            // build of this release was not, so only the arm64 one is named.
+            //
+            // Releases after the ones listed are not. Pinning the releases that were
             // tested keeps the manager's "Unsupported Version" dialog in the way for
             // the ones that were not, instead of promising support that was never
             // verified. Add each release that was tested as a target of its own.
+            AppTarget(
+                version = "1.17.0",
+                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 11218)
+            ),
             AppTarget(
                 version = "1.16.8",
                 versionCodes = mapOf(

@@ -1,4 +1,4 @@
-rootProject.name = "signal-patches"
+rootProject.name = "lumen"
 
 pluginManagement {
     repositories {

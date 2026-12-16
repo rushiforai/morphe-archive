@@ -21,4 +21,5 @@ public abstract class Context {
     public Object getSystemService(String name) { throw new RuntimeException(); }
     public void sendBroadcast(Intent intent) { throw new RuntimeException(); }
     public PackageManager getPackageManager() { throw new RuntimeException(); }
+    public void startActivity(Intent intent) { throw new RuntimeException(); }
 }

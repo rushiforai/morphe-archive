@@ -20,35 +20,14 @@
 
 package me.toidicakhia.patches.locket.privacy
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.util.matchSingle
-import me.toidicakhia.patches.locket.*
-import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
-import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
-
-private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
 @Suppress("unused")
-val locketDisableDailyRemindersPatch = bytecodePatch(
+val locketDisableDailyRemindersPatch = locketConfigTogglePatch(
     name = "Disable daily reminders",
     description = "Stops Locket's scheduled daily reminder notifications. " +
         "Applies after restart.",
-    default = true
-) {
-    compatibleWith(LOCKET_COMPATIBILITY)
-    category(LocketCategories.PRIVACY)
-    dependsOn(locketExtraMenuPatch)
-    dependsOn(locketConfigConstantsPatch)
-    extendWith("extensions/extension.mpe")
-
-    execute {
-    // 🐉 disable-daily-reminders-028bc7
-        LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(
-                1,
-                "invoke-static {}, $SETTINGS->markDailyReminderSilencerPatchApplied()V"
-            )
-        }
-    }
-}
+    category = LocketCategories.PRIVACY,
+    markMethod = "markDailyReminderSilencerPatchApplied",
+)

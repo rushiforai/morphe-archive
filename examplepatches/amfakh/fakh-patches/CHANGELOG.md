@@ -1,3 +1,29 @@
+## [2.32.1](https://github.com/amfakh/fakh-patches/compare/v2.32.0...v2.32.1) (2026-12-16)
+
+### Bug Fixes
+
+* **GitHub:** the contribution graph card matches the page color in light mode ([ff365f9](https://github.com/amfakh/fakh-patches/commit/ff365f989b3b9f3dba8728b49427f62981dce80e))
+
+## [2.32.0](https://github.com/amfakh/fakh-patches/compare/v2.31.0...v2.32.0) (2026-12-16)
+
+### Highlights
+
+* GitHub profiles show the join date, a contribution graph and fork counts
+* Goodreads and GitHub can use a font file you pick for the app's text
+
+### New Features
+
+* **GitHub:** show the join date on profiles ([1c3979a](https://github.com/amfakh/fakh-patches/commit/1c3979aa8446bd7904a5a0d8a0bfefa8ca584c8a))
+* **GitHub:** show the contribution graph on profiles, in the accent color if you like ([1c3979a](https://github.com/amfakh/fakh-patches/commit/1c3979aa8446bd7904a5a0d8a0bfefa8ca584c8a))
+* **GitHub:** show the fork count on pinned repositories, and hide star and fork counts that are 0 ([1c3979a](https://github.com/amfakh/fakh-patches/commit/1c3979aa8446bd7904a5a0d8a0bfefa8ca584c8a))
+* **GitHub:** dim the text of read notifications ([bbba6eb](https://github.com/amfakh/fakh-patches/commit/bbba6eb8f530423f810532152c649d9de9318dc6)), closes [#46](https://github.com/amfakh/fakh-patches/issues/46)
+* **GitHub:** add a font file option to Font style ([3e913af](https://github.com/amfakh/fakh-patches/commit/3e913af2b97d6574ad9c1f529a9595ebc923ae31))
+* **Goodreads:** add Custom font to use your system font or a font file ([838f418](https://github.com/amfakh/fakh-patches/commit/838f4187391497f19b7579698fff92cf01748d94)), closes [#47](https://github.com/amfakh/fakh-patches/issues/47)
+
+### Bug Fixes
+
+* **GitHub:** tapping a text area in an issue form opens the editor at once ([2c71b96](https://github.com/amfakh/fakh-patches/commit/2c71b96b7ec8db380f9714ab08e7826f4a7a454b)), closes [#44](https://github.com/amfakh/fakh-patches/issues/44)
+
 ## [2.31.0](https://github.com/amfakh/fakh-patches/compare/v2.30.0...v2.31.0) (2026-12-15)
 
 ### New Features

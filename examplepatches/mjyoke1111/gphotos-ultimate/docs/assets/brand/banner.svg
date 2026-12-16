@@ -104,7 +104,7 @@
   </g>
 
   <!-- Footer Micro-Metrics -->
-  <text x="66" y="472" font-family="DejaVu Sans Mono, monospace" font-size="13.5" fill="#64748B">Targets: Google Photos 8.0.0 – 8.3.0  |  48/48 Dual-Build Live E2E  |  531 Offline Checks</text>
+  <text x="66" y="472" font-family="DejaVu Sans Mono, monospace" font-size="13.5" fill="#64748B">Targets: 8.0.0 – 8.4.0 (22 Patches)  |  48/48 Live E2E  |  499 + 17 Checks  |  -52.6% SLOC</text>
 
   <!-- Right Column: Material 3 Morphe Settings Live Card Preview -->
   <g transform="translate(972,46)">

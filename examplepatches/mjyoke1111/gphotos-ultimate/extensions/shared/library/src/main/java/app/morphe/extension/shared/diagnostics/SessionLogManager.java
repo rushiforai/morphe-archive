@@ -1,97 +1,67 @@
 package app.morphe.extension.shared.diagnostics;
 
-import android.app.Activity;
-import android.app.ActivityManager;
-import android.app.ApplicationExitInfo;
-import android.content.ClipData;
-import android.content.ClipboardManager;
-import android.content.ContentValues;
-import android.content.Context;
-import android.content.Intent;
-import android.content.pm.PackageInfo;
-import android.content.pm.PackageManager;
+import android.app.*;
+import android.content.*;
+import android.content.pm.*;
 import android.net.Uri;
-import android.os.Build;
-import android.os.Environment;
-import android.os.Handler;
-import android.os.Looper;
+import android.os.*;
 import android.provider.MediaStore;
-import app.morphe.extension.shared.diagnostics.SafeLog;
-import android.widget.Toast;
-
-import java.io.BufferedReader;
-import java.io.BufferedWriter;
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.FileReader;
-import java.io.FileWriter;
-import java.io.InputStreamReader;
-import java.io.OutputStream;
-import java.io.PrintWriter;
-import java.io.StringWriter;
+import android.widget.*;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.Date;
-import java.util.Deque;
-import java.util.List;
-import java.util.Locale;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.*;
+import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.settings.MorpheUiPrimitives;
 
-/**
- * Local-First, Session-Based Diagnostic Log and Crash Manager.
- *
- * Captures:
- * 1. Uncaught crashes & exceptions with full stack traces and system diagnostics.
- * 2. In-app logger events (Morphe, GmsCore, Maps, Phenotype flags).
- * 3. Relevant process logcat messages in a bounded circular buffer.
- *
- * Sessions are stored locally in internal storage and automatically pruned to the 5 most recent sessions.
- */
+/** Local-first, session-based diagnostic log and crash manager (pruned to {@value #MAX_SESSIONS} sessions). */
 public final class SessionLogManager {
 
-    private static final String TAG = "MorpheDiagnostics";
-    private static final String LOGS_DIR_NAME = "morphe_logs";
-    private static final int MAX_SESSIONS = 5;
-    private static final int MAX_IN_MEMORY_LOGS = 600;
-    private static final long MAX_SESSION_FILE_SIZE_BYTES = 5 * 1024 * 1024L; // 5 MB safety limit per session
+    private static final String TAG = "MorpheDiagnostics", LOGS_DIR_NAME = "morphe_logs",
+            FATAL_MARKER = "[FATAL UNCAUGHT EXCEPTION]",
+            SIZE_LIMIT_NOTICE = "--- [Morphe Diagnostics: Session file size exceeded 5MB limit. Log persistence halted] ---";
+    private static final int MAX_SESSIONS = 5, MAX_IN_MEMORY_LOGS = 600;
+    private static final long MAX_SESSION_FILE_SIZE_BYTES = 5 * 1024 * 1024L, ONE_DAY_MS = 86_400_000L;
 
     private static final ExecutorService IO_EXECUTOR = Executors.newSingleThreadExecutor();
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
-
-    private static final AtomicBoolean sInitialized = new AtomicBoolean(false);
-    private static volatile Context sContext;
-    private static volatile File sCurrentSessionFile;
-    private static volatile String sCurrentSessionId;
-    private static volatile long sSessionStartTime = 0;
-    private static volatile boolean sLastSessionCrashed = false;
-    private static volatile String sLastCrashSummary = null;
-    private static volatile File sLastCrashFile = null;
-    private static volatile String sLastExitReasonSummary = null;
-    private static volatile boolean sSessionFileSizeExceeded = false;
-
-    private static final Deque<String> sRecentLogBuffer = new ArrayDeque<>();
-    private static final Object BUFFER_LOCK = new Object();
-    private static volatile String sLastAppendedMessage = null;
-    private static volatile int sAppendedRepeatCount = 0;
-    private static volatile Thread.UncaughtExceptionHandler sOriginalCrashHandler;
-    private static final AtomicBoolean sCrashHandlerInstalled = new AtomicBoolean(false);
+    private static final AtomicBoolean sInitialized = new AtomicBoolean(false), sCrashHandlerInstalled = new AtomicBoolean(false);
     private static final ThreadLocal<Boolean> sHandlingCrash = new ThreadLocal<>();
+    private static final Object BUFFER_LOCK = new Object();
+    private static final Deque<String> sRecentLogBuffer = new ArrayDeque<>();
+
+    private static volatile Context sContext;
+    private static volatile File sCurrentSessionFile, sLastCrashFile;
+    private static volatile String sCurrentSessionId, sLastCrashSummary, sLastExitReasonSummary, sLastAppendedMessage;
+    private static volatile long sSessionStartTime;
+    private static volatile boolean sLastSessionCrashed, sSessionFileSizeExceeded;
+    private static volatile int sAppendedRepeatCount;
+    private static volatile Thread.UncaughtExceptionHandler sOriginalCrashHandler;
+
+    private static final String[] HEADER_PREFIXES = {
+        "==", "\uD83D\uDCF1", "Session", "Device:", "Android", "Security",
+        "Photos", "Morphe", "MORPHE", "Package:", "GmsCore", "Start Time:"
+    };
+    private static final String[] LOGCAT_EXCLUDES = {
+        "morphe: ", "I/morphe", "D/morphe", "[INFO] ", "[ERROR] ", "ImeTracker",
+        "DynamiteContextFactory", "ProviderInstaller", "GraphicsEnvironment", "nativeloader",
+        "JobInfo", "requestLayout() improperly called", "PRAGMA journal_mode=TRUNCATE",
+        "Not starting debugger since process cannot load"
+    };
+    private static final String[] LOGCAT_INCLUDES = {
+        "AndroidRuntime", "FATAL EXCEPTION", "DEBUG   :", "crash_dump", "Fatal signal",
+        "Exception", "Error", "System.err", "StrictMode", " E/", " F/",
+        "W/morphe", "E/morphe", "GmsCore", "GmsMap", "Mapbox", "PhenotypeFlag"
+    };
 
     public static class SessionInfo {
-        public final String id;
+        public final String id, crashSummary;
         public final File file;
         public final Date date;
-        public final boolean isCurrent;
-        public final boolean isCrashed;
-        public final String crashSummary;
+        public final boolean isCurrent, isCrashed;
         public final long sizeBytes;
 
         public SessionInfo(String id, File file, Date date, boolean isCurrent, boolean isCrashed, String crashSummary, long sizeBytes) {
@@ -105,81 +75,54 @@ public final class SessionLogManager {
         }
 
         public String getDisplayName() {
-            SimpleDateFormat sdf = new SimpleDateFormat("MMM dd, HH:mm:ss", Locale.getDefault());
-            String formattedDate = sdf.format(date);
-            if (isCurrent) {
-                return "● Current (" + formattedDate + ")";
-            } else if (isCrashed) {
-                return "Crashed (" + formattedDate + ")";
-            } else {
-                return "Session " + formattedDate;
-            }
+            String d = new SimpleDateFormat("MMM dd, HH:mm:ss", Locale.getDefault()).format(date);
+            return isCurrent ? "● Current (" + d + ")" : (isCrashed ? "Crashed (" + d + ")" : "Session " + d);
         }
     }
 
     private SessionLogManager() {}
 
-    /**
-     * Initialize SessionLogManager at app startup.
-     */
     public static void initialize(Context context) {
-        if (context == null || !sInitialized.compareAndSet(false, true)) {
-            return;
-        }
-
+        if (context == null || !sInitialized.compareAndSet(false, true)) return;
         sContext = context.getApplicationContext() != null ? context.getApplicationContext() : context;
         sSessionStartTime = System.currentTimeMillis();
         sSessionFileSizeExceeded = false;
-
-        SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US);
-        sCurrentSessionId = sdf.format(new Date(sSessionStartTime));
-
+        sCurrentSessionId = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date(sSessionStartTime));
         IO_EXECUTOR.execute(() -> {
             try {
                 File dir = getLogsDir();
-                if (!dir.exists()) {
-                    dir.mkdirs();
-                }
-
-                // Check if last session crashed before pruning
+                if (!dir.exists()) dir.mkdirs();
                 checkPreviousSessionStatus(dir);
-
-                // Prune older sessions (keep only the latest MAX_SESSIONS - 1)
-                pruneOldSessions(dir);
-
-                // Create new session file
+                File[] old = listSessionFilesSorted(dir);
+                if (old != null) for (int i = MAX_SESSIONS - 1; i < old.length; i++) old[i].delete();
                 sCurrentSessionFile = new File(dir, "session_" + sCurrentSessionId + ".log");
                 writeSessionHeader(sCurrentSessionFile);
-
                 SafeLog.i(TAG, "Initialized session log: " + sCurrentSessionFile.getName());
             } catch (Throwable t) {
                 SafeLog.e(TAG, "Failed to initialize session log file", t);
             }
         });
-
-        // Register uncaught crash handler
         setupCrashHandler();
-
-        // Start bounded process logcat reader in background
         startLogcatReader();
     }
 
-    private static File getLogsDir() {
-        return new File(sContext.getFilesDir(), LOGS_DIR_NAME);
+    private static File getLogsDir() { return new File(sContext.getFilesDir(), LOGS_DIR_NAME); }
+
+    private static File[] listSessionFilesSorted(File dir) {
+        File[] files = dir != null && dir.exists()
+                ? dir.listFiles((d, name) -> name.startsWith("session_") && name.endsWith(".log")) : null;
+        if (files != null && files.length > 1) Arrays.sort(files, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+        return files;
     }
 
     private static void setupCrashHandler() {
-        if (!sCrashHandlerInstalled.compareAndSet(false, true)) {
-            return;
-        }
+        if (!sCrashHandlerInstalled.compareAndSet(false, true)) return;
         final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
         sOriginalCrashHandler = previous;
         final Thread.UncaughtExceptionHandler[] selfRef = new Thread.UncaughtExceptionHandler[1];
         selfRef[0] = (thread, throwable) -> {
             if (Boolean.TRUE.equals(sHandlingCrash.get())) {
-                if (previous != null && previous != selfRef[0]) {
-                    previous.uncaughtException(thread, throwable);
-                }
+                if (previous != null && previous != selfRef[0]) previous.uncaughtException(thread, throwable);
                 return;
             }
             sHandlingCrash.set(Boolean.TRUE);
@@ -190,115 +133,81 @@ public final class SessionLogManager {
             } finally {
                 sHandlingCrash.remove();
                 Thread.UncaughtExceptionHandler next = sOriginalCrashHandler;
-                if (next != null && next != selfRef[0]) {
-                    next.uncaughtException(thread, throwable);
-                }
+                if (next != null && next != selfRef[0]) next.uncaughtException(thread, throwable);
             }
         };
         Thread.setDefaultUncaughtExceptionHandler(selfRef[0]);
     }
 
+    private static String stackTraceOf(Throwable t) {
+        StringWriter sw = new StringWriter();
+        if (t != null) t.printStackTrace(new PrintWriter(sw));
+        else sw.write("<null throwable>\n");
+        return sw.toString();
+    }
+
     private static void handleCrash(Thread thread, Throwable throwable) {
         try {
-            StringWriter sw = new StringWriter();
-            PrintWriter pw = new PrintWriter(sw);
-            if (throwable != null) {
-                throwable.printStackTrace(pw);
-            } else {
-                pw.println("<null throwable>");
-            }
-            String stackTrace = sw.toString();
-
-            StringBuilder crashDump = new StringBuilder();
-            crashDump.append("\n=======================================================\n");
-            crashDump.append("[FATAL UNCAUGHT EXCEPTION] CRASH DUMP\n");
-            crashDump.append("Timestamp: ").append(new Date().toString()).append("\n");
-            String threadName = thread != null ? thread.getName() : "unknown";
-            long threadId = thread != null ? thread.getId() : -1L;
-            crashDump.append("Thread: ").append(threadName).append(" (ID: ").append(threadId).append(")\n");
-            crashDump.append("Exception: ").append(throwable.getClass().getName()).append(": ").append(throwable.getMessage()).append("\n");
-
-            Activity currentAct = Utils.getActivity();
-            if (currentAct != null) {
-                crashDump.append("Foreground Activity: ").append(currentAct.getClass().getName()).append("\n");
-            }
-
             Runtime rt = Runtime.getRuntime();
-            long freeMb = rt.freeMemory() / (1024 * 1024);
-            long totalMb = rt.totalMemory() / (1024 * 1024);
-            long maxMb = rt.maxMemory() / (1024 * 1024);
-            crashDump.append("Memory: Free=").append(freeMb).append("MB, Total=").append(totalMb).append("MB, Max=").append(maxMb).append("MB\n");
-
-            crashDump.append("\n--- STACK TRACE ---\n");
-            crashDump.append(stackTrace);
-            crashDump.append("\n--- RECENT BUFFER LOGS BEFORE CRASH ---\n");
-
-            synchronized (BUFFER_LOCK) {
-                for (String line : sRecentLogBuffer) {
-                    crashDump.append(line).append("\n");
-                }
+            long mb = 1024L * 1024L;
+            StringBuilder dump = new StringBuilder("\n=======================================================\n")
+                    .append(FATAL_MARKER).append(" CRASH DUMP\nTimestamp: ").append(new Date())
+                    .append("\nThread: ").append(thread != null ? thread.getName() : "unknown")
+                    .append(" (ID: ").append(thread != null ? thread.getId() : -1L).append(")\n");
+            if (throwable != null) {
+                dump.append("Exception: ").append(throwable.getClass().getName()).append(": ").append(throwable.getMessage()).append('\n');
             }
-            crashDump.append("=======================================================\n");
+            Activity act = Utils.getActivity();
+            if (act != null) dump.append("Foreground Activity: ").append(act.getClass().getName()).append('\n');
+            dump.append("Memory: Free=").append(rt.freeMemory() / mb).append("MB, Total=").append(rt.totalMemory() / mb)
+                    .append("MB, Max=").append(rt.maxMemory() / mb).append("MB\n\n--- STACK TRACE ---\n")
+                    .append(stackTraceOf(throwable)).append("\n--- RECENT BUFFER LOGS BEFORE CRASH ---\n");
+            synchronized (BUFFER_LOCK) { for (String line : sRecentLogBuffer) dump.append(line).append('\n'); }
+            dump.append("=======================================================\n");
+            String fullCrash = sanitize(dump.toString());
 
-            String fullCrash = sanitize(crashDump.toString());
-
-            // Write synchronously to current session file (or fallback if early startup)
             if (sCurrentSessionFile != null) {
-                try (BufferedWriter writer = new BufferedWriter(new FileWriter(sCurrentSessionFile, true))) {
-                    writer.write(fullCrash);
-                    writer.flush();
-                }
-                // Also rename file with _crashed suffix for instant indexing
-                File crashedFile = new File(sCurrentSessionFile.getParentFile(), sCurrentSessionFile.getName().replace(".log", "_crashed.log"));
-                if (sCurrentSessionFile.renameTo(crashedFile)) {
-                    sCurrentSessionFile = crashedFile;
-                }
+                writeText(sCurrentSessionFile, fullCrash, true);
+                File crashed = new File(sCurrentSessionFile.getParentFile(), sCurrentSessionFile.getName().replace(".log", "_crashed.log"));
+                if (sCurrentSessionFile.renameTo(crashed)) sCurrentSessionFile = crashed;
             } else if (sContext != null) {
-                try {
-                    File dir = getLogsDir();
-                    if (!dir.exists()) dir.mkdirs();
-                    File fallbackFile = new File(dir, "session_" + (sCurrentSessionId != null ? sCurrentSessionId : "startup") + "_crashed.log");
-                    writeSessionHeader(fallbackFile);
-                    try (BufferedWriter writer = new BufferedWriter(new FileWriter(fallbackFile, true))) {
-                        writer.write(fullCrash);
-                        writer.flush();
-                    }
-                    sCurrentSessionFile = fallbackFile;
-                } catch (Throwable ignored) {}
+                File dir = getLogsDir();
+                if (!dir.exists()) dir.mkdirs();
+                File fallback = new File(dir, "session_" + (sCurrentSessionId != null ? sCurrentSessionId : "startup") + "_crashed.log");
+                writeSessionHeader(fallback);
+                writeText(fallback, fullCrash, true);
+                sCurrentSessionFile = fallback;
             }
         } catch (Throwable t) {
             SafeLog.e(TAG, "Error writing crash report", t);
         }
     }
 
+    private static void writeText(File file, String content, boolean append) {
+        try (BufferedWriter w = new BufferedWriter(new FileWriter(file, append))) { w.write(content); w.flush(); }
+        catch (Throwable ignored) {}
+    }
+
     private static void writeSessionHeader(File file) {
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter(file, false))) {
-            writer.write("=======================================================\n");
-            writer.write("MORPHE DIAGNOSTICS LOG SESSION\n");
-            writer.write("Session ID:        " + sCurrentSessionId + "\n");
-            writer.write("Start Time:        " + new Date(sSessionStartTime).toString() + "\n");
-            writer.write("Android OS:        " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")\n");
-            writer.write("Photos App Ver:    " + Utils.getAppVersionName() + "\n");
-            writer.write("Morphe Patches:    " + Utils.getPatchesReleaseVersion() + "\n");
-            writer.write("Package:           " + (sContext != null ? sContext.getPackageName() : "unknown") + "\n");
-            String gmsStatus = checkGmsCoreStatus();
-            writer.write("GmsCore Status:    " + gmsStatus + "\n");
-            writer.write("=======================================================\n\n");
-            writer.flush();
-        } catch (Throwable t) {
-            SafeLog.e(TAG, "Error writing session header", t);
-        }
+        writeText(file, "=======================================================\nMORPHE DIAGNOSTICS LOG SESSION\n"
+                + "Session ID:        " + sCurrentSessionId + "\n"
+                + "Start Time:        " + new Date(sSessionStartTime) + "\n"
+                + "Android OS:        " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")\n"
+                + "Photos App Ver:    " + Utils.getAppVersionName() + "\n"
+                + "Morphe Patches:    " + Utils.getPatchesReleaseVersion() + "\n"
+                + "Package:           " + (sContext != null ? sContext.getPackageName() : "unknown") + "\n"
+                + "GmsCore Status:    " + checkGmsCoreStatus() + "\n"
+                + "=======================================================\n\n", false);
     }
 
     private static String checkGmsCoreStatus() {
         if (sContext == null) return "Context not available";
         PackageManager pm = sContext.getPackageManager();
-        String[] packages = {"app.revanced.android.gms", "com.google.android.gms", "org.microg.gms.core"};
-        for (String pkg : packages) {
+        for (String pkg : new String[]{"app.revanced.android.gms", "com.google.android.gms", "org.microg.gms.core"}) {
             try {
                 PackageInfo pi = pm.getPackageInfo(pkg, 0);
-                boolean locGranted = pm.checkPermission(android.Manifest.permission.ACCESS_FINE_LOCATION, pkg) == PackageManager.PERMISSION_GRANTED;
-                return pkg + " (v" + pi.versionName + ", LocGranted: " + (locGranted ? "YES" : "NO") + ")";
+                boolean loc = pm.checkPermission(android.Manifest.permission.ACCESS_FINE_LOCATION, pkg) == PackageManager.PERMISSION_GRANTED;
+                return pkg + " (v" + pi.versionName + ", LocGranted: " + (loc ? "YES" : "NO") + ")";
             } catch (Throwable ignored) {}
         }
         return "None detected";
@@ -306,38 +215,25 @@ public final class SessionLogManager {
 
     private static void checkPreviousSessionStatus(File dir) {
         try {
-            File[] files = dir.listFiles((d, name) -> name.startsWith("session_") && name.endsWith(".log"));
+            File[] files = listSessionFilesSorted(dir);
             if (files != null && files.length > 0) {
-                Arrays.sort(files, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
                 File latest = files[0];
-                if (latest.getName().contains("_crashed")) {
-                    sLastSessionCrashed = true;
-                    sLastCrashFile = latest;
-                    sLastCrashSummary = readCrashSummary(latest);
-                } else {
-                    // Check if file content contains crash marker
+                boolean crashed = latest.getName().contains("_crashed");
+                if (!crashed) {
                     try (BufferedReader br = new BufferedReader(new FileReader(latest))) {
                         String line;
                         while ((line = br.readLine()) != null) {
-                            line = sanitize(line);
-                            if (line.contains("[FATAL UNCAUGHT EXCEPTION]")) {
-                                sLastSessionCrashed = true;
-                                sLastCrashFile = latest;
-                                sLastCrashSummary = readCrashSummary(latest);
-                                break;
-                            }
+                            if (sanitize(line).contains(FATAL_MARKER)) { crashed = true; break; }
                         }
                     }
                 }
+                if (crashed) { sLastSessionCrashed = true; sLastCrashFile = latest; sLastCrashSummary = readCrashSummary(latest); }
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && sContext != null) {
                 String exitSummary = readHistoricalCrashReason(sContext);
                 if (exitSummary != null) {
                     sLastExitReasonSummary = exitSummary;
-                    if (!sLastSessionCrashed) {
-                        sLastSessionCrashed = true;
-                        sLastCrashSummary = exitSummary;
-                    }
+                    if (!sLastSessionCrashed) { sLastSessionCrashed = true; sLastCrashSummary = exitSummary; }
                 }
             }
         } catch (Throwable t) {
@@ -346,67 +242,41 @@ public final class SessionLogManager {
     }
 
     private static String readHistoricalCrashReason(Context context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || context == null) {
-            return null;
-        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || context == null) return null;
         try {
             ActivityManager am = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
-            if (am == null) return null;
-            List<ApplicationExitInfo> reasons = am.getHistoricalProcessExitReasons(context.getPackageName(), 0, 5);
+            List<ApplicationExitInfo> reasons = am != null ? am.getHistoricalProcessExitReasons(context.getPackageName(), 0, 5) : null;
             if (reasons == null) return null;
             long now = System.currentTimeMillis();
             for (ApplicationExitInfo info : reasons) {
                 if (info == null) continue;
-                int reason = info.getReason();
-                boolean isCrashReason = reason == ApplicationExitInfo.REASON_CRASH
-                        || reason == ApplicationExitInfo.REASON_CRASH_NATIVE
-                        || reason == ApplicationExitInfo.REASON_ANR;
-                if (!isCrashReason) continue;
+                int r = info.getReason();
+                if (r != ApplicationExitInfo.REASON_CRASH && r != ApplicationExitInfo.REASON_CRASH_NATIVE && r != ApplicationExitInfo.REASON_ANR) continue;
                 long ts = info.getTimestamp();
-                if (ts > 0 && (now - ts) > 24L * 60L * 60L * 1000L) continue;
-                String label = reason == ApplicationExitInfo.REASON_CRASH_NATIVE
-                        ? "NATIVE_CRASH"
-                        : (reason == ApplicationExitInfo.REASON_ANR ? "ANR" : "JAVA_CRASH");
+                if (ts > 0 && (now - ts) > ONE_DAY_MS) continue;
+                String label = r == ApplicationExitInfo.REASON_CRASH_NATIVE ? "NATIVE_CRASH"
+                        : (r == ApplicationExitInfo.REASON_ANR ? "ANR" : "JAVA_CRASH");
                 String desc = info.getDescription();
-                StringBuilder out = new StringBuilder();
-                out.append(label).append(" (status=").append(info.getStatus())
-                        .append(", at=").append(new Date(ts)).append(")");
-                if (desc != null && !desc.trim().isEmpty()) {
-                    out.append(": ").append(desc.trim());
-                }
-                return sanitize(out.toString());
+                return sanitize(label + " (status=" + info.getStatus() + ", at=" + new Date(ts) + ")"
+                        + (desc != null && !desc.trim().isEmpty() ? ": " + desc.trim() : ""));
             }
-        } catch (Throwable t) {
-            SafeLog.w(TAG, "Failed reading historical exit reasons", t);
-        }
+        } catch (Throwable t) { SafeLog.w(TAG, "Failed reading historical exit reasons", t); }
         return null;
     }
 
     private static String readRecentCrashExcerpt(int maxLines) {
-        File crashFile = sLastCrashFile;
-        if (crashFile == null || !crashFile.exists()) return null;
+        File f = sLastCrashFile;
+        if (f == null || !f.exists()) return null;
         StringBuilder sb = new StringBuilder();
         boolean inCrash = false;
-        int count = 0;
-        try (BufferedReader br = new BufferedReader(new FileReader(crashFile))) {
+        try (BufferedReader br = new BufferedReader(new FileReader(f))) {
             String line;
-            while ((line = br.readLine()) != null) {
-                if (!inCrash) {
-                    if (line.contains("[FATAL UNCAUGHT EXCEPTION]")) {
-                        inCrash = true;
-                    } else {
-                        continue;
-                    }
-                }
-                sb.append(sanitize(line)).append("\n");
-                count++;
-                if (count >= maxLines || sb.length() >= 4096) {
-                    break;
-                }
+            for (int count = 0; (line = br.readLine()) != null; ) {
+                if (!inCrash && !(inCrash = line.contains(FATAL_MARKER))) continue;
+                sb.append(sanitize(line)).append('\n');
+                if (++count >= maxLines || sb.length() >= 4096) break;
             }
-        } catch (Throwable t) {
-            SafeLog.w(TAG, "Failed reading recent crash excerpt", t);
-        }
+        } catch (Throwable t) { SafeLog.w(TAG, "Failed reading recent crash excerpt", t); }
         return sb.length() > 0 ? sb.toString().trim() : null;
     }
 
@@ -414,297 +284,129 @@ public final class SessionLogManager {
         try (BufferedReader br = new BufferedReader(new FileReader(file))) {
             String line;
             StringBuilder sb = new StringBuilder();
-            int linesRead = 0;
-            while ((line = br.readLine()) != null && linesRead < 5) {
-                if (line.contains("Exception:")) {
-                    sb.append(line.trim());
-                    linesRead++;
-                } else if (line.contains("Foreground Activity:")) {
-                    sb.append(" (").append(line.trim()).append(")");
-                    linesRead++;
-                }
+            for (int found = 0; (line = br.readLine()) != null && found < 5; ) {
+                if (line.contains("Exception:")) { sb.append(line.trim()); found++; }
+                else if (line.contains("Foreground Activity:")) { sb.append(" (").append(line.trim()).append(')'); found++; }
             }
             return sb.length() > 0 ? sanitize(sb.toString()) : "App crashed unexpectedly";
-        } catch (Throwable ignored) {
-            return "App crashed in previous session";
-        }
+        } catch (Throwable ignored) { return "App crashed in previous session"; }
     }
 
-    private static void pruneOldSessions(File dir) {
-        try {
-            File[] files = dir.listFiles((d, name) -> name.startsWith("session_") && name.endsWith(".log"));
-            if (files != null && files.length >= MAX_SESSIONS) {
-                Arrays.sort(files, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
-                for (int i = MAX_SESSIONS - 1; i < files.length; i++) {
-                    files[i].delete();
-                }
-            }
-        } catch (Throwable t) {
-            SafeLog.w(TAG, "Error pruning old sessions", t);
-        }
-    }
-
-    /**
-     * Appends an in-app log entry from Morphe Logger with consecutive repeat compaction.
-     */
     public static void appendLog(String tag, String level, String message, Throwable ex) {
         if (message == null) return;
-
-        String sanitizedMsg = sanitize(message);
-
-        // Repetition compaction: suppress consecutive identical messages
-        String repeatNotice = null;
+        String sanitizedMsg = sanitize(message), repeatNotice = null;
         synchronized (BUFFER_LOCK) {
-            if (sanitizedMsg.equals(sLastAppendedMessage) && ex == null) {
-                sAppendedRepeatCount++;
-                return;
-            } else {
-                if (sAppendedRepeatCount > 0) {
-                    repeatNotice = "  ... [repeated " + sAppendedRepeatCount + " times]";
-                    sAppendedRepeatCount = 0;
-                }
-                sLastAppendedMessage = sanitizedMsg;
-            }
+            if (sanitizedMsg.equals(sLastAppendedMessage) && ex == null) { sAppendedRepeatCount++; return; }
+            if (sAppendedRepeatCount > 0) { repeatNotice = "  ... [repeated " + sAppendedRepeatCount + " times]"; sAppendedRepeatCount = 0; }
+            sLastAppendedMessage = sanitizedMsg;
         }
-
-        SimpleDateFormat timeFmt = new SimpleDateFormat("HH:mm:ss.SSS", Locale.US);
-        String timestamp = timeFmt.format(new Date());
-
         StringBuilder entry = new StringBuilder();
-        if (repeatNotice != null) {
-            entry.append(repeatNotice).append("\n");
-        }
-        entry.append(timestamp).append(" [").append(level).append("] ").append(tag).append(": ").append(sanitizedMsg);
-
+        if (repeatNotice != null) entry.append(repeatNotice).append('\n');
+        entry.append(new SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(new Date()))
+                .append(" [").append(level).append("] ").append(tag).append(": ").append(sanitizedMsg);
         if (ex != null) {
             entry.append("\n  Exception: ").append(ex.getClass().getName()).append(": ").append(ex.getMessage());
-            StringWriter sw = new StringWriter();
-            ex.printStackTrace(new PrintWriter(sw));
-            String stack = sw.toString();
-            // Cap stacktrace in log lines to 6 frames
-            String[] lines = stack.split("\n");
-            for (int i = 0; i < Math.min(lines.length, 7); i++) {
-                entry.append("\n  ").append(lines[i].trim());
-            }
+            String[] lines = stackTraceOf(ex).split("\n");
+            for (int i = 0; i < Math.min(lines.length, 7); i++) entry.append("\n  ").append(lines[i].trim());
         }
-
         String logLine = sanitize(entry.toString());
-
-        synchronized (BUFFER_LOCK) {
-            if (sRecentLogBuffer.size() >= MAX_IN_MEMORY_LOGS) {
-                sRecentLogBuffer.pollFirst();
-            }
-            sRecentLogBuffer.addLast(logLine);
-        }
-
-        // Asynchronously persist to current session file
+        pushRecentLog(logLine);
         final File targetFile = sCurrentSessionFile;
         if (targetFile != null && !sSessionFileSizeExceeded) {
             IO_EXECUTOR.execute(() -> {
                 if (targetFile.length() >= MAX_SESSION_FILE_SIZE_BYTES) {
-                    if (!sSessionFileSizeExceeded) {
-                        sSessionFileSizeExceeded = true;
-                        try (BufferedWriter writer = new BufferedWriter(new FileWriter(targetFile, true))) {
-                            writer.write("--- [Morphe Diagnostics: Session file size exceeded 5MB limit. Log persistence halted for this session] ---");
-                            writer.newLine();
-                        } catch (Throwable ignored) {}
-                    }
+                    if (!sSessionFileSizeExceeded) { sSessionFileSizeExceeded = true; writeText(targetFile, SIZE_LIMIT_NOTICE + "\n", true); }
                     return;
                 }
-                try (BufferedWriter writer = new BufferedWriter(new FileWriter(targetFile, true))) {
-                    writer.write(logLine);
-                    writer.newLine();
-                } catch (Throwable ignored) {}
+                writeText(targetFile, logLine + "\n", true);
             });
         }
     }
 
+    private static void pushRecentLog(String line) {
+        synchronized (BUFFER_LOCK) {
+            if (sRecentLogBuffer.size() >= MAX_IN_MEMORY_LOGS) sRecentLogBuffer.pollFirst();
+            sRecentLogBuffer.addLast(line);
+        }
+    }
+
     private static void startLogcatReader() {
-        Thread logcatThread = new Thread(() -> {
-            Process process = null;
+        Thread t = new Thread(() -> {
+            java.lang.Process proc = null;
             BufferedReader reader = null;
-            BufferedWriter fileWriter = null;
-            File activeFile = null;
+            BufferedWriter fw = null;
+            File active = null;
             int flushCountdown = 0;
-
             try {
-                int myPid = android.os.Process.myPid();
-                List<String> cmd = new ArrayList<>();
-                cmd.add("logcat");
-                cmd.add("-v");
-                cmd.add("time");
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                    cmd.add("--pid=" + myPid);
-                }
-
-                process = new ProcessBuilder(cmd).redirectErrorStream(true).start();
-                reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
-
+                List<String> cmd = new ArrayList<>(Arrays.asList("logcat", "-v", "time"));
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) cmd.add("--pid=" + android.os.Process.myPid());
+                proc = new ProcessBuilder(cmd).redirectErrorStream(true).start();
+                reader = new BufferedReader(new InputStreamReader(proc.getInputStream()));
                 String line;
                 while (!Thread.currentThread().isInterrupted() && (line = reader.readLine()) != null) {
-                    if (isRelevantLogcatLine(line)) {
-                        String sanitized = sanitize(line);
-                        synchronized (BUFFER_LOCK) {
-                            if (sRecentLogBuffer.size() >= MAX_IN_MEMORY_LOGS) {
-                                sRecentLogBuffer.pollFirst();
-                            }
-                            sRecentLogBuffer.addLast(sanitized);
-                        }
-
-                        File current = sCurrentSessionFile;
-                        if (current != null) {
-                            if (fileWriter == null || activeFile == null || !activeFile.equals(current)) {
-                                if (fileWriter != null) {
-                                    try { fileWriter.flush(); fileWriter.close(); } catch (Throwable ignored) {}
-                                }
-                                try {
-                                    fileWriter = new BufferedWriter(new FileWriter(current, true));
-                                    activeFile = current;
-                                } catch (Throwable t) {
-                                    fileWriter = null;
-                                    activeFile = null;
-                                }
-                            }
-
-                            if (fileWriter != null) {
-                                try {
-                                    if (current.length() >= MAX_SESSION_FILE_SIZE_BYTES) {
-                                        if (!sSessionFileSizeExceeded) {
-                                            sSessionFileSizeExceeded = true;
-                                            fileWriter.write("--- [Morphe Diagnostics: Session file size exceeded 5MB limit. Log persistence halted for this session] ---");
-                                            fileWriter.newLine();
-                                            fileWriter.flush();
-                                        }
-                                        continue;
-                                    }
-                                    fileWriter.write(sanitized);
-                                    fileWriter.newLine();
-                                    boolean isUrgent = line.contains("FATAL") || line.contains("Exception") ||
-                                                       line.contains("Error") || line.contains(" E/") ||
-                                                       line.contains("DEBUG   :") || line.contains("crash_dump");
-                                    if (isUrgent || ++flushCountdown >= 5) {
-                                        fileWriter.flush();
-                                        flushCountdown = 0;
-                                    }
-                                } catch (Throwable ignored) {}
-                            }
-                        }
+                    if (containsAny(line, LOGCAT_EXCLUDES) || !containsAny(line, LOGCAT_INCLUDES)) continue;
+                    String sanitized = sanitize(line);
+                    pushRecentLog(sanitized);
+                    File cur = sCurrentSessionFile;
+                    if (cur == null) continue;
+                    if (fw == null || !cur.equals(active)) {
+                        closeQuietly(fw);
+                        fw = openAppendWriter(cur);
+                        active = fw != null ? cur : null;
                     }
+                    if (fw == null) continue;
+                    try {
+                        if (cur.length() >= MAX_SESSION_FILE_SIZE_BYTES) {
+                            if (!sSessionFileSizeExceeded) { sSessionFileSizeExceeded = true; fw.write(SIZE_LIMIT_NOTICE); fw.newLine(); fw.flush(); }
+                            continue;
+                        }
+                        fw.write(sanitized); fw.newLine();
+                        if (containsAny(line, "FATAL", "Exception", "Error", " E/", "DEBUG   :", "crash_dump") || ++flushCountdown >= 5) {
+                            fw.flush(); flushCountdown = 0;
+                        }
+                    } catch (Throwable ignored) {}
                 }
-            } catch (Throwable t) {
-                SafeLog.d(TAG, "Logcat capture completed or unavailable: " + t.getMessage());
+            } catch (Throwable err) {
+                SafeLog.d(TAG, "Logcat capture completed or unavailable: " + err.getMessage());
             } finally {
-                if (fileWriter != null) try { fileWriter.flush(); fileWriter.close(); } catch (Throwable ignored) {}
+                closeQuietly(fw);
                 if (reader != null) try { reader.close(); } catch (Throwable ignored) {}
-                if (process != null) process.destroy();
+                if (proc != null) proc.destroy();
             }
         }, "Morphe-LogcatReader");
-        logcatThread.setDaemon(true);
-        logcatThread.setPriority(Thread.MIN_PRIORITY);
-        logcatThread.start();
+        t.setDaemon(true);
+        t.setPriority(Thread.MIN_PRIORITY);
+        t.start();
     }
 
-    private static boolean isExcludedLogcatLine(String line) {
-        if (line == null) return true;
-        // 1. Skip duplicate Morphe logger entries (already logged directly via appendLog)
-        if (line.contains("morphe: ") || line.contains("I/morphe") || line.contains("D/morphe") || line.contains("[INFO] ") || line.contains("[ERROR] ")) {
-            return true;
-        }
-        // 2. Framework UI / System churn
-        if (line.contains("ImeTracker") ||
-            line.contains("DynamiteContextFactory") ||
-            line.contains("ProviderInstaller") ||
-            line.contains("GraphicsEnvironment") ||
-            line.contains("nativeloader") ||
-            line.contains("JobInfo") ||
-            line.contains("requestLayout() improperly called") ||
-            line.contains("PRAGMA journal_mode=TRUNCATE") ||
-            line.contains("Not starting debugger since process cannot load")) {
-            return true;
-        }
+    private static BufferedWriter openAppendWriter(File f) {
+        try { return new BufferedWriter(new FileWriter(f, true)); } catch (Throwable t) { return null; }
+    }
+
+    private static void closeQuietly(BufferedWriter w) {
+        if (w != null) try { w.flush(); w.close(); } catch (Throwable ignored) {}
+    }
+
+    private static boolean containsAny(String line, String... tokens) {
+        for (String tok : tokens) if (line.contains(tok)) return true;
         return false;
     }
 
-    private static boolean isRelevantLogcatLine(String line) {
-        if (line == null || isExcludedLogcatLine(line)) return false;
-
-        // Fatal and runtime crashes
-        if (line.contains("AndroidRuntime") ||
-            line.contains("FATAL EXCEPTION") ||
-            line.contains("DEBUG   :") ||
-            line.contains("crash_dump") ||
-            line.contains("Fatal signal")) {
-            return true;
-        }
-
-        // Uncaught exceptions & standard errors
-        if (line.contains("Exception") ||
-            line.contains("Error") ||
-            line.contains("System.err") ||
-            line.contains("StrictMode") ||
-            line.contains(" E/") ||
-            line.contains(" F/")) {
-            return true;
-        }
-
-        // Warnings from Morphe or critical database warnings
-        if (line.contains("W/morphe") || line.contains("E/morphe")) {
-            return true;
-        }
-
-        // Specific sub-features of interest
-        if (line.contains("GmsCore") ||
-            line.contains("GmsMap") ||
-            line.contains("Mapbox") ||
-            line.contains("PhenotypeFlag")) {
-            return true;
-        }
-
-        return false;
-    }
-
-    public static String sanitize(String input) {
-        return DiagnosticRedactor.sanitize(input);
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Querying & Management API
-    // ─────────────────────────────────────────────────────────────────────────
-
-    public static boolean didLastSessionCrash() {
-        return sLastSessionCrashed;
-    }
-
-    public static String getLastCrashSummary() {
-        return sLastCrashSummary;
-    }
+    public static String sanitize(String input) { return DiagnosticRedactor.sanitize(input); }
+    public static boolean didLastSessionCrash() { return sLastSessionCrashed; }
+    public static String getLastCrashSummary() { return sLastCrashSummary; }
 
     public static List<SessionInfo> getAllSessions() {
         List<SessionInfo> list = new ArrayList<>();
-        if (sContext == null) return list;
-
-        File dir = getLogsDir();
-        if (!dir.exists()) return list;
-
-        File[] files = dir.listFiles((d, name) -> name.startsWith("session_") && name.endsWith(".log"));
-        if (files == null || files.length == 0) return list;
-
-        Arrays.sort(files, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
-
+        File[] files = sContext != null ? listSessionFilesSorted(getLogsDir()) : null;
+        if (files == null) return list;
         for (File f : files) {
             String name = f.getName();
             boolean isCurrent = sCurrentSessionFile != null && f.getAbsolutePath().equals(sCurrentSessionFile.getAbsolutePath());
             boolean isCrashed = name.contains("_crashed");
-            String crashSummary = null;
-
-            if (isCrashed) {
-                crashSummary = readCrashSummary(f);
-            }
-
-            Date date = new Date(f.lastModified());
-            list.add(new SessionInfo(name, f, date, isCurrent, isCrashed, crashSummary, f.length()));
+            list.add(new SessionInfo(name, f, new Date(f.lastModified()), isCurrent, isCrashed,
+                    isCrashed ? readCrashSummary(f) : null, f.length()));
         }
-
         return list;
     }
 
@@ -713,71 +415,49 @@ public final class SessionLogManager {
     }
 
     public static String readSessionContent(SessionInfo session, String filterQuery, String levelFilter, int maxLines) {
-        if (session == null || session.file == null || !session.file.exists()) {
-            return "Log file not found.";
-        }
-
+        if (session == null || session.file == null || !session.file.exists()) return "Log file not found.";
         StringBuilder headerSb = new StringBuilder();
-        List<String> matchedLines = new ArrayList<>();
-        String q = filterQuery != null ? filterQuery.toLowerCase(java.util.Locale.ROOT).trim() : "";
-        String lvl = levelFilter != null ? levelFilter.toUpperCase(java.util.Locale.ROOT) : "ALL";
-
+        List<String> matched = new ArrayList<>();
+        String q = filterQuery != null ? filterQuery.toLowerCase(Locale.ROOT).trim() : "";
+        String lvl = levelFilter != null ? levelFilter.toUpperCase(Locale.ROOT) : "ALL";
         try (BufferedReader br = new BufferedReader(new FileReader(session.file))) {
             String line;
             while ((line = br.readLine()) != null) {
                 line = sanitize(line);
-                if (line.startsWith("==") || line.startsWith("📱") || line.startsWith("Session") ||
-                    line.startsWith("Device:") || line.startsWith("Android") || line.startsWith("Security") ||
-                    line.startsWith("Photos") || line.startsWith("Morphe") || line.startsWith("MORPHE") ||
-                    line.startsWith("Package:") || line.startsWith("GmsCore") || line.startsWith("Start Time:")) {
-                    // Always include header lines
-                    headerSb.append(line).append("\n");
-                    continue;
-                }
-
-                if (!lvl.equals("ALL")) {
-                    boolean matchesCategory = false;
-                    if (lvl.equals("ERROR")) {
-                        matchesCategory = line.contains("[ERROR]") || line.contains("FATAL") || line.contains("Exception") ||
-                                          line.contains("🚨") || line.contains(" E/") || line.contains(" F/") ||
-                                          line.contains("Crash") || line.contains("crash_dump") || line.contains("WindowLeaked");
-                    } else if (lvl.equals("WARN")) {
-                        matchesCategory = line.contains("[WARN]") || line.contains(" W/") || line.contains("Warning") || line.contains("⚠️");
-                    } else if (lvl.equals("INFO")) {
-                        matchesCategory = line.contains("[INFO]") || line.contains(" I/") || line.contains("ℹ️");
-                    } else if (lvl.equals("MORPHE")) {
-                        matchesCategory = line.contains("morphe") || line.contains("Morphe") || line.contains("app.morphe") ||
-                                          line.contains("[INFO]") || line.contains("[WARN]") || line.contains("[ERROR]");
-                    }
-                    if (!matchesCategory) {
-                        continue;
-                    }
-                }
-
-                if (!q.isEmpty() && !line.toLowerCase(java.util.Locale.ROOT).contains(q)) {
-                    continue;
-                }
-
-                matchedLines.add(line);
+                if (startsWithAny(line, HEADER_PREFIXES)) { headerSb.append(line).append('\n'); continue; }
+                if (matchesLevel(line, lvl) && (q.isEmpty() || line.toLowerCase(Locale.ROOT).contains(q))) matched.add(line);
             }
         } catch (Throwable t) {
             headerSb.append("\nFailed to read log file: ").append(t.getMessage());
         }
-
         StringBuilder sb = new StringBuilder(headerSb);
-        if (maxLines > 0 && matchedLines.size() > maxLines) {
-            sb.append("\n[... Displaying latest ").append(maxLines).append(" of ").append(matchedLines.size()).append(" matching lines. Export file for complete history ...]\n\n");
-            int startIndex = matchedLines.size() - maxLines;
-            for (int i = startIndex; i < matchedLines.size(); i++) {
-                sb.append(matchedLines.get(i)).append("\n");
-            }
-        } else {
-            for (String l : matchedLines) {
-                sb.append(l).append("\n");
-            }
+        int start = (maxLines > 0 && matched.size() > maxLines) ? matched.size() - maxLines : 0;
+        if (start > 0) {
+            sb.append("\n[... Displaying latest ").append(maxLines).append(" of ").append(matched.size())
+                    .append(" matching lines. Export file for complete history ...]\n\n");
         }
-
+        for (int i = start; i < matched.size(); i++) sb.append(matched.get(i)).append('\n');
         return sanitize(sb.toString());
+    }
+
+    private static boolean startsWithAny(String s, String[] prefixes) {
+        for (String p : prefixes) if (s.startsWith(p)) return true;
+        return false;
+    }
+
+    private static boolean matchesLevel(String line, String lvl) {
+        switch (lvl) {
+            case "ERROR": return containsAny(line, "[ERROR]", "FATAL", "Exception", "🚨", " E/", " F/", "Crash", "crash_dump", "WindowLeaked");
+            case "WARN": return containsAny(line, "[WARN]", " W/", "Warning", "⚠");
+            case "INFO": return containsAny(line, "[INFO]", " I/", "ℹ");
+            case "MORPHE": return containsAny(line, "morphe", "Morphe", "app.morphe", "[INFO]", "[WARN]", "[ERROR]");
+            default: return true;
+        }
+    }
+
+    private static boolean isFiltered(String levelFilter, String filterQuery) {
+        return (levelFilter != null && !levelFilter.equalsIgnoreCase("ALL"))
+                || (filterQuery != null && !filterQuery.trim().isEmpty());
     }
 
     public static String getFilterDescription(String levelFilter, String filterQuery) {
@@ -790,15 +470,8 @@ public final class SessionLogManager {
             else lvl = levelFilter;
         }
         String q = (filterQuery != null && !filterQuery.trim().isEmpty()) ? filterQuery.trim() : null;
-        if (lvl != null && q != null) {
-            return lvl + " + \"" + q + "\"";
-        } else if (lvl != null) {
-            return lvl;
-        } else if (q != null) {
-            return "\"" + q + "\"";
-        } else {
-            return "All";
-        }
+        if (lvl != null && q != null) return lvl + " + \"" + q + "\"";
+        return lvl != null ? lvl : (q != null ? "\"" + q + "\"" : "All");
     }
 
     public static String formatGitHubReport(SessionInfo session, String content) {
@@ -806,236 +479,163 @@ public final class SessionLogManager {
     }
 
     public static String formatGitHubReport(SessionInfo session, String content, String filterQuery, String levelFilter) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("### Environment Information\n");
-        sb.append("- **Android OS**: ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(")\n");
-        sb.append("- **Photos Version**: ").append(Utils.getAppVersionName()).append("\n");
-        sb.append("- **Morphe Version**: ").append(Utils.getPatchesReleaseVersion()).append("\n");
+        boolean filtered = isFiltered(levelFilter, filterQuery);
+        String desc = getFilterDescription(levelFilter, filterQuery);
+        StringBuilder sb = new StringBuilder("### Environment Information\n")
+                .append("- **Android OS**: ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(")\n")
+                .append("- **Photos Version**: ").append(Utils.getAppVersionName()).append('\n')
+                .append("- **Morphe Version**: ").append(Utils.getPatchesReleaseVersion()).append('\n');
         if (session != null) {
-            sb.append("- **Session ID**: `").append(session.id).append("`\n");
-            sb.append("- **Session Date**: ").append(session.date.toString()).append("\n");
-            if (session.isCrashed) {
-                sb.append("- **Crashed**: Yes\n");
-            }
+            sb.append("- **Session ID**: `").append(session.id).append("`\n- **Session Date**: ").append(session.date).append('\n');
+            if (session.isCrashed) sb.append("- **Crashed**: Yes\n");
         }
-        boolean isFiltered = (levelFilter != null && !levelFilter.equalsIgnoreCase("ALL")) || (filterQuery != null && !filterQuery.trim().isEmpty());
-        if (isFiltered) {
-            sb.append("- **Active Filter**: `").append(getFilterDescription(levelFilter, filterQuery)).append("`\n");
-        }
-        sb.append("\n");
-
+        if (filtered) sb.append("- **Active Filter**: `").append(desc).append("`\n");
+        sb.append('\n');
         if (session != null && session.isCrashed && session.crashSummary != null && !session.crashSummary.isEmpty()) {
-            sb.append("### Crash Summary\n");
-            sb.append("```\n").append(session.crashSummary.trim()).append("\n```\n\n");
+            sb.append("### Crash Summary\n```\n").append(session.crashSummary.trim()).append("\n```\n\n");
         } else if (sLastExitReasonSummary != null || sLastCrashFile != null) {
             sb.append("### Previous Session Crash / Exit Info\n```\n");
-            if (sLastExitReasonSummary != null) {
-                sb.append(sLastExitReasonSummary).append("\n");
-            }
+            if (sLastExitReasonSummary != null) sb.append(sLastExitReasonSummary).append('\n');
             String excerpt = readRecentCrashExcerpt(60);
-            if (excerpt != null) {
-                if (sLastExitReasonSummary != null) sb.append("\n");
-                sb.append(excerpt);
-            }
+            if (excerpt != null) sb.append(excerpt);
             sb.append("\n```\n\n");
         }
-
-        sb.append("<details>\n");
-        sb.append("<summary>📄 Diagnostics Log (").append(isFiltered ? "Filtered: " + getFilterDescription(levelFilter, filterQuery) : "click to expand").append(")</summary>\n\n");
-        sb.append("```log\n");
-        if (content != null) {
-            sb.append(content.trim());
-        }
-        sb.append("\n```\n");
-        sb.append("</details>\n");
-
+        sb.append("<details>\n<summary>📄 Diagnostics Log (").append(filtered ? "Filtered: " + desc : "click to expand")
+                .append(")</summary>\n\n```log\n").append(content != null ? content.trim() : "").append("\n```\n</details>\n");
         return sanitize(sb.toString());
     }
 
-    public static void previewAction(Activity activity, SessionInfo session, boolean markdown, String query, String level, java.util.function.Consumer<String> action) {
+    private static String buildReportText(SessionInfo session, boolean asMarkdown, String query, String level, String snapshot) {
+        if (snapshot != null) return sanitize(snapshot);
+        String raw = readSessionContent(session, query, level, 0);
+        return sanitize(asMarkdown ? formatGitHubReport(session, raw, query, level) : raw);
+    }
+
+    public static void previewAction(Activity activity, SessionInfo session, boolean markdown, String query, String level,
+                                     java.util.function.Consumer<String> action) {
         IO_EXECUTOR.execute(() -> {
-            String raw = readSessionContent(session, query, level, 0);
-            String preview = sanitize(markdown ? formatGitHubReport(session, raw, query, level) : raw);
+            String preview = buildReportText(session, markdown, query, level, null);
             MAIN_HANDLER.post(() -> {
                 if (activity.isFinishing() || activity.isDestroyed()) return;
-                android.widget.TextView text = new android.widget.TextView(activity);
+                TextView text = new TextView(activity);
                 text.setTextIsSelectable(true);
                 text.setText(preview);
-                android.widget.ScrollView scroll = new android.widget.ScrollView(activity);
+                ScrollView scroll = new ScrollView(activity);
                 scroll.addView(text);
-                app.morphe.extension.shared.settings.MorpheUiPrimitives.showStyledAlertDialog(
-                    activity,
-                    new android.app.AlertDialog.Builder(activity).setTitle("Review diagnostics: technical device information remains")
-                        .setView(scroll).setNegativeButton("Cancel", null).setPositiveButton("Continue", (d, w) -> action.accept(preview)));
+                MorpheUiPrimitives.showStyledAlertDialog(activity, new AlertDialog.Builder(activity)
+                        .setTitle("Review diagnostics: technical device information remains")
+                        .setView(scroll).setNegativeButton("Cancel", null)
+                        .setPositiveButton("Continue", (d, w) -> action.accept(preview)));
             });
         });
     }
 
-    public static Uri exportSessionToFile(Context context, SessionInfo session, boolean asMarkdown) {
-        return exportSessionToFile(context, session, asMarkdown, null, "ALL");
-    }
-
-    public static Uri exportSessionToFile(Context context, SessionInfo session, boolean asMarkdown, String filterQuery, String levelFilter) {
-        return exportSessionToFile(context, session, asMarkdown, filterQuery, levelFilter, null);
-    }
+    public static Uri exportSessionToFile(Context c, SessionInfo s, boolean md) { return exportSessionToFile(c, s, md, null, "ALL", null); }
+    public static Uri exportSessionToFile(Context c, SessionInfo s, boolean md, String q, String lvl) { return exportSessionToFile(c, s, md, q, lvl, null); }
 
     public static Uri exportSessionToFile(Context context, SessionInfo session, boolean asMarkdown, String filterQuery, String levelFilter, String snapshot) {
         if (context == null || session == null) return null;
         try {
-            boolean isFiltered = (levelFilter != null && !levelFilter.equalsIgnoreCase("ALL")) || (filterQuery != null && !filterQuery.trim().isEmpty());
-            String rawContent = readSessionContent(session, filterQuery, levelFilter, 0);
-            String content = sanitize(snapshot != null ? snapshot : asMarkdown ? formatGitHubReport(session, rawContent, filterQuery, levelFilter) : rawContent);
-            String ext = asMarkdown ? ".md" : ".log";
-            String mimeType = asMarkdown ? "text/markdown" : "text/plain";
-            String baseName = session.id.replace(".log", "");
-            String suffix = isFiltered ? ("_" + ((levelFilter != null && !levelFilter.equalsIgnoreCase("ALL")) ? levelFilter.toLowerCase(java.util.Locale.ROOT) : "filtered")) : "";
-            String fileName = "morphe_photos_diagnostics_" + baseName + suffix + ext;
-
+            byte[] bytes = buildReportText(session, asMarkdown, filterQuery, levelFilter, snapshot).getBytes(StandardCharsets.UTF_8);
+            String suffix = isFiltered(levelFilter, filterQuery)
+                    ? "_" + ((levelFilter != null && !levelFilter.equalsIgnoreCase("ALL")) ? levelFilter.toLowerCase(Locale.ROOT) : "filtered") : "";
+            String fileName = "morphe_photos_diagnostics_" + session.id.replace(".log", "") + suffix + (asMarkdown ? ".md" : ".log");
             Uri resultUri = null;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                ContentValues values = new ContentValues();
-                values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
-                values.put(MediaStore.MediaColumns.MIME_TYPE, mimeType);
-                values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Morphe");
-                resultUri = context.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
+                v.put(MediaStore.MediaColumns.MIME_TYPE, asMarkdown ? "text/markdown" : "text/plain");
+                v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Morphe");
+                resultUri = context.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
                 if (resultUri != null) {
-                    try (OutputStream os = context.getContentResolver().openOutputStream(resultUri)) {
-                        if (os != null) {
-                            os.write(content.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                            os.flush();
-                        }
-                    }
+                    try (OutputStream os = context.getContentResolver().openOutputStream(resultUri)) { if (os != null) os.write(bytes); }
                 }
             } else {
-                File downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
-                File targetDir = new File(downloadsDir, "Morphe");
-                if (!targetDir.exists()) {
-                    targetDir.mkdirs();
-                }
-                File targetFile = new File(targetDir, fileName);
-                try (FileOutputStream fos = new FileOutputStream(targetFile)) {
-                    fos.write(content.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                    fos.flush();
-                }
-                resultUri = Uri.fromFile(targetFile);
+                File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Morphe");
+                if (!dir.exists()) dir.mkdirs();
+                File f = new File(dir, fileName);
+                try (FileOutputStream fos = new FileOutputStream(f)) { fos.write(bytes); }
+                resultUri = Uri.fromFile(f);
             }
-
-            final String toastMsg = "✓ Saved to Downloads/Morphe/" + fileName;
-            MAIN_HANDLER.post(() -> Toast.makeText(context, toastMsg, Toast.LENGTH_LONG).show());
+            MAIN_HANDLER.post(() -> MorpheUiPrimitives.toast(context, "✓ Saved to Downloads/Morphe/" + fileName, true));
             return resultUri;
         } catch (Throwable t) {
             SafeLog.e(TAG, "Failed exporting session to file", t);
-            MAIN_HANDLER.post(() -> Toast.makeText(context, "Export failed: " + t.getMessage(), Toast.LENGTH_SHORT).show());
+            MAIN_HANDLER.post(() -> MorpheUiPrimitives.toast(context, "Export failed: " + t.getMessage()));
             return null;
         }
     }
 
-    public static void shareSessionFile(Activity activity, SessionInfo session, boolean asMarkdown) {
-        shareSessionFile(activity, session, asMarkdown, null, "ALL");
-    }
-
-    public static void shareSessionFile(Activity activity, SessionInfo session, boolean asMarkdown, String filterQuery, String levelFilter) {
-        shareSessionFile(activity, session, asMarkdown, filterQuery, levelFilter, null);
-    }
+    public static void shareSessionFile(Activity a, SessionInfo s, boolean md) { shareSessionFile(a, s, md, null, "ALL", null); }
+    public static void shareSessionFile(Activity a, SessionInfo s, boolean md, String q, String lvl) { shareSessionFile(a, s, md, q, lvl, null); }
 
     public static void shareSessionFile(Activity activity, SessionInfo session, boolean asMarkdown, String filterQuery, String levelFilter, String snapshot) {
         if (activity == null || session == null) return;
         IO_EXECUTOR.execute(() -> {
             try {
-                String text = snapshot != null ? sanitize(snapshot) : sanitize(asMarkdown ? formatGitHubReport(session, readSessionContent(session, filterQuery, levelFilter, 0), filterQuery, levelFilter) : readSessionContent(session, filterQuery, levelFilter, 0));
+                String text = buildReportText(session, asMarkdown, filterQuery, levelFilter, snapshot);
                 File shareDir = new File(activity.getCacheDir(), "morphe_share");
                 shareDir.mkdirs();
                 File[] oldShares = shareDir.listFiles();
-                if (oldShares != null) for (File old : oldShares) {
-                    if (System.currentTimeMillis() - old.lastModified() > 86400000L) old.delete();
+                if (oldShares != null) {
+                    long cutoff = System.currentTimeMillis() - ONE_DAY_MS;
+                    for (File old : oldShares) if (old.lastModified() < cutoff) old.delete();
                 }
                 File shareFile = File.createTempFile("report_", asMarkdown ? ".md" : ".log", shareDir);
-                try (OutputStream out = new FileOutputStream(shareFile)) { out.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
-                Uri fileUri = new Uri.Builder().scheme("content").authority(activity.getPackageName() + ".morphe.diagnostics").appendPath(shareFile.getName()).build();
+                try (OutputStream out = new FileOutputStream(shareFile)) { out.write(text.getBytes(StandardCharsets.UTF_8)); }
+                Uri fileUri = new Uri.Builder().scheme("content")
+                        .authority(activity.getPackageName() + ".morphe.diagnostics").appendPath(shareFile.getName()).build();
                 MAIN_HANDLER.post(() -> {
                     try {
-                        Intent sendIntent = new Intent(Intent.ACTION_SEND);
-                        sendIntent.setType(asMarkdown ? "text/markdown" : "text/plain");
-                        boolean isFiltered = (levelFilter != null && !levelFilter.equalsIgnoreCase("ALL")) || (filterQuery != null && !filterQuery.trim().isEmpty());
-                        String subject = "Morphe Photos Diagnostics (" + session.id + (isFiltered ? " - " + getFilterDescription(levelFilter, filterQuery) : "") + ")";
-                        sendIntent.putExtra(Intent.EXTRA_SUBJECT, subject);
-                        if (fileUri != null) {
-                            sendIntent.putExtra(Intent.EXTRA_STREAM, fileUri);
-                            sendIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        } else {
-                            String raw = readSessionContent(session, filterQuery, levelFilter, 0);
-                            sendIntent.putExtra(Intent.EXTRA_TEXT, asMarkdown ? formatGitHubReport(session, raw, filterQuery, levelFilter) : raw);
-                        }
-                        activity.startActivity(Intent.createChooser(sendIntent, "Share Diagnostics Log"));
+                        String subject = "Morphe Photos Diagnostics (" + session.id
+                                + (isFiltered(levelFilter, filterQuery) ? " - " + getFilterDescription(levelFilter, filterQuery) : "") + ")";
+                        Intent intent = new Intent(Intent.ACTION_SEND).setType(asMarkdown ? "text/markdown" : "text/plain")
+                                .putExtra(Intent.EXTRA_SUBJECT, subject).putExtra(Intent.EXTRA_STREAM, fileUri)
+                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        activity.startActivity(Intent.createChooser(intent, "Share Diagnostics Log"));
                     } catch (Throwable t) {
-                        Toast.makeText(activity, "Failed to share: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+                        MorpheUiPrimitives.toast(activity, "Failed to share: " + t.getMessage());
                     }
                 });
-            } catch (Throwable t) {
-                SafeLog.e(TAG, "shareSessionFile failed", t);
-            }
+            } catch (Throwable t) { SafeLog.e(TAG, "shareSessionFile failed", t); }
         });
     }
 
-    public static void copyGitHubMarkdown(Context context, SessionInfo session) {
-        copyGitHubMarkdown(context, session, null, "ALL");
-    }
+    public static void copyGitHubMarkdown(Context context, SessionInfo session) { copyGitHubMarkdown(context, session, null, "ALL"); }
 
     public static void copyGitHubMarkdown(Context context, SessionInfo session, String filterQuery, String levelFilter) {
         if (context == null || session == null) return;
         IO_EXECUTOR.execute(() -> {
-            String rawContent = readSessionContent(session, filterQuery, levelFilter, 0);
-            String markdown = formatGitHubReport(session, rawContent, filterQuery, levelFilter);
+            String md = buildReportText(session, true, filterQuery, levelFilter, null);
             MAIN_HANDLER.post(() -> {
                 try {
                     ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
                     if (cm != null) {
-                        ClipData clip = ClipData.newPlainText("Morphe GitHub Diagnostics", markdown);
-                        cm.setPrimaryClip(clip);
-                        boolean isFiltered = (levelFilter != null && !levelFilter.equalsIgnoreCase("ALL")) || (filterQuery != null && !filterQuery.trim().isEmpty());
-                        String msg = isFiltered
+                        cm.setPrimaryClip(ClipData.newPlainText("Morphe GitHub Diagnostics", md));
+                        MorpheUiPrimitives.toast(context, isFiltered(levelFilter, filterQuery)
                                 ? "✓ Copied Filtered GitHub Markdown (" + getFilterDescription(levelFilter, filterQuery) + ")"
-                                : "✓ Copied GitHub Markdown (pre-formatted with <details>)";
-                        Toast.makeText(context, msg, Toast.LENGTH_LONG).show();
+                                : "✓ Copied GitHub Markdown (pre-formatted with <details>)", true);
                     }
-                } catch (Throwable t) {
-                    Toast.makeText(context, "Failed to copy: " + t.getMessage(), Toast.LENGTH_SHORT).show();
-                }
+                } catch (Throwable t) { MorpheUiPrimitives.toast(context, "Failed to copy: " + t.getMessage()); }
             });
         });
     }
 
-    public static void shareSession(Activity activity, SessionInfo session) {
-        shareSessionFile(activity, session, false, null, "ALL");
-    }
-
-    public static void copyToClipboard(Context context, SessionInfo session) {
-        copyGitHubMarkdown(context, session, null, "ALL");
-    }
-
-    public static void copyToClipboard(Context context, SessionInfo session, String filterQuery, String levelFilter) {
-        copyGitHubMarkdown(context, session, filterQuery, levelFilter);
-    }
+    public static void shareSession(Activity a, SessionInfo s) { shareSessionFile(a, s, false, null, "ALL", null); }
+    public static void copyToClipboard(Context c, SessionInfo s) { copyGitHubMarkdown(c, s, null, "ALL"); }
+    public static void copyToClipboard(Context c, SessionInfo s, String q, String lvl) { copyGitHubMarkdown(c, s, q, lvl); }
 
     public static void clearAllSessions(Runnable onComplete) {
         IO_EXECUTOR.execute(() -> {
             try {
-                File dir = getLogsDir();
-                if (dir.exists()) {
-                    File[] files = dir.listFiles((d, name) -> name.startsWith("session_") && name.endsWith(".log"));
-                    if (files != null) {
-                        for (File f : files) {
-                            if (sCurrentSessionFile == null || !f.getAbsolutePath().equals(sCurrentSessionFile.getAbsolutePath())) {
-                                f.delete();
-                            }
-                        }
+                File[] files = listSessionFilesSorted(getLogsDir());
+                if (files != null) {
+                    for (File f : files) {
+                        if (sCurrentSessionFile == null || !f.getAbsolutePath().equals(sCurrentSessionFile.getAbsolutePath())) f.delete();
                     }
                 }
             } catch (Throwable ignored) {}
-
-            if (onComplete != null) {
-                MAIN_HANDLER.post(onComplete);
-            }
+            if (onComplete != null) MAIN_HANDLER.post(onComplete);
         });
     }
 }

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "patches": [
     {
       "name": "Block Membership Web Pages",
@@ -200,6 +200,75 @@
               "description": null
             }
           ]
+        },
+        {
+          "packageName": "com.robtopx.geometrydashmeltdown",
+          "name": "Geometry Dash Meltdown",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.148",
+              "versionCodes": {
+                "ARM64_V8A": 15,
+                "ARMEABI_V7A": 15,
+                "X86_64": 15,
+                "X86": 15
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.robtopx.geometrydashworld",
+          "name": "Geometry Dash World",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.148",
+              "versionCodes": {
+                "ARM64_V8A": 16,
+                "ARMEABI_V7A": 16,
+                "X86_64": 16,
+                "X86": 16
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.robtopx.geometryjumplite",
+          "name": "Geometry Dash Lite",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.148",
+              "versionCodes": {
+                "ARM64_V8A": 44,
+                "ARMEABI_V7A": 44,
+                "X86_64": 44,
+                "X86": 44
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
         }
       ],
       "options": []
@@ -207,7 +276,7 @@
     {
       "name": "Clean Advertising Manifest",
       "description": "Removes advertising and analytics declarations. May affect SDK initialization and rewarded ads.",
-      "default": false,
+      "default": true,
       "category": "Cleanup",
       "compatiblePackages": [
         {
@@ -232,14 +301,83 @@
               "description": null
             }
           ]
+        },
+        {
+          "packageName": "com.robtopx.geometrydashmeltdown",
+          "name": "Geometry Dash Meltdown",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.148",
+              "versionCodes": {
+                "ARM64_V8A": 15,
+                "ARMEABI_V7A": 15,
+                "X86_64": 15,
+                "X86": 15
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.robtopx.geometrydashworld",
+          "name": "Geometry Dash World",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.148",
+              "versionCodes": {
+                "ARM64_V8A": 16,
+                "ARMEABI_V7A": 16,
+                "X86_64": 16,
+                "X86": 16
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.robtopx.geometryjumplite",
+          "name": "Geometry Dash Lite",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.148",
+              "versionCodes": {
+                "ARM64_V8A": 44,
+                "ARMEABI_V7A": 44,
+                "X86_64": 44,
+                "X86": 44
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
         }
       ],
       "options": []
     },
     {
       "name": "Clean Advertising Resources",
-      "description": "Removes selected advertising assets and the AppLovin native crash reporter. May affect SDK initialization.",
-      "default": false,
+      "description": "Removes selected advertising assets and native libraries. May affect SDK initialization.",
+      "default": true,
       "category": "Cleanup",
       "compatiblePackages": [
         {
@@ -258,6 +396,107 @@
                 "ARMEABI_V7A": 13,
                 "X86_64": 13,
                 "X86": 13
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.robtopx.geometrydashmeltdown",
+          "name": "Geometry Dash Meltdown",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.148",
+              "versionCodes": {
+                "ARM64_V8A": 15,
+                "ARMEABI_V7A": 15,
+                "X86_64": 15,
+                "X86": 15
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.robtopx.geometrydashworld",
+          "name": "Geometry Dash World",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.148",
+              "versionCodes": {
+                "ARM64_V8A": 16,
+                "ARMEABI_V7A": 16,
+                "X86_64": 16,
+                "X86": 16
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.robtopx.geometryjumplite",
+          "name": "Geometry Dash Lite",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.148",
+              "versionCodes": {
+                "ARM64_V8A": 44,
+                "ARMEABI_V7A": 44,
+                "X86_64": 44,
+                "X86": 44
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Clean Manifest",
+      "description": "Removes selected advertising, analytics, billing and unused integration declarations. May affect related features.",
+      "default": true,
+      "category": "Cleanup",
+      "compatiblePackages": [
+        {
+          "packageName": "com.PixelStudio",
+          "name": "Pixel Studio",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.57",
+              "versionCodes": {
+                "ARM64_V8A": 557,
+                "ARMEABI_V7A": 557,
+                "X86_64": 557,
+                "X86": 557
               },
               "isExperimental": false,
               "minSdk": null,
@@ -354,38 +593,6 @@
                 "ARMEABI_V7A": 21,
                 "X86_64": 21,
                 "X86": 21
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Clean Manifest",
-      "description": "Removes selected advertising, analytics, billing and unused integration declarations. May affect related features.",
-      "default": true,
-      "category": "Cleanup",
-      "compatiblePackages": [
-        {
-          "packageName": "com.PixelStudio",
-          "name": "Pixel Studio",
-          "description": null,
-          "apkFileType": "APKS",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "5.57",
-              "versionCodes": {
-                "ARM64_V8A": 557,
-                "ARMEABI_V7A": 557,
-                "X86_64": 557,
-                "X86": 557
               },
               "isExperimental": false,
               "minSdk": null,
@@ -4339,6 +4546,75 @@
               "description": null
             }
           ]
+        },
+        {
+          "packageName": "com.robtopx.geometrydashmeltdown",
+          "name": "Geometry Dash Meltdown",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.148",
+              "versionCodes": {
+                "ARM64_V8A": 15,
+                "ARMEABI_V7A": 15,
+                "X86_64": 15,
+                "X86": 15
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.robtopx.geometrydashworld",
+          "name": "Geometry Dash World",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.148",
+              "versionCodes": {
+                "ARM64_V8A": 16,
+                "ARMEABI_V7A": 16,
+                "X86_64": 16,
+                "X86": 16
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.robtopx.geometryjumplite",
+          "name": "Geometry Dash Lite",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.148",
+              "versionCodes": {
+                "ARM64_V8A": 44,
+                "ARMEABI_V7A": 44,
+                "X86_64": 44,
+                "X86": 44
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
         }
       ],
       "options": []
@@ -4486,6 +4762,98 @@
               "description": null
             }
           ]
+        },
+        {
+          "packageName": "com.robtopx.geometrydashsubzero",
+          "name": "Geometry Dash SubZero",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.148",
+              "versionCodes": {
+                "ARM64_V8A": 13,
+                "ARMEABI_V7A": 13,
+                "X86_64": 13,
+                "X86": 13
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.robtopx.geometrydashmeltdown",
+          "name": "Geometry Dash Meltdown",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.148",
+              "versionCodes": {
+                "ARM64_V8A": 15,
+                "ARMEABI_V7A": 15,
+                "X86_64": 15,
+                "X86": 15
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.robtopx.geometrydashworld",
+          "name": "Geometry Dash World",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.148",
+              "versionCodes": {
+                "ARM64_V8A": 16,
+                "ARMEABI_V7A": 16,
+                "X86_64": 16,
+                "X86": 16
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.robtopx.geometryjumplite",
+          "name": "Geometry Dash Lite",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.148",
+              "versionCodes": {
+                "ARM64_V8A": 44,
+                "ARMEABI_V7A": 44,
+                "X86_64": 44,
+                "X86": 44
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
         }
       ],
       "options": [
@@ -4611,7 +4979,7 @@
     },
     {
       "name": "Rename App",
-      "description": "Changes the display name of Geometry Dash SubZero.",
+      "description": "Changes the display name of Geometry Dash.",
       "default": true,
       "category": "Misc",
       "compatiblePackages": [
@@ -4631,6 +4999,75 @@
                 "ARMEABI_V7A": 13,
                 "X86_64": 13,
                 "X86": 13
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.robtopx.geometrydashmeltdown",
+          "name": "Geometry Dash Meltdown",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.148",
+              "versionCodes": {
+                "ARM64_V8A": 15,
+                "ARMEABI_V7A": 15,
+                "X86_64": 15,
+                "X86": 15
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.robtopx.geometrydashworld",
+          "name": "Geometry Dash World",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.148",
+              "versionCodes": {
+                "ARM64_V8A": 16,
+                "ARMEABI_V7A": 16,
+                "X86_64": 16,
+                "X86": 16
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.robtopx.geometryjumplite",
+          "name": "Geometry Dash Lite",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.148",
+              "versionCodes": {
+                "ARM64_V8A": 44,
+                "ARMEABI_V7A": 44,
+                "X86_64": 44,
+                "X86": 44
               },
               "isExperimental": false,
               "minSdk": null,
@@ -4701,6 +5138,75 @@
               "description": null
             }
           ]
+        },
+        {
+          "packageName": "com.robtopx.geometrydashmeltdown",
+          "name": "Geometry Dash Meltdown",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.148",
+              "versionCodes": {
+                "ARM64_V8A": 15,
+                "ARMEABI_V7A": 15,
+                "X86_64": 15,
+                "X86": 15
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.robtopx.geometrydashworld",
+          "name": "Geometry Dash World",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.148",
+              "versionCodes": {
+                "ARM64_V8A": 16,
+                "ARMEABI_V7A": 16,
+                "X86_64": 16,
+                "X86": 16
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.robtopx.geometryjumplite",
+          "name": "Geometry Dash Lite",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.148",
+              "versionCodes": {
+                "ARM64_V8A": 44,
+                "ARMEABI_V7A": 44,
+                "X86_64": 44,
+                "X86": 44
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
         }
       ],
       "options": []
@@ -4727,6 +5233,75 @@
                 "ARMEABI_V7A": 13,
                 "X86_64": 13,
                 "X86": 13
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.robtopx.geometrydashmeltdown",
+          "name": "Geometry Dash Meltdown",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.148",
+              "versionCodes": {
+                "ARM64_V8A": 15,
+                "ARMEABI_V7A": 15,
+                "X86_64": 15,
+                "X86": 15
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.robtopx.geometrydashworld",
+          "name": "Geometry Dash World",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.148",
+              "versionCodes": {
+                "ARM64_V8A": 16,
+                "ARMEABI_V7A": 16,
+                "X86_64": 16,
+                "X86": 16
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.robtopx.geometryjumplite",
+          "name": "Geometry Dash Lite",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.148",
+              "versionCodes": {
+                "ARM64_V8A": 44,
+                "ARMEABI_V7A": 44,
+                "X86_64": 44,
+                "X86": 44
               },
               "isExperimental": false,
               "minSdk": null,

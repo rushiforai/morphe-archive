@@ -41,7 +41,7 @@ import {
   type SettingsTab,
 } from "./settings-view.ts";
 import type { Interaction, SlackAppAdapter } from "./slack-app.ts";
-import { allowChannelAction } from "./session-limits.ts";
+import { allowChannelAction, allowHuddleAction } from "./session-limits.ts";
 import { scrobblingModes, type SessionSave, type Store } from "./store.ts";
 
 /**
@@ -345,6 +345,7 @@ export class UserSettings {
     return (
       interaction.actionId === openPersonalSettingsAction ||
       interaction.actionId === allowChannelAction ||
+      interaction.actionId === allowHuddleAction ||
       // Every dialog from it carries this in its metadata. A button's value
       // is no guide, as a value can be what someone typed in a session's.
       parseMetadata(interaction.metadata).sessionId === personalSettingsId
@@ -372,6 +373,7 @@ export class UserSettings {
     const handlers: Record<string, () => Promise<void>> = {
       [openPersonalSettingsAction]: () => this.open(interaction),
       [allowChannelAction]: () => this.allowChannel(interaction),
+      [allowHuddleAction]: () => this.allowHuddle(interaction),
       [pickChannelAction]: () => this.pickChannel(interaction),
       block_channel: () => this.setChannelBlock(interaction, true),
       unblock_channel: () => this.setChannelBlock(interaction, false),
@@ -674,6 +676,40 @@ export class UserSettings {
       log.warn(
         { event: "allow_channel_reply_failed", channelId, err: error },
         "Could not answer turning HuddleFM back on",
+      ),
+    );
+  }
+
+  // The button on a refusal in a huddle HuddleFM was kept out of, which lets
+  // it back in for whoever may turn it off and on in the huddle's channel.
+  private async allowHuddle(interaction: Interaction) {
+    const { store, audit, channelAccess, slack, log } = this.services;
+    const callId = interaction.value;
+    if (!channelAccess || !callId) return;
+    const block = store.huddleBlock(callId);
+    const roles = block
+      ? await channelAccess.roles(block.channelId, interaction.userId)
+      : undefined;
+    const text = !block
+      ? "HuddleFM isn’t blocked from that huddle anymore. Invite me to the huddle, or mention me in its thread."
+      : !roles?.block
+        ? `Only <#${block.channelId}>’s channel managers and workspace admins can remove the block.`
+        : "The block is removed. Invite me to the huddle, or mention me in its thread.";
+    if (block && roles?.block) {
+      store.setHuddleBlock(callId, undefined);
+      audit.record("huddle_block.removed", interaction.userId, {
+        channelId: block.channelId,
+        callId,
+        blockedBy: block.blockedBy,
+      });
+    }
+    const reply = interaction.responseUrl
+      ? slack.replaceOriginal(interaction.responseUrl, text)
+      : this.notice(interaction.userId, text);
+    await reply.catch((error) =>
+      log.warn(
+        { event: "allow_huddle_reply_failed", callId, err: error },
+        "Could not answer removing a huddle block",
       ),
     );
   }

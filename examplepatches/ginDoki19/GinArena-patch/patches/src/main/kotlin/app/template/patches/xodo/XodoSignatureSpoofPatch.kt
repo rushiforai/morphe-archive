@@ -56,8 +56,10 @@ val xodoSignatureSpoofPatch = bytecodePatch(
     default = false,
 ) {
     compatibleWith(Constants.COMPATIBILITY_XODO)
+    dependsOn(xodoSessionPatch)
 
     execute {
+        xodoSelections.add("signature")
         val installRef = "${SPOOF_HOST_TYPE}->install()V"
 
         // -- 1. guards + re-patch triage (a fully patched input must be a no-op) --
@@ -345,6 +347,6 @@ private fun createFromParcelBody(): String = """
 """.trimIndent()
 
 private fun newArrayBody(): String = """
-    new-array v0, p1, [Ljava/lang/Object;
+    new-array v0, p1, [Landroid/content/pm/PackageInfo;
     return-object v0
 """.trimIndent()

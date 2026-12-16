@@ -1,1154 +1,627 @@
 package app.morphe.extension.shared.settings;
 
-import android.app.Activity;
-import android.content.Context;
-import android.content.res.ColorStateList;
-import android.content.res.Configuration;
-import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.ColorFilter;
-import android.graphics.Outline;
-import android.graphics.Paint;
-import android.graphics.Path;
-import android.graphics.PixelFormat;
-import android.graphics.Rect;
-import android.graphics.RectF;
-import android.graphics.Typeface;
-import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
+import android.app.*;
+import android.content.*;
+import android.content.res.*;
+import android.graphics.*;
+import android.graphics.drawable.*;
 import android.os.Build;
 import android.text.TextUtils;
-import android.view.Gravity;
-import android.view.View;
-import android.view.ViewGroup;
-import android.view.ViewOutlineProvider;
-import android.view.Window;
-import android.view.WindowInsets;
-import android.view.WindowManager;
-import android.widget.FrameLayout;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.TextView;
+import android.view.*;
+import android.widget.*;
+import java.util.Map;
 
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.patches.toolkit.ToolkitBindings;
 
-/**
- * Shared OLED/Light Material 3 UI primitives, semantic tokens, edge-to-edge inset handlers,
- * and unified Hub Switcher across Morphe Settings, Toolkit, and Export Queue.
- */
+/** Shared Material 3 UI primitives, semantic tokens, edge-to-edge inset handlers, and Hub Switcher. */
 public final class MorpheUiPrimitives {
 
-    public static final int HUB_SETTINGS = 0;
-    public static final int HUB_TOOLKIT = 1;
-    public static final int HUB_QUEUE = 2;
+    public static final int HUB_SETTINGS = 0, HUB_TOOLKIT = 1, HUB_QUEUE = 2;
+    private static final String UI_PREFS = "morphe_ui_prefs", KEY_PHOTOS_M3_THEME = "use_photos_m3_theme";
+    public static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT, WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
 
+    public interface BoolCallback { void onChanged(boolean value); }
     private MorpheUiPrimitives() {}
 
-    public static int dangerFg(Theme theme) {
-        return theme.isDark ? 0xFFFF8A80 : 0xFFB3261E;
+    public static int dangerFg(Theme t) { return t.isDark ? 0xFFFF8A80 : 0xFFB3261E; }
+    public static int dangerBg(Theme t) { return t.isDark ? 0xFF331416 : 0xFFFDECEC; }
+    public static int successFg(Theme t) { return t.isDark ? 0xFF6EE7B7 : 0xFF146C43; }
+    public static int successBg(Theme t) { return t.isDark ? 0xFF102C22 : 0xFFE6F4EC; }
+    public static int hairlineColor(Theme t) { return t.isDark ? 0x26FFFFFF : 0x16000000; }
+    public static int dp(float density, float dp) { return (int) (dp * density); }
+
+    public static void toast(Context c, String msg) { toast(c, msg, false); }
+    public static void toast(Context c, String msg, boolean lng) {
+        if (c != null && msg != null) Toast.makeText(c, msg, lng ? Toast.LENGTH_LONG : Toast.LENGTH_SHORT).show();
     }
 
-    public static int dangerBg(Theme theme) {
-        return theme.isDark ? 0xFF331416 : 0xFFFDECEC;
+    public static void clickable(View v, Runnable onClick) {
+        v.setClickable(true); v.setFocusable(true);
+        if (onClick != null) v.setOnClickListener(x -> onClick.run());
     }
 
-    public static int successFg(Theme theme) {
-        return theme.isDark ? 0xFF6EE7B7 : 0xFF146C43;
+    public static void singleLine(TextView v) { v.setSingleLine(true); v.setEllipsize(TextUtils.TruncateAt.END); }
+
+    public static void setLeftIcon(TextView v, int type, int tint, float d, int sizeDp, int padDp) {
+        Drawable ic = new MaterialVectorDrawable(type, tint);
+        ic.setBounds(0, 0, dp(d, sizeDp), dp(d, sizeDp));
+        v.setCompoundDrawables(ic, null, null, null);
+        v.setCompoundDrawablePadding(dp(d, padDp));
     }
 
-    public static int successBg(Theme theme) {
-        return theme.isDark ? 0xFF102C22 : 0xFFE6F4EC;
-    }
-
-    public static int hairlineColor(Theme theme) {
-        return theme.isDark ? 0x26FFFFFF : 0x16000000;
-    }
-
-    public static void applyWindowChrome(Window window, Theme theme) {
-        if (window == null || theme == null) return;
-        window.setBackgroundDrawable(new ColorDrawable(theme.surface));
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-            window.setStatusBarColor(theme.surface);
-            window.setNavigationBarColor(theme.surface);
+    public static void applyWindowChrome(Window w, Theme t) {
+        if (w == null || t == null) return;
+        w.setBackgroundDrawable(new ColorDrawable(t.surface));
+        if (Build.VERSION.SDK_INT >= 21) {
+            w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+            w.setStatusBarColor(t.surface); w.setNavigationBarColor(t.surface);
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            View decor = window.getDecorView();
-            int flags = decor.getSystemUiVisibility();
-            if (!theme.isDark) {
-                flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-                }
-            } else {
-                flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-                }
-            }
-            decor.setSystemUiVisibility(flags);
+        if (Build.VERSION.SDK_INT >= 23) {
+            View decor = w.getDecorView(); int flags = decor.getSystemUiVisibility();
+            int lf = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | (Build.VERSION.SDK_INT >= 26 ? View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0);
+            decor.setSystemUiVisibility(t.isDark ? (flags & ~lf) : (flags | lf));
         }
     }
 
     public static void applyEdgeToEdgeInsets(View root, View topBar, View scrollTarget,
-                                             int sidePadPx, int topBasePadPx,
-                                             int bottomBasePadPx, int fallbackStatusPx) {
-        applyEdgeToEdgeInsets(root, topBar, scrollTarget, null,
-                sidePadPx, topBasePadPx, bottomBasePadPx, fallbackStatusPx);
+                                             int sidePad, int topBase, int botBase, int fbStatus) {
+        applyEdgeToEdgeInsets(root, topBar, scrollTarget, null, sidePad, topBase, botBase, fbStatus);
     }
 
     public static void applyEdgeToEdgeInsets(View root, View topBar, View scrollTarget, View bottomDock,
-                                             int sidePadPx, int topBasePadPx,
-                                             int bottomBasePadPx, int fallbackStatusPx) {
-        if (root == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.KITKAT_WATCH) return;
-        final int barLeft = topBar != null && topBar.getPaddingLeft() > 0 ? topBar.getPaddingLeft() : sidePadPx;
-        final int barRight = topBar != null && topBar.getPaddingRight() > 0 ? topBar.getPaddingRight() : sidePadPx;
-        final int barBottom = topBar != null ? Math.max(topBar.getPaddingBottom(), topBasePadPx) : topBasePadPx;
-        final int dockLeft = bottomDock != null ? bottomDock.getPaddingLeft() : sidePadPx;
-        final int dockTop = bottomDock != null ? bottomDock.getPaddingTop() : 0;
-        final int dockRight = bottomDock != null ? bottomDock.getPaddingRight() : sidePadPx;
-        final int[] loc = new int[2];
-        final int[] lastTop = new int[]{0};
+                                             int sidePad, int topBase, int botBase, int fbStatus) {
+        if (root == null || Build.VERSION.SDK_INT < 20) return;
+        int barL = topBar != null && topBar.getPaddingLeft() > 0 ? topBar.getPaddingLeft() : sidePad;
+        int barR = topBar != null && topBar.getPaddingRight() > 0 ? topBar.getPaddingRight() : sidePad;
+        int barB = topBar != null ? Math.max(topBar.getPaddingBottom(), topBase) : topBase;
+        int dockL = bottomDock != null ? bottomDock.getPaddingLeft() : sidePad, dockT = bottomDock != null ? bottomDock.getPaddingTop() : 0;
+        int dockR = bottomDock != null ? bottomDock.getPaddingRight() : sidePad;
+        int[] loc = new int[2], lastTop = {0};
 
         Runnable applyTop = () -> {
             if (topBar == null) return;
             root.getLocationInWindow(loc);
-            int desiredTop = Math.max(0, lastTop[0] - loc[1]) + topBasePadPx;
-            if (topBar.getPaddingTop() != desiredTop) {
-                topBar.setPadding(barLeft, desiredTop, barRight, barBottom);
-            }
+            int want = Math.max(0, lastTop[0] - loc[1]) + topBase;
+            if (topBar.getPaddingTop() != want) topBar.setPadding(barL, want, barR, barB);
         };
-
         root.setOnApplyWindowInsetsListener((v, insets) -> {
-            int top = fallbackStatusPx;
-            int bottom = 0;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                int sbTop = insets.getInsets(WindowInsets.Type.statusBars()).top;
-                int cutoutTop = insets.getInsets(WindowInsets.Type.displayCutout()).top;
-                top = Math.max(top, Math.max(sbTop, cutoutTop));
-                int navBottom = insets.getInsets(WindowInsets.Type.navigationBars()).bottom;
-                int cutoutBottom = insets.getInsets(WindowInsets.Type.displayCutout()).bottom;
-                bottom = Math.max(navBottom, cutoutBottom);
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && insets.getDisplayCutout() != null) {
+            int top = fbStatus, bot;
+            if (Build.VERSION.SDK_INT >= 30) {
+                top = Math.max(top, Math.max(insets.getInsets(WindowInsets.Type.statusBars()).top, insets.getInsets(WindowInsets.Type.displayCutout()).top));
+                bot = Math.max(insets.getInsets(WindowInsets.Type.navigationBars()).bottom, insets.getInsets(WindowInsets.Type.displayCutout()).bottom);
+            } else if (Build.VERSION.SDK_INT >= 28 && insets.getDisplayCutout() != null) {
                 top = Math.max(top, Math.max(insets.getSystemWindowInsetTop(), insets.getDisplayCutout().getSafeInsetTop()));
-                bottom = Math.max(insets.getSystemWindowInsetBottom(), insets.getDisplayCutout().getSafeInsetBottom());
+                bot = Math.max(insets.getSystemWindowInsetBottom(), insets.getDisplayCutout().getSafeInsetBottom());
             } else {
                 top = Math.max(top, insets.getSystemWindowInsetTop());
-                bottom = insets.getSystemWindowInsetBottom();
+                bot = insets.getSystemWindowInsetBottom();
             }
-            lastTop[0] = top;
-            applyTop.run();
-            if (scrollTarget != null) {
-                scrollTarget.setPadding(sidePadPx, scrollTarget.getPaddingTop(), sidePadPx, bottom + bottomBasePadPx);
-            }
-            if (bottomDock != null) {
-                bottomDock.setPadding(dockLeft, dockTop, dockRight, bottom + bottomBasePadPx);
-            }
+            lastTop[0] = top; applyTop.run();
+            if (scrollTarget != null) scrollTarget.setPadding(sidePad, scrollTarget.getPaddingTop(), sidePad, bot + botBase);
+            if (bottomDock != null) bottomDock.setPadding(dockL, dockT, dockR, bot + botBase);
             return insets;
         });
-        root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
-            if (lastTop[0] > 0) applyTop.run();
+        root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (lastTop[0] > 0) applyTop.run(); });
+    }
+
+    public static AlertDialog showStyledAlertDialog(Context c, AlertDialog.Builder b) {
+        AlertDialog d = b.create(); styleAlertDialog(c, d); d.show(); applyAlertDialogButtonColors(c, d); return d;
+    }
+
+    public static void styleAlertDialog(Context c, AlertDialog d) {
+        if (d == null) return;
+        Window w = d.getWindow(); View decor = w != null ? w.getDecorView() : null;
+        if (decor != null) decor.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) { applyAlertDialogButtonColors(c, d); }
+            @Override public void onViewDetachedFromWindow(View v) {}
         });
     }
 
-    public static android.app.AlertDialog showStyledAlertDialog(Context context, android.app.AlertDialog.Builder builder) {
-        android.app.AlertDialog dialog = builder.create();
-        styleAlertDialog(context, dialog);
-        dialog.show();
-        applyAlertDialogButtonColors(context, dialog);
-        return dialog;
-    }
-
-    public static void styleAlertDialog(Context context, android.app.AlertDialog dialog) {
-        if (dialog == null) return;
-        Window win = dialog.getWindow();
-        View decor = win != null ? win.getDecorView() : null;
-        if (decor != null) {
-            decor.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
-                @Override
-                public void onViewAttachedToWindow(View v) {
-                    applyAlertDialogButtonColors(context, dialog);
-                }
-
-                @Override
-                public void onViewDetachedFromWindow(View v) {}
-            });
-        }
-    }
-
-    private static void applyAlertDialogButtonColors(Context context, android.app.AlertDialog dialog) {
+    private static void applyAlertDialogButtonColors(Context c, AlertDialog d) {
         try {
-            Theme palette = Theme.get(context);
-            int disabled = (palette.textSecondary & 0x00FFFFFF) | 0x61000000;
-            int[][] states = new int[][]{
-                    new int[]{-android.R.attr.state_enabled},
-                    new int[0]
-            };
-            ColorStateList pos = new ColorStateList(states, new int[]{disabled, palette.primary});
-            ColorStateList sec = new ColorStateList(states, new int[]{disabled, palette.textSecondary});
-            android.widget.Button bPos = dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE);
-            android.widget.Button bNeg = dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE);
-            android.widget.Button bNeu = dialog.getButton(android.app.AlertDialog.BUTTON_NEUTRAL);
-            if (bPos != null) bPos.setTextColor(pos);
-            if (bNeg != null) bNeg.setTextColor(sec);
-            if (bNeu != null) bNeu.setTextColor(sec);
-        } catch (Throwable ignored) {}
-    }
-
-    public static int resolveFallbackStatusBarHeight(Activity activity, float density) {
-        try {
-            int resId = activity.getResources().getIdentifier("status_bar_height", "dimen", "android");
-            if (resId > 0) {
-                int h = activity.getResources().getDimensionPixelSize(resId);
-                if (h > 0) return h;
+            Theme t = Theme.get(c); int dis = (t.textSecondary & 0x00FFFFFF) | 0x61000000;
+            int[][] st = {new int[]{-android.R.attr.state_enabled}, new int[0]};
+            ColorStateList pos = new ColorStateList(st, new int[]{dis, t.primary}), sec = new ColorStateList(st, new int[]{dis, t.textSecondary});
+            for (int id : new int[]{AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL}) {
+                Button b = d.getButton(id);
+                if (b != null) b.setTextColor(id == AlertDialog.BUTTON_POSITIVE ? pos : sec);
             }
         } catch (Throwable ignored) {}
-        return (int) (24 * density);
     }
 
-    public static GradientDrawable roundedDrawable(int color, float radiusPx) {
-        GradientDrawable gd = new GradientDrawable();
-        gd.setCornerRadius(radiusPx);
-        gd.setColor(color);
+    public static int resolveFallbackStatusBarHeight(Activity a, float d) {
+        try {
+            int id = a.getResources().getIdentifier("status_bar_height", "dimen", "android");
+            if (id > 0) { int h = a.getResources().getDimensionPixelSize(id); if (h > 0) return h; }
+        } catch (Throwable ignored) {}
+        return dp(d, 24);
+    }
+
+    public static GradientDrawable roundedDrawable(int c, float r) { return outlinedDrawable(c, Color.TRANSPARENT, 0, r); }
+
+    public static GradientDrawable outlinedDrawable(int fill, int stroke, int strokePx, float r) {
+        GradientDrawable gd = new GradientDrawable(); gd.setCornerRadius(r); gd.setColor(fill);
+        if (strokePx > 0 && stroke != Color.TRANSPARENT) gd.setStroke(strokePx, stroke);
         return gd;
     }
 
-    public static GradientDrawable outlinedDrawable(int fillColor, int strokeColor, int strokePx, float radiusPx) {
-        GradientDrawable gd = new GradientDrawable();
-        gd.setCornerRadius(radiusPx);
-        gd.setColor(fillColor);
-        if (strokePx > 0 && strokeColor != Color.TRANSPARENT) {
-            gd.setStroke(strokePx, strokeColor);
-        }
-        return gd;
+    public static Drawable ripplePillDrawable(int fill, int ripple, int stroke, int strokePx, float r) {
+        GradientDrawable content = outlinedDrawable(fill, stroke, strokePx, r);
+        return Build.VERSION.SDK_INT >= 21 ? new RippleDrawable(ColorStateList.valueOf(ripple), content, roundedDrawable(Color.WHITE, r)) : content;
     }
 
-    public static Drawable ripplePillDrawable(int fillColor, int rippleColor, int strokeColor, int strokePx, float radiusPx) {
-        GradientDrawable content = outlinedDrawable(fillColor, strokeColor, strokePx, radiusPx);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            GradientDrawable mask = roundedDrawable(Color.WHITE, radiusPx);
-            return new RippleDrawable(ColorStateList.valueOf(rippleColor), content, mask);
-        }
-        return content;
+    public static Drawable rowRippleDrawable(Theme t) {
+        int r = t.isDark ? 0x1E5AE3CF : 0x16006A60;
+        return Build.VERSION.SDK_INT >= 21 ? new RippleDrawable(ColorStateList.valueOf(r), null, roundedDrawable(Color.WHITE, 0f)) : new ColorDrawable(Color.TRANSPARENT);
     }
 
-    public static Drawable rowRippleDrawable(Theme theme) {
-        int ripple = theme.isDark ? 0x1E5AE3CF : 0x16006A60;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            GradientDrawable mask = new GradientDrawable();
-            mask.setColor(Color.WHITE);
-            return new RippleDrawable(ColorStateList.valueOf(ripple), null, mask);
-        }
-        return new ColorDrawable(Color.TRANSPARENT);
+    public static Drawable circularRippleDrawable(Theme t) {
+        int r = t.isDark ? 0x26FFFFFF : 0x18000000;
+        GradientDrawable gd = new GradientDrawable(); gd.setShape(GradientDrawable.OVAL);
+        if (Build.VERSION.SDK_INT >= 21) { gd.setColor(Color.WHITE); return new RippleDrawable(ColorStateList.valueOf(r), null, gd); }
+        gd.setColor(t.surfaceContainer); return gd;
     }
 
-    public static Drawable circularRippleDrawable(Theme theme) {
-        int ripple = theme.isDark ? 0x26FFFFFF : 0x18000000;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            GradientDrawable mask = new GradientDrawable();
-            mask.setShape(GradientDrawable.OVAL);
-            mask.setColor(Color.WHITE);
-            return new RippleDrawable(ColorStateList.valueOf(ripple), null, mask);
-        }
-        GradientDrawable gd = new GradientDrawable();
-        gd.setShape(GradientDrawable.OVAL);
-        gd.setColor(theme.surfaceContainer);
-        return gd;
-    }
-
-    public static void clipToRoundedRect(View view, float radiusPx) {
-        if (view != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            view.setOutlineProvider(new ViewOutlineProvider() {
-                @Override
-                public void getOutline(View v, Outline outline) {
-                    outline.setRoundRect(0, 0, v.getWidth(), v.getHeight(), radiusPx);
-                }
-            });
-            view.setClipToOutline(true);
+    public static void clipToRoundedRect(View v, float r) {
+        if (v != null && Build.VERSION.SDK_INT >= 21) {
+            v.setOutlineProvider(new ViewOutlineProvider() { @Override public void getOutline(View view, Outline o) { o.setRoundRect(0, 0, view.getWidth(), view.getHeight(), r); } });
+            v.setClipToOutline(true);
         }
     }
 
-    public static LinearLayout createOutlinedCard(Activity activity, float density, Theme theme) {
-        LinearLayout card = new LinearLayout(activity);
-        card.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(0, 0, 0, (int) (12 * density));
-        card.setLayoutParams(lp);
-        float radius = 18 * density;
-        card.setBackground(outlinedDrawable(theme.surfaceContainer, theme.cardBorder, (int) Math.max(1, density), radius));
-        clipToRoundedRect(card, radius);
+    // ─── Fluent Layout & Component Builders ─────────────────────────────────
+    public static LinearLayout col(Context c) { LinearLayout l = new LinearLayout(c); l.setOrientation(LinearLayout.VERTICAL); return l; }
+    public static LinearLayout col(Context c, ViewGroup.LayoutParams p) { LinearLayout l = col(c); l.setLayoutParams(p); return l; }
+    public static LinearLayout row(Context c) { return row(c, Gravity.CENTER_VERTICAL); }
+    public static LinearLayout row(Context c, int g) { LinearLayout l = new LinearLayout(c); l.setOrientation(LinearLayout.HORIZONTAL); l.setGravity(g); return l; }
+    public static LinearLayout row(Context c, int g, ViewGroup.LayoutParams p) { LinearLayout l = row(c, g); l.setLayoutParams(p); return l; }
+
+    public static LinearLayout.LayoutParams lp(int w, int h) { return new LinearLayout.LayoutParams(w, h); }
+    public static LinearLayout.LayoutParams lp(int w, int h, float wt) { return new LinearLayout.LayoutParams(w, h, wt); }
+    public static LinearLayout.LayoutParams margins(float d, int l, int t, int r, int b) { return margins(lp(MATCH, WRAP), dp(d, l), dp(d, t), dp(d, r), dp(d, b)); }
+    public static LinearLayout.LayoutParams margins(LinearLayout.LayoutParams p, int l, int t, int r, int b) { p.setMargins(l, t, r, b); return p; }
+    public static <V extends View> V margins(V v, int l, int t, int r, int b) {
+        ViewGroup.LayoutParams raw = v.getLayoutParams();
+        ViewGroup.MarginLayoutParams mlp = raw instanceof ViewGroup.MarginLayoutParams ? (ViewGroup.MarginLayoutParams) raw : lp(WRAP, WRAP);
+        mlp.setMargins(l, t, r, b); v.setLayoutParams(mlp); return v;
+    }
+
+    public static <V extends View> V pad(V v, int h, int vp) { v.setPadding(h, vp, h, vp); return v; }
+    public static <V extends View> V pad(V v, int l, int t, int r, int b) { v.setPadding(l, t, r, b); return v; }
+    public static <V extends View> V pad(V v, float d, int l, int t, int r, int b) { return pad(v, dp(d, l), dp(d, t), dp(d, r), dp(d, b)); }
+
+    public static TextView tv(Context c, CharSequence txt, float sp, int color) { return tv(c, txt, sp, color, false); }
+    public static TextView tv(Context c, CharSequence txt, float sp, int color, boolean bold) {
+        TextView t = new TextView(c); if (txt != null) t.setText(txt); t.setTextSize(sp); t.setTextColor(color);
+        if (bold) t.setTypeface(null, Typeface.BOLD); return t;
+    }
+    public static TextView mediumTv(Context c, CharSequence txt, float sp, int color) {
+        TextView t = tv(c, txt, sp, color, false); t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL)); return t;
+    }
+    public static TextView bodyTv(Context c, CharSequence txt, float sp, int color) {
+        TextView t = tv(c, txt, sp, color, false); t.setLineSpacing(0f, 1.25f); return t;
+    }
+
+    public static ScrollView fadedScroll(Activity a, float d) { return fadedScroll(a, d, 0); }
+    public static ScrollView fadedScroll(Activity a, float d, int heightDp) {
+        ScrollView sv = new ScrollView(a); sv.setVerticalFadingEdgeEnabled(true); sv.setFadingEdgeLength(dp(d, 18));
+        sv.setLayoutParams(lp(MATCH, heightDp > 0 ? dp(d, heightDp) : MATCH)); return sv;
+    }
+
+    public static LinearLayout createOutlinedCard(Activity a, float d, Theme t) {
+        LinearLayout card = col(a, margins(lp(MATCH, WRAP), 0, 0, 0, dp(d, 12)));
+        float r = 18 * d; card.setBackground(outlinedDrawable(t.surfaceContainer, t.cardBorder, (int) Math.max(1, d), r)); clipToRoundedRect(card, r);
         return card;
     }
 
-    public static View createHeaderIconButton(Activity activity, Drawable iconDrawable,
-                                              float density, Theme theme,
-                                              String contentDescription, Runnable onClick) {
-        FrameLayout btn = new FrameLayout(activity);
-        int size = (int) (48 * density);
-        btn.setLayoutParams(new LinearLayout.LayoutParams(size, size));
-        btn.setClickable(true);
-        btn.setFocusable(true);
-        btn.setTag("toolkit_no_avatar");
-        if (contentDescription != null) {
-            btn.setContentDescription(contentDescription);
-        }
-        btn.setBackground(circularRippleDrawable(theme));
-
-        ImageView iv = new ImageView(activity);
-        iv.setImageDrawable(iconDrawable);
-        int icSize = (int) (22 * density);
-        FrameLayout.LayoutParams ivLp = new FrameLayout.LayoutParams(icSize, icSize, Gravity.CENTER);
-        iv.setLayoutParams(ivLp);
-        btn.addView(iv);
-        if (onClick != null) {
-            btn.setOnClickListener(v -> onClick.run());
-        }
-        return btn;
+    public static TextView[] addAccentCard(Activity a, LinearLayout p, float d, Theme th, String title, String sub) {
+        LinearLayout card = pad(col(a), dp(d, 13), dp(d, 13));
+        card.setBackground(outlinedDrawable(th.isDark ? 0x224CDAC6 : 0x16006A60, th.primary, (int) Math.max(1, d), 14 * d));
+        TextView t = mediumTv(a, title, 14f, th.primary), s = bodyTv(a, sub, 12f, th.textSecondary); s.setLineSpacing(0f, 1.2f);
+        card.addView(t); card.addView(s, margins(lp(MATCH, WRAP), 0, dp(d, 4), 0, 0));
+        if (p != null) p.addView(card, margins(lp(MATCH, WRAP), 0, 0, 0, dp(d, 12)));
+        return new TextView[]{t, s};
     }
 
-    /**
-     * Builds the unified 3-tab hub switcher (`Settings` | `Toolkit` | `Queue`)
-     * with 44dp+ touch targets and live queue counter pill.
-     */
-    public static LinearLayout buildHubSwitcher(Activity activity, float density, Theme theme,
-                                                int activeTab, int queueRemainingCount, boolean queuePaused,
+    public static LinearLayout addSurfaceCard(Activity a, LinearLayout p, float d, Theme th, float radDp, int padDp, int botMarginDp) {
+        LinearLayout card = pad(col(a), dp(d, padDp), dp(d, padDp)); float r = radDp * d;
+        card.setBackground(outlinedDrawable(th.surfaceContainer, hairlineColor(th), (int) Math.max(1, d), r));
+        if (radDp >= 16f) clipToRoundedRect(card, r);
+        card.setLayoutParams(margins(lp(MATCH, WRAP), 0, 0, 0, dp(d, botMarginDp)));
+        if (p != null) p.addView(card);
+        return card;
+    }
+
+    public static TextView addInfoCard(Activity a, LinearLayout p, float d, Theme th, String title, String body) {
+        LinearLayout card = addSurfaceCard(a, p, d, th, 12f, 13, 10);
+        card.addView(mediumTv(a, title, 14f, th.primary));
+        TextView b = bodyTv(a, body, 12.2f, th.textPrimary);
+        b.setLayoutParams(margins(lp(MATCH, WRAP), 0, dp(d, 4), 0, 0)); card.addView(b); return b;
+    }
+
+    public static TextView addSectionHeader(Context c, LinearLayout p, float d, Theme t, String title) {
+        TextView h = pad(mediumTv(c, title, 13f, t.primary), dp(d, 16), dp(d, 16), dp(d, 16), dp(d, 6));
+        if (p != null) p.addView(h); return h;
+    }
+
+    public static View addDivider(Context c, LinearLayout p, float d, Theme t, int lDp, int rDp) {
+        View div = new View(c); div.setBackgroundColor(t.isDark ? 0x14FFFFFF : 0x0A000000);
+        div.setLayoutParams(margins(lp(MATCH, (int) Math.max(1, 0.75f * d)), dp(d, lDp), 0, dp(d, rDp), 0));
+        if (p != null) p.addView(div); return div;
+    }
+
+    public static FrameLayout iconWell(Context c, float d, Drawable ic, int bg, float radDp, int boxDp, int icDp) {
+        FrameLayout box = new FrameLayout(c); int bs = dp(d, boxDp), is = dp(d, icDp);
+        box.setLayoutParams(lp(bs, bs)); box.setBackground(roundedDrawable(bg, radDp * d));
+        ImageView iv = new ImageView(c); iv.setImageDrawable(ic);
+        box.addView(iv, new FrameLayout.LayoutParams(is, is, Gravity.CENTER));
+        return box;
+    }
+
+    public static TextView pillButton(Activity c, float d, Theme t, String label, boolean primary, Runnable onClick) {
+        return pillButton(c, d, t, label, primary ? t.primary : t.surfaceContainer, primary ? t.onPrimary : t.primary,
+                primary ? Color.TRANSPARENT : t.primary, 18f, onClick);
+    }
+
+    public static TextView pillButton(Activity c, float d, Theme t, String label, int fill, int fg, int stroke, float radDp, Runnable onClick) {
+        TextView b = tv(c, label, 13f, fg, false); b.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        b.setGravity(Gravity.CENTER); b.setSingleLine(true); pad(b, dp(d, 14), dp(d, 10));
+        b.setBackground(ripplePillDrawable(fill, t.isDark ? 0x26FFFFFF : 0x18000000, stroke, stroke == Color.TRANSPARENT ? 0 : (int) Math.max(1, d), radDp * d));
+        clickable(b, onClick); return b;
+    }
+
+    public static Switch addSwitchRow(Activity c, LinearLayout p, float d, Theme t, String title, String sub, boolean chk, int vPadDp, BoolCallback cb) {
+        LinearLayout r = pad(row(c), 0, dp(d, vPadDp)), tc = col(c, lp(0, WRAP, 1f));
+        tc.addView(mediumTv(c, title, 14.5f, t.textPrimary));
+        Switch sw = new Switch(c); sw.setChecked(chk); sw.setLayoutParams(margins(lp(WRAP, WRAP), dp(d, 10), 0, 0, 0));
+        if (sub != null && !sub.isEmpty()) { TextView ts = tv(c, sub, 12f, t.textSecondary, false); ts.setLineSpacing(0f, 1.15f); tc.addView(ts); sw.setTag(ts); }
+        if (cb != null) sw.setOnCheckedChangeListener((btn, v) -> cb.onChanged(v));
+        r.addView(tc); r.addView(sw); r.setOnClickListener(v -> sw.setChecked(!sw.isChecked()));
+        if (p != null) p.addView(r); return sw;
+    }
+
+    public static LinearLayout optionCard(Activity c, float d, Theme t, int iconType, String title, String desc, boolean sel, Runnable onClick) {
+        LinearLayout card = pad(row(c), dp(d, 14), dp(d, 12));
+        card.setLayoutParams(margins(lp(MATCH, WRAP), 0, 0, 0, dp(d, 10)));
+        card.setBackground(ripplePillDrawable(sel ? t.cardActive : t.card, t.isDark ? 0x225AE3CF : 0x16006A60,
+                sel ? t.cardBorderActive : t.cardBorder, dp(d, sel ? 1.5f : 1f), 14 * d));
+        clickable(card, onClick);
+        card.addView(margins(iconWell(c, d, new MaterialVectorDrawable(iconType, sel ? t.primary : t.textSecondary),
+                sel ? t.primaryContainer : t.surfaceContainer, 11f, 36, 18), 0, 0, dp(d, 12), 0));
+        LinearLayout tc = col(c, lp(0, WRAP, 1f)); tc.addView(mediumTv(c, title, 14.5f, t.textPrimary));
+        if (desc != null && !desc.isEmpty()) { TextView td = bodyTv(c, desc, 12f, t.textSecondary); td.setLineSpacing(0f, 1.15f); tc.addView(td); }
+        card.addView(tc);
+        if (sel) {
+            ImageView chk = new ImageView(c); chk.setImageDrawable(new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_CHECK, t.primary));
+            int cs = dp(d, 20); card.addView(chk, margins(lp(cs, cs), dp(d, 8), 0, 0, 0));
+        }
+        return card;
+    }
+
+    public static Dialog createM3Dialog(Activity a, String title, View customView) {
+        float d = a.getResources().getDisplayMetrics().density; Theme t = Theme.get(a);
+        Dialog dlg = new Dialog(a); dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout root = col(a); float r = 28 * d;
+        root.setBackground(outlinedDrawable(t.surface, t.cardBorder, (int) Math.max(1, d), r)); clipToRoundedRect(root, r);
+        LinearLayout hdr = pad(row(a), dp(d, 20), dp(d, 20), dp(d, 20), dp(d, 8));
+        hdr.addView(tv(a, title, 17.5f, t.textPrimary, true), lp(0, WRAP, 1f));
+        View btnClose = createHeaderIconButton(a, new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_CLOSE, t.textSecondary), d, t, "Close", dlg::dismiss);
+        margins((LinearLayout.LayoutParams) btnClose.getLayoutParams(), 0, 0, dp(d, -8), 0);
+        hdr.addView(btnClose); root.addView(hdr);
+        if (customView != null) root.addView(customView);
+        dlg.setContentView(root);
+        Window w = dlg.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            w.setLayout(Math.min((int) (a.getResources().getDisplayMetrics().widthPixels * 0.90f), dp(d, 460)), WRAP);
+            w.setGravity(Gravity.CENTER);
+        }
+        return dlg;
+    }
+
+    public static Dialog createM3ActionDialog(Activity a, String title, View v, String okText, Runnable onOk) {
+        return createM3ActionDialog(a, title, v, okText, onOk, false);
+    }
+
+    public static Dialog createM3ActionDialog(Activity a, String title, View v, String okText, Runnable onOk, boolean destructive) {
+        float d = a.getResources().getDisplayMetrics().density; Theme t = Theme.get(a);
+        Dialog dlg = createM3Dialog(a, title, v);
+        LinearLayout acts = pad(row(a, Gravity.END | Gravity.CENTER_VERTICAL), dp(d, 20), dp(d, 8), dp(d, 20), dp(d, 18));
+        TextView bCancel = pad(pillButton(a, d, t, "Cancel", t.surfaceContainer, t.primary, Color.TRANSPARENT, 18f, dlg::dismiss), dp(d, 16), dp(d, 9.5f));
+        bCancel.setTextSize(13.5f); acts.addView(bCancel, margins(lp(WRAP, WRAP), 0, 0, dp(d, 10), 0));
+        TextView bOk = pad(pillButton(a, d, t, okText, destructive ? (t.isDark ? 0xFFBA1A1A : 0xFFB3261E) : t.primary, t.onPrimary, Color.TRANSPARENT, 18f,
+                () -> { dlg.dismiss(); if (onOk != null) onOk.run(); }), dp(d, 20), dp(d, 9.5f));
+        bOk.setTextSize(13.5f); acts.addView(bOk, lp(WRAP, WRAP));
+        ((LinearLayout) ((ViewGroup) dlg.findViewById(android.R.id.content)).getChildAt(0)).addView(acts);
+        return dlg;
+    }
+
+    public static Dialog createM3MessageDialog(Activity a, String title, CharSequence msg, String okText, Runnable onOk, boolean destructive) {
+        float d = a.getResources().getDisplayMetrics().density;
+        LinearLayout l = pad(col(a), dp(d, 22), dp(d, 4), dp(d, 22), dp(d, 12));
+        l.addView(bodyTv(a, msg, 13.5f, Theme.get(a).textPrimary));
+        return createM3ActionDialog(a, title, l, okText, onOk, destructive);
+    }
+
+    public static void copyToClipboard(Context c, String label, CharSequence txt, String toastMsg) {
+        if (c == null || txt == null) return;
+        try {
+            ClipboardManager cm = (ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(ClipData.newPlainText(label, txt));
+            toast(c, toastMsg);
+        } catch (Throwable ignored) {}
+    }
+
+    public static String readClipboardText(Context c) {
+        if (c == null) return null;
+        try {
+            ClipboardManager cm = (ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm == null || !cm.hasPrimaryClip()) return null;
+            ClipData clip = cm.getPrimaryClip();
+            CharSequence t = (clip != null && clip.getItemCount() > 0) ? clip.getItemAt(0).getText() : null;
+            return t != null ? t.toString() : null;
+        } catch (Throwable ignored) { return null; }
+    }
+
+    public static View createHeaderIconButton(Activity a, Drawable ic, float d, Theme t, String desc, Runnable onClick) {
+        FrameLayout btn = new FrameLayout(a); int sz = dp(d, 48), isz = dp(d, 22);
+        btn.setLayoutParams(lp(sz, sz)); btn.setTag("toolkit_no_avatar");
+        if (desc != null) btn.setContentDescription(desc);
+        btn.setBackground(circularRippleDrawable(t));
+        ImageView iv = new ImageView(a); iv.setImageDrawable(ic);
+        btn.addView(iv, new FrameLayout.LayoutParams(isz, isz, Gravity.CENTER));
+        clickable(btn, onClick); return btn;
+    }
+
+    public static LinearLayout buildHubSwitcher(Activity a, float d, Theme t, int activeTab, int queueRem, boolean paused,
                                                 Runnable onSettings, Runnable onToolkit, Runnable onQueue) {
-        LinearLayout bar = new LinearLayout(activity);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        int pad = (int) (4 * density);
-        bar.setPadding(pad, pad, pad, pad);
-        bar.setBackground(outlinedDrawable(theme.card, theme.cardBorder, (int) Math.max(1, density), 16 * density));
-
-        bar.addView(createHubTab(activity, density, theme, MaterialVectorDrawable.TYPE_TUNE,
-                "Settings", activeTab == HUB_SETTINGS, null, false, onSettings));
+        int p = dp(d, 4); LinearLayout bar = pad(row(a), p, p);
+        bar.setBackground(outlinedDrawable(t.card, t.cardBorder, (int) Math.max(1, d), 16 * d));
+        bar.addView(createHubTab(a, d, t, MaterialVectorDrawable.TYPE_TUNE, "Settings", activeTab == HUB_SETTINGS, null, false, onSettings));
         if (ToolkitBindings.isPatchIncluded()) {
-            bar.addView(createHubTab(activity, density, theme, MaterialVectorDrawable.TYPE_TOOLKIT,
-                    "Toolkit", activeTab == HUB_TOOLKIT, null, false, onToolkit));
-
-            String queueBadge = queueRemainingCount > 0 ? String.valueOf(queueRemainingCount) : null;
-            bar.addView(createHubTab(activity, density, theme, MaterialVectorDrawable.TYPE_QUEUE,
-                    "Queue", activeTab == HUB_QUEUE, queueBadge, queuePaused, onQueue));
+            bar.addView(createHubTab(a, d, t, MaterialVectorDrawable.TYPE_TOOLKIT, "Toolkit", activeTab == HUB_TOOLKIT, null, false, onToolkit));
+            bar.addView(createHubTab(a, d, t, MaterialVectorDrawable.TYPE_QUEUE, "Queue", activeTab == HUB_QUEUE,
+                    queueRem > 0 ? String.valueOf(queueRem) : null, paused, onQueue));
         }
         return bar;
     }
 
-    private static View createHubTab(Activity activity, float density, Theme theme,
-                                     int iconType, String label, boolean selected,
-                                     String badgeText, boolean badgePaused, Runnable onClick) {
-        LinearLayout tab = new LinearLayout(activity);
-        tab.setOrientation(LinearLayout.HORIZONTAL);
-        tab.setGravity(Gravity.CENTER);
-        tab.setMinimumHeight((int) (42 * density));
-        tab.setPadding((int) (8 * density), (int) (6 * density), (int) (8 * density), (int) (6 * density));
-        tab.setClickable(true);
-        tab.setFocusable(true);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        tab.setLayoutParams(lp);
-
-        int fg = selected ? theme.onPrimary : theme.textSecondary;
-        int fill = selected ? theme.primary : Color.TRANSPARENT;
-        int stroke = selected ? theme.primary : Color.TRANSPARENT;
-        int ripple = theme.isDark ? 0x225AE3CF : 0x16006A60;
-        tab.setBackground(ripplePillDrawable(fill, ripple, stroke, selected ? (int) Math.max(1, density) : 0, 12 * density));
-
-        ImageView iv = new ImageView(activity);
-        iv.setImageDrawable(new MaterialVectorDrawable(iconType, fg));
-        int icSize = (int) (16 * density);
-        LinearLayout.LayoutParams ivLp = new LinearLayout.LayoutParams(icSize, icSize);
-        ivLp.rightMargin = (int) (6 * density);
-        iv.setLayoutParams(ivLp);
-        tab.addView(iv);
-
-        TextView tv = new TextView(activity);
-        tv.setText(label);
-        tv.setTextSize(13f);
-        tv.setSingleLine(true);
-        tv.setEllipsize(TextUtils.TruncateAt.END);
-        tv.setTextColor(fg);
-        tv.setTypeface(Typeface.create("sans-serif-medium", selected ? Typeface.BOLD : Typeface.NORMAL));
-        tab.addView(tv);
-
-        if (badgeText != null && !badgeText.isEmpty()) {
-            TextView badge = new TextView(activity);
-            badge.setText(badgeText);
-            badge.setTextSize(10f);
-            badge.setTypeface(null, Typeface.BOLD);
-            int badgeBg = selected
-                    ? theme.onPrimary
-                    : (badgePaused ? theme.surfaceContainer : theme.primary);
-            int badgeFg = selected
-                    ? theme.primary
-                    : (badgePaused ? theme.onPrimaryContainer : theme.onPrimary);
-            badge.setTextColor(badgeFg);
-            badge.setBackground(roundedDrawable(badgeBg, 9 * density));
-            badge.setPadding((int) (5 * density), (int) (1 * density), (int) (5 * density), (int) (1 * density));
-            LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            bLp.leftMargin = (int) (5 * density);
-            badge.setLayoutParams(bLp);
-            tab.addView(badge);
+    private static View createHubTab(Activity a, float d, Theme t, int icType, String lbl, boolean sel, String badgeTxt, boolean paused, Runnable onClick) {
+        LinearLayout tab = pad(row(a, Gravity.CENTER), dp(d, 8), dp(d, 6));
+        tab.setMinimumHeight(dp(d, 42)); tab.setLayoutParams(lp(0, WRAP, 1f));
+        int fg = sel ? t.onPrimary : t.textSecondary;
+        tab.setBackground(ripplePillDrawable(sel ? t.primary : Color.TRANSPARENT, t.isDark ? 0x225AE3CF : 0x16006A60,
+                sel ? t.primary : Color.TRANSPARENT, sel ? (int) Math.max(1, d) : 0, 12 * d));
+        ImageView iv = new ImageView(a); iv.setImageDrawable(new MaterialVectorDrawable(icType, fg)); int is = dp(d, 16);
+        tab.addView(iv, margins(lp(is, is), 0, 0, dp(d, 6), 0));
+        TextView lv = mediumTv(a, lbl, 13f, fg); if (sel) lv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        singleLine(lv); tab.addView(lv);
+        if (badgeTxt != null && !badgeTxt.isEmpty()) {
+            TextView b = pad(tv(a, badgeTxt, 10f, sel ? t.primary : (paused ? t.onPrimaryContainer : t.onPrimary), true), dp(d, 5), dp(d, 1));
+            b.setBackground(roundedDrawable(sel ? t.onPrimary : (paused ? t.surfaceContainer : t.primary), 9 * d));
+            tab.addView(b, margins(lp(WRAP, WRAP), dp(d, 5), 0, 0, 0));
         }
-
-        if (onClick != null && !selected) {
-            tab.setOnClickListener(v -> onClick.run());
-        }
-        return tab;
+        clickable(tab, (!sel && onClick != null) ? onClick : null); return tab;
     }
 
-    public static TextView createChipPill(Activity activity, float density, Theme theme,
-                                          String text, boolean active, Runnable onClick) {
-        TextView chip = new TextView(activity);
-        chip.setText(text);
-        chip.setTextSize(12.5f);
+    public static TextView createChipPill(Activity a, float d, Theme t, String txt, boolean active, Runnable onClick) {
+        TextView chip = pad(tv(a, txt, 12.5f, active ? t.onPrimary : t.textPrimary, false), dp(d, 14), dp(d, 8));
         chip.setTypeface(Typeface.create("sans-serif-medium", active ? Typeface.BOLD : Typeface.NORMAL));
-        chip.setGravity(Gravity.CENTER);
-        chip.setSingleLine(true);
-        chip.setMinimumHeight((int) (40 * density));
-        chip.setPadding((int) (14 * density), (int) (8 * density), (int) (14 * density), (int) (8 * density));
-        int fg = active ? theme.onPrimary : theme.textPrimary;
-        int fill = active ? theme.primary : theme.surfaceContainer;
-        int stroke = active ? theme.primary : theme.cardBorder;
-        int ripple = theme.isDark ? 0x225AE3CF : 0x16006A60;
-        chip.setTextColor(fg);
-        chip.setBackground(ripplePillDrawable(fill, ripple, stroke, (int) Math.max(1, density), 14 * density));
-        if (onClick != null) {
-            chip.setClickable(true);
-            chip.setFocusable(true);
-            chip.setOnClickListener(v -> onClick.run());
-        }
-        return chip;
+        chip.setGravity(Gravity.CENTER); chip.setSingleLine(true); chip.setMinimumHeight(dp(d, 40));
+        chip.setBackground(ripplePillDrawable(active ? t.primary : t.surfaceContainer, t.isDark ? 0x225AE3CF : 0x16006A60,
+                active ? t.primary : t.cardBorder, (int) Math.max(1, d), 14 * d));
+        clickable(chip, onClick); return chip;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Programmatic Material 3 Vector Icons (Resolution-Independent)
-    // ─────────────────────────────────────────────────────────────────────────
-
+    // ─── Programmatic Material 3 Vector Icons ───────────────────────────────
     public static class MaterialVectorDrawable extends Drawable {
-        public static final int TYPE_TUNE = 1;
-        public static final int TYPE_LOGS = 2;
-        public static final int TYPE_SEARCH = 3;
-        public static final int TYPE_ADD = 4;
-        public static final int TYPE_MORE = 5;
-        public static final int TYPE_CLOSE = 6;
-        public static final int TYPE_CHEVRON_DOWN = 7;
-        public static final int TYPE_CHEVRON_UP = 8;
-        public static final int TYPE_SYNC = 9;
-        public static final int TYPE_REFRESH = 9;
-        public static final int TYPE_EXPAND = 10;
-        public static final int TYPE_COLLAPSE = 11;
-        public static final int TYPE_IMPORT = 12;
-        public static final int TYPE_PASTE = 13;
-        public static final int TYPE_EXPORT = 14;
-        public static final int TYPE_CLIPBOARD = 15;
-        public static final int TYPE_PRESETS = 16;
-        public static final int TYPE_DIAGNOSTICS = 17;
-        public static final int TYPE_DELETE = 18;
-        public static final int TYPE_RESTART = 19;
-        public static final int TYPE_CHECK = 20;
-        public static final int TYPE_TOOLKIT = 21;
-        public static final int TYPE_LOCK = 22;
-        public static final int TYPE_FOLDER = 23;
-        public static final int TYPE_STAR = 24;
-        public static final int TYPE_CALENDAR = 25;
-        public static final int TYPE_SORT = 26;
-        public static final int TYPE_ARCHIVE = 27;
-        public static final int TYPE_PHOTO = 28;
-        public static final int TYPE_VIDEO = 29;
-        public static final int TYPE_DOWNLOAD = 30;
-        public static final int TYPE_GRID = 31;
-        public static final int TYPE_LIST = 32;
-        public static final int TYPE_TAG = 33;
-        public static final int TYPE_SHIELD = 34;
-        public static final int TYPE_SHARE = 35;
-        public static final int TYPE_CHEVRON_RIGHT = 36;
-        public static final int TYPE_ARROW_BACK = 37;
-        public static final int TYPE_FILTER = 38;
-        public static final int TYPE_CLOUD = 39;
-        public static final int TYPE_STORAGE = 40;
-        public static final int TYPE_QUEUE = 41;
-        public static final int TYPE_CHEVRON_LEFT = 42;
-        public static final int TYPE_CHEVRON_FIRST = 43;
-        public static final int TYPE_CHEVRON_LAST = 44;
-        public static final int TYPE_PLAY = 45;
+        public static final int TYPE_TUNE = 1, TYPE_LOGS = 2, TYPE_SEARCH = 3, TYPE_ADD = 4, TYPE_MORE = 5,
+                TYPE_CLOSE = 6, TYPE_CHEVRON_DOWN = 7, TYPE_CHEVRON_UP = 8, TYPE_SYNC = 9, TYPE_REFRESH = 9,
+                TYPE_EXPAND = 10, TYPE_COLLAPSE = 11, TYPE_IMPORT = 12, TYPE_PASTE = 13, TYPE_EXPORT = 14,
+                TYPE_CLIPBOARD = 15, TYPE_PRESETS = 16, TYPE_DIAGNOSTICS = 17, TYPE_DELETE = 18, TYPE_RESTART = 19,
+                TYPE_CHECK = 20, TYPE_TOOLKIT = 21, TYPE_LOCK = 22, TYPE_FOLDER = 23, TYPE_STAR = 24,
+                TYPE_CALENDAR = 25, TYPE_SORT = 26, TYPE_ARCHIVE = 27, TYPE_PHOTO = 28, TYPE_VIDEO = 29,
+                TYPE_DOWNLOAD = 30, TYPE_GRID = 31, TYPE_LIST = 32, TYPE_TAG = 33, TYPE_SHIELD = 34,
+                TYPE_SHARE = 35, TYPE_CHEVRON_RIGHT = 36, TYPE_ARROW_BACK = 37, TYPE_FILTER = 38, TYPE_CLOUD = 39,
+                TYPE_STORAGE = 40, TYPE_QUEUE = 41, TYPE_CHEVRON_LEFT = 42, TYPE_CHEVRON_FIRST = 43,
+                TYPE_CHEVRON_LAST = 44, TYPE_PLAY = 45;
 
-        private final int type;
-        private final Paint strokePaint;
-        private final Paint fillPaint;
+        private final int type; private final Paint sp = new Paint(Paint.ANTI_ALIAS_FLAG), fp = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         public MaterialVectorDrawable(int type, int color) {
             this.type = type;
-
-            this.strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            this.strokePaint.setColor(color);
-            this.strokePaint.setStyle(Paint.Style.STROKE);
-            this.strokePaint.setStrokeCap(Paint.Cap.ROUND);
-            this.strokePaint.setStrokeJoin(Paint.Join.ROUND);
-
-            this.fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            this.fillPaint.setColor(color);
-            this.fillPaint.setStyle(Paint.Style.FILL);
+            sp.setColor(color); sp.setStyle(Paint.Style.STROKE); sp.setStrokeCap(Paint.Cap.ROUND); sp.setStrokeJoin(Paint.Join.ROUND);
+            fp.setColor(color); fp.setStyle(Paint.Style.FILL);
         }
 
-        @Override
-        public void draw(Canvas canvas) {
-            Rect b = getBounds();
-            if (b.isEmpty()) return;
+        private void ln(Canvas c, float w, float h, float x1, float y1, float x2, float y2) { c.drawLine(w * x1, h * y1, w * x2, h * y2, sp); }
+        private void rr(Canvas c, float w, float h, float l, float t, float r, float b, float rx, float ry) { c.drawRoundRect(new RectF(w * l, h * t, w * r, h * b), w * rx, h * ry, sp); }
+        private void dot(Canvas c, float w, float h, float m, float cx, float cy, float rm, boolean fill) { c.drawCircle(w * cx, h * cy, m * rm, fill ? fp : sp); }
+        private void poly(Canvas c, float w, float h, boolean closed, boolean fill, float... xy) {
+            Path p = new Path(); p.moveTo(w * xy[0], h * xy[1]);
+            for (int i = 2; i < xy.length; i += 2) p.lineTo(w * xy[i], h * xy[i + 1]);
+            if (closed) p.close(); c.drawPath(p, fill ? fp : sp);
+        }
 
-            float w = b.width();
-            float h = b.height();
-            float left = b.left;
-            float top = b.top;
-
-            float strokeW = Math.max(2.2f, Math.min(w, h) * 0.095f);
-            strokePaint.setStrokeWidth(strokeW);
-
-            canvas.save();
-            canvas.translate(left, top);
-
+        @Override public void draw(Canvas c) {
+            Rect b = getBounds(); if (b.isEmpty()) return;
+            float w = b.width(), h = b.height(), m = Math.min(w, h);
+            sp.setStrokeWidth(Math.max(2.2f, m * 0.095f));
+            c.save(); c.translate(b.left, b.top);
             switch (type) {
-                case TYPE_TUNE: {
-                    // Line 1: y=0.28, knob at 0.40
-                    canvas.drawLine(w * 0.12f, h * 0.28f, w * 0.88f, h * 0.28f, strokePaint);
-                    canvas.drawCircle(w * 0.38f, h * 0.28f, Math.min(w, h) * 0.12f, fillPaint);
-
-                    // Line 2: y=0.50, knob at 0.68
-                    canvas.drawLine(w * 0.12f, h * 0.50f, w * 0.88f, h * 0.50f, strokePaint);
-                    canvas.drawCircle(w * 0.68f, h * 0.50f, Math.min(w, h) * 0.12f, fillPaint);
-
-                    // Line 3: y=0.72, knob at 0.32
-                    canvas.drawLine(w * 0.12f, h * 0.72f, w * 0.88f, h * 0.72f, strokePaint);
-                    canvas.drawCircle(w * 0.32f, h * 0.72f, Math.min(w, h) * 0.12f, fillPaint);
-                    break;
-                }
-                case TYPE_LOGS: {
-                    // Terminal & Console Log Screen
-                    RectF screen = new RectF(w * 0.14f, h * 0.18f, w * 0.86f, h * 0.82f);
-                    canvas.drawRoundRect(screen, w * 0.12f, h * 0.12f, strokePaint);
-
-                    // Terminal Prompt Chevron '>'
-                    Path prompt = new Path();
-                    prompt.moveTo(w * 0.28f, h * 0.37f);
-                    prompt.lineTo(w * 0.43f, h * 0.50f);
-                    prompt.lineTo(w * 0.28f, h * 0.63f);
-                    canvas.drawPath(prompt, strokePaint);
-
-                    // Terminal Cursor Underscore '_'
-                    canvas.drawLine(w * 0.51f, h * 0.63f, w * 0.72f, h * 0.63f, strokePaint);
-
-                    // Live Log Status Indicator
-                    canvas.drawCircle(w * 0.71f, h * 0.35f, Math.min(w, h) * 0.065f, fillPaint);
-                    break;
-                }
-                case TYPE_SEARCH: {
-                    float cx = w * 0.42f;
-                    float cy = h * 0.42f;
-                    float r = Math.min(w, h) * 0.26f;
-                    canvas.drawCircle(cx, cy, r, strokePaint);
-                    canvas.drawLine(w * 0.60f, h * 0.60f, w * 0.86f, h * 0.86f, strokePaint);
-                    break;
-                }
-                case TYPE_ADD: {
-                    canvas.drawLine(w * 0.50f, h * 0.18f, w * 0.50f, h * 0.82f, strokePaint);
-                    canvas.drawLine(w * 0.18f, h * 0.50f, w * 0.82f, h * 0.50f, strokePaint);
-                    break;
-                }
-                case TYPE_MORE: {
-                    float r = Math.min(w, h) * 0.085f;
-                    canvas.drawCircle(w * 0.50f, h * 0.24f, r, fillPaint);
-                    canvas.drawCircle(w * 0.50f, h * 0.50f, r, fillPaint);
-                    canvas.drawCircle(w * 0.50f, h * 0.76f, r, fillPaint);
-                    break;
-                }
-                case TYPE_CLOSE: {
-                    canvas.drawLine(w * 0.24f, h * 0.24f, w * 0.76f, h * 0.76f, strokePaint);
-                    canvas.drawLine(w * 0.24f, h * 0.76f, w * 0.76f, h * 0.24f, strokePaint);
-                    break;
-                }
-                case TYPE_CHEVRON_DOWN: {
-                    Path p = new Path();
-                    p.moveTo(w * 0.24f, h * 0.38f);
-                    p.lineTo(w * 0.50f, h * 0.64f);
-                    p.lineTo(w * 0.76f, h * 0.38f);
-                    canvas.drawPath(p, strokePaint);
-                    break;
-                }
-                case TYPE_CHEVRON_UP: {
-                    Path p = new Path();
-                    p.moveTo(w * 0.24f, h * 0.64f);
-                    p.lineTo(w * 0.50f, h * 0.38f);
-                    p.lineTo(w * 0.76f, h * 0.64f);
-                    canvas.drawPath(p, strokePaint);
-                    break;
-                }
-                case TYPE_SYNC: {
-                    RectF arc = new RectF(w * 0.18f, h * 0.18f, w * 0.82f, h * 0.82f);
-                    canvas.drawArc(arc, 45, 275, false, strokePaint);
-                    Path arrow = new Path();
-                    float ax = w * 0.74f;
-                    float ay = h * 0.38f;
-                    arrow.moveTo(ax, ay);
-                    arrow.lineTo(ax + w * 0.18f, ay);
-                    arrow.lineTo(ax, ay + h * 0.18f);
-                    arrow.close();
-                    canvas.drawPath(arrow, fillPaint);
-                    break;
-                }
-                case TYPE_EXPAND: {
-                    Path p = new Path();
-                    p.moveTo(w * 0.16f, h * 0.28f);
-                    p.lineTo(w * 0.42f, h * 0.28f);
-                    p.lineTo(w * 0.52f, h * 0.38f);
-                    p.lineTo(w * 0.84f, h * 0.38f);
-                    p.lineTo(w * 0.84f, h * 0.78f);
-                    p.lineTo(w * 0.16f, h * 0.78f);
-                    p.close();
-                    canvas.drawPath(p, strokePaint);
-                    canvas.drawLine(w * 0.34f, h * 0.58f, w * 0.66f, h * 0.58f, strokePaint);
-                    canvas.drawLine(w * 0.50f, h * 0.44f, w * 0.50f, h * 0.72f, strokePaint);
-                    break;
-                }
-                case TYPE_COLLAPSE: {
-                    Path p = new Path();
-                    p.moveTo(w * 0.16f, h * 0.28f);
-                    p.lineTo(w * 0.42f, h * 0.28f);
-                    p.lineTo(w * 0.52f, h * 0.38f);
-                    p.lineTo(w * 0.84f, h * 0.38f);
-                    p.lineTo(w * 0.84f, h * 0.78f);
-                    p.lineTo(w * 0.16f, h * 0.78f);
-                    p.close();
-                    canvas.drawPath(p, strokePaint);
-                    canvas.drawLine(w * 0.34f, h * 0.58f, w * 0.66f, h * 0.58f, strokePaint);
-                    break;
-                }
-                case TYPE_IMPORT: {
-                    RectF doc = new RectF(w * 0.22f, h * 0.16f, w * 0.78f, h * 0.84f);
-                    canvas.drawRoundRect(doc, w * 0.10f, h * 0.10f, strokePaint);
-                    canvas.drawLine(w * 0.50f, h * 0.30f, w * 0.50f, h * 0.66f, strokePaint);
-                    Path arr = new Path();
-                    arr.moveTo(w * 0.34f, h * 0.52f);
-                    arr.lineTo(w * 0.50f, h * 0.68f);
-                    arr.lineTo(w * 0.66f, h * 0.52f);
-                    canvas.drawPath(arr, strokePaint);
-                    break;
-                }
-                case TYPE_PASTE: {
-                    RectF clip = new RectF(w * 0.22f, h * 0.24f, w * 0.78f, h * 0.84f);
-                    canvas.drawRoundRect(clip, w * 0.08f, h * 0.08f, strokePaint);
-                    RectF topBar = new RectF(w * 0.36f, h * 0.16f, w * 0.64f, h * 0.30f);
-                    canvas.drawRoundRect(topBar, w * 0.04f, h * 0.04f, strokePaint);
-                    canvas.drawLine(w * 0.34f, h * 0.46f, w * 0.66f, h * 0.46f, strokePaint);
-                    canvas.drawLine(w * 0.34f, h * 0.62f, w * 0.56f, h * 0.62f, strokePaint);
-                    break;
-                }
-                case TYPE_EXPORT: {
-                    RectF doc = new RectF(w * 0.22f, h * 0.16f, w * 0.78f, h * 0.84f);
-                    canvas.drawRoundRect(doc, w * 0.10f, h * 0.10f, strokePaint);
-                    canvas.drawLine(w * 0.50f, h * 0.68f, w * 0.50f, h * 0.32f, strokePaint);
-                    Path arr = new Path();
-                    arr.moveTo(w * 0.34f, h * 0.46f);
-                    arr.lineTo(w * 0.50f, h * 0.30f);
-                    arr.lineTo(w * 0.66f, h * 0.46f);
-                    canvas.drawPath(arr, strokePaint);
-                    break;
-                }
-                case TYPE_CLIPBOARD: {
-                    RectF s1 = new RectF(w * 0.30f, h * 0.16f, w * 0.82f, h * 0.70f);
-                    canvas.drawRoundRect(s1, w * 0.08f, h * 0.08f, strokePaint);
-                    RectF s2 = new RectF(w * 0.18f, h * 0.30f, w * 0.70f, h * 0.84f);
-                    canvas.drawRoundRect(s2, w * 0.08f, h * 0.08f, strokePaint);
-                    break;
-                }
+                case TYPE_TUNE:
+                    ln(c, w, h, .12f, .28f, .88f, .28f); dot(c, w, h, m, .38f, .28f, .12f, true);
+                    ln(c, w, h, .12f, .50f, .88f, .50f); dot(c, w, h, m, .68f, .50f, .12f, true);
+                    ln(c, w, h, .12f, .72f, .88f, .72f); dot(c, w, h, m, .32f, .72f, .12f, true); break;
+                case TYPE_LOGS: case TYPE_DIAGNOSTICS:
+                    rr(c, w, h, .14f, .18f, .86f, .82f, .12f, .12f);
+                    poly(c, w, h, false, false, .28f, .37f, .43f, .50f, .28f, .63f);
+                    ln(c, w, h, .51f, .63f, .72f, .63f); dot(c, w, h, m, .71f, .35f, .065f, true); break;
+                case TYPE_SEARCH: dot(c, w, h, m, .42f, .42f, .26f, false); ln(c, w, h, .60f, .60f, .86f, .86f); break;
+                case TYPE_ADD: ln(c, w, h, .50f, .18f, .50f, .82f); ln(c, w, h, .18f, .50f, .82f, .50f); break;
+                case TYPE_MORE: dot(c, w, h, m, .50f, .24f, .085f, true); dot(c, w, h, m, .50f, .50f, .085f, true); dot(c, w, h, m, .50f, .76f, .085f, true); break;
+                case TYPE_CLOSE: ln(c, w, h, .24f, .24f, .76f, .76f); ln(c, w, h, .24f, .76f, .76f, .24f); break;
+                case TYPE_CHEVRON_DOWN: poly(c, w, h, false, false, .24f, .38f, .50f, .64f, .76f, .38f); break;
+                case TYPE_CHEVRON_UP: poly(c, w, h, false, false, .24f, .64f, .50f, .38f, .76f, .64f); break;
+                case TYPE_CHEVRON_RIGHT: poly(c, w, h, false, false, .38f, .26f, .62f, .50f, .38f, .74f); break;
+                case TYPE_CHEVRON_LEFT: poly(c, w, h, false, false, .62f, .26f, .38f, .50f, .62f, .74f); break;
+                case TYPE_SYNC:
+                    c.drawArc(new RectF(w * .18f, h * .18f, w * .82f, h * .82f), 45, 275, false, sp);
+                    poly(c, w, h, true, true, .74f, .38f, .92f, .38f, .74f, .56f); break;
+                case TYPE_EXPAND: ln(c, w, h, .50f, .44f, .50f, .72f); // fall through
+                case TYPE_COLLAPSE:
+                    poly(c, w, h, true, false, .16f, .28f, .42f, .28f, .52f, .38f, .84f, .38f, .84f, .78f, .16f, .78f);
+                    ln(c, w, h, .34f, .58f, .66f, .58f); break;
+                case TYPE_IMPORT:
+                    rr(c, w, h, .22f, .16f, .78f, .84f, .10f, .10f); ln(c, w, h, .50f, .30f, .50f, .66f);
+                    poly(c, w, h, false, false, .34f, .52f, .50f, .68f, .66f, .52f); break;
+                case TYPE_PASTE:
+                    rr(c, w, h, .22f, .24f, .78f, .84f, .08f, .08f); rr(c, w, h, .36f, .16f, .64f, .30f, .04f, .04f);
+                    ln(c, w, h, .34f, .46f, .66f, .46f); ln(c, w, h, .34f, .62f, .56f, .62f); break;
+                case TYPE_EXPORT:
+                    rr(c, w, h, .22f, .16f, .78f, .84f, .10f, .10f); ln(c, w, h, .50f, .68f, .50f, .32f);
+                    poly(c, w, h, false, false, .34f, .46f, .50f, .30f, .66f, .46f); break;
+                case TYPE_CLIPBOARD: rr(c, w, h, .30f, .16f, .82f, .70f, .08f, .08f); rr(c, w, h, .18f, .30f, .70f, .84f, .08f, .08f); break;
                 case TYPE_PRESETS: {
-                    Path star = new Path();
-                    float cx = w * 0.50f;
-                    float cy = h * 0.50f;
-                    star.moveTo(cx, h * 0.16f);
-                    star.quadTo(cx, cy, w * 0.84f, cy);
-                    star.quadTo(cx, cy, cx, h * 0.84f);
-                    star.quadTo(cx, cy, w * 0.16f, cy);
-                    star.quadTo(cx, cy, cx, h * 0.16f);
-                    star.close();
-                    canvas.drawPath(star, fillPaint);
-                    break;
+                    Path st = new Path(); float cx = w * .50f, cy = h * .50f;
+                    st.moveTo(cx, h * .16f); st.quadTo(cx, cy, w * .84f, cy); st.quadTo(cx, cy, cx, h * .84f);
+                    st.quadTo(cx, cy, w * .16f, cy); st.quadTo(cx, cy, cx, h * .16f); st.close(); c.drawPath(st, fp); break;
                 }
-                case TYPE_DIAGNOSTICS: {
-                    RectF screen = new RectF(w * 0.14f, h * 0.18f, w * 0.86f, h * 0.82f);
-                    canvas.drawRoundRect(screen, w * 0.12f, h * 0.12f, strokePaint);
-
-                    Path prompt = new Path();
-                    prompt.moveTo(w * 0.28f, h * 0.37f);
-                    prompt.lineTo(w * 0.43f, h * 0.50f);
-                    prompt.lineTo(w * 0.28f, h * 0.63f);
-                    canvas.drawPath(prompt, strokePaint);
-
-                    canvas.drawLine(w * 0.51f, h * 0.63f, w * 0.72f, h * 0.63f, strokePaint);
-                    canvas.drawCircle(w * 0.71f, h * 0.35f, Math.min(w, h) * 0.065f, fillPaint);
-                    break;
-                }
-                case TYPE_DELETE: {
-                    canvas.drawLine(w * 0.20f, h * 0.28f, w * 0.80f, h * 0.28f, strokePaint);
-                    canvas.drawLine(w * 0.38f, h * 0.20f, w * 0.62f, h * 0.20f, strokePaint);
-                    Path can = new Path();
-                    can.moveTo(w * 0.26f, h * 0.28f);
-                    can.lineTo(w * 0.30f, h * 0.82f);
-                    can.lineTo(w * 0.70f, h * 0.82f);
-                    can.lineTo(w * 0.74f, h * 0.28f);
-                    canvas.drawPath(can, strokePaint);
-                    canvas.drawLine(w * 0.42f, h * 0.40f, w * 0.42f, h * 0.72f, strokePaint);
-                    canvas.drawLine(w * 0.58f, h * 0.40f, w * 0.58f, h * 0.72f, strokePaint);
-                    break;
-                }
-                case TYPE_RESTART: {
-                    RectF arc = new RectF(w * 0.20f, h * 0.20f, w * 0.80f, h * 0.80f);
-                    canvas.drawArc(arc, 125, 290, false, strokePaint);
-                    canvas.drawLine(w * 0.50f, h * 0.12f, w * 0.50f, h * 0.46f, strokePaint);
-                    break;
-                }
-                case TYPE_CHECK: {
-                    Path p = new Path();
-                    p.moveTo(w * 0.20f, h * 0.50f);
-                    p.lineTo(w * 0.42f, h * 0.72f);
-                    p.lineTo(w * 0.80f, h * 0.28f);
-                    canvas.drawPath(p, strokePaint);
-                    break;
-                }
-                case TYPE_TOOLKIT: {
-                    // Wrench / Toolkit icon
-                    Path wrench = new Path();
-                    wrench.moveTo(w * 0.68f, h * 0.22f);
-                    wrench.lineTo(w * 0.78f, h * 0.32f);
-                    wrench.lineTo(w * 0.68f, h * 0.42f);
-                    wrench.lineTo(w * 0.38f, h * 0.72f);
-                    wrench.lineTo(w * 0.28f, h * 0.62f);
-                    wrench.lineTo(w * 0.58f, h * 0.32f);
-                    wrench.close();
-                    canvas.drawPath(wrench, strokePaint);
-                    canvas.drawLine(w * 0.28f, h * 0.62f, w * 0.22f, h * 0.68f, strokePaint);
-                    canvas.drawCircle(w * 0.74f, h * 0.26f, Math.min(w, h) * 0.08f, fillPaint);
-                    break;
-                }
-                case TYPE_LOCK: {
-                    RectF shackle = new RectF(w * 0.32f, h * 0.16f, w * 0.68f, h * 0.52f);
-                    canvas.drawArc(shackle, 180, 180, false, strokePaint);
-                    canvas.drawLine(w * 0.32f, h * 0.34f, w * 0.32f, h * 0.50f, strokePaint);
-                    canvas.drawLine(w * 0.68f, h * 0.34f, w * 0.68f, h * 0.50f, strokePaint);
-                    RectF body = new RectF(w * 0.22f, h * 0.48f, w * 0.78f, h * 0.84f);
-                    canvas.drawRoundRect(body, w * 0.08f, h * 0.08f, strokePaint);
-                    canvas.drawCircle(w * 0.50f, h * 0.64f, Math.min(w, h) * 0.06f, fillPaint);
-                    break;
-                }
-                case TYPE_FOLDER: {
-                    Path folder = new Path();
-                    folder.moveTo(w * 0.16f, h * 0.28f);
-                    folder.lineTo(w * 0.42f, h * 0.28f);
-                    folder.lineTo(w * 0.50f, h * 0.36f);
-                    folder.lineTo(w * 0.84f, h * 0.36f);
-                    folder.lineTo(w * 0.84f, h * 0.78f);
-                    folder.lineTo(w * 0.16f, h * 0.78f);
-                    folder.close();
-                    canvas.drawPath(folder, strokePaint);
-                    break;
-                }
+                case TYPE_DELETE:
+                    ln(c, w, h, .20f, .28f, .80f, .28f); ln(c, w, h, .38f, .20f, .62f, .20f);
+                    poly(c, w, h, false, false, .26f, .28f, .30f, .82f, .70f, .82f, .74f, .28f);
+                    ln(c, w, h, .42f, .40f, .42f, .72f); ln(c, w, h, .58f, .40f, .58f, .72f); break;
+                case TYPE_RESTART: c.drawArc(new RectF(w * .20f, h * .20f, w * .80f, h * .80f), 125, 290, false, sp); ln(c, w, h, .50f, .12f, .50f, .46f); break;
+                case TYPE_CHECK: poly(c, w, h, false, false, .20f, .50f, .42f, .72f, .80f, .28f); break;
+                case TYPE_TOOLKIT:
+                    poly(c, w, h, true, false, .68f, .22f, .78f, .32f, .68f, .42f, .38f, .72f, .28f, .62f, .58f, .32f);
+                    ln(c, w, h, .28f, .62f, .22f, .68f); dot(c, w, h, m, .74f, .26f, .08f, true); break;
+                case TYPE_LOCK:
+                    c.drawArc(new RectF(w * .32f, h * .16f, w * .68f, h * .52f), 180, 180, false, sp);
+                    ln(c, w, h, .32f, .34f, .32f, .50f); ln(c, w, h, .68f, .34f, .68f, .50f);
+                    rr(c, w, h, .22f, .48f, .78f, .84f, .08f, .08f); dot(c, w, h, m, .50f, .64f, .06f, true); break;
+                case TYPE_FOLDER: poly(c, w, h, true, false, .16f, .28f, .42f, .28f, .50f, .36f, .84f, .36f, .84f, .78f, .16f, .78f); break;
                 case TYPE_STAR: {
-                    Path star = new Path();
-                    float scx = w * 0.50f, scy = h * 0.50f;
-                    float rOuter = Math.min(w, h) * 0.36f, rInner = rOuter * 0.45f;
+                    Path st = new Path(); float cx = w * .50f, cy = h * .50f, rO = m * .36f, rI = rO * .45f;
                     for (int si = 0; si < 10; si++) {
-                        float r = (si % 2 == 0) ? rOuter : rInner;
-                        double angle = -Math.PI / 2 + si * Math.PI / 5;
-                        float x = (float) (scx + r * Math.cos(angle));
-                        float y = (float) (scy + r * Math.sin(angle));
-                        if (si == 0) star.moveTo(x, y); else star.lineTo(x, y);
+                        float r = (si % 2 == 0) ? rO : rI; double a = -Math.PI / 2 + si * Math.PI / 5;
+                        float x = (float) (cx + r * Math.cos(a)), y = (float) (cy + r * Math.sin(a));
+                        if (si == 0) st.moveTo(x, y); else st.lineTo(x, y);
                     }
-                    star.close();
-                    canvas.drawPath(star, strokePaint);
-                    break;
+                    st.close(); c.drawPath(st, sp); break;
                 }
-                case TYPE_CALENDAR: {
-                    RectF cal = new RectF(w * 0.20f, h * 0.24f, w * 0.80f, h * 0.82f);
-                    canvas.drawRoundRect(cal, w * 0.08f, h * 0.08f, strokePaint);
-                    canvas.drawLine(w * 0.20f, h * 0.42f, w * 0.80f, h * 0.42f, strokePaint);
-                    canvas.drawLine(w * 0.34f, h * 0.16f, w * 0.34f, h * 0.28f, strokePaint);
-                    canvas.drawLine(w * 0.66f, h * 0.16f, w * 0.66f, h * 0.28f, strokePaint);
-                    break;
-                }
-                case TYPE_SORT: {
-                    canvas.drawLine(w * 0.35f, h * 0.76f, w * 0.35f, h * 0.24f, strokePaint);
-                    Path up = new Path();
-                    up.moveTo(w * 0.22f, h * 0.38f);
-                    up.lineTo(w * 0.35f, h * 0.24f);
-                    up.lineTo(w * 0.48f, h * 0.38f);
-                    canvas.drawPath(up, strokePaint);
-                    canvas.drawLine(w * 0.65f, h * 0.24f, w * 0.65f, h * 0.76f, strokePaint);
-                    Path dn = new Path();
-                    dn.moveTo(w * 0.52f, h * 0.62f);
-                    dn.lineTo(w * 0.65f, h * 0.76f);
-                    dn.lineTo(w * 0.78f, h * 0.62f);
-                    canvas.drawPath(dn, strokePaint);
-                    break;
-                }
-                case TYPE_ARCHIVE: {
-                    RectF box = new RectF(w * 0.18f, h * 0.34f, w * 0.82f, h * 0.82f);
-                    canvas.drawRoundRect(box, w * 0.06f, h * 0.06f, strokePaint);
-                    RectF lid = new RectF(w * 0.14f, h * 0.20f, w * 0.86f, h * 0.34f);
-                    canvas.drawRoundRect(lid, w * 0.04f, h * 0.04f, strokePaint);
-                    canvas.drawLine(w * 0.38f, h * 0.54f, w * 0.62f, h * 0.54f, strokePaint);
-                    break;
-                }
-                case TYPE_PHOTO: {
-                    RectF frame = new RectF(w * 0.16f, h * 0.20f, w * 0.84f, h * 0.80f);
-                    canvas.drawRoundRect(frame, w * 0.08f, h * 0.08f, strokePaint);
-                    Path mtn = new Path();
-                    mtn.moveTo(w * 0.22f, h * 0.72f);
-                    mtn.lineTo(w * 0.44f, h * 0.46f);
-                    mtn.lineTo(w * 0.58f, h * 0.60f);
-                    mtn.lineTo(w * 0.68f, h * 0.50f);
-                    mtn.lineTo(w * 0.78f, h * 0.72f);
-                    canvas.drawPath(mtn, strokePaint);
-                    canvas.drawCircle(w * 0.36f, h * 0.36f, Math.min(w, h) * 0.06f, fillPaint);
-                    break;
-                }
-                case TYPE_VIDEO: {
-                    RectF vf = new RectF(w * 0.16f, h * 0.24f, w * 0.64f, h * 0.76f);
-                    canvas.drawRoundRect(vf, w * 0.08f, h * 0.08f, strokePaint);
-                    Path tri = new Path();
-                    tri.moveTo(w * 0.66f, h * 0.40f);
-                    tri.lineTo(w * 0.84f, h * 0.26f);
-                    tri.lineTo(w * 0.84f, h * 0.74f);
-                    tri.lineTo(w * 0.66f, h * 0.60f);
-                    tri.close();
-                    canvas.drawPath(tri, strokePaint);
-                    break;
-                }
-                case TYPE_DOWNLOAD: {
-                    canvas.drawLine(w * 0.50f, h * 0.18f, w * 0.50f, h * 0.62f, strokePaint);
-                    Path dArr = new Path();
-                    dArr.moveTo(w * 0.32f, h * 0.46f);
-                    dArr.lineTo(w * 0.50f, h * 0.64f);
-                    dArr.lineTo(w * 0.68f, h * 0.46f);
-                    canvas.drawPath(dArr, strokePaint);
-                    canvas.drawLine(w * 0.22f, h * 0.78f, w * 0.78f, h * 0.78f, strokePaint);
-                    break;
-                }
-                case TYPE_GRID: {
-                    canvas.drawRoundRect(new RectF(w * 0.18f, h * 0.18f, w * 0.45f, h * 0.45f), w * 0.04f, h * 0.04f, strokePaint);
-                    canvas.drawRoundRect(new RectF(w * 0.55f, h * 0.18f, w * 0.82f, h * 0.45f), w * 0.04f, h * 0.04f, strokePaint);
-                    canvas.drawRoundRect(new RectF(w * 0.18f, h * 0.55f, w * 0.45f, h * 0.82f), w * 0.04f, h * 0.04f, strokePaint);
-                    canvas.drawRoundRect(new RectF(w * 0.55f, h * 0.55f, w * 0.82f, h * 0.82f), w * 0.04f, h * 0.04f, strokePaint);
-                    break;
-                }
-                case TYPE_LIST: {
-                    canvas.drawLine(w * 0.20f, h * 0.30f, w * 0.80f, h * 0.30f, strokePaint);
-                    canvas.drawLine(w * 0.20f, h * 0.50f, w * 0.80f, h * 0.50f, strokePaint);
-                    canvas.drawLine(w * 0.20f, h * 0.70f, w * 0.80f, h * 0.70f, strokePaint);
-                    break;
-                }
-                case TYPE_TAG: {
-                    Path tag = new Path();
-                    tag.moveTo(w * 0.20f, h * 0.24f);
-                    tag.lineTo(w * 0.54f, h * 0.24f);
-                    tag.lineTo(w * 0.82f, h * 0.52f);
-                    tag.lineTo(w * 0.52f, h * 0.82f);
-                    tag.lineTo(w * 0.20f, h * 0.50f);
-                    tag.close();
-                    canvas.drawPath(tag, strokePaint);
-                    canvas.drawCircle(w * 0.34f, h * 0.38f, Math.min(w, h) * 0.06f, fillPaint);
-                    break;
-                }
+                case TYPE_CALENDAR:
+                    rr(c, w, h, .20f, .24f, .80f, .82f, .08f, .08f); ln(c, w, h, .20f, .42f, .80f, .42f);
+                    ln(c, w, h, .34f, .16f, .34f, .28f); ln(c, w, h, .66f, .16f, .66f, .28f); break;
+                case TYPE_SORT:
+                    ln(c, w, h, .35f, .76f, .35f, .24f); poly(c, w, h, false, false, .22f, .38f, .35f, .24f, .48f, .38f);
+                    ln(c, w, h, .65f, .24f, .65f, .76f); poly(c, w, h, false, false, .52f, .62f, .65f, .76f, .78f, .62f); break;
+                case TYPE_ARCHIVE:
+                    rr(c, w, h, .18f, .34f, .82f, .82f, .06f, .06f); rr(c, w, h, .14f, .20f, .86f, .34f, .04f, .04f); ln(c, w, h, .38f, .54f, .62f, .54f); break;
+                case TYPE_PHOTO:
+                    rr(c, w, h, .16f, .20f, .84f, .80f, .08f, .08f);
+                    poly(c, w, h, false, false, .22f, .72f, .44f, .46f, .58f, .60f, .68f, .50f, .78f, .72f); dot(c, w, h, m, .36f, .36f, .06f, true); break;
+                case TYPE_VIDEO:
+                    rr(c, w, h, .16f, .24f, .64f, .76f, .08f, .08f); poly(c, w, h, true, false, .66f, .40f, .84f, .26f, .84f, .74f, .66f, .60f); break;
+                case TYPE_DOWNLOAD:
+                    ln(c, w, h, .50f, .18f, .50f, .62f); poly(c, w, h, false, false, .32f, .46f, .50f, .64f, .68f, .46f); ln(c, w, h, .22f, .78f, .78f, .78f); break;
+                case TYPE_GRID:
+                    rr(c, w, h, .18f, .18f, .45f, .45f, .04f, .04f); rr(c, w, h, .55f, .18f, .82f, .45f, .04f, .04f);
+                    rr(c, w, h, .18f, .55f, .45f, .82f, .04f, .04f); rr(c, w, h, .55f, .55f, .82f, .82f, .04f, .04f); break;
+                case TYPE_LIST: ln(c, w, h, .20f, .30f, .80f, .30f); ln(c, w, h, .20f, .50f, .80f, .50f); ln(c, w, h, .20f, .70f, .80f, .70f); break;
+                case TYPE_TAG: poly(c, w, h, true, false, .20f, .24f, .54f, .24f, .82f, .52f, .52f, .82f, .20f, .50f); dot(c, w, h, m, .34f, .38f, .06f, true); break;
                 case TYPE_SHIELD: {
-                    Path shld = new Path();
-                    shld.moveTo(w * 0.50f, h * 0.18f);
-                    shld.lineTo(w * 0.80f, h * 0.28f);
-                    shld.quadTo(w * 0.80f, h * 0.64f, w * 0.50f, h * 0.84f);
-                    shld.quadTo(w * 0.20f, h * 0.64f, w * 0.20f, h * 0.28f);
-                    shld.close();
-                    canvas.drawPath(shld, strokePaint);
-                    break;
+                    Path s = new Path(); s.moveTo(w * .50f, h * .18f); s.lineTo(w * .80f, h * .28f);
+                    s.quadTo(w * .80f, h * .64f, w * .50f, h * .84f); s.quadTo(w * .20f, h * .64f, w * .20f, h * .28f); s.close(); c.drawPath(s, sp); break;
                 }
-                case TYPE_SHARE: {
-                    float r = Math.min(w, h) * 0.07f;
-                    canvas.drawCircle(w * 0.72f, h * 0.28f, r, strokePaint);
-                    canvas.drawCircle(w * 0.28f, h * 0.50f, r, strokePaint);
-                    canvas.drawCircle(w * 0.72f, h * 0.72f, r, strokePaint);
-                    canvas.drawLine(w * 0.34f, h * 0.46f, w * 0.66f, h * 0.32f, strokePaint);
-                    canvas.drawLine(w * 0.34f, h * 0.54f, w * 0.66f, h * 0.68f, strokePaint);
-                    break;
-                }
-                case TYPE_CHEVRON_RIGHT: {
-                    Path p = new Path();
-                    p.moveTo(w * 0.38f, h * 0.26f);
-                    p.lineTo(w * 0.62f, h * 0.50f);
-                    p.lineTo(w * 0.38f, h * 0.74f);
-                    canvas.drawPath(p, strokePaint);
-                    break;
-                }
-                case TYPE_ARROW_BACK: {
-                    canvas.drawLine(w * 0.22f, h * 0.50f, w * 0.78f, h * 0.50f, strokePaint);
-                    Path arr = new Path();
-                    arr.moveTo(w * 0.46f, h * 0.26f);
-                    arr.lineTo(w * 0.22f, h * 0.50f);
-                    arr.lineTo(w * 0.46f, h * 0.74f);
-                    canvas.drawPath(arr, strokePaint);
-                    break;
-                }
-                case TYPE_FILTER: {
-                    canvas.drawLine(w * 0.16f, h * 0.28f, w * 0.84f, h * 0.28f, strokePaint);
-                    canvas.drawLine(w * 0.28f, h * 0.50f, w * 0.72f, h * 0.50f, strokePaint);
-                    canvas.drawLine(w * 0.40f, h * 0.72f, w * 0.60f, h * 0.72f, strokePaint);
-                    break;
-                }
+                case TYPE_SHARE:
+                    dot(c, w, h, m, .72f, .28f, .07f, false); dot(c, w, h, m, .28f, .50f, .07f, false); dot(c, w, h, m, .72f, .72f, .07f, false);
+                    ln(c, w, h, .34f, .46f, .66f, .32f); ln(c, w, h, .34f, .54f, .66f, .68f); break;
+                case TYPE_ARROW_BACK: ln(c, w, h, .22f, .50f, .78f, .50f); poly(c, w, h, false, false, .46f, .26f, .22f, .50f, .46f, .74f); break;
+                case TYPE_FILTER: ln(c, w, h, .16f, .28f, .84f, .28f); ln(c, w, h, .28f, .50f, .72f, .50f); ln(c, w, h, .40f, .72f, .60f, .72f); break;
                 case TYPE_CLOUD: {
-                    Path cloud = new Path();
-                    cloud.moveTo(w * 0.28f, h * 0.72f);
-                    cloud.lineTo(w * 0.74f, h * 0.72f);
-                    cloud.cubicTo(w * 0.86f, h * 0.72f, w * 0.88f, h * 0.52f, w * 0.75f, h * 0.48f);
-                    cloud.cubicTo(w * 0.74f, h * 0.30f, w * 0.52f, h * 0.24f, w * 0.40f, h * 0.36f);
-                    cloud.cubicTo(w * 0.22f, h * 0.36f, w * 0.14f, h * 0.72f, w * 0.28f, h * 0.72f);
-                    cloud.close();
-                    canvas.drawPath(cloud, strokePaint);
-                    break;
+                    Path cl = new Path(); cl.moveTo(w * .28f, h * .72f); cl.lineTo(w * .74f, h * .72f);
+                    cl.cubicTo(w * .86f, h * .72f, w * .88f, h * .52f, w * .75f, h * .48f);
+                    cl.cubicTo(w * .74f, h * .30f, w * .52f, h * .24f, w * .40f, h * .36f);
+                    cl.cubicTo(w * .22f, h * .36f, w * .14f, h * .72f, w * .28f, h * .72f); cl.close(); c.drawPath(cl, sp); break;
                 }
-                case TYPE_STORAGE: {
-                    RectF box1 = new RectF(w * 0.18f, h * 0.22f, w * 0.82f, h * 0.46f);
-                    RectF box2 = new RectF(w * 0.18f, h * 0.54f, w * 0.82f, h * 0.78f);
-                    canvas.drawRoundRect(box1, w * 0.08f, h * 0.08f, strokePaint);
-                    canvas.drawRoundRect(box2, w * 0.08f, h * 0.08f, strokePaint);
-                    canvas.drawCircle(w * 0.31f, h * 0.34f, Math.min(w, h) * 0.045f, fillPaint);
-                    canvas.drawCircle(w * 0.31f, h * 0.66f, Math.min(w, h) * 0.045f, fillPaint);
-                    break;
-                }
-                case TYPE_QUEUE: {
-                    canvas.drawLine(w * 0.18f, h * 0.30f, w * 0.82f, h * 0.30f, strokePaint);
-                    canvas.drawLine(w * 0.18f, h * 0.50f, w * 0.60f, h * 0.50f, strokePaint);
-                    canvas.drawLine(w * 0.18f, h * 0.70f, w * 0.60f, h * 0.70f, strokePaint);
-                    Path play = new Path();
-                    play.moveTo(w * 0.68f, h * 0.48f);
-                    play.lineTo(w * 0.86f, h * 0.60f);
-                    play.lineTo(w * 0.68f, h * 0.72f);
-                    play.close();
-                    canvas.drawPath(play, fillPaint);
-                    break;
-                }
-                case TYPE_CHEVRON_LEFT: {
-                    Path p = new Path();
-                    p.moveTo(w * 0.62f, h * 0.26f);
-                    p.lineTo(w * 0.38f, h * 0.50f);
-                    p.lineTo(w * 0.62f, h * 0.74f);
-                    canvas.drawPath(p, strokePaint);
-                    break;
-                }
-                case TYPE_CHEVRON_FIRST: {
-                    canvas.drawLine(w * 0.28f, h * 0.26f, w * 0.28f, h * 0.74f, strokePaint);
-                    Path p = new Path();
-                    p.moveTo(w * 0.72f, h * 0.26f);
-                    p.lineTo(w * 0.46f, h * 0.50f);
-                    p.lineTo(w * 0.72f, h * 0.74f);
-                    canvas.drawPath(p, strokePaint);
-                    break;
-                }
-                case TYPE_CHEVRON_LAST: {
-                    Path p = new Path();
-                    p.moveTo(w * 0.28f, h * 0.26f);
-                    p.lineTo(w * 0.54f, h * 0.50f);
-                    p.lineTo(w * 0.28f, h * 0.74f);
-                    canvas.drawPath(p, strokePaint);
-                    canvas.drawLine(w * 0.72f, h * 0.26f, w * 0.72f, h * 0.74f, strokePaint);
-                    break;
-                }
-                case TYPE_PLAY: {
-                    Path play = new Path();
-                    play.moveTo(w * 0.30f, h * 0.22f);
-                    play.lineTo(w * 0.78f, h * 0.50f);
-                    play.lineTo(w * 0.30f, h * 0.78f);
-                    play.close();
-                    canvas.drawPath(play, fillPaint);
-                    break;
-                }
+                case TYPE_STORAGE:
+                    rr(c, w, h, .18f, .22f, .82f, .46f, .08f, .08f); rr(c, w, h, .18f, .54f, .82f, .78f, .08f, .08f);
+                    dot(c, w, h, m, .31f, .34f, .045f, true); dot(c, w, h, m, .31f, .66f, .045f, true); break;
+                case TYPE_QUEUE: ln(c, w, h, .18f, .30f, .82f, .30f); ln(c, w, h, .18f, .50f, .60f, .50f); ln(c, w, h, .18f, .70f, .60f, .70f); poly(c, w, h, true, true, .68f, .48f, .86f, .60f, .68f, .72f); break;
+                case TYPE_CHEVRON_FIRST: ln(c, w, h, .28f, .26f, .28f, .74f); poly(c, w, h, false, false, .72f, .26f, .46f, .50f, .72f, .74f); break;
+                case TYPE_CHEVRON_LAST: poly(c, w, h, false, false, .28f, .26f, .54f, .50f, .28f, .74f); ln(c, w, h, .72f, .26f, .72f, .74f); break;
+                case TYPE_PLAY: poly(c, w, h, true, true, .30f, .22f, .78f, .50f, .30f, .78f); break;
             }
-            canvas.restore();
+            c.restore();
         }
-
-        @Override public void setAlpha(int alpha) { strokePaint.setAlpha(alpha); fillPaint.setAlpha(alpha); }
-        @Override public void setColorFilter(ColorFilter cf) { strokePaint.setColorFilter(cf); fillPaint.setColorFilter(cf); }
+        @Override public void setAlpha(int a) { sp.setAlpha(a); fp.setAlpha(a); }
+        @Override public void setColorFilter(ColorFilter cf) { sp.setColorFilter(cf); fp.setColorFilter(cf); }
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
-    // Dynamic Material 3 Palette Engine
     public static final class Theme {
         public final boolean isDark;
-        public final int bg;
-        public final int surface;
-        public final int surfaceContainer;
-        public final int headerCardBg;
-        public final int card;
-        public final int cardActive;
-        public final int cardBorder;
-        public final int cardBorderActive;
-        public final int primary;
-        public final int primaryContainer;
-        public final int onPrimary;
-        public final int onPrimaryContainer;
-        public final int textPrimary;
-        public final int textSecondary;
-        public final int textTertiary;
-        public final int outline;
-        public final int searchInputBg;
-        public final int disableAllText;
-        public final int disableAllBg;
-        public final int enableAllText;
-        public final int enableAllBg;
+        public final int bg, surface, surfaceContainer, headerCardBg, card, cardActive, cardBorder, cardBorderActive,
+                primary, primaryContainer, onPrimary, onPrimaryContainer, textPrimary, textSecondary, textTertiary, outline,
+                searchInputBg, disableAllText, disableAllBg, enableAllText, enableAllBg;
 
-        public Theme(boolean isDark, int bg, int surface, int surfaceContainer, int headerCardBg,
-                     int card, int cardActive, int cardBorder, int cardBorderActive,
-                     int primary, int primaryContainer, int onPrimary, int onPrimaryContainer,
-                     int textPrimary, int textSecondary, int textTertiary, int outline,
-                     int searchInputBg, int disableAllText, int disableAllBg,
-                     int enableAllText, int enableAllBg) {
-            this.isDark = isDark;
-            this.bg = bg;
-            this.surface = surface;
-            this.surfaceContainer = surfaceContainer;
-            this.headerCardBg = headerCardBg;
-            this.card = card;
-            this.cardActive = cardActive;
-            this.cardBorder = cardBorder;
-            this.cardBorderActive = cardBorderActive;
-            this.primary = primary;
-            this.primaryContainer = primaryContainer;
-            this.onPrimary = onPrimary;
-            this.onPrimaryContainer = onPrimaryContainer;
-            this.textPrimary = textPrimary;
-            this.textSecondary = textSecondary;
-            this.textTertiary = textTertiary;
-            this.outline = outline;
-            this.searchInputBg = searchInputBg;
-            this.disableAllText = disableAllText;
-            this.disableAllBg = disableAllBg;
-            this.enableAllText = enableAllText;
-            this.enableAllBg = enableAllBg;
+        private static final Theme DARK_FALLBACK = new Theme(true, 0xFF07090A, 0xFF0C0F10, 0xFF161B1D, 0xFF1A2123,
+                0xFF111517, 0xFF174E47, 0xFF273033, 0xFF5AE3CF, 0xFF5AE3CF, 0xFF19524B, 0xFF00241F, 0xFFB8FFF3,
+                0xFFF2F5F4, 0xFFA7B3B0, 0xFF83908D, 0xFF2B3538, 0xFF14191B, 0xFFA7B3B0, 0xFF1C2325, 0xFFB8FFF3, 0xFF19524B);
+        private static final Theme LIGHT_FALLBACK = new Theme(false, 0xFFF2F5F4, 0xFFF8FAFA, 0xFFFFFFFF, 0xFFEDF4F2,
+                0xFFEEF3F2, 0xFFC7EFE7, 0xFFCFE0DC, 0xFF006A60, 0xFF006A60, 0xFFB8EBE1, 0xFFFFFFFF, 0xFF00332D,
+                0xFF141918, 0xFF43514E, 0xFF5D6B68, 0xFFD2DFDC, 0xFFEAF0EE, 0xFF43514E, 0xFFE6ECEA, 0xFF00332D, 0xFFB8EBE1);
+
+        public Theme(boolean isDark, int bg, int surface, int surfaceContainer, int headerCardBg, int card, int cardActive,
+                     int cardBorder, int cardBorderActive, int primary, int primaryContainer, int onPrimary, int onPrimaryContainer,
+                     int textPrimary, int textSecondary, int textTertiary, int outline, int searchInputBg,
+                     int disableAllText, int disableAllBg, int enableAllText, int enableAllBg) {
+            this.isDark = isDark; this.bg = bg; this.surface = surface; this.surfaceContainer = surfaceContainer;
+            this.headerCardBg = headerCardBg; this.card = card; this.cardActive = cardActive; this.cardBorder = cardBorder;
+            this.cardBorderActive = cardBorderActive; this.primary = primary; this.primaryContainer = primaryContainer;
+            this.onPrimary = onPrimary; this.onPrimaryContainer = onPrimaryContainer; this.textPrimary = textPrimary;
+            this.textSecondary = textSecondary; this.textTertiary = textTertiary; this.outline = outline;
+            this.searchInputBg = searchInputBg; this.disableAllText = disableAllText; this.disableAllBg = disableAllBg;
+            this.enableAllText = enableAllText; this.enableAllBg = enableAllBg;
         }
 
         public static Theme get(Context context) {
-            boolean isDark = isDarkTheme(context);
+            boolean dark = isDarkTheme(context);
             if (context != null && isPhotosM3ThemeEnabled(context)) {
-                java.util.Map<PhotosPalette.PaletteRole, Integer> m3 = PhotosPalette.resolveFromContext(context);
-                if (m3 != null) {
-                    return new Theme(
-                            isDark,
-                            m3.get(PhotosPalette.PaletteRole.BACKGROUND),
-                            m3.get(PhotosPalette.PaletteRole.SURFACE),
-                            m3.get(PhotosPalette.PaletteRole.SURFACE_CONTAINER),
-                            m3.get(PhotosPalette.PaletteRole.HEADER_CARD),
-                            m3.get(PhotosPalette.PaletteRole.CARD),
-                            m3.get(PhotosPalette.PaletteRole.CARD_ACTIVE),
-                            m3.get(PhotosPalette.PaletteRole.CARD_BORDER),
-                            m3.get(PhotosPalette.PaletteRole.CARD_BORDER_ACTIVE),
-                            m3.get(PhotosPalette.PaletteRole.PRIMARY),
-                            m3.get(PhotosPalette.PaletteRole.PRIMARY_CONTAINER),
-                            m3.get(PhotosPalette.PaletteRole.ON_PRIMARY),
-                            m3.get(PhotosPalette.PaletteRole.ON_PRIMARY_CONTAINER),
-                            m3.get(PhotosPalette.PaletteRole.TEXT_PRIMARY),
-                            m3.get(PhotosPalette.PaletteRole.TEXT_SECONDARY),
-                            m3.get(PhotosPalette.PaletteRole.TEXT_TERTIARY),
-                            m3.get(PhotosPalette.PaletteRole.OUTLINE),
-                            m3.get(PhotosPalette.PaletteRole.SEARCH_INPUT),
-                            m3.get(PhotosPalette.PaletteRole.DISABLE_ALL_TEXT),
-                            m3.get(PhotosPalette.PaletteRole.DISABLE_ALL_BACKGROUND),
-                            m3.get(PhotosPalette.PaletteRole.ENABLE_ALL_TEXT),
-                            m3.get(PhotosPalette.PaletteRole.ENABLE_ALL_BACKGROUND)
-                    );
-                }
+                Map<PhotosPalette.PaletteRole, Integer> m = PhotosPalette.resolveFromContext(context);
+                if (m != null) return new Theme(dark, m.get(PhotosPalette.PaletteRole.BACKGROUND), m.get(PhotosPalette.PaletteRole.SURFACE),
+                        m.get(PhotosPalette.PaletteRole.SURFACE_CONTAINER), m.get(PhotosPalette.PaletteRole.HEADER_CARD),
+                        m.get(PhotosPalette.PaletteRole.CARD), m.get(PhotosPalette.PaletteRole.CARD_ACTIVE),
+                        m.get(PhotosPalette.PaletteRole.CARD_BORDER), m.get(PhotosPalette.PaletteRole.CARD_BORDER_ACTIVE),
+                        m.get(PhotosPalette.PaletteRole.PRIMARY), m.get(PhotosPalette.PaletteRole.PRIMARY_CONTAINER),
+                        m.get(PhotosPalette.PaletteRole.ON_PRIMARY), m.get(PhotosPalette.PaletteRole.ON_PRIMARY_CONTAINER),
+                        m.get(PhotosPalette.PaletteRole.TEXT_PRIMARY), m.get(PhotosPalette.PaletteRole.TEXT_SECONDARY),
+                        m.get(PhotosPalette.PaletteRole.TEXT_TERTIARY), m.get(PhotosPalette.PaletteRole.OUTLINE),
+                        m.get(PhotosPalette.PaletteRole.SEARCH_INPUT), m.get(PhotosPalette.PaletteRole.DISABLE_ALL_TEXT),
+                        m.get(PhotosPalette.PaletteRole.DISABLE_ALL_BACKGROUND), m.get(PhotosPalette.PaletteRole.ENABLE_ALL_TEXT),
+                        m.get(PhotosPalette.PaletteRole.ENABLE_ALL_BACKGROUND));
             }
-            if (isDark) {
-                return new Theme(
-                        true,
-                        0xFF07090A, // bg (OLED canvas)
-                        0xFF0C0F10, // surface (OLED primary surface)
-                        0xFF161B1D, // surfaceContainer (distinct card surface)
-                        0xFF1A2123, // headerCardBg (elevated hero card)
-                        0xFF111517, // card (nested icon wells / sub-panels)
-                        0xFF174E47, // cardActive (vivid unmistakable teal container)
-                        0xFF273033, // cardBorder (crisp dark hairline)
-                        0xFF5AE3CF, // cardBorderActive
-                        0xFF5AE3CF, // primary (high-contrast teal)
-                        0xFF19524B, // primaryContainer
-                        0xFF00241F, // onPrimary (>10:1 on primary)
-                        0xFFB8FFF3, // onPrimaryContainer (>11:1)
-                        0xFFF2F5F4, // textPrimary (>15:1)
-                        0xFFA7B3B0, // textSecondary (~7.4:1 contrast)
-                        0xFF83908D, // textTertiary (~4.8:1 contrast)
-                        0xFF2B3538, // outline
-                        0xFF14191B, // searchInputBg
-                        0xFFA7B3B0, // disableAllText
-                        0xFF1C2325, // disableAllBg
-                        0xFFB8FFF3, // enableAllText
-                        0xFF19524B  // enableAllBg
-                );
-            } else {
-                return new Theme(
-                        false,
-                        0xFFF2F5F4, // bg
-                        0xFFF8FAFA, // surface
-                        0xFFFFFFFF, // surfaceContainer
-                        0xFFEDF4F2, // headerCardBg
-                        0xFFEEF3F2, // card
-                        0xFFC7EFE7, // cardActive
-                        0xFFCFE0DC, // cardBorder
-                        0xFF006A60, // cardBorderActive
-                        0xFF006A60, // primary
-                        0xFFB8EBE1, // primaryContainer
-                        0xFFFFFFFF, // onPrimary
-                        0xFF00332D, // onPrimaryContainer
-                        0xFF141918, // textPrimary
-                        0xFF43514E, // textSecondary (>7.5:1 contrast)
-                        0xFF5D6B68, // textTertiary (~5.1:1 contrast)
-                        0xFFD2DFDC, // outline
-                        0xFFEAF0EE, // searchInputBg
-                        0xFF43514E, // disableAllText
-                        0xFFE6ECEA, // disableAllBg
-                        0xFF00332D, // enableAllText
-                        0xFFB8EBE1  // enableAllBg
-                );
-            }
+            return dark ? DARK_FALLBACK : LIGHT_FALLBACK;
         }
     }
 
-    private static final String UI_PREFS = "morphe_ui_prefs";
-    private static final String KEY_PHOTOS_M3_THEME = "use_photos_m3_theme";
-
-    public static boolean isPhotosM3ThemeEnabled(Context context) {
-        if (context == null) return true;
-        try {
-            return context.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE)
-                    .getBoolean(KEY_PHOTOS_M3_THEME, true);
-        } catch (Throwable ignored) {
-            return true;
-        }
+    public static boolean isPhotosM3ThemeEnabled(Context c) {
+        if (c == null) return true;
+        try { return c.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE).getBoolean(KEY_PHOTOS_M3_THEME, true); } catch (Throwable ignored) { return true; }
     }
 
-    public static void setPhotosM3ThemeEnabled(Context context, boolean enabled) {
-        if (context == null) return;
-        try {
-            context.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE)
-                    .edit()
-                    .putBoolean(KEY_PHOTOS_M3_THEME, enabled)
-                    .apply();
+    public static void setPhotosM3ThemeEnabled(Context c, boolean en) {
+        if (c != null) try { c.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_PHOTOS_M3_THEME, en).apply(); } catch (Throwable ignored) {}
+    }
+
+    public static boolean isDarkTheme(Context c) {
+        if (c != null) try {
+            int m = c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+            if (m == Configuration.UI_MODE_NIGHT_YES) return true;
+            if (m == Configuration.UI_MODE_NIGHT_NO) return false;
         } catch (Throwable ignored) {}
-    }
-
-    public static boolean isDarkTheme(Context context) {
-        if (context != null) {
-            try {
-                int mode = context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
-                if (mode == Configuration.UI_MODE_NIGHT_YES) return true;
-                if (mode == Configuration.UI_MODE_NIGHT_NO) return false;
-            } catch (Throwable ignored) {}
-        }
         return Utils.isDarkModeEnabled();
     }
 }

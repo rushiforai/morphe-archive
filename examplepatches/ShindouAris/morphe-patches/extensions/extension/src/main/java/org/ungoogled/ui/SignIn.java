@@ -6,17 +6,33 @@ import android.widget.Toast;
 
 import java.lang.reflect.Field;
 
-/** Remove sign-in prompts: what the account sheet's profile row and sign-in pill do instead of signing in. */
+/** Keep Maps' account actions intact whenever their sign-in provider is available. */
 public final class SignIn {
     private SignIn() {}
 
-    /**
-     * Shows "Can't sign in". [from] is whatever the tapped row has at hand: a Context, a View, or the
-     * row's holder, which keeps the Activity in one of its fields.
-     */
-    public static void cantSignIn(Object from) {
-        Context c = context(from);
-        if (c != null) Toast.makeText(c, "Can't sign in", Toast.LENGTH_SHORT).show();
+    public static void click(View pill) {
+        if (!blocked(pill.getContext())) pill.performClick();
+    }
+
+    /** Both profile handlers expect their captured object back to continue the original action. */
+    public static Object profile(Object holder) {
+        return blocked(context(holder)) ? null : holder;
+    }
+
+    private static boolean blocked(Context c) {
+        if (c == null) c = Shapes.appContext();
+        if (c == null) return false;
+        boolean original = Shapes.originalMicrogPatched();
+        String message;
+        if (Shapes.microgPatched() || original) {
+            MicroG.SignInIssue issue = MicroG.signInIssue(c, original);
+            if (issue == null) return false;
+            message = issue.message(original);
+        } else {
+            message = Vi.t("Maps lacks sign-in support. Patch it again with microG or microG-RE.");
+        }
+        Toast.makeText(c, message, Toast.LENGTH_LONG).show();
+        return true;
     }
 
     private static Context context(Object o) {

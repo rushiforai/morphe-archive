@@ -2,22 +2,29 @@ rootProject.name = "aqua-patches"
 
 pluginManagement {
     repositories {
-        gradlePluginPortal()
         google()
         maven {
-            name = "GitHubPackages"
-            url = uri("https://maven.pkg.github.com/MorpheApp/registry")
-            credentials {
-                username = providers.gradleProperty("gpr.user").orNull ?: System.getenv("GITHUB_ACTOR")
-                password = providers.gradleProperty("gpr.key").orNull ?: System.getenv("GITHUB_TOKEN")
-            }
+            name = "GoogleMavenCentralMirror"
+            url = uri("https://maven-central.storage-download.googleapis.com/maven2")
         }
-        maven { url = uri("https://jitpack.io") }
+        gradlePluginPortal()
     }
 }
 
 plugins {
-    id("app.morphe.patches") version "2.1.2"
+    id("software.morphe.patches") version "2.3.1"
+}
+
+gradle.allprojects {
+    val redirectCentral = Action<ArtifactRepository> {
+        if (this is MavenArtifactRepository &&
+            url.toString().startsWith("https://repo.maven.apache.org/maven2")
+        ) {
+            setUrl("https://maven-central.storage-download.googleapis.com/maven2")
+        }
+    }
+    repositories.all(redirectCentral)
+    buildscript.repositories.all(redirectCentral)
 }
 
 configure<app.morphe.patches.gradle.SettingsExtension> {

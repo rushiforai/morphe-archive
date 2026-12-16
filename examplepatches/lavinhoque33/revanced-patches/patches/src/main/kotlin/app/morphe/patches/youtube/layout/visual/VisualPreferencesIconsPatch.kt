@@ -8,12 +8,12 @@
  * - anddea (https://github.com/anddea)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-05.
  * Modified by lavinhoque33, 2026-12-08.
  * Modified by lavinhoque33, 2026-12-10.
  * Modified by lavinhoque33, 2026-12-11.
- * Modified by lavin33, 2026-12-04.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -487,9 +487,11 @@ private val rvxPreferenceKey = mapOf(
     "morphe_external_downloader_quick_menu" to "M 480 626.23 L 341.62 487.85 L 363.85 466.38 L 464.62 566.38 L 464.62 200 L 495.38 200 L 495.38 566.38 L 596.15 466.38 L 618.38 487.85 L 480 626.23 Z M 255.38 760 Q 232.33 760 216.16 743.84 Q 200 727.67 200 704.62 L 200 597 L 230.77 597 L 230.77 704.62 Q 230.77 713.85 238.46 721.54 Q 246.15 729.23 255.38 729.23 L 704.62 729.23 Q 713.85 729.23 721.54 721.54 Q 729.23 713.85 729.23 704.62 L 729.23 597 L 760 597 L 760 704.62 Q 760 727.67 743.84 743.84 Q 727.67 760 704.62 760 L 255.38 760 Z",
     "morphe_feed_card_layout" to "revanced_preference_screen_feed",
     "morphe_feed_view_count" to "revanced_hide_navigation_home_button",
+    "morphe_feed_glass_badges" to "revanced_preference_screen_feed",
     "morphe_hide_feed_subtitle_views" to "revanced_hide_navigation_home_button",
     "morphe_hide_feed_subtitle_age" to "morphe_save_to_watch_later_kids_flyout_button",
     "morphe_home_feed_channel_names" to "morphe_open_channel_of_live_avatar",
+    "morphe_classic_channel_header" to "morphe_open_channel_of_live_avatar",
     // Feed video actions: tap and hold, and the clock of Watch later.
     "morphe_feed_long_press_menu" to "revanced_disable_haptic_feedback_tap_and_hold",
     "morphe_feed_watch_later_button" to "morphe_save_to_watch_later_kids_flyout_button",
@@ -1325,6 +1327,7 @@ private val rvxPreferenceKey = mapOf(
     "revanced_disable_precise_seeking_gesture" to "revanced_disable_swipe_to_enter_fullscreen_mode_below_the_player",
     "revanced_enable_custom_playback_speed" to "revanced_overlay_button_speed_dialog",
     "revanced_enable_playback_audio_pitch_controls" to "revanced_default_playback_audio_pitch",
+    "revanced_enable_wide_search_bar_glass" to "revanced_enable_wide_search_bar",
     "revanced_enable_wide_search_bar_in_you_tab" to "revanced_enable_wide_search_bar",
     "revanced_enable_wide_search_bar_with_header" to "revanced_enable_wide_search_bar",
     "revanced_external_downloader_package_name_playlist" to "revanced_overlay_button_external_downloader",

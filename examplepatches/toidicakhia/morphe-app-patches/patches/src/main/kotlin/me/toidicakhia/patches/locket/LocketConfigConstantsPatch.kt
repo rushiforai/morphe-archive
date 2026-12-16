@@ -27,6 +27,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val RUNTIME = "Lme/toidicakhia/extension/locket/LocketRuntime;"
@@ -50,19 +51,27 @@ internal val locketConfigConstantsPatch = bytecodePatch(
         for ((index, instruction) in instructions.withIndex()) {
         // 🐉 config-constants-patch-3dfe5f
             val reference = (instruction as? ReferenceInstruction)?.reference ?: continue
-            if (reference.toString().contains("Lq85;-><init>(JLjava/util/Map;)V")) {
+            if (reference.toString().contains("Lu95;-><init>(JLjava/util/Map;)V")) {
                 constructorIndex = index
-
-                mapRegister = (instruction as FiveRegisterInstruction).registerF
+                // <init>(this, J [2 regs], Map) => Map is at slot +3.
+                mapRegister = when (instruction) {
+                    is FiveRegisterInstruction -> instruction.registerF
+                    is RegisterRangeInstruction -> instruction.startRegister + 3
+                    else -> throw PatchException(
+                        "Unexpected instruction type ${instruction.javaClass.simpleName} for Lu95;-><init>(JLjava/util/Map;)V."
+                    )
+                }
                 break
             }
         }
         if (constructorIndex < 0) {
             throw PatchException("Could not locate the feature-configuration snapshot constructor call.")
         }
-        method.addInstruction(
-            constructorIndex,
+        val invoke = if (mapRegister < 16) {
             "invoke-static {v$mapRegister}, $RUNTIME->addConfigConstants(Ljava/util/Map;)V"
-        )
+        } else {
+            "invoke-static/range {v$mapRegister .. v$mapRegister}, $RUNTIME->addConfigConstants(Ljava/util/Map;)V"
+        }
+        method.addInstruction(constructorIndex, invoke)
     }
 }

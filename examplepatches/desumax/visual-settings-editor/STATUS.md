@@ -2,6 +2,21 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Thread "Fix redesign missing on latest YouTube" (branch `claude/entry-survives-library-change`, on `main` 184f943)
+- **Report (Dec 16):** on YouTube 21.49.128 with Morphe patches 2.7.0-dev.4 the entry was missing and two toasts
+  showed ("could not hide the list before opening", "could not add its entry").
+- **Cause:** not the YouTube version and not the settings screen. Morphe's library 2.5.0-dev.3 changed the `Setting`
+  constructors (`boolean includeWithImportExport` became the enum `ImportExport`); the editor's own on switch was a
+  `BooleanSetting` built with the old one, so `VisualEditorSettings` failed to load (`NoSuchMethodError`).
+- **Fix:** the on switch is a plain value under its old key in `morphe_prefs` (a saved choice is kept);
+  `WebEditorDialog.exported` reads the export flag by either name. See docs/COMPATIBILITY.md rule 4.
+- **Check:** `scripts/check_morphe_api.py` (Build workflow, every push and daily): 2 missing members on 184f943
+  against library 2.5.0-dev.3, 0 on the fix against 2.4.1, 2.5.0-dev.2 and 2.5.0-dev.3.
+- **Run on the emulator** (MorpheVE36, YouTube 21.44.528, Morphe patches 2.7.0-dev.4, CLI 2.7.1-dev.6): 0.1.38 shows
+  the same two errors and no entry; the fix opens the editor (the saved "on" was kept), Disable and the switch save.
+  Not run on the phone or on YouTube 21.49.128; an import from the editor on the new library was not run.
+- **Blocker:** none. Release 0.1.39 goes through the release thread.
+
 ## Thread "Hunt and fix bugs (Dec 14)" (branch `claude/bug-hunt-dec14`, from `claude/project-thread-b8x2ef` at 018bd16)
 - **What it is:** a hunt without reports from the maintainer: workers read the code and ran every preview headless, the
   thread triaged and fixed. Codex's Dec 12 commits (b4f1705 and after) were reviewed: four slips fixed, the rest judged fine.

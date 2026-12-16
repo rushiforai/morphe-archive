@@ -1,44 +1,120 @@
 package app.morphe.extension.shared.settings;
 
-import static java.lang.Boolean.FALSE;
-import static java.lang.Boolean.TRUE;
-import static app.morphe.extension.shared.settings.Setting.parent;
+import android.content.Context;
+import android.content.SharedPreferences;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.Utils;
 
 /**
- * Settings shared across multiple apps.
- * <p>
- * To ensure this class is loaded when the UI is created, app specific setting bundles should extend
- * or reference this class.
+ * Runtime debug & diagnostic preferences stored in {@code morphe_prefs}.
  */
-public class BaseSettings {
-    public static final BooleanSetting DEBUG = new BooleanSetting("morphe_debug", FALSE);
-    public static final BooleanSetting DEBUG_STACKTRACE = new BooleanSetting("morphe_debug_stacktrace", FALSE, parent(DEBUG));
-    public static final BooleanSetting DEBUG_TOAST_ON_ERROR = new BooleanSetting("morphe_debug_toast_on_error", FALSE, "morphe_debug_toast_on_error_user_dialog_message");
+public final class BaseSettings {
+    private static final String PREFS_NAME = "morphe_prefs";
 
-    public static final IntegerSetting CHECK_ENVIRONMENT_WARNINGS_ISSUED = new IntegerSetting("morphe_check_environment_warnings_issued", 0, true, false);
+    public static final BoolPref DEBUG = new BoolPref("morphe_debug", false);
+    public static final BoolPref DEBUG_STACKTRACE = new BoolPref("morphe_debug_stacktrace", false);
+    public static final BoolPref DEBUG_TOAST_ON_ERROR = new BoolPref("morphe_debug_toast_on_error", false);
+    public static final LongPref FIRST_TIME_APP_LAUNCHED = new LongPref("morphe_last_time_app_was_launched", -1L);
 
-    public static final EnumSetting<AppLanguage> MORPHE_LANGUAGE = new EnumSetting<>("morphe_language", AppLanguage.DEFAULT, true, "morphe_language_user_dialog_message");
+    private BaseSettings() {}
 
-    /**
-     * Use the icons declared in the preferences created during patching. If no icons or styles are declared then this setting does nothing.
-     */
-    public static final BooleanSetting SHOW_MENU_ICONS = new BooleanSetting("morphe_show_menu_icons", TRUE, true);
-
-    /**
-     * The first time the app was launched with no previous app data (either a clean install, or after wiping app data).
-     */
-    public static final LongSetting FIRST_TIME_APP_LAUNCHED = new LongSetting("morphe_last_time_app_was_launched", -1L, false, false);
-
-    public static final StringSetting EXPERIMENTAL_APP_CONFIRMED = new StringSetting("morphe_experimental_app_target_confirmed", "", false, false);
+    static SharedPreferences prefs() {
+        Context ctx = Utils.getContext();
+        return ctx == null ? null : ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+    }
 
     static {
-        final long now = System.currentTimeMillis();
+        try {
+            if (FIRST_TIME_APP_LAUNCHED.get() < 0) {
+                Logger.printInfo(() -> "First launch of installation with no prior app data");
+                FIRST_TIME_APP_LAUNCHED.save(System.currentTimeMillis());
+            }
+        } catch (Throwable ignored) {}
+    }
 
-        if (FIRST_TIME_APP_LAUNCHED.get() < 0) {
-            Logger.printInfo(() -> "First launch of installation with no prior app data");
-            FIRST_TIME_APP_LAUNCHED.save(now);
+    public static final class BoolPref {
+        public final String key;
+        public final boolean defaultValue;
+        private volatile boolean value;
+        private volatile boolean loaded;
+
+        BoolPref(String key, boolean defaultValue) {
+            this.key = key;
+            this.defaultValue = defaultValue;
+            this.value = defaultValue;
+        }
+
+        public boolean get() {
+            if (!loaded) {
+                SharedPreferences sp = prefs();
+                if (sp != null) {
+                    try {
+                        value = sp.getBoolean(key, defaultValue);
+                    } catch (ClassCastException ignored) {
+                        value = defaultValue;
+                    }
+                    loaded = true;
+                }
+            }
+            return value;
+        }
+
+        public void save(boolean newValue) {
+            value = newValue;
+            loaded = true;
+            SharedPreferences sp = prefs();
+            if (sp != null) {
+                SharedPreferences.Editor ed = sp.edit();
+                if (newValue == defaultValue) ed.remove(key);
+                else ed.putBoolean(key, newValue);
+                ed.apply();
+            }
+        }
+    }
+
+    public static final class LongPref {
+        public final String key;
+        public final long defaultValue;
+        private volatile long value;
+        private volatile boolean loaded;
+
+        LongPref(String key, long defaultValue) {
+            this.key = key;
+            this.defaultValue = defaultValue;
+            this.value = defaultValue;
+        }
+
+        public long get() {
+            if (!loaded) {
+                SharedPreferences sp = prefs();
+                if (sp != null) {
+                    try {
+                        value = sp.getLong(key, defaultValue);
+                    } catch (ClassCastException ex) {
+                        try {
+                            String raw = sp.getString(key, null);
+                            value = raw != null ? Long.parseLong(raw) : defaultValue;
+                        } catch (Throwable ignored) {
+                            value = defaultValue;
+                        }
+                    }
+                    loaded = true;
+                }
+            }
+            return value;
+        }
+
+        public void save(long newValue) {
+            value = newValue;
+            loaded = true;
+            SharedPreferences sp = prefs();
+            if (sp != null) {
+                SharedPreferences.Editor ed = sp.edit();
+                if (newValue == defaultValue) ed.remove(key);
+                else ed.putLong(key, newValue);
+                ed.apply();
+            }
         }
     }
 }

@@ -49,6 +49,7 @@ final class FrameRelay {
     private volatile Rect destination;
     private Image pending;   // newest frame not drawn yet (lock)
     private boolean drawPosted;
+    private final Runnable animationFrame = this::post;
 
     // Out thread only.
     private Image shown;     // last frame drawn
@@ -77,8 +78,8 @@ final class FrameRelay {
 
     /** Drawn over every frame, on the host's Surface. */
     interface Overlay {
-        /** [area]: Maps' display on the Surface; [safe]: the part of it the host leaves uncovered. */
-        void draw(Canvas canvas, Rect area, Rect safe, float density);
+        /** Return true to request another frame while the underlying map is still. */
+        boolean draw(Canvas canvas, Rect area, Rect safe, float density);
     }
 
     private volatile Rect safe;
@@ -212,7 +213,11 @@ final class FrameRelay {
                         try {
                             Rect uncovered = safe;
                             if (uncovered == null || !Rect.intersects(uncovered, area)) uncovered = area;
-                            over.draw(canvas, area, uncovered, density);
+                            if (over.draw(canvas, area, uncovered, density)) {
+                                // Incoming map frames already drive the animation. Only fill gaps.
+                                out.removeCallbacks(animationFrame);
+                                out.postDelayed(animationFrame, 33);
+                            }
                         } catch (RuntimeException e) {
                             Log.w(TAG, "frame relay: drawing the overlay", e);
                         }

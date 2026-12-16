@@ -264,12 +264,12 @@ val cleanPixelStudioManifestPatch = patch(
 }
 
 @Suppress("unused")
-val cleanGeometryDashSubZeroAdvertisingManifestPatch = patch(
+val cleanGeometryDashAdvertisingManifestPatch = patch(
     name = "Clean Advertising Manifest",
     description = "Removes advertising and analytics declarations. May affect SDK initialization and rewarded ads.",
-    default = false
+    default = true
 ) {
-    compatibleWith(AppCompatibilities.GEOMETRY_DASH_SUBZERO)
+    compatibleWith(AppCompatibilities.GEOMETRY_DASH_SUBZERO, AppCompatibilities.GEOMETRY_DASH_MELTDOWN, AppCompatibilities.GEOMETRY_DASH_WORLD, AppCompatibilities.GEOMETRY_DASH_LITE)
     category("Cleanup")
 
     execute {

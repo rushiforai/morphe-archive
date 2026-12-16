@@ -31,6 +31,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
@@ -60,7 +61,8 @@ val locketCameraFilmStylePatch = bytecodePatch(
         }
 
         LocketMainActivityOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(1, "invoke-static {p0}, $FILM_STYLE->applyPreviewTint(Landroid/app/Activity;)V")
+            // Range form: p0 is v16 in MainActivity.onCreate (.locals 16) in 2.5.1.
+            addInstruction(1, "invoke-static/range {p0 .. p0}, $FILM_STYLE->applyPreviewTint(Landroid/app/Activity;)V")
         }
 
         gradeScaledBitmapResult(
@@ -88,11 +90,13 @@ private fun wrapPreviewSurfaceProvider(mutable: MutableMethod) {
     val previewRegister = (body[fetchIndex] as? FiveRegisterInstruction)?.registerC
         ?: throw PatchException("Could not locate the PreviewView register.")
     val providerRegister = (body[moveIndex] as OneRegisterInstruction).registerA
+    val providerType = ((body[fetchIndex] as ReferenceInstruction).reference as MethodReference).returnType
     mutable.addInstructions(
         moveIndex + 1,
         """
             invoke-static {v$previewRegister, v$providerRegister}, $PREVIEW_WARP->wrapPreviewSurfaceProvider(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
             move-result-object v$providerRegister
+            check-cast v$providerRegister, $providerType
         """.trimIndent()
     )
 }
@@ -113,7 +117,7 @@ private fun gradeScaledBitmapResult(
     mutable.addInstructions(
         moveIndex + 1,
         """
-            invoke-static {v$register}, $SETTINGS->applyCameraFilmStyle(Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;
+            invoke-static/range {v$register .. v$register}, $SETTINGS->applyCameraFilmStyle(Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;
             move-result-object v$register
         """.trimIndent()
     )

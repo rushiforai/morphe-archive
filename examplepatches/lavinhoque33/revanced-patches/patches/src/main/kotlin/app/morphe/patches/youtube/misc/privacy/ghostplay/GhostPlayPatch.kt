@@ -29,6 +29,7 @@ import app.morphe.patches.shared.misc.request.mediaRequestPatch
 import app.morphe.patches.shared.trackingurlhook.hookTrackingUrl
 import app.morphe.patches.shared.trackingurlhook.trackingUrlHookPatch
 import app.morphe.patches.youtube.general.downloads.videoFlyoutMenuHookPatch
+import app.morphe.patches.youtube.player.icons.copyPlayerButtonIcons
 import app.morphe.patches.youtube.player.overlaybuttons.overlayButtonsPatch
 import app.morphe.patches.youtube.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE
 import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
@@ -366,15 +367,13 @@ val ghostPlayPatch = resourcePatch(GHOST_PLAY.title, GHOST_PLAY.summary) {
 
     execute {
         if (!linked) return@execute
+        copyPlayerButtonIcons("ghostplay", "morphe_ghost_play_button_off", "morphe_ghost_play_button_on")
         copyResources(
             "ghostplay",
             ResourceGroup(
                 "drawable",
-                "morphe_ghost_play_button_off.xml",
-                "morphe_ghost_play_button_off_bold.xml",
-                "morphe_ghost_play_button_on.xml",
-                "morphe_ghost_play_button_on_bold.xml",
                 "morphe_ghost_play_channels.xml",
+                "morphe_ghost_play_channels_bold.xml",
                 "morphe_ghost_play_flyout.xml",
                 "morphe_ghost_play_open_normally.xml",
                 "morphe_ghost_play_power.xml",

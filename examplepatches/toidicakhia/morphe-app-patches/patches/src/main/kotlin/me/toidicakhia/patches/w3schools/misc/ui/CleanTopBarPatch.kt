@@ -90,7 +90,7 @@ internal fun cleanTopBarRules(
             ownerPatch = PATCH_NAME,
             transform = { match ->
                 val reactMod = match.groupValues[3]
-                "${match.groupValues[1]}let __akiraTopRt=globalThis.${AkiraRuntime.HELPER_GLOBAL};(0,$reactMod.useSyncExternalStore)(__akiraTopRt?.sub||(()=>()=>{}),__akiraTopRt?.snap||(()=>null),__akiraTopRt?.snap||(()=>null));${match.groupValues[2]}"
+                "${match.groupValues[1]}let __akiraTopRef=(0,$reactMod.useRef)(null);__akiraTopRef.current||(__akiraTopRef.current={sub:()=>()=>{},snap:()=>null});let __akiraTopRt=globalThis.${AkiraRuntime.HELPER_GLOBAL}||__akiraTopRef.current;(0,$reactMod.useSyncExternalStore)(__akiraTopRt.sub,__akiraTopRt.snap,__akiraTopRt.snap);${match.groupValues[2]}"
             },
         ),
         ChunkRule(

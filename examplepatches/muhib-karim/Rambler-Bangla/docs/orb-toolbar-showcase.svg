@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="520" viewBox="0 0 1280 520" role="img" aria-labelledby="title desc">
-  <title id="title">Rambler Bangla v40.16.0 — Floating Voice Toolbar, Circular Orb &amp; GTA 5 Radial Wheel</title>
-  <desc id="desc">Three-panel visual product storyboard showcasing Rambler Bangla v40.16.0 AI Studio 2.0: Reorderable Free-Drag Floating Voice Toolbar (Full-Bar Toolbar Glow, Vertical Dark/AMOLED + Horizontal Light theme sync, customizable Settings gear defaulting to Gboard Settings, and + Langs hold), Shrinkable 58dp Circular Rambler+ Orb with Auto-Hide Split Wings (Backspace + Enter), Same-Cursor Tap Wake, Idle Dim Slider, Side-Dock Handle, and live EN + Bangla voice commands, and the 185 ms GTA 5 Radial Selection Wheel with Top-Split Toolbar &amp; Settings.</desc>
+  <title id="title">Rambler Bangla v40.17.0 — Floating Voice Toolbar, Circular Orb &amp; GTA 5 Radial Wheel</title>
+  <desc id="desc">Three-panel visual product storyboard showcasing Rambler Bangla v40.17.0 AI Studio 2.0: Reorderable Free-Drag Floating Voice Toolbar (Full-Bar Toolbar Glow, Vertical Dark/AMOLED + Horizontal Light theme sync, customizable Settings gear defaulting to Gboard Settings, and + Langs hold), Shrinkable 58dp Circular Rambler+ Orb with Auto-Hide Split Wings (Backspace + Enter), Same-Cursor Tap Wake, Idle Dim Slider, Side-Dock Handle, and live EN + Bangla voice commands, and the 185 ms GTA 5 Radial Selection Wheel with Top-Split Toolbar &amp; Settings.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#050A14"/>
@@ -37,7 +37,7 @@
   <rect x="0.75" y="0.75" width="1278.5" height="518.5" rx="21.25" fill="none" stroke="#1E3A5F" stroke-width="1.5"/>
 
   <!-- Section Header -->
-  <text x="36" y="42" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="700" fill="#38BDF8" letter-spacing="1.4">AI STUDIO 2.0  ·  v40.16.0</text>
+  <text x="36" y="42" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="700" fill="#38BDF8" letter-spacing="1.4">AI STUDIO 2.0  ·  v40.17.0</text>
   <text x="36" y="76" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="28" font-weight="800" fill="#F8FAFC" letter-spacing="-0.6">Floating Toolbar, Circular Orb &amp; GTA 5 Radial Wheel</text>
   <rect x="1064" y="44" width="180" height="30" rx="15" fill="#0E223F" stroke="#34D399" stroke-opacity="0.5"/>
   <circle cx="1081" cy="59" r="4" fill="#34D399"/>

@@ -128,7 +128,7 @@ private fun Large(car: Bundle, own: Bundle?, dark: Boolean, hidden: Set<String>,
                 "tyres" -> Tyres(car, own, dark)
                 "fuel_use" -> FuelUse(car)
                 "distance" -> Distance(car)
-                "openings" -> Openings(car)
+                "openings" -> Openings(car, doorsDrawn = own != null && "tyres" in parts && car.list("tyres") != null)
             }
         }
     }
@@ -237,19 +237,20 @@ private fun Distance(car: Bundle) {
 
 private val DOORS = listOf("left front", "right front", "left rear", "right rear", "hood", "trunk")
 
+/** [doorsDrawn]: the car's drawing already shows the open doors (owner's wish), so only the windows are left to say. */
 @Composable
-private fun Openings(car: Bundle) {
-    val doors = car.list("doors")
+private fun Openings(car: Bundle, doorsDrawn: Boolean) {
+    val doors = if (doorsDrawn) null else car.list("doors")
     val windows = car.list("windows")
     if (doors == null && windows == null) return
     val openDoors = DOORS.filterIndexed { i, _ -> doors?.getOrNull(i) == 1 }
-    Tile {   // no alarm colour for an open door: the readings aren't confirmed yet
-        Title("Doors and windows")
+    Tile {
+        Title(if (doorsDrawn) "Windows" else "Doors and windows")
         if (doors != null) {
             val unknown = doors.any { it < 0 }
             Line(
                 when {
-                    openDoors.isNotEmpty() -> "Open: " + openDoors.joinToString(", ")
+                    openDoors.isNotEmpty() -> "Open: " + openDoors.joinToString(", ").cap()
                     unknown -> "None reported open"
                     else -> "All doors closed"
                 },
@@ -261,53 +262,63 @@ private fun Openings(car: Bundle) {
             }
             Line(
                 when {
-                    open.isNotEmpty() -> "Windows open: " + open.joinToString(", ")
-                    windows.any { it < 0 } -> "No window reported open"
+                    open.isNotEmpty() -> "Windows open: " + open.joinToString(", ").cap()
+                    // A Destroyer 05 only reports the left front one: name it, so the others don't pass for closed.
+                    windows.any { it < 0 } -> "Closed: " + DOORS.take(4).filterIndexed { i, _ -> windows.getOrNull(i) == 0 }
+                        .joinToString(", ") { "$it window" }.cap()
                     else -> "All windows closed"
                 },
             )
         }
-        Note("Not confirmed on the car yet")
     }
 }
+
+private fun String.cap() = replaceFirstChar { it.uppercase() }
+
+private const val KPA_PER_PSI = 6.894757f
 
 @Composable
 private fun Tyres(car: Bundle, own: Bundle?, dark: Boolean) {
     val tyres = car.list("tyres") ?: return
-    // The car's unit isn't documented. A car tyre holds about 36 psi or 250 kPa, so the numbers tell which it is. All
-    // four together decide: one flat tyre in kPa could pass for psi.
-    val kpa = tyres.max() >= 100
-    fun psi(i: Int) = tyres.getOrNull(i)?.takeIf { it >= 0 }?.let { if (kpa) (it / 6.895f).roundToInt() else it }
+    // The car reports kPa (confirmed on the Destroyer 05, 2026-12-16: 230-242). Shown in psi with two decimals, so a
+    // change of 1 kPa (about 0.15 psi) still shows.
+    fun psi(i: Int) = tyres.getOrNull(i)?.takeIf { it >= 0 }?.let { String.format(Locale.US, "%.2f", it / KPA_PER_PSI) }
+    // °C, only there when the car reports it (BYD Destroyer Services API 6). Below zero is a real value, so not list().
+    val temps = car.getIntArray("tyre_temps")
+    fun temp(i: Int) = temps?.getOrNull(i)?.takeIf { it != Int.MIN_VALUE }?.let { "$it°C" }
     Tile {
-        Title("Tyre pressure")
-        Row(Modifier.fillMaxWidth().then(if (own != null) Modifier.weight(1f).heightIn(min = 200.dp) else Modifier.height(120.dp))) {
-            TyrePair("Front left", psi(0), "Rear left", psi(2), Alignment.Start, Modifier.weight(1f))
+        Title(if (temps == null) "Tyre pressure" else "Tyre pressure and temperature")
+        Row(Modifier.fillMaxWidth().then(if (own != null) Modifier.weight(1f).heightIn(min = if (temps == null) 200.dp else 240.dp) else Modifier.height(if (temps == null) 120.dp else 190.dp))) {
+            TyrePair("Front left", psi(0), temp(0), "Rear left", psi(2), temp(2), Alignment.Start, Modifier.weight(1f))
             if (own != null) Destroyer05Drawing(
-                own.getString("colour"), own.getBoolean("sunroof"), dark, Modifier.fillMaxHeight().aspectRatio(DESTROYER_05_ASPECT),
+                own.getString("colour"), own.getBoolean("sunroof"), dark, car.list("lights"), car.list("doors"), Modifier.fillMaxHeight().aspectRatio(DESTROYER_05_ASPECT),
             )
-            TyrePair("Front right", psi(1), "Rear right", psi(3), Alignment.End, Modifier.weight(1f))
+            TyrePair("Front right", psi(1), temp(1), "Rear right", psi(3), temp(3), Alignment.End, Modifier.weight(1f))
         }
-        Note("Not confirmed on the car yet")
     }
 }
 
 /** One side's tyres, each beside its wheel in the Destroyer 05's drawing. */
 @Composable
-private fun TyrePair(front: String, frontPsi: Int?, rear: String, rearPsi: Int?, side: Alignment.Horizontal, modifier: Modifier) {
+private fun TyrePair(
+    front: String, frontPsi: String?, frontTemp: String?, rear: String, rearPsi: String?, rearTemp: String?,
+    side: Alignment.Horizontal, modifier: Modifier,
+) {
     // Two boxes with the axles in their middles.
     val split = 2 * REAR_AXLE - 1
     Column(modifier.fillMaxHeight()) {
         Spacer(Modifier.weight(2 * FRONT_AXLE - split))
-        Tyre(front, frontPsi, side, Modifier.weight(2 * (split - FRONT_AXLE)))
-        Tyre(rear, rearPsi, side, Modifier.weight(1 - split))
+        Tyre(front, frontPsi, frontTemp, side, Modifier.weight(2 * (split - FRONT_AXLE)))
+        Tyre(rear, rearPsi, rearTemp, side, Modifier.weight(1 - split))
     }
 }
 
 @Composable
-private fun Tyre(name: String, psi: Int?, side: Alignment.Horizontal, modifier: Modifier) =
+private fun Tyre(name: String, psi: String?, temp: String?, side: Alignment.Horizontal, modifier: Modifier) =
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.Center, horizontalAlignment = side) {
         Note(name)
-        Big(psi?.toString() ?: "–", "psi")
+        Big(psi ?: "–", "psi", MaterialTheme.typography.titleLarge, 4.dp)      // fits beside the drawing on one line
+        if (temp != null) Line(temp)
     }
 
 // No data: why, and what to do.
@@ -360,10 +371,11 @@ private fun Title(text: String, modifier: Modifier = Modifier) =
     Text(text, modifier, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable
-private fun Big(value: String, unit: String, style: TextStyle = MaterialTheme.typography.headlineSmall) = Row {
-    Text(value, Modifier.alignByBaseline(), style = style)
-    Spacer(Modifier.width(6.dp))
-    Text(unit, Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun Big(value: String, unit: String, style: TextStyle = MaterialTheme.typography.headlineSmall, gap: Dp = 6.dp) = Row {
+    Text(value, Modifier.alignByBaseline(), style = style, maxLines = 1)
+    Spacer(Modifier.width(gap))
+    Text(unit, Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1, softWrap = false, overflow = TextOverflow.Visible)      // a hair too wide: past its box, not cut off
 }
 
 @Composable

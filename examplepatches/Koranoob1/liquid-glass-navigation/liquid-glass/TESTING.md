@@ -168,3 +168,6 @@
 - Shorts header search and "more" (Toolbar@toolbar > Litho host > clickable ComponentHost 40dp with one 24dp ImageView) get the toolbar glass circle (dark style, ~37dp) as the cell background on the existing Shorts button scan; the surface draws only while the cell keeps the content description it was installed with. `SHORTS_TOP_DIAG` removed.
 - Test: Shorts tab and Shorts opened from Home/channel, swipe several Shorts, image posts (top bar), open/close Shorts search and the more menu, tap/long-press ripple, then go Home/Subscriptions/You: no stray circles on other toolbar items (logo, avatar), no double circle on Home search/notifications/cast, toolbar layout unchanged. Light theme, rotation, Liquid Glass buttons deselected (no circles).
 - V12.19.1: Shorts top bar circles capped at 38dp (was the 44dp toolbar cap); ordinary toolbar circles unchanged. Compare with the right-side action circles.
+
+## Workflow: skip unchanged bundles
+- Push a workflow-only or Markdown-only change to main/dev: build compiles, publish logs `Same official upstream and bundle sources as …; skip publishing.` and creates no Release or manifest commit. A change to a .java/.kt/apply.py/sign_mpp.py file, or a new official upstream release, still publishes. `workflow_dispatch` with `force: true` publishes regardless. New manifests carry `source_commit`.

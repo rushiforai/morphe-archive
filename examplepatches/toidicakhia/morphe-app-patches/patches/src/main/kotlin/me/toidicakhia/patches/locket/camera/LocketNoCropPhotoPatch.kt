@@ -11,7 +11,7 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private object CropResultFingerprint : Fingerprint(
     definingClass = "Lcom/canhub/cropper/CropImageActivity;",
-    name = "v",
+    name = "u",
     parameters = listOf("Landroid/net/Uri;", "Ljava/lang/Exception;", "I"),
     returnType = "V"
 )

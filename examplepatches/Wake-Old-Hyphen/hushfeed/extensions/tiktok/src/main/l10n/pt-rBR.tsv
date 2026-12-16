@@ -2787,6 +2787,9 @@ Couldn't load your comments. Try again.	Não foi possível carregar seus coment�
 Loading your comments	Carregando seus comentários
 No comments to show	Nenhum comentário para mostrar
 No text	Sem texto
+[Sticker]	[Figurinha]
+[Voice comment]	[Comentário de voz]
+[No text]	[Sem texto]
 Nothing to remove	Nada para remover
 Done. %1$d removed.	Pronto. %1$d removidos.
 Stopped. %1$d removed.	Parado. %1$d removidos.
@@ -3216,7 +3219,7 @@ Pinned videos take their place in the order instead of staying at the top, so Ne
 Hide or reorder profile tabs	Ocultar ou reordenar abas do perfil
 Pick the tabs to hide from the strip above a profile's videos, such as Reposts or Liked videos, and use the arrows to put the rest in your order. One tab always stays. Restart TikTok to apply this.	Escolha as abas a ocultar na faixa acima dos vídeos de um perfil, como Republicações ou Vídeos curtidos, e use as setas para colocar as outras na sua ordem. Uma aba sempre fica. Reinicie o TikTok para aplicar.
 Hide tips on your profile	Ocultar dicas no seu perfil
-Hide the Add bio prompt and the tip bubbles TikTok points at things on your own profile. You can still add a bio from Edit profile.	Oculta o aviso Adicionar bio e os balões de dica que o TikTok aponta para coisas no seu próprio perfil. Você ainda pode adicionar uma bio em Editar Perfil.
+Hide the Add bio and Add college prompts and the tip bubbles TikTok points at things on your own profile. You can still add them from Edit profile.	Oculta os avisos Adicionar bio e Adicionar faculdade e os balões de dica que o TikTok aponta para coisas no seu próprio perfil. Você ainda pode adicioná-los em Editar Perfil.
 Show the picture before saving	Mostrar a foto antes de salvar
 With the long press save on, holding a profile picture opens it full screen at full size, with a Save button under it.	Com o salvamento ao segurar ativado, segurar uma foto de perfil abre a foto em tela cheia e em tamanho cheio, com um botão Salvar embaixo.
 The profile picture couldn't be loaded. Try again.	A foto de perfil não carregou. Tente de novo.
@@ -3972,7 +3975,7 @@ Hide the email prompt	Esconder o convite para e-mails
 The banner at the top of the Inbox that asks you to subscribe to emails about your account stops showing, and doesn't come back after a few days.	O banner no topo da caixa de entrada que pede para você assinar e-mails sobre sua conta deixa de aparecer e não volta depois de alguns dias.
 # context: Comments: hide the sticker sets TikTok itself puts in the sticker panel of comments and chats, which can't be removed there (#640)
 Hide TikTok's sticker sets	Ocultar os pacotes de figurinhas do TikTok
-The sticker sets TikTok adds to the sticker panel in comments and chats, the ones you can't remove, stop showing. Sets you made or added stay.	Os pacotes de figurinhas que o TikTok coloca no painel de figurinhas dos comentários e das conversas, os que você não consegue remover, deixam de aparecer. Os pacotes que você criou ou adicionou continuam.
+TikTok's own sticker sets stop showing in the sticker panel in comments and chats, the ones it adds for you and any from its sticker store. Sets you made stay.	Os pacotes de figurinhas do próprio TikTok deixam de aparecer no painel de figurinhas dos comentários e das conversas, os que ele coloca para você e os da loja de figurinhas. Os pacotes que você criou continuam.
 # context: Inbox page: switch that hides the full-page prompt to post your own story that TikTok can add after the last story in the full-screen story viewer (#449). Not the Create circle in the tray; follow the existing 'Hide the Create circle in story rows' wording for Create
 Hide the Create a story page	Esconder a página Criar um story
 # context: Inbox page: note under 'Hide the Create a story page' (#449). The last sentence matches the existing 'Restart TikTok to apply this' entry
@@ -4266,3 +4269,25 @@ Video stats cleared	Estatísticas de vídeos limpas
 Draw videos inside TikTok	Desenhar os vídeos dentro do TikTok
 # context: Playback page: summary of the switch under Play SDR instead of HDR (#698)
 Draws videos inside TikTok instead of on a layer of their own, so a video with no standard version (Dolby Vision, HDR10+) stays at normal brightness too. That takes more work and a little more battery, so turn it off if the feed feels choppy. Needs Play SDR instead of HDR.	Desenha os vídeos dentro do TikTok em vez de numa camada própria, assim um vídeo sem versão padrão (Dolby Vision, HDR10+) também fica no brilho normal. Isso exige mais trabalho e um pouco mais de bateria, então desative se o feed estiver travando. Precisa de Reproduzir em SDR em vez de HDR.
+# context: Playback page: switch under Fit the video to the screen (#647)
+Keep the video below the top tabs	Manter o vídeo abaixo das abas de cima
+# context: Playback page: summary of the switch under Fit the video to the screen (#647)
+With Fit the video to the screen on, a video in the main feed starts under TikTok's top tabs instead of behind them, and gets a little smaller when it has to.	Com Ajustar o vídeo à tela ligado, um vídeo no feed principal começa abaixo das abas de cima do TikTok em vez de atrás delas, e fica um pouco menor quando precisa.
+# context: Privacy page: the row that deletes every Activity notification one at a time, its countdown and its running count (#622)
+Remove all notifications	Remover todas as notificações
+Deletes every notification on your Activity page one after another.	Apaga cada notificação da sua página Atividade, uma após a outra.
+Removing all notifications in %1$d	Removendo todas as notificações em %1$d
+Removing notifications in %1$d	Removendo notificações em %1$d
+Notifications removed: %1$d	Notificações removidas: %1$d
+# context: Feed row title: hides the Share with bar with friends' pictures TikTok shows under some videos (#713); Share with is the text TikTok shows in that bar
+Hide the Share with bar	Ocultar a barra Compartilhar com
+# context: Summary of the row above
+Takes out the Share with bar with your friends' pictures that TikTok puts under some videos. The share button on the right still works.	Tira a barra Compartilhar com, com as fotos dos seus amigos, que o TikTok coloca embaixo de alguns vídeos. O botão de compartilhar à direita continua funcionando.
+# context: Downloads row title: saved photos and videos get the date the post was published instead of the day they were saved (PR #712)
+Date saves by when they were posted	Datar salvos pela publicação
+# context: Summary of the row above
+Photos and videos you save carry the date the post went up, so your gallery sorts them by that day instead of the day you saved them.	Fotos e vídeos que você salva levam a data em que o post foi publicado, então sua galeria os organiza por esse dia em vez do dia em que você salvou.
+# context: Downloads row title: each creator's saves go in a folder named after that creator (#706); creator is the account that posted
+Folder per creator	Pasta por criador
+# context: Summary of the row above; keep {creator}/ exactly as written
+Each creator's videos and photos go in a folder named after them, inside the destinations above. It's the same as starting a filename with {creator}/.	Os vídeos e fotos de cada criador vão para uma pasta com o nome dele, dentro dos destinos acima. É o mesmo que começar um nome de arquivo com {creator}/.

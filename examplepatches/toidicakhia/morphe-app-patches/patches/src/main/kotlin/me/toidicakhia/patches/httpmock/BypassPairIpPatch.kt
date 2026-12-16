@@ -1,8 +1,8 @@
 package me.toidicakhia.patches.httpmock
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import me.toidicakhia.patches.shared.Constants.HTTPMOCK_COMPATIBILITY
+import me.toidicakhia.patches.shared.bypassPairIpLicenseClient
 
 @Suppress("unused")
 val bypassPairIpPatch = bytecodePatch(
@@ -16,7 +16,7 @@ val bypassPairIpPatch = bytecodePatch(
     execute {
         // PairIP's license check lives in the stub dex that ships in the APK
         // (com.pairip.licensecheck.LicenseClient in classes.dex).
-        CheckLicenseFingerprint.match().method.addInstructions(0, "return-void")
+        bypassPairIpLicenseClient()
 
         // The security-check dialog method only exists inside the hardened
         // payload; the workspace finalize disables it when re-encrypting.

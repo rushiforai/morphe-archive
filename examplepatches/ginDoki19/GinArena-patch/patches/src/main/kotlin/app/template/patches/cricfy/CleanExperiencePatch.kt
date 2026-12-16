@@ -7,6 +7,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.COMPATIBILITY_CRICFY_TV
+import app.template.patches.shared.patching.checkOptionMarker
+import app.template.patches.shared.patching.addOptionMarker
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction30t
@@ -58,9 +60,20 @@ val removeAdsProxyAndRestrictionsPatch = bytecodePatch(
     )
 
     // Register shared native/asset strip option on this user-facing patch.
-    stripNativeBloatOption()
+    val stripNativeBloat by stripNativeBloatOption()
 
     execute {
+        check(packageMetadata.packageName == "com.cricfytv.sports" && packageMetadata.versionName == "7.5" && packageMetadata.versionCode == "55")
+        val stockBootstrap = classDefByOrNull("Lcom/android/vending/App;")?.methods
+            ?.singleOrNull { it.name == "e" && it.returnType == "V" && it.parameterTypes.map { p -> p.toString() } == listOf("Landroid/content/Context;") }
+            ?.implementation?.instructions?.any { instruction ->
+                ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string == "cashraven_enabled"
+            } == true
+        val optionMarkerToAdd = checkOptionMarker(
+            "Lcom/android/vending/App;", "ginCricfy75Options",
+            listOf(hidePromoMarquee, bypassUpdateGate, blockPromoPushNotifications, bypassEnvironmentChecks, stripNativeBloat),
+            pristine = stockBootstrap,
+        )
         // ====================================================================
         // 1. Remove CashRaven Bandwidth-Sharing Proxy & Guard Drawer UI
         // ====================================================================
@@ -525,6 +538,7 @@ val removeAdsProxyAndRestrictionsPatch = bytecodePatch(
                 }
             }
         }
+        addOptionMarker("Lcom/android/vending/App;", optionMarkerToAdd)
     }
 }
 

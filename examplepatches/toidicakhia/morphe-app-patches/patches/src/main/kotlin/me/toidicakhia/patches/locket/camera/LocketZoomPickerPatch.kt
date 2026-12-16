@@ -30,8 +30,6 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val ZOOM_PICKER =
     "Lme/toidicakhia/extension/locket/camera/LocketZoomPicker;"
-private const val CAMERA_CONTROLS =
-    "Lme/toidicakhia/extension/locket/camera/LocketCameraControls;"
 
 @Suppress("unused")
 val locketZoomPickerPatch = bytecodePatch(
@@ -44,7 +42,7 @@ val locketZoomPickerPatch = bytecodePatch(
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
-    dependsOn(locketCameraZoomClampPatch)
+    dependsOn(locketCameraZoomClampPatch, locketCameraControlsPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
@@ -55,15 +53,9 @@ val locketZoomPickerPatch = bytecodePatch(
             // 🐉 zoom-picker-patch-24eb15
         onCreate.addInstruction(
             returnIndex,
-            "invoke-static {p0}, $ZOOM_PICKER->install(Landroid/app/Activity;)V"
+            // Range form: p0 is v16 in MainActivity.onCreate (.locals 16) in 2.5.1.
+            "invoke-static/range {p0 .. p0}, $ZOOM_PICKER->install(Landroid/app/Activity;)V"
         )
-
-        LocketCameraControlVisibilityFingerprint.matchSingle().method.apply {
-            addInstruction(
-                0,
-                "invoke-static {p0, p3}, $CAMERA_CONTROLS->onCameraControlVisibility(ZLjava/lang/Object;)V"
-            )
-        }
 
         LocketZoomButtonFingerprint.matchSingle().method.apply {
             addInstruction(0, "return-void")

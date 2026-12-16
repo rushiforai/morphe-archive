@@ -2,6 +2,14 @@
 
 All notable changes to Rambler Bangla. Dates are AEST/AEDT.
 
+## [40.17.0] - 2026-12-16
+
+### Added
+- **Optional Bangla (Bangladesh) Akkhor Keyboard Layout (`#172`, Patch #70):**
+  - Added a standalone fail-closed Morphe patch (**`Rambler Bangla Akkhor Keyboard Layout`**) exposing the two-page **Akkhor** layout (`11-11-9` rows + Shift & Backspace, exact 62 NFC-normalized unshifted/shifted keys) under **Gboard → Settings → Languages → Bangla (Bangladesh)** (`bn-BD` only).
+  - Kept **OFF / unchecked by default** after the stock `Bangla` layout so existing users are unaffected unless they explicitly check **Akkhor** (`অক্ষর`).
+  - Added Kotlin unit tests (`RamblerBanglaAkkhorLayoutPatchTest`) and live Android 15 KVM emulator E2E verification (`.github/workflows/akkhor-e2e.yml`, `scripts/akkhor_e2e.py`).
+
 ## [40.16.0] - 2026-12-15
 
 **Polished About Page — ordered Rambler Bangla section and cleaner labels.**

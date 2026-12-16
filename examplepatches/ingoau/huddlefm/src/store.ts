@@ -30,6 +30,9 @@ export const permissionPresets = {
   ),
 };
 
+// A huddle lasts hours at most, so a block this old is of one long over.
+export const huddleBlockMaxAgeMs = 2 * 24 * 60 * 60_000;
+
 /** Music, or watching videos together on a screen share. */
 export const mediaModes = ["music", "video"] as const;
 export type MediaMode = (typeof mediaModes)[number];
@@ -951,6 +954,15 @@ export class Store {
       -- as a channel manager or workspace admin chose.
       CREATE TABLE IF NOT EXISTS channel_blocks (
         channel_id TEXT PRIMARY KEY,
+        blocked_by TEXT NOT NULL,
+        blocked_at INTEGER NOT NULL
+      );
+      -- Huddles HuddleFM is kept out of until they end, as whoever ended
+      -- their session chose: keyed by the huddle's call, which a new huddle
+      -- in the same channel does not share.
+      CREATE TABLE IF NOT EXISTS huddle_blocks (
+        call_id TEXT PRIMARY KEY,
+        channel_id TEXT NOT NULL,
         blocked_by TEXT NOT NULL,
         blocked_at INTEGER NOT NULL
       );
@@ -2753,6 +2765,57 @@ export class Store {
           blocked_at = excluded.blocked_at`,
       )
       .run(channelId, userId, Date.now());
+  }
+
+  /** Who kept HuddleFM out of the huddle on this call, and when, if anyone. */
+  huddleBlock(
+    callId: string,
+  ): { channelId: string; blockedBy: string; blockedAt: number } | undefined {
+    const row = this.db
+      .query(
+        "SELECT channel_id, blocked_by, blocked_at FROM huddle_blocks WHERE call_id = ?",
+      )
+      .get(callId) as {
+      channel_id: string;
+      blocked_by: string;
+      blocked_at: number;
+    } | null;
+    return row
+      ? {
+          channelId: row.channel_id,
+          blockedBy: row.blocked_by,
+          blockedAt: row.blocked_at,
+        }
+      : undefined;
+  }
+
+  /**
+   * Keeps HuddleFM out of the huddle on this call until it ends, or lets it
+   * back in without a block. Blocks of huddles long over, whose end was
+   * never heard of, go as another is made.
+   */
+  setHuddleBlock(
+    callId: string,
+    block: { channelId: string; userId: string } | undefined,
+    now = Date.now(),
+  ) {
+    if (!block) {
+      this.db.query("DELETE FROM huddle_blocks WHERE call_id = ?").run(callId);
+      return;
+    }
+    this.db.transaction(() => {
+      this.db
+        .query("DELETE FROM huddle_blocks WHERE blocked_at < ?")
+        .run(now - huddleBlockMaxAgeMs);
+      this.db
+        .query(
+          `INSERT INTO huddle_blocks (call_id, channel_id, blocked_by, blocked_at)
+          VALUES (?, ?, ?, ?)
+          ON CONFLICT (call_id) DO UPDATE SET channel_id = excluded.channel_id,
+            blocked_by = excluded.blocked_by, blocked_at = excluded.blocked_at`,
+        )
+        .run(callId, block.channelId, block.userId, now);
+    })();
   }
 
   setPermission(sessionId: string, capability: string, allowed: boolean) {

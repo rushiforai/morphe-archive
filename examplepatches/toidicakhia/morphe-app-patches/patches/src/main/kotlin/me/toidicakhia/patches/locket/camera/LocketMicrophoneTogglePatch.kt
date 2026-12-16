@@ -28,6 +28,8 @@ import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
@@ -35,10 +37,10 @@ import me.toidicakhia.patches.util.addPermission
 
 private const val ANDROID_MANIFEST = "AndroidManifest.xml"
 
-// Locket 2.4.1 does not declare RECORD_AUDIO, so the runtime request in
+// Locket 2.5.1 does not declare RECORD_AUDIO, so the runtime request in
 // LocketMicrophone.requestIfNeeded auto-denies and audio-enabled
 // recordings fail to start on real devices (issue #125).
-private val locketMicrophonePermissionPatch = resourcePatch {
+internal val locketMicrophonePermissionPatch = resourcePatch {
     execute {
         document(ANDROID_MANIFEST).use { manifest ->
             manifest.addPermission("android.permission.RECORD_AUDIO")
@@ -47,8 +49,6 @@ private val locketMicrophonePermissionPatch = resourcePatch {
 }
 
 private const val MICROPHONE = "Lme/toidicakhia/extension/locket/camera/LocketMicrophone;"
-private const val CAMERA_CONTROLS =
-    "Lme/toidicakhia/extension/locket/camera/LocketCameraControls;"
 
 @Suppress("unused")
 val locketMicrophoneTogglePatch = bytecodePatch(
@@ -59,7 +59,7 @@ val locketMicrophoneTogglePatch = bytecodePatch(
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
-    dependsOn(locketRecordVideoPatch, locketMicrophonePermissionPatch)
+    dependsOn(locketRecordVideoPatch, locketMicrophonePermissionPatch, locketCameraControlsPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
@@ -69,7 +69,8 @@ val locketMicrophoneTogglePatch = bytecodePatch(
             .indexOfLast { it.opcode == Opcode.RETURN_VOID }
         onCreate.addInstruction(
             returnIndex,
-            "invoke-static {p0}, $MICROPHONE->installButton(Landroid/app/Activity;)V"
+            // Range form: p0 is v16 in MainActivity.onCreate (.locals 16) in 2.5.1.
+            "invoke-static/range {p0 .. p0}, $MICROPHONE->installButton(Landroid/app/Activity;)V"
         )
 
         val startMethod = LocketPendingRecordingStartFingerprint.matchSingle().method
@@ -78,7 +79,7 @@ val locketMicrophoneTogglePatch = bytecodePatch(
         val startBody = startImplementation.instructions.toList()
         val newIndex = startBody.indexOfFirst { instruction ->
             instruction.opcode == Opcode.NEW_INSTANCE &&
-                (instruction as? ReferenceInstruction)?.reference?.toString() == "Ld51;"
+                (instruction as? ReferenceInstruction)?.reference?.toString() == "Lu51;"
         }
         // 🐉 microphone-toggle-patch-91e254
         if (newIndex < 0) {
@@ -93,6 +94,27 @@ val locketMicrophoneTogglePatch = bytecodePatch(
         val setInvoke = startBody[setIndex] as? FiveRegisterInstruction
             ?: throw PatchException("The recording audio flag write is not a 35c invoke.")
         val audioRegister = setInvoke.registerD
+        // The boolean argument register is reused after the flag write:
+        // in 2.5.1 it is the byte selector (0) for the runnable that
+        // services the pending recording. Writing audioEnabled() into
+        // it without restoring it makes mic-on recordings never start
+        // (issue #125). Verify it holds the constant false here, then
+        // restore that constant right after the write (higher index
+        // first so the earlier insertion point stays valid).
+        val lastWriteIndex = (setIndex - 1 downTo 0).firstOrNull { index ->
+            val instruction = startBody[index]
+            instruction is OneRegisterInstruction && instruction.registerA == audioRegister
+        } ?: throw PatchException("Could not locate the recording audio flag initialisation.")
+        val lastWrite = startBody[lastWriteIndex]
+        if (lastWrite.opcode != Opcode.CONST_4 ||
+            (lastWrite as? NarrowLiteralInstruction)?.narrowLiteral != 0
+        ) {
+            throw PatchException(
+                "Recording audio flag register v$audioRegister is not the expected " +
+                    "false constant; refusing to clobber a reused register."
+            )
+        }
+        startMethod.addInstruction(setIndex + 1, "const/4 v$audioRegister, 0x0")
         startMethod.addInstructions(
             setIndex,
             """
@@ -100,12 +122,5 @@ val locketMicrophoneTogglePatch = bytecodePatch(
                 move-result v$audioRegister
             """.trimIndent()
         )
-
-        LocketCameraControlVisibilityFingerprint.matchSingle().method.apply {
-            addInstruction(
-                0,
-                "invoke-static {p0, p3}, $CAMERA_CONTROLS->onCameraControlVisibility(ZLjava/lang/Object;)V"
-            )
-        }
     }
 }

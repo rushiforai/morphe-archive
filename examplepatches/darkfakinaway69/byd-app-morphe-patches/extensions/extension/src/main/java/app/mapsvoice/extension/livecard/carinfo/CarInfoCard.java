@@ -31,7 +31,7 @@ public final class CarInfoCard {
         void onCarInfoClose();
     }
 
-    private static final long READ_MS = 5_000;
+    private static final long READ_MS = 2_000;
     static final ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "MapsCarInfo");
         t.setDaemon(true);

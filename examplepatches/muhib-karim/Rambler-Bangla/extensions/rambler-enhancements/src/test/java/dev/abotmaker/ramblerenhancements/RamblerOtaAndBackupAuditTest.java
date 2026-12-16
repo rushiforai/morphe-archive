@@ -366,28 +366,28 @@ public final class RamblerOtaAndBackupAuditTest {
         Application app = RuntimeEnvironment.getApplication();
 
         // Stable ranks above prerelease on equal numeric core; prereleases compare properly.
-        assertTrue(RamblerAutoUpdater.compareVersions("v40.16.0", "40.16.0-beta.1") > 0);
-        assertTrue(RamblerAutoUpdater.isNewerVersion("v40.16.0", "40.16.0-beta.1"));
-        assertTrue(RamblerAutoUpdater.compareVersions("v40.16.0-rc.1", "40.16.0") < 0);
-        assertFalse(RamblerAutoUpdater.isNewerVersion("v40.16.0-rc.1", "40.16.0"));
-        assertTrue(RamblerAutoUpdater.compareVersions("v40.16.0-beta.2", "40.16.0-beta.1") > 0);
-        assertEquals(0, RamblerAutoUpdater.compareVersions("v40.16.0", "40.16.0"));
+        assertTrue(RamblerAutoUpdater.compareVersions("v40.17.0", "40.17.0-beta.1") > 0);
+        assertTrue(RamblerAutoUpdater.isNewerVersion("v40.17.0", "40.17.0-beta.1"));
+        assertTrue(RamblerAutoUpdater.compareVersions("v40.17.0-rc.1", "40.17.0") < 0);
+        assertFalse(RamblerAutoUpdater.isNewerVersion("v40.17.0-rc.1", "40.17.0"));
+        assertTrue(RamblerAutoUpdater.compareVersions("v40.17.0-beta.2", "40.17.0-beta.1") > 0);
+        assertEquals(0, RamblerAutoUpdater.compareVersions("v40.17.0", "40.17.0"));
 
         // Case-insensitive %2e rejection in download allowlist.
         assertFalse(RamblerAutoUpdater.isAllowedDownloadUrl(
-                RamblerAutoUpdater.ALLOWED_DOWNLOAD_PREFIX + "v40.16.0/%2e%2e/evil.apk"));
+                RamblerAutoUpdater.ALLOWED_DOWNLOAD_PREFIX + "v40.17.0/%2e%2e/evil.apk"));
         assertFalse(RamblerAutoUpdater.isAllowedDownloadUrl(
-                RamblerAutoUpdater.ALLOWED_DOWNLOAD_PREFIX + "v40.16.0/%2E%2E/evil.apk"));
+                RamblerAutoUpdater.ALLOWED_DOWNLOAD_PREFIX + "v40.17.0/%2E%2E/evil.apk"));
         assertTrue(RamblerAutoUpdater.isAllowedDownloadUrl(
-                RamblerAutoUpdater.ALLOWED_DOWNLOAD_PREFIX + "v40.16.0/RamblerBangla-v40.16.0.apk"));
+                RamblerAutoUpdater.ALLOWED_DOWNLOAD_PREFIX + "v40.17.0/RamblerBangla-v40.17.0.apk"));
 
         // ReleaseInfo.htmlUrl strictly validated against repo URL prefix, else falls back.
         RamblerAutoUpdater.ReleaseInfo untrustedHtml = new RamblerAutoUpdater.ReleaseInfo(
-                "v40.17.0",
-                "40.17.0",
+                "v40.18.0",
+                "40.18.0",
                 "https://evil.example.com/phish",
-                "RamblerBangla-v40.17.0.apk",
-                RamblerAutoUpdater.ALLOWED_DOWNLOAD_PREFIX + "v40.17.0/RamblerBangla-v40.17.0.apk",
+                "RamblerBangla-v40.18.0.apk",
+                RamblerAutoUpdater.ALLOWED_DOWNLOAD_PREFIX + "v40.18.0/RamblerBangla-v40.18.0.apk",
                 1024L,
                 "",
                 "Notes");

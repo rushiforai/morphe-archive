@@ -16,6 +16,9 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.shared.litho.context.conversionContextPatch
+import app.morphe.patches.shared.textcomponent.hookTextComponent
+import app.morphe.patches.shared.textcomponent.textComponentPatch
 import app.morphe.patches.youtube.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE
 import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
 import app.morphe.patches.youtube.utils.patch.PatchList.FORCE_SYSTEM_FONT
@@ -52,6 +55,8 @@ val forceSystemFontPatch = bytecodePatch(
         sharedExtensionPatch,
         settingsPatch,
         versionCheckPatch,
+        conversionContextPatch,
+        textComponentPatch,
     )
 
     compatibleWith(COMPATIBILITY_YOUTUBE)
@@ -70,9 +75,11 @@ val forceSystemFontPatch = bytecodePatch(
             hookTypefaceRegistry()
         }
 
-        // Both role-aware callsites are present in 21.45.90 and 21.49.128.
+        // The Marquee heading and formatted-run paths are present in 21.45.90 and 21.49.128.
         if (is_21_45_or_greater) {
             hookMarqueeTypography()
+            hookElementsMarqueeFontProvider()
+            hookTextComponent(EXTENSION_CLASS, "restoreElementsHeadingWeight")
         }
 
         FontResourceLoaderFingerprint.method.apply {
@@ -115,6 +122,28 @@ val forceSystemFontPatch = bytecodePatch(
             )
         }
     }
+}
+
+private fun BytecodePatchContext.hookElementsMarqueeFontProvider() {
+    val provider = ElementsMarqueeFontProviderFingerprint.methodOrNull
+    // One scratch local is enough; the resolver's four input registers must fit invoke-static.
+    val locals = provider?.implementation?.registerCount?.minus(6) ?: 0
+    if (provider == null || AccessFlags.STATIC.isSet(provider.accessFlags) || locals !in 1..10) {
+        printWarn("Force system font: Elements formatted font provider not supported; keeping its requested weights.")
+        return
+    }
+
+    val hook = "$EXTENSION_CLASS->getElementsMarqueeHeadlineTypeface(Ljava/lang/String;IZLjava/lang/String;)$TYPEFACE"
+    provider.addInstructionsWithLabels(
+        0,
+        """
+            invoke-static { p2, p3, p4, p5 }, $hook
+            move-result-object v0
+            if-eqz v0, :original
+            return-object v0
+        """,
+        ExternalLabel("original", provider.getInstruction(0)),
+    )
 }
 
 private fun BytecodePatchContext.hookMarqueeTypography() {

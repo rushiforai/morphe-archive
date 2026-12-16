@@ -1,3 +1,9 @@
+## [1.13.3](https://github.com/FoxxoOwO/foxxo-patches/compare/v1.13.2...v1.13.3) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **vampiresurvivors:** warn that incomplete bundles hang on the splash screen ([56fa155](https://github.com/FoxxoOwO/foxxo-patches/commit/56fa1558e796a5ee7e382e358b9bc6df725f515c))
+
 ## [1.13.2](https://github.com/FoxxoOwO/foxxo-patches/compare/v1.13.1...v1.13.2) (2026-12-15)
 
 ### 🐛 Bug Fixes

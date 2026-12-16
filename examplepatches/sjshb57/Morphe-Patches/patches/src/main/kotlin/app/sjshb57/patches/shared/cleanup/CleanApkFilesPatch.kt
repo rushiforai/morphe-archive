@@ -2,7 +2,6 @@ package app.sjshb57.patches.shared.cleanup
 
 import app.morphe.patcher.patch.deleteResource
 import app.morphe.patcher.patch.listApkEntries
-import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.patch.patch
 import app.sjshb57.patches.shared.compat.AppCompatibilities
 
@@ -12,16 +11,11 @@ val cleanApkFilesPatch = patch(
     description = "Removes selected auxiliary files from the APK root. May affect some features.",
     default = true
 ) {
-    compatibleWith(AppCompatibilities.MI_MUSIC, AppCompatibilities.WEIBO_INTL, AppCompatibilities.NEAT_READER, AppCompatibilities.BATTERY_GURU, AppCompatibilities.VOMIC, AppCompatibilities.PIXEL_STUDIO, AppCompatibilities.GEOMETRY_DASH_SUBZERO)
+    compatibleWith(AppCompatibilities.MI_MUSIC, AppCompatibilities.WEIBO_INTL, AppCompatibilities.NEAT_READER, AppCompatibilities.BATTERY_GURU, AppCompatibilities.VOMIC, AppCompatibilities.PIXEL_STUDIO, AppCompatibilities.GEOMETRY_DASH_SUBZERO, AppCompatibilities.GEOMETRY_DASH_MELTDOWN, AppCompatibilities.GEOMETRY_DASH_WORLD, AppCompatibilities.GEOMETRY_DASH_LITE)
     category("Cleanup")
 
     finalize {
         val entries = listApkEntries().toSet()
-        val retainedFiles = if (packageMetadata.packageName == "com.robtopx.geometrydashsubzero") {
-            setOf("hsdp.properties", "stamp-cert-sha256")
-        } else {
-            emptySet()
-        }
         listOf(
             "account.proto",
             "ads-mobile-sdk.properties",
@@ -83,6 +77,6 @@ val cleanApkFilesPatch = patch(
             "review.properties",
             "stamp-cert-sha256",
             "user-messaging-platform.properties",
-        ).filter { it in entries && it !in retainedFiles }.forEach { deleteResource(it) }
+        ).filter { it in entries }.forEach { deleteResource(it) }
     }
 }

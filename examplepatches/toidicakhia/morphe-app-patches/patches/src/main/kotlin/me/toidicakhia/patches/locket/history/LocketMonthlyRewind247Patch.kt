@@ -20,32 +20,14 @@
 
 package me.toidicakhia.patches.locket.history
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.util.matchSingle
-import me.toidicakhia.patches.locket.*
-import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
-import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
-
-private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
 @Suppress("unused")
-val locketMonthlyRewind247Patch = bytecodePatch(
+val locketMonthlyRewind247Patch = locketConfigTogglePatch(
     name = "Monthly Rewind 24/7",
     description = "Keeps the Monthly Rewind recap window available throughout the month. " +
         "Server availability still applies. Applies after restart.",
-    default = true
-) {
-    compatibleWith(LOCKET_COMPATIBILITY)
-    category(LocketCategories.HISTORY)
-    dependsOn(locketExtraMenuPatch)
-    dependsOn(locketConfigConstantsPatch)
-    extendWith("extensions/extension.mpe")
-
-    execute {
-    // 🐉 monthly-rewind-247-02198f
-        LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(1, "invoke-static {}, $SETTINGS->markMonthlyRewindPatchApplied()V")
-        }
-    }
-}
+    category = LocketCategories.HISTORY,
+    markMethod = "markMonthlyRewindPatchApplied",
+)

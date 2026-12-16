@@ -11,14 +11,16 @@ import app.morphe.patcher.patch.patch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
 private val target = Compatibility(
     name = "Blinkit",
     packageName = "com.grofers.customerapp",
     apkFileType = ApkFileType.APKM,
     appIconColor = 0xF8CB46,
-    targets = listOf(AppTarget(version = "18.44.0",
-        versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180440),
+    targets = listOf(AppTarget(version = "18.45.1",
+        versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180451),
         isExperimental = false))
 )
 
@@ -29,11 +31,11 @@ private object Haptic : Fingerprint(
 
 private const val RATING_CLASS = "Lcom/blinkit/commons/ui/ui/popup/BlinkitAppRatingDialogFragment;"
 private object DialogDispatcher : Fingerprint(
-    definingClass = "Lcom/blinkit/quickdelivery/base/action/i;",
+    definingClass = "Lcom/blinkit/quickdelivery/base/action/h;",
     name = "h",
     parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;",
         "Lcom/blinkit/commons/ui/ui/popup/BlinkitGenericDialogData;",
-        "Landroidx/fragment/app/w0;", "Ljava/lang/Integer;"),
+        "Landroidx/fragment/app/x0;", "Ljava/lang/Integer;"),
     returnType = "V"
 )
 
@@ -75,8 +77,8 @@ val hideRatingDialog = patch(
         check(m.parameterTypes.map { it.toString() } == listOf(
             "Landroid/content/Context;", "Ljava/lang/String;",
             "Lcom/blinkit/commons/ui/ui/popup/BlinkitGenericDialogData;",
-            "Landroidx/fragment/app/w0;", "Ljava/lang/Integer;"))
-        check(m.accessFlags == 9 && m.implementation?.registerCount == 37)
+            "Landroidx/fragment/app/x0;", "Ljava/lang/Integer;"))
+        check(m.accessFlags == 9 && m.implementation?.registerCount == 33)
         val instructions = checkNotNull(m.implementation).instructions
         val matches = instructions.withIndex().filter { (_, ins) ->
             ins.opcode == Opcode.NEW_INSTANCE &&
@@ -88,3 +90,83 @@ val hideRatingDialog = patch(
     }
 }
 
+
+private object AutomaticReviewObserver : Fingerprint(
+    definingClass = "Lcom/blinkit/quickdelivery/quickDeliveryCrystalPage/view/d;",
+    name = "invoke", parameters = listOf("Ljava/lang/Object;"), returnType = "Ljava/lang/Object;"
+)
+
+private object DelayedAutomaticReview : Fingerprint(
+    definingClass = "Lcom/blinkit/consumerapp/ui/screens/support/viewmodel/a;",
+    name = "U", parameters = listOf("Ljava/lang/Object;"), returnType = "Ljava/lang/Object;"
+)
+
+private const val REVIEW_RESPONSE_CLASS = "Lcom/blinkit/quickdelivery/ui/screens/trackOrder/models/c;"
+
+@Suppress("unused")
+val hidePostDeliveryReview = patch(
+    name = "Hide post-delivery review prompt",
+    description = "Hides automatic in-app review prompts after delivery. Manual order ratings remain available.",
+    default = true
+) {
+    compatibleWith(target)
+    extendWith("extensions/extension.mpe")
+    execute {
+        val observer = AutomaticReviewObserver.method
+        check(observer.implementation?.registerCount == 21)
+        val code = checkNotNull(observer.implementation).instructions
+        val matches = code.indices.filter { i ->
+            val ref = (code[i] as? ReferenceInstruction)?.reference as? MethodReference
+            code[i].opcode == Opcode.INVOKE_VIRTUAL &&
+                ref?.definingClass == REVIEW_RESPONSE_CLASS && ref.name == "b" &&
+                ref.parameterTypes.isEmpty() && ref.returnType == "Z"
+        }
+        check(matches.size == 1) { "Expected one automatic review eligibility read" }
+        val i = matches.single()
+        check(i + 2 < code.size)
+        check(code[i + 1].opcode == Opcode.MOVE_RESULT &&
+            (code[i + 1] as? OneRegisterInstruction)?.registerA == 2)
+        check(code[i + 2].opcode == Opcode.IF_EQZ &&
+            (code[i + 2] as? OneRegisterInstruction)?.registerA == 2)
+
+        // The coroutine is shared with unrelated functionality. Target only the
+        // verified automatic-review launch branch and preserve its finishing check.
+        val delayed = DelayedAutomaticReview.method
+        check(delayed.implementation?.registerCount == 26)
+        val delayedCode = checkNotNull(delayed.implementation).instructions
+        val launches = delayedCode.indices.filter { j ->
+            if (j < 3) false else {
+                val launch = (delayedCode[j] as? ReferenceInstruction)?.reference as? MethodReference
+                val finishing = (delayedCode[j - 3] as? ReferenceInstruction)?.reference as? MethodReference
+                delayedCode[j].opcode == Opcode.INVOKE_VIRTUAL &&
+                    launch?.definingClass == "Landroidx/work/impl/model/f;" &&
+                    launch.name == "q" &&
+                    launch.parameterTypes.map { it.toString() } == listOf("Landroid/app/Activity;") &&
+                    launch.returnType == "V" &&
+                    delayedCode[j - 3].opcode == Opcode.INVOKE_VIRTUAL &&
+                    finishing?.definingClass == "Landroid/app/Activity;" &&
+                    finishing.name == "isFinishing" && finishing.parameterTypes.isEmpty() &&
+                    finishing.returnType == "Z" &&
+                    delayedCode[j - 2].opcode == Opcode.MOVE_RESULT &&
+                    (delayedCode[j - 2] as? OneRegisterInstruction)?.registerA == 2 &&
+                    delayedCode[j - 1].opcode == Opcode.IF_NEZ &&
+                    (delayedCode[j - 1] as? OneRegisterInstruction)?.registerA == 2
+            }
+        }
+        check(launches.size == 1) { "Expected one delayed automatic review launch" }
+
+        document("AndroidManifest.xml").use { markInstalled(it, "post_delivery_review") }
+        installCallback("RuntimePreferences")
+        // Preserve the API's original false value; never force eligibility on.
+        observer.addInstructions(i + 2, """
+            invoke-static {v2}, Ldev/vtsal/blinkit/extension/RuntimePreferences;->allowPostDeliveryReview(Z)Z
+            move-result v2
+        """.trimIndent())
+        // Re-read preferences after the native delay so switching ON cancels
+        // even an already scheduled review, without cancelling other work.
+        delayed.addInstructions(launches.single() - 1, """
+            invoke-static {v2}, Ldev/vtsal/blinkit/extension/RuntimePreferences;->skipPostDeliveryReview(Z)Z
+            move-result v2
+        """.trimIndent())
+    }
+}

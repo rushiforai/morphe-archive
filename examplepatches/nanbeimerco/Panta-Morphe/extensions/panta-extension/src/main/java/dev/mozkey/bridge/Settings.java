@@ -31,7 +31,8 @@ final class Settings {
     static final String SPACE_SEGMENT = "bridge.space_segment";
     /** Meltype automatic Japanese/English detection on QWERTY romaji & hardware keyboard. */
     static final String MELTYPE_AUTO_DETECT = "bridge.meltype_auto_detect";
-    static final String THREE_LAYER = "bridge.three_layer";
+    // bridge.three_layer (editing in the middle of the sentence) is always on since v1.4.3:
+    // no setting any more (libmozkey's ThreeLayerOn() ignores a stored value).
     static final String MELTYPE_AUTO_CANONICAL = "bridge.meltype_auto_canonical";
     static final String MELTYPE_USE_LEARNING = "bridge.meltype_use_learning";
     /** Glide typing: Sumire's best readings picked again with Mozc's conversion cost (Glide). */
@@ -150,10 +151,6 @@ final class Settings {
         bool(meltype, MELTYPE_USE_LEARNING, "日英の修正を学習する",
             "文節バーで英字・かなを切り替えた語を次回から優先します", true)
             .dependsOn = MELTYPE_AUTO_DETECT;
-
-        Section edit = section("文の途中の編集（実験的）");
-        bool(edit, THREE_LAYER, "文の途中を直しても前後を崩さない",
-            "実験的な機能です。入力中の文の途中で日本語・英語・かっこを挿入・編集しても文節が崩れず、後ろの文節は文脈に合わせて自動で再変換されます（手動で選んだ文節と英語は保持）", false);
 
         Section conv = section("変換");
         choice(conv, "live_conversion_min_key_length", "ライブ変換を始める文字数", "2",

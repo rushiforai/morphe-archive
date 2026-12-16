@@ -11,7 +11,7 @@ internal const val SERVICE_CLASS = "Lcom/openbubbles/wear/bridge/WearBridgeServi
 private const val MEDIA_PROVIDER_CLASS = "Lcom/openbubbles/wear/patch/CompanionMediaProvider;"
 private const val OPENBUBBLES_PACKAGE = "com.openbubbles.messaging"
 private const val OPENBUBBLES_VERSION = "2.0.0"
-private const val OPENBUBBLES_BUILD = 20002296
+private const val OPENBUBBLES_BUILD = 20002304
 private const val SEND_RETRY_INSTALLED = "com.openbubbles.wear.patch.SEND_RETRY"
 
 internal val openBubblesCompatibility = Compatibility(
@@ -133,6 +133,25 @@ val readyNotificationSettingsPatch = bytecodePatch(
 ) {
     compatibleWith(openBubblesCompatibility)
     dependsOn(sharedSettingsPatch)
+}
+
+private val chatExportManifestPatch = resourcePatch {
+    dependsOn(verifyBackendPatch)
+    execute {
+        document("AndroidManifest.xml").use(::addChatExportToManifest)
+    }
+}
+
+@Suppress("unused")
+val openBubblesChatExportPatch = bytecodePatch(
+    name = "Export chat",
+    description = "Saves a chat’s messages and available photos and videos as a ZIP from its conversation settings.",
+) {
+    compatibleWith(openBubblesCompatibility)
+    dependsOn(sharedExtensionPatch, chatExportManifestPatch)
+    execute {
+        addChatExportRow()
+    }
 }
 
 private fun app.morphe.patcher.patch.BytecodePatchContext.requireSupportedVersion() {

@@ -105,6 +105,10 @@ STREAMING_DATA_REQUEST_PATH = (
     "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/"
     "spoof/requests/StreamingDataRequest.java"
 )
+POTOKEN_MANAGER_PATH = (
+    "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/"
+    "spoof/potoken/PoTokenManager.java"
+)
 
 # Morphe 1.44.0-dev.3 added uncached download requests in the same constructor
 # and fetch loop that Dual VoT extends for ordinary byte-addressable audio
@@ -1458,6 +1462,26 @@ def merge_streaming_data_request_dev2602(source: str) -> str:
     )
 
 
+STREAMING_DATA_REQUEST_DEV2703_CONFLICT_BLOBS = (
+    "1d282b35968cdb321c249ecf8a7c743996309577",
+    "f4367adc0140208c9f30cd27a733ee1a8356688c",
+    "dedca70b7500d0ade0a951e314d2890ef8f16fa9",
+)
+
+# Upstream removed the video-id resolver. Keep the Dual direct-stream
+# parameters and playback-fetch gate on the simplified fetch call.
+STREAMING_RESOLVER_REMOVAL_CONFLICT = (
+    "93bb07a7471eb4c0f29b67d48b2a3f1b14a2099a9ccfe3ee90a241a37b8364f8",
+    lambda ours, theirs: ours.replace(
+        "fetch(resolveVideoIdToFetch(videoId),", "fetch(videoId,", 1
+    ),
+)
+
+
+def merge_streaming_data_request_dev2703(source: str) -> str:
+    return merge_reviewed_source_conflict(source, *STREAMING_RESOLVER_REMOVAL_CONFLICT)
+
+
 def merge_streaming_data_request_dev2508(source: str) -> str:
     # Keep the per-request client list and return direct audio failures before
     # Morphe's final retry, which can update the preferred playback client.
@@ -1490,6 +1514,7 @@ def resolve_streaming_data_request_conflict() -> None:
                        STREAMING_DATA_REQUEST_DEV2412_CONFLICT_BLOBS,
                        STREAMING_DATA_REQUEST_DEV2508_CONFLICT_BLOBS,
                        STREAMING_DATA_REQUEST_DEV2602_CONFLICT_BLOBS,
+                       STREAMING_DATA_REQUEST_DEV2703_CONFLICT_BLOBS,
                        STREAMING_DATA_REQUEST_STABLE260_CONFLICT_BLOBS,
                        STREAMING_DATA_REQUEST_STABLE240_CONFLICT_BLOBS):
         destination = ROOT / STREAMING_DATA_REQUEST_PATH
@@ -1506,6 +1531,7 @@ def resolve_streaming_data_request_conflict() -> None:
             STREAMING_DATA_REQUEST_DEV2412_CONFLICT_BLOBS: merge_streaming_data_request_dev2412,
             STREAMING_DATA_REQUEST_DEV2508_CONFLICT_BLOBS: merge_streaming_data_request_dev2508,
             STREAMING_DATA_REQUEST_DEV2602_CONFLICT_BLOBS: merge_streaming_data_request_dev2602,
+            STREAMING_DATA_REQUEST_DEV2703_CONFLICT_BLOBS: merge_streaming_data_request_dev2703,
             STREAMING_DATA_REQUEST_STABLE260_CONFLICT_BLOBS: merge_streaming_data_request_dev2602,
             STREAMING_DATA_REQUEST_STABLE240_CONFLICT_BLOBS: merge_streaming_data_request_stable240,
             STREAMING_DATA_REQUEST_DEV237_CONFLICT_BLOBS: merge_streaming_data_request_dev237,
@@ -1752,6 +1778,37 @@ def migrate_yandex_slide_dialog() -> None:
     # Do not overwrite any local edits to the reviewed caller.
     run("git", "diff", "--quiet", "HEAD", "--", caller)
     use_yandex_shared_slide_duration(caller)
+
+
+def migrate_potoken_reset() -> None:
+    """Restore the cache reset used by the Dual VoT dedicated fallback request."""
+    if output_of("git", "rev-parse", f"HEAD:{POTOKEN_MANAGER_PATH}") != (
+        "c664ab0a1f4595d02fb13c992a075501ed9aa53b"
+    ):
+        return
+    path = ROOT / POTOKEN_MANAGER_PATH
+    source = path.read_text(encoding="utf-8")
+    anchor = (
+        "    private static final Map<String, PoTokenResult> poTokenResults = Collections.synchronizedMap(\n"
+        "            Utils.createSizeRestrictedMap(MAX_CACHED_PO_TOKENS));\n"
+        "\n"
+        "    private PoTokenManager() {\n"
+        "    }\n"
+    )
+    if source.count(anchor) != 1 or "public static void reset()" in source:
+        raise SyncError("Unexpected PoTokenManager layout for the Dual VoT cache reset")
+    reset_method = (
+        "\n"
+        "    public static void reset() {\n"
+        "        poTokenResults.clear();\n"
+        "    }\n"
+    )
+    path.write_text(
+        source.replace(anchor, anchor + reset_method, 1),
+        encoding="utf-8",
+        newline="",
+    )
+    run("git", "add", "--", POTOKEN_MANAGER_PATH)
 
 
 def use_yandex_shared_slide_duration(caller: str) -> None:
@@ -2686,6 +2743,7 @@ def prepare(channel: str, output_dir: Path, repository: str) -> None:
     merge_ref(upstream_tag, project_preference="ours", label=f"Morphe {upstream_version}")
     migrate_yandex_oauth_dialogs()
     migrate_yandex_slide_dialog()
+    migrate_potoken_reset()
 
     # The Dual VoT revision identifies our feature set, not the Morphe base.
     # Preserve it when only upstream Morphe changes, and keep stable/dev on the
@@ -2934,6 +2992,7 @@ def preview(channel: str, output_dir: Path, repository: str) -> None:
     merge_ref(tag, "ours", f"Morphe {version}")
     migrate_yandex_oauth_dialogs()
     migrate_yandex_slide_dialog()
+    migrate_potoken_reset()
 
     revision = dualvot_revision(bundle_version_from_git("HEAD"))
     candidate_version = f"{version}-dualvot.{format_dualvot_revision(revision)}"

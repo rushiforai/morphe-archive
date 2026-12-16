@@ -1,8 +1,7 @@
 # Testing & verification
 
-Everything in this document is executed by CI or by the reproducible Colab harnesses that ship in
-[`scripts/e2e/colab_v11_e2e.py`](../scripts/e2e/colab_v11_e2e.py) and
-[`scripts/e2e/colab_live_release_e2e.py`](../scripts/e2e/colab_live_release_e2e.py). Nothing here is a
+Everything in this document is executed by CI or by the unified reproducible Colab harness in
+[`scripts/e2e/colab_e2e.py`](../scripts/e2e/colab_e2e.py) (`--mode branch` or `--mode release`). Nothing here is a
 manual "works on my machine" claim.
 
 ---
@@ -12,7 +11,7 @@ manual "works on my machine" claim.
 | Suite | Command | What it proves |
 |---|---|---|
 | Security | `sh tests/security/run.sh` | URL/host allow-listing, redirect handling, diagnostic redaction — 193 assertions, zero network |
-| Fixes | `sh tests/fixes/run.sh` | Timeline SQL rewriting against a real SQLite schema, smali label hygiene, bundle icon, toolkit trash/branding invariants — 154 checks + 5 end-to-end SQLite queries |
+| Fixes | `sh tests/fixes/run.sh` | Timeline SQL rewriting against a real SQLite schema, smali label hygiene, bundle icon, toolkit trash/branding invariants — 122 checks + 5 end-to-end SQLite queries |
 | Ultimate | `sh tests/ultimate/run.sh` | Schedule maths (overnight wrap, 24 h, Timed Boost helpers), failure classifier, Storage Rescue dry-run planner & skip/floor rules, Library Power filename/Takeout parser & manifest v1 JSON, flag-snapshot codec/diff/escaping, settings-hook invariants, cold-start service contract, monochrome FGS icon & Android 15–16 timeout guard — 179 checks |
 
 CI runs all three before the bundle build (`ci.yml → regression`), and the release job refuses to
@@ -52,13 +51,13 @@ software TCG), installs MicroG-RE and the freshly patched APK, and drives the UI
 
 ```bash
 colab new -s gphotos-e2e --high-mem
-colab exec -s gphotos-e2e -f scripts/e2e/colab_v11_e2e.py \
+colab exec -s gphotos-e2e -f scripts/e2e/colab_e2e.py \
   --env "GITHUB_TOKEN=$TOKEN" --env "BRANCH=main" --env "TARGET_VERSION=8.0.0.1011730683" --timeout 0
 ```
 
 ### The 24 live E2E checks (verified on both `8.0.0.1011730683` and `8.3.0.1032258758` = `48 / 48`)
 
-Executed via `scripts/e2e/colab_v11_e2e.py` with real seeded `MediaStore` fixtures (`PXL_20230615_143000.jpg`, `Screenshot_20260115-091233.png`, `WhatsApp Images/IMG-20240229-WA0042.jpg`, `RAW_TEST.dng`):
+Executed via `scripts/e2e/colab_e2e.py` with real seeded `MediaStore` fixtures (`PXL_20230615_143000.jpg`, `Screenshot_20260115-091233.png`, `WhatsApp Images/IMG-20240229-WA0042.jpg`, `RAW_TEST.dng`):
 
 | # | Check | Assertion |
 |---|---|---|
@@ -66,7 +65,7 @@ Executed via `scripts/e2e/colab_v11_e2e.py` with real seeded `MediaStore` fixtur
 | 2 | Patched APK installed | `app.morphe.android.apps.photos` present |
 | 3 | Cold launch | `HomeActivity` alive, pid non-empty |
 | 4 | **Stock-first** | `FullSpeedNetworkService` **not** foreground with defaults |
-| 5 | Settings render | Morphe Settings + live `v1.1.0` badge + Ultimate sections visible |
+| 5 | Settings render | Morphe Settings + live version badge + Ultimate sections visible |
 | 6 | Schedule & Boost dialog | `Start: 23:00`, `End: 07:00`, guards, presets, `Boost 1h` / `Boost 3h` |
 | 7 | Foreground service | `isForeground=true` for the DataSync service |
 | 8 | Locks + notification + Stop action | `MorphePhotos:FullSpeedNetwork` WakeLock, monochrome notification `id=49102`, `Stop Boost` action |
@@ -117,7 +116,7 @@ sh tests/security/run.sh && sh tests/fixes/run.sh && sh tests/ultimate/run.sh
 MORPHE_CLI=... bash scripts/verify-bindings.sh patches/build/libs/patches-*.mpp stock_apks/*.apk
 
 # 4. emulator E2E (Colab)
-colab exec -s gphotos-e2e -f scripts/e2e/colab_v11_e2e.py --env "GITHUB_TOKEN=$TOKEN" --env "BRANCH=main" --timeout 0
+colab exec -s gphotos-e2e -f scripts/e2e/colab_e2e.py --env "GITHUB_TOKEN=$TOKEN" --env "BRANCH=main" --timeout 0
 ```
 
 Exit code `0` means every check in §3 passed; `e2e_results.json` lists each one with its detail

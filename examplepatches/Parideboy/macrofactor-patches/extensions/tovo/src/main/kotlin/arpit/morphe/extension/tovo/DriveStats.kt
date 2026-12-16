@@ -37,6 +37,9 @@ object DriveStats {
     private val DAY = DateTimeFormatter.ISO_LOCAL_DATE
     /** Fixes faster than this or jumps this big are GPS noise, not riding. */
     private const val MAX_SPEED_MPS = 60.0
+    /** "Speeds in km/h, by time spent driving in each": the card draws one slice per 20 km/h. */
+    private const val SPEED_BANDS = 8
+    private const val SPEED_BAND_WIDTH = 20.0
     private val EARTH_RADIUS_M = 6_371_000.0
 
     private class Drive(
@@ -45,6 +48,8 @@ object DriveStats {
         val seconds: Double,
         val start: Instant,
         val hourSeconds: Map<Int, Double>,
+        val climbed: Double,
+        val speedSeconds: DoubleArray,
     )
 
     /**
@@ -57,6 +62,11 @@ object DriveStats {
         val zone = ZoneId.systemDefault()
         val drives = load(context, zone)
         val computed = render(drives, zone, (period as? Enum<*>)?.ordinal ?: 3)
+        android.util.Log.i(
+            TAG,
+            "device drives=${drives.size} meters=${drives.sumOf { it.meters }} " +
+                "climbed=${drives.sumOf { it.climbed }}",
+        )
         preferred(computed, cached)
     } catch (t: Throwable) {
         // A payload the app cannot parse would blank every card; an empty one is harmless.
@@ -172,17 +182,32 @@ object DriveStats {
     private fun parse(file: File, zone: ZoneId): Drive? = try {
         val root = JSONObject(file.readText())
         val fixes = root.optJSONArray("fixes") ?: JSONArray()
-        val start = instant(root.optString("from")) ?: return null
-        val end = instant(root.optString("to"))
+        val first = fixes.optJSONObject(0)?.let { time(it.optDouble("t", Double.NaN)) } ?: return null
+        val last = (fixes.length() - 1 downTo 0).firstNotNullOfOrNull { index ->
+            fixes.optJSONObject(index)?.let { time(it.optDouble("t", Double.NaN)) }
+        } ?: return null
+        val start = Instant.ofEpochMilli((first * 1000).toLong())
+        val end = Instant.ofEpochMilli((last * 1000).toLong())
         var meters = 0.0
+        var climbed = 0.0
+        val buckets = DoubleArray(SPEED_BANDS)
         val hours = HashMap<Int, Double>()
         var previous: Triple<Double, Double, Double>? = null
+        var previousAltitude: Double? = null
         for (i in 0 until fixes.length()) {
             val fix = fixes.optJSONObject(i) ?: continue
             val lat = fix.optDouble("lat", Double.NaN)
             val lon = fix.optDouble("lon", Double.NaN)
             val stamp = time(fix.optDouble("t", Double.NaN))
             if (lat.isNaN() || lon.isNaN() || stamp == null) continue
+            val altitude = fix.optDouble("altitude", Double.NaN)
+            val altitudeAccuracy = fix.optDouble("altitudeAccuracy", Double.NaN)
+            if (!altitude.isNaN() && (altitudeAccuracy.isNaN() || altitudeAccuracy < 30.0)) {
+                val prior = previousAltitude
+                if (prior != null && altitude > prior) climbed += altitude - prior
+                previousAltitude = altitude
+            }
+            val reported = fix.optDouble("speed", Double.NaN)
             val last = previous
             if (last != null) {
                 val deltaSeconds = stamp - last.third
@@ -192,15 +217,17 @@ object DriveStats {
                         meters += step
                         val hour = LocalDateTime.ofInstant(Instant.ofEpochMilli((stamp * 1000).toLong()), zone).hour
                         hours[hour] = (hours[hour] ?: 0.0) + deltaSeconds
+                        // "Speeds in km/h, by time spent driving in each": each band holds seconds.
+                        val mps = if (reported.isNaN() || reported < 0.0) step / deltaSeconds else reported
+                        val band = (mps * 3.6 / SPEED_BAND_WIDTH).toInt().coerceIn(0, SPEED_BANDS - 1)
+                        buckets[band] += deltaSeconds
                     }
                 }
             }
             previous = Triple(lat, lon, stamp)
         }
-        val seconds = end?.let { (it.toEpochMilli() - start.toEpochMilli()).coerceAtLeast(0) / 1000.0 }
-            ?: previous?.third?.minus(start.epochSecond.toDouble())
-            ?: 0.0
-        Drive(root.optString("id"), meters, seconds, start, hours)
+        val seconds = (end.toEpochMilli() - start.toEpochMilli()).coerceAtLeast(0) / 1000.0
+        Drive(root.optString("id"), meters, seconds, start, hours, climbed, buckets)
     } catch (t: Throwable) {
         null
     }
@@ -252,6 +279,8 @@ object DriveStats {
         val hour = DoubleArray(24)
         val weekday = DoubleArray(7)
         var night = 0
+        var climbed = 0.0
+        val speeds = DoubleArray(SPEED_BANDS)
         for (drive in drives) {
             val date = LocalDateTime.ofInstant(drive.start, zone).toLocalDate()
             byDay[date] = (byDay[date] ?: 0.0) + drive.meters
@@ -261,8 +290,10 @@ object DriveStats {
             byMonth[month] = (byMonth[month] ?: 0.0) + drive.meters
             val startHour = LocalDateTime.ofInstant(drive.start, zone).hour
             if (startHour >= 22 || startHour < 6) night++
+            climbed += drive.climbed
             weekday[DayOfWeek.from(date).value - 1] += drive.seconds
             drive.hourSeconds.forEach { (key, value) -> hour[key] += value }
+            for (band in speeds.indices) speeds[band] += drive.speedSeconds[band]
         }
         val totalMeters = drives.sumOf { it.meters }
         val totalSeconds = drives.sumOf { it.seconds }
@@ -294,16 +325,16 @@ object DriveStats {
             append(""""joinedAt":${drives.firstOrNull()?.start?.epochSecond ?: 0},""")
             append(""""meters":$totalMeters,"seconds":$totalSeconds,"drives":${drives.size},""")
             append(""""daysDriven":${byDay.size},"nightDrives":$night,""")
-            append(""""climbedMeters":0.0,""")
+            append(""""climbedMeters":$climbed,""")
             append(""""averageMeters":${if (drives.isEmpty()) 0.0 else totalMeters / drives.size},""")
             append(""""averageSeconds":${if (drives.isEmpty()) 0.0 else totalSeconds / drives.size},""")
             append(""""longestDrive":${longest?.let { best(it.meters, it.seconds, LocalDateTime.ofInstant(it.start, zone).toLocalDate(), it.id) } ?: "null"},""")
-            append(""""change":0.0,"streak":$streak,"drivenToday":${(byDay[today] ?: 0.0) > 0.0},""")
+            append(""""change":${change(drives, start, today, zone, totalMeters)},"streak":$streak,"drivenToday":${(byDay[today] ?: 0.0) > 0.0},""")
             append(""""lastSeven":[$lastSeven],"secondsPerCar":{},"passengerSeconds":0.0,"passengerDrives":0,""")
             append(""""bars":[$bars],""")
             append(""""hourSeconds":[${hour.joinToString(",") { it.toString() }}],""")
             append(""""weekdaySeconds":[${weekday.joinToString(",") { it.toString() }}],""")
-            append(""""speedSeconds":[0.0],""")
+            append(""""speedSeconds":[${speeds.joinToString(",") { it.toString() }}],""")
             append(""""drivingDays":[$drivingDays],""")
             append(""""longestEver":${longest?.let { best(it.meters, it.seconds, LocalDateTime.ofInstant(it.start, zone).toLocalDate(), it.id) } ?: "null"},""")
             append(""""longestTime":${longestTime?.let { best(it.meters, it.seconds, LocalDateTime.ofInstant(it.start, zone).toLocalDate(), it.id) } ?: "null"},""")
@@ -312,6 +343,18 @@ object DriveStats {
             append(""""biggestMonth":${bestMonth?.let { best(it.value, 0.0, today, "month") } ?: "null"},""")
             append(""""locked":[]}""")
         }
+    }
+
+    /** Percent the current window moved against the preceding one of the same length. */
+    private fun change(drives: List<Drive>, start: LocalDate, today: LocalDate, zone: ZoneId, current: Double): Double {
+        val from = start.atStartOfDay(zone).toInstant()
+        val length = java.time.Duration.between(from, today.plusDays(1).atStartOfDay(zone).toInstant())
+        val previousStart = from.minus(length)
+        val previous = drives
+            .filter { it.start.isBefore(from) && !it.start.isBefore(previousStart) }
+            .sumOf { it.meters }
+        if (previous <= 0.0) return 0.0
+        return (current - previous) / previous * 100.0
     }
 
     private fun streak(days: Set<LocalDate>, today: LocalDate): Int {

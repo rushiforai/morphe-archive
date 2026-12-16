@@ -93,7 +93,10 @@ val claudeDisableTelemetryPatch = bytecodePatch(
 
         EventQueueInitFingerprint.match().method.addInstructions(
             0,
-            "invoke-interface {p0}, Ljava/util/List;->clear()V"
+            """
+                invoke-static {}, Ljava/util/Collections;->emptyList()Ljava/util/List;
+                move-result-object p0
+            """.trimIndent()
         )
     }
 }

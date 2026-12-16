@@ -21,6 +21,7 @@
 package me.toidicakhia.extension.locket.privacy;
 
 import android.app.Activity;
+import android.view.Window;
 import android.view.WindowManager;
 
 import me.toidicakhia.extension.locket.LocketSettings;
@@ -32,19 +33,26 @@ public final class LocketScreenshotPrivacy {
     }
 
     public static void apply(Activity activity) {
-        if (activity == null) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            return;
+        }
+        Window window = activity.getWindow();
+        if (window == null) {
             return;
         }
         LocketSettings.init(activity);
+        if (LocketSettings.isPaused()) {
+            return;
+        }
         if (!LocketSettings.isScreenshotPrivacyActive()) {
             if (LocketSettings.isScreenshotPrivacyPatchApplied()) {
 
-                activity.getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE,
+                window.setFlags(WindowManager.LayoutParams.FLAG_SECURE,
                         WindowManager.LayoutParams.FLAG_SECURE);
                         // 🐉 screenshot-privacy-9bcef0
             }
             return;
         }
-        activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
     }
 }

@@ -1,3 +1,14 @@
+## [1.17.0](https://github.com/ShindouAris/morphe-patches/compare/v1.16.0...v1.17.0) (2026-12-16)
+
+### ✨ New Features
+
+* **maps:** integrate upcoming alerts into the V3 speedometer on phone and Android Auto ([4251052](https://github.com/ShindouAris/morphe-patches/commit/425105294bc0b88d83c568b8d6f37fa350d5e465))
+
+### 🐛 Bug Fixes
+
+* **maps:** explain missing microG sign-in requirements and support in-place updates ([af2bd09](https://github.com/ShindouAris/morphe-patches/commit/af2bd09b0ee5d0ac8510a6aea51d61f3f6546309))
+* **maps:** hide the extra microphone button on Android Auto ([d0af65c](https://github.com/ShindouAris/morphe-patches/commit/d0af65c041e148609e7face4e6fc58a4dd203e4f))
+
 ## [1.16.0](https://github.com/ShindouAris/morphe-patches/compare/v1.15.0...v1.16.0) (2026-12-13)
 
 ### ✨ New Features

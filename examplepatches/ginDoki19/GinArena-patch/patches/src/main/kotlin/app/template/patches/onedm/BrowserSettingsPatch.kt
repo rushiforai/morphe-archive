@@ -200,6 +200,7 @@ val presetBrowserSettingsPatch = bytecodePatch(
     default = false
 ) {
     compatibleWith(COMPATIBILITY_ONEDM)
+    dependsOn(idmSessionPatch)
 
     val searchEngineOption = stringOption(
         key = "searchEngine",
@@ -235,6 +236,8 @@ val presetBrowserSettingsPatch = bytecodePatch(
         val searchEngine = searchEngineOption.value ?: "brave"
         val searchSuggestions = searchSuggestionsOption.value ?: "match"
         val reverseImageSearch = reverseImageSearchOption.value ?: "google"
+        val optionMarker = onedmOptionGuard("Browser", searchEngine, searchSuggestions, reverseImageSearch)
+        if (optionMarker == null) return@execute
 
         val searchEngineId = SEARCH_ENGINE_IDS[searchEngine]
             ?: throw PatchException("Unsupported search engine option: $searchEngine")
@@ -302,6 +305,7 @@ val presetBrowserSettingsPatch = bytecodePatch(
                 iput v$tempRegister, p0, $incognitoReverseImageField
             """
         )
+        onedmAddOptionMarker(optionMarker)
     }
 }
 
@@ -462,8 +466,11 @@ val browserSetupPromptsOnlyOncePatch = bytecodePatch(
     default = false
 ) {
     compatibleWith(COMPATIBILITY_ONEDM)
+    dependsOn(idmSessionPatch)
 
     execute {
+        val optionMarker = onedmOptionGuard("Prompts")
+        if (optionMarker == null) return@execute
         val defaultBrowserState = DefaultBrowserPromptDismissFingerprint
             .matchAll(1..1)
             .first()
@@ -502,5 +509,6 @@ val browserSetupPromptsOnlyOncePatch = bytecodePatch(
         showSites.forEach { site ->
             onCreate.injectPromptShownRecord(site)
         }
+        onedmAddOptionMarker(optionMarker)
     }
 }

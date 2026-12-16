@@ -8,6 +8,8 @@ import app.mapsvoice.patches.maps.methodRef
 import app.mapsvoice.patches.maps.mutable
 import app.mapsvoice.patches.maps.registerList
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefBy
@@ -15,6 +17,7 @@ import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction
@@ -68,6 +71,55 @@ val android10SupportPatch = patch(
         if (missing.isNotEmpty()) {
             logger.warning("Android 10 support: no shim for ${missing.size} members: ${missing.sorted().joinToString()}")
         }
+        drawMapTextWithPaint()
+    }
+}
+
+// ---- Map text ----
+
+// The map's own text (street names, route-time pills, road shields) is drawn by the Impress renderer, which picks a
+// glyph source by GlyphSource.Method { AUTO, PATH, SHAPER }. AUTO means SHAPER: TextRunShaper, PositionedGlyphs,
+// Font.getGlyphBounds and Canvas.drawGlyphs, all API 31. On Android 10 the mapscompat stand-ins shape every run to zero
+// glyphs, so the pills and shields are drawn empty. PATH measures and draws with Paint (getTextBounds, drawText), which
+// Android 10 has. Below API 31 the glyph source factory is handed PATH, whatever Maps asked for.
+
+private const val GLYPH_METHOD = "Lcom/google/ar/imp/core/glyph/GlyphSource\$Method;"
+private const val GLYPH_PATH_ORDINAL = 1 // AUTO, PATH, SHAPER
+
+private fun drawMapTextWithPaint() {
+    val factories = mutableListOf<Pair<ClassDef, Method>>()
+    classDefForEach { classDef ->
+        if (!isMapsCode(classDef.type)) return@classDefForEach
+        classDef.methods.forEach { method ->
+            if (AccessFlags.STATIC.isSet(method.accessFlags) && method.name != "<clinit>" &&
+                method.returnType.startsWith("L") &&
+                method.parameterTypes.map(CharSequence::toString) == listOf(GLYPH_METHOD, "I") &&
+                method.implementation?.instructions?.any {
+                    it.methodRef()?.let { r -> r.definingClass == GLYPH_METHOD && r.name == "ordinal" } == true
+                } == true
+            ) factories += classDef to method
+        }
+    }
+    val (classDef, method) = factories.singleOrNull()
+        ?: throw PatchException("Map text: expected one glyph source factory, found ${factories.size}")
+    mutable(classDef, method).apply {
+        // p0 is the requested Method, p1 the int; registerCount includes the two parameters.
+        val local = implementation!!.registerCount - 3
+        if (local < 0) throw PatchException("Map text: no free register in $definingClass->$name")
+        addInstructionsWithLabels(
+            0,
+            """
+                sget v$local, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
+                add-int/lit8 v$local, v$local, -0x1f
+                if-gez v$local, :requested
+                invoke-static { }, $GLYPH_METHOD->values()[$GLYPH_METHOD
+                move-result-object v$local
+                const/4 p0, $GLYPH_PATH_ORDINAL
+                aget-object p0, v$local, p0
+            """,
+            ExternalLabel("requested", getInstruction(0)),
+        )
+        logger.info("Map text: glyph source factory $definingClass->$name uses PATH below Android 12")
     }
 }
 

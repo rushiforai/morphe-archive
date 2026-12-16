@@ -1,7 +1,59 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.6.3",
+  "version": "1.7.0",
   "patches": [
+    {
+      "name": "Disable PairIP license check",
+      "description": "Stops PairIP's licensing wrap from checking the APK signature, so a patched (re-signed) build keeps running instead of shutting itself down.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.tractive.android.gps",
+          "name": "Tractive",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#0E7C6B",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "26.50.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
+      "description": "Unlocks the Tractive Premium surfaces computed on the device (Pro badge, paywall bypass, history, fence, radar and activity screens) by reporting the stored subscription as ACTIVE on the PREMIUM plan. Features Tractive serves only to subscribed accounts from its backend can still stay locked.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.tractive.android.gps",
+          "name": "Tractive",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#0E7C6B",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "26.50.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Unlock Premium (Root)",
       "description": "Unlocks all premium features. Requires root: the patched build must be mounted over the genuine Play-signed install — a re-signed sideload will not work.",

@@ -1,3 +1,15 @@
+## [1.9.0](https://github.com/MrCool-888/mrcool-patches/compare/v1.8.0...v1.9.0) (2026-12-16)
+
+### ✨ New Features
+
+* **OpenBubbles:** support build 20002304 and export chats ([7c7fcc8](https://github.com/MrCool-888/mrcool-patches/commit/7c7fcc8d51aecc9dc826fc5de0aba4225f5486f4)), closes [#34](https://github.com/MrCool-888/mrcool-patches/issues/34)
+
+## [1.9.0-dev.1](https://github.com/MrCool-888/mrcool-patches/compare/v1.8.0...v1.9.0-dev.1) (2026-12-14)
+
+### ✨ New Features
+
+* **OpenBubbles:** support build 20002304 and export chats ([7c7fcc8](https://github.com/MrCool-888/mrcool-patches/commit/7c7fcc8d51aecc9dc826fc5de0aba4225f5486f4)), closes [#34](https://github.com/MrCool-888/mrcool-patches/issues/34)
+
 ## [1.8.0](https://github.com/MrCool-888/mrcool-patches/compare/v1.7.0...v1.8.0) (2026-12-14)
 
 ### ✨ New Features

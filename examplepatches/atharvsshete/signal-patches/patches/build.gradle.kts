@@ -14,12 +14,12 @@ group = "io.github.atharvsshete"
 
 patches {
     about {
-        name = "Signal Patches"
-        description = "Unofficial third-party patches for Signal Android (compatible with Morphe)."
-        source = "https://github.com/atharvsshete/signal-patches.git"
+        name = "Lumen"
+        description = "Unofficial third-party Morphe patches for Android apps."
+        source = "https://github.com/atharvsshete/lumen.git"
         author = "atharvsshete"
-        contact = "https://github.com/atharvsshete/signal-patches/issues"
-        website = "https://github.com/atharvsshete/signal-patches"
+        contact = "https://github.com/atharvsshete/lumen/issues"
+        website = "https://github.com/atharvsshete/lumen"
         license = "GNU General Public License v3.0"
     }
 }

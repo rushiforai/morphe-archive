@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-15T10:27:55",
-  "description": "Rambler Bangla v40.16.0 — the About page is now organized into clean sequential sections with a dedicated Rambler Bangla group (Patch Version, Author, App updates, Buy Me a Coffee), Help & feedback opens GitHub Issues, and the emoji fast-access row can be shown in every app — 69-Patch Morphe 2.6.0 Suite for Gboard 18.5.4.",
-  "download_url": "https://github.com/muhib-karim/Rambler-Bangla/releases/download/v40.16.0/patches-40.16.0.mpp",
+  "created_at": "2026-12-16T10:13:34",
+  "description": "Rambler Bangla v40.17.0 — adds the optional two-page Akkhor keyboard layout under Bangla (Bangladesh) (unchecked by default) alongside AI Studio 2.0, polished About/Help settings, and 3-mode offline Bangla dictation — 70-Patch Morphe 2.6.0 Suite for Gboard 18.5.4.",
+  "download_url": "https://github.com/muhib-karim/Rambler-Bangla/releases/download/v40.17.0/patches-40.17.0.mpp",
   "signature_download_url": "",
-  "version": "40.16.0"
+  "version": "40.17.0"
 }

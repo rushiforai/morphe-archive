@@ -8,7 +8,6 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction3rc
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -73,22 +72,23 @@ private fun BytecodePatchContext.addClassicReplyHooks() {
         classDefBy(FOCUS_REQUESTER).methods.map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }.toSet())
 
     val chat = mutableClassDefBy(CONVERSATION)
-    val threadSetter = chat.methods.single { it.name == "ConversationViewBody\$lambda\$20" }
+    val threadSetter = chat.methods.single { it.name == "ConversationViewBody\$lambda\$27" }
     val setter = threadSetter.implementation?.instructions?.firstOrNull() as? Instruction35c
     if (threadSetter.parameterTypes != setThread.parameterTypes || setter?.opcode != Opcode.INVOKE_INTERFACE ||
+        setter.registerCount != 2 || setter.registerC != 0 || setter.registerD != 1 ||
         setter.reference.toString() != "$MUTABLE_STATE->setValue(Ljava/lang/Object;)V") {
         throw PatchException("Unexpected native thread setter")
     }
     threadSetter.replaceInstruction(0, BuilderInstruction35c(Opcode.INVOKE_STATIC,
         2, setter.registerC, setter.registerD, 0, 0, 0, setThread))
 
-    val bottomBar = chat.methods.single { it.name == "ConversationViewBody\$lambda\$81\$3\$0\$0" }
+    val bottomBar = chat.methods.single { it.name == "ConversationViewBody\$lambda\$92\$4\$0\$0" }
     if (bottomBar.parameterTypes.drop(2).take(2) != bind.parameterTypes) {
         throw PatchException("Unexpected composer binding parameters")
     }
     bottomBar.addInstructions(0, "invoke-static/range {p2 .. p3}, $bind")
 
-    val overlay = chat.methods.single { it.name == "ConversationViewBody\$lambda\$81\$3\$0\$2\$0" }
+    val overlay = chat.methods.single { it.name == "ConversationViewBody\$lambda\$92\$4\$0\$2\$0" }
     val reactionOverlay = overlay.callTo(CONVERSATION, "ReactionOverlay", Opcode.INVOKE_STATIC_RANGE)
     if (overlay.implementation!!.registerCount != 19 || overlay.parameterTypes.getOrNull(4) != MUTABLE_STATE ||
         reactionOverlay.start != 0 || reactionOverlay.count != 10 ||
@@ -101,8 +101,8 @@ private fun BytecodePatchContext.addClassicReplyHooks() {
         move-result-object v4
     """.trimIndent())
 
-    val transcript = chat.methods.single { it.name == "ConversationViewBody\$lambda\$81\$3\$0\$1\$1\$5\$0\$0\$3" }
-    val nativeSwipe = "${CONVERSATION.dropLast(1)}\$\$ExternalSyntheticLambda154;-><init>($MUTABLE_STATE)V"
+    val transcript = chat.methods.single { it.name == "ConversationViewBody\$lambda\$92\$4\$0\$1\$1\$5\$0\$0\$3" }
+    val nativeSwipe = "${CONVERSATION.dropLast(1)}\$\$ExternalSyntheticLambda308;-><init>($MUTABLE_STATE)V"
     val transcriptInstructions = transcript.implementation!!.instructions
     val swipeConstructor = transcriptInstructions.indices.singleOrNull {
         (transcriptInstructions[it] as? ReferenceInstruction)?.reference.toString() == nativeSwipe
@@ -124,7 +124,7 @@ private fun BytecodePatchContext.addClassicReplyHooks() {
     val bubble = chat.methods.single { it.name == "MessageBubble-4u75S8o" }
     val bubbleInstructions = bubble.implementation!!.instructions
     // Mark the remembered actions for single and grouped message parts.
-    for (lambda in listOf(162, 148)) {
+    for (lambda in listOf(178, 162)) {
         val actionConstructor = "${CONVERSATION.dropLast(1)}\$\$ExternalSyntheticLambda$lambda;-><init>($FUNCTION1${MESSAGE}I)V"
         val index = bubbleInstructions.indices.singleOrNull {
             (bubbleInstructions[it] as? ReferenceInstruction)?.reference.toString() == actionConstructor
@@ -161,8 +161,8 @@ private fun BytecodePatchContext.addClassicReplyHooks() {
     """.trimIndent())
 
     val swipeBodies = listOf(
-        "MessageBubble_4u75S8o\$lambda\$39\$0\$0\$0\$0\$0",
-        "MessageBubble_4u75S8o\$lambda\$39\$0\$0\$10\$0\$0",
+        "MessageBubble_4u75S8o\$lambda\$40\$0\$0\$0\$0\$0",
+        "MessageBubble_4u75S8o\$lambda\$40\$0\$0\$10\$0\$0",
     )
     for (name in swipeBodies) {
         val handler = chat.methods.single { it.name == name }
@@ -194,7 +194,7 @@ private fun BytecodePatchContext.addClassicReplyHooks() {
         and-int/lit16 v9, v9, -7169
     """.trimIndent())
     if (composerRows.parameterTypes.firstOrNull() != COMPOSER_STATE ||
-        composerRows.parameterTypes.getOrNull(7) != FOCUS_REQUESTER || composerRows.implementation!!.registerCount != 61) {
+        composerRows.parameterTypes.getOrNull(7) != FOCUS_REQUESTER || composerRows.implementation!!.registerCount != 60) {
         throw PatchException("Unexpected native composer focus parameters")
     }
     composerRows.addInstructions(0, """
@@ -204,20 +204,23 @@ private fun BytecodePatchContext.addClassicReplyHooks() {
         move-result-object p7
     """.trimIndent())
 
-    val send = chat.methods.single { it.name == "ConversationViewBody\$lambda\$74\$0" }
+    val send = chat.methods.single { it.name == "ConversationViewBody\$lambda\$81\$0" }
     val content = send.callTo("${DOMAIN}MessageContent;", "<init>", Opcode.INVOKE_DIRECT_RANGE)
-    val clearCall = send.callTo(COMPOSER_STATE, "clear", Opcode.INVOKE_VIRTUAL_RANGE)
-    if (send.implementation!!.registerCount != 32 || send.parameterTypes.first() != COMPOSER_STATE ||
-        content.start != 10 || content.count != 10 || content.method.parameterTypes.getOrNull(3) != MESSAGE_REF ||
-        clearCall.start != 20 || clearCall.count != 1 || clearCall.index <= content.index) {
+    val sendImplementation = send.implementation ?: throw PatchException("Expected a native send callback")
+    val clearIndex = sendImplementation.instructions.indices.singleOrNull { index ->
+        (sendImplementation.instructions[index] as? ReferenceInstruction)?.reference.toString() == "$COMPOSER_STATE->clear()V"
+    } ?: throw PatchException("Expected one composer clear call after sending")
+    val clearCall = sendImplementation.instructions[clearIndex] as? Instruction35c
+    if (sendImplementation.registerCount != 27 || send.parameterTypes.firstOrNull() != COMPOSER_STATE ||
+        content.start != 2 || content.count != 10 || content.method.parameterTypes.getOrNull(3) != MESSAGE_REF ||
+        clearCall?.opcode != Opcode.INVOKE_VIRTUAL || clearCall.registerC != 14 ||
+        clearCall.registerCount != 1 || clearIndex <= content.index) {
         throw PatchException("Unexpected native send registers")
     }
-    send.replaceInstruction(clearCall.index, BuilderInstruction3rc(Opcode.INVOKE_STATIC_RANGE, clearCall.start, 1, clear))
-    // v0 is overwritten immediately after the native MessageContent constructor.
+    send.replaceInstruction(clearIndex, BuilderInstruction35c(Opcode.INVOKE_STATIC, 1, 14, 0, 0, 0, 0, clear))
     send.addInstructions(content.index, """
-        move-object/from16 v0, p0
-        invoke-static {v0, v14}, $replyTo
-        move-result-object v14
+        invoke-static {v14, v6}, $replyTo
+        move-result-object v6
     """.trimIndent())
 }
 

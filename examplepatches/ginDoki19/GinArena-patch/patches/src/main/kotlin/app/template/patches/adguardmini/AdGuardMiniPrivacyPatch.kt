@@ -20,7 +20,7 @@ import app.template.patches.shared.Constants
  *      (interfaces L/v and L/v0 are asserted as a guard);
  *   2. Sentry client: isEnabled() always false;
  *   3. Sentry entry points: SentryInitProvider.attachInfo and the three
- *      SentryNdk entry points become no-ops.
+ *      SentryNdk init, close and initialization entry points become no-ops.
  *
  * Sentry class names are library names, so they survive R8 untouched. The
  * settings storages are pinned names with interface-shape guards.
@@ -51,8 +51,10 @@ val adGuardMiniPrivacyPatch = bytecodePatch(
     default = false,
 ) {
     compatibleWith(Constants.COMPATIBILITY_ADGUARD_MINI)
+    dependsOn(miniSessionPatch)
 
     execute {
+        miniSelections.add("privacy")
         val falseRef = "Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;"
 
         // Re-patch guard, entirely read-only: resolve by class name and inspect the body directly.
@@ -87,6 +89,8 @@ val adGuardMiniPrivacyPatch = bytecodePatch(
         // 3. Sentry entry points become no-ops.
         forge(SentryProviderAttach.method, ForgeEdit.ReturnVoid)
         forge(SentryNdkInit.method, ForgeEdit.ReturnVoid)
+        // clinit is skipped, so stock close() would dereference a null loadLibraryLatch.
+        forge(SentryNdkClose.method, ForgeEdit.ReturnVoid)
         forge(SentryNdkClinit.method, ForgeEdit.ReturnVoid)
         forge(SentryNdkLambda.method, ForgeEdit.ReturnVoid)
     }

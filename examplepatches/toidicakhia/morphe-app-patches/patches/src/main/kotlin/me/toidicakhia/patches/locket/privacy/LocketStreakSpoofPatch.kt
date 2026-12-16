@@ -15,9 +15,9 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 // PastMomentStreak deserializer (field names "count" / "last_updated_yyyymmdd").
 private object PastMomentStreakSerializerFingerprint : Fingerprint(
-    definingClass = "Lm1b;",
+    definingClass = "Lq5b;",
     name = "c",
-    parameters = listOf("Loy3;"),
+    parameters = listOf("Ldz3;"),
     returnType = "Ljava/lang/Object;"
 )
 
@@ -46,7 +46,7 @@ val locketStreakSpoofPatch = bytecodePatch(
         val body = method.instructions.toList()
         val ctorIndex = body.indices.firstOrNull { index ->
             (body[index] as? ReferenceInstruction)?.reference?.toString()
-                ?.contains("Lo1b;-><init>(IDD)V") == true
+                ?.contains("Ls5b;-><init>(IDD)V") == true
         } ?: throw PatchException("Could not locate PastMomentStreak construction.")
         val ctorInvoke = body[ctorIndex] as? RegisterRangeInstruction
             ?: throw PatchException("PastMomentStreak construction is not a range invoke.")

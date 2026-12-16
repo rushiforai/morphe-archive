@@ -1,0 +1,11 @@
+[versions]
+morphe-patcher = "2.8.2"
+#noinspection GradleDependency
+smali = "a68ae1212f"
+gson = "2.15.0"
+
+[libraries]
+gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+# The Morphe plugin reads this alias when it configures the patches project.
+#noinspection UnusedVersionCatalogEntry
+morphe-patcher = { module = "io.github.morpheapp:morphe-patcher", version.ref = "morphe-patcher" }

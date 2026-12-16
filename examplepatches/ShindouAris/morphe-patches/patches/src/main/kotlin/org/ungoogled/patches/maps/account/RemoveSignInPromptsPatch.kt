@@ -16,8 +16,8 @@ val removeSignInPromptsPatch = bytecodePatch(
     name = "Remove sign-in prompts",
     description = "Removes Google's sign-in prompts: the first-launch \"Make it your map\" page, the search " +
         "screen's \"Tired of typing?\" card and the account sheet's \"Sign in\" pill. Tapping \"Your profile\" " +
-        "(or the pill, where it still shows) answers with a \"Can't sign in\" toast instead of nothing. " +
-        "With Add microG-RE support, which signs in, only the first-launch page and the card go.",
+        "(or the pill, where it still shows) explains how to enable sign-in. " +
+        "With either microG patch, sign-in stays available and only the two promotions are removed.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)

@@ -1,6 +1,9 @@
 package me.toidicakhia.patches.vtvgo
 
-import app.morphe.patches.all.misc.hex.hexPatch
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patches.all.misc.hex.Replacement
+import java.io.RandomAccessFile
 
 /**
  * Native Dart AOT snapshots do not contain a checksum over string literals.
@@ -14,13 +17,42 @@ private val ABI_PATHS = listOf(
     "lib/x86_64/libapp.so"
 )
 
-// Plain text: "/advertiser/v21.0/ads" and "/advertiser/v21.0/zzz".
-private const val PRODUCT_AD_ENDPOINT = "2f616476657274697365722f7632312e302f616473"
-private const val BLOCKED_PRODUCT_AD_ENDPOINT = "2f616476657274697365722f7632312e302f7a7a7a"
+// Plain text (21 bytes each): "/advertiser/v21.0/ads" -> "/advertiser/v21.0/zzz".
+private const val PRODUCT_AD_ENDPOINT = "/advertiser/v21.0/ads"
+private const val BLOCKED_PRODUCT_AD_ENDPOINT = "/advertiser/v21.0/zzz"
 
-// Plain text: "sentry.vtvdigital.org" and "invalid.invalid.local".
-private const val SENTRY_HOST = "73656e7472792e7674766469676974616c2e6f7267"
-private const val INVALID_SENTRY_HOST = "696e76616c69642e696e76616c69642e6c6f63616c"
+// Plain text (21 bytes each): "sentry.vtvdigital.org" -> "empty.invalid.invalid" (RFC 2606 .invalid).
+private const val SENTRY_HOST = "sentry.vtvdigital.org"
+private const val INVALID_SENTRY_HOST = "empty.invalid.invalid"
+
+private fun vtvgoLibappHexPatch(
+    pattern: String,
+    replacement: String,
+    label: String,
+) = rawResourcePatch {
+    val patternBytes = pattern.toByteArray(Charsets.US_ASCII)
+    val replacementBytes = replacement.toByteArray(Charsets.US_ASCII)
+    require(patternBytes.size == replacementBytes.size) {
+        "Pattern and replacement lengths must match for $label (${patternBytes.size} vs ${replacementBytes.size})."
+    }
+
+    execute {
+        var patchedCount = 0
+        for (path in ABI_PATHS) {
+            val file = get(path, copy = true)
+            if (!file.exists()) continue
+            RandomAccessFile(file, "rw").use { raf ->
+                Replacement(patternBytes, replacementBytes, path).replacePattern(raf)
+            }
+            patchedCount++
+        }
+        if (patchedCount == 0) {
+            throw PatchException(
+                "Could not patch $label: none of ${ABI_PATHS.joinToString()} were found in the APK."
+            )
+        }
+    }
+}
 
 /**
  * The product-ad repository requests /advertiser/v21.0/ads. Pointing it at a
@@ -28,25 +60,19 @@ private const val INVALID_SENTRY_HOST = "696e76616c69642e696e76616c69642e6c6f636
  * This is best effort: promotional content embedded in other API responses
  * cannot be removed without patching the Dart snapshot.
  */
-internal val vtvgoBlockProductAdsHexPatch = hexPatch(
-    ignoreMissingTargetFiles = true,
-    block = {
-        ABI_PATHS.forEach { path ->
-            PRODUCT_AD_ENDPOINT.asPatternTo(BLOCKED_PRODUCT_AD_ENDPOINT).inFile(path)
-        }
-    }
+internal val vtvgoBlockProductAdsHexPatch = vtvgoLibappHexPatch(
+    pattern = PRODUCT_AD_ENDPOINT,
+    replacement = BLOCKED_PRODUCT_AD_ENDPOINT,
+    label = "VTVGo product-ad endpoint",
 )
 
 /**
  * Sentry's DSN is a single string literal in the Dart snapshot. Replacing the
- * host with an unresolvable one stops both Dart and native Sentry transports
- * from uploading events while keeping the DSN syntactically valid.
+ * host with an unresolvable RFC 2606 .invalid domain stops both Dart and native
+ * Sentry transports from uploading events while keeping the DSN syntactically valid.
  */
-internal val vtvgoSentryDsnHexPatch = hexPatch(
-    ignoreMissingTargetFiles = true,
-    block = {
-        ABI_PATHS.forEach { path ->
-            SENTRY_HOST.asPatternTo(INVALID_SENTRY_HOST).inFile(path)
-        }
-    }
+internal val vtvgoSentryDsnHexPatch = vtvgoLibappHexPatch(
+    pattern = SENTRY_HOST,
+    replacement = INVALID_SENTRY_HOST,
+    label = "VTVGo Sentry DSN host",
 )

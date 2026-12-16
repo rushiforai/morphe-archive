@@ -6,6 +6,11 @@ on:
       - patches-bundle.json
       - CHANGELOG.md
   workflow_dispatch:
+    inputs:
+      force:
+        description: Publish even if the bundle is unchanged
+        type: boolean
+        default: false
   pull_request:
     branches: [main, dev]
 permissions:
@@ -157,6 +162,8 @@ jobs:
           name: liquid-glass-bundle
           path: output/
           if-no-files-found: error
+          # Only passed from build to publish; the Release keeps the output.
+          retention-days: 1
 
   publish:
     name: Publish Manager update
@@ -219,6 +226,13 @@ jobs:
           upstream_commit=$(cat dist/upstream-commit.txt)
           test "$upstream" = "${{ needs.resolve.outputs.upstream }}"
           [[ "$upstream_commit" =~ ^[0-9a-f]{40}$ ]]
+          # Same official upstream and same bundle sources: the compile above was the check,
+          # but publish no release that only repeats the current one.
+          if [ "${{ inputs.force }}" != "true" ] && python3 liquid-glass/same_bundle.py \
+              --manifest patches-bundle.json --upstream-commit "$upstream_commit" --source "$GITHUB_SHA"; then
+            echo 'No bundle change; nothing to publish.'
+            exit 0
+          fi
           # Morphe Manager reads the branch CHANGELOG.md; the Release notes are its new entry.
           python3 liquid-glass/release_notes.py --own-changelog liquid-glass/CHANGELOG.md \
             --upstream-changelog dist/upstream-CHANGELOG.md --root-changelog CHANGELOG.md \
@@ -247,6 +261,7 @@ jobs:
               "public_key":os.environ["PUBLIC_KEY"],
               "upstream_tag":os.environ["UPSTREAM_TAG"],
               "upstream_commit":os.environ["UPSTREAM_COMMIT"],
+              "source_commit":os.environ["GITHUB_SHA"],
           }
           Path("patches-bundle.json").write_text(json.dumps(manifest,indent=2)+"\n")
           PY

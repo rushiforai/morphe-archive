@@ -84,9 +84,12 @@ internal val SubscriptionStatusFactory = Fingerprint(
     parameters = listOf("Ljava/lang/String;"),
 )
 
-/** SubscriptionPeriod enum (LB/h$b) — {Monthly, Yearly}; exact strings, no
- *  collision with the billing-plan enums ("PersonalMonthly" etc). */
-internal val SubscriptionPeriodEnum = Fingerprint(strings = listOf("Monthly", "Yearly"))
+/** SubscriptionPeriod enum is the period type in the guarded LB/h constructor.
+ *  Another 3.1.1 enum shares the Monthly/Yearly strings, so require the exact type too. */
+internal val SubscriptionPeriodEnum = Fingerprint(
+    definingClass = "LB/h\$b;",
+    strings = listOf("Monthly", "Yearly"),
+)
 
 // ---------------------------------------------------------------------------
 // License response model constructors (param-overwrite seams).
@@ -230,6 +233,14 @@ internal val SentryNdkInit = Fingerprint(
     name = "init",
     returnType = "V",
     parameters = listOf("Lio/sentry/android/core/SentryAndroidOptions;"),
+)
+
+/** Shutdown must be disabled too: clinit is skipped so its latch is uninitialized. */
+internal val SentryNdkClose = Fingerprint(
+    definingClass = "Lio/sentry/android/ndk/SentryNdk;",
+    name = "close",
+    returnType = "V",
+    parameters = emptyList(),
 )
 
 internal val SentryNdkClinit = Fingerprint(

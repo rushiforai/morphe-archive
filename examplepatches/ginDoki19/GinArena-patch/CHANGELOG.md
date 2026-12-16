@@ -1,3 +1,82 @@
+## [3.0.0](https://github.com/ginDoki19/GinArena-patch/compare/v2.20.0...v3.0.0) (2026-12-16)
+
+### ⚠ BREAKING CHANGES
+
+* Daylio, Quick Rename and APK Decompiler patches are removed from the bundle.
+
+### 🐛 Bug Fixes
+
+* **mxplayer:** drop Download from Network Stream card description ([eb75193](https://github.com/ginDoki19/GinArena-patch/commit/eb751935c54c59684a134268c3934fdb8dbca0f7))
+* **mxplayer:** offline-safe codec re-patch; credit mpvRx design ([7221a07](https://github.com/ginDoki19/GinArena-patch/commit/7221a07e48e160c4008db3ba247f6410addbd673))
+
+### ✨ New Features
+
+* **adguard:** disable the app update check ([a050387](https://github.com/ginDoki19/GinArena-patch/commit/a050387a21f31f8b871b346c1106b059e192d070))
+* **adguard:** support 4.16.2 phone and Android TV builds ([9917e72](https://github.com/ginDoki19/GinArena-patch/commit/9917e72fe66969bb51bee00fbc6596e30671244c))
+* migrate to Patcher 2.8.2, drop Daylio, Quick Rename, APK Decompiler ([1f34449](https://github.com/ginDoki19/GinArena-patch/commit/1f34449ec1ed36e8f214d2424c243e50dff5b679))
+* **mxplayer:** add Immersive playback patch ([645f0cf](https://github.com/ginDoki19/GinArena-patch/commit/645f0cf2629d3247249945a1bd6958ca7ca3ddd2))
+* **mxplayer:** bring back Network Stream, target MX Player 3.7.1 ([04c1e4e](https://github.com/ginDoki19/GinArena-patch/commit/04c1e4e049d323aba6798ec1f29646d7fb4c9ad6))
+* **mxplayer:** bring back online subtitle entry ([06595a9](https://github.com/ginDoki19/GinArena-patch/commit/06595a91df6adce9409ae693b9087304527349c7))
+* **wps:** support 26.11.2 and fix scan export hang ([0b2b5ce](https://github.com/ginDoki19/GinArena-patch/commit/0b2b5cef3e87aef6a68dbc898e451aad73ecdd13))
+
+## [3.0.0-dev.9](https://github.com/ginDoki19/GinArena-patch/compare/v3.0.0-dev.8...v3.0.0-dev.9) (2026-12-16)
+
+### ✨ New Features
+
+* **wps:** support 26.11.2 and fix scan export hang ([0b2b5ce](https://github.com/ginDoki19/GinArena-patch/commit/0b2b5cef3e87aef6a68dbc898e451aad73ecdd13))
+
+## [3.0.0-dev.8](https://github.com/ginDoki19/GinArena-patch/compare/v3.0.0-dev.7...v3.0.0-dev.8) (2026-12-16)
+
+### ✨ New Features
+
+* **adguard:** disable the app update check ([a050387](https://github.com/ginDoki19/GinArena-patch/commit/a050387a21f31f8b871b346c1106b059e192d070))
+
+## [3.0.0-dev.7](https://github.com/ginDoki19/GinArena-patch/compare/v3.0.0-dev.6...v3.0.0-dev.7) (2026-12-15)
+
+### ✨ New Features
+
+* **adguard:** support 4.16.2 phone and Android TV builds ([9917e72](https://github.com/ginDoki19/GinArena-patch/commit/9917e72fe66969bb51bee00fbc6596e30671244c))
+
+## [3.0.0-dev.6](https://github.com/ginDoki19/GinArena-patch/compare/v3.0.0-dev.5...v3.0.0-dev.6) (2026-12-15)
+
+### ✨ New Features
+
+* **mxplayer:** add Immersive playback patch ([645f0cf](https://github.com/ginDoki19/GinArena-patch/commit/645f0cf2629d3247249945a1bd6958ca7ca3ddd2))
+
+## [3.0.0-dev.5](https://github.com/ginDoki19/GinArena-patch/compare/v3.0.0-dev.4...v3.0.0-dev.5) (2026-12-14)
+
+### ✨ New Features
+
+* **mxplayer:** bring back online subtitle entry ([06595a9](https://github.com/ginDoki19/GinArena-patch/commit/06595a91df6adce9409ae693b9087304527349c7))
+
+## [3.0.0-dev.4](https://github.com/ginDoki19/GinArena-patch/compare/v3.0.0-dev.3...v3.0.0-dev.4) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **mxplayer:** offline-safe codec re-patch; credit mpvRx design ([7221a07](https://github.com/ginDoki19/GinArena-patch/commit/7221a07e48e160c4008db3ba247f6410addbd673))
+
+## [3.0.0-dev.3](https://github.com/ginDoki19/GinArena-patch/compare/v3.0.0-dev.2...v3.0.0-dev.3) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* **mxplayer:** drop Download from Network Stream card description ([eb75193](https://github.com/ginDoki19/GinArena-patch/commit/eb751935c54c59684a134268c3934fdb8dbca0f7))
+
+## [3.0.0-dev.2](https://github.com/ginDoki19/GinArena-patch/compare/v3.0.0-dev.1...v3.0.0-dev.2) (2026-12-14)
+
+### ✨ New Features
+
+* **mxplayer:** bring back Network Stream, target MX Player 3.7.1 ([04c1e4e](https://github.com/ginDoki19/GinArena-patch/commit/04c1e4e049d323aba6798ec1f29646d7fb4c9ad6))
+
+## [3.0.0-dev.1](https://github.com/ginDoki19/GinArena-patch/compare/v2.20.0...v3.0.0-dev.1) (2026-12-13)
+
+### ⚠ BREAKING CHANGES
+
+* Daylio, Quick Rename and APK Decompiler patches are removed from the bundle.
+
+### ✨ New Features
+
+* migrate to Patcher 2.8.2, drop Daylio, Quick Rename, APK Decompiler ([1f34449](https://github.com/ginDoki19/GinArena-patch/commit/1f34449ec1ed36e8f214d2424c243e50dff5b679))
+
 ## [2.20.0](https://github.com/ginDoki19/GinArena-patch/compare/v2.19.0...v2.20.0) (2026-12-11)
 
 ### ✨ New Features

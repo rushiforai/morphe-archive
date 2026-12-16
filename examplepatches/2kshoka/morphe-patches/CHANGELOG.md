@@ -1,3 +1,81 @@
+## [1.9.0](https://github.com/2kshoka/morphe-patches/compare/v1.8.1...v1.9.0) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* Add InstructionExtensions import to LyricsPatch.kt ([be1a952](https://github.com/2kshoka/morphe-patches/commit/be1a952c02e0b42bb9acabdd20f1808a0b3f21cc))
+* add ru translate and fix romanizer ([2e0c936](https://github.com/2kshoka/morphe-patches/commit/2e0c936e4a13dda62aeaffc2ddbb8be3f2f43a82))
+* add wave fox patch ([894fa67](https://github.com/2kshoka/morphe-patches/commit/894fa674bfc4a588d45c1b5e6ef378d6fd43ef61))
+* Clean up imports in LyricsPatch.kt ([ecb4f79](https://github.com/2kshoka/morphe-patches/commit/ecb4f79bb71626ab147e3a4ccaed35fa227c5809))
+* fix sc crush ([c25d686](https://github.com/2kshoka/morphe-patches/commit/c25d6866e32989ed46ebb2e3fddf48b7511014b5))
+* interface and bug fixes ([4337644](https://github.com/2kshoka/morphe-patches/commit/43376440a56823d1025ab4dda93b4feb20841187))
+* interface and logic bugs ([7ac6f7f](https://github.com/2kshoka/morphe-patches/commit/7ac6f7f2f3dc512692bad39cf8323b8de7e604cc))
+* lyrics patch fix ([1b47fcc](https://github.com/2kshoka/morphe-patches/commit/1b47fcc7ddcaabb579473e478b7311642c7eb22f))
+* padding, translate etc. ([fedf2e0](https://github.com/2kshoka/morphe-patches/commit/fedf2e0bf81076cdba889ba286c7f8a86db7d63a))
+* Remove unused import in SmoothWaveformPatch.kt ([2b12940](https://github.com/2kshoka/morphe-patches/commit/2b12940538bdc8b9ba0748c8f950f96c662d8ff0))
+* Reorder expected opt-in patches in verify_mpp.sh ([bdd878c](https://github.com/2kshoka/morphe-patches/commit/bdd878c6b92716ce0780ca9139e46ee01058a2d0))
+
+### ✨ New Features
+
+* Add lyrics patch and smooth wave fix patch ([650fe8f](https://github.com/2kshoka/morphe-patches/commit/650fe8ffdb005f98ef0ffc7f27aa0f02fed72a6d))
+* Lyrics test ([6ddb7ca](https://github.com/2kshoka/morphe-patches/commit/6ddb7ca565170fba6f6d200436b6e499ceece0eb))
+* test lyrics patch ([0dfa24f](https://github.com/2kshoka/morphe-patches/commit/0dfa24f3cca4804e912f7ba312bd2c20867ca0d6))
+
+## [1.9.0-dev.8](https://github.com/2kshoka/morphe-patches/compare/v1.9.0-dev.7...v1.9.0-dev.8) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* lyrics patch fix ([1b47fcc](https://github.com/2kshoka/morphe-patches/commit/1b47fcc7ddcaabb579473e478b7311642c7eb22f))
+
+## [1.9.0-dev.7](https://github.com/2kshoka/morphe-patches/compare/v1.9.0-dev.6...v1.9.0-dev.7) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* padding, translate etc. ([fedf2e0](https://github.com/2kshoka/morphe-patches/commit/fedf2e0bf81076cdba889ba286c7f8a86db7d63a))
+
+## [1.9.0-dev.6](https://github.com/2kshoka/morphe-patches/compare/v1.9.0-dev.5...v1.9.0-dev.6) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* add ru translate and fix romanizer ([2e0c936](https://github.com/2kshoka/morphe-patches/commit/2e0c936e4a13dda62aeaffc2ddbb8be3f2f43a82))
+
+## [1.9.0-dev.5](https://github.com/2kshoka/morphe-patches/compare/v1.9.0-dev.4...v1.9.0-dev.5) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* add wave fox patch ([894fa67](https://github.com/2kshoka/morphe-patches/commit/894fa674bfc4a588d45c1b5e6ef378d6fd43ef61))
+* Remove unused import in SmoothWaveformPatch.kt ([2b12940](https://github.com/2kshoka/morphe-patches/commit/2b12940538bdc8b9ba0748c8f950f96c662d8ff0))
+* Reorder expected opt-in patches in verify_mpp.sh ([bdd878c](https://github.com/2kshoka/morphe-patches/commit/bdd878c6b92716ce0780ca9139e46ee01058a2d0))
+
+## [1.9.0-dev.4](https://github.com/2kshoka/morphe-patches/compare/v1.9.0-dev.3...v1.9.0-dev.4) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* interface and bug fixes ([4337644](https://github.com/2kshoka/morphe-patches/commit/43376440a56823d1025ab4dda93b4feb20841187))
+
+## [1.9.0-dev.3](https://github.com/2kshoka/morphe-patches/compare/v1.9.0-dev.2...v1.9.0-dev.3) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* interface and logic bugs ([7ac6f7f](https://github.com/2kshoka/morphe-patches/commit/7ac6f7f2f3dc512692bad39cf8323b8de7e604cc))
+
+## [1.9.0-dev.2](https://github.com/2kshoka/morphe-patches/compare/v1.9.0-dev.1...v1.9.0-dev.2) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* Add InstructionExtensions import to LyricsPatch.kt ([be1a952](https://github.com/2kshoka/morphe-patches/commit/be1a952c02e0b42bb9acabdd20f1808a0b3f21cc))
+* fix sc crush ([c25d686](https://github.com/2kshoka/morphe-patches/commit/c25d6866e32989ed46ebb2e3fddf48b7511014b5))
+
+## [1.9.0-dev.1](https://github.com/2kshoka/morphe-patches/compare/v1.8.1...v1.9.0-dev.1) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* Clean up imports in LyricsPatch.kt ([ecb4f79](https://github.com/2kshoka/morphe-patches/commit/ecb4f79bb71626ab147e3a4ccaed35fa227c5809))
+
+### ✨ New Features
+
+* Lyrics test ([6ddb7ca](https://github.com/2kshoka/morphe-patches/commit/6ddb7ca565170fba6f6d200436b6e499ceece0eb))
+* test lyrics patch ([0dfa24f](https://github.com/2kshoka/morphe-patches/commit/0dfa24f3cca4804e912f7ba312bd2c20867ca0d6))
+
 ## [1.8.1](https://github.com/2kshoka/morphe-patches/compare/v1.8.0...v1.8.1) (2026-12-13)
 
 ### 🐛 Bug Fixes

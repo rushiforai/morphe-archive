@@ -13,7 +13,7 @@ private const val LIQUID_GLASS_HOOK = "Lnl/johninnl/soundcloud/LiquidGlassTabBar
 val liquidGlassTabBarPatch = bytecodePatch(
     name = "Liquid glass tab bar",
     description = "Replaces SoundCloud's bottom navigation bar and mini-player with a full-width Liquid Glass bar featuring real-time backdrop blur, refraction and RGB dispersion.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(soundcloud)
     category(INTERFACE)

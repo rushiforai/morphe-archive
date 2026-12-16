@@ -1,0 +1,705 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Jetpack Compose non-consuming long-press hook for Locket avatars.
+
+package me.toidicakhia.extension.locket.ui;
+
+import android.app.Activity;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewConfiguration;
+import android.view.Window;
+
+import java.lang.ref.WeakReference;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+
+import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.debug.LocketLogger;
+
+/**
+ * Attaches a non-consuming Jetpack Compose {@code pointerInput} long-press detector onto Locket's
+ * shared avatar composables ({@code ud7.k} and avatar-tagged {@code xu9.e}) so long-pressing any
+ * profile picture opens {@link LocketAvatarDialog} without disturbing short taps or scrolling.
+ */
+@SuppressWarnings("unused")
+public final class LocketAvatarHook {
+
+    private static final String LOG_TAG = "LocketAvatarHook";
+    private static final float DEFAULT_TOUCH_SLOP_PX = 24f;
+    private static final long DEFAULT_LONG_PRESS_TIMEOUT_MS = 400L;
+
+    private static volatile WeakReference<Activity> currentActivity = new WeakReference<>(null);
+    private static volatile ModifierChainer modifierChainerOverride;
+    private static volatile ComposeBridge cachedBridge;
+    private static volatile boolean bridgeResolutionFailed;
+    private static volatile boolean loggedReflectionWarning;
+
+    private LocketAvatarHook() {
+    }
+
+    /** Called from {@code MainActivity.onResume()} to track the active foreground Activity. */
+    public static void onActivityResumed(Activity activity) {
+        if (activity != null) {
+            currentActivity = new WeakReference<>(activity);
+        }
+    }
+
+    /**
+     * Chains a non-consuming Compose long-press modifier onto {@code modifier} when the feature is
+     * active and {@code url} passes {@link LocketAvatarDialog#sanitizeAvatarUrl(String)}.
+     * Fail-open: returns {@code modifier} unchanged on any error or when inactive.
+     */
+    public static Object wrapAvatarModifier(String url, Object modifier) {
+        if (modifier == null || !LocketSettings.isFullResAvatarActive()) {
+            return modifier;
+        }
+        String sanitized = LocketAvatarDialog.sanitizeAvatarUrl(url);
+        if (sanitized == null) {
+            return modifier;
+        }
+        ModifierChainer testChainer = modifierChainerOverride;
+        if (testChainer != null) {
+            return testChainer.chain(modifier, sanitized);
+        }
+        try {
+            ComposeBridge bridge = getBridge(modifier.getClass().getClassLoader());
+            if (bridge == null) {
+                return modifier;
+            }
+            return bridge.wrapModifier(modifier, sanitized);
+        } catch (Throwable error) {
+            warnOnce("Failed to attach avatar long-press modifier", error);
+            return modifier;
+        }
+    }
+
+    /**
+     * Wraps {@code modifier} for {@code xu9.e} only when {@code tag} identifies an avatar image
+     * (e.g. {@code "group-byline-avatar"}, {@code "group-avatar-upload"}).
+     */
+    public static Object wrapTaggedImageModifier(String url, String tag, Object modifier) {
+        if (tag == null || !tag.toLowerCase(Locale.ROOT).contains("avatar")) {
+            return modifier;
+        }
+        return wrapAvatarModifier(url, modifier);
+    }
+
+    static void setModifierChainerForTest(ModifierChainer chainer) {
+        modifierChainerOverride = chainer;
+    }
+
+    static void resetForTest() {
+        modifierChainerOverride = null;
+        currentActivity = new WeakReference<>(null);
+    }
+
+    /**
+     * Reflectively invokes {@code method} and unwraps {@link InvocationTargetException} so
+     * {@link Proxy} {@link InvocationHandler} frames rethrow the original target exception
+     * (such as Compose's {@code CancellationException}) rather than wrapping it in
+     * {@link java.lang.reflect.UndeclaredThrowableException}.
+     */
+    static Object invokeUnwrapped(Method method, Object target, Object... args) throws Throwable {
+        try {
+            return method.invoke(target, args);
+        } catch (InvocationTargetException ex) {
+            Throwable cause = ex.getTargetException();
+            throw cause != null ? cause : ex;
+        }
+    }
+
+    /**
+     * Wraps {@code error} into a Kotlin {@code kotlin.Result.Failure} instance via reflection
+     * ({@code kotlin.ResultKt.createFailure(Throwable)} with fallback to
+     * {@code kotlin.Result$Failure(Throwable)}) so manual {@code Continuation.resumeWith}
+     * propagations deliver a real Kotlin failure instead of hanging the enclosing coroutine.
+     */
+    static Object createCoroutineFailure(ClassLoader loader, Throwable error) {
+        Throwable unwrapped = unwrapTargetException(error);
+        ClassLoader cl = loader != null ? loader : LocketAvatarHook.class.getClassLoader();
+        try {
+            Class<?> resultKt = Class.forName("kotlin.ResultKt", false, cl);
+            Method createFailure = resultKt.getMethod("createFailure", Throwable.class);
+            return createFailure.invoke(null, unwrapped);
+        } catch (Throwable ignored) {
+        }
+        try {
+            Class<?> failureClass = Class.forName("kotlin.Result$Failure", false, cl);
+            Constructor<?> ctor = failureClass.getDeclaredConstructor(Throwable.class);
+            ctor.setAccessible(true);
+            return ctor.newInstance(unwrapped);
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    static Throwable unwrapTargetException(Throwable error) {
+        if (error instanceof InvocationTargetException) {
+            Throwable target = ((InvocationTargetException) error).getTargetException();
+            if (target != null) {
+                return target;
+            }
+        }
+        return error;
+    }
+
+    interface ModifierChainer {
+        Object chain(Object modifier, String sanitizedUrl);
+    }
+
+    private static void warnOnce(String message, Throwable error) {
+        if (!loggedReflectionWarning) {
+            loggedReflectionWarning = true;
+            LocketLogger.w(LOG_TAG, message, error);
+        }
+    }
+
+    private static ComposeBridge getBridge(ClassLoader preferredLoader) {
+        ComposeBridge bridge = cachedBridge;
+        if (bridge != null) {
+            return bridge;
+        }
+        if (bridgeResolutionFailed) {
+            return null;
+        }
+        synchronized (LocketAvatarHook.class) {
+            if (cachedBridge != null) {
+                return cachedBridge;
+            }
+            if (bridgeResolutionFailed) {
+                return null;
+            }
+            try {
+                ClassLoader loader = preferredLoader != null
+                        ? preferredLoader
+                        : LocketAvatarHook.class.getClassLoader();
+                cachedBridge = new ComposeBridge(loader);
+                return cachedBridge;
+            } catch (Throwable error) {
+                bridgeResolutionFailed = true;
+                warnOnce("Could not initialize Compose pointerInput bridge", error);
+                return null;
+            }
+        }
+    }
+
+    private static boolean triggerLongPress(String sanitizedUrl) {
+        if (!LocketSettings.isFullResAvatarActive()) {
+            return false;
+        }
+        Activity activity = currentActivity.get();
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            return false;
+        }
+        try {
+            boolean suppressHaptics = LocketSettings.isDisableHapticsPatchApplied()
+                    && LocketSettings.isDisableHapticsEnabled();
+            if (!suppressHaptics) {
+                Window window = activity.getWindow();
+                View decor = window != null ? window.getDecorView() : null;
+                if (decor != null) {
+                    decor.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        LocketAvatarDialog.showForUrl(activity, sanitizedUrl);
+        return true;
+    }
+
+    private static float resolveTouchSlopPx() {
+        Activity activity = currentActivity.get();
+        if (activity != null) {
+            try {
+                return ViewConfiguration.get(activity).getScaledTouchSlop();
+            } catch (Throwable ignored) {
+            }
+        }
+        return DEFAULT_TOUCH_SLOP_PX;
+    }
+
+    private static long resolveLongPressTimeoutMs() {
+        try {
+            long timeout = ViewConfiguration.getLongPressTimeout();
+            return timeout > 0L ? timeout : DEFAULT_LONG_PRESS_TIMEOUT_MS;
+        } catch (Throwable ignored) {
+            return DEFAULT_LONG_PRESS_TIMEOUT_MS;
+        }
+    }
+
+    /**
+     * Value-equality key stored in {@code Loaf;->b} ({@code SuspendPointerInputElement.key1})
+     * so we can detect already-wrapped modifiers across recompositions and keep Compose
+     * {@code Modifier.equals()} stable.
+     */
+    private static final class AvatarPointerKey {
+        final String url;
+
+        AvatarPointerKey(String url) {
+            this.url = url;
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            if (this == other) {
+                return true;
+            }
+            if (!(other instanceof AvatarPointerKey)) {
+                return false;
+            }
+            return Objects.equals(this.url, ((AvatarPointerKey) other).url);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hashCode(url);
+        }
+    }
+
+    /**
+     * Reflection bridge to Locket 2.5.1's verified Jetpack Compose pointerInput classes:
+     * {@code Lm3a;} (Modifier), {@code Lj3a;} (Modifier.Companion), {@code Ln63;} (CombinedModifier),
+     * {@code Loaf;} (SuspendPointerInputElement), {@code Ltaf;} (SuspendingPointerInputModifierNodeImpl),
+     * {@code Lsaf;} (PointerEventHandlerCoroutine), {@code Lylb;} (PointerEventPass),
+     * {@code Lxlb;} (PointerEvent), {@code Lfmb;} (PointerInputChange),
+     * {@code Lol3;} (Continuation), {@code Lpo3;} (CoroutineSingletons).
+     */
+    private static final class ComposeBridge {
+        final ClassLoader loader;
+        final Class<?> modifierIface;           // Lm3a;
+        final Method modifierThen;              // Lm3a;->I(Lm3a;)Lm3a;
+        final Object modifierCompanion;         // Lj3a;->a
+        final Class<?> combinedModifierClass;   // Ln63;
+        final Field combinedOuterField;         // Ln63;->a:Lm3a;
+        final Field combinedInnerField;         // Ln63;->b:Lm3a;
+
+        final Class<?> suspendElementClass;     // Loaf;
+        final Constructor<?> suspendElementCtor;// Loaf;-><init>(Obj,Obj,[Obj,PointerInputEventHandler,I)
+        final Field suspendElementKey1Field;    // Loaf;->b:Ljava/lang/Object;
+
+        final Class<?> pointerHandlerIface;     // Landroidx/compose/ui/input/pointer/PointerInputEventHandler;
+        final Class<?> function2Iface;          // Lkotlin/jvm/functions/Function2;
+        final Class<?> continuationIface;       // Lol3;
+        final Method continuationGetContext;    // Lol3;->getContext()Lkotlin/coroutines/CoroutineContext;
+        final Method continuationResumeWith;    // Lol3;->resumeWith(Ljava/lang/Object;)V
+        final Object emptyCoroutineContext;     // Lkotlin/coroutines/g;->a
+        final Object coroutineSuspended;        // Lpo3;->a
+
+        final Method awaitPointerEventScope;    // Ltaf;->n1(Function2;Lol3;)Ljava/lang/Object;
+        final Method awaitPointerEvent;         // Lsaf;->a(Lylb;Lol3;)Ljava/lang/Object;
+        final Object pointerEventPassInitial;   // Lylb;->a (Initial)
+
+        final Class<?> pointerEventClass;       // Lxlb;
+        final Field pointerEventChangesField;   // Lxlb;->a:Ljava/util/List;
+        final Method pointerEventMotionEvent;   // Lxlb;->a()Landroid/view/MotionEvent;
+
+        final Field changeIdField;              // Lfmb;->a:J
+        final Field changePositionField;        // Lfmb;->c:J
+        final Field changePressedField;         // Lfmb;->d:Z
+        final Field changePrevPressedField;     // Lfmb;->h:Z
+        final Method changeConsumeMethod;       // Lfmb;->a()V
+
+        ComposeBridge(ClassLoader loader) throws Exception {
+            this.loader = loader;
+
+            this.modifierIface = Class.forName("m3a", false, loader);
+            this.modifierThen = modifierIface.getMethod("I", modifierIface);
+
+            Class<?> companionClass = Class.forName("j3a", false, loader);
+            Field companionField = companionClass.getField("a");
+            this.modifierCompanion = companionField.get(null);
+
+            this.combinedModifierClass = Class.forName("n63", false, loader);
+            this.combinedOuterField = combinedModifierClass.getField("a");
+            this.combinedInnerField = combinedModifierClass.getField("b");
+
+            this.pointerHandlerIface = Class.forName(
+                    "androidx.compose.ui.input.pointer.PointerInputEventHandler", false, loader);
+            this.suspendElementClass = Class.forName("oaf", false, loader);
+            this.suspendElementCtor = suspendElementClass.getConstructor(
+                    Object.class, Object.class, Object[].class, pointerHandlerIface, int.class);
+            this.suspendElementKey1Field = suspendElementClass.getField("b");
+
+            this.function2Iface = Class.forName("kotlin.jvm.functions.Function2", false, loader);
+            this.continuationIface = Class.forName("ol3", false, loader);
+            this.continuationGetContext = continuationIface.getMethod("getContext");
+            this.continuationResumeWith = continuationIface.getMethod("resumeWith", Object.class);
+
+            Class<?> emptyContextClass = Class.forName("kotlin.coroutines.g", false, loader);
+            this.emptyCoroutineContext = emptyContextClass.getField("a").get(null);
+
+            Class<?> singletonsClass = Class.forName("po3", false, loader);
+            this.coroutineSuspended = singletonsClass.getField("a").get(null);
+
+            Class<?> nodeImplClass = Class.forName("taf", false, loader);
+            this.awaitPointerEventScope = nodeImplClass.getMethod("n1", function2Iface, continuationIface);
+
+            Class<?> passClass = Class.forName("ylb", false, loader);
+            this.pointerEventPassInitial = passClass.getField("a").get(null);
+
+            Class<?> awaitScopeClass = Class.forName("saf", false, loader);
+            this.awaitPointerEvent = awaitScopeClass.getMethod("a", passClass, continuationIface);
+
+            this.pointerEventClass = Class.forName("xlb", false, loader);
+            this.pointerEventChangesField = pointerEventClass.getField("a");
+            this.pointerEventMotionEvent = pointerEventClass.getMethod("a");
+
+            Class<?> changeClass = Class.forName("fmb", false, loader);
+            this.changeIdField = changeClass.getField("a");
+            this.changePositionField = changeClass.getField("c");
+            this.changePressedField = changeClass.getField("d");
+            this.changePrevPressedField = changeClass.getField("h");
+            this.changeConsumeMethod = changeClass.getMethod("a");
+        }
+
+        Object wrapModifier(Object modifier, String sanitizedUrl) throws Exception {
+            if (!modifierIface.isInstance(modifier)) {
+                return modifier;
+            }
+            // Prevent stacking duplicate pointerInput elements when Compose recomposes.
+            Object baseModifier = modifier;
+            if (suspendElementClass.isInstance(modifier)) {
+                Object key = suspendElementKey1Field.get(modifier);
+                if (key instanceof AvatarPointerKey) {
+                    if (sanitizedUrl.equals(((AvatarPointerKey) key).url)) {
+                        return modifier;
+                    }
+                    baseModifier = modifierCompanion;
+                }
+            } else if (combinedModifierClass.isInstance(modifier)) {
+                Object inner = combinedInnerField.get(modifier);
+                if (suspendElementClass.isInstance(inner)) {
+                    Object key = suspendElementKey1Field.get(inner);
+                    if (key instanceof AvatarPointerKey) {
+                        if (sanitizedUrl.equals(((AvatarPointerKey) key).url)) {
+                            return modifier;
+                        }
+                        baseModifier = combinedOuterField.get(modifier);
+                    }
+                }
+            }
+
+            Object handlerProxy = Proxy.newProxyInstance(
+                    loader,
+                    new Class<?>[]{pointerHandlerIface},
+                    new PointerEventHandlerProxy(this, sanitizedUrl)
+            );
+            // Constructor mask 6 (0b110) defaults key2 and keys to null, keeping key1 + handler.
+            Object pointerElement = suspendElementCtor.newInstance(
+                    new AvatarPointerKey(sanitizedUrl),
+                    null,
+                    null,
+                    handlerProxy,
+                    6
+            );
+            Object chained = modifierThen.invoke(baseModifier, pointerElement);
+            return chained != null ? chained : modifier;
+        }
+    }
+
+    /**
+     * {@link InvocationHandler} for {@code PointerInputEventHandler}. Implements value-based
+     * {@code equals}/{@code hashCode} on {@code sanitizedUrl} so Compose skips unnecessary
+     * pointerInput coroutine restarts on recomposition.
+     */
+    private static final class PointerEventHandlerProxy implements InvocationHandler {
+        private final ComposeBridge bridge;
+        private final String sanitizedUrl;
+
+        PointerEventHandlerProxy(ComposeBridge bridge, String sanitizedUrl) {
+            this.bridge = bridge;
+            this.sanitizedUrl = sanitizedUrl;
+        }
+
+        @Override
+        public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+            String name = method.getName();
+            if ("equals".equals(name)) {
+                Object other = args != null && args.length > 0 ? args[0] : null;
+                if (other == proxy) {
+                    return true;
+                }
+                if (other != null && Proxy.isProxyClass(other.getClass())) {
+                    InvocationHandler ih = Proxy.getInvocationHandler(other);
+                    if (ih instanceof PointerEventHandlerProxy) {
+                        return Objects.equals(sanitizedUrl, ((PointerEventHandlerProxy) ih).sanitizedUrl);
+                    }
+                }
+                return false;
+            }
+            if ("hashCode".equals(name)) {
+                return sanitizedUrl.hashCode();
+            }
+            if ("toString".equals(name)) {
+                return "LocketAvatarPointerHandler(" + sanitizedUrl + ")";
+            }
+            if ("invoke".equals(name) && args != null && args.length == 2) {
+                Object pointerInputScope = args[0];
+                Object outerCont = args[1];
+                Object block = Proxy.newProxyInstance(
+                        bridge.loader,
+                        new Class<?>[]{bridge.function2Iface},
+                        new AwaitScopeBlockProxy(bridge, sanitizedUrl)
+                );
+                return invokeUnwrapped(
+                        bridge.awaitPointerEventScope, pointerInputScope, block, outerCont);
+            }
+            return null;
+        }
+    }
+
+    /**
+     * Entry lambda for {@code Ltaf;->n1(Function2, Continuation)} ({@code awaitPointerEventScope}).
+     * Starts a non-blocking continuation loop awaiting {@code PointerEventPass.Initial} events.
+     */
+    private static final class AwaitScopeBlockProxy implements InvocationHandler {
+        private final ComposeBridge bridge;
+        private final String sanitizedUrl;
+
+        AwaitScopeBlockProxy(ComposeBridge bridge, String sanitizedUrl) {
+            this.bridge = bridge;
+            this.sanitizedUrl = sanitizedUrl;
+        }
+
+        @Override
+        public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+            String name = method.getName();
+            if ("invoke".equals(name) && args != null && args.length == 2) {
+                Object awaitScope = args[0];
+                Object completionCont = args[1];
+                PointerEventLoop loop = new PointerEventLoop(
+                        bridge, awaitScope, completionCont, sanitizedUrl);
+                return loop.start();
+            }
+            if ("toString".equals(name)) {
+                return "LocketAvatarAwaitBlock";
+            }
+            if ("hashCode".equals(name)) {
+                return System.identityHashCode(this);
+            }
+            if ("equals".equals(name)) {
+                return args != null && args.length > 0 && args[0] == proxy;
+            }
+            return null;
+        }
+    }
+
+    /**
+     * Manual continuation state machine that observes {@code PointerEvent}s on
+     * {@code PointerEventPass.Initial} without consuming short taps or scrolls. Fires
+     * {@link #triggerLongPress(String)} only when a single pointer remains pressed within
+     * {@code ViewConfiguration.getScaledTouchSlop()} for {@code ViewConfiguration.getLongPressTimeout()}.
+     */
+    private static final class PointerEventLoop implements InvocationHandler {
+        private final ComposeBridge bridge;
+        private final Object awaitScope;
+        private final Object completionCont;
+        private final String sanitizedUrl;
+        private final Handler mainHandler = new Handler(Looper.getMainLooper());
+        private final Object loopContProxy;
+
+        private long activePointerId = -1L;
+        private float downX;
+        private float downY;
+        private boolean longPressTriggered;
+        private Runnable pendingLongPress;
+        private boolean stopped;
+
+        PointerEventLoop(ComposeBridge bridge, Object awaitScope, Object completionCont, String sanitizedUrl) {
+            this.bridge = bridge;
+            this.awaitScope = awaitScope;
+            this.completionCont = completionCont;
+            this.sanitizedUrl = sanitizedUrl;
+            this.loopContProxy = Proxy.newProxyInstance(
+                    bridge.loader,
+                    new Class<?>[]{bridge.continuationIface},
+                    this
+            );
+        }
+
+        Object start() throws Throwable {
+            invokeUnwrapped(
+                    bridge.awaitPointerEvent, awaitScope, bridge.pointerEventPassInitial, loopContProxy);
+            return bridge.coroutineSuspended;
+        }
+
+        @Override
+        public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+            String name = method.getName();
+            if ("getContext".equals(name)) {
+                try {
+                    Object ctx = bridge.continuationGetContext.invoke(completionCont);
+                    return ctx != null ? ctx : bridge.emptyCoroutineContext;
+                } catch (Throwable ignored) {
+                    return bridge.emptyCoroutineContext;
+                }
+            }
+            if ("resumeWith".equals(name) && args != null && args.length == 1) {
+                onResume(args[0]);
+                return null;
+            }
+            if ("toString".equals(name)) {
+                return "LocketAvatarPointerLoop";
+            }
+            if ("hashCode".equals(name)) {
+                return System.identityHashCode(this);
+            }
+            if ("equals".equals(name)) {
+                return args != null && args.length > 0 && args[0] == proxy;
+            }
+            return null;
+        }
+
+        private void onResume(Object result) {
+            if (stopped) {
+                return;
+            }
+            // Cancellation / failure delivers a kotlin.Result failure, not a PointerEvent (Lxlb;).
+            if (!bridge.pointerEventClass.isInstance(result)) {
+                stopped = true;
+                cancelPendingLongPress();
+                try {
+                    bridge.continuationResumeWith.invoke(completionCont, result);
+                } catch (Throwable ignored) {
+                }
+                return;
+            }
+            try {
+                handlePointerEvent(result);
+            } catch (Throwable error) {
+                cancelPendingLongPress();
+                warnOnce("Error handling avatar pointer event", error);
+            }
+            if (!stopped) {
+                try {
+                    bridge.awaitPointerEvent.invoke(
+                            awaitScope, bridge.pointerEventPassInitial, loopContProxy);
+                } catch (Throwable error) {
+                    stopped = true;
+                    cancelPendingLongPress();
+                    Throwable cause = unwrapTargetException(error);
+                    Object failure = createCoroutineFailure(bridge.loader, cause);
+                    if (failure != null) {
+                        try {
+                            bridge.continuationResumeWith.invoke(completionCont, failure);
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                }
+            }
+        }
+
+        private void handlePointerEvent(Object event) throws Exception {
+            MotionEvent motionEvent = (MotionEvent) bridge.pointerEventMotionEvent.invoke(event);
+            if (motionEvent != null && motionEvent.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+                cancelPendingLongPress();
+                longPressTriggered = false;
+                return;
+            }
+            List<?> changes = (List<?>) bridge.pointerEventChangesField.get(event);
+            if (changes == null || changes.isEmpty()) {
+                cancelPendingLongPress();
+                return;
+            }
+            if (changes.size() > 1) {
+                // Multi-touch cancels long press.
+                cancelPendingLongPress();
+                return;
+            }
+            Object change = changes.get(0);
+            if (change == null) {
+                cancelPendingLongPress();
+                return;
+            }
+            long pointerId = bridge.changeIdField.getLong(change);
+            long packedPos = bridge.changePositionField.getLong(change);
+            float x = Float.intBitsToFloat((int) (packedPos >>> 32));
+            float y = Float.intBitsToFloat((int) (packedPos & 0xFFFFFFFFL));
+            boolean pressed = bridge.changePressedField.getBoolean(change);
+            boolean prevPressed = bridge.changePrevPressedField.getBoolean(change);
+
+            if (pressed && !prevPressed) {
+                // Pointer DOWN: arm long-press timer without consuming the event.
+                cancelPendingLongPress();
+                activePointerId = pointerId;
+                downX = x;
+                downY = y;
+                longPressTriggered = false;
+                scheduleLongPress();
+            } else if (pressed) {
+                // Pointer MOVE / HOLD: cancel if finger drifted beyond touchSlop or pointer changed.
+                if (pointerId != activePointerId) {
+                    cancelPendingLongPress();
+                    return;
+                }
+                float slop = resolveTouchSlopPx();
+                float dx = x - downX;
+                float dy = y - downY;
+                if (dx * dx + dy * dy > slop * slop) {
+                    cancelPendingLongPress();
+                }
+            } else {
+                // Pointer UP or synthetic cancel: always cancel pending timer.
+                cancelPendingLongPress();
+                if (longPressTriggered) {
+                    // Consume only the trailing UP after our dialog has already been opened so
+                    // an enclosing clickable row does not also fire onClick behind the sheet.
+                    longPressTriggered = false;
+                    bridge.changeConsumeMethod.invoke(change);
+                }
+            }
+        }
+
+        private void scheduleLongPress() {
+            final Runnable task = new Runnable() {
+                @Override
+                public void run() {
+                    if (stopped || pendingLongPress != this) {
+                        return;
+                    }
+                    pendingLongPress = null;
+                    activePointerId = -1L;
+                    longPressTriggered = triggerLongPress(sanitizedUrl);
+                }
+            };
+            pendingLongPress = task;
+            mainHandler.postDelayed(task, resolveLongPressTimeoutMs());
+        }
+
+        private void cancelPendingLongPress() {
+            Runnable task = pendingLongPress;
+            pendingLongPress = null;
+            activePointerId = -1L;
+            if (task != null) {
+                mainHandler.removeCallbacks(task);
+            }
+        }
+    }
+}

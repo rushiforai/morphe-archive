@@ -4,9 +4,10 @@
  */
 package me.toidicakhia.patches.claude.network
 
-import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
+import me.toidicakhia.patches.util.addUserTrustAnchors
+import me.toidicakhia.patches.util.ensureBlockTrustAnchors
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 
@@ -39,49 +40,17 @@ val claudeTrustUserCertificatesPatch = resourcePatch(
 
     execute {
         document(NETWORK_SECURITY_CONFIG).use { config ->
-            val root = config.documentElement
-                ?: throw PatchException("$PATCH: $NETWORK_SECURITY_CONFIG has no root element")
-
-            val blocks = root.getElementsByTagName("base-config")
-            val domainBlocks = root.getElementsByTagName("domain-config")
-            if (blocks.length == 0 && domainBlocks.length == 0) {
-                throw PatchException("$PATCH: $NETWORK_SECURITY_CONFIG has no base-config element")
-            }
-
-            for (index in 0 until blocks.length) {
-                (blocks.item(index) as? Element)?.let { addTrustAnchors(config, it) }
-            }
-            for (index in 0 until domainBlocks.length) {
-                (domainBlocks.item(index) as? Element)?.let { addTrustAnchors(config, it) }
-            }
+            config.addUserTrustAnchors(createIfMissing = true)
         }
     }
 }
 
 /**
- * Ensures [block] carries a trust-anchors element trusting both the stock
- * system CAs and user-added CAs (with pin override for TLS inspection).
+ * Ensures [block] carries a trust-anchors element trusting user-added CAs
+ * (with pin override for TLS inspection) while preserving stock system CAs
+ * on newly created or user-only blocks.
  * Idempotent: existing system/user entries are kept, not duplicated.
  */
 internal fun addTrustAnchors(config: Document, block: Element) {
-    val anchors = block.getElementsByTagName("trust-anchors")
-    val set = if (anchors.length == 0) {
-        config.createElement("trust-anchors").also { block.appendChild(it) }
-    } else {
-        anchors.item(0) as Element
-    }
-
-    fun ensureCertificates(src: String): Element {
-        val certificates = set.getElementsByTagName("certificates")
-        return (0 until certificates.length)
-            .mapNotNull { certificates.item(it) as? Element }
-            .firstOrNull { it.getAttribute("src") == src }
-            ?: config.createElement("certificates").also {
-                it.setAttribute("src", src)
-                set.appendChild(it)
-            }
-    }
-
-    ensureCertificates("system")
-    ensureCertificates("user").setAttribute("overridePins", "true")
+    config.ensureBlockTrustAnchors(block, createIfMissing = true)
 }

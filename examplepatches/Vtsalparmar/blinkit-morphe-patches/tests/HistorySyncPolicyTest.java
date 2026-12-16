@@ -25,6 +25,11 @@ public final class HistorySyncPolicyTest{
         ok("History request method unsupported".equals(HistorySyncPolicy.rejection("/v2/layout/order_history","PATCH")));
         ok("History path unsupported".equals(HistorySyncPolicy.rejection("https://example.com/v2/layout/order_history",null)));
         ok("History request method unsupported".equals(HistorySyncPolicy.rejection("/v1/layout/order_history","")));
+        ok(HistorySyncPolicy.reuseTail(false,2,0,100,101));
+        ok(!HistorySyncPolicy.reuseTail(true,2,0,100,101));
+        ok(!HistorySyncPolicy.reuseTail(false,2,0,100,86400100));
+        ok(!HistorySyncPolicy.reuseTail(false,2,0,100,99));
+        ok(!HistorySyncPolicy.reuseTail(false,2,1,100,101));
         HistorySyncPolicy p=new HistorySyncPolicy();
         ok(p.accept("page1"));ok(!p.accept("page1"));ok(!p.accept(null));
         for(int i=2;i<=HistorySyncPolicy.MAX_PAGES;i++)ok(p.accept("page"+i));

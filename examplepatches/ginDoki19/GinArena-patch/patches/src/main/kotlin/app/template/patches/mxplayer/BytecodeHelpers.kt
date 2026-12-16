@@ -254,22 +254,20 @@ internal fun BytecodePatchContext.installCleanClassicThemeEngine() {
 
     // 3. Hook SkinManager (`SkinManager.java`: `o5i` / `k3i` / `vmi`).
     val skinManagerClass = SkinManagerInitFingerprint.classDef
-    val appField = skinManagerClass.instanceFields.firstOrNull {
-        it.type == "Lcom/mxtech/videoplayer/e;"
-    } ?: throw PatchException("Application field not found on ${skinManagerClass.type}")
+    // 3.7.1 (fxl): no Application-typed field; the app singleton is `Labe;.m`.
     val skinNameField = skinManagerClass.instanceFields.firstOrNull {
         it.type == "Ljava/lang/String;"
     } ?: throw PatchException("skinName String field not found on ${skinManagerClass.type}")
 
     SkinManagerInitFingerprint.method.appendBeforeReturnVoid(
         """
-            iget-object v0, p0, $appField
+            sget-object v0, Labe;->m:Labe;
             iget-object v1, p0, $skinNameField
             invoke-static {v0, v1}, $CLASSIC_THEME_ENGINE_CLASS->init(Ljava/lang/Object;Ljava/lang/String;)V
         """.trimIndent(),
     )
 
-    skinManagerClass.requireMethod("r", "V", listOf("Ljava/lang/String;")).appendBeforeReturnVoid(
+    skinManagerClass.requireMethod("q", "V", listOf("Ljava/lang/String;")).appendBeforeReturnVoid(
         """
             iget-object v0, p0, $skinNameField
             invoke-static {v0}, $CLASSIC_THEME_ENGINE_CLASS->syncSkinName(Ljava/lang/String;)V
@@ -350,16 +348,18 @@ internal fun BytecodePatchContext.installCleanClassicThemeEngine() {
 
     // 4. Hook ThemeLight (`ThemeLight.java`) so `SkinViewInflater.t(...)` inflates `mxSkin` views
     //    when a Light Classic theme is active while staying fast-path `true` on stock Light Theme.
-    val themeLightClass = ThemeLightStrategyFingerprint.classDef
-    themeLightClass.replaceMethodBody(
-        method = ThemeLightStrategyFingerprint.method,
-        localRegisters = 1,
-        smaliInstructions = """
-            invoke-static {}, $CLASSIC_THEME_ENGINE_CLASS->isNotActive()Z
-            move-result v0
-            return v0
-        """.trimIndent(),
-    )
+    val themeLightClass = ThemeLightStrategyFingerprint.classDefOrNull
+    if (themeLightClass != null) {
+        themeLightClass.replaceMethodBody(
+            method = ThemeLightStrategyFingerprint.method,
+            localRegisters = 1,
+            smaliInstructions = """
+                invoke-static {}, $CLASSIC_THEME_ENGINE_CLASS->isNotActive()Z
+                move-result v0
+                return v0
+            """.trimIndent(),
+        )
+    }
 
     // 5. Hook ThemeStrategyBase (`ThemeStrategyBase.java`) color, ColorStateList & drawable resolvers.
     val strategyBaseClass = ThemeStrategyBaseFingerprint.classDef
@@ -408,8 +408,9 @@ internal fun BytecodePatchContext.installCleanClassicThemeEngine() {
         """
     }
 
-    // 6. Hook ResourcesSkin (`ResourcesSkin.kt`) color, ColorStateList & drawable overloads.
-    val resSkinClass = ResourcesSkinFingerprint.classDef
+    // 6. Hook ResourcesSkin - class absent in 3.7.1 (skin-pack res hooks skipped).
+    val resSkinClass = ResourcesSkinFingerprint.classDefOrNull
+    if (resSkinClass != null) {
     val baseResField = resSkinClass.instanceFields.firstOrNull {
         it.type == "Landroid/content/res/Resources;"
     } ?: throw PatchException("Base Resources field not found on ${resSkinClass.type}")
@@ -506,6 +507,7 @@ internal fun BytecodePatchContext.installCleanClassicThemeEngine() {
         """
     }
 
+    }
     // 7. Hook AppCompatUtils (`AppCompatUtils.java`) toolbar menu icon filter.
     val appCompatUtilsClass = AppCompatUtilsColorFilterFingerprint.classDef
     appCompatUtilsClass.wrapWithPrivateOrig(
@@ -695,7 +697,12 @@ internal fun MutableMethod.appendHideBindingViews(
         append(":cond_binding_done_$tag")
     }
 
-    appendBeforeReturnVoid(smali)
+    // Inject at ENTRY: at the return point R8 has reused p0 (this) as a plain Object,
+    // and iget-object on LocalMeBaseFragment.J then fails ART verification (VerifyError,
+    // seen on device in 3.7.1). The binding (J) is assigned in LocalMeBaseFragment
+    // .onCreateView, which runs before onViewCreated / any onConfigurationChanged, so
+    // it is already non-null at entry; the null-guard covers onDestroyView races.
+    addInstructions(0, smali)
 }
 
 /**

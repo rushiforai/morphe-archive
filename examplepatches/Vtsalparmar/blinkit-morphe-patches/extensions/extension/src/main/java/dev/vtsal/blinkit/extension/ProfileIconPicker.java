@@ -29,7 +29,7 @@ import java.util.List;
 public final class ProfileIconPicker {
     // Preserve old preference indices for upgrades, but never display the
     // duplicate patch-selected DEFAULT or synthetic seasonal aliases.
-    private static final String[] LEGACY={"DEFAULT","DEFAULT","HFS","DIWALI",
+    private static final String[] LEGACY={"DEFAULT","DEFAULT","HFS","CHRISTMAS",
         "PATCH_MIDNIGHT","PATCH_GROCERY","PATCH_ROSE","PATCH_FESTIVE"};
     private static final String[] COMMUNITY={"PATCH_MIDNIGHT","PATCH_GROCERY","PATCH_ROSE","PATCH_FESTIVE"};
     private static final String[] COMMUNITY_LABEL={"Midnight Gold","Grocery Classic","Rose Minimal","Festive Glow"};
@@ -77,7 +77,7 @@ public final class ProfileIconPicker {
         // Keep the three verified original aliases and older community choices
         // discoverable even if a device's query omits a disabled alias.
         List<String> known=new ArrayList<>();
-        java.util.Collections.addAll(known,"DEFAULT","HFS","DIWALI","PATCH_HFS","PATCH_DIWALI");
+        java.util.Collections.addAll(known,"DEFAULT","HFS","CHRISTMAS","PATCH_HFS","PATCH_CHRISTMAS");
         java.util.Collections.addAll(known,COMMUNITY);
         for(String alias:known)if(!result.containsKey(alias))try{
             ActivityInfo info=pm.getActivityInfo(component(c,alias),PackageManager.MATCH_DISABLED_COMPONENTS);

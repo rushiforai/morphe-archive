@@ -1,6 +1,7 @@
 package org.ungoogled.patches.maps.account
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.literal
 import app.morphe.patcher.newInstance
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -9,6 +10,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderSwitchPayload
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -21,13 +23,11 @@ import com.android.tools.smali.dexlib2.iface.instruction.SwitchElement
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import org.ungoogled.patches.maps.microg.MicrogSelection
 import org.ungoogled.patches.maps.ui.SHAPES
 import org.ungoogled.patches.maps.ui.customization.accountSheet
 import org.ungoogled.patches.maps.ui.mapsId
 import org.ungoogled.patches.maps.ui.sharedExtensionPatch
 import org.ungoogled.patches.shared.Constants.COMPATIBILITY_MAPS
-import org.ungoogled.patches.shared.addInstructionsAtLabel
 
 /** The legacy sheet's "Your profile" tap: its case in the row holder's shared onClick dispatcher, by trace label. */
 private object LegacyProfileClickFingerprint : Fingerprint(
@@ -101,43 +101,42 @@ private fun BytecodePatchContext.modernProfileClick(): Pair<MutableMethod, Int> 
     return invoke to switchTarget(invoke, key.narrowLiteral)
 }
 
-/**
- * Tapping "Your profile" toasts "Can't sign in" in both sheets. Each tap is one case of a shared,
- * switch-dispatched method; the new body is placed AT the case label and returns, and the old one is
- * left behind it, unreachable (removing it would merge its labels into the next case).
- */
+/** Keep the switch target on the original iget. Both cases load an Object and overwrite the receiver. */
+private fun MutableMethod.guardProfile(case: Int, modern: Boolean) {
+    val code = implementation!!.instructions
+    val first = code[case]
+    val captured = first.ref() as? FieldReference
+    if (first.opcode != Opcode.IGET_OBJECT || captured?.type != "Ljava/lang/Object;" ||
+        captured.definingClass != definingClass
+    ) throw PatchException("Profile case no longer starts with a captured Object")
+    val r = (first as TwoRegisterInstruction).registerA
+    val blocked = if (modern) """
+        const/16 v$r, 0x1
+        sput-boolean v$r, $SHAPES->SKIP_DISMISS:Z
+        const/16 v$r, 0x0
+        return-object v$r
+    """ else "return-void"
+    addInstructionsWithLabels(
+        case + 1,
+        """
+            invoke-static/range { v$r .. v$r }, $SIGN_IN->profile(Ljava/lang/Object;)Ljava/lang/Object;
+            move-result-object v$r
+            if-nez v$r, :stock
+            $blocked
+        """,
+        ExternalLabel("stock", code[case + 1]),
+    )
+}
+
 internal val profileToastPatch = bytecodePatch(
-    description = "Tapping \"Your profile\" shows a \"Can't sign in\" toast instead of opening nothing.",
+    description = "Explains missing sign-in prerequisites when Your profile is tapped.",
 ) {
     compatibleWith(COMPATIBILITY_MAPS)
     // Shapes.SKIP_DISMISS: with Keep account sheet open, the sheet stays up behind the toast.
     dependsOn(sharedExtensionPatch)
 
     execute {
-        if (MicrogSelection.replaces(this, "Remove sign-in prompts")) return@execute
-
-        // Modern sheet: the lambda's case starts by reading what it captured, `iget-object vA, vB, this.a`.
-        modernProfileClick().let { (method, case) ->
-            val code = method.implementation!!.instructions
-            val first = code[case]
-            val captured = first.ref() as? FieldReference
-            if (first.opcode != Opcode.IGET_OBJECT || captured?.definingClass != method.definingClass) {
-                throw PatchException("modern \"Your profile\" case does not start with its captured object")
-            }
-            val r = (first as TwoRegisterInstruction).registerA
-            val receiver = first.registerB
-            method.addInstructionsAtLabel(
-                case,
-                """
-                    iget-object v$r, v$receiver, $captured
-                    invoke-static/range { v$r .. v$r }, $SIGN_IN->cantSignIn(Ljava/lang/Object;)V
-                    const/16 v$r, 0x1
-                    sput-boolean v$r, $SHAPES->SKIP_DISMISS:Z
-                    const/16 v$r, 0x0
-                    return-object v$r
-                """,
-            )
-        }
+        modernProfileClick().let { (method, case) -> method.guardProfile(case, modern = true) }
 
         // Legacy sheet: `iget-object vA, vB, this.a; move-object vC, vA; check-cast vC, Holder; iget-object ..; const-string`.
         LegacyProfileClickFingerprint.let { fp ->
@@ -147,15 +146,7 @@ internal val profileToastPatch = bytecodePatch(
             if (case < 0 || (0..3).any { code[case + it].opcode != shape[it] } || code[case + 2].ref().toString() != accountSheet().holder) {
                 throw PatchException("legacy \"Your profile\" case is shaped differently")
             }
-            val first = code[case] as TwoRegisterInstruction
-            fp.method.addInstructionsAtLabel(
-                case,
-                """
-                    iget-object v${first.registerA}, v${first.registerB}, ${code[case].ref()}
-                    invoke-static/range { v${first.registerA} .. v${first.registerA} }, $SIGN_IN->cantSignIn(Ljava/lang/Object;)V
-                    return-void
-                """,
-            )
+            fp.method.guardProfile(case, modern = false)
         }
     }
 }

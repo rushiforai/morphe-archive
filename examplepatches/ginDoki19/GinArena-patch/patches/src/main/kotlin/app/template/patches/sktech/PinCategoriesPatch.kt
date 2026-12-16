@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.template.patches.shared.addInstructionsAfterSuperInit
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.checkCast
@@ -11,6 +12,7 @@ import app.morphe.patcher.string
 import app.template.patches.shared.Constants.COMPATIBILITY_SK_TECH_TV
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -151,7 +153,33 @@ val pinCategoriesPatch = bytecodePatch(
           // APK, are both normal workflows: neither should abort over work that is already done.
           // The hook call is the evidence that this patch has run here before.
         val onCreate = SkTechAppCreateFingerprint.method
-        if (alreadyPatched(onCreate, PINS)) return@execute
+        if (alreadyPatched(onCreate, PINS)) {
+            // Older pin builds put the typed hook before the loop-exit label, so it exists but
+            // is skipped by the actual loop exit. Do not silently accept that legacy layout as
+            // a repaired repeat: require the known 2.8 loop branch to enter the hook itself.
+            val prior = SkTechCategoriesPayloadFingerprint.method.instructions.toList()
+            val hookSites = prior.indices.filter { index ->
+                val ref = (prior[index] as? ReferenceInstruction)?.methodRef()
+                ref?.definingClass == "L$PINS;" && ref.name == "onSubmitListTyped" &&
+                    ref.returnType == "Ljava/util/ArrayList;"
+            }
+            val addresses = IntArray(prior.size)
+            var offset = 0
+            for (index in prior.indices) {
+                addresses[index] = offset
+                offset += prior[index].codeUnits
+            }
+            val reachable = hookSites.size == 1 && prior.indices.any { index ->
+                val insn = prior[index]
+                insn.opcode == Opcode.IF_GE && insn is OffsetInstruction &&
+                    addresses[index] + insn.codeOffset == addresses[hookSites.single()]
+            }
+            check(reachable) {
+                "An older SK Tech category pin patch has an unreachable load hook. " +
+                    "Repatch verified stock with this bundle instead of reusing this output."
+            }
+            return@execute
+        }
 
         // ---- 1. tell the extension which app it is inside ---------------------------------
         //
@@ -243,7 +271,10 @@ val pinCategoriesPatch = bytecodePatch(
         //
         // which is the crash the reporter sees when opening Categories. The hook signature now
         // matches the field's own type, so the verifier has nothing to complain about.
-        payload.addInstructions(
+        // The JSON-loop exit branches directly to this store. Preserve that control-flow label
+        // on the injected hook; inserting before the instruction normally leaves the label on the
+        // old store and makes the hook unreachable on the stock 2.8 list-loading path.
+        payload.addInstructionsAtControlFlowLabel(
             writeIdx,
             """
                 invoke-static {$listReg}, L$PINS;->onSubmitListTyped(Ljava/util/List;)Ljava/util/ArrayList;

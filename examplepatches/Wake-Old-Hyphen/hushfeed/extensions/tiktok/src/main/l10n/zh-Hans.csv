@@ -2715,6 +2715,9 @@ Couldn't load your comments. Try again.,无法加载你的评论。请重试.
 Loading your comments,正在加载你的评论
 No comments to show,没有可显示的评论
 No text,无文字
+[Sticker],[贴纸]
+[Voice comment],[语音评论]
+[No text],[无文字]
 Nothing to remove,没有可移除的内容
 Done. %1$d removed.,完成。已移除 %1$d 项.
 Stopped. %1$d removed.,已停止。已移除 %1$d 项.
@@ -3041,7 +3044,7 @@ Sort pinned videos with the rest,置顶视频与其他视频一起排序
 Hide or reorder profile tabs,隐藏或重新排列个人资料标签页
 "Pick the tabs to hide from the strip above a profile's videos, such as Reposts or Liked videos, and use the arrows to put the rest in your order. One tab always stays. Restart TikTok to apply this.",选择要在个人资料视频上方的标签栏中隐藏的标签页，例如转发或喜欢的视频，并用箭头把其余标签页排成你想要的顺序。始终保留一个标签页。重新启动 TikTok 以应用此操作.
 Hide tips on your profile,隐藏你主页上的提示
-Hide the Add bio prompt and the tip bubbles TikTok points at things on your own profile. You can still add a bio from Edit profile.,隐藏你自己主页上的添加简介提示，以及 TikTok 指向各处的提示气泡。你仍然可以在编辑主页中添加简介.
+Hide the Add bio and Add college prompts and the tip bubbles TikTok points at things on your own profile. You can still add them from Edit profile.,隐藏你自己主页上的添加简介和添加学校提示，以及 TikTok 指向各处的提示气泡。你仍然可以在编辑主页中添加它们.
 Show the picture before saving,保存前先查看图片
 "With the long press save on, holding a profile picture opens it full screen at full size, with a Save button under it.",开启长按保存后，按住个人资料图片会以原尺寸全屏打开它，下方有一个保存按钮.
 The profile picture couldn't be loaded. Try again.,无法加载个人资料图片。再试一次.
@@ -3495,7 +3498,7 @@ TikTok didn't take the message.,TikTok 没有收下消息.
 Hide the email prompt,隐藏邮件提示
 "The banner at the top of the Inbox that asks you to subscribe to emails about your account stops showing, and doesn't come back after a few days.",收件箱顶部请你订阅账号相关邮件的横幅停止显示，几天后也不会再出现.
 Hide TikTok's sticker sets,隐藏 TikTok 的贴纸集
-"The sticker sets TikTok adds to the sticker panel in comments and chats, the ones you can't remove, stop showing. Sets you made or added stay.",TikTok 在评论和聊天的贴纸面板中添加的、你无法移除的贴纸集不再显示。你创建或添加的贴纸集会保留.
+"TikTok's own sticker sets stop showing in the sticker panel in comments and chats, the ones it adds for you and any from its sticker store. Sets you made stay.",TikTok 自己的贴纸集不再显示在评论和聊天的贴纸面板中，包括它为你添加的和贴纸商店里的。你创建的贴纸集会保留.
 Hide the Create a story page,隐藏“创建故事”页面
 The page asking you to post a story that TikTok can add after the last story when you swipe through them full screen. Restart TikTok to apply this.,全屏浏览故事时，TikTok 可能会在最后一个故事之后添加一个邀请你发布故事的页面。重新启动 TikTok 以应用此操作.
 "Ask before Not interested, Unfollow and Block",在“不感兴趣”、取消关注和阻止前先询问
@@ -3698,3 +3701,16 @@ Views in the last day: %1$s,最近一天的播放量：%1$s
 Video stats cleared,视频统计已清除
 Draw videos inside TikTok,在 TikTok 内绘制视频
 "Draws videos inside TikTok instead of on a layer of their own, so a video with no standard version (Dolby Vision, HDR10+) stays at normal brightness too. That takes more work and a little more battery, so turn it off if the feed feels choppy. Needs Play SDR instead of HDR.",把视频直接绘制在 TikTok 内，而不是单独的图层上，因此没有标准版本的视频 (Dolby Vision、HDR10+) 也保持正常亮度。这需要更多处理，也会稍微多耗一点电，所以如果信息流卡顿，请关闭它。需要播放 SDR 而不是 HDR.
+Keep the video below the top tabs,让视频位于顶部标签下方
+"With Fit the video to the screen on, a video in the main feed starts under TikTok's top tabs instead of behind them, and gets a little smaller when it has to.",开启让视频适合屏幕后，主信息流中的视频会从 TikTok 顶部标签下方开始，而不是被标签遮住，必要时会稍微缩小.
+Remove all notifications,删除所有通知
+Deletes every notification on your Activity page one after another.,逐条删除活动页面上的每条通知.
+Removing all notifications in %1$d,%1$d 秒后删除所有通知
+Removing notifications in %1$d,%1$d 秒后删除通知
+Notifications removed: %1$d,已删除通知：%1$d
+Hide the Share with bar,隐藏“分享给”栏
+Takes out the Share with bar with your friends' pictures that TikTok puts under some videos. The share button on the right still works.,移除 TikTok 放在部分视频下方、带有好友头像的“分享给”栏。右侧的分享按钮仍可使用.
+Date saves by when they were posted,按发布时间标注保存的日期
+"Photos and videos you save carry the date the post went up, so your gallery sorts them by that day instead of the day you saved them.",你保存的照片和视频会带上帖子发布的日期，相册会按那天排序，而不是按你保存的那天.
+Folder per creator,按创作者分文件夹
+"Each creator's videos and photos go in a folder named after them, inside the destinations above. It's the same as starting a filename with {creator}/.",每位创作者的视频和照片会放进以其命名的文件夹，位于上面的保存位置内。等同于让文件名以 {creator}/ 开头.

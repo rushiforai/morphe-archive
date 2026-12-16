@@ -1,0 +1,4 @@
+[versions]
+morphe-patcher = "2.8.2"
+smali = "a68ae1212f"
+coroutines = "1.10.2"

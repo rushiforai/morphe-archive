@@ -6,7 +6,6 @@ import app.morphe.patcher.patch.InstallerType
 import app.morphe.patcher.patch.PatchAvailability
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -15,17 +14,18 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
 import me.toidicakhia.patches.shared.gms.GmsConstants.GMS_CORE_VENDOR_GROUP_ID
 import me.toidicakhia.patches.shared.gms.MicroGResourceSession
-import me.toidicakhia.patches.shared.gms.applyMicroGManifestEdits
+import me.toidicakhia.patches.shared.gms.isValidSha1Hex
 import me.toidicakhia.patches.shared.gms.isValidVendorGroupId
+import me.toidicakhia.patches.shared.gms.microGResourcePatch
+import me.toidicakhia.patches.shared.gms.patchPlayServicesCredentialRouting
 import me.toidicakhia.patches.shared.gms.rewriteMicroGStrings
 
 private const val CLAUDE_PACKAGE_NAME = "com.anthropic.claude"
 
-// Lowercase form of ORIGINAL_CERT_SHA1 in SpoofFirebaseCertPatch: the
-// original Claude signing-certificate SHA-1 MicroG presents when Google
-// Sign-In requests an ID token for this package.
+// Lowercase form of the signing certificate SHA-1 shared with
+// SpoofFirebaseCertPatch: the original Claude signing-certificate SHA-1
+// MicroG presents when Google Sign-In requests an ID token for this package.
 internal const val CLAUDE_ORIGINAL_CERT_SHA1 = "a2fc9db5a6a9fe2e3694a33cf32aaa9941fd5a1d"
-internal val CLAUDE_CERT_SHA1_HEX = Regex("^[0-9A-Fa-f]{40}$")
 
 /**
  * GooglePlayServicesUtil.isGooglePlayServicesAvailable(Context, int) in
@@ -141,29 +141,6 @@ private object ClaudeCredentialExceptionConversionFingerprint : Fingerprint(
     strings = listOf("android.service.credentials.extra.GET_CREDENTIAL_EXCEPTION"),
 )
 
-private val claudeMicroGResourcePatch = resourcePatch {
-    execute {
-        MicroGResourceSession.reset()
-    }
-
-    finalize {
-        try {
-            val (vendorGroupId, permissionReplacements) = MicroGResourceSession.pending ?: return@finalize
-            document("AndroidManifest.xml").use { manifest ->
-                applyMicroGManifestEdits(
-                    manifest,
-                    vendorGroupId,
-                    permissionReplacements,
-                    MicroGResourceSession.spoofedPackageName,
-                    MicroGResourceSession.spoofedSignatureSha1,
-                )
-            }
-        } finally {
-            MicroGResourceSession.reset()
-        }
-    }
-}
-
 /**
  * Repacked Claude is signed with a different key, so Google Sign-In fails
  * with DEVELOPER_ERROR on a stock build, and the Credential Manager flow
@@ -213,7 +190,7 @@ val claudeMicroGSupportPatch = bytecodePatch(
         description = "SHA-1 of Claude's original signing certificate, presented by MicroG for Google Sign-In. " +
             "Keep in sync with the Spoof Firebase signing certificate patch.",
         required = true,
-        validator = { CLAUDE_CERT_SHA1_HEX.matches(it?.trim().orEmpty()) },
+        validator = { isValidSha1Hex(it) },
     )
 
     availability { installer, _ ->
@@ -223,13 +200,13 @@ val claudeMicroGSupportPatch = bytecodePatch(
         }
     }
 
-    dependsOn(claudeMicroGResourcePatch)
+    dependsOn(microGResourcePatch)
 
     execute {
         val vendorGroupId = gmsCoreVendorGroupId?.trim()?.takeIf { it.isNotEmpty() } ?: GMS_CORE_VENDOR_GROUP_ID
         val sha1 = spoofedSignatureSha1?.trim()?.lowercase()
             ?: throw PatchException("Enter the original signing certificate SHA-1.")
-        if (!CLAUDE_CERT_SHA1_HEX.matches(sha1)) {
+        if (!isValidSha1Hex(sha1)) {
             throw PatchException("The signing certificate SHA-1 must be exactly 40 hex characters.")
         }
 
@@ -248,6 +225,11 @@ val claudeMicroGSupportPatch = bytecodePatch(
         // the Android 14+ system Credential Manager, whose Google ID option requires a system
         // provider that a user-installed GmsCore never is.
         ClaudeFrameworkCredentialProviderFingerprint.match().method.returnEarly(false)
+
+        // Keep CredentialProviderPlayServicesImpl.onGetCredential on the Play Services
+        // sign-in path GmsCore implements (upstream GmsCore routing patch; no-op when
+        // this AndroidX build has no 252400000 availability gate).
+        patchPlayServicesCredentialRouting()
 
         // MicroG's IdentityCredentialChooserActivity returns credential-manager results as
         // plain Bundles (EXTRA_CREDENTIAL_TYPE / EXTRA_CREDENTIAL_DATA, and CREATE_CREDENTIAL_*

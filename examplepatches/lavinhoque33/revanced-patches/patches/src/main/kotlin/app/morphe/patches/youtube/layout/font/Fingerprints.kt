@@ -63,6 +63,14 @@ internal object ElementsMarqueeTypographyFingerprint : Fingerprint(
     strings = marqueeRoleAxes,
 )
 
+/** Elements font provider used by individual formatted-text runs, without a typography token. */
+internal object ElementsMarqueeFontProviderFingerprint : Fingerprint(
+    returnType = "Landroid/graphics/Typeface;",
+    parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;", "I", "Z", "Ljava/lang/String;"),
+    strings = listOf("YouTubeMarquee"),
+    filters = listOf(methodCall(opcode = Opcode.INVOKE_VIRTUAL, name = "startsWith")),
+)
+
 /**
  * ResourcesCompat font resource loader: context, resource id, value, style, callback, flags.
  */

@@ -7,6 +7,7 @@ import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.shared.Constants.WIFIMASTER_COMPATIBILITY
+import me.toidicakhia.patches.util.addUserTrustAnchors
 import org.w3c.dom.Element
 
 private const val ANDROID_MANIFEST = "AndroidManifest.xml"
@@ -26,19 +27,27 @@ private val trustUserCertificatesPatch = resourcePatch(description = "Trust user
             application.setAttribute("android:networkSecurityConfig", "@xml/wifikey_network_security_config")
         }
 
-        get(NETWORK_SECURITY_CONFIG).writeText(
-            """
-            <?xml version="1.0" encoding="utf-8"?>
-            <network-security-config>
-                <base-config cleartextTrafficPermitted="true">
-                    <trust-anchors>
-                        <certificates src="system" />
-                        <certificates src="user" overridePins="true" />
-                    </trust-anchors>
-                </base-config>
-            </network-security-config>
-            """.trimIndent() + "\n"
-        )
+        val configFile = get(NETWORK_SECURITY_CONFIG)
+        if (configFile.exists()) {
+            document(NETWORK_SECURITY_CONFIG).use { config ->
+                config.addUserTrustAnchors(createIfMissing = true)
+            }
+        } else {
+            configFile.parentFile?.mkdirs()
+            configFile.writeText(
+                """
+                <?xml version="1.0" encoding="utf-8"?>
+                <network-security-config>
+                    <base-config cleartextTrafficPermitted="true">
+                        <trust-anchors>
+                            <certificates src="system" />
+                            <certificates src="user" overridePins="true" />
+                        </trust-anchors>
+                    </base-config>
+                </network-security-config>
+                """.trimIndent() + "\n"
+            )
+        }
     }
 }
 

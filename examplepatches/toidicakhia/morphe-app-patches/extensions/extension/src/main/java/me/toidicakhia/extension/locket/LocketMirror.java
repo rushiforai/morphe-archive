@@ -37,7 +37,7 @@ public final class LocketMirror {
             return;
         }
         try {
-            Class<?> optionsClass = Class.forName("ry7");
+            Class<?> optionsClass = Class.forName("d18");
             Field optionField = optionsClass.getDeclaredField("H");
             optionField.setAccessible(true);
             Object mirrorOption = optionField.get(null);
@@ -50,20 +50,24 @@ public final class LocketMirror {
     }
 
     private static Method findSetOption(Class<?> builderClass) throws Exception {
-        try {
-            return builderClass.getMethod("n", Class.forName("k31"), Object.class);
-        } catch (NoSuchMethodException ignored) {
+        // 2.5.1 renamed the MutableOptionsBundle setter from n to w.
+        for (String name : new String[]{"w", "n"}) {
+            try {
+                return builderClass.getMethod(name, Class.forName("b41"), Object.class);
+            } catch (NoSuchMethodException ignored) {
+                // Try the next candidate name / superclass.
+            }
             for (Class<?> type = builderClass; type != null; type = type.getSuperclass()) {
                 try {
                     Method method = type.getDeclaredMethod(
-                            "n", Class.forName("k31"), Object.class);
+                            name, Class.forName("b41"), Object.class);
                     method.setAccessible(true);
                     return method;
                 } catch (NoSuchMethodException ignored2) {
 
                 }
             }
-            throw new NoSuchMethodException("mirror-mode setter n(k31, Object)");
         }
+        throw new NoSuchMethodException("mirror-mode setter w/n(b41, Object)");
     }
 }

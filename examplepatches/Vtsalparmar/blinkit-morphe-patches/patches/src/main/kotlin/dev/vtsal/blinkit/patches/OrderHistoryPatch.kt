@@ -16,22 +16,22 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-private const val CONTROLLER = "Lcom/blinkit/consumerapp/ui/bottomnavbar/i;"
+private const val CONTROLLER = "Lcom/blinkit/consumerapp/ui/bottomnavbar/j;"
 private const val TAB = "Lcom/blinkit/quickdelivery/config/models/PrimaryConfigData\$BottomNavBarData\$TabData;"
 private const val STATE = "Lcom/blinkit/quickdelivery/config/constants/FetchConfigState;"
 private object LegacyHistoryView : Fingerprint(
     definingClass = "Lcom/blinkit/commons/ui/base/ui/fragment/ViewBindingFragment;",
-    name = "m3", parameters = listOf("Landroid/view/View;", "Landroid/os/Bundle;"), returnType = "V"
+    name = "l3", parameters = listOf("Landroid/view/View;", "Landroid/os/Bundle;"), returnType = "V"
 )
 private object ComposeHistoryView : Fingerprint(
     definingClass = "Lcom/blinkit/commons/compose/screens/fragments/ComposeFragment;",
-    name = "m3", parameters = listOf("Landroid/view/View;", "Landroid/os/Bundle;"), returnType = "V"
+    name = "l3", parameters = listOf("Landroid/view/View;", "Landroid/os/Bundle;"), returnType = "V"
 )
 private const val HINT = "Lcom/blinkit/commons/compose/data/elements/SearchBarHintData;"
 private const val LEGACY_SEARCH_DATA = "Lcom/blinkit/commons/ui/ui/snippets/searchBar/QdSearchBarData;"
 private object ComposeHintConverter : Fingerprint(
     definingClass = "Lcom/blinkit/commons/compose/converters/h;",
-    name = "a", parameters = listOf(HINT), returnType = "Lkotlinx/collections/immutable/d;"
+    name = "a", parameters = listOf(HINT), returnType = "Lkotlinx/collections/immutable/e;"
 )
 private object LegacySearchBind : Fingerprint(
     definingClass = "Lcom/blinkit/commons/ui/ui/snippets/searchBar/QdSearchBar;",
@@ -49,8 +49,8 @@ val orderAgainHistory = patch(
 ) {
     compatibleWith(Compatibility(name = "Blinkit", packageName = "com.grofers.customerapp",
         apkFileType = ApkFileType.APKM, appIconColor = 0xF8CB46,
-        targets = listOf(AppTarget(version = "18.44.0",
-            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180440), isExperimental = false))))
+        targets = listOf(AppTarget(version = "18.45.1",
+            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180451), isExperimental = false))))
     extendWith("extensions/extension.mpe")
     execute {
         val m = NativeTabFragment.method
@@ -141,14 +141,14 @@ val orderAgainHistory = patch(
             val ref = (bindCode[i] as? ReferenceInstruction)?.reference as? MethodReference
             if (bindCode[i].opcode != Opcode.INVOKE_VIRTUAL ||
                 ref?.definingClass != LEGACY_SEARCH_DATA ||
-                ref.name !in setOf("i3","j3") || ref.parameterTypes.isNotEmpty()) return@mapNotNull null
-            val ret = if (ref.name == "i3") "Ljava/lang/String;" else "Ljava/util/List;"
+                ref.name !in setOf("j3","k3") || ref.parameterTypes.isNotEmpty()) return@mapNotNull null
+            val ret = if (ref.name == "j3") "Ljava/lang/String;" else "Ljava/util/List;"
             check(ref.returnType == ret)
             val call = bindCode[i] as FiveRegisterInstruction
             check(call.registerCount == 1 && call.registerC == 2)
             val move = bindCode[i+1]
             check(move.opcode == Opcode.MOVE_RESULT_OBJECT && (move as OneRegisterInstruction).registerA == 2)
-            Triple(i+2, if (ref.name == "i3") "legacyFixed" else "legacyList", ret)
+            Triple(i+2, if (ref.name == "j3") "legacyFixed" else "legacyList", ret)
         }
         check(bindSites.count { it.second == "legacyFixed" } == 1 &&
             bindSites.count { it.second == "legacyList" } == 2)

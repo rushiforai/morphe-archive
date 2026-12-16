@@ -37,6 +37,7 @@ final class PhoneOverlay extends FrameLayout implements WazeModClient.Listener, 
     private final SharedPreferences prefs;
     private final WazeModClient client;
     private final WazeSpeedometer speedometer;
+    private final IntegratedSpeedometer integrated;
     private final WazeAlertRail renderer;
     private final View speedView, alertView;
     private final OverlayPlacement speedPlacement = new OverlayPlacement();
@@ -71,25 +72,40 @@ final class PhoneOverlay extends FrameLayout implements WazeModClient.Listener, 
         diameter = Math.round(54 * density * PhoneSpeedLimit.size(context) / 100f);
         alertScale = density * PhoneSpeedLimit.alertScale(context) / 100f;
         slop = ViewConfiguration.get(context).getScaledTouchSlop();
-        speedometer = new WazeSpeedometer(context.getAssets());
-        renderer = new WazeAlertRail(new WazeOverlayIcons(context.getAssets())::alert);
+        WazeOverlayIcons icons = new WazeOverlayIcons(context.getAssets());
+        integrated = style == OverlaySettings.STYLE_INTEGRATED
+                ? new IntegratedSpeedometer(icons) : null;
+        speedometer = integrated == null ? new WazeSpeedometer(context.getAssets()) : null;
+        renderer = integrated == null ? new WazeAlertRail(icons::alert) : null;
         speedView = new View(context) {
             @Override protected void onDraw(Canvas canvas) {
                 int saved = canvas.save();
                 canvas.scale(speedScale, speedScale);
-                speedometer.draw(canvas, 0, 0, diameter, style, data.limit, data.speed, data.overspeed);
+                if (integrated == null) {
+                    speedometer.draw(canvas, 0, 0, diameter, style, data.limit, data.speed, data.overspeed);
+                } else {
+                    boolean collapsing = integrated.visibleHeight(diameter) > diameter && data.nearest.isEmpty();
+                    if (integrated.draw(canvas, 0, diameter, data, 2)) {
+                        postInvalidateOnAnimation();
+                    }
+                    if (collapsing && integrated.visibleHeight(diameter) <= diameter && openSource != null && !hasData(data)) {
+                        scheduleLayout();
+                    }
+                }
                 canvas.restoreToCount(saved);
             }
         };
-        alertView = new View(context) {
+        alertView = integrated == null ? new View(context) {
             @Override protected void onDraw(Canvas canvas) {
                 renderer.draw(canvas, alerts, alertLayout, alertUnit, true, data.jamLevel);
             }
-        };
+        } : null;
         speedView.setOnTouchListener(this);
-        alertView.setOnTouchListener(this);
         addView(speedView, 0, 0);
-        addView(alertView, 0, 0);
+        if (alertView != null) {
+            alertView.setOnTouchListener(this);
+            addView(alertView, 0, 0);
+        }
         decor.addView(this, LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
         decor.getViewTreeObserver().addOnGlobalLayoutListener(layoutListener);
         client = new WazeModClient(context, this);
@@ -109,8 +125,13 @@ final class PhoneOverlay extends FrameLayout implements WazeModClient.Listener, 
             boolean speedChanged = next.limit != data.limit || next.speed != data.speed || next.overspeed != data.overspeed;
             boolean sourceChanged = hasData(data) != hasData(next);
             boolean jamChanged = next.jamLevel != data.jamLevel;
+            boolean integratedChanged = integrated != null && !next.nearest.equals(data.nearest);
             data = next;
-            if (speedChanged) speedView.invalidate();
+            if (speedChanged || integratedChanged) speedView.invalidate();
+            if (integrated != null) {
+                if (sourceChanged) scheduleLayout();
+                return;
+            }
             List<WazeData.Alert> entries = visibleAlerts();
             if (sourceChanged || entries.size() != alerts.size()) {
                 scheduleLayout();
@@ -199,13 +220,13 @@ final class PhoneOverlay extends FrameLayout implements WazeModClient.Listener, 
         if (!viewport.intersect(0, 0, getWidth(), getHeight())) return;
         String suffix = orientation();
         boolean manual = prefs.contains(SPEED_X + suffix);
-        if (!manual || (!data.upcomingList.isEmpty() && !prefs.contains(DOCK + suffix))) {
+        if (!manual || (integrated == null && !data.upcomingList.isEmpty() && !prefs.contains(DOCK + suffix))) {
             List<Rect> visible = MapsViews.cards(decor, this);
             for (Rect card : visible) card.offset(-getLeft(), -getTop());
             if (!cards.equals(visible)) cards = visible;
         }
         Rect speedBounds = layoutSpeedometer(suffix, manual);
-        layoutAlerts(suffix, speedBounds);
+        if (integrated == null) layoutAlerts(suffix, speedBounds);
     }
 
     private String orientation() {
@@ -213,11 +234,14 @@ final class PhoneOverlay extends FrameLayout implements WazeModClient.Listener, 
     }
 
     private Rect layoutSpeedometer(String suffix, boolean manual) {
-        int width = (int) Math.ceil(WazeSpeedometer.width(style, diameter));
-        int height = (int) Math.ceil(WazeSpeedometer.height(style, diameter));
+        int width = (int) Math.ceil(integrated == null ? WazeSpeedometer.width(style, diameter)
+                : IntegratedSpeedometer.width(diameter));
+        int height = (int) Math.ceil(integrated == null ? WazeSpeedometer.height(style, diameter)
+                : IntegratedSpeedometer.height(diameter, 2));
         int gap = Math.round(6 * density);
         int footerWidth = 0, footerHeight = 0;
-        if (openSource != null && !hasData(data)) {
+        if (openSource != null && !hasData(data)
+                && (integrated == null || integrated.visibleHeight(diameter) <= diameter)) {
             openSource.measure(MeasureSpec.makeMeasureSpec(viewport.width(), MeasureSpec.AT_MOST),
                     MeasureSpec.UNSPECIFIED);
             if (openSource.getMeasuredHeight() + gap < viewport.height()) {
@@ -229,7 +253,8 @@ final class PhoneOverlay extends FrameLayout implements WazeModClient.Listener, 
         int margin = Math.round(12 * density);
         int groupWidth = Math.max(width, footerWidth);
         int left = right ? viewport.right - margin - groupWidth : viewport.left + margin;
-        int top = position >= 2 ? viewport.bottom - margin - height - footerHeight : viewport.top + margin;
+        int extra = integrated == null ? footerHeight : Math.max(0, footerHeight - (height - (int) diameter));
+        int top = position >= 2 ? viewport.bottom - margin - height - extra : viewport.top + margin;
         if (manual) {
             left = viewport.left + prefs.getInt(SPEED_X + suffix, 0);
             top = viewport.top + prefs.getInt(SPEED_Y + suffix, 0);
@@ -238,13 +263,13 @@ final class PhoneOverlay extends FrameLayout implements WazeModClient.Listener, 
         Rect requested = new Rect(left, top, left + groupWidth, top + height);
         float minimum = Math.min(1, 32 * density / diameter);
         OverlayPlacement.Result result = speedPlacement.fit(viewport, requested, right, minimum, gap,
-                manual ? Collections.emptyList() : cards, null, footerWidth, footerHeight);
+                manual ? Collections.emptyList() : cards, null, footerWidth, extra);
         if (result == null) {
             // Keep the dial visible even when the map's cards fill the screen.
             float scale = Math.min(minimum, Math.min((float) viewport.width() / width,
-                    (float) (viewport.height() - footerHeight) / height));
+                    (float) (viewport.height() - extra) / height));
             int w = Math.max(footerWidth, (int) Math.ceil(width * scale));
-            int h = (int) Math.ceil(height * scale) + footerHeight;
+            int h = (int) Math.ceil(height * scale) + extra;
             left = clamp(left, viewport.left, viewport.right - w);
             top = clamp(top, viewport.top, viewport.bottom - h);
             result = new OverlayPlacement.Result(new Rect(left, top, left + w, top + h), scale);
@@ -254,9 +279,11 @@ final class PhoneOverlay extends FrameLayout implements WazeModClient.Listener, 
         if (speedScale != result.scale) speedView.invalidate();
         speedScale = result.scale;
         place(speedView, right ? bounds.right - speedWidth : bounds.left, bounds.top,
-                speedWidth, bounds.height() - footerHeight);
+                speedWidth, bounds.height() - extra);
         if (footerHeight > 0) {
-            place(openSource, right ? bounds.right - footerWidth : bounds.left, bounds.bottom - footerHeight + gap,
+            int footerTop = integrated == null ? bounds.bottom - footerHeight + gap
+                    : Math.min(bounds.top + Math.round(diameter * speedScale) + gap, viewport.bottom - footerHeight + gap);
+            place(openSource, right ? bounds.right - footerWidth : bounds.left, footerTop,
                     footerWidth, footerHeight - gap);
         } else if (openSource != null) {
             openSource.setVisibility(GONE);
@@ -337,6 +364,8 @@ final class PhoneOverlay extends FrameLayout implements WazeModClient.Listener, 
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 if (dragging != null || viewport.isEmpty()) return false;
+                // The empty part of V3's expansion area belongs to the map.
+                if (integrated != null && !integrated.hit(event.getX(), event.getY(), diameter * speedScale)) return false;
                 dragging = view;
                 downX = event.getRawX();
                 downY = event.getRawY();
@@ -354,7 +383,8 @@ final class PhoneOverlay extends FrameLayout implements WazeModClient.Listener, 
                 view.setY(clamp(Math.round(startY + dy), viewport.top, viewport.bottom - view.getHeight()));
                 if (view == speedView && openSource != null && openSource.getVisibility() == VISIBLE) {
                     openSource.setX(clamp(Math.round(view.getX()), viewport.left, viewport.right - openSource.getWidth()));
-                    openSource.setY(Math.min(view.getY() + view.getHeight() + 6 * density,
+                    float h = integrated == null ? view.getHeight() : diameter * speedScale;
+                    openSource.setY(Math.min(view.getY() + h + 6 * density,
                             viewport.bottom - openSource.getHeight()));
                 }
                 return true;

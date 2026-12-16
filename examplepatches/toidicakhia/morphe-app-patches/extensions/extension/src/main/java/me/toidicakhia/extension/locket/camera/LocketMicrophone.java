@@ -22,6 +22,7 @@ package me.toidicakhia.extension.locket.camera;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.Application;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -36,13 +37,17 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.os.Bundle;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
+import java.lang.ref.WeakReference;
+
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 @SuppressWarnings("unused")
 public final class LocketMicrophone {
@@ -104,20 +109,47 @@ public final class LocketMicrophone {
         });
     }
 
-    public static boolean audioEnabled() {
-        if (!LocketSettings.isRecordVideoActive()) {
+    /**
+     * Pure decision behind {@link #audioEnabled()}: stock behaviour when
+     * the Record video patch is inactive, the mic toggle when active,
+     * and fail-safe silent until the mic permission is granted.
+     */
+    static boolean resolveAudioEnabled(
+            boolean recordVideoActive, boolean microphoneEnabled, boolean permissionGranted) {
+        if (!recordVideoActive) {
             return true;
         }
-        if (!LocketSettings.isMicrophoneEnabled()) {
+        if (!microphoneEnabled) {
             return false;
         }
-        // Fail safe: an audio-enabled recording spec without the mic
-        // permission fails to start on real devices (issue #125), so
-        // record silent instead until permission is granted.
-        android.content.Context context = LocketSettings.getAppContext();
-        return context == null
-                || context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
-                        == PackageManager.PERMISSION_GRANTED;
+        return permissionGranted;
+    }
+
+    public static boolean audioEnabled() {
+        // Called from inside CameraX's recording-start method; it must
+        // never throw, or the recording press fails (issue #125).
+        try {
+            boolean recordVideoActive = LocketSettings.isRecordVideoActive();
+            boolean microphoneEnabled = LocketSettings.isMicrophoneEnabled();
+            android.content.Context context = LocketSettings.getAppContext();
+            boolean permissionGranted = context == null
+                    || context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                            == PackageManager.PERMISSION_GRANTED;
+            boolean result = resolveAudioEnabled(
+                    recordVideoActive, microphoneEnabled, permissionGranted);
+            LocketLogger.i(
+                    "LocketMicrophone",
+                    "audioEnabled=" + result
+                            + " recordVideoActive=" + recordVideoActive
+                            + " microphoneEnabled=" + microphoneEnabled
+                            + " micPermissionGranted=" + permissionGranted
+                            + " contextKnown=" + (context != null));
+            return result;
+        } catch (Throwable error) {
+            LocketLogger.w(
+                    "LocketMicrophone", "audioEnabled failed; recording silent", error);
+            return false;
+        }
     }
 
     private static final String BUTTON_TAG = "locket_microphone_button";
@@ -126,17 +158,43 @@ public final class LocketMicrophone {
 
     private static final long POSITION_POLL_MS = 200L;
 
+    private static boolean callbacksRegistered;
+    private static WeakReference<Activity> trackedActivityRef = new WeakReference<>(null);
+    private static WeakReference<ViewGroup> trackedDecorRef = new WeakReference<>(null);
+    private static WeakReference<MicButtonView> trackedButtonRef = new WeakReference<>(null);
+    private static volatile boolean pollerPaused;
+    private static final Runnable POLL_RUNNABLE = LocketMicrophone::pollEmbed;
+
     public static void installButton(Activity activity) {
-        if (activity == null || activity.isFinishing()) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()
+                || activity.getWindow() == null) {
             return;
         }
         LocketSettings.init(activity);
-        ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
-        if (decor == null) {
+        View decorView = activity.getWindow().getDecorView();
+        if (!(decorView instanceof ViewGroup)) {
             return;
+        }
+        ViewGroup decor = (ViewGroup) decorView;
+        registerLifecycleCallbacks(activity);
+        if (trackedActivityRef.get() == activity && trackedButtonRef.get() != null) {
+            return;
+        }
+        if (trackedActivityRef.get() != activity) {
+            ViewGroup previousDecor = trackedDecorRef.get();
+            if (previousDecor != null) {
+                previousDecor.removeCallbacks(POLL_RUNNABLE);
+            }
+            trackedActivityRef = new WeakReference<>(activity);
+            trackedDecorRef = new WeakReference<>(decor);
+            trackedButtonRef = new WeakReference<>(null);
+            pollerPaused = false;
         }
         decor.post(() -> {
             if (activity.isFinishing() || activity.isDestroyed()) {
+                return;
+            }
+            if (trackedActivityRef.get() != activity || trackedButtonRef.get() != null) {
                 return;
             }
             if (decor.findViewWithTag(BUTTON_TAG) != null) {
@@ -157,12 +215,102 @@ public final class LocketMicrophone {
             });
             refreshButton(button);
 
+            trackedButtonRef = new WeakReference<>(button);
             embedInPreview(activity, decor, button);
         });
     }
 
+    private static void registerLifecycleCallbacks(Activity activity) {
+        Application application = activity.getApplication();
+        if (application == null) {
+            return;
+        }
+        synchronized (LocketMicrophone.class) {
+            if (callbacksRegistered) {
+                return;
+            }
+            callbacksRegistered = true;
+        }
+        application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+            @Override
+            public void onActivityResumed(Activity resumed) {
+                if (resumed == null || resumed != trackedActivityRef.get()) {
+                    return;
+                }
+                pollerPaused = false;
+                ViewGroup decor = trackedDecorRef.get();
+                if (decor != null && trackedButtonRef.get() != null) {
+                    decor.removeCallbacks(POLL_RUNNABLE);
+                    decor.post(POLL_RUNNABLE);
+                }
+            }
+
+            @Override
+            public void onActivityPaused(Activity paused) {
+                if (paused == null || paused != trackedActivityRef.get()) {
+                    return;
+                }
+                pollerPaused = true;
+                ViewGroup decor = trackedDecorRef.get();
+                if (decor != null) {
+                    decor.removeCallbacks(POLL_RUNNABLE);
+                }
+            }
+
+            @Override
+            public void onActivityDestroyed(Activity destroyed) {
+                if (destroyed == null || destroyed != trackedActivityRef.get()) {
+                    return;
+                }
+                pollerPaused = true;
+                ViewGroup decor = trackedDecorRef.get();
+                if (decor != null) {
+                    decor.removeCallbacks(POLL_RUNNABLE);
+                }
+                trackedActivityRef.clear();
+                trackedDecorRef.clear();
+                trackedButtonRef.clear();
+            }
+
+            @Override
+            public void onActivityCreated(Activity a, Bundle b) {
+            }
+
+            @Override
+            public void onActivityStarted(Activity a) {
+            }
+
+            @Override
+            public void onActivityStopped(Activity a) {
+            }
+
+            @Override
+            public void onActivitySaveInstanceState(Activity a, Bundle b) {
+            }
+        });
+    }
+
+    private static void pollEmbed() {
+        if (pollerPaused) {
+            return;
+        }
+        Activity activity = trackedActivityRef.get();
+        ViewGroup decor = trackedDecorRef.get();
+        MicButtonView button = trackedButtonRef.get();
+        if (activity == null || decor == null || button == null) {
+            return;
+        }
+        embedInPreview(activity, decor, button);
+    }
+
     private static void embedInPreview(Activity activity, ViewGroup decor, MicButtonView button) {
         if (activity.isFinishing() || activity.isDestroyed()) {
+            decor.removeCallbacks(POLL_RUNNABLE);
+            if (trackedActivityRef.get() == activity) {
+                trackedActivityRef.clear();
+                trackedDecorRef.clear();
+                trackedButtonRef.clear();
+            }
             return;
         }
 
@@ -196,7 +344,10 @@ public final class LocketMicrophone {
                 button.setVisibility(wantVisibility);
             }
         }
-        decor.postDelayed(() -> embedInPreview(activity, decor, button), POSITION_POLL_MS);
+        if (!pollerPaused && !activity.isFinishing() && !activity.isDestroyed()) {
+            decor.removeCallbacks(POLL_RUNNABLE);
+            decor.postDelayed(POLL_RUNNABLE, POSITION_POLL_MS);
+        }
     }
 
     private static void detach(MicButtonView button) {

@@ -51,7 +51,29 @@ final class SpendingDashboardActivity {
     private SpendingCalendar calendarModel;
     private SpendingLedger.Totals month,previous,year,loaded;
     private LocalDate today;
-    private final Runnable syncListener=()->{if(!disposed)render();};
+    private long displayedEpoch;
+    private Object displayedSnapshot;
+    private TextView syncNote;
+    private String syncText(){
+        return NativeHistorySync.status()+"\nTap for sync details"+(missingYears>0?
+            (allDated?"\nYears inferred from order sequence":"\nSome order dates unavailable"):"");
+    }
+    private final Runnable syncListener=this::syncChanged;
+    private void syncChanged(){
+        if(disposed)return;
+        if(displayedEpoch!=NativeHistorySync.accountEpoch()){
+            if(periodDialog!=null)periodDialog.dismiss();
+            if(auxDialog!=null)auxDialog.dismiss();
+            selectedDay=null;calendarMonth=null;
+            mount.removeAllViews();
+        }else if(displayedSnapshot==NativeHistorySync.snapshotIdentity() && syncNote!=null
+            && today.equals(LocalDate.now(SpendingLedger.ZONE)) && dark==SettingsStyle.dark(activity)){
+            syncNote.setText(syncText());
+            if(records.isEmpty()&&chartMessage!=null)chartMessage.setText(NativeHistorySync.status());
+            return;
+        }
+        render();
+    }
     private TextView[] filters;
     private Dialog periodDialog;
     SpendingDashboardActivity(Activity activity,android.widget.FrameLayout mount,Runnable onClose){
@@ -86,6 +108,8 @@ final class SpendingDashboardActivity {
         boolean firstReveal=!hasRendered;
         int restoreScroll=dashboardScroll==null?0:dashboardScroll.getScrollY();
         if(main!=null)cancelReveals(main);
+        displayedEpoch=NativeHistorySync.accountEpoch();
+        displayedSnapshot=NativeHistorySync.snapshotIdentity();
         records=NativeHistorySync.rows();
         if(records.isEmpty())records=SpendingHistoryCapture.rows();
         today=LocalDate.now(SpendingLedger.ZONE);
@@ -155,7 +179,8 @@ final class SpendingDashboardActivity {
         calendarCard=card(surface,12);text(calendarCard,"Spending calendar",16,ink,true);
         calendarBody=vertical();add(calendarCard,calendarBody,8);renderCalendar();add(main,calendarCard,8);
         add(main,action("Sync now",6,NativeHistorySync::request),8);
-        TextView note=txt(NativeHistorySync.status()+"\nTap for sync details"+(missingYears>0?(allDated?"\nYears inferred from order sequence":"\nSome order dates unavailable"):""),11,muted,false);note.setGravity(Gravity.CENTER);click(note,this::diagnostics);add(main,note,8);
+        syncNote=txt(syncText(),11,muted,false);
+        syncNote.setGravity(Gravity.CENTER);click(syncNote,this::diagnostics);add(main,syncNote,8);
         if(firstReveal){
             reveal(hero,0);reveal(stats,45);reveal(chart,90);reveal(life,135);reveal(calendarCard,180);
         }

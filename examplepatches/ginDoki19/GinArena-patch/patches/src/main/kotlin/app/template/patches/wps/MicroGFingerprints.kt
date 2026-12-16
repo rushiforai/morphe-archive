@@ -6,12 +6,12 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 // ============================================================================
-// WPS Office 26.11.1 (b1651) - Google Play services library anchors
+// WPS Office 26.11.2 (b1653) - Google Play services library anchors
 //
 // Unlike the privilege gates (unobfuscated, matched by name), the bundled
 // play-services-basement code is R8-renamed, so these fingerprints use shape
 // plus a library string that survives R8 in every build observed. Both anchors
-// were confirmed present and unique in the stock 26.11.1 dex.
+// were confirmed present and unique in the stock 26.11.2 dex.
 //
 // They MUST be resolved before the GmsCore string rewrite runs: both match on
 // the literal "com.google.android.gms", which the rewrite replaces.

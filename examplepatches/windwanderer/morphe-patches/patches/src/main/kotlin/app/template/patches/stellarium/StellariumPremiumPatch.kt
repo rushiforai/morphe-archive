@@ -18,18 +18,21 @@ import java.util.logging.Logger
  * APK holds, one or both. Four functions decide what the app believes it is
  * licensed for:
  *
- * - StelAPI::getHasFeaturePLUS() const is the gate every Plus feature (extended
- *   catalogs, deep sky surveys, ...) is checked against. It returns
- *   QVariant(false) once the Play licensing callback reports a definite
- *   failure, so it is rewritten to return QVariant(true) unconditionally.
- * - StelAPI::hasValidLicense() const answers the same question for the parts of
- *   the app that ask separately, and gets the same treatment.
- * - StelAPI::getAppVariant() const reports which variant the install runs as,
- *   "plus" or "free", read from the variant flag of the loaded bundle. The flag
- *   is forced to "plus".
- * - StelAPI::getLicenceStatus() const reports the cached license status, which a
- *   patched install never sets to "licensed", so it is rewritten to report
- *   LICENSED.
+ * - getHasFeaturePLUS() const is the gate every Plus feature (extended catalogs,
+ *   deep sky surveys, ...) is checked against. It returns QVariant(false) once
+ *   the Play licensing callback reports a definite failure, so it is rewritten
+ *   to return QVariant(true) unconditionally.
+ * - hasValidLicense() const answers the same question for the parts of the app
+ *   that ask separately, and gets the same treatment.
+ * - getAppVariant() const reports which variant the install runs as, "plus" or
+ *   "free", read from the variant flag of the loaded bundle. The flag is forced
+ *   to "plus".
+ * - getLicenceStatus() const reports the cached license status, which a patched
+ *   install never sets to "licensed", so it is rewritten to report LICENSED.
+ *
+ * The first three are members of `StelAPI`, which 1.17.0 renamed to
+ * `SweEngine`; the mangled names of both are listed, so either release is
+ * found.
  *
  * No bytecode patch is needed: the licensing callback in Java only feeds these
  * native checks, which no longer care what it reports.
@@ -54,9 +57,12 @@ import java.util.logging.Logger
  *   right after it,
  * - the variant flag and the license status are found by their shape in the
  *   function, so register allocation and instruction order may change,
- * - the request for the extended data pack is followed from the call
- *   `StelAPI::addExtendedSources()` makes, and recognized by the pack name its
- *   function uses and the Play Asset Delivery calls it reaches.
+ * - the request for the extended data pack is found without matching bytes: up
+ *   to 1.16.x by following the call `StelAPI::addExtendedSources()` makes, and
+ *   recognized by the pack name its function uses and the Play Asset Delivery
+ *   calls it reaches; in 1.17.0, which inlined that function and stopped
+ *   exporting it, by following the `SweEngine` constructor's call that looks the
+ *   pack up with Play Asset Delivery.
  *
  * The four license checks are patched together: the app reads all of them to
  * decide what it reports and which features it enables, so leaving one alone
@@ -68,23 +74,72 @@ import java.util.logging.Logger
  * blindly: a library whose checks no longer match fails instead.
  */
 
-/** A native function the patch rewrites, by mangled name and by plain C++ name. */
-private class NativeFunction(val symbol: String, val name: String)
+/**
+ * A native function the patch rewrites, by the mangled names it has been seen
+ * under and by its plain C++ name.
+ *
+ * The class the license checks belong to was renamed from `StelAPI` to
+ * `SweEngine` in 1.17.0, which changes the mangled name of every member
+ * function, so each of them lists both. The plain name is what a release that
+ * renames the class or changes a signature around the name is found by again.
+ */
+private class NativeFunction(val symbols: List<String>, val name: String)
 
-/** `StelAPI::getHasFeaturePLUS() const`, the gate every Plus feature is checked against. */
-private val HAS_FEATURE_PLUS = NativeFunction("_ZNK7StelAPI17getHasFeaturePLUSEv", "getHasFeaturePLUS")
+/**
+ * `StelAPI::getHasFeaturePLUS() const` and `SweEngine::getHasFeaturePLUS()
+ * const`, the gate every Plus feature is checked against.
+ */
+private val HAS_FEATURE_PLUS = NativeFunction(
+    listOf(
+        "_ZNK7StelAPI17getHasFeaturePLUSEv",
+        "_ZNK9SweEngine17getHasFeaturePLUSEv",
+    ),
+    "getHasFeaturePLUS",
+)
 
-/** `StelAPI::hasValidLicense() const`. */
-private val HAS_VALID_LICENSE = NativeFunction("_ZNK7StelAPI15hasValidLicenseEv", "hasValidLicense")
+/** `StelAPI::hasValidLicense() const` and `SweEngine::hasValidLicense() const`. */
+private val HAS_VALID_LICENSE = NativeFunction(
+    listOf(
+        "_ZNK7StelAPI15hasValidLicenseEv",
+        "_ZNK9SweEngine15hasValidLicenseEv",
+    ),
+    "hasValidLicense",
+)
 
-/** `StelAPI::getAppVariant() const`. */
-private val APP_VARIANT = NativeFunction("_ZNK7StelAPI13getAppVariantEv", "getAppVariant")
+/** `StelAPI::getAppVariant() const` and `SweEngine::getAppVariant() const`. */
+private val APP_VARIANT = NativeFunction(
+    listOf(
+        "_ZNK7StelAPI13getAppVariantEv",
+        "_ZNK9SweEngine13getAppVariantEv",
+    ),
+    "getAppVariant",
+)
 
-/** `StelAPI::getLicenceStatus() const`. */
-private val LICENCE_STATUS = NativeFunction("_ZNK7StelAPI16getLicenceStatusEv", "getLicenceStatus")
+/**
+ * `StelAPI::getLicenceStatus() const` and `SweEngine::getLicenceStatus() const`.
+ * 1.17.0 also has `getLicenceStatusReason()`, which is why the name alone no
+ * longer identifies this getter.
+ */
+private val LICENCE_STATUS = NativeFunction(
+    listOf(
+        "_ZNK7StelAPI16getLicenceStatusEv",
+        "_ZNK9SweEngine16getLicenceStatusEv",
+    ),
+    "getLicenceStatus",
+)
 
 /** `StelAPI::addExtendedSources()`, which hands the extended data pack to the engine. */
-private val ADD_EXTENDED_SOURCES = NativeFunction("_ZN7StelAPI18addExtendedSourcesEv", "addExtendedSources")
+private val ADD_EXTENDED_SOURCES = NativeFunction(
+    listOf("_ZN7StelAPI18addExtendedSourcesEv"),
+    "addExtendedSources",
+)
+
+/**
+ * `SweEngine::SweEngine()`, the constructor the 1.17+ pack loader is reached
+ * from: the release moved the extended pack setup out of `addExtendedSources()`
+ * into the engine itself, and stopped exporting a function for it.
+ */
+private val SWE_ENGINE_CONSTRUCTOR = listOf("_ZN9SweEngineC1Ev", "_ZN9SweEngineC2Ev")
 
 /** `QVariant::QVariant(bool)`, how the original code reports a successful check. */
 private const val SYMBOL_QVARIANT_BOOL = "_ZN8QVariantC1Eb"
@@ -101,8 +156,17 @@ private const val PLAY_ASSET_DELIVERY = "AssetPackManager_"
 /** The Play import the pack function uses to ask for the pack's download state. */
 private const val PLAY_REQUEST_INFO = "AssetPackManager_requestInfo"
 
+/** The Play import the pack function uses to look a pack up before asking for its state. */
+private const val PLAY_GET_LOCATION = "AssetPackManager_getAssetPackLocation"
+
 /** How far into the function that registers the pack the pack name and the Play calls sit. */
 private const val PACK_FUNCTION_SIZE = 0x400
+
+/**
+ * How far into the 1.17+ pack loader its Play calls sit. The loader also applies
+ * the licence's magnitude limits first, so its Play calls start past 0x800.
+ */
+private const val ENGINE_FUNCTION_SIZE = 0x1000
 
 /** How many instructions the epilogue search follows before it gives up. */
 private const val MAX_EPILOGUE_STEPS = 24
@@ -626,26 +690,30 @@ private fun armLicenceStatusEdit(elf: ElfArm): NativeEdit {
  * Stops the app from asking Play Asset Delivery for the extended data pack,
  * while still letting a pack the Java hook answers with be registered.
  *
- * With the Plus unlock in place, `StelAPI::addExtendedSources()` registers the
- * `asset_pack_extended` pack with the engine, which then asks Play for a
- * download state that a sideloaded install can never reach. Every request
- * fails, and the app shows the failure in its data pack error dialog. The
- * patch makes the function that registers the pack skip the `requestInfo` call
- * and return through its normal epilogue:
+ * With the Plus unlock in place, the engine registers the `asset_pack_extended`
+ * pack, which then asks Play for a download state that a sideloaded install can
+ * never reach. Every request fails, and the app shows the failure in its data
+ * pack error dialog. The patch makes the function that registers the pack skip
+ * the `requestInfo` call and return through its normal epilogue:
  *
  * ```asm
  * bl   AssetPackManager_requestInfo   ; replaced by a branch to the epilogue
  * cbz  w0, ...                        ; the status check, now skipped
  * ```
  *
- * Nothing exports the registration function, so it is found by following the
- * call `addExtendedSources()` makes: it is the only one of its calls that both
- * names the pack and reaches Play Asset Delivery. The branch target is the
- * first branch after the call, once the immediate status check is skipped,
- * whose target leads to a return. That is the function's epilogue, so the
- * stack frame the prologue set up is restored and the caller sees a normal
- * return. When the Java hook does answer with a local pack, the native code
- * takes the success path and never reaches the patched call.
+ * The registration has two forms. Up to 1.16.x it is the function
+ * `StelAPI::addExtendedSources()` calls, and it is recognized by the pack name
+ * it uses and the Play calls it reaches. 1.17.0 moved that work into the
+ * engine, renamed `StelAPI` to `SweEngine`, and stopped exporting a function for
+ * it, so the loader is found as the engine constructor's call that looks the
+ * pack up with Play Asset Delivery; see [engineDataPackEdit].
+ *
+ * The branch target is the first branch after the call, once the immediate
+ * status check is skipped, whose target leads to a return. That is the
+ * function's epilogue, so the stack frame the prologue set up is restored and
+ * the caller sees a normal return. When the Java hook does answer with a local
+ * pack, the native code takes the success path and never reaches the patched
+ * call.
  *
  * @throws PatchException If the library no longer calls `requestInfo`, or if the
  *   function already starts with a return, which is what an older version of
@@ -653,7 +721,9 @@ private fun armLicenceStatusEdit(elf: ElfArm): NativeEdit {
  */
 private fun <S : NativeLibrary.Symbol> extendedDataPackEdit(elf: NativeLibrary<S>): NativeEdit {
     val label = "extended data pack"
-    val sources = elf.function(ADD_EXTENDED_SOURCES)
+    val sources = elf.functionOrNull(ADD_EXTENDED_SOURCES)
+        ?: return engineDataPackEdit(elf)
+
     requireFunction(sources, label, 4)
 
     val pack = elf.stringAddressOrNull(ASSET_PACK)
@@ -693,13 +763,68 @@ private fun <S : NativeLibrary.Symbol> extendedDataPackEdit(elf: NativeLibrary<S
 }
 
 /**
+ * The 1.17+ form of [extendedDataPackEdit]: the pack loader is no longer
+ * exported as `addExtendedSources()`, but the engine constructor still calls
+ * it. It is the constructor's only call that asks Play Asset Delivery for the
+ * pack's location; the request for its download info sits a few instructions
+ * further on, in the same function.
+ *
+ * Only the location lookup is what the loader is searched by, not the download
+ * info request: [aarch64ExtendedDataPackEdit] replaces that request with a
+ * branch, and a library this patch already rewrote no longer calls it, so
+ * requiring the call would make the patch refuse its own output.
+ *
+ * The constructor is a large function. Each of its calls is followed for at
+ * most [ENGINE_FUNCTION_SIZE] bytes, which is enough for the loader's own size.
+ */
+private fun <S : NativeLibrary.Symbol> engineDataPackEdit(elf: NativeLibrary<S>): NativeEdit {
+    val label = "extended data pack"
+    val constructor = SWE_ENGINE_CONSTRUCTOR.firstNotNullOfOrNull { elf.symbolOrNull(it) }
+        ?: throw PatchException(
+            "$label: the library has neither \"${ADD_EXTENDED_SOURCES.name}\" nor a " +
+                "SweEngine constructor, so the pack loader cannot be found"
+        )
+
+    val getLocation = elf.pltStubs[PLAY_GET_LOCATION]
+        ?: throw PatchException("$label: the library does not import \"$PLAY_GET_LOCATION\"")
+
+    // A call to an imported function goes through its PLT stub, which is not
+    // what the pack loader is being searched for.
+    val imports = elf.pltStubs.values.toSet()
+    val registrations = elf.calledFunctions(constructor)
+        .filter { it !in imports && elf.isCode(it) }
+        .filter { target ->
+            getLocation in elf.calledFunctions(target, ENGINE_FUNCTION_SIZE)
+        }
+        .distinct()
+
+    if (registrations.size != 1) {
+        throw PatchException(
+            "$label: expected one call that registers the pack with Play Asset Delivery, " +
+                "found ${registrations.size}"
+        )
+    }
+
+    val registration = registrations.single()
+    return when (elf) {
+        is Elf64 -> aarch64ExtendedDataPackEdit(elf, registration, ENGINE_FUNCTION_SIZE)
+        is ElfArm -> armExtendedDataPackEdit(elf, registration, ENGINE_FUNCTION_SIZE)
+        else -> throw PatchException("$label: the library is not 32 or 64 bit Arm")
+    }
+}
+
+/**
  * The AArch64 form of [extendedDataPackEdit]: skip the `bl` to
  * `AssetPackManager_requestInfo` and branch to the epilogue the function
  * already uses after its error logging.
  */
-private fun aarch64ExtendedDataPackEdit(elf: Elf64, registration: Long): NativeEdit {
+private fun aarch64ExtendedDataPackEdit(
+    elf: Elf64,
+    registration: Long,
+    window: Int = PACK_FUNCTION_SIZE,
+): NativeEdit {
     val label = "extended data pack"
-    val instructions = elf.instructionsAt(registration, PACK_FUNCTION_SIZE)
+    val instructions = elf.instructionsAt(registration, window)
     if (instructions.isEmpty()) {
         throw PatchException("$label: the pack registration function is empty")
     }
@@ -817,9 +942,13 @@ private fun indexOfAarch64(instructions: List<Elf64.Instruction>, address: Long)
  * canary check falls into, so the branch is written in the range that reaches
  * it, with a `nop` filling the call's second half word.
  */
-private fun armExtendedDataPackEdit(elf: ElfArm, registration: Long): NativeEdit {
+private fun armExtendedDataPackEdit(
+    elf: ElfArm,
+    registration: Long,
+    window: Int = PACK_FUNCTION_SIZE,
+): NativeEdit {
     val label = "extended data pack"
-    val instructions = elf.instructionsAt(registration, PACK_FUNCTION_SIZE)
+    val instructions = elf.instructionsAt(registration, window)
     if (instructions.isEmpty()) {
         throw PatchException("$label: the pack registration function is empty")
     }
@@ -994,20 +1123,33 @@ private fun oldPackPatchException(): PatchException = PatchException(
 )
 
 /**
- * The function [function] names: the exact mangled symbol, or the only symbol
- * whose name contains it, which finds it again when a release changed a
- * signature around it but kept the API name.
+ * The function [function] names, or null when the library has no symbol for it
+ * at all.
+ *
+ * A mangled identifier is the length, the name, and the end of the name, so the
+ * plain name has to be followed by `E`, which keeps `getLicenceStatusReason`
+ * from answering for `getLicenceStatus`. When more than one symbol matches, the
+ * release reshaped the API in a way the patch cannot choose between, so that is
+ * an error even here.
  */
-private fun <S : NativeLibrary.Symbol> NativeLibrary<S>.function(function: NativeFunction): S {
-    symbolOrNull(function.symbol)?.let { return it }
+private fun <S : NativeLibrary.Symbol> NativeLibrary<S>.functionOrNull(function: NativeFunction): S? {
+    function.symbols.firstNotNullOfOrNull { symbolOrNull(it) }?.let { return it }
 
-    val candidates = symbolsContaining(function.name)
-    if (candidates.size == 1) return candidates.single()
-    throw PatchException(
-        if (candidates.isEmpty()) "The native library has no \"${function.name}\" function"
-        else "The native library has ${candidates.size} functions matching \"${function.name}\""
-    )
+    val pattern = Regex("""\d+${Regex.escape(function.name)}E""")
+    val candidates = symbolsContaining(function.name).filter { pattern.containsMatchIn(it.name) }
+    if (candidates.size > 1) {
+        throw PatchException("The native library has ${candidates.size} functions matching \"${function.name}\"")
+    }
+    return candidates.singleOrNull()
 }
+
+/**
+ * The one function the library has for [function], which fails with a message
+ * naming it when the release removed or reshaped it.
+ */
+private fun <S : NativeLibrary.Symbol> NativeLibrary<S>.function(function: NativeFunction): S =
+    functionOrNull(function)
+        ?: throw PatchException("The native library has no \"${function.name}\" function")
 
 /** Rejects a symbol that is not code, or too small to hold [size] bytes of replacement. */
 private fun requireFunction(symbol: NativeLibrary.Symbol, label: String, size: Int) {

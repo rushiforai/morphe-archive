@@ -123,10 +123,10 @@ private val STATUS_BAR_DARK_COLOR_REGEX = Regex(
 internal fun amoledBootstrapSnippet(defaultPalette: String = "amoled"): String {
     val safeDefault = resolvePalette(defaultPalette).id
     val escapedDefault = AkiraRuntime.jsEscape(safeDefault)
-    val classMapJs = DARK_THEME_PALETTES.joinToString(prefix = "{", postfix = "}") {
-        "${it.id}:\"${it.className}\""
+    val paletteMapJs = DARK_THEME_PALETTES.joinToString(prefix = "{", postfix = "}") {
+        "${it.id}:[\"${it.className}\",\"${it.baseHex}\"]"
     }
-    return """let a=globalThis.${AkiraRuntime.HELPER_GLOBAL},m=$classMapJs,cs=Object.values(m),f=()=>{let cl=document.documentElement?.classList;if(!cl)return;cl.remove(...cs);if(a?.g("${AkiraRuntime.KEY_AMOLED_DARK_THEME}",!0)){let p=a?.v("${AkiraRuntime.SUBKEY_AMOLED_PALETTE}","$escapedDefault")||"$escapedDefault";cl.add(m[p]||m.$safeDefault)}};f(),document.addEventListener?.("DOMContentLoaded",f,{once:!0}),a?.sub(f)"""
+    return """let a=globalThis.${AkiraRuntime.HELPER_GLOBAL},m=$paletteMapJs,cs=Object.values(m).map(x=>x[0]),mo=null,ls=null,f=()=>{let el=document.documentElement,cl=el?.classList;if(!cl)return;let tc=document.head?.querySelector?.('meta[name="theme-color"]'),on=!!a?.g("${AkiraRuntime.KEY_AMOLED_DARK_THEME}",!0),p=on?(a?.v("${AkiraRuntime.SUBKEY_AMOLED_PALETTE}","$escapedDefault")||"$escapedDefault"):"",t=on?(Object.prototype.hasOwnProperty.call(m,p)?m[p]:m.$safeDefault):null,w=t?t[0]:null;try{for(let x of cs)x!==w&&cl.contains(x)&&cl.remove(x);w&&!cl.contains(w)&&cl.add(w)}finally{mo?.takeRecords?.()}if(t&&cl.contains("dark")){if(tc){tc.dataset&&(tc.dataset.akiraOrig??=tc.content),tc.content=t[1],ls=t[1]}return}if(tc&&void 0!==tc.dataset?.akiraOrig){(null===ls||tc.content===ls)&&(tc.content=tc.dataset.akiraOrig),delete tc.dataset.akiraOrig}ls=null},o=()=>{f();let el=document.documentElement;!mo&&el&&globalThis.MutationObserver&&(mo=new MutationObserver(f),mo.observe(el,{attributes:!0,attributeFilter:["class"]}))};${AkiraRuntime.domReadyCall("o")},a?.sub(f)"""
 }
 
 internal val AMOLED_BOOTSTRAP_SNIPPET: String = amoledBootstrapSnippet("amoled")
@@ -298,7 +298,7 @@ internal fun generatePaletteCssOverride(
     }
 
     val body = overrides.entries.joinToString(";") { (k, v) -> "$k:$v" }
-    return "${palette.selector}{$body}"
+    return "${palette.selector}{color-scheme:dark;$body}"
 }
 
 internal fun generateAmoledCssOverride(cssTexts: Iterable<String>): String =
@@ -332,7 +332,7 @@ internal fun amoledStatusBarRules(defaultPalette: String = "amoled"): List<Chunk
                 val fnName = match.groupValues[2]
                 val stateVar = match.groupValues[4]
                 val colorExpr =
-                    """($enabledCheck?($colorMapJs[$paletteExpr]||"${resolved.baseHex}"):"#2c2c2c")"""
+                    """($enabledCheck?((m,p)=>Object.prototype.hasOwnProperty.call(m,p)?m[p]:"${resolved.baseHex}")($colorMapJs,$paletteExpr):"#2c2c2c")"""
                 val subHook =
                     """;$fnName.__a||globalThis.${AkiraRuntime.HELPER_GLOBAL}?.sub&&($fnName.__a=globalThis.${AkiraRuntime.HELPER_GLOBAL}.sub(()=>$fnName($stateVar.dark)))"""
                 "${match.groupValues[1]}$colorExpr${match.groupValues[5]}$subHook${match.groupValues[7]}"

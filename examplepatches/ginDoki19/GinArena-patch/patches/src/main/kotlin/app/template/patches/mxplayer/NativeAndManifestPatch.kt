@@ -299,6 +299,17 @@ internal val nativeAndManifestPatch = resourcePatch {
             // Read the run marker first, then stamp it: a rerun must recognise its own output before
             // any card gets a chance to look for fingerprints the first run already removed.
             mxAlreadyPatched = doc.hasMxMarker()
+            mxSelections.clear()
+            val appElement = doc.getElementsByTagName("application").item(0) as? Element
+                ?: throw PatchException("MX Player manifest has no application")
+            val prior = (0 until appElement.childNodes.length).mapNotNull { i ->
+                val child = appElement.childNodes.item(i) as? Element ?: return@mapNotNull null
+                if (child.tagName == "meta-data" && child.androidName() == MX_SELECTION_META)
+                    child.getAttributeNS(ANDROID_NS, "value") else null
+            }
+            if (prior.size > 1 || (mxAlreadyPatched && prior.size != 1) || (!mxAlreadyPatched && prior.isNotEmpty()))
+                throw PatchException("MX Player previous selection is unknown; patch the stock APK instead.")
+            mxPriorSelection = prior.singleOrNull()
             doc.getElementsByTagName("application").item(0)?.let { app ->
                 (app as? Element)?.upsertMetaData(doc, mapOf(MX_PATCH_MARKER_META to "true"))
             }
@@ -387,6 +398,16 @@ internal val nativeAndManifestPatch = resourcePatch {
         val assetsEntries = listApkEntries("assets/").toSet()
         if ("assets/audience_network.dex" in assetsEntries) {
             delete("assets/audience_network.dex")
+        }
+    }
+    finalize {
+        val selected = "v1:" + mxSelections.sorted().joinToString(",")
+        if (mxAlreadyPatched && mxPriorSelection != selected)
+            throw PatchException("MX Player patch selection or codec options changed; patch the stock APK instead.")
+        document("AndroidManifest.xml").use { doc ->
+            val app = doc.getElementsByTagName("application").item(0) as? Element
+                ?: throw PatchException("MX Player manifest has no application")
+            app.upsertMetaData(doc, mapOf(MX_SELECTION_META to selected))
         }
     }
 }
@@ -489,7 +510,10 @@ internal const val MX_PATCH_MARKER_META = "ginarena.patched.mxplayer"
  * A plain top-level flag is enough because one patching run is one JVM: the resource patch reads the
  * manifest once, and every card in the same run then sees the answer.
  */
+internal const val MX_SELECTION_META = "ginarena.patched.mxplayer.selection.v1"
 internal var mxAlreadyPatched = false
+internal var mxPriorSelection: String? = null
+internal val mxSelections = mutableSetOf<String>()
 
 /** True when this manifest already carries [MX_PATCH_MARKER_META] from an earlier run. */
 private fun Document.hasMxMarker(): Boolean {

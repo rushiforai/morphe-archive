@@ -117,7 +117,7 @@ final class MapsCarScreen extends Screen {
         overlay = new WazeOverlay(context.getAssets(), settings);
         maps.overlay((canvas, area, safe, density) -> {
             overspeedBorder.draw(canvas, area);
-            overlay.draw(canvas, area, safe, density);
+            return overlay.draw(canvas, area, safe, density);
         });
         waze = new WazeModClient(context, new WazeModClient.Listener() {
             @Override

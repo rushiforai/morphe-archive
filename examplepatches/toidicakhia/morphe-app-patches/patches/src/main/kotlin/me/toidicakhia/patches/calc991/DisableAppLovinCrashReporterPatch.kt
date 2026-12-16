@@ -11,6 +11,7 @@ val disableAppLovinCrashReporterPatch = bytecodePatch(
     default = true
 ) {
     compatibleWith(CALC991_COMPATIBILITY, CALC991_APKS_COMPATIBILITY)
+    dependsOn(pairIpBypassPatch)
 
     execute {
         // Report a load failure so the native library is never loaded and

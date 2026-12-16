@@ -6,6 +6,16 @@ import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.SupportedAbi
 
 object Constants {
+    val INFRANOTE_COMPATIBILITY = Compatibility(
+        name = "INFRANOTE",
+        packageName = "com.infranote",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x0B5FFF,
+        targets = listOf(
+            AppTarget(version = "3.17")
+        )
+    )
+
     val STICKERLY_COMPATIBILITY = Compatibility(
         name = "Sticker.ly",
         packageName = "com.snowcorp.stickerly.android",

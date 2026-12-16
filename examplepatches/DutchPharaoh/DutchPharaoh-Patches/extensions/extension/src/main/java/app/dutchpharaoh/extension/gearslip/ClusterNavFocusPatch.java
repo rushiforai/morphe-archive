@@ -4,6 +4,7 @@ import android.util.Log;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
@@ -26,6 +27,8 @@ public final class ClusterNavFocusPatch {
     private static final int NAVIGATION_CURRENT_POSITION = 0x8007;
 
     private static boolean projected;
+    /** The ClusterNav of the current car session: Gearslip makes a new one for every connection. */
+    private static WeakReference<Object> session = new WeakReference<>(null);
     private static String sentStep;
     private static String sentPosition;
     private static long sentStepAt;
@@ -44,6 +47,7 @@ public final class ClusterNavFocusPatch {
      */
     public static void beforeTick(Object clusterNav) {
         try {
+            checkSession(clusterNav);
             if (projected) return;
             Class<?> type = clusterNav.getClass();
             if (!type.getField("running").getBoolean(clusterNav)) return;
@@ -60,6 +64,7 @@ public final class ClusterNavFocusPatch {
     /** @param status the navigation status just sent: 1 navigating, 2 not navigating, 3 rerouting */
     public static void statusSent(Object clusterNav, int status) {
         try {
+            checkSession(clusterNav);
             // A status is sent when it changes, and again when the car (re)starts the cluster: send the turn data anew.
             sentStep = null;
             sentPosition = null;
@@ -69,6 +74,19 @@ public final class ClusterNavFocusPatch {
         } catch (Throwable t) {
             Log.e("DutchPharaoh", "statusSent", t);
         }
+    }
+
+    /**
+     * Gearslip keeps running between car connections, and so does this state. A new connection (a new
+     * ClusterNav) starts without the focus: the car does not know about the old one, so a route that is
+     * still running when the phone connects again must ask for the focus anew.
+     */
+    private static synchronized void checkSession(Object clusterNav) {
+        if (session.get() == clusterNav) return;
+        session = new WeakReference<>(clusterNav);
+        projected = false;
+        sentStep = null;
+        sentPosition = null;
     }
 
     private static void requestFocus(Object clusterNav, boolean navigating) throws Exception {

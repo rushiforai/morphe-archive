@@ -91,9 +91,12 @@ def main():
         archive_path.unlink()
 
     # Build the zip deterministically: fixed timestamps, sorted entries, no extras.
-    with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+    # ZIP_STORED avoids zlib deflate, whose compressed bytes differ between Windows and Linux
+    # even at the same compress level. Preview images are already-compressed JPEGs/PNGs, so
+    # deflate adds little space savings but introduces cross-platform byte differences.
+    with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_STORED) as zf:
         manifest_info = zipfile.ZipInfo("manifest.json", date_time=FIXED_DATE_TIME)
-        manifest_info.compress_type = zipfile.ZIP_DEFLATED
+        manifest_info.compress_type = zipfile.ZIP_STORED
         manifest_info.create_system = 0
         manifest_info.external_attr = 0o600 << 16
         manifest_info.flag_bits = 0x0000  # no UTF-8 flag needed for ASCII manifest name
@@ -102,7 +105,7 @@ def main():
         for p in preview_files:
             rel = "previews/" + p.relative_to(preview_root).as_posix()
             info = zipfile.ZipInfo(rel, date_time=FIXED_DATE_TIME)
-            info.compress_type = zipfile.ZIP_DEFLATED
+            info.compress_type = zipfile.ZIP_STORED
             info.create_system = 0
             info.external_attr = 0o600 << 16
             info.flag_bits = 0x0800  # UTF-8 filename flag

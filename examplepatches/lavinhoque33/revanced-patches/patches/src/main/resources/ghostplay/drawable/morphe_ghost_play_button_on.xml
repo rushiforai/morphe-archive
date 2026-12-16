@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Copyright 2026 Morphe; GPLv3, see NOTICE. Modified by lavinhoque33, 2026-11-25. -->
+<!-- Copyright 2026 Morphe; GPLv3, see NOTICE. Modified by lavin33, 2026-12-04. -->
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt">
 
@@ -16,7 +16,12 @@
                 <path
                     android:fillColor="@android:color/white"
                     android:fillType="evenOdd"
-                    android:pathData="M12,2.6C7.3,2.6 3.6,6.3 3.6,11.0v8.2c0,0.68 0.78,1.08 1.34,0.64l2.14,-1.68c0.34,-0.27 0.82,-0.27 1.16,0l1.94,1.54c0.47,0.37 1.17,0.37 1.64,0l1.94,-1.54c0.34,-0.27 0.82,-0.27 1.16,0l2.14,1.68c0.56,0.44 1.34,0.04 1.34,-0.64v-8.2C20.4,6.3 16.7,2.6 12,2.6zM9.4,9.8a1.4,1.5 0 1,0 0,3.0a1.4,1.5 0 1,0 0,-3.0zM14.6,9.8a1.4,1.5 0 1,0 0,3.0a1.4,1.5 0 1,0 0,-3.0z" />
+                    android:pathData="M3.375,21V10.8C3.375,6.04 7.24,2.175 12,2.175
+                        C16.76,2.175 20.625,6.04 20.625,10.8V21Q20.625,22.02 19.6,21.5
+                        L17.33,19.6L15.1,21.5Q14.67,21.85 14.24,21.5L12,19.6L9.76,21.5Q9.33,21.85 8.9,21.5
+                        L6.67,19.6L4.4,21.5Q3.375,22.02 3.375,21Z
+                        M9.2,10.1a.95,.95 0,1 0,0 1.9a.95,.95 0,1 0,0 -1.9Z
+                        M14.8,10.1a.95,.95 0,1 0,0 1.9a.95,.95 0,1 0,0 -1.9Z" />
             </group>
         </vector>
     </aapt:attr>

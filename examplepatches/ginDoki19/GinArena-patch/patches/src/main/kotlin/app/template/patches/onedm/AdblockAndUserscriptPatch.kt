@@ -109,9 +109,6 @@ val adblockAndUserscriptPatch = bytecodePatch(
         // the auto-update flag; all three break the anchors below on a second run. Re-running the
         // bundle over its own output is the normal way to add another patch, so no-op here instead
         // of aborting on our own work.
-        if (idmAlreadyPatched) return@execute
-        if (adblockEngineAlreadyPatched()) return@execute
-
         val selectedMode = adblockerMode?.trim()?.lowercase()
             ?: throw PatchException("adblockerMode option must not be null")
         if (selectedMode !in setOf(MODE_CLOUD_SYNC, MODE_LOCAL_TURBO, MODE_STOCK)) {
@@ -120,6 +117,10 @@ val adblockAndUserscriptPatch = bytecodePatch(
                     "$MODE_CLOUD_SYNC, $MODE_LOCAL_TURBO, $MODE_STOCK"
             )
         }
+
+        val optionMarker = onedmOptionGuard("Adblock", selectedMode, (bundleBypassShortlinks == true).toString())
+        if (optionMarker == null) return@execute
+        if (adblockEngineAlreadyPatched()) throw PatchException("1DM adblock engine is already modified; patch the stock APKM.")
 
         val enableCloudAdblock = selectedMode == MODE_CLOUD_SYNC
         val enableLocalTurbo = selectedMode == MODE_CLOUD_SYNC || selectedMode == MODE_LOCAL_TURBO
@@ -691,6 +692,7 @@ val adblockAndUserscriptPatch = bytecodePatch(
                 ExternalLabel("onedm_us_stock_update", singleScriptUpdateMethod.getInstruction(0))
             )
         }
+        onedmAddOptionMarker(optionMarker)
     }
 }
 

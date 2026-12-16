@@ -4,17 +4,20 @@ on:
   workflow_dispatch:
     inputs:
       custom_version:
-        description: 'Leave blank to auto-increment (0.0.1 -> 0.0.2), or enter exact version (e.g. 0.0.1)'
+        description: "Optional exact MAJOR.MINOR.PATCH version. Blank increments latest release."
         required: false
-        default: ''
+        default: ""
         type: string
   push:
-    branches: [ main ]
+    branches: [main]
     paths:
-      - 'patches/**'
-      - 'extensions/**'
-      - 'settings.gradle.kts'
-
+      - "patches/**"
+      - "extensions/**"
+      - "settings.gradle.kts"
+      - "build.gradle.kts"
+      - "gradle/**"
+      - "gradlew"
+      - "gradle.properties"
 
 concurrency:
   group: release
@@ -22,136 +25,128 @@ concurrency:
 
 permissions:
   contents: write
-  packages: write
-  id-token: write
-  attestations: write
+  packages: read
+  pull-requests: write
 
 jobs:
   release:
-    name: Build & Release
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      - name: Setup Java 21
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
-          java-version: '21'
-
-      - name: Setup Gradle (Cached)
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Determine Next Version (Starts at 0.0.1)
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Select version from latest GitHub Release
         id: ver
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          CUSTOM_VER: ${{ github.event.inputs.custom_version }}
+          CUSTOM_VER: ${{ inputs.custom_version }}
         run: |
-          if [ -n "$CUSTOM_VER" ]; then
+          set -euo pipefail
+          if [[ -n "$CUSTOM_VER" ]]; then
             NEXT_VER="${CUSTOM_VER#v}"
           else
-            # Check your latest published GitHub Release (ignores old inherited tags)
-            LATEST_TAG=$(gh release list --limit 1 --json tagName -q '.[0].tagName' 2>/dev/null || echo "")
-            if [[ "$LATEST_TAG" =~ ^v?0\.0\.([0-9]+)$ ]]; then
-              PATCH_NUM=$((BASH_REMATCH[1] + 1))
-              NEXT_VER="0.0.${PATCH_NUM}"
-            elif [[ "$LATEST_TAG" =~ ^v?([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
-              PATCH_NUM=$((BASH_REMATCH[3] + 1))
-              NEXT_VER="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.${PATCH_NUM}"
+            TAG="$(gh release list --limit 1 --json tagName --jq '.[0].tagName // ""')"
+            if [[ "$TAG" =~ ^v?([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+              NEXT_VER="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((BASH_REMATCH[3] + 1))"
             else
-              # First release starts at 0.0.1
               NEXT_VER="0.0.1"
             fi
           fi
-          echo "version=$NEXT_VER" >> $GITHUB_OUTPUT
-          echo "Building version v$NEXT_VER"
-
-      - name: Build Patches (.mpp)
+          [[ "$NEXT_VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Invalid version $NEXT_VER"; exit 1; }
+          ! git rev-parse -q --verify "refs/tags/v$NEXT_VER" >/dev/null || { echo "Tag already exists"; exit 1; }
+          echo "version=$NEXT_VER" >> "$GITHUB_OUTPUT"
+      - name: Build bundle
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
           ./gradlew :patches:buildAndroid :patches:generatePatchesList -Pversion="${{ steps.ver.outputs.version }}" --no-daemon
-          # The build also drops -sources and -javadoc jars in this folder.
-          # Never glob-pick one of those as the bundle: the release asset must
-          # be exactly patches-<version>.mpp, or this run fails right here.
-          ls -la patches/build/libs/
           test -f "patches/build/libs/patches-${{ steps.ver.outputs.version }}.mpp"
-
-      - name: Update README App Grid & Patch List
-        run: |
-          if [ ! -f "patches-list.json" ]; then
-            for cand in patches/patches-list.json patches/build/patches-list.json patches/build/libs/patches-list.json; do
-              if [ -f "$cand" ]; then cp "$cand" patches-list.json; break; fi
-            done
-          fi
-          if [ ! -f "patches-list.json" ]; then
-            python3 -c '
-          import zipfile, json
-          from pathlib import Path
-          mpp = sorted(Path("patches/build/libs").glob("patches-*.mpp"))[0]
-          with zipfile.ZipFile(mpp) as z:
-              if "patches-list.json" in z.namelist():
-                  Path("patches-list.json").write_bytes(z.read("patches-list.json"))
-          '
-          fi
-          if [ -f "patches-list.json" ] && [ -f ".github/scripts/generate_patches_readme.py" ]; then
-            python3 -c '
-          import json
-          from pathlib import Path
-          from datetime import datetime, timezone
-          ver = "${{ steps.ver.outputs.version }}"
-          p = Path("patches-list.json")
-          data = json.loads(p.read_text())
-          data["version"] = ver
-          p.write_text(json.dumps(data, indent=2))
-          bundle = {
-              "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S"),
-              "description": f"Release v{ver}",
-              "download_url": f"https://github.com/${{ github.repository }}/releases/download/v{ver}/patches-{ver}.mpp",
-              "signature_download_url": "",
-              "version": ver,
-          }
-          Path("patches-bundle.json").write_text(json.dumps(bundle, indent=2))
-          '
-            python3 .github/scripts/generate_patches_readme.py "${{ github.repository }}" main patches-list.json README.md
-            git config user.name "github-actions[bot]"
-            git config user.email "github-actions[bot]@users.noreply.github.com"
-            git add README.md patches-list.json patches-bundle.json
-            git commit -m "docs: update README for v${{ steps.ver.outputs.version }} [skip ci]" || exit 0
-            git push
-          fi
-
-      - name: Publish GitHub Release
+      - name: Generate metadata and propose it in a PR
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VER: ${{ steps.ver.outputs.version }}
         run: |
-          VER="${{ steps.ver.outputs.version }}"
-          TITLE="v${VER}"
-          echo "Release title: $TITLE"
-          PREV_TAG="$(gh release list --limit 1 --json tagName --jq '.[0].tagName' 2>/dev/null || true)"
-          if [ -n "$PREV_TAG" ] && git show "$PREV_TAG:patches-list.json" > /tmp/old-list.json 2>/dev/null; then
-            git log "$PREV_TAG..${{ github.sha }}" --pretty=format:'%H%x1f%s%x1f%b%x1e' > /tmp/commits.txt
+          set -euo pipefail
+          gh auth setup-git
+          for f in patches/patches-list.json patches/build/patches-list.json patches/build/libs/patches-list.json; do
+            if [ -f "$f" ]; then cp "$f" patches-list.json; break; fi
+          done
+          if [ ! -f patches-list.json ]; then
+            python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          p=next(Path("patches/build/libs").glob("patches-*.mpp"))
+          with zipfile.ZipFile(p) as z: Path("patches-list.json").write_bytes(z.read("patches-list.json"))
+          PY
+          fi
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          v=os.environ["VER"]
+          d=json.loads(Path("patches-list.json").read_text()); d["version"]=v
+          Path("patches-list.json").write_text(json.dumps(d,indent=2)+"\n")
+          manifest={"version":v,"description":f"Release v{v}","download_url":f"https://github.com/${{ github.repository }}/releases/download/v{v}/patches-{v}.mpp","signature_download_url":""}
+          Path("patches-bundle.json").write_text(json.dumps(manifest,indent=2)+"\n")
+          PY
+          python3 .github/scripts/generate_patches_readme.py "${{ github.repository }}" main patches-list.json README.md
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git switch -C "automation/release-metadata-v$VER"
+          git add README.md patches-list.json patches-bundle.json
+          if ! git diff --cached --quiet; then
+            git commit -m "docs: update release metadata for v$VER"
+            git push --force-with-lease origin "automation/release-metadata-v$VER"
+            if gh pr view "automation/release-metadata-v$VER" >/dev/null 2>&1; then
+              gh pr edit "automation/release-metadata-v$VER" --body "Generated README and bundle metadata refresh for v$VER. Merge after CI passes." || echo "::warning::Could not update metadata PR; continuing release."
+            else
+              gh pr create --base main --head "automation/release-metadata-v$VER" --title "chore: update release metadata for v$VER" --body "Generated README and bundle metadata refresh for v$VER. Merge after CI passes." || echo "::warning::Could not create metadata PR; branch was pushed and release will continue."
+            fi
           else
-            echo '{"patches": []}' > /tmp/old-list.json
+            echo "Generated metadata is already current."
+          fi
+      - name: Generate release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VER: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          PREV="$(gh release list --limit 1 --json tagName --jq '.[0].tagName // ""')"
+          if [ -n "$PREV" ] && git show "$PREV:patches-list.json" > /tmp/old.json 2>/dev/null; then
+            git log "$PREV..${{ github.sha }}" --pretty=format:'%H%x1f%s%x1f%b%x1e' > /tmp/commits.txt
+          else
+            echo '{"patches":[]}' > /tmp/old.json
             git log "${{ github.sha }}" --pretty=format:'%H%x1f%s%x1f%b%x1e' > /tmp/commits.txt
           fi
-          python3 .github/scripts/generate_release_notes.py \
-            --new-list patches-list.json \
-            --old-list /tmp/old-list.json \
-            --commits /tmp/commits.txt \
-            --patches-dir patches/src/main/kotlin/app/zdrgon/patches \
-            --version "$VER" \
-            --repo "${{ github.repository }}" \
-            --date "$(date -u +%F)" \
-            --head-sha "${{ github.sha }}" \
-            > /tmp/release-notes.md
-          echo "--- release body ---"
-          cat /tmp/release-notes.md
-          gh release create "v${VER}" \
-            "patches/build/libs/patches-${VER}.mpp" \
-            --title "$TITLE" \
-            --notes-file /tmp/release-notes.md
+          python3 .github/scripts/generate_release_notes.py --new-list patches-list.json --old-list /tmp/old.json --commits /tmp/commits.txt --patches-dir patches/src/main/kotlin/app/zdrgon/patches --version "$VER" --repo "${{ github.repository }}" --date "$(date -u +%F)" --head-sha "${{ github.sha }}" > /tmp/notes.md
+      - name: Verify metadata and checksum
+        env:
+          VER: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          v=os.environ["VER"]
+          data=json.loads(Path("patches-list.json").read_text())
+          manifest=json.loads(Path("patches-bundle.json").read_text())
+          assert data.get("version")==v, "patches-list.json version does not match release"
+          assert manifest.get("version")==v, "patches-bundle.json version does not match release"
+          PY
+          sha256sum "patches/build/libs/patches-$VER.mpp" > "patches/build/libs/patches-$VER.mpp.sha256"
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VER: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          gh release create "v$VER" \
+            "patches/build/libs/patches-$VER.mpp" \
+            "patches/build/libs/patches-$VER.mpp.sha256" \
+            "patches-list.json" "patches-bundle.json" \
+            --target "${{ github.sha }}" --title "v$VER" --notes-file /tmp/notes.md

@@ -6,6 +6,7 @@ import me.toidicakhia.patches.shared.gms.GmsConstants
 import me.toidicakhia.patches.shared.gms.MicroGResourceSession
 import me.toidicakhia.patches.shared.gms.applyMicroGManifestEdits
 import me.toidicakhia.patches.shared.gms.isValidVendorGroupId
+import me.toidicakhia.patches.shared.gms.microGResourcePatch
 import me.toidicakhia.patches.shared.gms.rewriteGmsString
 import org.w3c.dom.Element
 import javax.xml.parsers.DocumentBuilderFactory
@@ -167,5 +168,20 @@ class VtvgoMicroGPatchTest {
         assertNull(MicroGResourceSession.pending)
         assertEquals("", MicroGResourceSession.spoofedPackageName)
         assertEquals("", MicroGResourceSession.spoofedSignatureSha1)
+    }
+
+    @Test
+    fun `shares microGResourcePatch and Firebase cert SHA-1 validator`() {
+        assertTrue(microGResourcePatch in vtvgoMicroGSupportPatch.dependencies)
+        @Suppress("UNCHECKED_CAST")
+        val certOpt = vtvgoSpoofFirebaseCertPatch.options["originalCertSha1"] as Option<String>
+        assertEquals(VTVGO_ORIGINAL_CERT_SHA1.uppercase(), certOpt.default)
+        try {
+            assertFailsWith<OptionException.ValueValidationException> {
+                certOpt.value = "bad-sha1"
+            }
+        } finally {
+            certOpt.reset()
+        }
     }
 }

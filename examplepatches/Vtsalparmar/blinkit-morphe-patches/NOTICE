@@ -19,3 +19,12 @@ provided that such references:
 - Are accurate, factual, and non-misleading;
 - Do not suggest authorship by the Morphe project; and
 - Appear only in a secondary or descriptive context, not as part of the product or project name.
+
+Third-party map components
+--------------------------
+Map rendering uses MapLibre GL JS (license bundled at blinkit/osm/LICENSE.txt).
+Map data © OpenStreetMap contributors (ODbL), served by OpenFreeMap using
+OpenMapTiles. Attribution is also displayed on the map.
+https://www.openstreetmap.org/copyright
+https://openfreemap.org/
+https://openmaptiles.org/

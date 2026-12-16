@@ -70,6 +70,17 @@ public final class Vi {
         p("Better offline maps", "Bản đồ ngoại tuyến tốt hơn");
         p("Location source", "Nguồn vị trí");
         p("Android location API", "API vị trí Android");
+        p("Maps lacks sign-in support. Patch it again with microG or microG-RE.",
+                "Maps chưa được vá để đăng nhập. Hãy vá lại với microG hoặc microG-RE.");
+        p("Maps was patched for %s. Install it to sign in.",
+                "Maps đã được vá cho %1$s. Hãy cài %1$s để đăng nhập.");
+        p("%s is disabled. Enable it to sign in.", "%s đang bị tắt. Hãy bật lại để đăng nhập.");
+        p("Sign in to Maps", "Đăng nhập vào Maps");
+        p("You can still use Maps without signing in.", "Bạn vẫn có thể dùng Maps mà không cần đăng nhập.");
+        p("Get microG-RE", "Tải microG-RE");
+        p("Open app settings", "Mở cài đặt ứng dụng");
+        p("Not now", "Để sau");
+        p("Don't show again", "Không hiện lại");
         p("Google Play Services or microG", "Google Play Services hoặc microG");
         p("Map region", "Khu vực bản đồ");
         p("Automatic", "Tự động");
@@ -180,6 +191,7 @@ public final class Vi {
         p("Speed dial beside the sign", "Đồng hồ tốc độ cạnh biển báo");
         p("Small speed badge on the sign", "Huy hiệu tốc độ nhỏ trên biển báo");
         p("Signs only", "Chỉ biển báo");
+        p("Speedometer with alerts (V3)", "Đồng hồ tích hợp cảnh báo (V3)");
         p("Left", "Bên trái");
         p("Right", "Bên phải");
         p("Left edge", "Sát mép trái");

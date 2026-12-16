@@ -5,7 +5,6 @@ import app.morphe.patcher.patch.rawResourcePatch
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -91,7 +90,65 @@ private fun vipTypeMethod(method: Method, classDef: ClassDef): ImmutableMethod? 
     )
 }
 
-private enum class PayloadReplacement { VIP, SECURITY_CHECK }
+internal enum class PayloadReplacement {
+    VIP_IS_USER,
+    VIP_IS_PERMANENT_VALID,
+    VIP_IS_VALID,
+    VIP_GET_TYPE,
+    SECURITY_CHECK,
+}
+
+private val REQUIRED_VIP_REPLACEMENTS = setOf(
+    PayloadReplacement.VIP_IS_USER,
+    PayloadReplacement.VIP_IS_PERMANENT_VALID,
+    PayloadReplacement.VIP_IS_VALID,
+    PayloadReplacement.VIP_GET_TYPE,
+)
+
+internal fun validatePayloadMatches(
+    matched: Set<PayloadReplacement>,
+    enableVip: Boolean,
+    enableSecurityCheck: Boolean,
+) {
+    if (enableVip) {
+        val missingVip = REQUIRED_VIP_REPLACEMENTS - matched
+        if (missingVip.isNotEmpty()) {
+            throw PatchException(
+                "Unlock VIP: missing VIP method(s) in the hardened DEX payload: ${missingVip.joinToString()}",
+            )
+        }
+    }
+    if (enableSecurityCheck && PayloadReplacement.SECURITY_CHECK !in matched) {
+        throw PatchException(
+            "Bypass PairIP: no security-check method matched in the hardened DEX payload",
+        )
+    }
+}
+
+private val DEX_METADATA_ENTRY_REGEX =
+    Regex(""""name":"([^"]+)","sha256":"[0-9a-fA-F]+","bytes":\d+""")
+
+internal fun rewriteMetadataJson(
+    metadataText: String,
+    patchedByName: Map<String, ByteArray>,
+): String {
+    val matchedNames = mutableSetOf<String>()
+    val updated = DEX_METADATA_ENTRY_REGEX.replace(metadataText) { match ->
+        val name = match.groupValues[1]
+        val patched = patchedByName[name] ?: return@replace match.value
+        if (!matchedNames.add(name)) {
+            throw PatchException("HTTP Sniffer: duplicate metadata.json entry for $name")
+        }
+        "\"name\":\"$name\",\"sha256\":\"${sha256Hex(patched)}\",\"bytes\":${patched.size}"
+    }
+    if (matchedNames != patchedByName.keys) {
+        val missing = patchedByName.keys - matchedNames
+        throw PatchException(
+            "HTTP Sniffer: metadata.json does not list every hardened DEX entry (missing: ${missing.joinToString()})",
+        )
+    }
+    return updated
+}
 
 /**
  * Mirrors the VIP and security-check fingerprints in [Fingerprints.kt] against a
@@ -113,17 +170,20 @@ private fun replacementMethod(
         if (isPublicFinal && method.returnType == "Z") {
             val fields = fieldNames(method)
             val noMethodCall = !hasMethodCall(method)
-            val isVipUser = fields == listOf("isVipUser") && noMethodCall
-            val isPermanentVipValid = noMethodCall &&
-                "isVipUser" in fields && "vipType" in fields &&
-                "PERMANENT" in fields && "vipExpireTime" !in fields
-            val isVipValid = "isVipUser" in fields && "vipType" in fields && "vipExpireTime" in fields
-            if (isVipUser || isPermanentVipValid || isVipValid) {
-                return booleanMethod(method, 1) to PayloadReplacement.VIP
+            val vipKind = when {
+                fields == listOf("isVipUser") && noMethodCall -> PayloadReplacement.VIP_IS_USER
+                noMethodCall &&
+                    "isVipUser" in fields && "vipType" in fields &&
+                    "PERMANENT" in fields && "vipExpireTime" !in fields -> PayloadReplacement.VIP_IS_PERMANENT_VALID
+                "isVipUser" in fields && "vipType" in fields && "vipExpireTime" in fields -> PayloadReplacement.VIP_IS_VALID
+                else -> null
+            }
+            if (vipKind != null) {
+                return booleanMethod(method, 1) to vipKind
             }
         }
         if (isPublicFinal) {
-            vipTypeMethod(method, classDef)?.let { return it to PayloadReplacement.VIP }
+            vipTypeMethod(method, classDef)?.let { return it to PayloadReplacement.VIP_GET_TYPE }
         }
     }
 
@@ -143,30 +203,25 @@ private fun replacementMethod(
     return null
 }
 
-private data class DexPatchResult(
+internal data class DexPatchResult(
     val bytes: ByteArray,
-    val vipMatched: Boolean,
-    val securityCheckMatched: Boolean,
+    val matched: Set<PayloadReplacement>,
 )
 
-private fun patchDexBytes(bytes: ByteArray, enableVip: Boolean, enableSecurityCheck: Boolean): DexPatchResult {
+internal fun patchDexBytes(bytes: ByteArray, enableVip: Boolean, enableSecurityCheck: Boolean): DexPatchResult {
     val inFile = Files.createTempFile("httpmock-in-", ".dex").toFile()
     var outFile: java.io.File? = null
     try {
         inFile.writeBytes(bytes)
-        val dexFile = DexFileFactory.loadDexFile(inFile, Opcodes.getDefault())
+        val dexFile = DexFileFactory.loadDexFile(inFile, null)
         var changed = false
-        var vipMatched = false
-        var securityCheckMatched = false
+        val matched = mutableSetOf<PayloadReplacement>()
         val newClasses = dexFile.classes.map { classDef ->
             var classChanged = false
             val newMethods = classDef.methods.map { method ->
                 replacementMethod(classDef, method, enableVip, enableSecurityCheck)?.let { (replacement, kind) ->
                     classChanged = true
-                    when (kind) {
-                        PayloadReplacement.VIP -> vipMatched = true
-                        PayloadReplacement.SECURITY_CHECK -> securityCheckMatched = true
-                    }
+                    matched.add(kind)
                     replacement
                 } ?: ImmutableMethod.of(method)
             }
@@ -186,11 +241,11 @@ private fun patchDexBytes(bytes: ByteArray, enableVip: Boolean, enableSecurityCh
                 )
             }
         }
-        if (!changed) return DexPatchResult(bytes, vipMatched, securityCheckMatched)
+        if (!changed) return DexPatchResult(bytes, matched)
 
         outFile = Files.createTempFile("httpmock-out-", ".dex").toFile()
         DexFileFactory.writeDexFile(outFile.absolutePath, ImmutableDexFile(dexFile.opcodes, newClasses))
-        return DexPatchResult(outFile.readBytes(), vipMatched, securityCheckMatched)
+        return DexPatchResult(outFile.readBytes(), matched)
     } finally {
         inFile.delete()
         outFile?.delete()
@@ -198,11 +253,14 @@ private fun patchDexBytes(bytes: ByteArray, enableVip: Boolean, enableSecurityCh
 }
 
 /**
- * Registry for the hardened-payload replacements the selected patches asked
- * for. The workspace patch resets it in `execute`, dependent patches register
- * in their own `execute`, and the workspace `finalize` (which Morphe runs
- * last, in reverse execution order) applies everything in a single
- * decrypt/re-encrypt pass.
+ * Process-wide synchronized registry for the hardened-payload replacements the
+ * selected patches asked for. The workspace patch resets it in `execute`,
+ * dependent patches register in their own `execute`, and the workspace `finalize`
+ * (which Morphe runs last, in reverse execution order) applies everything in a
+ * single decrypt/re-encrypt pass. Morphe runs each patch job in its own JVM
+ * process while coroutine resumption can hop dispatcher threads between
+ * `execute` and `finalize`, so the session must remain shared across threads
+ * under [lock] rather than `ThreadLocal`.
  */
 internal object HttpMockPayloadWorkspace {
     private class Session {
@@ -292,20 +350,13 @@ internal val httpMockPayloadWorkspacePatch = rawResourcePatch {
                 throw PatchException("HTTP Sniffer: unexpected hardening payload contents")
             }
 
-            var vipMatched = false
-            var securityCheckMatched = false
+            val matched = mutableSetOf<PayloadReplacement>()
             val patchedEntries = dexEntries.map { (name, bytes) ->
                 val result = patchDexBytes(bytes, enableVip, enableSecurityCheck)
-                vipMatched = vipMatched || result.vipMatched
-                securityCheckMatched = securityCheckMatched || result.securityCheckMatched
+                matched.addAll(result.matched)
                 name to result.bytes
             }
-            if (enableVip && !vipMatched) {
-                throw PatchException("Unlock VIP: no VIP method matched in the hardened DEX payload")
-            }
-            if (enableSecurityCheck && !securityCheckMatched) {
-                throw PatchException("Bypass PairIP: no security-check method matched in the hardened DEX payload")
-            }
+            validatePayloadMatches(matched, enableVip, enableSecurityCheck)
 
             val zipOut = ByteArrayOutputStream()
             ZipOutputStream(zipOut).use { output ->
@@ -316,24 +367,14 @@ internal val httpMockPayloadWorkspacePatch = rawResourcePatch {
                 }
             }
 
+            // Validate and build the updated metadata before mutating payload.bin so a
+            // metadata mismatch never leaves payload.bin out of sync with metadata.json.
+            val updatedMetadata = rewriteMetadataJson(metadataFile.readText(), patchedEntries.toMap())
+
             val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
             val encryptCipher = Cipher.getInstance("AES/GCM/NoPadding")
             encryptCipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, iv))
             payloadFile.writeBytes(iv + encryptCipher.doFinal(zipOut.toByteArray()))
-
-            val patchedByName = patchedEntries.toMap()
-            val metadataText = metadataFile.readText()
-            val dexEntryRegex = Regex(""""name":"([^"]+)","sha256":"[0-9a-fA-F]+","bytes":\d+""")
-            var replacements = 0
-            val updatedMetadata = dexEntryRegex.replace(metadataText) { match ->
-                val name = match.groupValues[1]
-                val patched = patchedByName[name] ?: return@replace match.value
-                replacements++
-                "\"name\":\"$name\",\"sha256\":\"${sha256Hex(patched)}\",\"bytes\":${patched.size}"
-            }
-            if (replacements != patchedEntries.size) {
-                throw PatchException("HTTP Sniffer: metadata.json does not list every hardened DEX entry")
-            }
             metadataFile.writeText(updatedMetadata)
         } finally {
             HttpMockPayloadWorkspace.clear()

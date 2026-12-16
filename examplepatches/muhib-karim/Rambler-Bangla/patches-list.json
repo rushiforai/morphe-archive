@@ -1,5 +1,5 @@
 {
-  "version": "40.16.0",
+  "version": "40.17.0",
   "patches": [
     {
       "name": "AI Writing Tools",
@@ -507,6 +507,19 @@
     {
       "name": "Rambler App Context",
       "description": "Enables sharing the active app name, input type, and field hint with Gboard Rambler (credited to nl-morphe-patches) with a live toggle in Rambler Enhancements. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.5.4.993608717-release-arm64-v8a",
+          "18.8.0.1022711984-beta-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Rambler Bangla Akkhor Keyboard Layout",
+      "description": "Adds the optional Akkhor Bengali keyboard layout (11-11-9 two-page Shift layout) under Bangla (Bangladesh) in Gboard's language settings. Stays unchecked/off by default so existing Bangla (Bangladesh) users keep their stock layout until they explicitly enable Akkhor. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {

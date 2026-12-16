@@ -15,7 +15,6 @@ python3 generate_patches_md.py <owner/repo> <branch> [patches-list.json] [PATCHE
 import json
 import re
 import sys
-import os
 from pathlib import Path
 
 
@@ -42,7 +41,8 @@ REPO_PREFIX = "../" * _depth
 if "/" not in repo_full:
     raise ValueError(f"Invalid repo format: {repo_full} (expected owner/repo)")
 
-owner, repo = repo_full.split("/", 1)
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 with open(json_path, encoding="utf-8") as f:
@@ -56,24 +56,6 @@ FORM_FACTORS = {
     "AUTOMOTIVE": ("🚗", "Android Automotive"),
 }
 
-# Relative paths to app icons shown in the generated patches list.
-APP_ICONS = {
-    "com.ezviz": ".github/assets/apps/com.ezviz.png",
-    "com.cloudflare.onedotonedotonedotone": ".github/assets/apps/com.cloudflare.onedotonedotonedotone.png",
-    "com.camel.corp.universalcopy": ".github/assets/apps/com.camel.corp.universalcopy.png",
-    "cz.mroczis.netmonster": ".github/assets/apps/cz.mroczis.netmonster.png",
-    "com.anetcapture.mock": ".github/assets/apps/com.anetcapture.mock.png",
-    "vn.vtv.vtvgo": ".github/assets/apps/vn.vtv.vtvgo.png",
-    "com.locket.Locket": ".github/assets/apps/com.locket.Locket.png",
-    "com.pioneerdj.WeDJ": ".github/assets/apps/com.pioneerdj.WeDJ.png",
-    "com.dubox.drive": ".github/assets/apps/com.dubox.drive.png",
-    "com.proxyman.proxymanandroid": ".github/assets/apps/com.proxyman.proxymanandroid.png",
-    "advanced.scientific.calculator.calc991.plus": ".github/assets/apps/advanced.scientific.calculator.calc991.plus.png",
-    "com.halo.wifikey.wifilocating": ".github/assets/apps/com.halo.wifikey.wifilocating.png",
-    "com.w3schools.app.prod": ".github/assets/apps/com.w3schools.app.prod.png",
-}
-
-
 def pkg_emoji(form_factor):
     """Return the emoji for a form factor, or a standard package emoji."""
     return FORM_FACTORS.get(form_factor, ("📦", None))[0]
@@ -81,9 +63,9 @@ def pkg_emoji(form_factor):
 
 def pkg_icon(pkg, form_factor):
     """Return an <img> tag for a bundled app icon, or a form-factor emoji."""
-    icon = APP_ICONS.get(pkg)
-    if icon:
-        return f'<img src="{REPO_PREFIX}{icon}" alt="" height="24">'
+    icon = f".github/assets/apps/{pkg}.png"
+    if Path(icon).is_file() or (REPO_ROOT / icon).is_file():
+        return f'<img src="{REPO_PREFIX}{icon}" alt="" width="24" height="24">'
     return pkg_emoji(form_factor)
 
 

@@ -1105,12 +1105,26 @@ final class WebEditorDialog extends Dialog {
      */
     private static boolean keepsInternalState(Setting<?> s, String was) {
         try {
-            if (s.includeWithImportExport || was.equals(String.valueOf(s.defaultValue))) return false;
+            if (exported(s) || was.equals(String.valueOf(s.defaultValue))) return false;
             s.saveFromString(was);
             Logger.printDebug(() -> "Visual editor: the import did not change internal state " + s.key);
             return true;
-        } catch (RuntimeException | LinkageError ex) {
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
+            Logger.printDebug(() -> "Visual editor: could not tell if Morphe exports " + s.key + " (" + ex + ")");
             return false;
+        }
+    }
+
+    /**
+     * Whether Morphe's export writes this setting. Looked up by name: the field is the boolean
+     * includeWithImportExport up to morphe-patches-library 2.5.0-dev.2 and the enum importExport
+     * (INCLUDE, EXCLUDE, INCLUDE_SENSITIVE) after it, and one build of the editor runs on both.
+     */
+    private static boolean exported(Setting<?> s) throws ReflectiveOperationException {
+        try {
+            return Setting.class.getField("includeWithImportExport").getBoolean(s);
+        } catch (NoSuchFieldException newer) {
+            return !"EXCLUDE".equals(String.valueOf(Setting.class.getField("importExport").get(s)));
         }
     }
 

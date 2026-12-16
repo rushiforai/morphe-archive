@@ -6,12 +6,15 @@ package me.toidicakhia.patches.claude.system
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.getFreeRegisterProvider
 import app.morphe.patcher.util.returnEarly
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
 
@@ -79,7 +82,7 @@ val claudeAllowScreenshotsPatch = bytecodePatch(
         // static (Activity, boolean): p0 = activity, p1 = enabled flag.
         SetRecentsScreenshotEnabledFingerprint.match().method.addInstructions(
             0,
-            "const/4 p1, 0x1"
+            "const/16 p1, 0x1"
         )
 
         val initMethod = ScreenCaptureDetectionInitFingerprint.match().method
@@ -92,11 +95,15 @@ val claudeAllowScreenshotsPatch = bytecodePatch(
                         ref.type == "Z"
                 }
         }
+        val storeInstruction = initMethod.getInstruction<TwoRegisterInstruction>(storeIndex)
+        val zeroRegister = initMethod
+            .getFreeRegisterProvider(storeIndex + 1, 1, storeInstruction.registerB)
+            .getFreeRegister4Bit()
         initMethod.addInstructions(
             storeIndex + 1,
             """
-                const/4 v1, 0x0
-                iput-boolean v1, p0, Lj29/b6;->D:Z
+                const/4 v$zeroRegister, 0x0
+                iput-boolean v$zeroRegister, v${storeInstruction.registerB}, Lj29/b6;->D:Z
             """.trimIndent()
         )
     }

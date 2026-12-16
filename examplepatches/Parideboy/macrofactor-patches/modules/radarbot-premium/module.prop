@@ -1,0 +1,6 @@
+id=radarbot-premium
+name=Radarbot Premium (data-side)
+version=v1.0
+versionCode=1
+author=particle
+description=pro/gold/truck entitlements injected into app data (PRO_UPGRADE_PREF_KEY + RevenueCat cache). No APK edit: PairIP untouched.

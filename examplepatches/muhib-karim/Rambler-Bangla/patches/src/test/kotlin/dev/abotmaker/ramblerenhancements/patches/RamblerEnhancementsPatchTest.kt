@@ -12,7 +12,7 @@ class RamblerEnhancementsPatchTest {
     @Test
     fun catalogPublishesEverySingleAppGboardRamblerPatch() {
         val patches = PatchCatalog.morpheRegistrations
-        assertEquals(20, patches.size)
+        assertEquals(21, patches.size)
         val names = patches.mapNotNull { it.name }.toSet()
         assertEquals(
             setOf(
@@ -36,6 +36,7 @@ class RamblerEnhancementsPatchTest {
                 "Unlimited Translate",
                 "Inline Spell Checker Chips",
                 "TalkBack Features Menu Fix",
+                "Rambler Bangla Akkhor Keyboard Layout",
             ),
             names,
         )

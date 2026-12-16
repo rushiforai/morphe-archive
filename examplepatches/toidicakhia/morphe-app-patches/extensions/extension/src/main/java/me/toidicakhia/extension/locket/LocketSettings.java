@@ -22,10 +22,21 @@ package me.toidicakhia.extension.locket;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
 
+import java.lang.reflect.Field;
+import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
+import me.toidicakhia.extension.locket.camera.LocketAutoSave;
+import me.toidicakhia.extension.locket.camera.LocketFilmStyle;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 public final class LocketSettings {
@@ -121,6 +132,20 @@ public final class LocketSettings {
     public static final String KEY_VOLUME_ZOOM = "locket_extra_volume_zoom";
     public static final String KEY_FLASHLIGHT = "locket_extra_flashlight";
     public static final String KEY_NOTIFICATION_SHIELD = "locket_extra_notification_shield";
+    public static final String KEY_WIDGET_HIDE_CAPTIONS = "locket_extra_widget_hide_captions";
+    public static final String KEY_WIDGET_HIDE_SENDER_AVATAR =
+            "locket_extra_widget_hide_sender_avatar";
+    public static final String KEY_WIDGET_HIDE_BADGES = "locket_extra_widget_hide_badges";
+    public static final String KEY_WIDGET_HIDE_FRAME = "locket_extra_widget_hide_frame";
+    public static final String KEY_WIDGET_PRIVACY_BLUR = "locket_extra_widget_privacy_blur";
+    public static final String KEY_WIDGET_BLUR_STRENGTH = "locket_extra_widget_blur_strength";
+    public static final String KEY_FULL_RES_AVATAR = "locket_extra_full_res_avatar";
+    public static final String KEY_MOMENT_DRAFTS = "locket_extra_moment_drafts";
+    public static final String KEY_MOMENT_DRAFTS_SHOW_PILL =
+            "locket_extra_moment_drafts_show_pill";
+    public static final String KEY_CUSTOM_CAPTIONS_STUDIO =
+            "locket_extra_custom_captions_studio";
+    public static final String KEY_CUSTOM_CAPTIONS_SPEC = "locket_extra_custom_captions_spec";
 
     public static final int MIN_PHOTO_QUALITY = 50;
     public static final int MAX_PHOTO_QUALITY = 100;
@@ -138,6 +163,10 @@ public final class LocketSettings {
     public static final int MAX_WIDGET_REFRESH_MINUTES = 60;
     public static final int DEFAULT_WIDGET_REFRESH_MINUTES = 8;
 
+    public static final int MIN_WIDGET_BLUR_STRENGTH = 20;
+    public static final int MAX_WIDGET_BLUR_STRENGTH = 100;
+    public static final int DEFAULT_WIDGET_BLUR_STRENGTH = 70;
+
     public static final int VIDEO_SIZE_AUTO = 0;
 
     public static final int MIN_MAX_VIDEO_LENGTH_SECONDS = 1;
@@ -146,6 +175,9 @@ public final class LocketSettings {
 
     private static volatile Context appContext;
     private static volatile SharedPreferences cachedPreferences;
+    private static volatile Map<String, String> lastSnapshot;
+    static volatile Boolean pausedOverrideForTest;
+
     private static volatile boolean goldPatchApplied;
     private static volatile boolean unlockSocialPatchApplied;
     private static volatile boolean hideFromRecentsPatchApplied;
@@ -182,7 +214,6 @@ public final class LocketSettings {
     private static volatile boolean volumeZoomPatchApplied;
     private static volatile boolean flashlightPatchApplied;
     private static volatile boolean notificationShieldPatchApplied;
-    private static volatile java.util.Map<String, String> lastSnapshot;
     private static volatile boolean fastCameraPatchApplied;
     private static volatile boolean keepScreenAwakePatchApplied;
     private static volatile boolean disableHapticsPatchApplied;
@@ -213,16 +244,37 @@ public final class LocketSettings {
     private static volatile boolean presetCaptionsPatchApplied;
     private static volatile boolean keepHolidayCaptionsPatchApplied;
     private static volatile boolean historyReactionPatchApplied;
-    private static volatile boolean historyReactionPending;
+    private static final AtomicBoolean historyReactionPending = new AtomicBoolean(false);
     private static volatile boolean goldBadgePatchApplied;
     private static volatile boolean goldColorPatchApplied;
     private static volatile boolean widgetRefreshPatchApplied;
+    private static volatile boolean customWidgetPatchApplied;
+    private static volatile boolean fullResAvatarPatchApplied;
+    private static volatile boolean momentDraftsPatchApplied;
+    private static volatile boolean customCaptionsStudioPatchApplied;
     private static volatile boolean videoCropPatchApplied;
+    private static volatile boolean photoNoCropPatchApplied;
+    private static volatile boolean motionPhotoVideoPatchApplied;
+    private static volatile boolean cameraFilmStylePatchApplied;
+    private static volatile boolean streakSpoofPatchApplied;
+    private static volatile boolean locationSpoofPatchApplied;
+    private static volatile boolean timeSpoofPatchApplied;
+    private static volatile boolean cameraTimerPatchApplied;
+    private static volatile boolean hideAccountDetailsPatchApplied;
+    private static volatile boolean configEditorPatchApplied;
+    private static volatile boolean unlockAllGatedPatchApplied;
+    private static volatile boolean exifScrubberPatchApplied;
+
+    private static volatile boolean latestFrontFacing;
+    private static volatile boolean latestFrontFacingKnown;
 
     private LocketSettings() {
     }
 
     public static void init(Context context) {
+        if (context == null) {
+            return;
+        }
         Context application = context.getApplicationContext();
         Context resolved = application != null ? application : context;
         if (appContext != resolved) {
@@ -236,427 +288,645 @@ public final class LocketSettings {
         return appContext;
     }
 
-    public static void markGoldPatchApplied() {
-        goldPatchApplied = true;
-    }
+    // ------------------------------------------------------------------
+    // Patch-applied flags
+    // ------------------------------------------------------------------
 
-    public static boolean isGoldPatchApplied() {
-        return goldPatchApplied;
-    }
+    public static void markGoldPatchApplied() { goldPatchApplied = true; }
+    public static boolean isGoldPatchApplied() { return goldPatchApplied; }
 
-    public static void markUnlockSocialPatchApplied() {
-        unlockSocialPatchApplied = true;
-    }
+    public static void markUnlockSocialPatchApplied() { unlockSocialPatchApplied = true; }
+    public static boolean isUnlockSocialPatchApplied() { return unlockSocialPatchApplied; }
 
-    public static boolean isUnlockSocialPatchApplied() {
-        return unlockSocialPatchApplied;
-    }
+    public static void markHideFromRecentsPatchApplied() { hideFromRecentsPatchApplied = true; }
+    public static boolean isHideFromRecentsPatchApplied() { return hideFromRecentsPatchApplied; }
 
-    public static void markHideFromRecentsPatchApplied() {
-        hideFromRecentsPatchApplied = true;
-    }
+    public static void markHideClutterPatchApplied() { hideClutterPatchApplied = true; }
+    public static boolean isHideClutterPatchApplied() { return hideClutterPatchApplied; }
 
-    public static boolean isHideFromRecentsPatchApplied() {
-        return hideFromRecentsPatchApplied;
-    }
+    public static void markStreakSilencerPatchApplied() { streakSilencerPatchApplied = true; }
+    public static boolean isStreakSilencerPatchApplied() { return streakSilencerPatchApplied; }
 
-    public static void markHideClutterPatchApplied() {
-        hideClutterPatchApplied = true;
-    }
+    public static void markAccountDataExportPatchApplied() { accountDataExportPatchApplied = true; }
+    public static boolean isAccountDataExportPatchApplied() { return accountDataExportPatchApplied; }
 
-    public static boolean isHideClutterPatchApplied() {
-        return hideClutterPatchApplied;
-    }
+    public static void markMonthlyRewindPatchApplied() { monthlyRewindPatchApplied = true; }
+    public static boolean isMonthlyRewindPatchApplied() { return monthlyRewindPatchApplied; }
 
-    public static void markStreakSilencerPatchApplied() {
-        streakSilencerPatchApplied = true;
-    }
+    public static void markBypassRecaptchaPatchApplied() { bypassRecaptchaPatchApplied = true; }
+    public static boolean isBypassRecaptchaPatchApplied() { return bypassRecaptchaPatchApplied; }
 
-    public static boolean isStreakSilencerPatchApplied() {
-        return streakSilencerPatchApplied;
-    }
+    public static void markCatchUpDeckPatchApplied() { catchUpDeckPatchApplied = true; }
+    public static boolean isCatchUpDeckPatchApplied() { return catchUpDeckPatchApplied; }
 
-    public static void markAccountDataExportPatchApplied() {
-        accountDataExportPatchApplied = true;
-    }
+    public static void markPrivacyChoicesPatchApplied() { privacyChoicesPatchApplied = true; }
+    public static boolean isPrivacyChoicesPatchApplied() { return privacyChoicesPatchApplied; }
 
-    public static boolean isAccountDataExportPatchApplied() {
-        return accountDataExportPatchApplied;
-    }
+    public static void markRaiseFriendLimitPatchApplied() { raiseFriendLimitPatchApplied = true; }
+    public static boolean isRaiseFriendLimitPatchApplied() { return raiseFriendLimitPatchApplied; }
 
-    public static void markMonthlyRewindPatchApplied() {
-        monthlyRewindPatchApplied = true;
-    }
+    public static void markUsernameSuggestionsPatchApplied() { usernameSuggestionsPatchApplied = true; }
+    public static boolean isUsernameSuggestionsPatchApplied() { return usernameSuggestionsPatchApplied; }
 
-    public static boolean isMonthlyRewindPatchApplied() {
-        return monthlyRewindPatchApplied;
-    }
+    public static void markUltrawideCameraPatchApplied() { ultrawideCameraPatchApplied = true; }
+    public static boolean isUltrawideCameraPatchApplied() { return ultrawideCameraPatchApplied; }
 
-    public static void markBypassRecaptchaPatchApplied() {
-        bypassRecaptchaPatchApplied = true;
-    }
+    public static void markYearOfHorseIconPatchApplied() { yearOfHorseIconPatchApplied = true; }
+    public static boolean isYearOfHorseIconPatchApplied() { return yearOfHorseIconPatchApplied; }
 
-    public static boolean isBypassRecaptchaPatchApplied() {
-        return bypassRecaptchaPatchApplied;
-    }
+    public static void markUploadFailureNotificationsPatchApplied() { uploadFailureNotificationsPatchApplied = true; }
+    public static boolean isUploadFailureNotificationsPatchApplied() { return uploadFailureNotificationsPatchApplied; }
 
-    public static void markCatchUpDeckPatchApplied() {
-        catchUpDeckPatchApplied = true;
-    }
+    public static void markHqThumbnailsPatchApplied() { hqThumbnailsPatchApplied = true; }
+    public static boolean isHqThumbnailsPatchApplied() { return hqThumbnailsPatchApplied; }
 
-    public static boolean isCatchUpDeckPatchApplied() {
-        return catchUpDeckPatchApplied;
-    }
+    public static void markHistoryCacheBoostPatchApplied() { historyCacheBoostPatchApplied = true; }
+    public static boolean isHistoryCacheBoostPatchApplied() { return historyCacheBoostPatchApplied; }
 
-    public static void markPrivacyChoicesPatchApplied() {
-        privacyChoicesPatchApplied = true;
-    }
+    public static void markHideTipsPatchApplied() { hideTipsPatchApplied = true; }
+    public static boolean isHideTipsPatchApplied() { return hideTipsPatchApplied; }
 
-    public static boolean isPrivacyChoicesPatchApplied() {
-        return privacyChoicesPatchApplied;
-    }
+    public static void markDailyReminderSilencerPatchApplied() { dailyReminderSilencerPatchApplied = true; }
+    public static boolean isDailyReminderSilencerPatchApplied() { return dailyReminderSilencerPatchApplied; }
 
-    public static void markRaiseFriendLimitPatchApplied() {
-        raiseFriendLimitPatchApplied = true;
-    }
+    public static void markStoreReviewSilencerPatchApplied() { storeReviewSilencerPatchApplied = true; }
+    public static boolean isStoreReviewSilencerPatchApplied() { return storeReviewSilencerPatchApplied; }
 
-    public static boolean isRaiseFriendLimitPatchApplied() {
-        return raiseFriendLimitPatchApplied;
-    }
+    public static void markFofSuggestionsPatchApplied() { fofSuggestionsPatchApplied = true; }
+    public static boolean isFofSuggestionsPatchApplied() { return fofSuggestionsPatchApplied; }
 
-    public static void markUsernameSuggestionsPatchApplied() {
-        usernameSuggestionsPatchApplied = true;
-    }
+    public static void markCustomQuickReactionsPatchApplied() { customQuickReactionsPatchApplied = true; }
+    public static boolean isCustomQuickReactionsPatchApplied() { return customQuickReactionsPatchApplied; }
 
-    public static boolean isUsernameSuggestionsPatchApplied() {
-        return usernameSuggestionsPatchApplied;
-    }
+    public static void markUnlockAllOverlaysPatchApplied() { unlockAllOverlaysPatchApplied = true; }
+    public static boolean isUnlockAllOverlaysPatchApplied() { return unlockAllOverlaysPatchApplied; }
 
-    public static void markUltrawideCameraPatchApplied() {
-        ultrawideCameraPatchApplied = true;
-    }
+    public static void markHideReferralPopupsPatchApplied() { hideReferralPopupsPatchApplied = true; }
+    public static boolean isHideReferralPopupsPatchApplied() { return hideReferralPopupsPatchApplied; }
 
-    public static boolean isUltrawideCameraPatchApplied() {
-        return ultrawideCameraPatchApplied;
-    }
+    public static void markHideGoldButtonPatchApplied() { hideGoldButtonPatchApplied = true; }
+    public static boolean isHideGoldButtonPatchApplied() { return hideGoldButtonPatchApplied; }
 
-    public static void markYearOfHorseIconPatchApplied() {
-        yearOfHorseIconPatchApplied = true;
-    }
+    public static void markAllShareDestinationsPatchApplied() { allShareDestinationsPatchApplied = true; }
+    public static boolean isAllShareDestinationsPatchApplied() { return allShareDestinationsPatchApplied; }
 
-    public static boolean isYearOfHorseIconPatchApplied() {
-        return yearOfHorseIconPatchApplied;
-    }
+    public static void markFresherCachePatchApplied() { fresherCachePatchApplied = true; }
+    public static boolean isFresherCachePatchApplied() { return fresherCachePatchApplied; }
 
-    public static void markUploadFailureNotificationsPatchApplied() {
-        uploadFailureNotificationsPatchApplied = true;
-    }
+    public static void markCameraRotationPatchApplied() { cameraRotationPatchApplied = true; }
+    public static boolean isCameraRotationPatchApplied() { return cameraRotationPatchApplied; }
 
-    public static boolean isUploadFailureNotificationsPatchApplied() {
-        return uploadFailureNotificationsPatchApplied;
-    }
+    public static void markGroupsHeartbeatPatchApplied() { groupsHeartbeatPatchApplied = true; }
+    public static boolean isGroupsHeartbeatPatchApplied() { return groupsHeartbeatPatchApplied; }
 
-    public static void markHqThumbnailsPatchApplied() {
-        hqThumbnailsPatchApplied = true;
-    }
+    public static void markRemoteConfigExplorerPatchApplied() { remoteConfigExplorerPatchApplied = true; }
+    public static boolean isRemoteConfigExplorerPatchApplied() { return remoteConfigExplorerPatchApplied; }
 
-    public static boolean isHqThumbnailsPatchApplied() {
-        return hqThumbnailsPatchApplied;
-    }
+    public static void markAutoSaveSentPatchApplied() { autoSaveSentPatchApplied = true; }
+    public static boolean isAutoSaveSentPatchApplied() { return autoSaveSentPatchApplied; }
 
-    public static void markHistoryCacheBoostPatchApplied() {
-        historyCacheBoostPatchApplied = true;
-    }
+    public static void markBiometricLockPatchApplied() { biometricLockPatchApplied = true; }
+    public static boolean isBiometricLockPatchApplied() { return biometricLockPatchApplied; }
 
-    public static boolean isHistoryCacheBoostPatchApplied() {
-        return historyCacheBoostPatchApplied;
-    }
+    public static void markZoomTapStopsPatchApplied() { zoomTapStopsPatchApplied = true; }
+    public static boolean isZoomTapStopsPatchApplied() { return zoomTapStopsPatchApplied; }
 
-    public static void markHideTipsPatchApplied() {
-        hideTipsPatchApplied = true;
-    }
+    public static void markVolumeZoomPatchApplied() { volumeZoomPatchApplied = true; }
+    public static boolean isVolumeZoomPatchApplied() { return volumeZoomPatchApplied; }
 
-    public static boolean isHideTipsPatchApplied() {
-        return hideTipsPatchApplied;
-    }
+    public static void markFlashlightPatchApplied() { flashlightPatchApplied = true; }
+    public static boolean isFlashlightPatchApplied() { return flashlightPatchApplied; }
 
-    public static void markDailyReminderSilencerPatchApplied() {
-        dailyReminderSilencerPatchApplied = true;
-    }
+    public static void markNotificationShieldPatchApplied() { notificationShieldPatchApplied = true; }
+    public static boolean isNotificationShieldPatchApplied() { return notificationShieldPatchApplied; }
 
-    public static boolean isDailyReminderSilencerPatchApplied() {
-        return dailyReminderSilencerPatchApplied;
-    }
+    public static void markFastCameraPatchApplied() { fastCameraPatchApplied = true; }
+    public static boolean isFastCameraPatchApplied() { return fastCameraPatchApplied; }
 
-    public static void markStoreReviewSilencerPatchApplied() {
-        storeReviewSilencerPatchApplied = true;
-    }
+    public static void markKeepScreenAwakePatchApplied() { keepScreenAwakePatchApplied = true; }
+    public static boolean isKeepScreenAwakePatchApplied() { return keepScreenAwakePatchApplied; }
 
-    public static boolean isStoreReviewSilencerPatchApplied() {
-        return storeReviewSilencerPatchApplied;
-    }
+    public static void markDisableHapticsPatchApplied() { disableHapticsPatchApplied = true; }
+    public static boolean isDisableHapticsPatchApplied() { return disableHapticsPatchApplied; }
 
-    public static void markFofSuggestionsPatchApplied() {
-        fofSuggestionsPatchApplied = true;
-    }
+    public static void markHighRefreshRatePatchApplied() { highRefreshRatePatchApplied = true; }
+    public static boolean isHighRefreshRatePatchApplied() { return highRefreshRatePatchApplied; }
 
-    public static boolean isFofSuggestionsPatchApplied() {
-        return fofSuggestionsPatchApplied;
-    }
+    public static void markCameraBrightnessBoostPatchApplied() { cameraBrightnessBoostPatchApplied = true; }
+    public static boolean isCameraBrightnessBoostPatchApplied() { return cameraBrightnessBoostPatchApplied; }
 
-    public static void markCustomQuickReactionsPatchApplied() {
-        customQuickReactionsPatchApplied = true;
-    }
+    public static void markCameraGridOverlayPatchApplied() { cameraGridOverlayPatchApplied = true; }
+    public static boolean isCameraGridOverlayPatchApplied() { return cameraGridOverlayPatchApplied; }
 
-    public static boolean isCustomQuickReactionsPatchApplied() {
-        return customQuickReactionsPatchApplied;
-    }
+    public static void markCompactPreviewPatchApplied() { compactPreviewPatchApplied = true; }
+    public static boolean isCompactPreviewPatchApplied() { return compactPreviewPatchApplied; }
 
-    public static void markUnlockAllOverlaysPatchApplied() {
-        unlockAllOverlaysPatchApplied = true;
-    }
+    public static void markRemoveShareWatermarksPatchApplied() { removeShareWatermarksPatchApplied = true; }
+    public static boolean isRemoveShareWatermarksPatchApplied() { return removeShareWatermarksPatchApplied; }
 
-    public static boolean isUnlockAllOverlaysPatchApplied() {
-        return unlockAllOverlaysPatchApplied;
-    }
+    public static void markBackCameraPatchApplied() { backCameraPatchApplied = true; }
+    public static boolean isBackCameraPatchApplied() { return backCameraPatchApplied; }
 
-    public static void markHideReferralPopupsPatchApplied() {
-        hideReferralPopupsPatchApplied = true;
-    }
+    public static void markRecordVideoPatchApplied() { recordVideoPatchApplied = true; }
+    public static boolean isRecordVideoPatchApplied() { return recordVideoPatchApplied; }
 
-    public static boolean isHideReferralPopupsPatchApplied() {
-        return hideReferralPopupsPatchApplied;
-    }
+    public static void markPhotoQualityPatchApplied() { photoQualityPatchApplied = true; }
+    public static boolean isPhotoQualityPatchApplied() { return photoQualityPatchApplied; }
 
-    public static void markHideGoldButtonPatchApplied() {
-        hideGoldButtonPatchApplied = true;
-    }
+    public static void markSilentShutterPatchApplied() { silentShutterPatchApplied = true; }
+    public static boolean isSilentShutterPatchApplied() { return silentShutterPatchApplied; }
 
-    public static boolean isHideGoldButtonPatchApplied() {
-        return hideGoldButtonPatchApplied;
-    }
+    public static void markPhotoResolutionPatchApplied() { photoResolutionPatchApplied = true; }
+    public static boolean isPhotoResolutionPatchApplied() { return photoResolutionPatchApplied; }
 
-    public static void markAllShareDestinationsPatchApplied() {
-        allShareDestinationsPatchApplied = true;
-    }
+    public static void markMusicCaptionPatchApplied() { musicCaptionPatchApplied = true; }
+    public static boolean isMusicCaptionPatchApplied() { return musicCaptionPatchApplied; }
 
-    public static boolean isAllShareDestinationsPatchApplied() {
-        return allShareDestinationsPatchApplied;
-    }
+    public static void markUnsendAnyMessagePatchApplied() { unsendAnyMessagePatchApplied = true; }
 
-    public static void markFresherCachePatchApplied() {
-        fresherCachePatchApplied = true;
-    }
+    public static void markEmailLoginPatchApplied() { emailLoginPatchApplied = true; }
+    public static boolean isEmailLoginPatchApplied() { return emailLoginPatchApplied; }
 
-    public static boolean isFresherCachePatchApplied() {
-        return fresherCachePatchApplied;
-    }
+    public static void markPresetCaptionsPatchApplied() { presetCaptionsPatchApplied = true; }
+    public static boolean isPresetCaptionsPatchApplied() { return presetCaptionsPatchApplied; }
 
-    public static void markCameraRotationPatchApplied() {
-        cameraRotationPatchApplied = true;
-    }
+    public static void markKeepHolidayCaptionsPatchApplied() { keepHolidayCaptionsPatchApplied = true; }
+    public static boolean isKeepHolidayCaptionsPatchApplied() { return keepHolidayCaptionsPatchApplied; }
 
-    public static boolean isCameraRotationPatchApplied() {
-        return cameraRotationPatchApplied;
-    }
+    public static void markHistoryReactionPatchApplied() { historyReactionPatchApplied = true; }
 
-    public static void markGroupsHeartbeatPatchApplied() {
-        groupsHeartbeatPatchApplied = true;
-    }
+    public static void markGoldBadgePatchApplied() { goldBadgePatchApplied = true; }
 
-    public static boolean isGroupsHeartbeatPatchApplied() {
-        return groupsHeartbeatPatchApplied;
-    }
+    public static void markGoldColorPatchApplied() { goldColorPatchApplied = true; }
+    public static boolean isGoldColorPatchApplied() { return goldColorPatchApplied; }
 
-    public static void markRemoteConfigExplorerPatchApplied() {
-        remoteConfigExplorerPatchApplied = true;
-    }
+    public static void markWidgetRefreshPatchApplied() { widgetRefreshPatchApplied = true; }
+    public static boolean isWidgetRefreshPatchApplied() { return widgetRefreshPatchApplied; }
 
-    public static boolean isRemoteConfigExplorerPatchApplied() {
-        return remoteConfigExplorerPatchApplied;
-    }
+    public static void markVideoCropPatchApplied() { videoCropPatchApplied = true; }
+    public static boolean isVideoCropPatchApplied() { return videoCropPatchApplied; }
 
-    public static void markAutoSaveSentPatchApplied() {
-        autoSaveSentPatchApplied = true;
-    }
+    public static void markPhotoNoCropPatchApplied() { photoNoCropPatchApplied = true; }
+    public static boolean isPhotoNoCropPatchApplied() { return photoNoCropPatchApplied; }
 
-    public static boolean isAutoSaveSentPatchApplied() {
-        return autoSaveSentPatchApplied;
-    }
+    public static void markMotionPhotoVideoPatchApplied() { motionPhotoVideoPatchApplied = true; }
+    public static boolean isMotionPhotoVideoPatchApplied() { return motionPhotoVideoPatchApplied; }
 
-    public static void markBiometricLockPatchApplied() {
-        biometricLockPatchApplied = true;
-    }
+    public static void markCameraFilmStylePatchApplied() { cameraFilmStylePatchApplied = true; }
+    public static boolean isCameraFilmStylePatchApplied() { return cameraFilmStylePatchApplied; }
 
-    public static boolean isBiometricLockPatchApplied() {
-        return biometricLockPatchApplied;
-    }
+    public static void markStreakSpoofPatchApplied() { streakSpoofPatchApplied = true; }
+    public static boolean isStreakSpoofPatchApplied() { return streakSpoofPatchApplied; }
 
-    public static void markZoomTapStopsPatchApplied() {
-        zoomTapStopsPatchApplied = true;
-    }
+    public static void markLocationSpoofPatchApplied() { locationSpoofPatchApplied = true; }
+    public static boolean isLocationSpoofPatchApplied() { return locationSpoofPatchApplied; }
 
-    public static boolean isZoomTapStopsPatchApplied() {
-        return zoomTapStopsPatchApplied;
-    }
+    public static void markTimeSpoofPatchApplied() { timeSpoofPatchApplied = true; }
+    public static boolean isTimeSpoofPatchApplied() { return timeSpoofPatchApplied; }
 
-    public static void markVolumeZoomPatchApplied() {
-        volumeZoomPatchApplied = true;
-    }
+    public static void markCameraTimerPatchApplied() { cameraTimerPatchApplied = true; }
+    public static boolean isCameraTimerPatchApplied() { return cameraTimerPatchApplied; }
 
-    public static boolean isVolumeZoomPatchApplied() {
-        return volumeZoomPatchApplied;
-    }
+    public static void markHideAccountDetailsPatchApplied() { hideAccountDetailsPatchApplied = true; }
+    public static boolean isHideAccountDetailsPatchApplied() { return hideAccountDetailsPatchApplied; }
+
+    public static void markConfigEditorPatchApplied() { configEditorPatchApplied = true; }
+    public static boolean isConfigEditorPatchApplied() { return configEditorPatchApplied; }
+
+    public static void markUnlockAllGatedPatchApplied() { unlockAllGatedPatchApplied = true; }
+    public static boolean isUnlockAllGatedPatchApplied() { return unlockAllGatedPatchApplied; }
+
+    public static void markTelemetryPatchApplied() { telemetryPatchApplied = true; }
+    public static boolean isTelemetryPatchApplied() { return telemetryPatchApplied; }
+
+    public static void markHistoryAdsPatchApplied() { historyAdsPatchApplied = true; }
+    public static boolean isHistoryAdsPatchApplied() { return historyAdsPatchApplied; }
+
+    public static void markUnsendMessagePatchApplied() { unsendMessagePatchApplied = true; }
+    public static boolean isUnsendMessagePatchApplied() { return unsendMessagePatchApplied; }
+
+    public static void markGhostChatPatchApplied() { ghostChatPatchApplied = true; }
+    public static boolean isGhostChatPatchApplied() { return ghostChatPatchApplied; }
+
+    public static void markGhostLocketsPatchApplied() { ghostLocketsPatchApplied = true; }
+    public static boolean isGhostLocketsPatchApplied() { return ghostLocketsPatchApplied; }
+
+    public static void markScreenshotPrivacyPatchApplied() { screenshotPrivacyPatchApplied = true; }
+    public static boolean isScreenshotPrivacyPatchApplied() { return screenshotPrivacyPatchApplied; }
+
+    public static void markQrScannerPatchApplied() { qrScannerPatchApplied = true; }
+    public static boolean isQrScannerPatchApplied() { return qrScannerPatchApplied; }
+
+    public static void markUploadDebugPatchApplied() { uploadDebugPatchApplied = true; }
+    public static boolean isUploadDebugPatchApplied() { return uploadDebugPatchApplied; }
+
+    public static void markMirrorFrontPatchApplied() { mirrorFrontPatchApplied = true; }
+    public static boolean isMirrorFrontPatchApplied() { return mirrorFrontPatchApplied; }
+
+    public static void markDefaultReactionPatchApplied() { defaultReactionPatchApplied = true; }
+    public static boolean isDefaultReactionPatchApplied() { return defaultReactionPatchApplied; }
+
+    public static void markCustomFontPatchApplied() { customFontPatchApplied = true; }
+    public static boolean isCustomFontPatchApplied() { return customFontPatchApplied; }
+
+    public static void markExifScrubberPatchApplied() { exifScrubberPatchApplied = true; }
+    public static boolean isExifScrubberPatchApplied() { return exifScrubberPatchApplied; }
+
+    // ------------------------------------------------------------------
+    // Pause & snapshot
+    // ------------------------------------------------------------------
 
-    public static void markFlashlightPatchApplied() {
-        flashlightPatchApplied = true;
+    static void setPausedForTest(Boolean paused) {
+        pausedOverrideForTest = paused;
     }
 
-    public static boolean isFlashlightPatchApplied() {
-        return flashlightPatchApplied;
+    public static boolean isPaused(Context context) {
+        init(context);
+        return isPaused();
     }
 
-    public static void markNotificationShieldPatchApplied() {
-        notificationShieldPatchApplied = true;
+    public static boolean isPaused() {
+        Boolean override = pausedOverrideForTest;
+        return override != null ? override : getBool(KEY_PAUSED, false);
     }
 
-    public static boolean isNotificationShieldPatchApplied() {
-        return notificationShieldPatchApplied;
+    public static void setPaused(Context context, boolean paused) {
+        setBool(context, KEY_PAUSED, paused);
     }
 
-    public static void captureSnapshot(java.util.Map<String, String> values) {
+    public static void captureSnapshot(Map<String, String> values) {
         if (values != null) {
-            lastSnapshot = java.util.Collections.unmodifiableMap(new java.util.HashMap<>(values));
+            lastSnapshot = Collections.unmodifiableMap(new HashMap<>(values));
         }
     }
 
-    public static java.util.Map<String, String> getLastSnapshot() {
+    public static Map<String, String> getLastSnapshot() {
         return lastSnapshot;
     }
 
-    public static void markFastCameraPatchApplied() {
-        fastCameraPatchApplied = true;
+    // ------------------------------------------------------------------
+    // Boolean settings (default true / default false)
+    // ------------------------------------------------------------------
+
+    public static boolean isUnlockGold() { return getBool(KEY_UNLOCK_GOLD, true); }
+    public static void setUnlockGold(Context context, boolean enabled) { setBool(context, KEY_UNLOCK_GOLD, enabled); }
+
+    public static boolean isUnlockSocial() { return getBool(KEY_UNLOCK_SOCIAL, true); }
+    public static void setUnlockSocial(Context context, boolean enabled) { setBool(context, KEY_UNLOCK_SOCIAL, enabled); }
+
+    public static boolean isHideFromRecentsEnabled() { return getBool(KEY_HIDE_FROM_RECENTS, false); }
+    public static void setHideFromRecentsEnabled(Context context, boolean enabled) { setBool(context, KEY_HIDE_FROM_RECENTS, enabled); }
+    public static boolean isHideFromRecentsActive() { return isActive(hideFromRecentsPatchApplied, KEY_HIDE_FROM_RECENTS, false); }
+
+    public static boolean isHideUiClutterEnabled() { return getBool(KEY_HIDE_UI_CLUTTER, true); }
+    public static void setHideUiClutterEnabled(Context context, boolean enabled) { setBool(context, KEY_HIDE_UI_CLUTTER, enabled); }
+
+    public static boolean isStreakSilencerEnabled() { return getBool(KEY_STREAK_SILENCER, false); }
+    public static void setStreakSilencerEnabled(Context context, boolean enabled) { setBool(context, KEY_STREAK_SILENCER, enabled); }
+
+    public static boolean isAccountDataExportEnabled() { return getBool(KEY_ACCOUNT_DATA_EXPORT, true); }
+    public static void setAccountDataExportEnabled(Context context, boolean enabled) { setBool(context, KEY_ACCOUNT_DATA_EXPORT, enabled); }
+    public static boolean isAccountDataExportActive() { return isActive(accountDataExportPatchApplied, KEY_ACCOUNT_DATA_EXPORT, true); }
+
+    public static boolean isMonthlyRewindEnabled() { return getBool(KEY_MONTHLY_REWIND, true); }
+    public static void setMonthlyRewindEnabled(Context context, boolean enabled) { setBool(context, KEY_MONTHLY_REWIND, enabled); }
+    public static boolean isMonthlyRewindActive() { return isActive(monthlyRewindPatchApplied, KEY_MONTHLY_REWIND, true); }
+
+    public static boolean isBypassRecaptchaEnabled() { return getBool(KEY_BYPASS_RECAPTCHA, true); }
+    public static void setBypassRecaptchaEnabled(Context context, boolean enabled) { setBool(context, KEY_BYPASS_RECAPTCHA, enabled); }
+    public static boolean isBypassRecaptchaActive() { return isActive(bypassRecaptchaPatchApplied, KEY_BYPASS_RECAPTCHA, true); }
+
+    public static boolean isCatchUpDeckEnabled() { return getBool(KEY_CATCH_UP_DECK, true); }
+    public static void setCatchUpDeckEnabled(Context context, boolean enabled) { setBool(context, KEY_CATCH_UP_DECK, enabled); }
+    public static boolean isCatchUpDeckActive() { return isActive(catchUpDeckPatchApplied, KEY_CATCH_UP_DECK, true); }
+
+    public static boolean isPrivacyChoicesEnabled() { return getBool(KEY_PRIVACY_CHOICES, true); }
+    public static void setPrivacyChoicesEnabled(Context context, boolean enabled) { setBool(context, KEY_PRIVACY_CHOICES, enabled); }
+    public static boolean isPrivacyChoicesActive() { return isActive(privacyChoicesPatchApplied, KEY_PRIVACY_CHOICES, true); }
+
+    public static boolean isRaiseFriendLimitEnabled() { return getBool(KEY_RAISE_FRIEND_LIMIT, true); }
+    public static void setRaiseFriendLimitEnabled(Context context, boolean enabled) { setBool(context, KEY_RAISE_FRIEND_LIMIT, enabled); }
+    public static boolean isRaiseFriendLimitActive() { return isActive(raiseFriendLimitPatchApplied, KEY_RAISE_FRIEND_LIMIT, true); }
+
+    public static boolean isUsernameSuggestionsEnabled() { return getBool(KEY_USERNAME_SUGGESTIONS, true); }
+    public static void setUsernameSuggestionsEnabled(Context context, boolean enabled) { setBool(context, KEY_USERNAME_SUGGESTIONS, enabled); }
+    public static boolean isUsernameSuggestionsActive() { return isActive(usernameSuggestionsPatchApplied, KEY_USERNAME_SUGGESTIONS, true); }
+
+    public static boolean isUltrawideCameraEnabled() { return getBool(KEY_ULTRAWIDE_CAMERA, true); }
+    public static void setUltrawideCameraEnabled(Context context, boolean enabled) { setBool(context, KEY_ULTRAWIDE_CAMERA, enabled); }
+    public static boolean isUltrawideCameraActive() { return isActive(ultrawideCameraPatchApplied, KEY_ULTRAWIDE_CAMERA, true); }
+
+    public static boolean isYearOfHorseIconEnabled() { return getBool(KEY_YEAR_OF_HORSE_ICON, true); }
+    public static void setYearOfHorseIconEnabled(Context context, boolean enabled) { setBool(context, KEY_YEAR_OF_HORSE_ICON, enabled); }
+    public static boolean isYearOfHorseIconActive() { return isActive(yearOfHorseIconPatchApplied, KEY_YEAR_OF_HORSE_ICON, true); }
+
+    public static boolean isUploadFailureNotificationsEnabled() { return getBool(KEY_UPLOAD_FAILURE_NOTIFICATIONS, true); }
+    public static void setUploadFailureNotificationsEnabled(Context context, boolean enabled) { setBool(context, KEY_UPLOAD_FAILURE_NOTIFICATIONS, enabled); }
+    public static boolean isUploadFailureNotificationsActive() { return isActive(uploadFailureNotificationsPatchApplied, KEY_UPLOAD_FAILURE_NOTIFICATIONS, true); }
+
+    public static boolean isHqThumbnailsEnabled() { return getBool(KEY_HQ_THUMBNAILS, true); }
+    public static void setHqThumbnailsEnabled(Context context, boolean enabled) { setBool(context, KEY_HQ_THUMBNAILS, enabled); }
+    public static boolean isHqThumbnailsActive() { return isActive(hqThumbnailsPatchApplied, KEY_HQ_THUMBNAILS, true); }
+
+    public static boolean isHistoryCacheBoostEnabled() { return getBool(KEY_HISTORY_CACHE_BOOST, true); }
+    public static void setHistoryCacheBoostEnabled(Context context, boolean enabled) { setBool(context, KEY_HISTORY_CACHE_BOOST, enabled); }
+    public static boolean isHistoryCacheBoostActive() { return isActive(historyCacheBoostPatchApplied, KEY_HISTORY_CACHE_BOOST, true); }
+
+    public static boolean isHideTipsEnabled() { return getBool(KEY_HIDE_TIPS, true); }
+    public static void setHideTipsEnabled(Context context, boolean enabled) { setBool(context, KEY_HIDE_TIPS, enabled); }
+    public static boolean isHideTipsActive() { return isActive(hideTipsPatchApplied, KEY_HIDE_TIPS, true); }
+
+    public static boolean isDailyReminderSilencerEnabled() { return getBool(KEY_DAILY_REMINDER_SILENCER, true); }
+    public static void setDailyReminderSilencerEnabled(Context context, boolean enabled) { setBool(context, KEY_DAILY_REMINDER_SILENCER, enabled); }
+    public static boolean isDailyReminderSilencerActive() { return isActive(dailyReminderSilencerPatchApplied, KEY_DAILY_REMINDER_SILENCER, true); }
+
+    public static boolean isStoreReviewSilencerEnabled() { return getBool(KEY_STORE_REVIEW_SILENCER, true); }
+    public static void setStoreReviewSilencerEnabled(Context context, boolean enabled) { setBool(context, KEY_STORE_REVIEW_SILENCER, enabled); }
+    public static boolean isStoreReviewSilencerActive() { return isActive(storeReviewSilencerPatchApplied, KEY_STORE_REVIEW_SILENCER, true); }
+
+    public static boolean isFofSuggestionsEnabled() { return getBool(KEY_FOF_SUGGESTIONS, true); }
+    public static void setFofSuggestionsEnabled(Context context, boolean enabled) { setBool(context, KEY_FOF_SUGGESTIONS, enabled); }
+    public static boolean isFofSuggestionsActive() { return isActive(fofSuggestionsPatchApplied, KEY_FOF_SUGGESTIONS, true); }
+
+    public static boolean isUnlockAllOverlaysEnabled() { return getBool(KEY_UNLOCK_ALL_OVERLAYS, true); }
+    public static void setUnlockAllOverlaysEnabled(Context context, boolean enabled) { setBool(context, KEY_UNLOCK_ALL_OVERLAYS, enabled); }
+    public static boolean isUnlockAllOverlaysActive() { return isActive(unlockAllOverlaysPatchApplied, KEY_UNLOCK_ALL_OVERLAYS, true); }
+
+    public static boolean isHideReferralPopupsEnabled() { return getBool(KEY_HIDE_REFERRAL_POPUPS, true); }
+    public static void setHideReferralPopupsEnabled(Context context, boolean enabled) { setBool(context, KEY_HIDE_REFERRAL_POPUPS, enabled); }
+    public static boolean isHideReferralPopupsActive() { return isActive(hideReferralPopupsPatchApplied, KEY_HIDE_REFERRAL_POPUPS, true); }
+
+    public static boolean isHideGoldButtonEnabled() { return getBool(KEY_HIDE_GOLD_BUTTON, true); }
+    public static void setHideGoldButtonEnabled(Context context, boolean enabled) { setBool(context, KEY_HIDE_GOLD_BUTTON, enabled); }
+    public static boolean isHideGoldButtonActive() { return isActive(hideGoldButtonPatchApplied, KEY_HIDE_GOLD_BUTTON, true); }
+
+    public static boolean isAllShareDestinationsEnabled() { return getBool(KEY_ALL_SHARE_DESTINATIONS, true); }
+    public static void setAllShareDestinationsEnabled(Context context, boolean enabled) { setBool(context, KEY_ALL_SHARE_DESTINATIONS, enabled); }
+    public static boolean isAllShareDestinationsActive() { return isActive(allShareDestinationsPatchApplied, KEY_ALL_SHARE_DESTINATIONS, true); }
+
+    public static boolean isFresherCacheEnabled() { return getBool(KEY_FRESHER_CACHE, true); }
+    public static void setFresherCacheEnabled(Context context, boolean enabled) { setBool(context, KEY_FRESHER_CACHE, enabled); }
+    public static boolean isFresherCacheActive() { return isActive(fresherCachePatchApplied, KEY_FRESHER_CACHE, true); }
+
+    public static boolean isCameraRotationEnabled() { return getBool(KEY_CAMERA_ROTATION, true); }
+    public static void setCameraRotationEnabled(Context context, boolean enabled) { setBool(context, KEY_CAMERA_ROTATION, enabled); }
+    public static boolean isCameraRotationActive() { return isActive(cameraRotationPatchApplied, KEY_CAMERA_ROTATION, true); }
+
+    public static boolean isGroupsHeartbeatEnabled() { return getBool(KEY_GROUPS_HEARTBEAT, true); }
+    public static void setGroupsHeartbeatEnabled(Context context, boolean enabled) { setBool(context, KEY_GROUPS_HEARTBEAT, enabled); }
+    public static boolean isGroupsHeartbeatActive() { return isActive(groupsHeartbeatPatchApplied, KEY_GROUPS_HEARTBEAT, true); }
+
+    public static boolean isAutoSaveSentEnabled() { return getBool(KEY_AUTO_SAVE_SENT, false); }
+    public static void setAutoSaveSentEnabled(Context context, boolean enabled) { setBool(context, KEY_AUTO_SAVE_SENT, enabled); }
+    public static boolean isAutoSaveSentActive() { return isActive(autoSaveSentPatchApplied, KEY_AUTO_SAVE_SENT, false); }
+
+    public static void saveSentMomentPath(Path path) {
+        if (path != null && isAutoSaveSentActive()) {
+            LocketAutoSave.save(path);
+        }
     }
 
-    public static boolean isFastCameraPatchApplied() {
-        return fastCameraPatchApplied;
+    public static boolean isBiometricLockEnabled() { return getBool(KEY_BIOMETRIC_LOCK, false); }
+    public static void setBiometricLockEnabled(Context context, boolean enabled) { setBool(context, KEY_BIOMETRIC_LOCK, enabled); }
+    public static boolean isBiometricLockActive() { return isActive(biometricLockPatchApplied, KEY_BIOMETRIC_LOCK, false); }
+
+    public static boolean isVolumeZoomEnabled() { return getBool(KEY_VOLUME_ZOOM, false); }
+    public static void setVolumeZoomEnabled(Context context, boolean enabled) { setBool(context, KEY_VOLUME_ZOOM, enabled); }
+    public static boolean isVolumeZoomActive() { return isActive(volumeZoomPatchApplied, KEY_VOLUME_ZOOM, false); }
+
+    public static boolean isFlashlightEnabled() { return getBool(KEY_FLASHLIGHT, false); }
+    public static void setFlashlightEnabled(Context context, boolean enabled) { setBool(context, KEY_FLASHLIGHT, enabled); }
+    public static boolean isFlashlightActive() { return isActive(flashlightPatchApplied, KEY_FLASHLIGHT, false); }
+
+    public static boolean isNotificationShieldEnabled() { return getBool(KEY_NOTIFICATION_SHIELD, false); }
+    public static void setNotificationShieldEnabled(Context context, boolean enabled) { setBool(context, KEY_NOTIFICATION_SHIELD, enabled); }
+    public static boolean isNotificationShieldActive() { return isActive(notificationShieldPatchApplied, KEY_NOTIFICATION_SHIELD, false); }
+
+    public static boolean isKeepScreenAwakeEnabled() { return getBool(KEY_KEEP_SCREEN_AWAKE, true); }
+    public static void setKeepScreenAwakeEnabled(Context context, boolean enabled) { setBool(context, KEY_KEEP_SCREEN_AWAKE, enabled); }
+
+    public static boolean isDisableHapticsEnabled() { return getBool(KEY_DISABLE_HAPTICS, false); }
+    public static void setDisableHapticsEnabled(Context context, boolean enabled) { setBool(context, KEY_DISABLE_HAPTICS, enabled); }
+
+    public static boolean isHighRefreshRateEnabled() { return getBool(KEY_HIGH_REFRESH_RATE, false); }
+    public static void setHighRefreshRateEnabled(Context context, boolean enabled) { setBool(context, KEY_HIGH_REFRESH_RATE, enabled); }
+
+    public static boolean isCameraBrightnessBoostEnabled() { return getBool(KEY_CAMERA_BRIGHTNESS_BOOST, false); }
+    public static void setCameraBrightnessBoostEnabled(Context context, boolean enabled) { setBool(context, KEY_CAMERA_BRIGHTNESS_BOOST, enabled); }
+
+    public static boolean isCameraGridOverlayEnabled() { return getBool(KEY_CAMERA_GRID_OVERLAY, false); }
+    public static void setCameraGridOverlayEnabled(Context context, boolean enabled) { setBool(context, KEY_CAMERA_GRID_OVERLAY, enabled); }
+
+    public static boolean isRemoveShareWatermarksEnabled() { return getBool(KEY_REMOVE_SHARE_WATERMARKS, true); }
+    public static void setRemoveShareWatermarksEnabled(Context context, boolean enabled) { setBool(context, KEY_REMOVE_SHARE_WATERMARKS, enabled); }
+
+    public static Bitmap applyShareWatermarkSetting(Bitmap bitmap) {
+        if (bitmap == null || !isActive(removeShareWatermarksPatchApplied, KEY_REMOVE_SHARE_WATERMARKS, true)) {
+            return bitmap;
+        }
+        return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
     }
 
-    public static void markKeepScreenAwakePatchApplied() {
-        keepScreenAwakePatchApplied = true;
+    public static boolean isForceFeatureGates() { return getBool(KEY_FEATURE_GATES, true); }
+    public static void setForceFeatureGates(Context context, boolean enabled) { setBool(context, KEY_FEATURE_GATES, enabled); }
+
+    public static boolean isFastCamera() { return getBool(KEY_FAST_CAMERA, true); }
+    public static void setFastCamera(Context context, boolean enabled) { setBool(context, KEY_FAST_CAMERA, enabled); }
+
+    public static boolean isBackCameraDefault() { return getBool(KEY_BACK_CAMERA, true); }
+    public static void setBackCameraDefault(Context context, boolean enabled) { setBool(context, KEY_BACK_CAMERA, enabled); }
+    public static boolean isBackCameraActive() { return isActive(backCameraPatchApplied, KEY_BACK_CAMERA, true); }
+
+    public static void noteCameraState(boolean frontFacing) {
+        latestFrontFacing = frontFacing;
+        latestFrontFacingKnown = true;
     }
 
-    public static boolean isKeepScreenAwakePatchApplied() {
-        return keepScreenAwakePatchApplied;
+    public static boolean applyInitialFacing(boolean frontFacing) {
+        if (!isBackCameraActive()) {
+            return frontFacing;
+        }
+        return latestFrontFacingKnown ? latestFrontFacing : false;
     }
 
-    public static void markDisableHapticsPatchApplied() {
-        disableHapticsPatchApplied = true;
+    public static boolean isRecordVideoEnabled() { return getBool(KEY_RECORD_VIDEO, true); }
+    public static void setRecordVideo(Context context, boolean enabled) { setBool(context, KEY_RECORD_VIDEO, enabled); }
+    public static boolean isRecordVideoActive() { return !isPaused() && isRecordVideoEnabled(); }
+
+    public static boolean hasRequestedMicPermission() { return getBool(KEY_MIC_PERMISSION_REQUESTED, false); }
+    public static void markMicPermissionRequested(Context context) { setBool(context, KEY_MIC_PERMISSION_REQUESTED, true); }
+
+    public static boolean isMicrophoneEnabled() { return getBool(KEY_MICROPHONE, true); }
+    public static void setMicrophoneEnabled(Context context, boolean enabled) { setBool(context, KEY_MICROPHONE, enabled); }
+
+    public static boolean isVideoNoCropEnabled() { return getBool(KEY_VIDEO_NO_CROP, false); }
+    public static void setVideoNoCropEnabled(Context context, boolean enabled) { setBool(context, KEY_VIDEO_NO_CROP, enabled); }
+    public static boolean isVideoNoCropActive() { return !isPaused() && isVideoNoCropEnabled(); }
+
+    public static boolean isPhotoNoCropEnabled() { return getBool(KEY_PHOTO_NO_CROP, false); }
+    public static void setPhotoNoCropEnabled(Context context, boolean enabled) { setBool(context, KEY_PHOTO_NO_CROP, enabled); }
+    public static boolean isPhotoNoCropActive() { return isActive(photoNoCropPatchApplied, KEY_PHOTO_NO_CROP, false); }
+
+    public static boolean isMotionPhotoVideoEnabled() { return getBool(KEY_MOTION_PHOTO_VIDEO, false); }
+    public static void setMotionPhotoVideoEnabled(Context context, boolean enabled) { setBool(context, KEY_MOTION_PHOTO_VIDEO, enabled); }
+    public static boolean isMotionPhotoVideoActive() { return isActive(motionPhotoVideoPatchApplied, KEY_MOTION_PHOTO_VIDEO, false); }
+
+    public static boolean isUnlockAllGatedEnabled() { return getBool(KEY_UNLOCK_ALL_GATED, false); }
+    public static void setUnlockAllGatedEnabled(Context context, boolean enabled) { setBool(context, KEY_UNLOCK_ALL_GATED, enabled); }
+    public static boolean isUnlockAllGatedActive() { return isActive(unlockAllGatedPatchApplied, KEY_UNLOCK_ALL_GATED, false); }
+
+    public static boolean isMirrorFrontEnabled() { return getBool(KEY_MIRROR_FRONT, true); }
+    public static void setMirrorFrontEnabled(Context context, boolean enabled) { setBool(context, KEY_MIRROR_FRONT, enabled); }
+    public static boolean isMirrorFrontActive() { return isActive(mirrorFrontPatchApplied, KEY_MIRROR_FRONT, true); }
+
+    public static boolean isStreakSpoofEnabled() { return getBool(KEY_STREAK_SPOOF_ENABLED, false); }
+    public static void setStreakSpoofEnabled(Context context, boolean enabled) { setBool(context, KEY_STREAK_SPOOF_ENABLED, enabled); }
+    public static boolean isStreakSpoofActive() { return isActive(streakSpoofPatchApplied, KEY_STREAK_SPOOF_ENABLED, false); }
+
+    public static boolean isLocationSpoofEnabled() { return getBool(KEY_LOCATION_SPOOF_ENABLED, false); }
+    public static void setLocationSpoofEnabled(Context context, boolean enabled) { setBool(context, KEY_LOCATION_SPOOF_ENABLED, enabled); }
+    public static boolean isLocationSpoofActive() { return isActive(locationSpoofPatchApplied, KEY_LOCATION_SPOOF_ENABLED, false); }
+
+    public static boolean isTimeSpoofEnabled() { return getBool(KEY_TIME_SPOOF_ENABLED, false); }
+    public static void setTimeSpoofEnabled(Context context, boolean enabled) { setBool(context, KEY_TIME_SPOOF_ENABLED, enabled); }
+    public static boolean isTimeSpoofActive() { return isActive(timeSpoofPatchApplied, KEY_TIME_SPOOF_ENABLED, false) && getTimeSpoofMillis() > 0; }
+
+    public static boolean isCameraTimerEnabled() { return getBool(KEY_CAMERA_TIMER_ENABLED, false); }
+    public static void setCameraTimerEnabled(Context context, boolean enabled) { setBool(context, KEY_CAMERA_TIMER_ENABLED, enabled); }
+    public static boolean isCameraTimerActive() { return isActive(cameraTimerPatchApplied, KEY_CAMERA_TIMER_ENABLED, false); }
+
+    public static boolean isHideAccountDetailsEnabled() { return getBool(KEY_HIDE_ACCOUNT_DETAILS, false); }
+    public static void setHideAccountDetailsEnabled(Context context, boolean enabled) { setBool(context, KEY_HIDE_ACCOUNT_DETAILS, enabled); }
+    public static boolean isHideAccountDetailsActive() { return isActive(hideAccountDetailsPatchApplied, KEY_HIDE_ACCOUNT_DETAILS, false); }
+
+    public static boolean isConfigOverridesEnabled() { return getBool(KEY_CONFIG_OVERRIDES_ENABLED, true); }
+    public static void setConfigOverridesEnabled(Context context, boolean enabled) { setBool(context, KEY_CONFIG_OVERRIDES_ENABLED, enabled); }
+    public static boolean isConfigOverridesActive() { return isActive(configEditorPatchApplied, KEY_CONFIG_OVERRIDES_ENABLED, true); }
+
+    public static boolean isTelemetryDisabled(Context context) { init(context); return isTelemetryDisabled(); }
+    public static boolean isTelemetryDisabled() { return getBool(KEY_DISABLE_TELEMETRY, true); }
+    public static boolean isTelemetryBlocked() { return !isPaused() && isTelemetryDisabled(); }
+    public static void setTelemetryDisabled(Context context, boolean disabled) { setBool(context, KEY_DISABLE_TELEMETRY, disabled); }
+
+    public static boolean isHistoryAdsDisabled(Context context) { init(context); return isHistoryAdsDisabled(); }
+    public static boolean isHistoryAdsDisabled() { return getBool(KEY_DISABLE_HISTORY_ADS, true); }
+    public static boolean isHistoryAdsBlocked() { return !isPaused() && isHistoryAdsDisabled(); }
+    public static void setHistoryAdsDisabled(Context context, boolean disabled) { setBool(context, KEY_DISABLE_HISTORY_ADS, disabled); }
+
+    public static boolean isUnsendMessageEnabled() { return getBool(KEY_UNSEND_MESSAGE, true); }
+    public static void setUnsendMessageEnabled(Context context, boolean enabled) { setBool(context, KEY_UNSEND_MESSAGE, enabled); }
+    public static boolean isUnsendMessageActive() { return !isPaused() && isUnsendMessageEnabled(); }
+
+    public static boolean applyUnsendGate(String actionId, boolean enabled) {
+        if (isPaused() || !unsendMessagePatchApplied || !"unsend".equals(actionId)) {
+            return enabled;
+        }
+        return isUnsendMessageActive();
     }
 
-    public static boolean isDisableHapticsPatchApplied() {
-        return disableHapticsPatchApplied;
+    public static boolean isGhostChatEnabled() { return getBool(KEY_GHOST_CHAT, false); }
+    public static void setGhostChatEnabled(Context context, boolean enabled) { setBool(context, KEY_GHOST_CHAT, enabled); }
+    public static boolean isGhostChatActive() { return isActive(ghostChatPatchApplied, KEY_GHOST_CHAT, false); }
+
+    public static boolean isGhostLocketsEnabled() { return getBool(KEY_GHOST_LOCKETS, false); }
+    public static void setGhostLocketsEnabled(Context context, boolean enabled) { setBool(context, KEY_GHOST_LOCKETS, enabled); }
+    public static boolean isGhostLocketsActive() { return isActive(ghostLocketsPatchApplied, KEY_GHOST_LOCKETS, false); }
+
+    public static boolean isExifScrubberEnabled() { return getBool("exif_scrubber", false); }
+    public static void setExifScrubberEnabled(Context context, boolean enabled) { setBool(context, "exif_scrubber", enabled); }
+    public static boolean isExifScrubberActive() { return isActive(exifScrubberPatchApplied, "exif_scrubber", false); }
+
+    public static boolean isScreenshotPrivacyEnabled() { return getBool(KEY_SCREENSHOT_PRIVACY, true); }
+    public static void setScreenshotPrivacyEnabled(Context context, boolean enabled) { setBool(context, KEY_SCREENSHOT_PRIVACY, enabled); }
+    public static boolean isScreenshotPrivacyActive() { return isActive(screenshotPrivacyPatchApplied, KEY_SCREENSHOT_PRIVACY, true); }
+
+    public static boolean isUploadDebugEnabled() { return getBool(KEY_UPLOAD_DEBUG, false); }
+    public static void setUploadDebugEnabled(Context context, boolean enabled) { setBool(context, KEY_UPLOAD_DEBUG, enabled); }
+    public static boolean isUploadDebugActive() { return isActive(uploadDebugPatchApplied, KEY_UPLOAD_DEBUG, false); }
+
+    public static boolean isQrScannerEnabled() { return getBool(KEY_QR_SCANNER, true); }
+    public static void setQrScannerEnabled(Context context, boolean enabled) { setBool(context, KEY_QR_SCANNER, enabled); }
+    public static boolean isQrScannerActive() { return isActive(qrScannerPatchApplied, KEY_QR_SCANNER, true); }
+
+    public static boolean isCustomQuickReactionsEnabled() { return getBool(KEY_CUSTOM_QUICK_REACTIONS_ENABLED, false); }
+    public static void setCustomQuickReactionsEnabled(Context context, boolean enabled) { setBool(context, KEY_CUSTOM_QUICK_REACTIONS_ENABLED, enabled); }
+    public static boolean isCustomQuickReactionsActive() {
+        return isActive(customQuickReactionsPatchApplied, KEY_CUSTOM_QUICK_REACTIONS_ENABLED, false)
+                && !getCustomQuickReactionsList().isEmpty();
     }
 
-    public static void markHighRefreshRatePatchApplied() {
-        highRefreshRatePatchApplied = true;
+    public static void markCustomWidgetPatchApplied() { customWidgetPatchApplied = true; }
+    public static boolean isCustomWidgetPatchApplied() { return customWidgetPatchApplied; }
+    public static boolean isCustomWidgetActive() { return customWidgetPatchApplied && !isPaused(); }
+
+    public static boolean isWidgetHideCaptions() { return getBool(KEY_WIDGET_HIDE_CAPTIONS, true); }
+    public static void setWidgetHideCaptions(Context context, boolean enabled) { setBool(context, KEY_WIDGET_HIDE_CAPTIONS, enabled); }
+
+    public static boolean isWidgetHideSenderAvatar() { return getBool(KEY_WIDGET_HIDE_SENDER_AVATAR, false); }
+    public static void setWidgetHideSenderAvatar(Context context, boolean enabled) { setBool(context, KEY_WIDGET_HIDE_SENDER_AVATAR, enabled); }
+
+    public static boolean isWidgetHideBadges() { return getBool(KEY_WIDGET_HIDE_BADGES, true); }
+    public static void setWidgetHideBadges(Context context, boolean enabled) { setBool(context, KEY_WIDGET_HIDE_BADGES, enabled); }
+
+    public static boolean isWidgetHideFrame() { return getBool(KEY_WIDGET_HIDE_FRAME, false); }
+    public static void setWidgetHideFrame(Context context, boolean enabled) { setBool(context, KEY_WIDGET_HIDE_FRAME, enabled); }
+
+    public static boolean isWidgetPrivacyBlur() { return getBool(KEY_WIDGET_PRIVACY_BLUR, false); }
+    public static void setWidgetPrivacyBlur(Context context, boolean enabled) { setBool(context, KEY_WIDGET_PRIVACY_BLUR, enabled); }
+
+    static int clampWidgetBlurStrength(int value) {
+        return Math.max(MIN_WIDGET_BLUR_STRENGTH, Math.min(MAX_WIDGET_BLUR_STRENGTH, value));
     }
 
-    public static boolean isHighRefreshRatePatchApplied() {
-        return highRefreshRatePatchApplied;
+    public static int getWidgetBlurStrength() {
+        return getIntClamped(KEY_WIDGET_BLUR_STRENGTH, DEFAULT_WIDGET_BLUR_STRENGTH,
+                MIN_WIDGET_BLUR_STRENGTH, MAX_WIDGET_BLUR_STRENGTH);
     }
 
-    public static void markCameraBrightnessBoostPatchApplied() {
-        cameraBrightnessBoostPatchApplied = true;
+    public static void setWidgetBlurStrength(Context context, int strength) {
+        setIntClamped(context, KEY_WIDGET_BLUR_STRENGTH, strength,
+                MIN_WIDGET_BLUR_STRENGTH, MAX_WIDGET_BLUR_STRENGTH);
     }
 
-    public static boolean isCameraBrightnessBoostPatchApplied() {
-        return cameraBrightnessBoostPatchApplied;
+    public static void markFullResAvatarPatchApplied() { fullResAvatarPatchApplied = true; }
+    public static boolean isFullResAvatarPatchApplied() { return fullResAvatarPatchApplied; }
+    public static boolean isFullResAvatarEnabled() { return getBool(KEY_FULL_RES_AVATAR, true); }
+    public static void setFullResAvatarEnabled(Context context, boolean enabled) { setBool(context, KEY_FULL_RES_AVATAR, enabled); }
+    public static boolean isFullResAvatarActive() { return isActive(fullResAvatarPatchApplied, KEY_FULL_RES_AVATAR, true); }
+
+    public static void markMomentDraftsPatchApplied() { momentDraftsPatchApplied = true; }
+    public static boolean isMomentDraftsPatchApplied() { return momentDraftsPatchApplied; }
+    public static boolean isMomentDraftsEnabled() { return getBool(KEY_MOMENT_DRAFTS, true); }
+    public static void setMomentDraftsEnabled(Context context, boolean enabled) { setBool(context, KEY_MOMENT_DRAFTS, enabled); }
+    public static boolean isMomentDraftsActive() { return isActive(momentDraftsPatchApplied, KEY_MOMENT_DRAFTS, true); }
+    public static boolean isMomentDraftsShowPill() { return getBool(KEY_MOMENT_DRAFTS_SHOW_PILL, true); }
+    public static void setMomentDraftsShowPill(Context context, boolean enabled) { setBool(context, KEY_MOMENT_DRAFTS_SHOW_PILL, enabled); }
+
+    public static void markCustomCaptionsStudioPatchApplied() { customCaptionsStudioPatchApplied = true; }
+    public static boolean isCustomCaptionsStudioPatchApplied() { return customCaptionsStudioPatchApplied; }
+    public static boolean isCustomCaptionsStudioEnabled() { return getBool(KEY_CUSTOM_CAPTIONS_STUDIO, true); }
+    public static void setCustomCaptionsStudioEnabled(Context context, boolean enabled) { setBool(context, KEY_CUSTOM_CAPTIONS_STUDIO, enabled); }
+    public static boolean isCustomCaptionsStudioActive() { return isActive(customCaptionsStudioPatchApplied, KEY_CUSTOM_CAPTIONS_STUDIO, true); }
+
+    public static String getCustomCaptionsSpec() {
+        String spec = getString(KEY_CUSTOM_CAPTIONS_SPEC, "");
+        return spec == null ? "" : spec;
     }
 
-    public static void markCameraGridOverlayPatchApplied() {
-        cameraGridOverlayPatchApplied = true;
+    public static void setCustomCaptionsSpec(Context context, String spec) {
+        setString(context, KEY_CUSTOM_CAPTIONS_SPEC, spec == null ? "" : spec);
     }
 
-    public static boolean isCameraGridOverlayPatchApplied() {
-        return cameraGridOverlayPatchApplied;
-    }
-
-    public static void markCompactPreviewPatchApplied() {
-        compactPreviewPatchApplied = true;
-    }
-
-    public static boolean isCompactPreviewPatchApplied() {
-        return compactPreviewPatchApplied;
-    }
-
-
-    public static void markRemoveShareWatermarksPatchApplied() {
-        removeShareWatermarksPatchApplied = true;
-    }
-
-    public static boolean isRemoveShareWatermarksPatchApplied() {
-        return removeShareWatermarksPatchApplied;
-    }
-
-    public static void markBackCameraPatchApplied() {
-        backCameraPatchApplied = true;
-    }
-
-    public static boolean isBackCameraPatchApplied() {
-        return backCameraPatchApplied;
-    }
-
-    public static void markRecordVideoPatchApplied() {
-        recordVideoPatchApplied = true;
-    }
-
-    public static boolean isRecordVideoPatchApplied() {
-        return recordVideoPatchApplied;
-    }
-
-    public static void markPhotoQualityPatchApplied() {
-        photoQualityPatchApplied = true;
-    }
-
-    public static boolean isPhotoQualityPatchApplied() {
-        return photoQualityPatchApplied;
-    }
-
-    public static void markSilentShutterPatchApplied() {
-        silentShutterPatchApplied = true;
-    }
-
-    public static boolean isSilentShutterPatchApplied() {
-        return silentShutterPatchApplied;
-    }
-
-    public static void markPhotoResolutionPatchApplied() {
-        photoResolutionPatchApplied = true;
-    }
-
-    public static boolean isPhotoResolutionPatchApplied() {
-        return photoResolutionPatchApplied;
-    }
-
-    public static void markMusicCaptionPatchApplied() {
-        musicCaptionPatchApplied = true;
-    }
-
-    public static boolean isMusicCaptionPatchApplied() {
-        return musicCaptionPatchApplied;
-    }
-
-    public static void markUnsendAnyMessagePatchApplied() {
-        unsendAnyMessagePatchApplied = true;
-    }
+    // ------------------------------------------------------------------
+    // Non-boolean & custom settings
+    // ------------------------------------------------------------------
 
     public static Boolean unsendAnyOwnOnly(Object message, String uid) {
         if (!unsendAnyMessagePatchApplied || message == null || uid == null) {
             return null;
         }
         try {
-            java.lang.reflect.Field senderField = message.getClass().getDeclaredField("b");
+            Field senderField = message.getClass().getDeclaredField("b");
             senderField.setAccessible(true);
             Object sender = senderField.get(message);
             return Boolean.valueOf(uid.equals(sender));
@@ -665,88 +935,34 @@ public final class LocketSettings {
         }
     }
 
-    public static void markEmailLoginPatchApplied() {
-        emailLoginPatchApplied = true;
-    }
-
-    public static boolean isEmailLoginPatchApplied() {
-        return emailLoginPatchApplied;
-    }
-
-    public static void markPresetCaptionsPatchApplied() {
-        presetCaptionsPatchApplied = true;
-    }
-
-    public static boolean isPresetCaptionsPatchApplied() {
-        return presetCaptionsPatchApplied;
-    }
-
-    public static void markKeepHolidayCaptionsPatchApplied() {
-        keepHolidayCaptionsPatchApplied = true;
-    }
-
-    public static boolean isKeepHolidayCaptionsPatchApplied() {
-        return keepHolidayCaptionsPatchApplied;
-    }
-
-    public static void markHistoryReactionPatchApplied() {
-        historyReactionPatchApplied = true;
-    }
-
     public static void markHistoryReactionContext() {
         if (historyReactionPatchApplied) {
-            historyReactionPending = true;
+            historyReactionPending.set(true);
         }
     }
 
     public static boolean consumeHistoryReaction() {
-        boolean pending = historyReactionPending;
-        historyReactionPending = false;
-        return pending;
-    }
-
-    public static void markGoldBadgePatchApplied() {
-        goldBadgePatchApplied = true;
+        return historyReactionPending.getAndSet(false);
     }
 
     public static Boolean goldBadgeServerValue(Boolean server, Boolean pending) {
-        if (goldBadgePatchApplied && pending != null) {
-            return pending;
-        }
-        return server;
-    }
-
-    public static void markGoldColorPatchApplied() {
-        goldColorPatchApplied = true;
-    }
-
-    public static boolean isGoldColorPatchApplied() {
-        return goldColorPatchApplied;
+        return goldBadgePatchApplied && pending != null ? pending : server;
     }
 
     public static String getGoldColor() {
-        SharedPreferences preferences = preferences();
-        String color = preferences == null
-                ? null
-                : preferences.getString(KEY_GOLD_COLOR, STOCK_GOLD_COLOR);
+        String color = getString(KEY_GOLD_COLOR, STOCK_GOLD_COLOR);
         return isAllowedGoldColor(color) ? color : STOCK_GOLD_COLOR;
     }
 
     public static void setGoldColor(Context context, String color) {
-        init(context);
-        SharedPreferences preferences = preferences();
-        if (preferences != null) {
-            preferences.edit()
-                    .putString(KEY_GOLD_COLOR, isAllowedGoldColor(color) ? color : STOCK_GOLD_COLOR)
-                    .apply();
-        }
+        setString(context, KEY_GOLD_COLOR, isAllowedGoldColor(color) ? color : STOCK_GOLD_COLOR);
     }
 
     private static boolean isAllowedGoldColor(String color) {
         if (color == null) {
             return false;
         }
-        switch (color.toUpperCase(java.util.Locale.US)) {
+        switch (color.toUpperCase(Locale.US)) {
             case "#FFB703":
             case "#FFD871":
             case "#FF2D65":
@@ -775,48 +991,18 @@ public final class LocketSettings {
         }
     }
 
-    public static void markWidgetRefreshPatchApplied() {
-        widgetRefreshPatchApplied = true;
-    }
-
-    public static boolean isWidgetRefreshPatchApplied() {
-        return widgetRefreshPatchApplied;
-    }
-
     public static int getWidgetRefreshMinutes() {
-        SharedPreferences preferences = preferences();
-        int minutes = preferences == null
-                ? DEFAULT_WIDGET_REFRESH_MINUTES
-                : preferences.getInt(KEY_WIDGET_REFRESH_MINUTES, DEFAULT_WIDGET_REFRESH_MINUTES);
-        return Math.max(MIN_WIDGET_REFRESH_MINUTES,
-                Math.min(MAX_WIDGET_REFRESH_MINUTES, minutes));
+        return getIntClamped(KEY_WIDGET_REFRESH_MINUTES, DEFAULT_WIDGET_REFRESH_MINUTES,
+                MIN_WIDGET_REFRESH_MINUTES, MAX_WIDGET_REFRESH_MINUTES);
     }
 
     public static void setWidgetRefreshMinutes(Context context, int minutes) {
-        init(context);
-        SharedPreferences preferences = preferences();
-        if (preferences != null) {
-            preferences.edit().putInt(
-                    KEY_WIDGET_REFRESH_MINUTES,
-                    Math.max(MIN_WIDGET_REFRESH_MINUTES,
-                            Math.min(MAX_WIDGET_REFRESH_MINUTES, minutes))
-            ).apply();
-        }
+        setIntClamped(context, KEY_WIDGET_REFRESH_MINUTES, minutes,
+                MIN_WIDGET_REFRESH_MINUTES, MAX_WIDGET_REFRESH_MINUTES);
     }
 
     public static long getWidgetRefreshIntervalMs() {
-        if (isPaused()) {
-            return DEFAULT_WIDGET_REFRESH_MINUTES * 60_000L;
-        }
-        return getWidgetRefreshMinutes() * 60_000L;
-    }
-
-    public static void markVideoCropPatchApplied() {
-        videoCropPatchApplied = true;
-    }
-
-    public static boolean isVideoCropPatchApplied() {
-        return videoCropPatchApplied;
+        return (isPaused() ? DEFAULT_WIDGET_REFRESH_MINUTES : getWidgetRefreshMinutes()) * 60_000L;
     }
 
     public static int getVideoSizePx() {
@@ -828,13 +1014,7 @@ public final class LocketSettings {
     }
 
     public static void setVideoSizePx(Context context, int size) {
-        init(context);
-        SharedPreferences preferences = preferences();
-        if (preferences != null) {
-            preferences.edit()
-                    .putInt(KEY_VIDEO_SIZE, isAllowedVideoSize(size) ? size : VIDEO_SIZE_AUTO)
-                    .apply();
-        }
+        setInt(context, KEY_VIDEO_SIZE, isAllowedVideoSize(size) ? size : VIDEO_SIZE_AUTO);
     }
 
     private static boolean isAllowedVideoSize(int size) {
@@ -852,241 +1032,82 @@ public final class LocketSettings {
         }
     }
 
-    public static boolean isVideoNoCropEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences != null && preferences.getBoolean(KEY_VIDEO_NO_CROP, false);
+    public static int effectiveVideoSize(int stock) {
+        if (isPaused()) {
+            return stock;
+        }
+        int size = getVideoSizePx();
+        return size > 0 ? size : stock;
     }
 
-    public static void setVideoNoCropEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_VIDEO_NO_CROP, enabled);
+    public static int getMaxVideoLengthSeconds() {
+        return getIntClamped(KEY_MAX_VIDEO_LENGTH_SECONDS, DEFAULT_MAX_VIDEO_LENGTH_SECONDS,
+                MIN_MAX_VIDEO_LENGTH_SECONDS, MAX_MAX_VIDEO_LENGTH_SECONDS);
     }
 
-    public static boolean isVideoNoCropActive() {
-        return !isPaused() && isVideoNoCropEnabled();
+    public static void setMaxVideoLengthSeconds(Context context, int seconds) {
+        setIntClamped(context, KEY_MAX_VIDEO_LENGTH_SECONDS, seconds,
+                MIN_MAX_VIDEO_LENGTH_SECONDS, MAX_MAX_VIDEO_LENGTH_SECONDS);
     }
 
-    private static volatile boolean photoNoCropPatchApplied;
-
-    public static void markPhotoNoCropPatchApplied() {
-        photoNoCropPatchApplied = true;
-    }
-
-    public static boolean isPhotoNoCropPatchApplied() {
-        return photoNoCropPatchApplied;
-    }
-
-    public static boolean isPhotoNoCropEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences != null && preferences.getBoolean(KEY_PHOTO_NO_CROP, false);
-    }
-
-    public static void setPhotoNoCropEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_PHOTO_NO_CROP, enabled);
-    }
-
-    public static boolean isPhotoNoCropActive() {
-        return photoNoCropPatchApplied && !isPaused() && isPhotoNoCropEnabled();
-    }
-
-    private static volatile boolean motionPhotoVideoPatchApplied;
-
-    public static void markMotionPhotoVideoPatchApplied() {
-        motionPhotoVideoPatchApplied = true;
-    }
-
-    public static boolean isMotionPhotoVideoPatchApplied() {
-        return motionPhotoVideoPatchApplied;
-    }
-
-    public static boolean isMotionPhotoVideoEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences != null && preferences.getBoolean(KEY_MOTION_PHOTO_VIDEO, false);
-    }
-
-    public static void setMotionPhotoVideoEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_MOTION_PHOTO_VIDEO, enabled);
-    }
-
-    public static boolean isMotionPhotoVideoActive() {
-        return motionPhotoVideoPatchApplied && !isPaused() && isMotionPhotoVideoEnabled();
-    }
-
-    private static volatile boolean cameraFilmStylePatchApplied;
-
-    public static void markCameraFilmStylePatchApplied() {
-        cameraFilmStylePatchApplied = true;
-    }
-
-    public static boolean isCameraFilmStylePatchApplied() {
-        return cameraFilmStylePatchApplied;
+    public static long effectiveRecordingDurationMs(long stockMs) {
+        return isPaused() ? stockMs : getMaxVideoLengthSeconds() * 1000L;
     }
 
     public static String getCameraFilmStyle() {
-        SharedPreferences preferences = preferences();
-        if (preferences == null) {
-            return me.toidicakhia.extension.locket.camera.LocketFilmStyle.ORIGINAL_ID;
-        }
-        String style = preferences.getString(KEY_CAMERA_FILM_STYLE,
-                me.toidicakhia.extension.locket.camera.LocketFilmStyle.ORIGINAL_ID);
-        return me.toidicakhia.extension.locket.camera.LocketFilmStyle.isValidId(style)
-                ? style
-                : me.toidicakhia.extension.locket.camera.LocketFilmStyle.ORIGINAL_ID;
+        String style = getString(KEY_CAMERA_FILM_STYLE, LocketFilmStyle.ORIGINAL_ID);
+        return LocketFilmStyle.isValidId(style) ? style : LocketFilmStyle.ORIGINAL_ID;
     }
 
     public static void setCameraFilmStyle(Context context, String styleId) {
-        init(context);
-        SharedPreferences preferences = preferences();
-        if (preferences != null) {
-            String valid = me.toidicakhia.extension.locket.camera.LocketFilmStyle
-                    .isValidId(styleId)
-                    ? styleId
-                    : me.toidicakhia.extension.locket.camera.LocketFilmStyle.ORIGINAL_ID;
-            preferences.edit().putString(KEY_CAMERA_FILM_STYLE, valid).apply();
-        }
+        String valid = LocketFilmStyle.isValidId(styleId) ? styleId : LocketFilmStyle.ORIGINAL_ID;
+        setString(context, KEY_CAMERA_FILM_STYLE, valid);
     }
 
-    public static boolean isFilmTooltipShown() {
-        SharedPreferences preferences = preferences();
-        return preferences != null && preferences.getBoolean(KEY_FILM_TOOLTIP_SHOWN, false);
-    }
+    public static boolean isFilmTooltipShown() { return getBool(KEY_FILM_TOOLTIP_SHOWN, false); }
+    public static void setFilmTooltipShown(Context context) { setBool(context, KEY_FILM_TOOLTIP_SHOWN, true); }
 
-    public static void setFilmTooltipShown(Context context) {
-        init(context);
-        SharedPreferences preferences = preferences();
-        if (preferences != null) {
-            preferences.edit().putBoolean(KEY_FILM_TOOLTIP_SHOWN, true).apply();
-        }
-    }
-
-    public static boolean isFilmButtonEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences != null && preferences.getBoolean(KEY_FILM_BUTTON_ENABLED, false);
-    }
-
-    public static void setFilmButtonEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_FILM_BUTTON_ENABLED, enabled);
-    }
+    public static boolean isFilmButtonEnabled() { return getBool(KEY_FILM_BUTTON_ENABLED, false); }
+    public static void setFilmButtonEnabled(Context context, boolean enabled) { setBool(context, KEY_FILM_BUTTON_ENABLED, enabled); }
 
     public static boolean isCameraFilmStyleActive() {
         return cameraFilmStylePatchApplied && !isPaused()
-                && !me.toidicakhia.extension.locket.camera.LocketFilmStyle.ORIGINAL_ID
-                        .equals(getCameraFilmStyle());
+                && !LocketFilmStyle.ORIGINAL_ID.equals(getCameraFilmStyle());
     }
 
-    private static volatile boolean streakSpoofPatchApplied;
-    private static volatile boolean locationSpoofPatchApplied;
-    private static volatile boolean timeSpoofPatchApplied;
-    private static volatile boolean cameraTimerPatchApplied;
-    private static volatile boolean hideAccountDetailsPatchApplied;
-
-    public static void markStreakSpoofPatchApplied() {
-        streakSpoofPatchApplied = true;
-    }
-
-    public static boolean isStreakSpoofPatchApplied() {
-        return streakSpoofPatchApplied;
-    }
-
-    public static void markLocationSpoofPatchApplied() {
-        locationSpoofPatchApplied = true;
-    }
-
-    public static boolean isLocationSpoofPatchApplied() {
-        return locationSpoofPatchApplied;
-    }
-
-    public static void markTimeSpoofPatchApplied() {
-        timeSpoofPatchApplied = true;
-    }
-
-    public static boolean isTimeSpoofPatchApplied() {
-        return timeSpoofPatchApplied;
-    }
-
-    public static void markCameraTimerPatchApplied() {
-        cameraTimerPatchApplied = true;
-    }
-
-    public static boolean isCameraTimerPatchApplied() {
-        return cameraTimerPatchApplied;
-    }
-
-    public static void markHideAccountDetailsPatchApplied() {
-        hideAccountDetailsPatchApplied = true;
-    }
-
-    public static boolean isHideAccountDetailsPatchApplied() {
-        return hideAccountDetailsPatchApplied;
-    }
-
-    public static boolean isStreakSpoofEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences != null && preferences.getBoolean(KEY_STREAK_SPOOF_ENABLED, false);
-    }
-
-    public static void setStreakSpoofEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_STREAK_SPOOF_ENABLED, enabled);
-    }
-
-    public static boolean isStreakSpoofActive() {
-        return streakSpoofPatchApplied && !isPaused() && isStreakSpoofEnabled();
+    public static Bitmap applyCameraFilmStyle(Bitmap bitmap) {
+        if (bitmap == null || !isCameraFilmStyleActive()) {
+            return bitmap;
+        }
+        return LocketFilmStyle.apply(bitmap, getCameraFilmStyle());
     }
 
     /** 0 = unset: show the user's real streak count. */
     public static int getStreakSpoofDays() {
-        SharedPreferences preferences = preferences();
-        int days = preferences == null ? 0 : preferences.getInt(KEY_STREAK_SPOOF_DAYS, 0);
-        return Math.max(0, Math.min(days, 36500));
+        return getIntClamped(KEY_STREAK_SPOOF_DAYS, 0, 0, 36500);
     }
 
     public static void setStreakSpoofDays(Context context, int days) {
-        init(context);
-        SharedPreferences preferences = preferences();
-        if (preferences != null) {
-            preferences.edit()
-                    .putInt(KEY_STREAK_SPOOF_DAYS, Math.max(0, Math.min(days, 36500)))
-                    .apply();
-        }
-    }
-
-    public static boolean isLocationSpoofEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences != null && preferences.getBoolean(KEY_LOCATION_SPOOF_ENABLED, false);
-    }
-
-    public static void setLocationSpoofEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_LOCATION_SPOOF_ENABLED, enabled);
-    }
-
-    public static boolean isLocationSpoofActive() {
-        return locationSpoofPatchApplied && !isPaused() && isLocationSpoofEnabled();
+        setIntClamped(context, KEY_STREAK_SPOOF_DAYS, days, 0, 36500);
     }
 
     /** NaN = unset: use the user's real location. */
     public static double getSpoofLatitude() {
-        SharedPreferences preferences = preferences();
-        String value = preferences == null ? null : preferences.getString(KEY_SPOOF_LATITUDE, null);
-        try {
-            if (value == null || value.isEmpty()) {
-                return Double.NaN;
-            }
-            double parsed = Double.parseDouble(value);
-            return Math.max(-90.0, Math.min(90.0, parsed));
-        } catch (NumberFormatException ignored) {
-            return Double.NaN;
-        }
+        return parseClampedDouble(KEY_SPOOF_LATITUDE, -90.0, 90.0);
     }
 
     /** NaN = unset: use the user's real location. */
     public static double getSpoofLongitude() {
-        SharedPreferences preferences = preferences();
-        String value = preferences == null ? null : preferences.getString(KEY_SPOOF_LONGITUDE, null);
+        return parseClampedDouble(KEY_SPOOF_LONGITUDE, -180.0, 180.0);
+    }
+
+    private static double parseClampedDouble(String key, double min, double max) {
+        String value = getString(key, null);
+        if (value == null || value.isEmpty()) {
+            return Double.NaN;
+        }
         try {
-            if (value == null || value.isEmpty()) {
-                return Double.NaN;
-            }
-            double parsed = Double.parseDouble(value);
-            return Math.max(-180.0, Math.min(180.0, parsed));
+            return Math.max(min, Math.min(max, Double.parseDouble(value)));
         } catch (NumberFormatException ignored) {
             return Double.NaN;
         }
@@ -1107,20 +1128,6 @@ public final class LocketSettings {
         }
     }
 
-    public static boolean isTimeSpoofEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences != null && preferences.getBoolean(KEY_TIME_SPOOF_ENABLED, false);
-    }
-
-    public static void setTimeSpoofEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_TIME_SPOOF_ENABLED, enabled);
-    }
-
-    public static boolean isTimeSpoofActive() {
-        return timeSpoofPatchApplied && !isPaused() && isTimeSpoofEnabled()
-                && getTimeSpoofMillis() > 0;
-    }
-
     public static long getTimeSpoofMillis() {
         SharedPreferences preferences = preferences();
         return preferences == null ? 0L : preferences.getLong(KEY_TIME_SPOOF_MILLIS, 0L);
@@ -1134,19 +1141,6 @@ public final class LocketSettings {
         }
     }
 
-    public static boolean isCameraTimerEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences != null && preferences.getBoolean(KEY_CAMERA_TIMER_ENABLED, false);
-    }
-
-    public static void setCameraTimerEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_CAMERA_TIMER_ENABLED, enabled);
-    }
-
-    public static boolean isCameraTimerActive() {
-        return cameraTimerPatchApplied && !isPaused() && isCameraTimerEnabled();
-    }
-
     public static int getTimerSeconds() {
         SharedPreferences preferences = preferences();
         int seconds = preferences == null ? 3 : preferences.getInt(KEY_TIMER_SECONDS, 3);
@@ -1154,53 +1148,11 @@ public final class LocketSettings {
     }
 
     public static void setTimerSeconds(Context context, int seconds) {
-        init(context);
-        SharedPreferences preferences = preferences();
-        if (preferences != null) {
-            preferences.edit()
-                    .putInt(KEY_TIMER_SECONDS, seconds == 5 || seconds == 10 ? seconds : 3)
-                    .apply();
-        }
+        setInt(context, KEY_TIMER_SECONDS, seconds == 5 || seconds == 10 ? seconds : 3);
     }
 
-    public static boolean isHideAccountDetailsEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences != null && preferences.getBoolean(KEY_HIDE_ACCOUNT_DETAILS, false);
-    }
-
-    public static void setHideAccountDetailsEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_HIDE_ACCOUNT_DETAILS, enabled);
-    }
-
-    public static boolean isHideAccountDetailsActive() {
-        return hideAccountDetailsPatchApplied && !isPaused() && isHideAccountDetailsEnabled();
-    }
-
-    private static volatile boolean configEditorPatchApplied;
-
-    public static void markConfigEditorPatchApplied() {
-        configEditorPatchApplied = true;
-    }
-
-    public static boolean isConfigEditorPatchApplied() {
-        return configEditorPatchApplied;
-    }
-
-    public static boolean isConfigOverridesEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_CONFIG_OVERRIDES_ENABLED, true);
-    }
-
-    public static void setConfigOverridesEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_CONFIG_OVERRIDES_ENABLED, enabled);
-    }
-
-    public static boolean isConfigOverridesActive() {
-        return configEditorPatchApplied && !isPaused() && isConfigOverridesEnabled();
-    }
-
-    static java.util.Map<String, String> parseConfigOverrides(String stored) {
-        java.util.LinkedHashMap<String, String> overrides = new java.util.LinkedHashMap<>();
+    static Map<String, String> parseConfigOverrides(String stored) {
+        LinkedHashMap<String, String> overrides = new LinkedHashMap<>();
         if (stored == null || stored.isEmpty()) {
             return overrides;
         }
@@ -1218,9 +1170,9 @@ public final class LocketSettings {
         return overrides;
     }
 
-    static String serializeConfigOverrides(java.util.Map<String, String> overrides) {
+    static String serializeConfigOverrides(Map<String, String> overrides) {
         StringBuilder out = new StringBuilder();
-        for (java.util.Map.Entry<String, String> entry : overrides.entrySet()) {
+        for (Map.Entry<String, String> entry : overrides.entrySet()) {
             if (out.length() > 0) {
                 out.append('\n');
             }
@@ -1229,10 +1181,8 @@ public final class LocketSettings {
         return out.toString();
     }
 
-    public static java.util.Map<String, String> getConfigOverrides() {
-        SharedPreferences preferences = preferences();
-        return parseConfigOverrides(
-                preferences == null ? null : preferences.getString(KEY_CONFIG_OVERRIDES, null));
+    public static Map<String, String> getConfigOverrides() {
+        return parseConfigOverrides(getString(KEY_CONFIG_OVERRIDES, null));
     }
 
     public static void setConfigOverride(Context context, String key, String value) {
@@ -1241,7 +1191,7 @@ public final class LocketSettings {
         if (preferences == null || key == null) {
             return;
         }
-        java.util.Map<String, String> overrides = getConfigOverrides();
+        Map<String, String> overrides = getConfigOverrides();
         if (value == null) {
             overrides.remove(key);
         } else {
@@ -1260,490 +1210,16 @@ public final class LocketSettings {
         }
     }
 
-    public static android.graphics.Bitmap applyCameraFilmStyle(android.graphics.Bitmap bitmap) {
-        if (bitmap == null || !isCameraFilmStyleActive()) {
-            return bitmap;
-        }
-        return me.toidicakhia.extension.locket.camera.LocketFilmStyle.apply(
-                bitmap, getCameraFilmStyle());
-    }
-
-    private static volatile boolean unlockAllGatedPatchApplied;
-
-    public static void markUnlockAllGatedPatchApplied() {
-        unlockAllGatedPatchApplied = true;
-    }
-
-    public static boolean isUnlockAllGatedPatchApplied() {
-        return unlockAllGatedPatchApplied;
-    }
-
-    public static boolean isUnlockAllGatedEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences != null && preferences.getBoolean(KEY_UNLOCK_ALL_GATED, false);
-    }
-
-    public static void setUnlockAllGatedEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_UNLOCK_ALL_GATED, enabled);
-    }
-
-    public static boolean isUnlockAllGatedActive() {
-        return unlockAllGatedPatchApplied && !isPaused() && isUnlockAllGatedEnabled();
-    }
-
-    public static int effectiveVideoSize(int stock) {
-        if (isPaused()) {
-            return stock;
-        }
-        int size = getVideoSizePx();
-        return size > 0 ? size : stock;
-    }
-
-    public static int getMaxVideoLengthSeconds() {
-        SharedPreferences preferences = preferences();
-        int seconds = preferences == null
-                ? DEFAULT_MAX_VIDEO_LENGTH_SECONDS
-                : preferences.getInt(KEY_MAX_VIDEO_LENGTH_SECONDS,
-                        DEFAULT_MAX_VIDEO_LENGTH_SECONDS);
-        return Math.max(MIN_MAX_VIDEO_LENGTH_SECONDS,
-                Math.min(MAX_MAX_VIDEO_LENGTH_SECONDS, seconds));
-    }
-
-    public static void setMaxVideoLengthSeconds(Context context, int seconds) {
-        init(context);
-        SharedPreferences preferences = preferences();
-        if (preferences != null) {
-            preferences.edit().putInt(
-                    KEY_MAX_VIDEO_LENGTH_SECONDS,
-                    Math.max(MIN_MAX_VIDEO_LENGTH_SECONDS,
-                            Math.min(MAX_MAX_VIDEO_LENGTH_SECONDS, seconds))
-            ).apply();
-        }
-    }
-
-    public static long effectiveRecordingDurationMs(long stockMs) {
-        if (isPaused()) {
-            return stockMs;
-        }
-        return getMaxVideoLengthSeconds() * 1000L;
-    }
-
-    public static void markTelemetryPatchApplied() {
-        telemetryPatchApplied = true;
-    }
-
-    public static boolean isTelemetryPatchApplied() {
-        return telemetryPatchApplied;
-    }
-
-    public static void markHistoryAdsPatchApplied() {
-        historyAdsPatchApplied = true;
-    }
-
-    public static boolean isHistoryAdsPatchApplied() {
-        return historyAdsPatchApplied;
-    }
-
-    public static void markUnsendMessagePatchApplied() {
-        unsendMessagePatchApplied = true;
-    }
-
-    public static boolean isUnsendMessagePatchApplied() {
-        return unsendMessagePatchApplied;
-    }
-
-    public static void markGhostChatPatchApplied() {
-        ghostChatPatchApplied = true;
-    }
-
-    public static boolean isGhostChatPatchApplied() {
-        return ghostChatPatchApplied;
-    }
-
-    public static void markGhostLocketsPatchApplied() {
-        ghostLocketsPatchApplied = true;
-    }
-
-    public static boolean isGhostLocketsPatchApplied() {
-        return ghostLocketsPatchApplied;
-    }
-
-    public static void markScreenshotPrivacyPatchApplied() {
-        screenshotPrivacyPatchApplied = true;
-    }
-
-    public static boolean isScreenshotPrivacyPatchApplied() {
-        return screenshotPrivacyPatchApplied;
-    }
-
-    public static void markQrScannerPatchApplied() {
-        qrScannerPatchApplied = true;
-    }
-
-    public static boolean isQrScannerPatchApplied() {
-        return qrScannerPatchApplied;
-    }
-
-    public static void markUploadDebugPatchApplied() {
-        uploadDebugPatchApplied = true;
-    }
-
-    public static boolean isUploadDebugPatchApplied() {
-        return uploadDebugPatchApplied;
-    }
-
-    public static void markMirrorFrontPatchApplied() {
-        mirrorFrontPatchApplied = true;
-    }
-
-    public static boolean isMirrorFrontPatchApplied() {
-        return mirrorFrontPatchApplied;
-    }
-
-    public static boolean isMirrorFrontEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_MIRROR_FRONT, true);
-    }
-
-    public static void setMirrorFrontEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_MIRROR_FRONT, enabled);
-    }
-
-    public static boolean isMirrorFrontActive() {
-        return mirrorFrontPatchApplied && !isPaused() && isMirrorFrontEnabled();
-    }
-
-    public static void markDefaultReactionPatchApplied() {
-        defaultReactionPatchApplied = true;
-    }
-
-    public static boolean isDefaultReactionPatchApplied() {
-        return defaultReactionPatchApplied;
-    }
-
-    public static String getDefaultReaction() {
-        SharedPreferences preferences = preferences();
-        return preferences == null ? "" : preferences.getString(KEY_DEFAULT_REACTION, "");
-    }
-
-    public static void setDefaultReaction(Context context, String emoji) {
-        init(context);
-        SharedPreferences preferences = preferences();
-        if (preferences != null) {
-            preferences.edit().putString(KEY_DEFAULT_REACTION, emoji).apply();
-        }
-    }
-
-    public static void markCustomFontPatchApplied() {
-    // 🐉 settings-6e6933
-        customFontPatchApplied = true;
-    }
-
-    public static boolean isCustomFontPatchApplied() {
-        return customFontPatchApplied;
-    }
-
-    public static String getCustomFont() {
-        SharedPreferences preferences = preferences();
-        return preferences == null ? "" : preferences.getString(KEY_CUSTOM_FONT, "");
-    }
-
-    public static void setCustomFont(Context context, String family) {
-        init(context);
-        SharedPreferences preferences = preferences();
-        if (preferences != null) {
-            preferences.edit().putString(KEY_CUSTOM_FONT, family).apply();
-        }
-    }
-
-    public static boolean isCustomFontActive() {
-        return customFontPatchApplied && !isPaused() && !getCustomFont().isEmpty();
-    }
-
-    public static boolean isPaused(Context context) {
-        init(context);
-        return isPaused();
-    }
-
-    public static boolean isPaused() {
-        SharedPreferences preferences = preferences();
-        return preferences != null && preferences.getBoolean(KEY_PAUSED, false);
-    }
-
-    public static boolean isUnlockGold() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_UNLOCK_GOLD, true);
-    }
-
-    public static void setUnlockGold(Context context, boolean enabled) {
-        setBoolean(context, KEY_UNLOCK_GOLD, enabled);
-    }
-
-    public static boolean isUnlockSocial() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_UNLOCK_SOCIAL, true);
-    }
-
-    public static void setUnlockSocial(Context context, boolean enabled) {
-        setBoolean(context, KEY_UNLOCK_SOCIAL, enabled);
-    }
-
-    public static boolean isHideFromRecentsEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences != null && preferences.getBoolean(KEY_HIDE_FROM_RECENTS, false);
-    }
-
-    public static void setHideFromRecentsEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_HIDE_FROM_RECENTS, enabled);
-    }
-
-    public static boolean isHideUiClutterEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_HIDE_UI_CLUTTER, true);
-    }
-
-    public static void setHideUiClutterEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_HIDE_UI_CLUTTER, enabled);
-    }
-
-    public static boolean isStreakSilencerEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences != null && preferences.getBoolean(KEY_STREAK_SILENCER, false);
-    }
-
-    public static void setStreakSilencerEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_STREAK_SILENCER, enabled);
-    }
-
-    public static boolean isAccountDataExportEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_ACCOUNT_DATA_EXPORT, true);
-    }
-
-    public static void setAccountDataExportEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_ACCOUNT_DATA_EXPORT, enabled);
-    }
-
-    public static boolean isAccountDataExportActive() {
-        return accountDataExportPatchApplied && !isPaused() && isAccountDataExportEnabled();
-    }
-
-    public static boolean isMonthlyRewindEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_MONTHLY_REWIND, true);
-    }
-
-    public static void setMonthlyRewindEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_MONTHLY_REWIND, enabled);
-    }
-
-    public static boolean isMonthlyRewindActive() {
-        return monthlyRewindPatchApplied && !isPaused() && isMonthlyRewindEnabled();
-    }
-
-    public static boolean isBypassRecaptchaEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_BYPASS_RECAPTCHA, true);
-    }
-
-    public static void setBypassRecaptchaEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_BYPASS_RECAPTCHA, enabled);
-    }
-
-    public static boolean isBypassRecaptchaActive() {
-        return bypassRecaptchaPatchApplied && !isPaused() && isBypassRecaptchaEnabled();
-    }
-
-    public static boolean isCatchUpDeckEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_CATCH_UP_DECK, true);
-    }
-
-    public static void setCatchUpDeckEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_CATCH_UP_DECK, enabled);
-    }
-
-    public static boolean isCatchUpDeckActive() {
-        return catchUpDeckPatchApplied && !isPaused() && isCatchUpDeckEnabled();
-    }
-
-    public static boolean isPrivacyChoicesEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_PRIVACY_CHOICES, true);
-    }
-
-    public static void setPrivacyChoicesEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_PRIVACY_CHOICES, enabled);
-    }
-
-    public static boolean isPrivacyChoicesActive() {
-        return privacyChoicesPatchApplied && !isPaused() && isPrivacyChoicesEnabled();
-    }
-
-    public static boolean isRaiseFriendLimitEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_RAISE_FRIEND_LIMIT, true);
-    }
-
-    public static void setRaiseFriendLimitEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_RAISE_FRIEND_LIMIT, enabled);
-    }
-
-    public static boolean isRaiseFriendLimitActive() {
-        return raiseFriendLimitPatchApplied && !isPaused() && isRaiseFriendLimitEnabled();
-    }
-
-    public static boolean isUsernameSuggestionsEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_USERNAME_SUGGESTIONS, true);
-    }
-
-    public static void setUsernameSuggestionsEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_USERNAME_SUGGESTIONS, enabled);
-    }
-
-    public static boolean isUsernameSuggestionsActive() {
-        return usernameSuggestionsPatchApplied && !isPaused() && isUsernameSuggestionsEnabled();
-    }
-
-    public static boolean isUltrawideCameraEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_ULTRAWIDE_CAMERA, true);
-    }
-
-    public static void setUltrawideCameraEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_ULTRAWIDE_CAMERA, enabled);
-    }
-
-    public static boolean isUltrawideCameraActive() {
-        return ultrawideCameraPatchApplied && !isPaused() && isUltrawideCameraEnabled();
-    }
-
-    public static boolean isYearOfHorseIconEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_YEAR_OF_HORSE_ICON, true);
-    }
-
-    public static void setYearOfHorseIconEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_YEAR_OF_HORSE_ICON, enabled);
-    }
-
-    public static boolean isYearOfHorseIconActive() {
-        return yearOfHorseIconPatchApplied && !isPaused() && isYearOfHorseIconEnabled();
-    }
-
-    public static boolean isUploadFailureNotificationsEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null
-                || preferences.getBoolean(KEY_UPLOAD_FAILURE_NOTIFICATIONS, true);
-    }
-
-    public static void setUploadFailureNotificationsEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_UPLOAD_FAILURE_NOTIFICATIONS, enabled);
-    }
-
-    public static boolean isUploadFailureNotificationsActive() {
-        return uploadFailureNotificationsPatchApplied
-                && !isPaused() && isUploadFailureNotificationsEnabled();
-    }
-
-    public static boolean isHqThumbnailsEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_HQ_THUMBNAILS, true);
-    }
-
-    public static void setHqThumbnailsEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_HQ_THUMBNAILS, enabled);
-    }
-
-    public static boolean isHqThumbnailsActive() {
-        return hqThumbnailsPatchApplied && !isPaused() && isHqThumbnailsEnabled();
-    }
-
-    public static boolean isHistoryCacheBoostEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_HISTORY_CACHE_BOOST, true);
-    }
-
-    public static void setHistoryCacheBoostEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_HISTORY_CACHE_BOOST, enabled);
-    }
-
-    public static boolean isHistoryCacheBoostActive() {
-        return historyCacheBoostPatchApplied && !isPaused() && isHistoryCacheBoostEnabled();
-    }
-
-    public static boolean isHideTipsEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_HIDE_TIPS, true);
-    }
-
-    public static void setHideTipsEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_HIDE_TIPS, enabled);
-    }
-
-    public static boolean isHideTipsActive() {
-        return hideTipsPatchApplied && !isPaused() && isHideTipsEnabled();
-    }
-
-    public static boolean isDailyReminderSilencerEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_DAILY_REMINDER_SILENCER, true);
-    }
-
-    public static void setDailyReminderSilencerEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_DAILY_REMINDER_SILENCER, enabled);
-    }
-
-    public static boolean isDailyReminderSilencerActive() {
-        return dailyReminderSilencerPatchApplied
-                && !isPaused() && isDailyReminderSilencerEnabled();
-    }
-
-    public static boolean isStoreReviewSilencerEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_STORE_REVIEW_SILENCER, true);
-    }
-
-    public static void setStoreReviewSilencerEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_STORE_REVIEW_SILENCER, enabled);
-    }
-
-    public static boolean isStoreReviewSilencerActive() {
-        return storeReviewSilencerPatchApplied
-                && !isPaused() && isStoreReviewSilencerEnabled();
-    }
-
-    public static boolean isFofSuggestionsEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_FOF_SUGGESTIONS, true);
-    }
-
-    public static void setFofSuggestionsEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_FOF_SUGGESTIONS, enabled);
-    }
-
-    public static boolean isFofSuggestionsActive() {
-        return fofSuggestionsPatchApplied && !isPaused() && isFofSuggestionsEnabled();
-    }
-
-    public static boolean isCustomQuickReactionsEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences != null
-                && preferences.getBoolean(KEY_CUSTOM_QUICK_REACTIONS_ENABLED, false);
-    }
-
-    public static void setCustomQuickReactionsEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_CUSTOM_QUICK_REACTIONS_ENABLED, enabled);
-    }
+    public static String getDefaultReaction() { return getString(KEY_DEFAULT_REACTION, ""); }
+    public static void setDefaultReaction(Context context, String emoji) { setString(context, KEY_DEFAULT_REACTION, emoji); }
+
+    public static String getCustomFont() { return getString(KEY_CUSTOM_FONT, ""); }
+    public static void setCustomFont(Context context, String family) { setString(context, KEY_CUSTOM_FONT, family); }
+    public static boolean isCustomFontActive() { return customFontPatchApplied && !isPaused() && !getCustomFont().isEmpty(); }
 
     public static List<String> getCustomQuickReactionsList() {
         List<String> reactions = new ArrayList<>();
-        SharedPreferences preferences = preferences();
-        if (preferences == null) {
-            return reactions;
-        }
-        String stored = preferences.getString(KEY_CUSTOM_QUICK_REACTIONS, "");
+        String stored = getString(KEY_CUSTOM_QUICK_REACTIONS, "");
         if (stored == null) {
             return reactions;
         }
@@ -1778,146 +1254,13 @@ public final class LocketSettings {
         }
     }
 
-    public static boolean isCustomQuickReactionsActive() {
-        return customQuickReactionsPatchApplied && !isPaused()
-                && isCustomQuickReactionsEnabled() && !getCustomQuickReactionsList().isEmpty();
-    }
-
-    public static boolean isUnlockAllOverlaysEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_UNLOCK_ALL_OVERLAYS, true);
-    }
-
-    public static void setUnlockAllOverlaysEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_UNLOCK_ALL_OVERLAYS, enabled);
-    }
-
-    public static boolean isUnlockAllOverlaysActive() {
-        return unlockAllOverlaysPatchApplied && !isPaused() && isUnlockAllOverlaysEnabled();
-    }
-
-    public static boolean isHideReferralPopupsEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_HIDE_REFERRAL_POPUPS, true);
-    }
-
-    public static void setHideReferralPopupsEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_HIDE_REFERRAL_POPUPS, enabled);
-    }
-
-    public static boolean isHideReferralPopupsActive() {
-        return hideReferralPopupsPatchApplied && !isPaused() && isHideReferralPopupsEnabled();
-    }
-
-    public static boolean isHideGoldButtonEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_HIDE_GOLD_BUTTON, true);
-    }
-
-    public static void setHideGoldButtonEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_HIDE_GOLD_BUTTON, enabled);
-    }
-
-    public static boolean isHideGoldButtonActive() {
-        return hideGoldButtonPatchApplied && !isPaused() && isHideGoldButtonEnabled();
-    }
-
-    public static boolean isAllShareDestinationsEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_ALL_SHARE_DESTINATIONS, true);
-    }
-
-    public static void setAllShareDestinationsEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_ALL_SHARE_DESTINATIONS, enabled);
-    }
-
-    public static boolean isAllShareDestinationsActive() {
-        return allShareDestinationsPatchApplied && !isPaused()
-                && isAllShareDestinationsEnabled();
-    }
-
-    public static boolean isFresherCacheEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_FRESHER_CACHE, true);
-    }
-
-    public static void setFresherCacheEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_FRESHER_CACHE, enabled);
-    }
-
-    public static boolean isFresherCacheActive() {
-        return fresherCachePatchApplied && !isPaused() && isFresherCacheEnabled();
-    }
-
-    public static boolean isCameraRotationEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_CAMERA_ROTATION, true);
-    }
-
-    public static void setCameraRotationEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_CAMERA_ROTATION, enabled);
-    }
-
-    public static boolean isCameraRotationActive() {
-        return cameraRotationPatchApplied && !isPaused() && isCameraRotationEnabled();
-    }
-
-    public static boolean isGroupsHeartbeatEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_GROUPS_HEARTBEAT, true);
-    }
-
-    public static void setGroupsHeartbeatEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_GROUPS_HEARTBEAT, enabled);
-    }
-
-    public static boolean isGroupsHeartbeatActive() {
-        return groupsHeartbeatPatchApplied && !isPaused() && isGroupsHeartbeatEnabled();
-    }
-
-    public static boolean isAutoSaveSentEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences != null && preferences.getBoolean(KEY_AUTO_SAVE_SENT, false);
-    }
-
-    public static void setAutoSaveSentEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_AUTO_SAVE_SENT, enabled);
-    }
-
-    public static boolean isAutoSaveSentActive() {
-        return autoSaveSentPatchApplied && !isPaused() && isAutoSaveSentEnabled();
-    }
-
-    public static void saveSentMomentPath(java.nio.file.Path path) {
-        if (path != null && isAutoSaveSentActive()) {
-            me.toidicakhia.extension.locket.camera.LocketAutoSave.save(path);
-        }
-    }
-
-    public static boolean isBiometricLockEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences != null && preferences.getBoolean(KEY_BIOMETRIC_LOCK, false);
-    }
-
-    public static void setBiometricLockEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_BIOMETRIC_LOCK, enabled);
-    }
-
-    public static boolean isBiometricLockActive() {
-        return biometricLockPatchApplied && !isPaused() && isBiometricLockEnabled();
-    }
-
     public static int getBiometricTimeoutSec() {
         SharedPreferences preferences = preferences();
         return preferences == null ? 60 : preferences.getInt(KEY_BIOMETRIC_TIMEOUT, 60);
     }
 
     public static void setBiometricTimeoutSec(Context context, int seconds) {
-        init(context);
-        SharedPreferences preferences = preferences();
-        if (preferences != null) {
-            preferences.edit().putInt(KEY_BIOMETRIC_TIMEOUT, seconds).apply();
-        }
+        setInt(context, KEY_BIOMETRIC_TIMEOUT, seconds);
     }
 
     public static List<Float> parseZoomTapStops(String text) {
@@ -1931,12 +1274,10 @@ public final class LocketSettings {
             }
             try {
                 float value = Float.parseFloat(token.replace("x", ""));
-                if (value >= 0.1f && value <= 20f && !stops.contains(value)
-                        && stops.size() < 8) {
+                if (value >= 0.1f && value <= 20f && !stops.contains(value) && stops.size() < 8) {
                     stops.add(value);
                 }
             } catch (NumberFormatException ignored) {
-
             }
         }
         return stops;
@@ -1951,7 +1292,17 @@ public final class LocketSettings {
     }
 
     public static String getZoomTapStopsText() {
-        List<Float> stops = getZoomTapStopsList();
+        return formatZoomStops(getZoomTapStopsList());
+    }
+
+    public static String formatZoomStop(float value) {
+        String formatted = String.format(Locale.US, "%.1f", value);
+        return formatted.endsWith(".0")
+                ? formatted.substring(0, formatted.length() - 2)
+                : formatted;
+    }
+
+    private static String formatZoomStops(List<Float> stops) {
         StringBuilder text = new StringBuilder();
         for (int i = 0; i < stops.size(); i++) {
             if (i > 0) {
@@ -1962,254 +1313,32 @@ public final class LocketSettings {
         return text.toString();
     }
 
-    public static String formatZoomStop(float value) {
-        String formatted = String.format(java.util.Locale.US, "%.1f", value);
-        if (formatted.endsWith(".0")) {
-            formatted = formatted.substring(0, formatted.length() - 2);
-        }
-        return formatted;
-    }
-
     public static void setZoomTapStops(Context context, String text) {
-        init(context);
-        SharedPreferences preferences = preferences();
-        if (preferences != null) {
-            List<Float> stops = parseZoomTapStops(text);
-            StringBuilder stored = new StringBuilder();
-            for (int i = 0; i < stops.size(); i++) {
-                if (i > 0) {
-                    stored.append(' ');
-                }
-                stored.append(formatZoomStop(stops.get(i)));
-            }
-            preferences.edit().putString(KEY_ZOOM_TAP_STOPS, stored.toString()).apply();
-        }
+        setString(context, KEY_ZOOM_TAP_STOPS, formatZoomStops(parseZoomTapStops(text)));
     }
 
     public static boolean isZoomTapStopsActive() {
         return zoomTapStopsPatchApplied && !isPaused() && !getZoomTapStopsList().isEmpty();
     }
 
-    public static boolean isVolumeZoomEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences != null && preferences.getBoolean(KEY_VOLUME_ZOOM, false);
-    }
-
-    public static void setVolumeZoomEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_VOLUME_ZOOM, enabled);
-    }
-
-    public static boolean isVolumeZoomActive() {
-        return volumeZoomPatchApplied && !isPaused() && isVolumeZoomEnabled();
-    }
-
-    public static boolean isFlashlightEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences != null && preferences.getBoolean(KEY_FLASHLIGHT, false);
-    }
-
-    public static void setFlashlightEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_FLASHLIGHT, enabled);
-    }
-
-    public static boolean isFlashlightActive() {
-        return flashlightPatchApplied && !isPaused() && isFlashlightEnabled();
-    }
-
-    public static boolean isNotificationShieldEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences != null && preferences.getBoolean(KEY_NOTIFICATION_SHIELD, false);
-    }
-
-    public static void setNotificationShieldEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_NOTIFICATION_SHIELD, enabled);
-    }
-
-    public static boolean isNotificationShieldActive() {
-        return notificationShieldPatchApplied && !isPaused()
-                && isNotificationShieldEnabled();
-    }
-
-    public static boolean isKeepScreenAwakeEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_KEEP_SCREEN_AWAKE, true);
-    }
-
-    public static void setKeepScreenAwakeEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_KEEP_SCREEN_AWAKE, enabled);
-    }
-
-    public static boolean isDisableHapticsEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences != null && preferences.getBoolean(KEY_DISABLE_HAPTICS, false);
-    }
-
-    public static void setDisableHapticsEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_DISABLE_HAPTICS, enabled);
-    }
-
-    public static boolean isHighRefreshRateEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences != null && preferences.getBoolean(KEY_HIGH_REFRESH_RATE, false);
-    }
-
-    public static void setHighRefreshRateEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_HIGH_REFRESH_RATE, enabled);
-    }
-
-    public static boolean isCameraBrightnessBoostEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences != null && preferences.getBoolean(KEY_CAMERA_BRIGHTNESS_BOOST, false);
-    }
-
-    public static void setCameraBrightnessBoostEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_CAMERA_BRIGHTNESS_BOOST, enabled);
-    }
-
-    public static boolean isCameraGridOverlayEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences != null && preferences.getBoolean(KEY_CAMERA_GRID_OVERLAY, false);
-    }
-
-    public static void setCameraGridOverlayEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_CAMERA_GRID_OVERLAY, enabled);
-    }
-
-    public static android.graphics.Bitmap applyShareWatermarkSetting(android.graphics.Bitmap bitmap) {
-        if (bitmap == null
-                || !removeShareWatermarksPatchApplied
-                || isPaused()
-                || !isRemoveShareWatermarksEnabled()) {
-            return bitmap;
-        }
-        return android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888);
-    }
-
-    public static boolean isRemoveShareWatermarksEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_REMOVE_SHARE_WATERMARKS, true);
-    }
-
-    public static void setRemoveShareWatermarksEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_REMOVE_SHARE_WATERMARKS, enabled);
-    }
-
-    public static boolean isForceFeatureGates() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_FEATURE_GATES, true);
-    }
-
-    public static void setForceFeatureGates(Context context, boolean enabled) {
-        setBoolean(context, KEY_FEATURE_GATES, enabled);
-    }
-
-    public static boolean isFastCamera() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_FAST_CAMERA, true);
-    }
-
-    public static void setFastCamera(Context context, boolean enabled) {
-        setBoolean(context, KEY_FAST_CAMERA, enabled);
-    }
-
-    public static boolean isBackCameraDefault() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_BACK_CAMERA, true);
-    }
-
-    public static void setBackCameraDefault(Context context, boolean enabled) {
-        setBoolean(context, KEY_BACK_CAMERA, enabled);
-    }
-
-    public static boolean isBackCameraActive() {
-        return backCameraPatchApplied && !isPaused() && isBackCameraDefault();
-    }
-
-    private static volatile boolean latestFrontFacing;
-    private static volatile boolean latestFrontFacingKnown;
-
-    public static void noteCameraState(boolean frontFacing) {
-        latestFrontFacing = frontFacing;
-        latestFrontFacingKnown = true;
-    }
-
-    public static boolean applyInitialFacing(boolean frontFacing) {
-        if (!isBackCameraActive()) {
-            return frontFacing;
-        }
-        if (latestFrontFacingKnown) {
-            return latestFrontFacing;
-        }
-        return false;
-    }
-
-    public static boolean isRecordVideoEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_RECORD_VIDEO, true);
-    }
-
-    public static void setRecordVideo(Context context, boolean enabled) {
-        setBoolean(context, KEY_RECORD_VIDEO, enabled);
-    }
-
-    public static boolean isRecordVideoActive() {
-        return !isPaused() && isRecordVideoEnabled();
-    }
-
-    public static boolean hasRequestedMicPermission() {
-        SharedPreferences preferences = preferences();
-        return preferences != null && preferences.getBoolean(KEY_MIC_PERMISSION_REQUESTED, false);
-    }
-
-    public static void markMicPermissionRequested(Context context) {
-        setBoolean(context, KEY_MIC_PERMISSION_REQUESTED, true);
-    }
-
-    public static boolean isMicrophoneEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_MICROPHONE, true);
-    }
-
-    public static void setMicrophoneEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_MICROPHONE, enabled);
-    }
-
     public static int getPhotoQualityPercent() {
-        SharedPreferences preferences = preferences();
-        int quality = preferences == null
-                ? DEFAULT_PHOTO_QUALITY
-                : preferences.getInt(KEY_PHOTO_QUALITY, DEFAULT_PHOTO_QUALITY);
-        return Math.max(MIN_PHOTO_QUALITY, Math.min(MAX_PHOTO_QUALITY, quality));
+        return getIntClamped(KEY_PHOTO_QUALITY, DEFAULT_PHOTO_QUALITY,
+                MIN_PHOTO_QUALITY, MAX_PHOTO_QUALITY);
     }
 
     public static void setPhotoQualityPercent(Context context, int percent) {
-        init(context);
-        SharedPreferences preferences = preferences();
-        if (preferences != null) {
-            preferences.edit().putInt(
-                    KEY_PHOTO_QUALITY,
-                    Math.max(MIN_PHOTO_QUALITY, Math.min(MAX_PHOTO_QUALITY, percent))
-            ).apply();
-        }
+        setIntClamped(context, KEY_PHOTO_QUALITY, percent,
+                MIN_PHOTO_QUALITY, MAX_PHOTO_QUALITY);
     }
 
     public static int getVideoBitrateKbps() {
-        SharedPreferences preferences = preferences();
-        int bitrate = preferences == null
-                ? DEFAULT_VIDEO_BITRATE_KBPS
-                : preferences.getInt(KEY_VIDEO_BITRATE, DEFAULT_VIDEO_BITRATE_KBPS);
-        return Math.max(MIN_VIDEO_BITRATE_KBPS, Math.min(MAX_VIDEO_BITRATE_KBPS, bitrate));
+        return getIntClamped(KEY_VIDEO_BITRATE, DEFAULT_VIDEO_BITRATE_KBPS,
+                MIN_VIDEO_BITRATE_KBPS, MAX_VIDEO_BITRATE_KBPS);
     }
 
     public static void setVideoBitrateKbps(Context context, int kbps) {
-        init(context);
-        SharedPreferences preferences = preferences();
-        if (preferences != null) {
-            preferences.edit().putInt(
-                    KEY_VIDEO_BITRATE,
-                    Math.max(MIN_VIDEO_BITRATE_KBPS, Math.min(MAX_VIDEO_BITRATE_KBPS, kbps))
-            ).apply();
-        }
+        setIntClamped(context, KEY_VIDEO_BITRATE, kbps,
+                MIN_VIDEO_BITRATE_KBPS, MAX_VIDEO_BITRATE_KBPS);
     }
 
     public static boolean isPhotoQualityOverridden() {
@@ -2225,165 +1354,60 @@ public final class LocketSettings {
     }
 
     public static int effectiveJpegQuality(int stock) {
-        if (isPhotoQualityPatchApplied() && isPhotoQualityOverridden()) {
-            return getPhotoQualityPercent();
-        }
-        return stock;
+        return isPhotoQualityPatchApplied() && isPhotoQualityOverridden()
+                ? getPhotoQualityPercent()
+                : stock;
     }
 
-    public static boolean isTelemetryDisabled(Context context) {
-        init(context);
-        return isTelemetryDisabled();
-    }
+    // ------------------------------------------------------------------
+    // Preference helpers
+    // ------------------------------------------------------------------
 
-    public static boolean isTelemetryDisabled() {
+    private static boolean getBool(String key, boolean defaultValue) {
         SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_DISABLE_TELEMETRY, true);
+        return preferences == null ? defaultValue : preferences.getBoolean(key, defaultValue);
     }
 
-    public static boolean isTelemetryBlocked() {
-        return !isPaused() && isTelemetryDisabled();
-    }
-
-    public static void setTelemetryDisabled(Context context, boolean disabled) {
-        setBoolean(context, KEY_DISABLE_TELEMETRY, disabled);
-    }
-
-    public static boolean isHistoryAdsDisabled(Context context) {
-        init(context);
-        return isHistoryAdsDisabled();
-    }
-
-    public static boolean isHistoryAdsDisabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_DISABLE_HISTORY_ADS, true);
-    }
-
-    public static boolean isHistoryAdsBlocked() {
-        return !isPaused() && isHistoryAdsDisabled();
-    }
-
-    public static void setHistoryAdsDisabled(Context context, boolean disabled) {
-        setBoolean(context, KEY_DISABLE_HISTORY_ADS, disabled);
-    }
-
-    public static boolean isUnsendMessageEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_UNSEND_MESSAGE, true);
-    }
-
-    public static void setUnsendMessageEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_UNSEND_MESSAGE, enabled);
-    }
-
-    public static boolean isUnsendMessageActive() {
-        return isPaused() || isUnsendMessageEnabled();
-    }
-
-    public static boolean applyUnsendGate(String actionId, boolean enabled) {
-        if (!unsendMessagePatchApplied || !"unsend".equals(actionId)) {
-            return enabled;
-        }
-        return isUnsendMessageActive();
-    }
-
-    public static boolean isGhostChatEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences != null && preferences.getBoolean(KEY_GHOST_CHAT, false);
-    }
-
-    public static void setGhostChatEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_GHOST_CHAT, enabled);
-    }
-
-    public static boolean isGhostChatActive() {
-        return ghostChatPatchApplied && !isPaused() && isGhostChatEnabled();
-    }
-
-    public static boolean isGhostLocketsEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences != null && preferences.getBoolean(KEY_GHOST_LOCKETS, false);
-    }
-
-    public static void setGhostLocketsEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_GHOST_LOCKETS, enabled);
-    }
-
-    public static boolean isGhostLocketsActive() {
-        return ghostLocketsPatchApplied && !isPaused() && isGhostLocketsEnabled();
-    }
-
-    private static volatile boolean exifScrubberPatchApplied;
-
-    public static void markExifScrubberPatchApplied() {
-        exifScrubberPatchApplied = true;
-    }
-
-    public static boolean isExifScrubberPatchApplied() {
-        return exifScrubberPatchApplied;
-    }
-
-    public static boolean isExifScrubberEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences != null && preferences.getBoolean("exif_scrubber", false);
-    }
-
-    public static void setExifScrubberEnabled(Context context, boolean enabled) {
-        setBoolean(context, "exif_scrubber", enabled);
-    }
-
-    public static boolean isExifScrubberActive() {
-        return exifScrubberPatchApplied && !isPaused() && isExifScrubberEnabled();
-    }
-
-    public static boolean isScreenshotPrivacyEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_SCREENSHOT_PRIVACY, true);
-    }
-
-    public static void setScreenshotPrivacyEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_SCREENSHOT_PRIVACY, enabled);
-    }
-
-    public static boolean isScreenshotPrivacyActive() {
-        return screenshotPrivacyPatchApplied && !isPaused() && isScreenshotPrivacyEnabled();
-    }
-
-    public static boolean isUploadDebugEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences != null && preferences.getBoolean(KEY_UPLOAD_DEBUG, false);
-    }
-
-    public static void setUploadDebugEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_UPLOAD_DEBUG, enabled);
-    }
-
-    public static boolean isUploadDebugActive() {
-        return uploadDebugPatchApplied && !isPaused() && isUploadDebugEnabled();
-    }
-
-    public static boolean isQrScannerEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(KEY_QR_SCANNER, true);
-    }
-
-    public static void setQrScannerEnabled(Context context, boolean enabled) {
-        setBoolean(context, KEY_QR_SCANNER, enabled);
-    }
-
-    public static boolean isQrScannerActive() {
-        return qrScannerPatchApplied && !isPaused() && isQrScannerEnabled();
-    }
-
-    public static void setPaused(Context context, boolean paused) {
-        setBoolean(context, KEY_PAUSED, paused);
-    }
-
-    private static void setBoolean(Context context, String key, boolean value) {
+    private static void setBool(Context context, String key, boolean value) {
         init(context);
         SharedPreferences preferences = preferences();
         if (preferences != null) {
             preferences.edit().putBoolean(key, value).apply();
+        }
+    }
+
+    private static boolean isActive(boolean applied, String key, boolean defaultValue) {
+        return applied && !isPaused() && getBool(key, defaultValue);
+    }
+
+    private static int getIntClamped(String key, int defaultValue, int min, int max) {
+        SharedPreferences preferences = preferences();
+        int value = preferences == null ? defaultValue : preferences.getInt(key, defaultValue);
+        return Math.max(min, Math.min(max, value));
+    }
+
+    private static void setInt(Context context, String key, int value) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            preferences.edit().putInt(key, value).apply();
+        }
+    }
+
+    private static void setIntClamped(Context context, String key, int value, int min, int max) {
+        setInt(context, key, Math.max(min, Math.min(max, value)));
+    }
+
+    private static String getString(String key, String defaultValue) {
+        SharedPreferences preferences = preferences();
+        return preferences == null ? defaultValue : preferences.getString(key, defaultValue);
+    }
+
+    private static void setString(Context context, String key, String value) {
+        init(context);
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            preferences.edit().putString(key, value).apply();
         }
     }
 

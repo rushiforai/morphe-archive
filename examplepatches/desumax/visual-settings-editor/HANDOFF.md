@@ -2,6 +2,17 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## "Fix redesign missing on latest YouTube" (Dec 16)
+- **Goal:** the entry and the editor work again on Morphe patches 2.7.0-dev, and a change like it is caught early.
+- **Progress and files:** see STATUS.md; branch `claude/entry-survives-library-change`
+  (`VisualEditorSettings.java`, `WebEditorDialog.java`, `scripts/check_morphe_api.py`, `.github/workflows/build.yml`).
+- **How to run the check:** `./gradlew --offline :extensions:visualeditor:compileReleaseJavaWithJavac`, then
+  `python scripts/check_morphe_api.py` (or with library versions as arguments).
+- **Emulator run:** patch `bundle/apk/com.google.android.youtube-21.44.528-apkpure.apk` with the Morphe CLI of the
+  same age as the patches, `--force --striplibs x86_64 --keystore bundle/work-loop/tools/cli/morphe-data/morphe.keystore`
+  (the build on MorpheVE36 is signed with it), `adb root`, then the settings intent from the project notes.
+- **Next action:** release 0.1.39 from the release thread once the branch is merged.
+
 ## "Hunt and fix bugs (Dec 14)" (current)
 - **Goal:** find bugs without waiting for reports (workers read code and run previews headless), fix each with a
   regression check, publish a preview, report item by item. Two stages asked for by the maintainer.

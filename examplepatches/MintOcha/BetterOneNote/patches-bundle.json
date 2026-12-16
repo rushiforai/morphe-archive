@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-11T04:04:34",
-  "description": "## [1.4.1](https://github.com/MintOcha/BetterOneNote/compare/v1.4.0...v1.4.1) (2026-12-11)\n\n### 🐛 Bug Fixes\n\n* clear subscript/superscript in Clear Formatting and add Ctrl+=/Ctrl+Shift+= shortcuts ([b605d27](https://github.com/MintOcha/BetterOneNote/commit/b605d27869d19780e2b9004e7c011e6110762541))",
-  "download_url": "https://github.com/MintOcha/BetterOneNote/releases/download/v1.4.1/patches-1.4.1.mpp",
+  "created_at": "2026-12-16T09:19:41",
+  "description": "## [1.5.0](https://github.com/MintOcha/BetterOneNote/compare/v1.4.1...v1.5.0) (2026-12-16)\n\n### ✨ New Features\n\n* enable image pasting and offline Font/Styles menus ([7d53d64](https://github.com/MintOcha/BetterOneNote/commit/7d53d64bc0a53c40229d30b3e561a30a50f26faf))",
+  "download_url": "https://github.com/MintOcha/BetterOneNote/releases/download/v1.5.0/patches-1.5.0.mpp",
   "signature_download_url": "",
-  "version": "1.4.1"
+  "version": "1.5.0"
 }

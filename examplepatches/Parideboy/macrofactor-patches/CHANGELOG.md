@@ -1,3 +1,55 @@
+## [1.7.0](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.6.3...v1.7.0) (2026-12-15)
+
+### ✨ New Features
+
+* **radarbot:** ship the Radarbot Premium root module (`modules/radarbot-premium`) — KernelSU/Magisk, data-side unlock, APK left Play-signed
+
+### 🐛 Bug Fixes
+
+* **tovo:** count recorded drives again — the saved drive files carry place names in `from`/`to`, so the stats parser now reads the clock from the fixes instead of those fields
+* **tovo:** fill `climbedMeters` from positive altitude deltas and `speedSeconds` with real per-band time (8 bands × 20 km/h)
+* **tovo:** compute a real period-over-period `change` instead of `0.0`
+
+### 🗑️ Removals
+
+* **radarbot:** remove the PairIP and Unlock Premium patches — PairIP makes any dex edit crash at runtime, so the root module replaces them
+
+## [1.7.0-dev.6](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.7.0-dev.5...v1.7.0-dev.6) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **radarbot:** keep the PairIP native-guard patch opt-in ([4b364ec](https://github.com/Parideboy/morphe-patch-bundle/commit/4b364ec364e141a2c8030b69cbb4e3877f1f9e70))
+
+## [1.7.0-dev.5](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.7.0-dev.4...v1.7.0-dev.5) (2026-12-15)
+
+### ✨ New Features
+
+* **radarbot:** keep HERE SDK alive by disabling PairIP native guards ([5fefba0](https://github.com/Parideboy/morphe-patch-bundle/commit/5fefba0e32a779ebbfe6441b2914e30430fd1c6d))
+
+## [1.7.0-dev.4](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.7.0-dev.3...v1.7.0-dev.4) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **radarbot:** keep Unlock Premium opt-in and document the HERE crash ([1022c9a](https://github.com/Parideboy/morphe-patch-bundle/commit/1022c9abba5637bd9e3a49a5cfd28d6dc01a6080))
+
+## [1.7.0-dev.3](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.7.0-dev.2...v1.7.0-dev.3) (2026-12-15)
+
+### ✨ New Features
+
+* **radarbot:** add Unlock Premium patch ([d49a359](https://github.com/Parideboy/morphe-patch-bundle/commit/d49a359c065614ff8f39dd580b57585961d18715))
+
+## [1.7.0-dev.2](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.7.0-dev.1...v1.7.0-dev.2) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **tractive:** keep the descriptor's trailing semicolon out of the smali template ([0c6f0ff](https://github.com/Parideboy/morphe-patch-bundle/commit/0c6f0ff4852c28e624e7279bc7541200b666f059))
+
+## [1.7.0-dev.1](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.6.3...v1.7.0-dev.1) (2026-12-15)
+
+### ✨ New Features
+
+* **tractive:** add Unlock Premium patch ([fbf8cd8](https://github.com/Parideboy/morphe-patch-bundle/commit/fbf8cd8b68dda1225d9094faa6b05f59e9db5369))
+
 ## [1.6.3](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.6.2...v1.6.3) (2026-12-15)
 
 ### ✨ New Features

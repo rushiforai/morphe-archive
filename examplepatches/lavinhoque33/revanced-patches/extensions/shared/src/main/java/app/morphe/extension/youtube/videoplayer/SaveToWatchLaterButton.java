@@ -4,8 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  *
- * Modified by lavinhoque33, 2026-10-24
- * Modified by lavinhoque33, 2026-10-25
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.youtube.videoplayer;
@@ -34,7 +33,7 @@ import app.morphe.extension.youtube.shared.VideoInformation;
 public class SaveToWatchLaterButton {
 
     public static final int saveToWatchLaterResourceId =
-            ResourceUtils.getIdentifier(PlayerIcons.name(
+            ResourceUtils.getIdentifier(PlayerIcons.topActionName(
                     "morphe_add_to_queue_button",
                     "yt_outline_list_add_black_24",
                     "yt_outline_experimental_playlist_add_vd_theme_24"
@@ -76,7 +75,7 @@ public class SaveToWatchLaterButton {
             if (swapSaveAndQueue && saveToWatchLaterResourceId != 0) {
                 imageView.setImageResource(saveToWatchLaterResourceId);
             } else {
-                instance.setIcon("morphe_save_to_watch_later_button");
+                instance.setTopActionIcon("morphe_save_to_watch_later_button");
             }
 
             // The host playlist drawable uses colorControlNormal, which can be black in light mode.

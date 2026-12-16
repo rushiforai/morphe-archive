@@ -25,6 +25,8 @@ import android.content.Context;
 import android.hardware.display.DisplayManager;
 import android.util.Log;
 import android.view.Display;
+import android.view.Window;
+import android.view.WindowManager;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 
@@ -37,15 +39,20 @@ public final class LocketHighRefreshRate {
     }
 
     public static void apply(Activity activity) {
-        if (activity == null) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            return;
+        }
+        Window window = activity.getWindow();
+        if (window == null) {
             return;
         }
         if (LocketSettings.isPaused() || !LocketSettings.isHighRefreshRateEnabled()) {
             if (applied) {
-                android.view.WindowManager.LayoutParams attributes =
-                        activity.getWindow().getAttributes();
-                attributes.preferredDisplayModeId = previousModeId;
-                activity.getWindow().setAttributes(attributes);
+                WindowManager.LayoutParams attributes = window.getAttributes();
+                if (attributes != null) {
+                    attributes.preferredDisplayModeId = previousModeId;
+                    window.setAttributes(attributes);
+                }
                 applied = false;
             }
             return;
@@ -73,13 +80,16 @@ public final class LocketHighRefreshRate {
             }
         }
         if (best != null) {
-            android.view.WindowManager.LayoutParams attributes = activity.getWindow().getAttributes();
+            WindowManager.LayoutParams attributes = window.getAttributes();
+            if (attributes == null) {
+                return;
+            }
             if (!applied) {
                 previousModeId = attributes.preferredDisplayModeId;
                 applied = true;
             }
             attributes.preferredDisplayModeId = best.getModeId();
-            activity.getWindow().setAttributes(attributes);
+            window.setAttributes(attributes);
             Log.i("LocketExtra", "Preferred display mode " + best.getModeId()
                     + " at " + best.getRefreshRate() + " Hz");
         }

@@ -40,6 +40,9 @@ final class SegmentBand extends View {
 
         /** The completion after the sentence was tapped (take it). */
         void tapGhost();
+
+        /** A long press on the completion: list the others. */
+        void longPressGhost();
     }
 
     private static final int MOVE = 0, SPLIT = 1;
@@ -104,6 +107,17 @@ final class SegmentBand extends View {
     private String ghostHead;
     private float ghostW;
     private boolean pressGhost;
+    private final Runnable ghostLongPress = () -> {
+        if (!pressGhost) return;
+        pressGhost = false;
+        invalidate();
+        performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+        longPressGhost();
+    };
+
+    private void longPressGhost() {
+        host.longPressGhost();
+    }
 
     // Press and drag.
     private int pressChip = -1;
@@ -1459,6 +1473,8 @@ final class SegmentBand extends View {
                 if (ghostRect().contains(x, y)) {
                     pressGhost = true;
                     invalidate();
+                    removeCallbacks(ghostLongPress);
+                    postDelayed(ghostLongPress, android.view.ViewConfiguration.getLongPressTimeout());
                     return true;
                 }
                 for (int i = 0; i < n; i++) {
@@ -1487,6 +1503,7 @@ final class SegmentBand extends View {
                     pressChip = -1;
                 }
                 if (pressGhost && (Math.abs(e.getX() - downX) > slop * 2 || Math.abs(e.getY() - downY) > slop * 2)) {
+                    removeCallbacks(ghostLongPress);
                     pressGhost = false;
                     invalidate();
                 }
@@ -1515,6 +1532,7 @@ final class SegmentBand extends View {
                     pressChip = -1;
                     host.tapSegment(i);
                 }
+                removeCallbacks(ghostLongPress);
                 if (pressGhost) {
                     pressGhost = false;
                     invalidate();
@@ -1523,6 +1541,7 @@ final class SegmentBand extends View {
                 return true;
             }
             case MotionEvent.ACTION_CANCEL: {
+                removeCallbacks(ghostLongPress);
                 pressChip = -1;
                 pressUndo = false;
                 pressGhost = false;

@@ -61,7 +61,7 @@ public final class LocketPreviewWarp {
     /** GL_TEXTURE_EXTERNAL_OES. */
     private static final int GL_TEXTURE_EXTERNAL_OES = 0x8D65;
 
-    private static final WeakHashMap<Object, Object> WRAPPED = new WeakHashMap<>();
+    private static final WeakHashMap<Object, WeakReference<Object>> WRAPPED = new WeakHashMap<>();
     private static final ExecutorService CALLBACK_EXECUTOR =
             Executors.newSingleThreadExecutor(runnable -> {
                 Thread thread = new Thread(runnable, "LocketPreviewWarpCb");
@@ -91,30 +91,51 @@ public final class LocketPreviewWarp {
                 return provider;
             }
             synchronized (WRAPPED) {
-                Object existing = WRAPPED.get(provider);
+                WeakReference<Object> existingRef = WRAPPED.get(provider);
+                Object existing = existingRef != null ? existingRef.get() : null;
                 if (existing != null) {
                     return existing;
                 }
+                WeakReference<Object> viewRef = new WeakReference<>(previewView);
+                WeakReference<Object> providerRef = new WeakReference<>(provider);
                 InvocationHandler handler = (proxy, method, args) -> {
                     String name = method.getName();
+                    Object currentProvider = providerRef.get();
                     if (args == null || args.length == 0) {
                         if ("toString".equals(name)) {
-                            return "LocketPreviewWarpProxy(" + provider + ")";
+                            return "LocketPreviewWarpProxy(" + currentProvider + ")";
                         }
                         if ("hashCode".equals(name)) {
                             return System.identityHashCode(proxy);
                         }
-                        return method.invoke(provider, args);
+                        if (currentProvider == null) {
+                            return null;
+                        }
+                        try {
+                            return method.invoke(currentProvider, args);
+                        } catch (InvocationTargetException error) {
+                            throw error.getCause();
+                        }
                     }
                     if ("equals".equals(name)) {
                         return proxy == args[0];
                     }
                     if (args.length == 1
                             && isSurfaceRequestMethod(providerInterface, method)) {
-                        return handleRequest(previewView, provider, method, args[0]);
+                        if (currentProvider == null) {
+                            return null;
+                        }
+                        Object currentView = viewRef.get();
+                        if (currentView == null) {
+                            return delegate(currentProvider, method, args[0]);
+                        }
+                        return handleRequest(currentView, currentProvider, method, args[0]);
+                    }
+                    if (currentProvider == null) {
+                        return null;
                     }
                     try {
-                        return method.invoke(provider, args);
+                        return method.invoke(currentProvider, args);
                     } catch (InvocationTargetException error) {
                         throw error.getCause();
                     }
@@ -122,7 +143,7 @@ public final class LocketPreviewWarp {
                 Object proxy = Proxy.newProxyInstance(
                         providerInterface.getClassLoader(),
                         new Class<?>[]{providerInterface}, handler);
-                WRAPPED.put(provider, proxy);
+                WRAPPED.put(provider, new WeakReference<>(proxy));
                 return proxy;
             }
         } catch (Throwable error) {
@@ -274,7 +295,7 @@ public final class LocketPreviewWarp {
                                                           int width, int height) {
                         Renderer current = renderer;
                         if (current != null) {
-                            current.attachDisplay(textureView, surfaceTexture);
+                            current.attachDisplay(textureView, surfaceTexture, width, height);
                         }
                     }
 
@@ -283,7 +304,7 @@ public final class LocketPreviewWarp {
                                                             int width, int height) {
                         Renderer current = renderer;
                         if (current != null) {
-                            current.attachDisplay(textureView, surfaceTexture);
+                            current.resizeDisplay(textureView, surfaceTexture, width, height);
                         }
                     }
 
@@ -353,13 +374,14 @@ public final class LocketPreviewWarp {
     // Session state
     // ------------------------------------------------------------------
 
-    private static final class Session {
+    static final class Session {
         final WeakReference<Object> previewViewRef;
         final Object provider;
         final Method method;
         final Object request;
-        volatile boolean provided;
-        volatile boolean failed;
+        private boolean provided;
+        private boolean failed;
+        private boolean delegated;
         // Renderer-thread confined below.
         SurfaceTexture inputTexture;
         Surface inputSurface;
@@ -376,6 +398,33 @@ public final class LocketPreviewWarp {
             this.request = request;
         }
 
+        synchronized boolean isProvided() {
+            return provided;
+        }
+
+        synchronized boolean isFailed() {
+            return failed;
+        }
+
+        synchronized boolean isTerminated() {
+            return failed || provided;
+        }
+
+        synchronized void markFailed() {
+            failed = true;
+        }
+
+        boolean provideOnce(Runnable provideAction) {
+            synchronized (this) {
+                if (failed || provided || delegated) {
+                    return false;
+                }
+                provideAction.run();
+                provided = true;
+                return true;
+            }
+        }
+
         void overlayReady(View overlay) {
             Renderer current = renderer;
             if (current != null) {
@@ -383,15 +432,20 @@ public final class LocketPreviewWarp {
             }
         }
 
-        void failEngage() {
-            failed = true;
-            if (!provided) {
-                try {
-                    delegate(provider, method, request);
-                } catch (Throwable error) {
-                    LocketLogger.e(TAG, "Stock delegate after engage failure failed", error);
+        boolean failEngage() {
+            synchronized (this) {
+                if (provided || delegated) {
+                    return false;
                 }
+                failed = true;
+                delegated = true;
             }
+            try {
+                delegate(provider, method, request);
+            } catch (Throwable error) {
+                LocketLogger.e(TAG, "Stock delegate after engage failure failed", error);
+            }
+            return true;
         }
 
         Object previewView() {
@@ -412,6 +466,8 @@ public final class LocketPreviewWarp {
         private EGLContext eglContext = EGL14.EGL_NO_CONTEXT;
         private EGLConfig eglConfig;
         private EGLSurface eglSurface = EGL14.EGL_NO_SURFACE;
+        private Surface displaySurface;
+        private Session displaySurfaceOwner;
         private EGLSurface pbufferSurface = EGL14.EGL_NO_SURFACE;
         private int programOrient;
         private int programWarp;
@@ -431,6 +487,8 @@ public final class LocketPreviewWarp {
         private final List<Session> retired = new ArrayList<>();
         private WeakReference<View> displayViewRef;
         private SurfaceTexture displayTexture;
+        private int displayTextureWidth;
+        private int displayTextureHeight;
 
         Renderer() {
             thread.start();
@@ -449,25 +507,76 @@ public final class LocketPreviewWarp {
             });
         }
 
-        void attachDisplay(View view, SurfaceTexture surfaceTexture) {
-            handler.post(() -> {
-                displayViewRef = new WeakReference<>(view);
-                displayTexture = surfaceTexture;
-                Session target = current != null ? current : pending;
-                if (target != null) {
-                    maybeStart(target);
+        void attachDisplay(View view, SurfaceTexture surfaceTexture, int width, int height) {
+            handler.post(() -> updateDisplayOnThread(view, surfaceTexture, width, height));
+        }
+
+        void resizeDisplay(View view, SurfaceTexture surfaceTexture, int width, int height) {
+            handler.post(() -> updateDisplayOnThread(view, surfaceTexture, width, height));
+        }
+
+        private void updateDisplayOnThread(View view, SurfaceTexture surfaceTexture,
+                                           int width, int height) {
+            boolean textureChanged = (displayTexture != surfaceTexture);
+            displayViewRef = new WeakReference<>(view);
+            displayTexture = surfaceTexture;
+            if (width > 0 && height > 0) {
+                displayTextureWidth = width;
+                displayTextureHeight = height;
+            }
+            Session active = current;
+            if (active != null && !active.isFailed() && active.isProvided()) {
+                Object preview = active.previewView();
+                if (preview instanceof View && isDescendant(view, (View) preview)) {
+                    try {
+                        if ((textureChanged || eglSurface == EGL14.EGL_NO_SURFACE)
+                                && ensureGlReady()) {
+                            createDisplaySurface(active);
+                        }
+                        if (width > 0 && height > 0) {
+                            active.displayWidth = width;
+                            active.displayHeight = height;
+                        } else if (eglSurface != EGL14.EGL_NO_SURFACE
+                                && eglDisplay != EGL14.EGL_NO_DISPLAY) {
+                            int[] queriedWidth = new int[1];
+                            int[] queriedHeight = new int[1];
+                            EGL14.eglQuerySurface(eglDisplay, eglSurface,
+                                    EGL14.EGL_WIDTH, queriedWidth, 0);
+                            EGL14.eglQuerySurface(eglDisplay, eglSurface,
+                                    EGL14.EGL_HEIGHT, queriedHeight, 0);
+                            if (queriedWidth[0] > 0 && queriedHeight[0] > 0) {
+                                active.displayWidth = queriedWidth[0];
+                                active.displayHeight = queriedHeight[0];
+                            }
+                        }
+                        drawFrame(active);
+                    } catch (Throwable error) {
+                        LocketLogger.e(TAG, "Preview warp display update failed", error);
+                    }
                 }
-            });
+                return;
+            }
+            Session target = active != null ? active : pending;
+            if (target != null) {
+                maybeStart(target);
+            }
         }
 
         void displayDestroyed(View view, SurfaceTexture surfaceTexture) {
             handler.post(() -> {
-                if (displayTexture == surfaceTexture) {
+                boolean wasActiveTexture = (displayTexture == surfaceTexture);
+                if (wasActiveTexture) {
                     displayTexture = null;
+                    displayTextureWidth = 0;
+                    displayTextureHeight = 0;
+                    destroyDisplaySurface();
                 }
                 if (current != null) {
-                    cleanupSession(current);
-                    current = null;
+                    Object preview = current.previewView();
+                    if (wasActiveTexture
+                            || (preview instanceof View && isDescendant(view, (View) preview))) {
+                        cleanupSession(current);
+                    }
                 }
             });
         }
@@ -483,6 +592,9 @@ public final class LocketPreviewWarp {
         }
 
         private void engageOnThread(Session session) {
+            if (session.isTerminated()) {
+                return;
+            }
             if (GL_UNAVAILABLE.get()) {
                 session.failEngage();
                 return;
@@ -508,7 +620,7 @@ public final class LocketPreviewWarp {
         }
 
         private void maybeStart(Session session) {
-            if (session.failed || session.provided) {
+            if (session.isTerminated()) {
                 return;
             }
             if (displayTexture == null || displayViewRef == null
@@ -529,8 +641,13 @@ public final class LocketPreviewWarp {
                 createInputSurface(session);
                 createDisplaySurface(session);
                 registerClosedCallback(session);
-                provideSurface(session);
-                session.provided = true;
+                if (!session.provideOnce(() -> provideSurface(session))) {
+                    cleanupSession(session);
+                    if (pending == session) {
+                        pending = null;
+                    }
+                    return;
+                }
                 pending = null;
                 current = session;
                 LocketLogger.d(TAG, "Fisheye live preview engaged ("
@@ -637,30 +754,57 @@ public final class LocketPreviewWarp {
         }
 
         private void createDisplaySurface(Session session) {
-            Surface displaySurface = new Surface(displayTexture);
+            destroyDisplaySurface();
+            Surface surfaceObj = new Surface(displayTexture);
             EGLSurface surface = EGL14.eglCreateWindowSurface(
-                    eglDisplay, eglConfig, displaySurface, new int[]{EGL14.EGL_NONE}, 0);
+                    eglDisplay, eglConfig, surfaceObj, new int[]{EGL14.EGL_NONE}, 0);
             if (surface == EGL14.EGL_NO_SURFACE) {
-                displaySurface.release();
+                surfaceObj.release();
                 throw new IllegalStateException("EGL window surface creation failed");
             }
+            displaySurface = surfaceObj;
             eglSurface = surface;
+            displaySurfaceOwner = session;
             int[] width = new int[1];
             int[] height = new int[1];
             EGL14.eglQuerySurface(eglDisplay, surface, EGL14.EGL_WIDTH, width, 0);
             EGL14.eglQuerySurface(eglDisplay, surface, EGL14.EGL_HEIGHT, height, 0);
-            session.displayWidth = width[0] > 0 ? width[0] : displayViewSize()[0];
-            session.displayHeight = height[0] > 0 ? height[0] : displayViewSize()[1];
+            int[] viewSize = displayViewSize();
+            session.displayWidth = width[0] > 0 ? width[0]
+                    : (displayTextureWidth > 0 ? displayTextureWidth : viewSize[0]);
+            session.displayHeight = height[0] > 0 ? height[0]
+                    : (displayTextureHeight > 0 ? displayTextureHeight : viewSize[1]);
             if (session.displayWidth <= 0 || session.displayHeight <= 0) {
+                destroyDisplaySurface();
                 throw new IllegalStateException("Display surface has no size");
             }
             if (!EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext)) {
+                destroyDisplaySurface();
                 throw new IllegalStateException("eglMakeCurrent(display) failed");
             }
-            if (pbufferSurface != EGL14.EGL_NO_SURFACE) {
-                EGL14.eglDestroySurface(eglDisplay, pbufferSurface);
-                pbufferSurface = EGL14.EGL_NO_SURFACE;
+        }
+
+        private void destroyDisplaySurface() {
+            if (eglDisplay != EGL14.EGL_NO_DISPLAY) {
+                if (pbufferSurface != EGL14.EGL_NO_SURFACE
+                        && eglContext != EGL14.EGL_NO_CONTEXT) {
+                    EGL14.eglMakeCurrent(eglDisplay, pbufferSurface, pbufferSurface, eglContext);
+                } else {
+                    EGL14.eglMakeCurrent(eglDisplay, EGL14.EGL_NO_SURFACE,
+                            EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);
+                }
+                if (eglSurface != EGL14.EGL_NO_SURFACE) {
+                    EGL14.eglDestroySurface(eglDisplay, eglSurface);
+                    eglSurface = EGL14.EGL_NO_SURFACE;
+                }
+            } else {
+                eglSurface = EGL14.EGL_NO_SURFACE;
             }
+            if (displaySurface != null) {
+                displaySurface.release();
+                displaySurface = null;
+            }
+            displaySurfaceOwner = null;
         }
 
         private int[] displayViewSize() {
@@ -735,7 +879,7 @@ public final class LocketPreviewWarp {
                 }
                 return;
             }
-            if (session.failed || eglSurface == EGL14.EGL_NO_SURFACE
+            if (session.isFailed() || eglSurface == EGL14.EGL_NO_SURFACE
                     || session.inputTexture == null) {
                 return;
             }
@@ -851,13 +995,11 @@ public final class LocketPreviewWarp {
             Object preview = session.previewView();
             LocketLogger.d(TAG, "Ending preview warp session (stream "
                     + session.streamWidth + "x" + session.streamHeight
-                    + ", provided=" + session.provided + ")");
-            if (eglSurface != EGL14.EGL_NO_SURFACE && eglDisplay != EGL14.EGL_NO_DISPLAY
-                    && current == session) {
-                EGL14.eglDestroySurface(eglDisplay, eglSurface);
-                eglSurface = EGL14.EGL_NO_SURFACE;
+                    + ", provided=" + session.isProvided() + ")");
+            if (displaySurfaceOwner == session || current == session) {
+                destroyDisplaySurface();
             }
-            session.failed = true;
+            session.markFailed();
             if (pending == session) {
                 pending = null;
             }
@@ -887,7 +1029,7 @@ public final class LocketPreviewWarp {
         }
 
         private void releaseInput(Session session) {
-            if (session.provided && current == session) {
+            if (session.isProvided() && current == session) {
                 return;
             }
             retired.remove(session);
@@ -990,30 +1132,18 @@ public final class LocketPreviewWarp {
     }
 
     /** Converts a column-major mat4 to the 3x3 texture matrix (column-major). */
-    private static float[] toMat3(float[] m) {
+    static float[] toMat3(float[] m) {
         return new float[]{
-                m[0], m[1], m[2],
-                m[4], m[5], m[6],
-                m[8], m[9], m[10]};
+                m[0], m[1], 0f,
+                m[4], m[5], 0f,
+                m[12], m[13], 1f};
     }
 
     /** Oriented (post-transform) frame size for a stream of w x h. */
-    private static int[] orientedSize(float[] m, int width, int height) {
-        float minX = Float.MAX_VALUE;
-        float maxX = -Float.MAX_VALUE;
-        float minY = Float.MAX_VALUE;
-        float maxY = -Float.MAX_VALUE;
-        float[][] corners = {{0, 0}, {1, 0}, {0, 1}, {1, 1}};
-        for (float[] corner : corners) {
-            float x = m[0] * corner[0] + m[4] * corner[1] + m[8];
-            float y = m[1] * corner[0] + m[5] * corner[1] + m[9];
-            minX = Math.min(minX, x);
-            maxX = Math.max(maxX, x);
-            minY = Math.min(minY, y);
-            maxY = Math.max(maxY, y);
-        }
-        int orientedWidth = Math.max(2, Math.round((maxX - minX) * width));
-        int orientedHeight = Math.max(2, Math.round((maxY - minY) * height));
+    static int[] orientedSize(float[] m, int width, int height) {
+        boolean rotated90 = Math.abs(m[1]) > Math.abs(m[0]);
+        int orientedWidth = Math.max(2, rotated90 ? height : width);
+        int orientedHeight = Math.max(2, rotated90 ? width : height);
         return new int[]{orientedWidth, orientedHeight};
     }
 

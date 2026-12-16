@@ -34,6 +34,12 @@
 
 ## the stuff it fixes / adds
 
+### image pasting that actually works
+
+stock Android OneNote sets `privateImeOptions = "inputType=DisableClipboard"`, leaves `EditorInfo.contentMimeTypes` empty, and never implements `InputConnection.commitContent` — so tapping a screenshot or copied image in Gboard / Samsung Keyboard / SwiftKey just throws *"This app doesn't support image insertion here"*.
+
+now the canvas advertises `image/*`, strips `DisableClipboard`, handles `commitContent` / `InputConnectionCompat` / Android 12+ drag-and-drop, and routes external clipboard images on `Ctrl+V` and context-menu Paste straight into `ONMPageViewModel.insertImage` (transcoding WebP/GIF/HEIC/AVIF to PNG automatically on a background thread).
+
 ### that newline bug where `fun` becomes `unf`
 
 you know the one. you hit Enter, start a new line, type `fun`, and it comes out `unf` because the cursor jumps back to the start.
@@ -74,7 +80,7 @@ on Android OneNote you mostly… couldn't. this is the part i wanted most.
 
 bold actually looks selected now (purple glow), same for italic/underline/strikethrough. font color and highlight are multi-tone, there's one-tap date/time, zoom −/100%/+, new page, share as plain text, and sharper PDF printouts up to 2.5× (capped so it doesn't eat all your memory).
 
-all the buttons in the bar are wired up — more formatting, bullets, alignment, styles, none of that dead-button stuff. the font picker has live search, the ribbon shows your current font size live, and tapping it opens a compact horizontal glass bar with a 15-stop Word/OneNote slider (`8`–`72`), `−`/`+` 1pt nudges, and tap-to-type custom sizes (like `10.5` or `13`). the font color icon also follows what you're actually typing in, instead of sticking on whatever you picked last.
+all the buttons in the bar are wired up — more formatting, bullets, alignment, styles, none of that dead-button stuff. the font picker (with live search) and styles menu drive `ONMPageViewModel` directly, so they open immediately even completely offline. the ribbon shows your current font size live, and tapping it opens a compact horizontal glass bar with a 15-stop Word/OneNote slider (`8`–`72`), `−`/`+` 1pt nudges, and tap-to-type custom sizes (like `10.5` or `13`). the font color icon also follows what you're actually typing in, instead of sticking on whatever you picked last.
 
 and the keyboard shortcuts iPadOS has but Android OneNote just… disables:
 
@@ -127,12 +133,13 @@ ruler, equation editor, ink-to-math. i don't use them, most people don't, and ha
 | Feature | Stock OneNote (Android) | OneNote for iPad | BetterOneNote |
 |---|---|---|---|
 | **Typing after Enter** | ❌ `fun` → `unf` cursor jump | ✅ | ✅ **Fixed** (`OMInputConnection`) |
+| **Image pasting** | ❌ *"doesn't support image insertion here"* | ✅ | ✅ **Fixed** (Gboard/Samsung/SwiftKey, `Ctrl+V`, Paste, drag & drop) |
 | **Tablet ribbon & chrome** | ❌ Scaled-up phone UI | ✅ iPadOS top bar | ✅ **Liquid Glass** top capsule + floating pill |
 | **Table creation** | ⚠️ Fixed 2×2 only | ✅ Grid picker | ✅ **6×8 drag grid**, `2×2`/`3×3`/`4×4` presets, Header row |
 | **Table editing on tablet** | ❌ No Table tab | ✅ | ✅ **Full contextual `Table` tab** (rows, cols, 20-color shading, borders, delete) |
 | **Hardware keyboard shortcuts** | ❌ Disabled | ✅ | ✅ **`Ctrl+B/I/U`**, lists (`Ctrl+.`/`/`/`1`), align (`Ctrl+L/E/R`), strike, clear |
 | **Live formatting state** | ⚠️ Barely visible | ✅ | ✅ **Purple active glow** + live cursor font size & color |
-| **Font & size pickers** | ⚠️ Cramped vertical lists | ✅ | ✅ **Searchable fonts** + horizontal 15-stop size slider & custom pt input |
+| **Font, Styles & size pickers** | ⚠️ Cramped / broken offline | ✅ | ✅ **Offline searchable fonts**, Styles & horizontal 15-stop size slider |
 | **Custom pens & highlighters** | ❌ Fixed 4 pens + 2 highlighters | ✅ | ✅ **Unlimited** custom presets (16 colors × 5 widths, reorderable) |
 | **Stylus-only drawing** | ⚠️ Missing on many tablets | ✅ | ✅ Native Settings toggle (finger pans, stylus inks) |
 | **Sync status indicator** | ❌ Buried in menus | ✅ | ✅ **Live toolbar cloud** + tap-to-sync |
@@ -169,11 +176,12 @@ java -jar morphe-desktop-2.6.3-all.jar patch \
 | `16.0.20625.20126` | ✅ tested |
 | anything newer | 🧪 experimental target included |
 
-Architectures: **arm64-v8a · armeabi-v7a · x86_64**. All three patches are on by default:
+Architectures: **arm64-v8a · armeabi-v7a · x86_64**. All four patches are on by default:
 
 1. **BetterOneNote Tablet Studio** — the ribbon, tables, draw pill, shortcuts, chrome.
-2. **Fix typing cursor jump** — the newline glitch.
-3. **OneNote Non-Root Native** — `libplat.so`, `sharedUserId`, MSAL spoof, versionCode normalization.
+2. **Enable image pasting** — Gboard / Samsung / SwiftKey clipboard & GIF paste, `Ctrl+V` / Paste, drag & drop.
+3. **Fix typing cursor jump** — the newline glitch.
+4. **OneNote Non-Root Native** — `libplat.so`, `sharedUserId`, MSAL spoof, versionCode normalization.
 
 > [!WARNING]
 > A re-signed build has a different signature than stock OneNote. **Back up / sync your notebooks first**, then uninstall stock OneNote before installing the patched build — Android won't install over a different signature, and uninstalling stock loses local unsynced data.
@@ -193,16 +201,16 @@ GITHUB_TOKEN="$(gh auth token)" \
 ./gradlew buildAndroid generatePatchesList
 ```
 
-Architecture: 1–5 line smali hooks matched by bytecode fingerprints in `patches/`, delegating to normal Java extension classes in `extensions/` (`BetterRibbon`, `BetterPageBridge`, `FontSizePopup`, `TablePopups`, `PenPresets`, `GlassIcons`, `LiquidGlassDrawable`, `BetterChrome`, `BetterCanvas`, `NonRootSpoof`).
+Architecture: 1–5 line smali hooks matched by bytecode fingerprints in `patches/`, delegating to normal Java extension classes in `extensions/` (`BetterImagePaste`, `BetterRibbon`, `BetterPageBridge`, `FontStylePopups`, `FontSizePopup`, `TablePopups`, `PenPresets`, `GlassIcons`, `LiquidGlassDrawable`, `BetterChrome`, `BetterCanvas`, `NonRootSpoof`).
 
 ## 📋 Patches index
 
 <!-- PATCHES_START -->
-> **[v1.4.1](https://github.com/MintOcha/BetterOneNote/releases/tag/v1.4.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**3 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.5.0](https://github.com/MintOcha/BetterOneNote/releases/tag/v1.5.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**4 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Microsoft OneNote**](PATCHES.md#microsoft-onenote-commicrosoftofficeonenote) | 3 | `16.0.20625.20126`, `16.0.20625.20070`, `16.0.19725.20156` | [`com.microsoft.office.onenote`](https://play.google.com/store/apps/details?id=com.microsoft.office.onenote) |
+| 1 | [**Microsoft OneNote**](PATCHES.md#microsoft-onenote-commicrosoftofficeonenote) | 4 | `16.0.20625.20126`, `16.0.20625.20070`, `16.0.19725.20156` | [`com.microsoft.office.onenote`](https://play.google.com/store/apps/details?id=com.microsoft.office.onenote) |
 <!-- PATCHES_END -->
 
 Full per-patch details: [`PATCHES.md`](PATCHES.md).

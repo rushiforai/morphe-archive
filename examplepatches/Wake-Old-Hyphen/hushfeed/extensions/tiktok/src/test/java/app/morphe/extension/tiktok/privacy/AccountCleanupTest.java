@@ -334,6 +334,37 @@ public class AccountCleanupTest {
         assertEquals("the one TikTok refused is still there", List.of("c0", "c2"), account.comments);
     }
 
+    @Test public void theBoxDropsItsCloseHintOnceTheRunEndsAndHasNoEmptyLog() {
+        // #650 on the S22: a cancelled run still said it keeps going if you close the box, and a
+        // run with nothing logged held a tall empty block.
+        FakeTikTok.Account account = new FakeTikTok.Account().withComments(2);
+        AccountCleanup.servicesForTests = account;
+        List<Runnable> later = new ArrayList<>();
+        AccountCleanup.executorForTests = later::add;
+        List<Integer> whileRunning = new ArrayList<>();
+        duringPause = pause -> {
+            if (pause == 1) {
+                looper.idle();
+                AlertDialog box = box();
+                assertNotNull("no removal box on screen", box);
+                whileRunning.add(inBox(box, CleanupBox.HINT_TAG).getVisibility());
+                whileRunning.add(((View) inBox(box, CleanupBox.LOG_TAG).getParent()).getVisibility());
+            }
+        };
+
+        AccountCleanup.startPickedComments(activity, List.of(
+                new AccountCleanupSources.Comment("c1", "first one", JUN_5)));
+        countDown();
+        later.get(0).run();
+        looper.idle();
+
+        assertEquals("before the first comment: the hint, and no log area yet",
+                List.of(View.VISIBLE, View.GONE), whileRunning);
+        assertEquals("Done. 1 removed.", shownText());
+        assertEquals(View.GONE, inBox(box(), CleanupBox.HINT_TAG).getVisibility());
+        assertEquals(View.VISIBLE, ((View) inBox(box(), CleanupBox.LOG_TAG).getParent()).getVisibility());
+    }
+
     @Test public void aTapOutsideTheBoxLeavesItAndCloseKeepsTheRunGoing() {
         FakeTikTok.Account account = new FakeTikTok.Account().withReposts(3);
         AccountCleanup.servicesForTests = account;
@@ -823,7 +854,7 @@ public class AccountCleanupTest {
         SettingsStatus.accountCleanupEnabled = true;
         SettingsMenuPreference privacy = privacyPage();
         List<Preference> rows = cleanupRows(privacy);
-        assertEquals(6, rows.size());
+        assertEquals(7, rows.size());
         assertEquals("Remove all reposts", rows.get(0).getTitle().toString());
         assertEquals("Removes every repost from your account one after another.", rows.get(0).getSummary().toString());
         assertEquals("Remove all likes", rows.get(1).getTitle().toString());
@@ -836,9 +867,12 @@ public class AccountCleanupTest {
         assertEquals("Deletes every comment you've posted one after another.", rows.get(3).getSummary().toString());
         assertEquals("Remove selected comments", rows.get(4).getTitle().toString());
         assertEquals("Pick comments from your comment history to delete.", rows.get(4).getSummary().toString());
-        assertEquals("Unfollow accounts that don't follow you back", rows.get(5).getTitle().toString());
+        assertEquals("Remove all notifications", rows.get(5).getTitle().toString());
+        assertEquals("Deletes every notification on your Activity page one after another.",
+                rows.get(5).getSummary().toString());
+        assertEquals("Unfollow accounts that don't follow you back", rows.get(6).getTitle().toString());
         assertEquals("Checks your followers first and says how many it found, then unfollows them one after "
-                + "another. Accounts that follow you back stay.", rows.get(5).getSummary().toString());
+                + "another. Accounts that follow you back stay.", rows.get(6).getSummary().toString());
         // The date range sits first under the heading, above the removals it applies to (#598).
         int heading = indexOf(privacy, rows.get(0)) - 2;
         assertEquals("Clean up your account", privacy.getPreference(heading).getTitle().toString());
@@ -857,7 +891,7 @@ public class AccountCleanupTest {
         AccountCleanup.servicesForTests = new FakeTikTok.Account();
         List<Runnable> later = new ArrayList<>();
         AccountCleanup.executorForTests = later::add;
-        Preference unfollow = rows.get(5);
+        Preference unfollow = rows.get(6);
         assertTrue(unfollow.getOnPreferenceClickListener().onPreferenceClick(unfollow));
         assertEquals("Checking who you follow: 0", shownText());
         assertEquals(1, later.size());
@@ -881,6 +915,57 @@ public class AccountCleanupTest {
         assertFalse("a comment TikTok took down isn't asked about",
                 account.requests.stream().anyMatch(request -> request.contains("taken-down")));
         assertEquals("every request but the first waited", account.requests.size() - 1, pauses.size());
+    }
+
+    @Test public void removeAllNotificationsDeletesEveryNotificationOnTheActivityPage() {
+        // #622: the Activity page's "All activity" list, read a page at a time and deleted one by
+        // one with TikTok's own delete, its id in the query.
+        FakeTikTok.Account account = new FakeTikTok.Account().withNotices(23, JUN_8);
+        AccountCleanup.servicesForTests = account;
+
+        AccountCleanup.start(activity, Kind.NOTIFICATIONS);
+        assertEquals("Removing all notifications in 5", shownText());
+        countDown();
+
+        assertEquals("Done. 23 removed.", shownText());
+        assertEquals(List.of(), account.notices);
+        assertEquals("doGet /aweme/v1/notice/multi/ {group_list=[{\"count\":20,\"group\":602,\"is_mark_read\":1,"
+                + "\"max_time\":0,\"min_time\":0}], scenario=0}", account.requests.get(0));
+        assertEquals("doPost /aweme/v1/notice/del/ {} query {notice_id=n0}", account.requests.get(1));
+        assertEquals(23, account.requests.stream().filter(request -> request.startsWith("doPost ")).count());
+        assertEquals("every request but the first waited", account.requests.size() - 1, pauses.size());
+    }
+
+    @Test public void aNotificationTikTokWontDeleteIsSkippedAndTheRestGo() {
+        FakeTikTok.Account account = new FakeTikTok.Account().withNotices(23, JUN_8);
+        account.noticeDeleteAnswers.put("n1", "{\"status_code\":2001,\"status_msg\":\"can't delete\"}");
+        AccountCleanup.servicesForTests = account;
+
+        AccountCleanup.start(activity, Kind.NOTIFICATIONS);
+        countDown();
+
+        assertEquals("Done. 22 removed, 1 skipped.", shownText());
+        assertEquals(List.of("n1"), account.notices);
+    }
+
+    @Test public void aDateRangeDeletesOnlyTheNotificationsInIt() {
+        // Older pages are asked for by the oldest time so far, past the ones a range leaves.
+        inNewYork();
+        FakeTikTok.Account account = new FakeTikTok.Account().withNotices(40, JUN_6 + 24 * 60);
+        AccountCleanup.servicesForTests = account;
+        Settings.ACCOUNT_CLEANUP_RANGE.save("older 2025-06-06");
+
+        AccountCleanup.start(activity, Kind.NOTIFICATIONS);
+        assertEquals("Removing notifications in 5\nOnly ones older than Jun 6, 2025", shownText());
+        countDown();
+
+        assertEquals("Done. 15 removed.", shownText());
+        // n0 to n24 were made on Jun 6, from 12:24am down to midnight, so they stay. The whole
+        // first page was theirs, so the second was asked for from n19's time.
+        assertEquals(java.util.stream.IntStream.rangeClosed(0, 24).mapToObj(index -> "n" + index).toList(),
+                account.notices);
+        assertTrue(account.requests.stream().anyMatch(request -> request.startsWith("doGet ")
+                && request.contains("\"max_time\":" + (JUN_6 + 5 * 60))));
     }
 
     @Test public void aCommentOnAVideoThatsGoneIsSkippedAndTheRestAreDeleted() {
@@ -1182,6 +1267,30 @@ public class AccountCleanupTest {
                 "list {cursor=0, count=20}"), account.requests);
     }
 
+    @Test public void aCommentWithNoTextIsLoggedByWhatItHolds() {
+        // #650 on the S22: three sticker comments went as "Removed: 7707095675251983135 (Nov 11, 2026)".
+        inNewYork();
+        FakeTikTok.Account account = new FakeTikTok.Account().withComments(4);
+        account.made.put("c0", JUN_8);
+        account.made.put("c1", JUN_7);
+        account.made.put("c2", JUN_5);
+        account.made.put("c3", JUN_5);
+        account.media.put("c0", "sticker");
+        account.media.put("c1", "audio");
+        account.media.put("c2", "photo");
+        AccountCleanup.servicesForTests = account;
+
+        AccountCleanup.start(activity, Kind.COMMENTS);
+        countDown();
+
+        assertEquals("Done. 4 removed.", shownText());
+        assertEquals(List.of(
+                "Removed: \"said c3\" (Jun 5, 2025)",
+                "Removed: [No text] (Jun 5, 2025)",
+                "Removed: [Voice comment] (Jun 7, 2025)",
+                "Removed: [Sticker] (Jun 8, 2025)"), boxLog());
+    }
+
     @Test public void commentsGoByWhenYouPostedThemAndPickedOnesTakeNoRange() {
         inNewYork();
         FakeTikTok.Account account = new FakeTikTok.Account().withComments(4);
@@ -1431,7 +1540,8 @@ public class AccountCleanupTest {
             String key = row.getKey();
             if (key != null && (key.equals("action_remove_reposts") || key.equals("action_remove_likes")
                     || key.equals("action_clear_favorites") || key.equals("action_remove_comments")
-                    || key.equals("action_pick_comments") || key.equals("action_unfollow_not_following_back"))) {
+                    || key.equals("action_pick_comments") || key.equals("action_remove_notifications")
+                    || key.equals("action_unfollow_not_following_back"))) {
                 rows.add(row);
             }
         }

@@ -20,32 +20,13 @@
 
 package me.toidicakhia.patches.locket.gold
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.util.matchSingle
-import me.toidicakhia.patches.locket.*
-import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
-import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
-
-private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
 @Suppress("unused")
-val locketUnlockGoldPatch = bytecodePatch(
+val locketUnlockGoldPatch = locketConfigTogglePatch(
     name = "Unlock Locket Gold",
     description = "Treats the account as a Locket Gold subscriber and removes the paywall.",
-    default = true
-) {
-    compatibleWith(LOCKET_COMPATIBILITY)
-    category(LocketCategories.GOLD)
-    dependsOn(locketExtraMenuPatch)
-    dependsOn(locketConfigConstantsPatch)
-    extendWith("extensions/extension.mpe")
-
-    execute {
-    // 🐉 unlock-gold-patch-dc4565
-        LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
-            addInstruction(1, "invoke-static {}, $SETTINGS->markGoldPatchApplied()V")
-        }
-    }
-}
+    category = LocketCategories.GOLD,
+    markMethod = "markGoldPatchApplied",
+)

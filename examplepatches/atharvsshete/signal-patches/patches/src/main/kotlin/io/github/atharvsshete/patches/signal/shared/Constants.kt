@@ -11,10 +11,8 @@ object Constants {
         apkFileType = ApkFileType.APK,
         appIconColor = 0x3A76F0,
         targets = listOf(
-            // Compatible across Signal Android versions that use Signal's Material 3 dark tokens
-            // and SignalTheme Compose color scheme (inspected against Signal Android v8.38.4).
             AppTarget(
-                version = null
+                version = "8.38.5"
             )
         )
     )

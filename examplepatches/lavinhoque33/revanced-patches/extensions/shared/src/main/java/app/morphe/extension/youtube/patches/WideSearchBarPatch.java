@@ -5,13 +5,15 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  *
  * Modified by lavinhoque33, 2026-11-16.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.youtube.patches;
 
 import static app.morphe.extension.shared.utils.ResourceUtils.getIdentifier;
 
-import android.content.Context;
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -19,6 +21,7 @@ import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -45,6 +48,7 @@ public class WideSearchBarPatch {
             Settings.ENABLE_WIDE_SEARCH_BAR_WITH_HEADER.get();
     private static final boolean WIDE_SEARCHBAR_YOU_TAB_ENABLED =
             Settings.ENABLE_WIDE_SEARCH_BAR_IN_YOU_TAB.get();
+    private static final boolean WIDE_SEARCHBAR_GLASS_ENABLED = Settings.ENABLE_WIDE_SEARCH_BAR_GLASS.get();
     private static final int ID_YOUTUBE_LOGO = getIdentifier("youtube_logo", ResourceType.ID);
     private static int searchIconId;
     private static final String SEARCH_HINT = ResourceUtils.getString("search_hint");
@@ -52,6 +56,8 @@ public class WideSearchBarPatch {
 
     private static WeakReference<View> searchButtonViewParentRef = new WeakReference<>(null);
     private static WeakReference<View> searchButtonViewRef = new WeakReference<>(null);
+    private static WeakReference<View> glassSearchBoxRef = new WeakReference<>(null);
+    private static WeakReference<View> stockSearchHiddenForGlassRef = new WeakReference<>(null);
 
     static {
         // Change listener is needed to handle YT hardware back button handler
@@ -66,6 +72,7 @@ public class WideSearchBarPatch {
      */
     public static void setSearchButtonView(String enumName, View parentView, ImageView imageView) {
         if (WIDE_SEARCHBAR_ENABLED && NavigationButton.SEARCH.ytEnumNames.contains(enumName)) {
+            restoreStockSearchForGlass(parentView);
             searchButtonViewParentRef = new WeakReference<>(parentView);
             searchButtonViewRef = new WeakReference<>(imageView);
             hideSearchButton(parentView, NavigationButton.getSelectedNavigationButton());
@@ -77,19 +84,54 @@ public class WideSearchBarPatch {
             if (searchParentView == null) {
                 return;
             }
-            if (activeButton != NavigationButton.HOME &&
-                    activeButton != NavigationButton.SUBSCRIPTIONS &&
-                    activeButton != NavigationButton.NOTIFICATIONS &&
-                    !(WIDE_SEARCHBAR_YOU_TAB_ENABLED && activeButton == NavigationButton.LIBRARY)) {
+            boolean wideSearchTab = activeButton == NavigationButton.HOME
+                    || activeButton == NavigationButton.SUBSCRIPTIONS
+                    || activeButton == NavigationButton.NOTIFICATIONS
+                    || WIDE_SEARCHBAR_YOU_TAB_ENABLED && activeButton == NavigationButton.LIBRARY;
+            if (!wideSearchTab || NavigationBar.isBackButtonVisible()) {
+                restoreStockSearchForGlass(null);
                 return;
             }
-            if (NavigationBar.isBackButtonVisible()) {
-                return; // User has navigated into a channel page or other subpage.
-            }
 
-            searchParentView.setVisibility(View.GONE);
+            if (WIDE_SEARCHBAR_GLASS_ENABLED) {
+                View glassSearchBox = glassSearchBoxRef.get();
+                if (glassSearchBox == null || !glassSearchBox.isAttachedToWindow()
+                        || !glassSearchBox.isShown() || glassSearchBox.getWidth() == 0
+                        || glassSearchBox.getRootView() != searchParentView.getRootView()
+                        || containsSearchBox(searchParentView, glassSearchBox)) {
+                    restoreStockSearchForGlass(null);
+                    return;
+                }
+
+                // Don't claim a native button another toolbar setting has already hidden.
+                if (searchParentView.getVisibility() == View.VISIBLE) {
+                    stockSearchHiddenForGlassRef = new WeakReference<>(searchParentView);
+                    searchParentView.setVisibility(View.GONE);
+                }
+            } else {
+                searchParentView.setVisibility(View.GONE);
+            }
         } catch (Exception ex) {
             Logger.printException(() -> "hideSearchButton failure", ex);
+        }
+    }
+
+    private static boolean containsSearchBox(View stockSearch, View searchBox) {
+        for (ViewParent parent = searchBox.getParent(); parent != null; parent = parent.getParent()) {
+            if (parent == stockSearch) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void restoreStockSearchForGlass(@Nullable View except) {
+        View hiddenSearch = stockSearchHiddenForGlassRef.get();
+        if (hiddenSearch != null && hiddenSearch != except) {
+            stockSearchHiddenForGlassRef.clear();
+            if (hiddenSearch.getVisibility() == View.GONE) {
+                hiddenSearch.setVisibility(View.VISIBLE);
+            }
         }
     }
 
@@ -108,26 +150,26 @@ public class WideSearchBarPatch {
 
             final boolean rightToLeftLocale = Utils.isRightToLeftLocale();
 
-            final int backgroundColor = ThemeUtils.getEditTextBackground();
-            final int textColor = ThemeUtils.adjustColorBrightness(
-                    ThemeUtils.getAppForegroundColor(), 1.60f, 0.67f);
-
             TextView wideSearchBox = new TextView(toolbarViewGroup.getContext());
             wideSearchBox.setPadding(Utils.dipToPixels(12), 0, Utils.dipToPixels(12), 0);
             wideSearchBox.setText(SEARCH_HINT);
             wideSearchBox.setTextSize(16);
-            wideSearchBox.setTextColor(textColor);
             wideSearchBox.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
             wideSearchBox.setSingleLine(true);
             wideSearchBox.setEllipsize(TextUtils.TruncateAt.END);
-            wideSearchBox.setFocusable(false);
+            wideSearchBox.setFocusable(WIDE_SEARCHBAR_GLASS_ENABLED);
             wideSearchBox.setClickable(true);
 
-            GradientDrawable searchBackground = new GradientDrawable();
-            searchBackground.setShape(GradientDrawable.RECTANGLE);
-            searchBackground.setCornerRadius(Utils.dipToPixels(24));
-            searchBackground.setColor(backgroundColor);
-            wideSearchBox.setBackground(searchBackground);
+            if (WIDE_SEARCHBAR_GLASS_ENABLED) {
+                GlassWideSearchBar.style(wideSearchBox);
+            } else {
+                wideSearchBox.setTextColor(ThemeUtils.adjustColorBrightness(
+                        ThemeUtils.getAppForegroundColor(), 1.60f, 0.67f));
+                GradientDrawable searchBackground = new GradientDrawable();
+                searchBackground.setCornerRadius(Utils.dipToPixels(24));
+                searchBackground.setColor(ThemeUtils.getEditTextBackground());
+                wideSearchBox.setBackground(searchBackground);
+            }
 
             if (searchIconId == 0) {
                 searchIconId = ResourceUtils.getIdentifier("revanced_settings_search_icon",
@@ -136,9 +178,11 @@ public class WideSearchBarPatch {
             Drawable searchIcon = searchIconId == 0 ? null : wideSearchBox.getContext().getDrawable(searchIconId);
             if (searchIcon != null) {
                 searchIcon = searchIcon.mutate();
-                searchIcon.setTint(textColor);
+                searchIcon.setTint(wideSearchBox.getCurrentTextColor());
 
-                if (rightToLeftLocale) {
+                if (WIDE_SEARCHBAR_GLASS_ENABLED) {
+                    wideSearchBox.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, searchIcon, null);
+                } else if (rightToLeftLocale) {
                     wideSearchBox.setCompoundDrawablesWithIntrinsicBounds(null, null, searchIcon, null);
                 } else {
                     wideSearchBox.setCompoundDrawablesWithIntrinsicBounds(searchIcon, null, null, null);
@@ -147,11 +191,8 @@ public class WideSearchBarPatch {
             }
 
             View logoView = toolbarViewGroup.findViewById(ID_YOUTUBE_LOGO);
-            if (!WIDE_SEARCHBAR_WITH_HEADER_ENABLED && logoView != null) {
-                logoView.setVisibility(View.GONE);
-            }
             final int sideMargin = Utils.dipToPixels(10);
-            final int searchBarHeight = Utils.dipToPixels(32);
+            final int searchBarHeight = Utils.dipToPixels(WIDE_SEARCHBAR_GLASS_ENABLED ? 48 : 32);
 
             ViewGroup.MarginLayoutParams currentViewGroupParams;
             if (toolbarViewGroup instanceof LinearLayout) {
@@ -193,19 +234,7 @@ public class WideSearchBarPatch {
             }
             wideSearchBox.setLayoutParams(currentViewGroupParams);
 
-            wideSearchBox.setOnClickListener(view -> {
-                View searchButtonView = searchButtonViewRef.get();
-                if (searchButtonView != null) {
-                    searchButtonView.callOnClick();
-                } else {
-                    Logger.printDebug(() -> "Using search intent");
-                    Intent intent = new Intent();
-                    intent.setAction("com.google.android.youtube.action.open.search");
-                    Context context = Utils.getActivity();
-                    intent.setPackage(context.getPackageName());
-                    context.startActivity(intent);
-                }
-            });
+            wideSearchBox.setOnClickListener(WideSearchBarPatch::openSearch);
 
             int targetIndex = toolbarViewGroup.getChildCount();
             if (logoView != null) {
@@ -216,8 +245,66 @@ public class WideSearchBarPatch {
             }
 
             toolbarViewGroup.addView(wideSearchBox, targetIndex);
+            if (WIDE_SEARCHBAR_GLASS_ENABLED) {
+                trackGlassSearchBox(wideSearchBox);
+            }
+            if (!WIDE_SEARCHBAR_WITH_HEADER_ENABLED && logoView != null) {
+                logoView.setVisibility(View.GONE);
+            }
         } catch (Exception ex) {
             Logger.printException(() -> "initializeContainer failure", ex);
+        }
+    }
+
+    private static void trackGlassSearchBox(View searchBox) {
+        // The toolbar button hook can run before the wide search box attaches and gets its size.
+        searchBox.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
+                onGlassSearchBoxReady(view));
+        searchBox.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View view) {
+                if (view.isLaidOut()) {
+                    onGlassSearchBoxReady(view);
+                }
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View view) {
+                if (glassSearchBoxRef.get() == view) {
+                    glassSearchBoxRef.clear();
+                    restoreStockSearchForGlass(null);
+                }
+            }
+        });
+    }
+
+    private static void onGlassSearchBoxReady(View searchBox) {
+        if (glassSearchBoxRef.get() != searchBox) {
+            glassSearchBoxRef = new WeakReference<>(searchBox);
+        }
+        View searchParent = searchButtonViewParentRef.get();
+        if (searchParent != null) {
+            hideSearchButton(searchParent, NavigationButton.getSelectedNavigationButton());
+        }
+    }
+
+    private static void openSearch(View searchBox) {
+        View searchButton = searchButtonViewRef.get();
+        if (searchButton != null && searchButton.isAttachedToWindow()
+                && searchButton.getWindowToken() == searchBox.getWindowToken()
+                && searchButton.callOnClick()) {
+            return;
+        }
+
+        Activity activity = Utils.getActivity();
+        if (activity != null) {
+            Intent intent = new Intent("com.google.android.youtube.action.open.search")
+                    .setPackage(activity.getPackageName());
+            try {
+                activity.startActivity(intent);
+            } catch (ActivityNotFoundException ex) {
+                Logger.printException(() -> "Search activity not found", ex);
+            }
         }
     }
 }

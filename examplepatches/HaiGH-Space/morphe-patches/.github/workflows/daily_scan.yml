@@ -3,7 +3,7 @@ name: APK Flutter & PairIP Scanner
 on:
   schedule:
     # Runs automatically every 4 hours (500 apps/run -> up to 3,000 apps/day)
-    - cron: '0 */4 * * *'
+    - cron: '30 */4 * * *'
   workflow_dispatch:
 
 permissions:
@@ -16,6 +16,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: apk-scanner
 
       - name: Set up Python
         uses: actions/setup-python@v5

@@ -16,6 +16,7 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.lang.ref.ReferenceQueue;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -552,7 +553,7 @@ public final class Pins {
             if (adapter == null || list == null) return;
             IdentityHashMap<Object, Integer> base = BASE_ORDER.get(adapter);
             if (base == null) {
-                base = new IdentityHashMap<Object, Integer>();
+                base = new IdentityHashMap<Object, Integer>(list.size());
                 BASE_ORDER.put(adapter, base);
             }
             boolean recapture = base.isEmpty();
@@ -582,17 +583,6 @@ public final class Pins {
     private static final class Row {
         final String id;
         final String title;
-        /**
-         * What the app itself drew on this row, before any marker went on it.
-         *
-         * In every app so far this is the same string as `title`, because those rows show the title
-         * field and nothing else. It is recorded anyway so that decorate() puts the marker on top of
-         * the app's own label instead of rewriting the row from the identity field: an app whose row
-         * shows a composed label (PlayZ's other adapter mode draws "category | event") would lose
-         * half of that label the moment a category was pinned. Guarding against the shape that does
-         * not exist yet is cheaper than finding it from a bug report.
-         */
-        volatile String drawn;
         /** the focusable card the D-pad lands on; focus must go here, not to the title view */
         final View root;
         Row(String id, String title, View root) { this.id = id; this.title = title; this.root = root; }
@@ -781,7 +771,7 @@ public final class Pins {
             }
             int unmatched = unmatchedPins(list);
             trace("onSubmit: " + list.size() + " items, pinned=" + current().size()
-                    + (unmatched == 0 ? "" : " [of which " + unmatched + " match NO row]")
+                    + (unmatched == 0 ? "" : " [of which " + unmatched + " match no row in this list]")
                     + ", sorted=" + (sorted != list) + ", first=" + titleOf(sorted.isEmpty() ? null : sorted.get(0)));
             return sorted;
         } catch (Throwable t) {
@@ -1191,10 +1181,18 @@ public final class Pins {
             Set<String> pins = current();
             if (pins.isEmpty()) return;
             List<String> order = new ArrayList<String>(pins);
+            // Index exact IDs once: scanning reflectively for each pin made an ordinary large
+            // list quadratic even when every pin already matched. Preserve the slower spelling
+            // and ambiguity checks for pins that genuinely have no exact match.
+            Set<String> visibleIds = new HashSet<String>();
+            for (Object item : list) {
+                String id = idOf(item);
+                if (id != null) visibleIds.add(id);
+            }
             boolean changed = false;
             for (int i = 0; i < order.size(); i++) {
                 String pin = order.get(i);
-                if (pin == null || listContains(pin, list)) continue;   // exact match: nothing to do
+                if (pin == null || visibleIds.contains(pin)) continue;  // exact match: nothing to do
                 String exact = null;
                 int hits = 0;
                 for (int j = 0; j < list.size(); j++) {
@@ -1253,11 +1251,16 @@ public final class Pins {
      */
     private static int unmatchedPins(List list) {
         try {
+            Set<String> visible = new HashSet<String>();
+            if (list != null) for (Object item : list) {
+                String id = idOf(item);
+                if (id != null) visible.add(id);
+            }
             int miss = 0;
             for (String id : current()) {
-                if (!listContains(id, list) && !isPinnedId(id, current())) {
+                if (!visible.contains(id)) {
                     miss++;
-                    trace("  orphan pin: '" + id + "' is pinned but no row carries it");
+                    if (miss <= 5) trace("  pin absent from current list: '" + id + "'");
                 }
             }
             return miss;
@@ -1337,7 +1340,7 @@ public final class Pins {
 
     /** Rank per item, worked out in one pass. Identity-keyed so a repeated category is handled. */
     private static IdentityHashMap<Object, Integer> pinRanks(List list) {
-        IdentityHashMap<Object, Integer> out = new IdentityHashMap<Object, Integer>();
+        IdentityHashMap<Object, Integer> out = new IdentityHashMap<Object, Integer>(list.size());
         Set<String> pin = current();
         HashMap<String, Integer> rankOfId = new HashMap<String, Integer>(Math.max(16, pin.size() * 2));
         int r = 0;
@@ -1464,14 +1467,7 @@ public final class Pins {
      */
     public static void bindRow(Object binding, Object item) {
         try {
-            if (binding == null || item == null) return;
-            Object idField = field(item, idFieldName());
-            Object titleField = field(item, titleFieldName());
-            if (idField == null || titleField == null) return;   // unknown model shape -> leave the row alone
-            String id = String.valueOf(idField);
-            String title = String.valueOf(titleField);
-            if (id.length() == 0 || "null".equals(id)) return;    // never key a pin on a non-id
-
+            if (binding == null) return;
             // The object that actually carries the card and the title. On four apps that is the
             // binding handed to the bind; on CRICFy it is the view-binding one hop inside it.
             Object holder = binding;
@@ -1484,16 +1480,28 @@ public final class Pins {
             View rootView = root instanceof View ? (View) root : null;
 
             Object titleView = field(holder, rowTitleFieldName());
-            // What the app just drew on this row, captured before decorate() can touch it. bindRow
-            // runs after the app's own setText, so this is the app's text, not ours.
-            String drawn = drawnText(titleView);
+            Object idField = item == null ? null : field(item, idFieldName());
+            Object titleField = item == null ? null : field(item, titleFieldName());
+            String id = idField == null ? null : String.valueOf(idField);
+            if (id == null || id.length() == 0 || "null".equals(id) || titleField == null) {
+                // A recycled card must not retain the preceding category's listener or row claim
+                // when this item cannot be identified. Do not make an unknown row pinnable.
+                synchronized (ROW_LOCK) {
+                    if (titleView instanceof View) rows.remove((View) titleView);
+                    if (rootView != null) rows.remove(rootView);
+                }
+                installLongPress(rootView, null, null);
+                return;
+            }
+            String title = String.valueOf(titleField);
+            // bindRow can run before the app writes the new text. Never capture the current
+            // text here: on a recycled holder it still belongs to the preceding category.
             if (titleView instanceof View) {
                 // With no card there is nothing to press and nothing to move, so registering the
                 // title view would only claim that category on a view the app draws itself - and a
                 // claim that cannot be honoured is how a stale menu offers the wrong category.
                 if (rootView != null) {
                     Row r = new Row(id, title, rootView);
-                    r.drawn = drawn;
                     synchronized (ROW_LOCK) { rows.put((View) titleView, r); }
                 } else {
                     synchronized (ROW_LOCK) { rows.remove((View) titleView); }
@@ -1664,13 +1672,12 @@ public final class Pins {
      * The text this row shows with no marker on it.
      *
      * Strips a marker we put there ourselves and keeps everything else verbatim, so a composed
-     * label survives decoration, un-decoration and re-decoration. Falls back to the title field
-     * only when the view carries no text at all, which is the state of a freshly created holder.
+     * label survives decoration, un-decoration and re-decoration. An empty or null live label is
+     * intentional and must not resurrect text captured from an earlier item in a recycled view.
      */
     private static String drawnLabel(View titleView, Row row) {
         String live = drawnText(titleView);
-        if (live == null || live.length() == 0) live = row.drawn;
-        if (live == null || live.length() == 0) return row.title;
+        if (live == null) return "";
         if (live.startsWith(MARK)) return live.substring(MARK.length());
         if (live.startsWith(ARRANGE_MARK)) return live.substring(ARRANGE_MARK.length());
         return live;
@@ -2465,13 +2472,18 @@ public final class Pins {
             // requestFocus() on a child the RecyclerView thinks is off screen is answered by
             // scrolling it fully into view. If the card already has focus, asking again is what
             // produced the small scroll on every single press.
-            if (v.isFocused()) return;
-            v.requestFocus();
-            // submitList is asynchronous: DiffUtil moves the rows on a later frame, and focus taken
-            // now can be dropped when that happens. Re-assert once after the update has landed -
-            // on a remote, losing focus loses the mode.
+            if (!v.isFocused()) v.requestFocus();
+            // Check on the next frame even if focus is currently held: an async list update can
+            // drop it. Never reclaim focus after Done, detach, or recycling to another category.
+            final String id = arrangingId;
+            final int gen = pendingFocusGen;
             v.post(new Runnable() {
-                public void run() { try { v.requestFocus(); } catch (Throwable ignored) { } }
+                public void run() {
+                    try {
+                        if (gen == pendingFocusGen && id != null && id.equals(arrangingId) && v.isAttachedToWindow()
+                                && findRow(id) == v && !v.isFocused()) v.requestFocus();
+                    } catch (Throwable ignored) { }
+                }
             });
         } catch (Throwable ignored) { }
     }
@@ -2728,6 +2740,18 @@ public final class Pins {
             // different orders.
             Method setter = findNamed(adapter.getClass(), app.setter);
             if (setter != null) {
+                // Both setters may append a loading sentinel to their own live list. Remove only
+                // the indexed sentinel on resubmit; incoming app lists and other nulls stay intact.
+                String model = modelName();
+                String owner = "xr".equals(model) ? "qk" : "yc.b".equals(model) ? "oc.b" : null;
+                String loadingField = "xr".equals(model) ? "e" : "f";
+                if (owner != null && list == adapterList(adapter) && Class.forName(owner).isInstance(adapter)) {
+                    int loading = intField(adapter, loadingField, -1);
+                    if (loading >= 0 && loading < list.size() && list.get(loading) == null) {
+                        list = new ArrayList(list);
+                        list.remove(loading);
+                    }
+                }
                 List sorted = sortedCopy(list, adapter);
                 if (sorted == null) { trace("resubmit: sortedCopy failed -> nothing redrawn"); return; }
                 trace("resubmit: via setter '" + app.setter + "', items=" + list.size()
@@ -2961,8 +2985,42 @@ public final class Pins {
     }
 
     private static final Object PENDING_LOCK = new Object();
-    private static final IdentityHashMap<Object, PendingAnchor> PENDING_ANCHORS =
-            new IdentityHashMap<Object, PendingAnchor>();
+
+    /** A differ must not be kept alive merely because its async commit never arrives. */
+    private static final class PendingDifferKey extends WeakReference<Object> {
+        final int identityHash;
+        PendingDifferKey(Object value, ReferenceQueue<Object> queue) {
+            super(value, queue);
+            identityHash = System.identityHashCode(value);
+        }
+        @Override public int hashCode() { return identityHash; }
+        @Override public boolean equals(Object other) {
+            if (this == other) return true;
+            if (!(other instanceof PendingDifferKey)) return false;
+            Object value = get();
+            return value != null && value == ((PendingDifferKey) other).get();
+        }
+    }
+
+    /** All operations occur while PENDING_LOCK is held; keys compare by identity, not equals. */
+    private static final class PendingAnchorStore {
+        final ReferenceQueue<Object> stale = new ReferenceQueue<Object>();
+        final HashMap<PendingDifferKey, PendingAnchor> entries =
+                new HashMap<PendingDifferKey, PendingAnchor>();
+        private void reap() {
+            PendingDifferKey key;
+            while ((key = (PendingDifferKey) stale.poll()) != null) entries.remove(key);
+        }
+        void put(Object differ, PendingAnchor anchor) {
+            reap();
+            entries.put(new PendingDifferKey(differ, stale), anchor);
+        }
+        PendingAnchor remove(Object differ) {
+            reap();
+            return entries.remove(new PendingDifferKey(differ, null));
+        }
+    }
+    private static final PendingAnchorStore PENDING_ANCHORS = new PendingAnchorStore();
 
     public static void seeAdapterRecycler(Object rv, Object adapter) {
         if (!(rv instanceof ViewGroup) || adapter == null) return;

@@ -18,8 +18,8 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private object FollowSystemPreference : Fingerprint(
-    definingClass = "Lorg/chromium/support_lib_boundary/util/b;",
-    name = "b0", parameters = emptyList(), returnType = "Z"
+    definingClass = "Lcom/zomato/android/zmediakit/utils/a;",
+    name = "S", parameters = emptyList(), returnType = "Z"
 )
 
 @Suppress("unused")
@@ -31,8 +31,8 @@ val defaultSystemAppearance = patch(
     compatibleWith(Compatibility(
         name = "Blinkit", packageName = "com.grofers.customerapp",
         apkFileType = ApkFileType.APKM, appIconColor = 0xF8CB46,
-        targets = listOf(AppTarget(version = "18.44.0",
-            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180440), isExperimental = false))
+        targets = listOf(AppTarget(version = "18.45.1",
+            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180451), isExperimental = false))
     ))
     execute {
         val m = FollowSystemPreference.method

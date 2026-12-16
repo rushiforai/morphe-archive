@@ -27,8 +27,7 @@ val removeAdsAndBloatPatch = bytecodePatch(
     extendWith("extensions/mxplayer.mpe")
 
     execute {
-        // Adding this card to an already-patched APK must still work, so skip only when this
-        // card itself has run before - the marker is written at the end of the body below.
+        mxSelections.add("ads")
         if (mxAlreadyPatched) return@execute
         // A rerun stops in mxIntegrityCorePatch, which this patch depends on; see the marker note there.
 
@@ -52,36 +51,13 @@ val removeAdsAndBloatPatch = bytecodePatch(
 
             // SharedStateManager: `b()Z` delegates to `A0()Z` (3.3.1/3.4.0) or `z0()Z` (3.4.1).
             // Resolve the target dynamically from `b()Z` and force both to `false`.
-            val sharedStateClass = SharedStateManagerInitFingerprint.classDef
-            val isAdEnabledBridge = sharedStateClass.requireMethod("b", "Z", emptyList())
-            val isAdEnabledTargets = isAdEnabledBridge.instructions
-                .filterIsInstance<ReferenceInstruction>()
-                .mapNotNull { it.reference as? MethodReference }
-                .filter { it.definingClass == sharedStateClass.type && it.parameterTypes.isEmpty() && it.returnType == "Z" }
-                .distinct()
-            if (isAdEnabledTargets.size > 1) {
-                throw PatchException("Failed to resolve a unique SharedStateManager->b()Z target on ${sharedStateClass.type}")
-            }
-            // Idempotent: a previous run already replaced `b()Z` with `return false`, so its delegation
-            // call is gone and there is nothing left to resolve. Only the zero-match case may be skipped -
-            // a genuine ambiguity still throws above.
-            if (isAdEnabledTargets.size == 1) {
-                sharedStateClass.returnBoolean(isAdEnabledBridge, false)
-                sharedStateClass.returnBoolean(
-                    sharedStateClass.requireMethod(isAdEnabledTargets.single().name, "Z", emptyList()),
-                    false,
-                )
-            }
-
-            // SharedStateManager's non-`m` `()V` method (`P` in 3.3.1, `O` in 3.4.0/3.4.1) is the
-            // mediation SDK bootstrap method name shared with `AdManagerV2`.
-            val sdkBootstrapName = sharedStateClass.methods.singleOrNull {
-                it.parameterTypes.isEmpty() &&
-                    it.returnType == "V" &&
-                    it.name != "<init>" &&
-                    it.name != "<clinit>" &&
-                    it.name != "m"
-            }?.name ?: throw PatchException("Failed to locate a unique mediation bootstrap method on ${sharedStateClass.type}")
+            // SharedStateManager: the named class is gone in 3.7.1 (full R8). Its mediation
+            // bootstrap is shared with AdManagerV2 as `run()` - a byte-selector Runnable that
+            // dispatches InMobi/Facebook/adConfigUpdateLatency/tracking init. The is-Ad-enabled
+            // gate moved to the ad-config object `gll.a()Z` (field z), which the BannerManager
+            // step below forces false (it is the ActivityScreen.G9 banner gate and the flag every
+            // placement reads through ws/rla).
+            val sdkBootstrapName = SharedStateManagerInitFingerprint.method.name
 
             val adManagerClass = AdManagerV2InitFingerprint.classDef
             adManagerClass.returnVoid(adManagerClass.requireMethod(sdkBootstrapName, "V", emptyList()))
@@ -109,13 +85,10 @@ val removeAdsAndBloatPatch = bytecodePatch(
             // `b(...,Z,JSONObject)Z` -> `false`, and both `()Z` readiness checks reading `this.d` -> `false`.
             val interstitialClass = InterstitialShowFingerprint.classDef
             interstitialClass.returnBoolean(InterstitialShowFingerprint.method, false)
-            interstitialClass.returnVoid(
-                interstitialClass.methods.first { it.name == "a" && it.returnType == "V" && it.parameterTypes.size == 3 },
-            )
-            interstitialClass.returnBoolean(
-                interstitialClass.methods.first { it.name == "b" && it.returnType == "Z" && it.parameterTypes.size == 3 },
-                false,
-            )
+            interstitialClass.methods.firstOrNull { it.name == "a" && it.returnType == "V" && it.parameterTypes.size == 3 }
+                ?.let { interstitialClass.returnVoid(it) }
+            interstitialClass.methods.firstOrNull { it.name == "b" && it.returnType == "Z" && it.parameterTypes.size == 3 }
+                ?.let { interstitialClass.returnBoolean(it, false) }
             val interstitialReadyChecks = interstitialClass.methods.filter { candidate ->
                 candidate.parameterTypes.isEmpty() &&
                     candidate.returnType == "Z" &&
@@ -131,7 +104,9 @@ val removeAdsAndBloatPatch = bytecodePatch(
 
             // RewardedAdPlacement: `(AdCall)Z` (`q`/`s`) -> `false`, `b(AdCall,Z,JSONObject)Z` -> `false`,
             // `(Z)V` referencing `AdCall` (`r`/`u`) -> `void`, and `()Z` readiness checks (`k,p`/`l,r`) -> `false`.
-            val rewardedClass = RewardedAdPlacementInitFingerprint.classDef
+            // RewardedAdPlacement is gone in 3.7.1 (monetize/v2/loader removed with AdCall); skip when absent.
+            val rewardedClass = RewardedAdPlacementInitFingerprint.classDefOrNull
+            if (rewardedClass != null) {
             rewardedClass.returnBoolean(
                 rewardedClass.methods.first {
                     it.returnType == "Z" && it.parameterTypes == listOf("Lcom/mxplay/monetize/v2/loader/AdCall;")
@@ -156,17 +131,18 @@ val removeAdsAndBloatPatch = bytecodePatch(
                 .toList()
                 .forEach { rewardedClass.returnBoolean(it, false) }
 
-            // TrayNative: `b(AdCall,Z,JSONObject)Z -> false`.
-            val trayNativeClass = TrayNativeInitFingerprint.classDef
-            trayNativeClass.returnBoolean(
-                trayNativeClass.methods.first { it.name == "b" && it.returnType == "Z" && it.parameterTypes.size == 3 },
-                false,
-            )
+            }
+            // TrayNative: gone with AdCall in 3.7.1; skip when absent.
+            val trayNativeClass = TrayNativeInitFingerprint.classDefOrNull
+            trayNativeClass?.let { cls ->
+                cls.methods.firstOrNull { it.name == "b" && it.returnType == "Z" && it.parameterTypes.size == 3 }
+                    ?.let { cls.returnBoolean(it, false) }
+            }
 
             // VideoRollManager: return MX Player's built-in non-null disabled roll fallback field from `a(String)`.
             val videoRollClass = VideoRollManagerInitFingerprint.classDef
             val lookupMethod = videoRollClass.methods.first {
-                it.name == "a" && it.parameterTypes == listOf("Ljava/lang/String;")
+                it.name == "c" && it.parameterTypes == listOf("Ljava/lang/String;")
             }
             val dummyFieldRef = lookupMethod.instructions
                 .filterIsInstance<ReferenceInstruction>()
@@ -185,9 +161,9 @@ val removeAdsAndBloatPatch = bytecodePatch(
             // OpenAds, WelcomeAdFeatureFlag & LocalOnlyExitAdTest.
             val openAdsClass = OpenAdsShowWelcomeFingerprint.classDef
             openAdsClass.returnVoid(OpenAdsShowWelcomeFingerprint.method)
-            openAdsClass.returnVoid(
-                openAdsClass.requireMethod("f", "V", listOf("Landroid/app/Activity;")),
-            )
+            openAdsClass.methods.firstOrNull {
+                it.name == "f" && it.returnType == "V" && it.parameterTypes == listOf("Landroid/app/Activity;")
+            }?.let { openAdsClass.returnVoid(it) }
 
             // WelcomeAdFeatureFlag (`Ltel;`): `b()Z` and `a()Z` are inverted disable flags (`return !z;`,
             // where `true` = Welcome Ad / cache DISABLED). Returning `true` sets `ActivityWelcomeMX.q0 = !tel.b()`
@@ -314,8 +290,8 @@ val removeAdsAndBloatPatch = bytecodePatch(
 
             val disabledGates = listOf(
                 "i", // isIndia
-                "o", // isSouthAsiaExIndia
-                "F", // onlineOpen (mxplay OTT streaming)
+                "q", // isSouthAsiaExIndia (o -> q in 3.7.1; caller set = referral/region flows)
+                "z", // onlineOpen (F -> z in 3.7.1; caller set = OTT entrances/tab config)
                 "y", // liveOpen (Live TV)
                 "A", // mxtubeOpen (MX Tube)
                 "w", // gameOpen (MX Games)
@@ -376,7 +352,9 @@ val removeAdsAndBloatPatch = bytecodePatch(
             // Remove Page 1 Home banner/native ad row (`Ka`/`Ha` with `"topPageOffset"`),
             // floating promo button (`Ra`/`Oa` with `"fab_local"`), and Home shortcut strip hooks.
             val adMediaListClass = AdMediaListAttachFabFingerprint.classDef
-            adMediaListClass.returnVoid(AdMediaListAttachFabFingerprint.method)
+            // Locate the topPageOffset ad-row method BEFORE voiding the fingerprint
+            // target - in 3.7.1 both are the same method (`n9(Lauh;List)V`), and
+            // voiding first erases the string the lookup depends on.
             val insertNativeAdRows = adMediaListClass.methods.firstOrNull {
                 it.returnType == "V" &&
                     it.parameterTypes.size == 2 &&
@@ -384,10 +362,14 @@ val removeAdsAndBloatPatch = bytecodePatch(
                     it.containsString("topPageOffset")
             } ?: throw PatchException("AdMediaListFragment native/banner ad insertion method not found")
             adMediaListClass.returnVoid(insertNativeAdRows)
+            if (AdMediaListAttachFabFingerprint.method != insertNativeAdRows) {
+                adMediaListClass.returnVoid(AdMediaListAttachFabFingerprint.method)
+            }
 
             val requestTilesMethod = adMediaListClass.methods.firstOrNull { candidate ->
                 candidate.returnType == "V" &&
                     candidate.parameterTypes == listOf("Z") &&
+                    candidate.name != "setUserVisibleHint" &&
                     candidate.instructions.any { insn ->
                         val fRef = (insn as? ReferenceInstruction)?.reference as? FieldReference
                         fRef?.type == LOCAL_TILES_MANAGER_CLASS
@@ -396,10 +378,10 @@ val removeAdsAndBloatPatch = bytecodePatch(
             adMediaListClass.returnVoid(requestTilesMethod)
 
             val inflateEmptyTileHeader = adMediaListClass.methods.firstOrNull {
-                it.returnType == "V" &&
+                it.returnType == "Z" &&
                     it.parameterTypes == listOf(TILE_RESOURCES_CLASS, TILE_RESOURCES_CLASS)
-            } ?: throw PatchException("AdMediaListFragment (TileResources, TileResources)V method not found")
-            adMediaListClass.returnVoid(inflateEmptyTileHeader)
+            } ?: throw PatchException("AdMediaListFragment (TileResources, TileResources)Z method not found")
+            adMediaListClass.returnBoolean(inflateEmptyTileHeader, false)
 
             val injectTileStripRow = adMediaListClass.methods.firstOrNull { candidate ->
                 candidate.returnType == "Z" &&
@@ -492,19 +474,19 @@ val removeAdsAndBloatPatch = bytecodePatch(
             //     background-inflating 49 disabled OTT streaming card layouts + 10 OTT RecyclerViews and
             //     posting 59 messages onto the Main UI Looper during launch and folder scrolling, while
             //     keeping `ds4` and its `LayoutInflater` (`ds4.c`) non-null for `fvc.onCreateViewHolder`.
-            val ottViewCacheClass = OttViewPreinflateEnqueueFingerprint.classDef
-            ottViewCacheClass.returnVoid(OttViewPreinflateEnqueueFingerprint.method)
+            val ottViewCacheClass = OttViewPreinflateEnqueueFingerprint.classDefOrNull
+            ottViewCacheClass?.let { it.returnVoid(OttViewPreinflateEnqueueFingerprint.method) }
 
             // 6d. `ANRWatchDog.run()V -> return-void`: skips startup `getHistoricalProcessExitReasons` IPC
             //     and background 3000ms main-thread ping polling.
-            val anrWatchDogClass = AnrWatchDogRunFingerprint.classDef
-            anrWatchDogClass.returnVoid(AnrWatchDogRunFingerprint.method)
+            val anrWatchDogClass = AnrWatchDogRunFingerprint.classDefOrNull
+            anrWatchDogClass?.let { it.returnVoid(AnrWatchDogRunFingerprint.method) }
 
             // 6e. Disarm Amazon Minerva telemetry (`AMXPMetricInitializer.c` + `AMXPMetricEmitter` disabled flag).
             val amxpInitClass = AmxpMetricInitFingerprint.classDef
             amxpInitClass.returnVoid(AmxpMetricInitFingerprint.method)
-            val amxpEmitterClass = AmxpMetricEmitterClinitFingerprint.classDef
-            AmxpMetricEmitterClinitFingerprint.method.appendBeforeReturnVoid(
+            val amxpEmitterClass = AmxpMetricEmitterClinitFingerprint.classDefOrNull
+            if (amxpEmitterClass != null) AmxpMetricEmitterClinitFingerprint.method.appendBeforeReturnVoid(
                 """
                     const/4 v0, 0x1
                     sput-boolean v0, ${amxpEmitterClass.type}->d:Z
@@ -515,7 +497,7 @@ val removeAdsAndBloatPatch = bytecodePatch(
             //     intact so `pq6.m` remains initialized.
             val featureMan2Class = FeatureMan2InitFingerprint.classDef
             featureMan2Class.returnVoid(
-                featureMan2Class.requireMethod("c", "V", listOf("Landroid/app/Application;")),
+                featureMan2Class.requireMethod("b", "V", listOf("Landroid/app/Application;")),
             )
 
             // 6g. Disarm `TrackerInitializer`, `App.X()`, `TrackingUtil` (`lvj`) static dispatchers,
@@ -523,8 +505,8 @@ val removeAdsAndBloatPatch = bytecodePatch(
             //     (`evt.mxplay.com`, `falcon`, `search/tracking`, `gaana`, Firebase, Facebook) never
             //     boot on startup, every scroll/click telemetry call is a 0-alloc no-op, and
             //     `onActivityStopped` never blocks the Main Thread on `ActivityManager.getRunningAppProcesses()`.
-            val trackerInitClass = TrackerInitializerFingerprint.classDef
-            trackerInitClass.returnVoid(TrackerInitializerFingerprint.method)
+            val trackerInitClass = TrackerInitializerFingerprint.classDefOrNull
+            trackerInitClass?.let { it.returnVoid(TrackerInitializerFingerprint.method) }
             val mxAppClass = MxAppInitTrackingFingerprint.classDef
             mxAppClass.returnVoid(MxAppInitTrackingFingerprint.method)
             val trackingUtilClass = TrackingUtilClinitFingerprint.classDef
@@ -585,12 +567,12 @@ val removeAdsAndBloatPatch = bytecodePatch(
 
             // 6i. Disarm `AdInitializer` (`Llq;->a()V`) callback invoked from `ActivityWelcomeMX.onCreate`
             //     so cold launches and theme recreates never register `hif.b` or spawn `gd4.h` ad workers.
-            val adInitCallbackClass = AdInitializerCallbackFingerprint.classDef
-            adInitCallbackClass.returnVoid(AdInitializerCallbackFingerprint.method)
+            val adInitCallbackClass = AdInitializerCallbackFingerprint.classDefOrNull
+            adInitCallbackClass?.let { it.returnVoid(AdInitializerCallbackFingerprint.method) }
 
             // Promote inner classes of stripped outer classes to PUBLIC so BytecodeMode.STRIP_SAFE
             // never triggers cross-DEX package-private IllegalAccessError even on Android 7.0–7.1 (API 24–25).
-            val innerPrefixesToPromote = listOf(
+            val innerPrefixesToPromote = listOfNotNull(
                 "Lcom/mxtech/videoplayer/ad/ActivityScreen\$",
                 "Lcom/mxtech/videoplayer/ad/App\$",
                 "Lcom/mxtech/videoplayer/ad/online/abtest/LocalOnlyExitAdTest\$",
@@ -600,8 +582,8 @@ val removeAdsAndBloatPatch = bytecodePatch(
                 "Lcom/mxtech/videoplayer/ad/online/theme/ui/ThemeListViewModel\$",
                 "Lcom/mxtech/videoplayer/ad/push/a\$",
                 "Lcom/mxtech/videoplayer/ad/subscriptions/ui/GetGroupDetailsWithCache\$",
-                "${ottViewCacheClass.type.dropLast(1)}\$",
-                "${anrWatchDogClass.type.dropLast(1)}\$",
+                ottViewCacheClass?.type?.dropLast(1)?.plus("\$"),
+                anrWatchDogClass?.type?.dropLast(1)?.plus("\$"),
                 "${trackingUtilClass.type.dropLast(1)}\$",
                 "${comScoreClass.type.dropLast(1)}\$",
             )

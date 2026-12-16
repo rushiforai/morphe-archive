@@ -72,13 +72,31 @@ The web editor's scenes and animations name the settings they draw (`editor/web/
 | Need | Done with |
 | --- | --- |
 | An entry at the top of Morphe settings | One call injected at the start of `YouTubePreferenceFragment.initialize()` (in finalize, so it works whichever bundle's patches run first). The extension then adds its rows above About once the list is built. If the fragment or method is missing, the patch only logs a warning, so a successful patch run alone doesn't prove the editor is in: check for its row in Morphe settings. |
-| The editor's own settings (on, tabs) | `VisualEditorSettings` in the editor's own package, not `Settings.java`. |
+| The editor's own settings (on, tabs) | `VisualEditorSettings` in the editor's own package, not `Settings.java`. The on switch is a plain value in Morphe's preferences file, not a Morphe `Setting` (rule 4). |
 | Opening the editor | A preference class in the editor's package, inflated from the generated XML like any other. |
 | Morphe Manager, the patcher, other patches | Not touched. In the standalone test bundle it is the only patch and is on by default; it needs the Morphe Patches bundle in the same run (Manager: Expert mode, both bundles, at least one patch that adds Morphe settings). |
 | Text | The entry switch is an English literal for now, outside upstream's translation workflow. An upstream PR needs it as a string resource. |
 
 The developer can rename, move, add or remove settings exactly as today. The editor follows
 without any change on their side.
+
+### 4. One build for every Morphe version
+
+The bundle is patched in next to whichever Morphe Patches the user picked, so the editor's classes
+meet whatever `Setting`, `Utils` and `Logger` that Morphe version carries. Compiling against one
+pinned `morphe-patches-library` proves nothing about the others: on Dec 16 Morphe patches
+2.7.0-dev.4 (library 2.5.0-dev.3) replaced the `boolean includeWithImportExport` constructor
+argument and field of `Setting` with an enum, the editor's own on switch was a `BooleanSetting`
+built with that constructor, and the entry never appeared ("could not add its entry").
+
+- The editor calls only what exists, with the same signature, in the library of the latest Morphe
+  release and of the latest pre-release. `scripts/check_morphe_api.py` reads every Morphe class,
+  method and field the compiled extension names and looks each one up in both libraries. The Build
+  workflow runs it on every push and once a day, so a change on Morphe's side fails there first.
+- What differs between the two is reached in a way that works on both: not at all where the editor
+  can do without (`VisualEditorSettings.ENABLED` keeps its own value), or by name with the old and
+  the new spelling (`WebEditorDialog.exported`).
+- The check does not see names looked up by reflection. Each of those has a fallback beside it.
 
 ## YouTube versions
 

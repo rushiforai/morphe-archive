@@ -164,6 +164,17 @@ final class ContributionGraph {
                 Math.round(Color.blue(from) + (Color.blue(to) - Color.blue(from)) * share));
     }
 
+    /**
+     * A color of the app by the name of its resource, which is what the profile page is drawn with, so the card matches the
+     * sections around it in every theme.
+     *
+     * @return The color, or [fallback] when the app has no such color.
+     */
+    private static int appColor(Context context, String name, int fallback) {
+        int id = context.getResources().getIdentifier(name, "color", context.getPackageName());
+        return id != 0 ? context.getColor(id) : fallback;
+    }
+
     /** The color of the gaps between the sections of a profile, a step away from the page color. */
     private static int gapColor(int surface) {
         if (Color.luminance(surface) < 0.5f) {
@@ -307,10 +318,10 @@ final class ContributionGraph {
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         // The card is an item of the profile list of its own: a gap like the one before Pinned, then the card on the page.
         View gap = new View(context);
-        gap.setBackgroundColor(gapColor(colors[0]));
+        gap.setBackgroundColor(appColor(context, "backgroundPrimary", gapColor(colors[0])));
         body.addView(gap, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.round(16 * density)));
         LinearLayout holder = new LinearLayout(context);
-        holder.setBackgroundColor(colors[0]);
+        holder.setBackgroundColor(appColor(context, "backgroundSecondary", colors[0]));
         holder.setPadding(Math.round(16 * density), Math.round(16 * density), Math.round(16 * density),
                 Math.round(16 * density));
         holder.addView(card, cardParams);

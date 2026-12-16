@@ -143,19 +143,19 @@
   <!-- BOTTOM ROW: VERIFICATION EVIDENCE STRIP -->
   <g transform="translate(64,764)">
     <rect width="350" height="114" rx="16" fill="#0E1729" stroke="#1E293B"/>
-    <text x="24" y="54" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="34" font-weight="700" fill="#2DD4BF">531</text>
-    <text x="24" y="80" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="14" font-weight="600" fill="#E2E8F0">Offline Regression Checks</text>
-    <text x="24" y="99" font-family="DejaVu Sans Mono, monospace" font-size="11.5" fill="#64748B">Security · SQLite · Rescue · Library</text>
+    <text x="24" y="54" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="34" font-weight="700" fill="#2DD4BF">499 + 17</text>
+    <text x="24" y="80" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="14" font-weight="600" fill="#E2E8F0">Offline &amp; Gradle JUnit Checks</text>
+    <text x="24" y="99" font-family="DejaVu Sans Mono, monospace" font-size="11.5" fill="#64748B">Security · Fixes · Ultimate · JUnit</text>
 
     <rect x="374" width="350" height="114" rx="16" fill="#0E1729" stroke="#1E293B"/>
-    <text x="398" y="54" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="34" font-weight="700" fill="#38BDF8">8 Builds</text>
-    <text x="398" y="80" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="14" font-weight="600" fill="#E2E8F0">Supported Photos 8.x Matrix</text>
-    <text x="398" y="99" font-family="DejaVu Sans Mono, monospace" font-size="11.5" fill="#64748B">8.0.0 Stable Anchor → 8.3.0 Latest</text>
+    <text x="398" y="54" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="34" font-weight="700" fill="#38BDF8">22 Patches</text>
+    <text x="398" y="80" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="14" font-weight="600" fill="#E2E8F0">8.0.0 → 8.4.0 Photos Matrix</text>
+    <text x="398" y="99" font-family="DejaVu Sans Mono, monospace" font-size="11.5" fill="#64748B">-52.6% SLOC · 0 Null Bindings</text>
 
     <rect x="748" width="350" height="114" rx="16" fill="#0E1729" stroke="#1E293B"/>
     <text x="772" y="54" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="34" font-weight="700" fill="#A78BFA">48 / 48 E2E</text>
     <text x="772" y="80" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="14" font-weight="600" fill="#E2E8F0">8.0.0 &amp; 8.3.0 Live Verified</text>
-    <text x="772" y="99" font-family="DejaVu Sans Mono, monospace" font-size="11.5" fill="#64748B">Patched APK + MicroG + MediaStore</text>
+    <text x="772" y="99" font-family="DejaVu Sans Mono, monospace" font-size="11.5" fill="#64748B">Android 10 · MicroG · 0 Crashes</text>
 
     <rect x="1122" width="350" height="114" rx="16" fill="#0E1729" stroke="#1E293B"/>
     <text x="1146" y="54" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="34" font-weight="700" fill="#FB7185">GPL-3.0</text>

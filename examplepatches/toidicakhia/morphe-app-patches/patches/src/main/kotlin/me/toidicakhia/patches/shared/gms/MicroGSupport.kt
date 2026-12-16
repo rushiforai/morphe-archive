@@ -1,9 +1,16 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/shared/gms/MicroGSupport.kt
 package me.toidicakhia.patches.shared.gms
 
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.StringComparisonType
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.literal
+import app.morphe.patcher.methodCall
+import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
@@ -19,6 +26,10 @@ import org.w3c.dom.Document
 import org.w3c.dom.Element
 
 private val PACKAGE_PREFIX_REGEX = Regex("""^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$""")
+internal val CERT_SHA1_HEX = Regex("^[0-9A-Fa-f]{40}$")
+
+internal fun isValidSha1Hex(value: String?): Boolean =
+    CERT_SHA1_HEX.matches(value?.trim().orEmpty())
 
 internal fun isValidVendorGroupId(value: String?): Boolean {
     val trimmed = value?.trim() ?: return false
@@ -64,6 +75,29 @@ internal object MicroGResourceSession {
         pending = null
         spoofedPackageName = ""
         spoofedSignatureSha1 = ""
+    }
+}
+
+internal val microGResourcePatch = resourcePatch {
+    execute {
+        MicroGResourceSession.reset()
+    }
+
+    finalize {
+        try {
+            val (vendorGroupId, permissionReplacements) = MicroGResourceSession.pending ?: return@finalize
+            document("AndroidManifest.xml").use { manifest ->
+                applyMicroGManifestEdits(
+                    manifest,
+                    vendorGroupId,
+                    permissionReplacements,
+                    MicroGResourceSession.spoofedPackageName,
+                    MicroGResourceSession.spoofedSignatureSha1,
+                )
+            }
+        } finally {
+            MicroGResourceSession.reset()
+        }
     }
 }
 
@@ -133,6 +167,45 @@ internal fun microGExactStringReplacements(
     putAll(permissionReplacements)
     (GmsConstants.ACTIONS + GmsConstants.AUTHORITIES + GmsConstants.CREDENTIAL_TYPES).forEach { value ->
         put(value, value.replaceFirst("com.google", vendorGroupId))
+    }
+}
+
+private const val PRE_U_MIN_GMS_APK_VERSION = 252400000
+
+/**
+ * CredentialProviderPlayServicesImpl.onGetCredential routing gate in
+ * AndroidX credentials-play-services: after checking
+ * isAvailableOnDevice(252400000) the provider picks its flow from the
+ * result register. Ported from upstream Morphe's GmsCore credential
+ * routing (MorpheApp/morphe-patches, via hxreborn/morphe-patches
+ * PlayServicesCredentialProviderPatch.kt): forcing the result to
+ * false keeps routing on the Play Services sign-in path that GmsCore
+ * implements instead of the gated path that fails without stock GMS.
+ * Newer AndroidX credentials versions removed the literal/gate, so
+ * this is a no-op there (matchOrNull); callers with pinned
+ * fingerprints (Claude) cover those builds separately.
+ */
+internal object PlayServicesGetCredentialRoutingFingerprint : Fingerprint(
+    name = "onGetCredential",
+    returnType = "V",
+    filters = listOf(
+        literal(PRE_U_MIN_GMS_APK_VERSION),
+        methodCall(name = "isAvailableOnDevice", parameters = listOf("I"), returnType = "Z"),
+        opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
+    ),
+)
+
+/**
+ * Applies [PlayServicesGetCredentialRoutingFingerprint] when present.
+ * Must run before [rewriteMicroGStrings], like the other GMS
+ * availability/routing fingerprints that match on stock GMS shapes.
+ */
+context(patchContext: BytecodePatchContext)
+internal fun patchPlayServicesCredentialRouting() {
+    PlayServicesGetCredentialRoutingFingerprint.matchOrNull()?.let { match ->
+        val (_, _, availabilityResult) = match.instructionMatches
+        val register = (availabilityResult.instruction as OneRegisterInstruction).registerA
+        match.method.addInstruction(availabilityResult.index + 1, "const/4 v$register, 0x0")
     }
 }
 

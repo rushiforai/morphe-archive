@@ -36,7 +36,7 @@ private object GetFontFingerprint : Fingerprint(
 @Suppress("unused")
 val fontStylePatch = patch(
     name = "Font style",
-    description = "Lets you use your system font instead of the font the app comes with. Code keeps its monospace font.",
+    description = "Lets you use your system font or a font file you pick instead of the font the app comes with. Code keeps its monospace font.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GITHUB)

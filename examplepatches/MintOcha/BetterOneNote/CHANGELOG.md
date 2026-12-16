@@ -1,3 +1,9 @@
+## [1.5.0](https://github.com/MintOcha/BetterOneNote/compare/v1.4.1...v1.5.0) (2026-12-16)
+
+### ✨ New Features
+
+* enable image pasting and offline Font/Styles menus ([7d53d64](https://github.com/MintOcha/BetterOneNote/commit/7d53d64bc0a53c40229d30b3e561a30a50f26faf))
+
 ## [1.4.1](https://github.com/MintOcha/BetterOneNote/compare/v1.4.0...v1.4.1) (2026-12-11)
 
 ### 🐛 Bug Fixes

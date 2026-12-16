@@ -56,9 +56,11 @@ import {
 import { ScrobbleDispatcher } from "./scrobbling.ts";
 import {
   CHANNEL_BLOCKED_REASON,
+  HUDDLE_BLOCKED_REASON,
   RecentHuddleLeaves,
   USER_IN_ANOTHER_HUDDLE_REASON,
   channelBlockedNotice,
+  huddleBlockedNotice,
   findUserHuddleConflict,
   joinRefusedMessage,
   recordJoinRefused,
@@ -1047,18 +1049,45 @@ async function blockedNotice(
 }
 
 /**
+ * What to tell someone refused in a huddle HuddleFM was kept out of, with
+ * the button to let it back in when they may: whoever may turn it off and
+ * on in the channel.
+ */
+async function huddleBlockNotice(
+  source: JoinSource,
+  channelId: string,
+  callId: string,
+  userId: string,
+) {
+  const roles = await channelAccess.roles(channelId, userId);
+  return huddleBlockedNotice(source, callId, roles.block);
+}
+
+/**
  * What to tell someone refused a session: the text, and blocks with it for a
- * channel HuddleFM is turned off in.
+ * channel HuddleFM is turned off in or a huddle it was kept out of.
  */
 async function refusalNotice(
   source: JoinSource,
-  result: { reason?: string },
+  result: { reason?: string; callId?: string },
   channelId: string,
   userId: string,
 ): Promise<{ text: string; blocks?: unknown[] }> {
   if (result.reason === CHANNEL_BLOCKED_REASON)
     return blockedNotice(source, channelId, userId);
+  if (result.reason === HUDDLE_BLOCKED_REASON)
+    return result.callId
+      ? huddleBlockNotice(source, channelId, result.callId, userId)
+      : { text: joinRefusedMessage(source, HUDDLE_BLOCKED_REASON) };
   return { text: joinRefusedMessage(source) };
+}
+
+/** A restore given up on because HuddleFM was kept out of its huddle. */
+class HuddleBlockedError extends Error {
+  override name = "HuddleBlockedError";
+  constructor(readonly block?: { blockedBy: string }) {
+    super("HuddleFM was kept out of this huddle");
+  }
 }
 
 /** A join refused because another session has, or is joining, the huddle. */
@@ -1179,6 +1208,66 @@ async function joinHuddle(
     }
     return { refused: true as const, reason: CHANNEL_BLOCKED_REASON };
   }
+  // Kept out of this huddle by whoever ended its session, until it ends.
+  // Restores and rejoins check this themselves to give up, but one under
+  // way as the session was ended meets it here. Checked again as the join
+  // is reserved, since a user's join can wait on another huddle first.
+  const refuseBlocked = async (huddleBlock: { blockedBy: string }) => {
+    const joinSource = source ?? (autoJoined ? "auto_join" : "invite");
+    const details = {
+      reason: HUDDLE_BLOCKED_REASON,
+      source: joinSource,
+      channelId,
+      callId,
+      blockedBy: huddleBlock.blockedBy,
+      ...(restored ? { restoredSessionId: restored.id } : {}),
+    };
+    audit.record("huddle.join_refused", actorUserId, details);
+    log.info(
+      { event: "huddle_join_refused", userId: actorUserId, ...details },
+      "Refused huddle join because HuddleFM was kept out of the huddle",
+    );
+    if (joinSource === "invite") {
+      if (!huddleTaken(channelId, callId))
+        await slackHuddle
+          .decline(channelId, callId!)
+          .catch((error) =>
+            log.warn(
+              { event: "invite_decline_failed", channelId, err: error },
+              "Could not decline a huddle invitation",
+            ),
+          );
+      const notice = await huddleBlockNotice(
+        "invite",
+        channelId,
+        callId!,
+        actorUserId,
+      );
+      await slackApp
+        .dm(
+          actorUserId,
+          notice.text,
+          notice.blocks ? { blocks: notice.blocks } : {},
+        )
+        .catch((error) =>
+          log.warn(
+            {
+              event: "join_refused_dm_failed",
+              channelId,
+              userId: actorUserId,
+              err: error,
+            },
+            "Could not DM user about refused huddle invitation",
+          ),
+        );
+    }
+    return { refused: true as const, reason: HUDDLE_BLOCKED_REASON, callId };
+  };
+  const huddleBlock = callId ? store.huddleBlock(callId) : undefined;
+  if (huddleBlock) {
+    if (isSystemRestore) throw new HuddleBlockedError();
+    return refuseBlocked(huddleBlock);
+  }
   if (huddleTaken(channelId, callId))
     throw new HuddleTakenError(
       "HuddleFM is already joining or active in this huddle",
@@ -1189,6 +1278,8 @@ async function joinHuddle(
       throw new HuddleTakenError(
         "HuddleFM is already joining or active in this huddle",
       );
+    const block = callId ? store.huddleBlock(callId) : undefined;
+    if (block) throw new HuddleBlockedError(block);
     joiningChannels.add(channelId);
     if (callId) joiningCalls.add(callId);
     const entry: InFlightJoin = {
@@ -1221,7 +1312,11 @@ async function joinHuddle(
         (Boolean(result?.overtaken) ||
           recentLeaves.has(conflict.callId, actorUserId)),
       reserve: reserveJoin,
+    }).catch((error) => {
+      if (!(error instanceof HuddleBlockedError && error.block)) throw error;
+      return { ok: "blocked" as const, block: error.block };
     });
+    if (reservation.ok === "blocked") return refuseBlocked(reservation.block);
     if (!reservation.ok) {
       if (shuttingDown) throw new Error("HuddleFM is shutting down");
       if (huddleTaken(channelId, callId))
@@ -1726,6 +1821,11 @@ function huddleRejoiner(sessionId: string): HuddleRejoiner {
           "HuddleFM is turned off in this channel",
           "channel_blocked",
         );
+      if (store.huddleBlock(room.callId))
+        throw new RejoinGiveUp(
+          "HuddleFM was kept out of this huddle",
+          "huddle_blocked",
+        );
       // Tracked as a restore, so shutdown waits for it before it suspends
       // the sessions, this one among them once it has resumed.
       restoring.add(sessionId);
@@ -1812,6 +1912,13 @@ async function restoreSession(boot: SavedSession) {
       "restore_huddle_ended",
       "session.restore_huddle_ended",
       "Expired session because its huddle ended",
+    );
+  // Its End dialog was confirmed while it waited, keeping HuddleFM out.
+  if (store.huddleBlock(room.callId))
+    return abandon(
+      "restore_huddle_blocked",
+      "session.restore_huddle_blocked",
+      "Dropped interrupted session because HuddleFM was kept out of its huddle",
     );
   // Another huddle in the same place: the media is in one that ended.
   if (hostedSession && room.callId !== saved.callId) {
@@ -2114,14 +2221,20 @@ async function endedBeforeConfirming(interaction: Interaction) {
   )
     return;
   const choice = interaction.state.save_to?.choice?.selected_option?.value;
+  const ended =
+    choice && choice !== "none"
+      ? "The session had already ended, so it was not saved."
+      : "The session has already ended.";
+  // Nor kept out of its huddle, which another session may have by now.
+  const block = Boolean(
+    interaction.state.block_huddle?.enabled?.selected_options?.length,
+  );
   await slackApp
     .updateModal(
       interaction.previousViewId,
       undefined,
       settingsMessageView(
-        choice && choice !== "none"
-          ? "The session had already ended, so it was not saved."
-          : "The session has already ended.",
+        block ? `${ended} HuddleFM wasn’t kept out of this huddle.` : ended,
       ),
     )
     .catch((error) =>
@@ -2510,7 +2623,11 @@ async function autoJoinHuddle(
   });
   // Turned off while this looked at the huddle: nobody asked for the bot,
   // so nobody is told.
-  if ("refused" in result && result.reason !== CHANNEL_BLOCKED_REASON) {
+  if (
+    "refused" in result &&
+    result.reason !== CHANNEL_BLOCKED_REASON &&
+    result.reason !== HUDDLE_BLOCKED_REASON
+  ) {
     const notice = await refusalNotice(
       "auto_join",
       result,
@@ -3167,6 +3284,9 @@ await slackHuddle.start((event) => {
         );
     return;
   }
+  // The huddle is over, and with it any block on it.
+  if (event.type === "HuddleEnded")
+    store.setHuddleBlock(event.callId, undefined);
   const runtime = runtimeForCall(event.callId);
   if (!runtime?.coordinator) return;
   if (

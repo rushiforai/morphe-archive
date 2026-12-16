@@ -1,5 +1,5 @@
 {
-  "version": "1.5.3",
+  "version": "1.5.6",
   "patches": [
     {
       "name": "AI Writing Tools",
@@ -707,7 +707,7 @@
     {
       "name": "Gboard Flag Family Composer",
       "description": "Compose selected Gboard flag getter policies in one verified transformation.",
-      "use": false,
+      "use": true,
       "dependencies": [],
       "compatiblePackages": {
         "com.google.android.inputmethod.latin": [
@@ -721,7 +721,7 @@
     {
       "name": "Gboard Pointer Owner Composer",
       "description": "Compose the admitted Gboard pointer-owner transformations in a verified order.",
-      "use": false,
+      "use": true,
       "dependencies": [],
       "compatiblePackages": {
         "com.google.android.inputmethod.latin": [
@@ -1641,7 +1641,7 @@
     {
       "name": "Swipe Selection",
       "description": "Swipe horizontally across the keyboard to move the cursor linearly, or drag starting from Shift / Delete for character selection. Off by default; symbols, editing shortcuts, and non-Latin keyboards are unaffected.",
-      "use": false,
+      "use": true,
       "dependencies": [],
       "compatiblePackages": {
         "com.google.android.inputmethod.latin": [
@@ -1948,6 +1948,32 @@
         "com.google.android.inputmethod.latin": [
           "18.8.1.1022711984-arm64-v8a",
           "18.8.3.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Per-app keyboard language",
+      "description": "Adds an \"App keyboard language\" screen (under \"LW patch\" in Gboard settings): pick, for each installed app, which of your Gboard languages the keyboard switches to when it opens there (or Default to leave it). Apps set to Default get the previous language back.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Learned words backup",
+      "description": "Adds the Learned words backup settings screen.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-arm64-v8a",
           "18.8.3.1022711984-release-arm64-v8a"
         ]
       },

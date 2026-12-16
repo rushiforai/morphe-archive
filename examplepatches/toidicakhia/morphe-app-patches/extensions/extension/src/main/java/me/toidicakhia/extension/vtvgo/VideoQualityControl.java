@@ -30,7 +30,6 @@ import java.lang.reflect.Method;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -79,9 +78,39 @@ public final class VideoQualityControl {
     private static final int DEFAULT_LIVE_HEIGHT = 720;
     private static final int VIDEO_TYPE = 2;
 
+    private static final class HandlerHolder {
+        static final Handler INSTANCE = new Handler(Looper.getMainLooper());
+    }
+
+    private static Handler handler() {
+        return HandlerHolder.INSTANCE;
+    }
+
+    private static final class RectHolder {
+        static final Rect FULL_HD_ROW = new Rect();
+        static final Rect AUTO_ROW = new Rect();
+        static final Rect UPSELL_DISMISS = new Rect();
+        static final Rect ERROR_DISMISS = new Rect();
+        static final Rect MODAL_CLOSE = new Rect();
+        static final Rect MODAL_BOUNDS = new Rect();
+        static final Rect LAST_DISMISSED_MODAL = new Rect();
+    }
+
     private static final List<WeakReference<Object>> PLAYERS = new CopyOnWriteArrayList<>();
-    private static final Handler HANDLER = new Handler(Looper.getMainLooper());
     private static final Runnable DISMISS_UPSELL = VideoQualityControl::dismissUpsell;
+    private static final Runnable START_CALLBACK = new Runnable() {
+        @Override
+        public void run() {
+            Activity activity = activityRef.get();
+            if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+                return;
+            }
+            installTouchCallback(activity);
+            enableSemantics(activity);
+            handler().removeCallbacks(KEEP_CALLBACK);
+            handler().postDelayed(KEEP_CALLBACK, 1000);
+        }
+    };
     private static final Runnable KEEP_CALLBACK = new Runnable() {
         @Override
         public void run() {
@@ -94,7 +123,7 @@ public final class VideoQualityControl {
             if (dismissPrompts) {
                 maybeDismissPrompts(activity);
             }
-            HANDLER.postDelayed(this, 1000);
+            handler().postDelayed(this, 1000);
         }
     };
     private static final Pattern FREE_LIVE_MASTER = Pattern.compile(
@@ -112,24 +141,18 @@ public final class VideoQualityControl {
     private static Object flutterJni;
     private static long lastSemanticsAttempt;
 
-    private static final Rect fullHdRow = new Rect();
-    private static final Rect autoRow = new Rect();
     private static final List<Rect> otherQualityRows = new ArrayList<>();
     private static volatile long autoRowSelectedAt;
     private static final long AUTO_GRACE_MS = 1500;
     private static final int MAX_DISMISS_ATTEMPTS = 200;
-    private static final Rect upsellDismiss = new Rect();
     private static int dismissAttempts;
+    private static boolean upsellSeen;
     private static boolean loginPrompt;
     private static boolean premiumPrompt;
 
     private static volatile boolean dismissPrompts;
-    private static final Rect errorDismiss = new Rect();
     private static boolean errorPopover;
-    private static final Rect modalClose = new Rect();
-    private static final Rect modalBounds = new Rect();
     private static boolean modalPresent;
-    private static final Rect lastDismissedModal = new Rect();
     private static long lastModalDismissAt;
     private static long lastPromptDismissAt;
     private static final long PROMPT_DISMISS_THROTTLE_MS = 2500;
@@ -202,15 +225,9 @@ public final class VideoQualityControl {
         activityRef = new WeakReference<>(activity);
         semanticsBridge = null;
         lastSemanticsAttempt = 0;
-        HANDLER.removeCallbacks(KEEP_CALLBACK);
-        HANDLER.post(() -> {
-            if (activity.isFinishing() || activity.isDestroyed()) {
-                return;
-            }
-            installTouchCallback(activity);
-            enableSemantics(activity);
-            HANDLER.postDelayed(KEEP_CALLBACK, 1000);
-        });
+        handler().removeCallbacks(START_CALLBACK);
+        handler().removeCallbacks(KEEP_CALLBACK);
+        handler().post(START_CALLBACK);
     }
 
     /**
@@ -223,18 +240,7 @@ public final class VideoQualityControl {
             return;
         }
         dismissPrompts = true;
-        activityRef = new WeakReference<>(activity);
-        semanticsBridge = null;
-        lastSemanticsAttempt = 0;
-        HANDLER.removeCallbacks(KEEP_CALLBACK);
-        HANDLER.post(() -> {
-            if (activity.isFinishing() || activity.isDestroyed()) {
-                return;
-            }
-            installTouchCallback(activity);
-            enableSemantics(activity);
-            HANDLER.postDelayed(KEEP_CALLBACK, 1000);
-        });
+        install(activity);
     }
 
     /**
@@ -251,22 +257,23 @@ public final class VideoQualityControl {
         Rect target = null;
         boolean fromModal = false;
         if (prompt) {
-            target = upsellDismiss.isEmpty() ? null : upsellDismiss;
-        } else if (errorPopover && !errorDismiss.isEmpty()) {
+            target = RectHolder.UPSELL_DISMISS.isEmpty() ? null : RectHolder.UPSELL_DISMISS;
+        } else if (errorPopover && !RectHolder.ERROR_DISMISS.isEmpty()) {
             // Error popovers (e.g. catch-up window expired) are bottom-anchored
             // cards, outside the centred-modal heuristic above.
-            target = errorDismiss;
+            target = RectHolder.ERROR_DISMISS;
         } else if (modalPresent) {
             fromModal = true;
-            if (!modalClose.isEmpty()) {
-                target = modalClose;
-            } else if (!upsellDismiss.isEmpty()
-                && modalBounds.contains(upsellDismiss.centerX(), upsellDismiss.centerY())) {
-                target = upsellDismiss;
+            if (!RectHolder.MODAL_CLOSE.isEmpty()) {
+                target = RectHolder.MODAL_CLOSE;
+            } else if (!RectHolder.UPSELL_DISMISS.isEmpty()
+                && RectHolder.MODAL_BOUNDS.contains(
+                    RectHolder.UPSELL_DISMISS.centerX(), RectHolder.UPSELL_DISMISS.centerY())) {
+                target = RectHolder.UPSELL_DISMISS;
             }
         }
         if (target != null) {
-            if (fromModal && modalBounds.equals(lastDismissedModal)
+            if (fromModal && RectHolder.MODAL_BOUNDS.equals(RectHolder.LAST_DISMISSED_MODAL)
                 && now - lastModalDismissAt < MODAL_REDISMISS_QUIET_MS) {
                 return;
             }
@@ -275,7 +282,7 @@ public final class VideoQualityControl {
             }
             lastPromptDismissAt = now;
             if (fromModal) {
-                lastDismissedModal.set(modalBounds);
+                RectHolder.LAST_DISMISSED_MODAL.set(RectHolder.MODAL_BOUNDS);
                 lastModalDismissAt = now;
             }
             tap(activity, target.centerX(), target.centerY());
@@ -290,7 +297,10 @@ public final class VideoQualityControl {
     }
 
     private static void markLive(Object player) {
-        if (player == null || !isLive(player)) {
+        if (player == null) {
+            return;
+        }
+        if (!isLive(player)) {
             LIVE_PLAYERS.add(new WeakReference<>(player));
         }
     }
@@ -309,23 +319,20 @@ public final class VideoQualityControl {
         if (player == null) {
             return -1;
         }
-        int found = -1;
+        LIVE_PLAYERS.removeIf(ref -> ref.get() == null);
         for (int i = 0; i < LIVE_PLAYERS.size(); i++) {
-            Object marked = LIVE_PLAYERS.get(i).get();
-            if (marked == null) {
-                LIVE_PLAYERS.remove(i--);
-            } else if (marked == player && found < 0) {
-                found = i;
+            if (LIVE_PLAYERS.get(i).get() == player) {
+                return i;
             }
         }
-        return found;
+        return -1;
     }
 
     private static void unmarkLive(Object player) {
-        int index = indexOfLive(player);
-        if (index >= 0) {
-            LIVE_PLAYERS.remove(index);
-        }
+        LIVE_PLAYERS.removeIf(ref -> {
+            Object marked = ref.get();
+            return marked == null || marked == player;
+        });
     }
 
     public static void register(Object player) {
@@ -341,13 +348,47 @@ public final class VideoQualityControl {
     }
 
     public static void unregister(Object player) {
-        for (Iterator<WeakReference<Object>> iterator = PLAYERS.iterator(); iterator.hasNext(); ) {
-            Object registered = iterator.next().get();
-            if (registered == null || registered == player) {
-                iterator.remove();
-            }
-        }
+        PLAYERS.removeIf(ref -> {
+            Object registered = ref.get();
+            return registered == null || registered == player;
+        });
         unmarkLive(player);
+    }
+
+    static boolean shouldCommitFullHd(int action, boolean pending, boolean moved) {
+        return action == MotionEvent.ACTION_UP && pending && !moved;
+    }
+
+    static int registeredPlayerCount() {
+        PLAYERS.removeIf(ref -> ref.get() == null);
+        return PLAYERS.size();
+    }
+
+    static int livePlayerCount() {
+        LIVE_PLAYERS.removeIf(ref -> ref.get() == null);
+        return LIVE_PLAYERS.size();
+    }
+
+    static void resetForTest() {
+        PLAYERS.clear();
+        LIVE_PLAYERS.clear();
+        REPREPARED.clear();
+        activityRef = new WeakReference<>(null);
+        preferFullHd = false;
+        pendingFullHd = false;
+        autoRowSelectedAt = 0;
+        semanticsBridge = null;
+        flutterJni = null;
+        lastSemanticsAttempt = 0;
+        dismissPrompts = false;
+        dismissAttempts = 0;
+        upsellSeen = false;
+        loginPrompt = false;
+        premiumPrompt = false;
+        errorPopover = false;
+        modalPresent = false;
+        lastModalDismissAt = 0;
+        lastPromptDismissAt = 0;
     }
 
     /**
@@ -431,7 +472,7 @@ public final class VideoQualityControl {
                 if (ended) {
                     // A scroll that starts on a quality row is not a choice,
                     // so the FullHD limits are only committed for a real tap.
-                    boolean commit = pendingFullHd && !moved;
+                    boolean commit = shouldCommitFullHd(action, pendingFullHd, moved);
                     pendingFullHd = false;
                     redirecting = false;
                     if (commit) {
@@ -585,12 +626,12 @@ public final class VideoQualityControl {
         readNodes(activity);
         int x = (int) event.getRawX();
         int y = (int) event.getRawY();
-        if (fullHdRow.contains(x, y)) {
+        if (RectHolder.FULL_HD_ROW.contains(x, y)) {
             preferFullHd = true;
             pendingFullHd = true;
-            if (!autoRow.isEmpty()) {
+            if (!RectHolder.AUTO_ROW.isEmpty()) {
                 autoRowSelectedAt = SystemClock.elapsedRealtime();
-                return new Rect(autoRow);
+                return new Rect(RectHolder.AUTO_ROW);
             }
             // No automatic row to redirect to: let the app show its sheet and
             // close it from the semantics tree.
@@ -603,7 +644,7 @@ public final class VideoQualityControl {
                 // only state to drop here is the pending FullHD preference.
                 preferFullHd = false;
                 pendingFullHd = false;
-                if (autoRow.contains(x, y)) {
+                if (RectHolder.AUTO_ROW.contains(x, y)) {
                     autoRowSelectedAt = SystemClock.elapsedRealtime();
                 }
                 return null;
@@ -614,9 +655,10 @@ public final class VideoQualityControl {
 
     private static void scheduleUpsellDismiss() {
         dismissAttempts = 0;
-        upsellDismiss.setEmpty();
-        HANDLER.removeCallbacks(DISMISS_UPSELL);
-        HANDLER.postDelayed(DISMISS_UPSELL, 40);
+        upsellSeen = false;
+        RectHolder.UPSELL_DISMISS.setEmpty();
+        handler().removeCallbacks(DISMISS_UPSELL);
+        handler().postDelayed(DISMISS_UPSELL, 40);
     }
 
     private static void dismissUpsell() {
@@ -630,19 +672,24 @@ public final class VideoQualityControl {
         readNodes(activity);
         // Press the sheet's own dismiss button first. Back only closes it when
         // the Flutter sheet is a route; a plain overlay ignores it.
-        if (!upsellDismiss.isEmpty()) {
-            tap(activity, upsellDismiss.centerX(), upsellDismiss.centerY());
-            HANDLER.postDelayed(DISMISS_UPSELL, 100);
+        if (!RectHolder.UPSELL_DISMISS.isEmpty()) {
+            upsellSeen = true;
+            tap(activity, RectHolder.UPSELL_DISMISS.centerX(), RectHolder.UPSELL_DISMISS.centerY());
+            handler().postDelayed(DISMISS_UPSELL, 100);
             return;
         }
         if (loginPrompt || premiumPrompt) {
+            upsellSeen = true;
             sendBack(activity);
             // Verify on the next pass: another back is only sent while the
             // prompt is still on screen.
-            HANDLER.postDelayed(DISMISS_UPSELL, 150);
+            handler().postDelayed(DISMISS_UPSELL, 150);
             return;
         }
-        HANDLER.postDelayed(DISMISS_UPSELL, 50);
+        if (upsellSeen) {
+            return;
+        }
+        handler().postDelayed(DISMISS_UPSELL, 50);
     }
 
     private static void sendBack(Activity activity) {
@@ -676,16 +723,16 @@ public final class VideoQualityControl {
     }
 
     private static void readNodes(Activity activity) {
-        fullHdRow.setEmpty();
-        autoRow.setEmpty();
+        RectHolder.FULL_HD_ROW.setEmpty();
+        RectHolder.AUTO_ROW.setEmpty();
         otherQualityRows.clear();
-        upsellDismiss.setEmpty();
+        RectHolder.UPSELL_DISMISS.setEmpty();
         loginPrompt = false;
         premiumPrompt = false;
-        modalClose.setEmpty();
+        RectHolder.MODAL_CLOSE.setEmpty();
         modalPresent = false;
-        modalBounds.setEmpty();
-        errorDismiss.setEmpty();
+        RectHolder.MODAL_BOUNDS.setEmpty();
+        RectHolder.ERROR_DISMISS.setEmpty();
         errorPopover = false;
         ensureSemantics(activity);
         if (semanticsBridge == null) {
@@ -759,22 +806,22 @@ public final class VideoQualityControl {
                         || text.equals("Later")
                         || text.equals("Skip")
                         || text.equals("Close")) {
-                        upsellDismiss.set(rect);
+                        RectHolder.UPSELL_DISMISS.set(rect);
                     }
                     if (text.contains("ErrorPopoverDialog")) {
                         errorPopover = true;
                     }
                     if (text.equals("Đã hiểu")) {
-                        errorDismiss.set(rect);
+                        RectHolder.ERROR_DISMISS.set(rect);
                     }
                     if (!node.isClickable()) {
                         continue;
                     }
                     if (isFullHd(text)) {
-                        fullHdRow.set(rect);
+                        RectHolder.FULL_HD_ROW.set(rect);
                     } else if (isOtherQuality(text)) {
                         if (isAutoQuality(text)) {
-                            autoRow.set(rect);
+                            RectHolder.AUTO_ROW.set(rect);
                         }
                         otherQualityRows.add(new Rect(rect));
                     }
@@ -789,13 +836,13 @@ public final class VideoQualityControl {
                 && largestModalArea > screenArea / 6
                 && largestModalArea < screenArea * 9 / 10) {
                 modalPresent = true;
-                modalBounds.set(largestModal);
+                RectHolder.MODAL_BOUNDS.set(largestModal);
                 for (Rect candidate : unlabeledClickables) {
                     if (candidate.width() <= 180 && candidate.height() <= 180
                         && candidate.centerX() > largestModal.left + largestModal.width() * 2 / 3
                         && candidate.centerY() < largestModal.top + largestModal.height() / 4
                         && largestModal.contains(candidate.centerX(), candidate.centerY())) {
-                        modalClose.set(candidate);
+                        RectHolder.MODAL_CLOSE.set(candidate);
                         break;
                     }
                 }
@@ -1044,11 +1091,10 @@ public final class VideoQualityControl {
     }
 
     private static boolean hasActivePlayer() {
-        for (Iterator<WeakReference<Object>> iterator = PLAYERS.iterator(); iterator.hasNext(); ) {
-            Object player = iterator.next().get();
-            if (player == null) {
-                iterator.remove();
-            } else if (isPlayerActive(player)) {
+        PLAYERS.removeIf(ref -> ref.get() == null);
+        for (WeakReference<Object> ref : PLAYERS) {
+            Object player = ref.get();
+            if (player != null && isPlayerActive(player)) {
                 return true;
             }
         }
@@ -1239,7 +1285,7 @@ public final class VideoQualityControl {
             return;
         }
         REPREPARED.put(token, Long.valueOf(now));
-        HANDLER.post(() -> {
+        handler().post(() -> {
             try {
                 Object exo = getExoPlayer(player);
                 Method set = null;

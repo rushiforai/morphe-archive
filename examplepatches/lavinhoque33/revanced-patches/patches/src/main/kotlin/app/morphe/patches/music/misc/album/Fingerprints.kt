@@ -2,6 +2,7 @@ package app.morphe.patches.music.misc.album
 
 import app.morphe.patcher.util.getReference
 import app.morphe.patches.music.utils.resourceid.musicSnackbarActionColor
+import app.morphe.util.containsLiteralInstruction
 import app.morphe.util.fingerprint.legacyFingerprint
 import app.morphe.util.indexOfFirstInstruction
 import app.morphe.util.or
@@ -33,7 +34,9 @@ internal val snackBarAttributeFingerprint = legacyFingerprint(
     returnType = "V",
     accessFlags = AccessFlags.PRIVATE or AccessFlags.FINAL,
     parameters = listOf("L", "Z", "I"),
-    literals = listOf(musicSnackbarActionColor),
+    customFingerprint = { method, _ ->
+        musicSnackbarActionColor >= 0 && method.containsLiteralInstruction(musicSnackbarActionColor)
+    },
 )
 
 internal val snackBarFingerprint = legacyFingerprint(

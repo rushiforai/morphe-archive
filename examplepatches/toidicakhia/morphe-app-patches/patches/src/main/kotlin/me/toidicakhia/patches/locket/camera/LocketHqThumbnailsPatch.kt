@@ -20,32 +20,14 @@
 
 package me.toidicakhia.patches.locket.camera
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.util.matchSingle
-import me.toidicakhia.patches.locket.*
-import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
-import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
-
-private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
 @Suppress("unused")
-val locketHqThumbnailsPatch = bytecodePatch(
+val locketHqThumbnailsPatch = locketConfigTogglePatch(
     name = "High-quality JPEG thumbnails",
     description = "Uploads 1440px JPEG thumbnails at 92% quality instead of WebP. " +
         "Applies after restart.",
-    default = true
-) {
-    compatibleWith(LOCKET_COMPATIBILITY)
-    category(LocketCategories.CAMERA)
-    dependsOn(locketExtraMenuPatch)
-    dependsOn(locketConfigConstantsPatch)
-    extendWith("extensions/extension.mpe")
-
-    execute {
-    // 🐉 hq-thumbnails-patch-9dc7b8
-        LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(1, "invoke-static {}, $SETTINGS->markHqThumbnailsPatchApplied()V")
-        }
-    }
-}
+    category = LocketCategories.CAMERA,
+    markMethod = "markHqThumbnailsPatchApplied",
+)

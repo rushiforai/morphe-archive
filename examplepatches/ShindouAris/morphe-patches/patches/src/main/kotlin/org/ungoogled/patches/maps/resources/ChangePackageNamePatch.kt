@@ -1,6 +1,7 @@
 package org.ungoogled.patches.maps.resources
 
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.stringOption
 import org.ungoogled.patches.maps.microg.MicrogSelection
@@ -75,19 +76,32 @@ val changePackageNamePatch = resourcePatch(
         default = UNGOOGLED_PACKAGE,
         title = "Package name",
         description = "The package name to install under. Must be a valid Android package name. Left at " +
-            "$UNGOOGLED_PACKAGE, Add microG-RE support installs under $MICROG_PACKAGE instead and Add original " +
+            "$UNGOOGLED_PACKAGE, Add microG-RE support defaults to $MICROG_PACKAGE and Add original " +
             "microG support keeps $STOCK_PACKAGE.",
         required = true,
     ) {
         it != null && it.matches(Regex("^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+$"))
     }
 
+    val updateUngoogled = booleanOption(
+        key = "updateUngoogled",
+        default = false,
+        title = "Update Ungoogled Maps with microG-RE",
+        description = "With Add microG-RE support and the default package name, keep $UNGOOGLED_PACKAGE " +
+            "to update an existing installation. Use the same signing key to keep app data.",
+    )
+
     execute {
         val old = STOCK_PACKAGE
         val microg = MicrogSelection.builds(this, "Change package name")
         // Original microG vouches for Maps by its own package name and Google's certificate.
         if (MicrogSelection.original(this)) return@execute
-        val new = packageName.value!!.let { if (microg && it == UNGOOGLED_PACKAGE) MICROG_PACKAGE else it }
+        val requested = packageName.value!!
+        val new = if (microg && requested == UNGOOGLED_PACKAGE && updateUngoogled.value != true) {
+            MICROG_PACKAGE
+        } else {
+            requested
+        }
         val counts = linkedMapOf<String, Int>()
         fun rename(element: Element, attribute: String, separators: String = ".", what: String = attribute): Boolean {
             val value = element.getAttribute(attribute)

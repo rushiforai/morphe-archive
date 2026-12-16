@@ -1,10 +1,58 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "patches": [
     {
       "name": "BetterOneNote Tablet Studio",
       "description": "iPadOS-style Liquid Glass top tab pill & floating tool pill, full table editing, customizable/reorderable pens & highlighters, hardware Ctrl+B/I/U shortcuts, live sync status indicator, non-blocking floating progress pill, sharper PDF printouts, and cohesive chrome.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.microsoft.office.onenote",
+          "name": "Microsoft OneNote",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#7719AA",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "16.0.20625.20126",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "16.0.20625.20070",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "16.0.19725.20156",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable image pasting",
+      "description": "Fixes Android OneNote rejecting pasted images ('This app doesn't support image insertion here') from Gboard, Samsung Keyboard, SwiftKey, system clipboard (Ctrl+V / Paste), and drag-and-drop.",
       "default": true,
       "category": null,
       "compatiblePackages": [

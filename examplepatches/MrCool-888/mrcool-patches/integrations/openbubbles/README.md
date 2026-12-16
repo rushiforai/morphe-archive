@@ -4,9 +4,9 @@ This isolated build owns the phone transport, protocol, Java patch helpers, and 
 It uses the tested Android Gradle Plugin 8.9.2 / Kotlin 2.1.20 toolchain with JDK 17, Android SDK 35,
 build tools 35.0.0, and Python 3. The top-level patches template uses JDK 21 independently.
 
-Use an OpenBubbles **2.0.0, version code 20002296** base APK to derive the fixture. The verified
-ARM64 base APK SHA-256 is `cad2a3fc0320402883024841194d238e3ccfb6b8e6a82dfc61c927e7ac0fc4aa`.
-The APKPure ARMv7 base APK (SHA-256 `3ffa2f522455f26b44152d6c4bdc93a35b912d586c6d8416ac71045a70750ff9`)
+Use an OpenBubbles **2.0.0, version code 20002304** base APK to derive the fixture. The verified
+ARM64 base APK SHA-256 is `b50f52274fec15a00f52b157efd6e0d084920b5a3dee267e5808317380031df9`.
+The APKPure ARMv7 base APK (SHA-256 `c52ceeda023e8e891b0025c2d5dc48eb8c1e9fd8f2ddcfc88af42211936caf0c`)
 contains the same DEX files.
 Use dex-tools 2.4 `d2j-dex2jar` against that base APK to generate a class JAR, then
 `d2j-class-version-switch 8 input.jar work/openbubbles-classes-v52.jar` to produce `work/openbubbles-classes-v52.jar`.

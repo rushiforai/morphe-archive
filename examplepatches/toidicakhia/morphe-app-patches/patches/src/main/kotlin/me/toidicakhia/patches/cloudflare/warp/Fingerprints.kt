@@ -41,3 +41,11 @@ val WarpCertificatePinnerCheckFingerprint = Fingerprint(
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
 )
+
+val WarpCertificatePinnerCheckOkHttpFingerprint = Fingerprint(
+    definingClass = "Lokhttp3/CertificatePinner;",
+    name = "check\$okhttp",
+    parameters = listOf("Ljava/lang/String;", "Lkotlin/jvm/functions/Function0;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)

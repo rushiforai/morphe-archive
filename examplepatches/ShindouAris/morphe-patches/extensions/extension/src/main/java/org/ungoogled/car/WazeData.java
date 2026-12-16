@@ -22,6 +22,7 @@ final class WazeData {
     final boolean averageZone;
     final List<Alert> upcoming;
     final List<Alert> upcomingList;
+    final List<Alert> nearest;
     final List<Alert> phoneRail;
     final int jamLevel;
     static final int RAIL_ALERT_LIMIT = 3;
@@ -57,7 +58,9 @@ final class WazeData {
         }
     }
 
-    private WazeData(int speed, int limit, boolean overspeed, boolean averageZone, List<Alert> entries) {
+    private WazeData(int speed, int limit, boolean overspeed, boolean averageZone, List<Alert> entries,
+                     List<Alert> nearest) {
+        this.nearest = Collections.unmodifiableList(nearest);
         this.averageZone = averageZone;
         this.speed = speed;
         this.limit = limit;
@@ -82,7 +85,7 @@ final class WazeData {
     }
 
     /** No Waze Mod data: the overlay then draws only what other sources (xADAS) give. */
-    static final WazeData NONE = new WazeData(-1, 0, false, false, Collections.emptyList());
+    static final WazeData NONE = new WazeData(-1, 0, false, false, Collections.emptyList(), Collections.emptyList());
 
     static WazeData from(Bundle snapshot) {
         return from(snapshot, true);
@@ -115,14 +118,17 @@ final class WazeData {
             }
         }
         candidates.sort(Comparator.comparingInt(entry -> entry.distance));
+        // V3 can show two successive cameras or limits of the same type.
+        List<Alert> nearest = new ArrayList<>(2);
         List<Alert> upcoming = new ArrayList<>(RAIL_ALERT_LIMIT);
         Set<Integer> types = new HashSet<>();
         Set<String> icons = new HashSet<>();
         for (Alert entry : candidates) {
+            if (nearest.size() < 2 && !nearest.contains(entry)) nearest.add(entry);
             boolean byIcon = entry.icon != null && entry.type != 6 && entry.type != 8;
             if (!filterRepeats || (byIcon ? icons.add(entry.icon) : types.add(entry.type))) upcoming.add(entry);
         }
         return new WazeData(speed, limit, snapshot.getBoolean("overspeed", false),
-                snapshot.getBoolean("avg_zone", false), upcoming);
+                snapshot.getBoolean("avg_zone", false), upcoming, nearest);
     }
 }

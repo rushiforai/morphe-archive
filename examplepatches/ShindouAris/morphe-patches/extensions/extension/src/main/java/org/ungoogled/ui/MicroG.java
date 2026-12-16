@@ -32,6 +32,29 @@ public final class MicroG {
 
     private MicroG() {}
 
+    enum SignInIssue {
+        MISSING, DISABLED;
+
+        String message(boolean original) {
+            return String.format(Vi.t(this == MISSING
+                    ? "Maps was patched for %s. Install it to sign in."
+                    : "%s is disabled. Enable it to sign in."), original ? "microG" : "microG-RE");
+        }
+    }
+
+    /** Check on each tap so installing or enabling the selected provider takes effect immediately. */
+    static SignInIssue signInIssue(Context c, boolean original) {
+        try {
+            return c.getPackageManager().getApplicationInfo(original ? PLAY_SERVICES : PACKAGE,
+                    PackageManager.MATCH_DISABLED_COMPONENTS).enabled ? null : SignInIssue.DISABLED;
+        } catch (PackageManager.NameNotFoundException missing) {
+            return SignInIssue.MISSING;
+        } catch (RuntimeException unknown) {
+            // An inconclusive package lookup should not prevent Maps from trying to sign in.
+            return null;
+        }
+    }
+
     /** microG is installed and enabled. */
     static boolean installed(Context c) {
         try {
@@ -385,30 +408,31 @@ public final class MicroG {
             new Thread(() -> {
                 // Not in the middle of Maps' own start, which binds microG a dozen times.
                 try { Thread.sleep(5000); } catch (InterruptedException ignored) {}
-                if (installed(a)) return;
                 String key = KEY_QUIET_MISSING;
-                String title = "microG-RE is not installed";
-                String message = "Signing in, saved places, Timeline and location sharing need microG-RE "
-                        + "(MicroG-RE or ReVanced GmsCore). Maps works without it, signed out.";
                 if (prefs.getBoolean(key, false)) return;
-                a.runOnUiThread(() -> show(a, prefs, key, title, message));
+                SignInIssue issue = signInIssue(a, false);
+                if (issue != null) a.runOnUiThread(() -> show(a, prefs, key, issue));
             }, "UA-microg-check").start();
         }
 
-        private static void show(Activity a, SharedPreferences prefs, String key, String title, String message) {
+        private static void show(Activity a, SharedPreferences prefs, String key, SignInIssue issue) {
             if (a.isFinishing() || a.isDestroyed()) return;
             try {
+                boolean disabled = issue == SignInIssue.DISABLED;
                 new AlertDialog.Builder(a)
-                        .setTitle(title)
-                        .setMessage(message)
-                        .setPositiveButton("Get MicroG-RE", (d, w) -> {
+                        .setTitle(Vi.t("Sign in to Maps"))
+                        .setMessage(issue.message(false) + " " + Vi.t("You can still use Maps without signing in."))
+                        .setPositiveButton(Vi.t(disabled ? "Open app settings" : "Get microG-RE"), (d, w) -> {
                             try {
-                                a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(DOWNLOAD))
-                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                                Intent intent = disabled
+                                        ? new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                                Uri.fromParts("package", PACKAGE, null))
+                                        : new Intent(Intent.ACTION_VIEW, Uri.parse(DOWNLOAD));
+                                a.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                             } catch (Throwable ignored) {}
                         })
-                        .setNegativeButton("Not now", null)
-                        .setNeutralButton("Don't show again", (d, w) -> prefs.edit().putBoolean(key, true).apply())
+                        .setNegativeButton(Vi.t("Not now"), null)
+                        .setNeutralButton(Vi.t("Don't show again"), (d, w) -> prefs.edit().putBoolean(key, true).apply())
                         .show();
             } catch (Throwable ignored) {}
         }

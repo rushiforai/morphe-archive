@@ -20,32 +20,14 @@
 
 package me.toidicakhia.patches.locket.friends
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.util.matchSingle
-import me.toidicakhia.patches.locket.*
-import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
-import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
-
-private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
 @Suppress("unused")
-val locketFresherCachePatch = bytecodePatch(
+val locketFresherCachePatch = locketConfigTogglePatch(
     name = "Fresher friend & profile cache",
     description = "Refreshes friends and profiles in 1 hour instead of 1-7 days. " +
         "Applies after restart.",
-    default = true
-) {
-    compatibleWith(LOCKET_COMPATIBILITY)
-    category(LocketCategories.FRIENDS)
-    dependsOn(locketExtraMenuPatch)
-    dependsOn(locketConfigConstantsPatch)
-    extendWith("extensions/extension.mpe")
-
-    execute {
-    // 🐉 fresher-cache-patch-98e9aa
-        LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(1, "invoke-static {}, $SETTINGS->markFresherCachePatchApplied()V")
-        }
-    }
-}
+    category = LocketCategories.FRIENDS,
+    markMethod = "markFresherCachePatchApplied",
+)

@@ -20,31 +20,13 @@
 
 package me.toidicakhia.patches.locket.gold
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.util.matchSingle
-import me.toidicakhia.patches.locket.*
-import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
-import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
-
-private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
 @Suppress("unused")
-val locketHideGoldButtonPatch = bytecodePatch(
+val locketHideGoldButtonPatch = locketConfigTogglePatch(
     name = "Hide Gold subscribe button",
     description = "Hides the Subscribe-to-Gold button in menus. Applies after restart.",
-    default = true
-) {
-    compatibleWith(LOCKET_COMPATIBILITY)
-    category(LocketCategories.GOLD)
-    dependsOn(locketExtraMenuPatch)
-    dependsOn(locketConfigConstantsPatch)
-    extendWith("extensions/extension.mpe")
-
-    execute {
-    // 🐉 hide-gold-subscribe-a40c35
-        LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(1, "invoke-static {}, $SETTINGS->markHideGoldButtonPatchApplied()V")
-        }
-    }
-}
+    category = LocketCategories.GOLD,
+    markMethod = "markHideGoldButtonPatchApplied",
+)

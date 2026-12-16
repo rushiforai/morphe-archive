@@ -1,3 +1,9 @@
+## [1.12.1](https://github.com/richomeless/Gboard-learn-patch/compare/v1.12.0...v1.12.1) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **mic:** reopen keyboard after aborted Rambler session drops it, log window events ([b9f4177](https://github.com/richomeless/Gboard-learn-patch/commit/b9f4177280e5763e25e0a131b2939561c7ab8b81))
+
 ## [1.12.0](https://github.com/richomeless/Gboard-learn-patch/compare/v1.11.0...v1.12.0) (2026-12-14)
 
 ### ✨ New Features

@@ -228,6 +228,8 @@ Reports are public and are reviewed before a channel is added to a list. Removal
     <string name="morphe_channel_search_sort_shortest">Shortest</string>
     <string name="morphe_channel_search_summary">Adds a second search button on channel pages to search only that channel</string>
     <string name="morphe_channel_search_title">Search within channel</string>
+    <string name="morphe_classic_channel_header_title">Classic channel header</string>
+    <string name="morphe_classic_channel_header_summary">Smaller bold name, with counts below the handle</string>
     <string name="revanced_copy_comments_success">Comment copied to clipboard</string>
     <string name="revanced_copy_comments_summary">Tap and hold a comment to copy it</string>
     <string name="revanced_copy_comments_title">Copy comments</string>
@@ -396,6 +398,8 @@ To fix this, turn on \'Spoof video streams\' and change the \'Default client\' t
         Thumbnails in shelves may not show a count.
     </string>
     <string name="morphe_feed_view_count_title">Show view count on thumbnails</string>
+    <string name="morphe_feed_glass_badges_title">Glass thumbnail badges</string>
+    <string name="morphe_feed_glass_badges_summary">Draws the duration, view and like counts, and Watch later and queue buttons on feed thumbnails as frosted glass.</string>
     <string name="morphe_hide_feed_subtitle_views_title">Hide view counts below feed videos</string>
     <string name="morphe_hide_feed_subtitle_views_summary">Hides recognized view counts below video titles without filtering out videos or hiding the thumbnail badge.</string>
     <string name="morphe_hide_feed_subtitle_age_title">Hide upload dates below feed videos</string>
@@ -1576,6 +1580,8 @@ Limitations:
     <string name="revanced_enable_watch_next_processing_delay_user_dialog_message">"This setting forces a delay before the player UI loads
 
 This can be used when testing something on the MainThread"</string>
+    <string name="revanced_enable_wide_search_bar_glass_summary">Let the header color show through.</string>
+    <string name="revanced_enable_wide_search_bar_glass_title">Glass wide search bar</string>
     <string name="revanced_enable_wide_search_bar_in_you_tab_summary">"Enabling this setting will disable the Settings button in the You tab
 
 In this case, please use the following path to access the settings:

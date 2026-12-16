@@ -160,7 +160,7 @@ public final class CartPillGlow {
         Class<?> scope=Class.forName("androidx.compose.ui.node.d0");
         modifierFactory=Class.forName("androidx.compose.ui.draw.h").getMethod("f",modifier,fn);
         drawContent=scope.getMethod("a");scopeSize=scope.getMethod("h");density=scope.getMethod("getDensity");
-        drawContext=scope.getMethod("s0");canvasGetter=drawContext.getReturnType().getMethod("R");
+        drawContext=scope.getMethod("s0");canvasGetter=drawContext.getReturnType().getMethod("t");
         nativeCanvas=Class.forName("androidx.compose.ui.graphics.c").getMethod("b",canvasGetter.getReturnType());
         // Obfuscated original APK uses Unit.a, not Unit.INSTANCE.
         unit=Class.forName("kotlin.Unit").getField("a").get(null);

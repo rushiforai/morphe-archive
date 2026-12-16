@@ -22,59 +22,155 @@ package me.toidicakhia.extension.locket.camera;
 
 import android.app.Activity;
 import android.view.KeyEvent;
-import android.widget.FrameLayout;
+import android.view.View;
+import android.view.Window;
+
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 public final class LocketVolumeZoom {
 
-    private static final Object TAG = new Object();
     private static final float EPSILON = 0.01f;
 
     private LocketVolumeZoom() {
     }
 
     public static void apply(Activity activity) {
-        if (activity == null || !LocketSettings.isVolumeZoomPatchApplied()) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()
+                || !LocketSettings.isVolumeZoomPatchApplied()) {
             return;
         }
-        FrameLayout decor = (FrameLayout) activity.getWindow().getDecorView();
+        Window window = activity.getWindow();
+        if (window == null) {
+            return;
+        }
+        View decor = window.getDecorView();
+        if (decor == null) {
+            return;
+        }
         decor.post(() -> {
-            if (decor.getTag() == TAG) {
+            if (activity.isFinishing() || activity.isDestroyed()) {
                 return;
             }
-            decor.setTag(TAG);
-            decor.setOnKeyListener((view, keyCode, event) -> {
-                if (!LocketSettings.isVolumeZoomActive()
-                        || event.getAction() != KeyEvent.ACTION_DOWN
-                        || event.getRepeatCount() > 0) {
-                    return false;
-                }
-                if (keyCode != KeyEvent.KEYCODE_VOLUME_UP
-                        && keyCode != KeyEvent.KEYCODE_VOLUME_DOWN) {
-                    return false;
-                }
-                if (!LocketCameraControls.isControlsVisible()) {
-                    return false;
-                }
-                boolean front = LocketCameraControls.isFrontFacing();
-                float current = LocketCameraZoom.currentRatio(front);
-                if (Float.isNaN(current)) {
-                    current = LocketCameraControls.zoomRatio();
-                }
-                float target = keyCode == KeyEvent.KEYCODE_VOLUME_UP
-                        ? nextStop(current, front) : prevStop(current, front);
-                if (Float.isNaN(target)) {
-                    return true;
-                }
-                boolean applied = LocketCameraZoom.applyRatio(target, front);
-                LocketLogger.d("LocketVolumeZoom",
-                        "Volume zoom to " + target + "x applied=" + applied);
-                return true;
-            });
+            Window.Callback current = window.getCallback();
+            if (WindowCallbackWrapper.isWrapped(current)) {
+                return;
+            }
+            Window.Callback delegate = current != null ? current : activity;
+            window.setCallback(WindowCallbackWrapper.wrap(delegate));
         });
         // 🐉 volume-zoom-1011d6
+    }
+
+    private static final class WindowCallbackWrapper implements InvocationHandler {
+
+        private final Window.Callback delegate;
+        private boolean consumedVolumeUp;
+        private boolean consumedVolumeDown;
+
+        private WindowCallbackWrapper(Window.Callback delegate) {
+            this.delegate = delegate;
+        }
+
+        static boolean isWrapped(Window.Callback callback) {
+            return callback != null
+                    && Proxy.isProxyClass(callback.getClass())
+                    && Proxy.getInvocationHandler(callback) instanceof WindowCallbackWrapper;
+        }
+
+        static Window.Callback wrap(Window.Callback delegate) {
+            return (Window.Callback) Proxy.newProxyInstance(
+                    Window.Callback.class.getClassLoader(),
+                    new Class<?>[]{Window.Callback.class},
+                    new WindowCallbackWrapper(delegate));
+        }
+
+        @Override
+        public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+            if (method.getDeclaringClass() == Object.class) {
+                String name = method.getName();
+                if ("equals".equals(name)) {
+                    return proxy == args[0];
+                }
+                if ("hashCode".equals(name)) {
+                    return System.identityHashCode(proxy);
+                }
+                if ("toString".equals(name)) {
+                    return "LocketVolumeZoom.WindowCallbackWrapper(" + delegate + ")";
+                }
+            }
+            if ("dispatchKeyEvent".equals(method.getName())
+                    && args != null
+                    && args.length == 1
+                    && args[0] instanceof KeyEvent) {
+                if (handleKeyEvent((KeyEvent) args[0])) {
+                    return Boolean.TRUE;
+                }
+            }
+            try {
+                return method.invoke(delegate, args);
+            } catch (InvocationTargetException e) {
+                Throwable cause = e.getTargetException();
+                if (cause != null) {
+                    throw cause;
+                }
+                throw e;
+            }
+        }
+
+        private boolean handleKeyEvent(KeyEvent event) {
+            int keyCode = event.getKeyCode();
+            if (keyCode != KeyEvent.KEYCODE_VOLUME_UP
+                    && keyCode != KeyEvent.KEYCODE_VOLUME_DOWN) {
+                return false;
+            }
+            int action = event.getAction();
+            if (action == KeyEvent.ACTION_UP) {
+                if (keyCode == KeyEvent.KEYCODE_VOLUME_UP && consumedVolumeUp) {
+                    consumedVolumeUp = false;
+                    return true;
+                }
+                if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN && consumedVolumeDown) {
+                    consumedVolumeDown = false;
+                    return true;
+                }
+                return false;
+            }
+            if (action != KeyEvent.ACTION_DOWN) {
+                return false;
+            }
+            if (!LocketSettings.isVolumeZoomActive()
+                    || !LocketCameraControls.isControlsVisible()) {
+                return false;
+            }
+            if (keyCode == KeyEvent.KEYCODE_VOLUME_UP) {
+                consumedVolumeUp = true;
+            } else {
+                consumedVolumeDown = true;
+            }
+            if (event.getRepeatCount() > 0) {
+                return true;
+            }
+            boolean front = LocketCameraControls.isFrontFacing();
+            float current = LocketCameraZoom.currentRatio(front);
+            if (Float.isNaN(current)) {
+                current = LocketCameraControls.zoomRatio();
+            }
+            float target = keyCode == KeyEvent.KEYCODE_VOLUME_UP
+                    ? nextStop(current, front) : prevStop(current, front);
+            if (Float.isNaN(target)) {
+                return true;
+            }
+            boolean applied = LocketCameraZoom.applyRatio(target, front);
+            LocketLogger.d("LocketVolumeZoom",
+                    "Volume zoom to " + target + "x applied=" + applied);
+            return true;
+        }
     }
 
     private static float[] rangeFor(boolean front) {

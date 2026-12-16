@@ -20,32 +20,14 @@
 
 package me.toidicakhia.patches.locket.gold
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.util.matchSingle
-import me.toidicakhia.patches.locket.*
-import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
-import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
-
-private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
 @Suppress("unused")
-val locketYearOfHorseIconPatch = bytecodePatch(
+val locketYearOfHorseIconPatch = locketConfigTogglePatch(
     name = "Year of the Horse icon",
     description = "Enables the seasonal Year of the Horse app icon. " +
         "Applies after restart.",
-    default = true
-) {
-    compatibleWith(LOCKET_COMPATIBILITY)
-    category(LocketCategories.GOLD)
-    dependsOn(locketExtraMenuPatch)
-    dependsOn(locketConfigConstantsPatch)
-    extendWith("extensions/extension.mpe")
-
-    execute {
-    // 🐉 year-of-horse-606687
-        LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(1, "invoke-static {}, $SETTINGS->markYearOfHorseIconPatchApplied()V")
-        }
-    }
-}
+    category = LocketCategories.GOLD,
+    markMethod = "markYearOfHorseIconPatchApplied",
+)

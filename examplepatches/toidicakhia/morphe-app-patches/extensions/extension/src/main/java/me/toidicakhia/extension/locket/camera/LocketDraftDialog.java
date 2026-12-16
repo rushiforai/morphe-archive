@@ -1,0 +1,1075 @@
+/*
+ * Copyright (C) 2026 toidicakhia
+ *
+ * This file is part of morphe-app-patches.
+ *
+ * morphe-app-patches is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * morphe-app-patches is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
+ */
+// Native dark bottom-sheet dialog for browsing, editing notes on, reloading, and deleting Moment drafts.
+
+package me.toidicakhia.extension.locket.camera;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.Dialog;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Matrix;
+import android.graphics.Outline;
+import android.graphics.PorterDuff;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.media.ExifInterface;
+import android.media.MediaMetadataRetriever;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.InputFilter;
+import android.text.InputType;
+import android.text.TextUtils;
+import android.util.DisplayMetrics;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
+import android.view.Window;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.io.File;
+import java.lang.ref.WeakReference;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+import me.toidicakhia.extension.locket.LocketFonts;
+import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.ui.LocketBottomSheetChrome;
+
+/**
+ * Interactive dark bottom sheet presenting locally saved photo and video Moment drafts with async
+ * rounded thumbnails, {@code PHOTO} / {@code VIDEO} badges, caption notes, and Open / Edit note /
+ * Delete / Clear all actions.
+ */
+@SuppressWarnings("unused")
+public final class LocketDraftDialog extends Dialog {
+
+    private static final String LOG_TAG = "LocketDraftDialog";
+
+    private static final int COLOR_SCRIM = 0x99000000;
+    private static final int COLOR_SHEET_BG = 0xFF1C1C1E;
+    private static final int COLOR_CARD_BG = 0xFF262629;
+    private static final int COLOR_SUBCARD_BG = 0xFF121214;
+    private static final int COLOR_WHITE = 0xFFFFFFFF;
+    private static final int COLOR_WHITE_60 = 0xB3FFFFFF;
+    private static final int COLOR_WHITE_50 = 0x80FFFFFF;
+    private static final int COLOR_WHITE_20 = 0x33FFFFFF;
+    private static final int COLOR_WHITE_12 = 0x1FFFFFFF;
+    private static final int COLOR_WHITE_08 = 0x14FFFFFF;
+    private static final int COLOR_GOLD = 0xFFE8B84B;
+    private static final int COLOR_GOLD_LIGHT = 0xFFF4CE6A;
+    private static final int COLOR_GOLD_TINT = 0x26E8B84B;
+    private static final int COLOR_GOLD_STROKE = 0x55E8B84B;
+    private static final int COLOR_ON_GOLD = 0xFF141414;
+    private static final int COLOR_DANGER = 0xFFFF453A;
+    private static final int COLOR_DANGER_TINT = 0x26FF453A;
+    private static final int COLOR_DANGER_STROKE = 0x44FF453A;
+
+    private static final ExecutorService THUMB_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "LocketDraftThumbs");
+        t.setDaemon(true);
+        return t;
+    });
+
+    private static volatile Typeface cachedRegularFont;
+    private static volatile Typeface cachedMediumFont;
+    private static volatile boolean fontsLoaded;
+
+    private static WeakReference<LocketDraftDialog> activeDialogRef = new WeakReference<>(null);
+
+    private final Activity hostActivity;
+    private final Runnable onChanged;
+    private final float density;
+    private final Typeface fontBold;
+    private final Typeface fontMedium;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final List<ImageView> activeThumbViews = new ArrayList<>();
+    private final List<Bitmap> activeThumbBitmaps = new ArrayList<>();
+
+    private View backdropView;
+    private View sheetContainer;
+    private TextView countPillView;
+    private LinearLayout listContainer;
+    private volatile boolean dismissed;
+    private volatile int renderGeneration;
+
+    public static void show(Activity activity) {
+        show(activity, null);
+    }
+
+    public static void show(Activity activity, Runnable onChanged) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            return;
+        }
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            final WeakReference<Activity> ref = new WeakReference<>(activity);
+            new Handler(Looper.getMainLooper()).post(() -> {
+                Activity host = ref.get();
+                if (host != null && !host.isFinishing() && !host.isDestroyed()) {
+                    show(host, onChanged);
+                }
+            });
+            return;
+        }
+        LocketDraftDialog existing = activeDialogRef.get();
+        if (existing != null
+                && existing.isShowing()
+                && existing.hostActivity == activity
+                && !existing.hostActivity.isFinishing()
+                && !existing.hostActivity.isDestroyed()) {
+            existing.refreshListAsync();
+            return;
+        }
+        if (existing != null) {
+            try {
+                existing.dismiss();
+            } catch (RuntimeException ignored) {
+            }
+        }
+        LocketDraftStore.init(activity);
+        LocketDraftDialog dialog = new LocketDraftDialog(activity, onChanged);
+        activeDialogRef = new WeakReference<>(dialog);
+        dialog.setOnDismissListener(ignored -> dialog.handleDismissed());
+        dialog.show();
+    }
+
+    private LocketDraftDialog(Activity activity, Runnable onChanged) {
+        super(activity, android.R.style.Theme_Translucent_NoTitleBar);
+        this.hostActivity = activity;
+        this.onChanged = onChanged;
+        DisplayMetrics dm = activity.getResources().getDisplayMetrics();
+        this.density = dm.density > 0f ? dm.density : 1f;
+        this.fontBold = resolveBoldFont(activity);
+        this.fontMedium = resolveMediumFont(activity);
+        requestWindowFeature(Window.FEATURE_NO_TITLE);
+        setCancelable(true);
+        setCanceledOnTouchOutside(true);
+        setContentView(buildContent());
+    }
+
+    private int dp(float value) {
+        return Math.round(value * density);
+    }
+
+    private static Typeface resolveBoldFont(Activity activity) {
+        Typeface override = LocketFonts.override(Typeface.BOLD);
+        if (override != null) {
+            return override;
+        }
+        ensureAssetFontsLoaded(activity);
+        if (cachedMediumFont != null) {
+            return Typeface.create(cachedMediumFont, Typeface.BOLD);
+        }
+        return Typeface.create("sans-serif-medium", Typeface.BOLD);
+    }
+
+    private static Typeface resolveMediumFont(Activity activity) {
+        Typeface override = LocketFonts.override(Typeface.NORMAL);
+        if (override != null) {
+            return override;
+        }
+        ensureAssetFontsLoaded(activity);
+        if (cachedMediumFont != null) {
+            return cachedMediumFont;
+        }
+        if (cachedRegularFont != null) {
+            return cachedRegularFont;
+        }
+        return Typeface.create("sans-serif-medium", Typeface.NORMAL);
+    }
+
+    private static void ensureAssetFontsLoaded(Activity activity) {
+        if (fontsLoaded || activity == null) {
+            return;
+        }
+        synchronized (LocketDraftDialog.class) {
+            if (fontsLoaded) {
+                return;
+            }
+            try {
+                cachedRegularFont = Typeface.createFromAsset(
+                        activity.getAssets(), "fonts/ProximaSoft.otf");
+            } catch (RuntimeException ignored) {
+            }
+            try {
+                cachedMediumFont = Typeface.createFromAsset(
+                        activity.getAssets(), "fonts/ProximaSoftMedium.otf");
+            } catch (RuntimeException ignored) {
+            }
+            fontsLoaded = true;
+        }
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        dismissed = false;
+        configureWindow();
+        animateSheetEntrance();
+        refreshListAsync();
+    }
+
+    @Override
+    protected void onStop() {
+        dismissed = true;
+        renderGeneration++;
+        mainHandler.removeCallbacksAndMessages(null);
+        releaseActiveThumbnails();
+        super.onStop();
+    }
+
+    @Override
+    public void show() {
+        if (hostActivity == null || hostActivity.isFinishing() || hostActivity.isDestroyed()) {
+            return;
+        }
+        try {
+            super.show();
+        } catch (RuntimeException ex) {
+            handleDismissed();
+            LocketLogger.w(LOG_TAG, "Failed to show LocketDraftDialog: " + ex.getMessage());
+        }
+    }
+
+    @Override
+    public void dismiss() {
+        handleDismissed();
+        try {
+            if (isShowing()) {
+                super.dismiss();
+            }
+        } catch (RuntimeException ignored) {
+        }
+    }
+
+    private void handleDismissed() {
+        dismissed = true;
+        renderGeneration++;
+        mainHandler.removeCallbacksAndMessages(null);
+        releaseActiveThumbnails();
+        clearActiveRefIfSelf();
+    }
+
+    private void clearActiveRefIfSelf() {
+        WeakReference<LocketDraftDialog> ref = activeDialogRef;
+        if (ref != null && ref.get() == this) {
+            activeDialogRef = new WeakReference<>(null);
+        }
+    }
+
+    private void releaseActiveThumbnails() {
+        for (ImageView iv : activeThumbViews) {
+            if (iv != null) {
+                iv.setImageDrawable(null);
+            }
+        }
+        activeThumbViews.clear();
+        for (Bitmap bmp : activeThumbBitmaps) {
+            if (bmp != null && !bmp.isRecycled()) {
+                bmp.recycle();
+            }
+        }
+        activeThumbBitmaps.clear();
+    }
+
+    private void configureWindow() {
+        LocketBottomSheetChrome.configureWindow(
+                getWindow(), backdropView, sheetContainer, dp(32), dp(20), false);
+    }
+
+    private void animateSheetEntrance() {
+        LocketBottomSheetChrome.animateEntrance(sheetContainer, density);
+    }
+
+    private View buildContent() {
+        FrameLayout backdrop = new FrameLayout(getContext());
+        backdrop.setBackgroundColor(COLOR_SCRIM);
+        backdrop.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        backdrop.setOnClickListener(v -> dismiss());
+        this.backdropView = backdrop;
+
+        LinearLayout sheet = new LinearLayout(getContext());
+        sheet.setOrientation(LinearLayout.VERTICAL);
+        sheet.setClickable(true);
+        sheet.setBackground(buildSheetBackground());
+        sheet.setPadding(0, dp(10), 0, dp(20));
+        FrameLayout.LayoutParams sheetLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM
+        );
+        sheetLp.topMargin = dp(32);
+        sheet.setLayoutParams(sheetLp);
+        this.sheetContainer = sheet;
+
+        sheet.addView(buildGrabber());
+
+        LinearLayout header = new LinearLayout(getContext());
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(dp(20), dp(4), dp(16), dp(12));
+
+        TextView title = new TextView(getContext());
+        title.setText("Saved Drafts");
+        title.setTextColor(COLOR_WHITE);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
+        title.setTypeface(fontBold);
+        header.addView(title);
+
+        countPillView = buildGoldPill("0 / " + LocketDraftStore.MAX_DRAFTS, 11.5f);
+        LinearLayout.LayoutParams pillLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        pillLp.leftMargin = dp(10);
+        countPillView.setLayoutParams(pillLp);
+        header.addView(countPillView);
+
+        View spacer = new View(getContext());
+        spacer.setLayoutParams(new LinearLayout.LayoutParams(0, 1, 1f));
+        header.addView(spacer);
+
+        header.addView(buildCloseButton());
+        sheet.addView(header);
+
+        ScrollView scroll = new ScrollView(getContext()) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                DisplayMetrics dm = getResources().getDisplayMetrics();
+                int maxScrollHeight = Math.max(dp(200), Math.round(dm.heightPixels * 0.68f));
+                int cappedHeight = maxScrollHeight;
+                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+                    int available = MeasureSpec.getSize(heightMeasureSpec);
+                    if (available > 0) {
+                        int headerAllowance = dp(84);
+                        int remaining = available > headerAllowance
+                                ? available - headerAllowance
+                                : available;
+                        cappedHeight = Math.min(maxScrollHeight, Math.max(1, remaining));
+                    }
+                }
+                super.onMeasure(
+                        widthMeasureSpec,
+                        MeasureSpec.makeMeasureSpec(cappedHeight, MeasureSpec.AT_MOST)
+                );
+            }
+        };
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        listContainer = new LinearLayout(getContext());
+        listContainer.setOrientation(LinearLayout.VERTICAL);
+        listContainer.setPadding(dp(16), dp(4), dp(16), dp(12));
+        scroll.addView(listContainer);
+
+        sheet.addView(scroll);
+        backdrop.addView(sheet);
+        return backdrop;
+    }
+
+    private GradientDrawable buildSheetBackground() {
+        return LocketBottomSheetChrome.buildSheetBackground(density, COLOR_SHEET_BG, COLOR_WHITE_12);
+    }
+
+    private LinearLayout buildCard() {
+        return LocketBottomSheetChrome.buildCard(
+                getContext(), density, COLOR_CARD_BG, COLOR_WHITE_08);
+    }
+
+    private View buildGrabber() {
+        return LocketBottomSheetChrome.buildGrabber(getContext(), density, COLOR_WHITE_20);
+    }
+
+    private View buildCloseButton() {
+        return LocketBottomSheetChrome.buildCloseButton(
+                getContext(), density, COLOR_WHITE_60, COLOR_WHITE_08,
+                "Close saved drafts", this::dismiss);
+    }
+
+    private TextView buildGoldPill(String text, float textSp) {
+        TextView pill = new TextView(getContext());
+        pill.setText(text);
+        pill.setTextColor(COLOR_GOLD);
+        pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, textSp);
+        pill.setTypeface(fontBold);
+        pill.setPadding(dp(7), dp(2), dp(7), dp(2));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(COLOR_GOLD_TINT);
+        bg.setCornerRadius(dp(8));
+        bg.setStroke(dp(1), COLOR_GOLD_STROKE);
+        pill.setBackground(bg);
+        return pill;
+    }
+
+    private void refreshListAsync() {
+        LocketDraftStore.executeIo(() -> {
+            if (dismissed) {
+                return;
+            }
+            final List<LocketDraftStore.DraftRecord> drafts = LocketDraftStore.listDrafts();
+            mainHandler.post(() -> {
+                if (dismissed || hostActivity.isFinishing() || hostActivity.isDestroyed() || !isShowing()) {
+                    return;
+                }
+                renderDrafts(drafts);
+            });
+        });
+    }
+
+    private void renderDrafts(List<LocketDraftStore.DraftRecord> drafts) {
+        renderGeneration++;
+        int count = drafts != null ? drafts.size() : 0;
+        if (countPillView != null) {
+            countPillView.setText(count + " / " + LocketDraftStore.MAX_DRAFTS);
+        }
+        releaseActiveThumbnails();
+        listContainer.removeAllViews();
+
+        if (count == 0) {
+            listContainer.addView(buildEmptyStateCard());
+            return;
+        }
+
+        long nowMs = System.currentTimeMillis();
+        for (LocketDraftStore.DraftRecord draft : drafts) {
+            listContainer.addView(buildDraftCard(draft, nowMs));
+        }
+
+        TextView clearAllBtn = new TextView(getContext());
+        clearAllBtn.setText("Clear all drafts");
+        clearAllBtn.setMinimumHeight(dp(48));
+        clearAllBtn.setTextColor(COLOR_DANGER);
+        clearAllBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        clearAllBtn.setTypeface(fontBold);
+        clearAllBtn.setGravity(Gravity.CENTER);
+        clearAllBtn.setPadding(dp(16), dp(12), dp(16), dp(12));
+        GradientDrawable clearBg = new GradientDrawable();
+        clearBg.setColor(COLOR_DANGER_TINT);
+        clearBg.setCornerRadius(dp(14));
+        clearBg.setStroke(dp(1), COLOR_DANGER_STROKE);
+        clearAllBtn.setBackground(clearBg);
+        LinearLayout.LayoutParams clearLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        clearLp.topMargin = dp(4);
+        clearAllBtn.setLayoutParams(clearLp);
+        final int draftCount = count;
+        clearAllBtn.setOnClickListener(v -> confirmClearAll(draftCount));
+        listContainer.addView(clearAllBtn);
+    }
+
+    private View buildEmptyStateCard() {
+        LinearLayout card = buildCard();
+        card.setGravity(Gravity.CENTER_HORIZONTAL);
+        card.setPadding(dp(22), dp(28), dp(22), dp(28));
+
+        FrameLayout badge = new FrameLayout(getContext());
+        GradientDrawable badgeBg = new GradientDrawable();
+        badgeBg.setShape(GradientDrawable.OVAL);
+        badgeBg.setColor(COLOR_GOLD_TINT);
+        badgeBg.setStroke(dp(1), COLOR_GOLD_STROKE);
+        badge.setBackground(badgeBg);
+        LinearLayout.LayoutParams badgeLp = new LinearLayout.LayoutParams(dp(46), dp(46));
+        badgeLp.bottomMargin = dp(12);
+        badge.setLayoutParams(badgeLp);
+
+        ImageView icon = buildTintedFrameworkIcon(android.R.drawable.ic_menu_save, COLOR_GOLD);
+        if (icon != null) {
+            badge.addView(icon, new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
+        }
+        card.addView(badge);
+
+        TextView title = new TextView(getContext());
+        title.setText("No saved drafts yet");
+        title.setTextColor(COLOR_WHITE);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        title.setTypeface(fontBold);
+        title.setGravity(Gravity.CENTER_HORIZONTAL);
+        card.addView(title);
+
+        TextView hint = new TextView(getContext());
+        hint.setText("Tap DRAFT in the top-left of the post-capture screen after taking a photo or video to save it here.");
+        hint.setTextColor(COLOR_WHITE_60);
+        hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        hint.setTypeface(fontMedium);
+        hint.setGravity(Gravity.CENTER_HORIZONTAL);
+        hint.setLineSpacing(dp(2), 1.0f);
+        hint.setPadding(0, dp(6), 0, 0);
+        card.addView(hint);
+
+        return card;
+    }
+
+    private View buildDraftCard(final LocketDraftStore.DraftRecord draft, long nowMs) {
+        LinearLayout card = buildCard();
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(12), dp(12), dp(12), dp(12));
+        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cardLp.bottomMargin = dp(10);
+        card.setLayoutParams(cardLp);
+
+        // Top content row: 64dp rounded thumbnail + metadata + caption preview
+        LinearLayout topRow = new LinearLayout(getContext());
+        topRow.setOrientation(LinearLayout.HORIZONTAL);
+        topRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        final int thumbSizePx = dp(64);
+        final int thumbRadiusPx = dp(14);
+        FrameLayout thumbBox = new FrameLayout(getContext());
+        thumbBox.setLayoutParams(new LinearLayout.LayoutParams(thumbSizePx, thumbSizePx));
+        GradientDrawable thumbBg = new GradientDrawable();
+        thumbBg.setColor(COLOR_SUBCARD_BG);
+        thumbBg.setCornerRadius(thumbRadiusPx);
+        thumbBg.setStroke(dp(1), COLOR_WHITE_08);
+        thumbBox.setBackground(thumbBg);
+        thumbBox.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), thumbRadiusPx);
+            }
+        });
+        thumbBox.setClipToOutline(true);
+
+        ImageView placeholder = buildTintedFrameworkIcon(
+                draft.isVideo()
+                        ? android.R.drawable.ic_menu_slideshow
+                        : android.R.drawable.ic_menu_gallery,
+                COLOR_WHITE_50
+        );
+        if (placeholder != null) {
+            thumbBox.addView(placeholder, new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER));
+        }
+
+        final ImageView thumbImage = new ImageView(getContext());
+        thumbImage.setLayoutParams(new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        thumbImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        thumbImage.setContentDescription(draft.isVideo() ? "Video draft thumbnail" : "Photo draft thumbnail");
+        thumbImage.setTag(draft.id);
+        thumbBox.addView(thumbImage);
+        topRow.addView(thumbBox);
+
+        loadThumbnailAsync(draft, thumbImage, placeholder, thumbSizePx);
+
+        LinearLayout infoCol = new LinearLayout(getContext());
+        infoCol.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams infoLp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        infoLp.leftMargin = dp(12);
+        infoCol.setLayoutParams(infoLp);
+
+        LinearLayout badgeRow = new LinearLayout(getContext());
+        badgeRow.setOrientation(LinearLayout.HORIZONTAL);
+        badgeRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView mediaBadge = buildGoldPill(draft.isVideo() ? "VIDEO" : "PHOTO", 9.5f);
+        badgeRow.addView(mediaBadge);
+
+        StringBuilder meta = new StringBuilder();
+        if (draft.isVideo() && draft.durationMs > 0L) {
+            meta.append(formatDuration(draft.durationMs)).append(" \u00B7 ");
+        }
+        meta.append(formatRelativeTime(draft.updatedAtMs, nowMs));
+        if (draft.fileSize > 0L) {
+            meta.append(" \u00B7 ").append(formatFileSize(draft.fileSize));
+        }
+
+        TextView metaText = new TextView(getContext());
+        metaText.setText(meta.toString());
+        metaText.setTextColor(COLOR_WHITE_60);
+        metaText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+        metaText.setTypeface(fontMedium);
+        metaText.setSingleLine(true);
+        metaText.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams metaLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        metaLp.leftMargin = dp(6);
+        metaText.setLayoutParams(metaLp);
+        badgeRow.addView(metaText);
+        infoCol.addView(badgeRow);
+
+        TextView captionView = new TextView(getContext());
+        boolean hasCaption = draft.caption != null && !draft.caption.trim().isEmpty();
+        captionView.setText(hasCaption ? draft.caption.trim() : "No caption note");
+        captionView.setTextColor(hasCaption ? COLOR_WHITE : COLOR_WHITE_50);
+        captionView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        captionView.setTypeface(hasCaption ? fontBold : fontMedium);
+        captionView.setMaxLines(2);
+        captionView.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams capLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        capLp.topMargin = dp(5);
+        captionView.setLayoutParams(capLp);
+        infoCol.addView(captionView);
+
+        topRow.addView(infoCol);
+        card.addView(topRow);
+
+        // Bottom actions row: Open + Edit note + Delete
+        LinearLayout actionsRow = new LinearLayout(getContext());
+        actionsRow.setOrientation(LinearLayout.HORIZONTAL);
+        actionsRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams actionsLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        actionsLp.topMargin = dp(10);
+        actionsRow.setLayoutParams(actionsLp);
+
+        TextView openBtn = buildCardActionButton("Open", ActionStyle.PRIMARY);
+        openBtn.setContentDescription("Open draft in composer");
+        openBtn.setOnClickListener(v -> openDraft(draft));
+        LinearLayout.LayoutParams openLp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.15f);
+        openLp.rightMargin = dp(8);
+        actionsRow.addView(openBtn, openLp);
+
+        TextView editNoteBtn = buildCardActionButton("Edit note", ActionStyle.SECONDARY);
+        editNoteBtn.setContentDescription("Edit draft note");
+        editNoteBtn.setOnClickListener(v -> promptEditNote(draft));
+        LinearLayout.LayoutParams editLp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        editLp.rightMargin = dp(8);
+        actionsRow.addView(editNoteBtn, editLp);
+
+        TextView deleteBtn = buildCardActionButton("Delete", ActionStyle.DANGER);
+        deleteBtn.setContentDescription("Delete draft");
+        deleteBtn.setOnClickListener(v -> deleteDraftAsync(draft));
+        LinearLayout.LayoutParams delLp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.85f);
+        actionsRow.addView(deleteBtn, delLp);
+
+        card.addView(actionsRow);
+        return card;
+    }
+
+    private enum ActionStyle {
+        PRIMARY,
+        SECONDARY,
+        DANGER
+    }
+
+    private TextView buildCardActionButton(String label, ActionStyle style) {
+        TextView btn = new TextView(getContext());
+        btn.setText(label);
+        btn.setGravity(Gravity.CENTER);
+        btn.setSingleLine(true);
+        btn.setMinimumHeight(dp(40));
+        btn.setPadding(dp(10), dp(8), dp(10), dp(8));
+        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        btn.setTypeface(fontBold);
+        GradientDrawable bg;
+        if (style == ActionStyle.PRIMARY) {
+            btn.setTextColor(COLOR_ON_GOLD);
+            bg = new GradientDrawable(
+                    GradientDrawable.Orientation.LEFT_RIGHT,
+                    new int[]{COLOR_GOLD_LIGHT, COLOR_GOLD}
+            );
+        } else if (style == ActionStyle.DANGER) {
+            btn.setTextColor(COLOR_DANGER);
+            bg = new GradientDrawable();
+            bg.setColor(COLOR_DANGER_TINT);
+            bg.setStroke(dp(1), COLOR_DANGER_STROKE);
+        } else {
+            btn.setTextColor(COLOR_WHITE);
+            bg = new GradientDrawable();
+            bg.setColor(COLOR_WHITE_08);
+            bg.setStroke(dp(1), COLOR_WHITE_20);
+        }
+        bg.setCornerRadius(dp(12));
+        btn.setBackground(bg);
+        return btn;
+    }
+
+    private ImageView buildTintedFrameworkIcon(int drawableRes, int color) {
+        try {
+            Drawable raw = getContext().getDrawable(drawableRes);
+            if (raw == null) {
+                return null;
+            }
+            Drawable icon = raw.mutate();
+            icon.setColorFilter(color, PorterDuff.Mode.SRC_IN);
+            ImageView iv = new ImageView(getContext());
+            iv.setImageDrawable(icon);
+            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            iv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            return iv;
+        } catch (RuntimeException ignored) {
+            return null;
+        }
+    }
+
+    private void openDraft(final LocketDraftStore.DraftRecord draft) {
+        if (!LocketSettings.isMomentDraftsActive()) {
+            Toast.makeText(
+                    hostActivity.getApplicationContext(),
+                    "Moment drafts is disabled or paused",
+                    Toast.LENGTH_SHORT
+            ).show();
+            return;
+        }
+        LocketDraftController.loadDraftIntoComposer(hostActivity, draft, null);
+        dismiss();
+    }
+
+    private void promptEditNote(final LocketDraftStore.DraftRecord draft) {
+        if (hostActivity.isFinishing() || hostActivity.isDestroyed()) {
+            return;
+        }
+        FrameLayout wrapper = new FrameLayout(hostActivity);
+        wrapper.setPadding(dp(20), dp(12), dp(20), dp(4));
+
+        EditText input = new EditText(hostActivity);
+        input.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        input.setMaxLines(4);
+        input.setTextColor(COLOR_WHITE);
+        input.setHintTextColor(COLOR_WHITE_50);
+        input.setHint("Add a note or caption...");
+        input.setFilters(new InputFilter[]{
+                new InputFilter.LengthFilter(LocketDraftStore.MAX_CAPTION_LENGTH)
+        });
+        String existing = draft.caption != null ? draft.caption : "";
+        input.setText(existing);
+        input.setSelection(existing.length());
+        wrapper.addView(input, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        try {
+            new AlertDialog.Builder(hostActivity, android.R.style.Theme_Material_Dialog_Alert)
+                    .setTitle("Edit draft note")
+                    .setView(wrapper)
+                    .setPositiveButton("Save", (dlg, which) -> {
+                        final String updated = input.getText() != null
+                                ? input.getText().toString()
+                                : "";
+                        LocketDraftStore.executeIo(() -> {
+                            final boolean ok = LocketDraftStore.updateCaption(draft.id, updated);
+                            mainHandler.post(() -> {
+                                if (hostActivity.isFinishing() || hostActivity.isDestroyed()) {
+                                    return;
+                                }
+                                if (!ok) {
+                                    Toast.makeText(
+                                            hostActivity.getApplicationContext(),
+                                            "Could not update note",
+                                            Toast.LENGTH_SHORT
+                                    ).show();
+                                    return;
+                                }
+                                notifyChanged();
+                                if (!dismissed && isShowing()) {
+                                    refreshListAsync();
+                                }
+                            });
+                        });
+                    })
+                    .setNegativeButton("Cancel", null)
+                    .show();
+        } catch (RuntimeException ex) {
+            LocketLogger.w(LOG_TAG, "Failed showing edit note dialog: " + ex.getMessage());
+        }
+    }
+
+    private void deleteDraftAsync(final LocketDraftStore.DraftRecord draft) {
+        LocketDraftStore.deleteDraftAsync(draft.id, () -> mainHandler.post(() -> {
+            LocketDraftOverlay.refresh();
+            notifyChanged();
+            if (!dismissed && !hostActivity.isFinishing() && !hostActivity.isDestroyed() && isShowing()) {
+                refreshListAsync();
+            }
+        }));
+    }
+
+    private void confirmClearAll(int count) {
+        if (hostActivity.isFinishing() || hostActivity.isDestroyed()) {
+            return;
+        }
+        String message = "This permanently deletes all " + count
+                + (count == 1 ? " saved draft" : " saved drafts")
+                + " and their local media files.";
+        try {
+            new AlertDialog.Builder(hostActivity, android.R.style.Theme_Material_Dialog_Alert)
+                    .setTitle("Clear all drafts?")
+                    .setMessage(message)
+                    .setPositiveButton("Clear all", (dlg, which) ->
+                            LocketDraftStore.clearAllAsync(() -> mainHandler.post(() -> {
+                                LocketDraftOverlay.refresh();
+                                notifyChanged();
+                                if (!hostActivity.isFinishing() && !hostActivity.isDestroyed()) {
+                                    Toast.makeText(
+                                            hostActivity.getApplicationContext(),
+                                            "Cleared all drafts",
+                                            Toast.LENGTH_SHORT
+                                    ).show();
+                                }
+                                if (!dismissed && !hostActivity.isFinishing()
+                                        && !hostActivity.isDestroyed() && isShowing()) {
+                                    refreshListAsync();
+                                }
+                            })))
+                    .setNegativeButton("Cancel", null)
+                    .show();
+        } catch (RuntimeException ex) {
+            LocketLogger.w(LOG_TAG, "Failed showing clear all confirmation: " + ex.getMessage());
+        }
+    }
+
+    private void notifyChanged() {
+        if (onChanged == null) {
+            return;
+        }
+        try {
+            onChanged.run();
+        } catch (Throwable error) {
+            LocketLogger.w(LOG_TAG, "Draft dialog onChanged callback failed: " + error.getMessage());
+        }
+    }
+
+    private void loadThumbnailAsync(
+            final LocketDraftStore.DraftRecord draft,
+            final ImageView targetView,
+            final View placeholderView,
+            final int targetPx
+    ) {
+        final File imageFile = LocketDraftStore.getImageFile(draft);
+        final File videoFile = draft.isVideo() ? LocketDraftStore.getVideoFile(draft) : null;
+        if (imageFile == null && videoFile == null) {
+            return;
+        }
+        final int expectedGen = renderGeneration;
+        THUMB_EXECUTOR.execute(() -> {
+            if (dismissed || expectedGen != renderGeneration) {
+                return;
+            }
+            Bitmap decoded = null;
+            if (draft.isVideo() && videoFile != null) {
+                decoded = decodeVideoThumbnail(videoFile, targetPx);
+            }
+            if (decoded == null && imageFile != null) {
+                decoded = decodeImageThumbnail(imageFile, targetPx);
+            }
+            if (decoded == null) {
+                return;
+            }
+            final Bitmap bmp = decoded;
+            mainHandler.post(() -> {
+                if (dismissed
+                        || expectedGen != renderGeneration
+                        || hostActivity.isFinishing()
+                        || hostActivity.isDestroyed()
+                        || !isShowing()
+                        || !draft.id.equals(targetView.getTag())) {
+                    bmp.recycle();
+                    return;
+                }
+                targetView.setImageBitmap(bmp);
+                activeThumbViews.add(targetView);
+                activeThumbBitmaps.add(bmp);
+                if (placeholderView != null) {
+                    placeholderView.setVisibility(View.GONE);
+                }
+            });
+        });
+    }
+
+    private static Bitmap decodeImageThumbnail(File file, int targetPx) {
+        if (file == null || !file.isFile()) {
+            return null;
+        }
+        try {
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(file.getAbsolutePath(), opts);
+            if (opts.outWidth <= 0 || opts.outHeight <= 0) {
+                return null;
+            }
+            int sampleSize = 1;
+            int minSide = Math.min(opts.outWidth, opts.outHeight);
+            int desired = Math.max(64, targetPx);
+            while ((minSide / (sampleSize * 2)) >= desired) {
+                sampleSize *= 2;
+            }
+            opts.inJustDecodeBounds = false;
+            opts.inSampleSize = sampleSize;
+            Bitmap decoded = BitmapFactory.decodeFile(file.getAbsolutePath(), opts);
+            if (decoded == null) {
+                return null;
+            }
+            return applyExifOrientation(file, decoded);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static Bitmap applyExifOrientation(File file, Bitmap source) {
+        int orientation;
+        try {
+            ExifInterface exif = new ExifInterface(file.getAbsolutePath());
+            orientation = exif.getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION,
+                    ExifInterface.ORIENTATION_NORMAL
+            );
+        } catch (Throwable ignored) {
+            return source;
+        }
+        Matrix matrix = new Matrix();
+        switch (orientation) {
+            case ExifInterface.ORIENTATION_FLIP_HORIZONTAL:
+                matrix.setScale(-1f, 1f);
+                break;
+            case ExifInterface.ORIENTATION_ROTATE_180:
+                matrix.setRotate(180f);
+                break;
+            case ExifInterface.ORIENTATION_FLIP_VERTICAL:
+                matrix.setRotate(180f);
+                matrix.postScale(-1f, 1f);
+                break;
+            case ExifInterface.ORIENTATION_TRANSPOSE:
+                matrix.setRotate(90f);
+                matrix.postScale(-1f, 1f);
+                break;
+            case ExifInterface.ORIENTATION_ROTATE_90:
+                matrix.setRotate(90f);
+                break;
+            case ExifInterface.ORIENTATION_TRANSVERSE:
+                matrix.setRotate(-90f);
+                matrix.postScale(-1f, 1f);
+                break;
+            case ExifInterface.ORIENTATION_ROTATE_270:
+                matrix.setRotate(270f);
+                break;
+            default:
+                return source;
+        }
+        try {
+            Bitmap transformed = Bitmap.createBitmap(
+                    source, 0, 0, source.getWidth(), source.getHeight(), matrix, true);
+            if (transformed != source) {
+                source.recycle();
+            }
+            return transformed;
+        } catch (Throwable ignored) {
+            return source;
+        }
+    }
+
+    private static Bitmap decodeVideoThumbnail(File file, int targetPx) {
+        if (file == null || !file.isFile()) {
+            return null;
+        }
+        MediaMetadataRetriever retriever = new MediaMetadataRetriever();
+        Bitmap frame = null;
+        try {
+            retriever.setDataSource(file.getAbsolutePath());
+            frame = retriever.getFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+            if (frame == null) {
+                frame = retriever.getFrameAtTime();
+            }
+            if (frame == null) {
+                return null;
+            }
+            int w = frame.getWidth();
+            int h = frame.getHeight();
+            int maxDim = Math.max(w, h);
+            int desiredMax = Math.max(128, targetPx * 2);
+            if (maxDim > desiredMax && w > 0 && h > 0) {
+                float scale = (float) desiredMax / (float) maxDim;
+                int dstW = Math.max(1, Math.round(w * scale));
+                int dstH = Math.max(1, Math.round(h * scale));
+                Bitmap scaled = Bitmap.createScaledBitmap(frame, dstW, dstH, true);
+                if (scaled != frame) {
+                    frame.recycle();
+                }
+                frame = null;
+                return scaled;
+            }
+            Bitmap result = frame;
+            frame = null;
+            return result;
+        } catch (Throwable ignored) {
+            if (frame != null && !frame.isRecycled()) {
+                frame.recycle();
+            }
+            return null;
+        } finally {
+            try {
+                retriever.release();
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    static String formatDuration(long durationMs) {
+        int totalSec = Math.max(0, (int) Math.round(durationMs / 1000.0d));
+        int mins = totalSec / 60;
+        int secs = totalSec % 60;
+        return String.format(Locale.US, "%d:%02d", mins, secs);
+    }
+
+    static String formatRelativeTime(long timestampMs, long nowMs) {
+        if (timestampMs <= 0L) {
+            return "Saved";
+        }
+        long diffMs = Math.max(0L, nowMs - timestampMs);
+        long minutes = diffMs / 60_000L;
+        if (minutes < 1L) {
+            return "Just now";
+        }
+        if (minutes < 60L) {
+            return minutes + "m ago";
+        }
+        long hours = minutes / 60L;
+        if (hours < 24L) {
+            return hours + "h ago";
+        }
+        long days = hours / 24L;
+        if (days < 7L) {
+            return days + "d ago";
+        }
+        return new SimpleDateFormat("MMM d", Locale.US).format(new Date(timestampMs));
+    }
+
+    static String formatFileSize(long bytes) {
+        if (bytes < 1024L) {
+            return Math.max(0L, bytes) + " B";
+        }
+        double kb = bytes / 1024.0d;
+        if (kb < 1024.0d) {
+            return Math.round(kb) + " KB";
+        }
+        double mb = kb / 1024.0d;
+        return String.format(Locale.US, "%.1f MB", mb);
+    }
+}

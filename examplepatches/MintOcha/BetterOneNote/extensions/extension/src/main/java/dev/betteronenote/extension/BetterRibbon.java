@@ -97,6 +97,7 @@ public final class BetterRibbon implements BetterPageBridge.FormatListener, Bett
     private int cachedCanvasTop = Integer.MIN_VALUE;
     private int cachedCanvasW = -1;
     private int cachedPillW = -1;
+    private boolean wasShowing = false;
     private boolean pillPositionDirty = true;
 
     public static boolean isDrawModeActive() {
@@ -203,6 +204,7 @@ public final class BetterRibbon implements BetterPageBridge.FormatListener, Bett
             && nativeRibbon.getVisibility() == View.VISIBLE;
 
         if (!shouldShow) {
+            wasShowing = false;
             if (attached) {
                 if (topBarCluster.getVisibility() != View.GONE) topBarCluster.setVisibility(View.GONE);
                 if (toolbarSyncBtn.getVisibility() != View.GONE) toolbarSyncBtn.setVisibility(View.GONE);
@@ -222,6 +224,7 @@ public final class BetterRibbon implements BetterPageBridge.FormatListener, Bett
             }
             rootContent.addView(toolPillCard, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44)));
             attached = true;
+            wasShowing = true;
             activeInstance = this;
             selectNativeTab(MODE_HOME);
             rebuildToolRow(false);
@@ -229,6 +232,11 @@ public final class BetterRibbon implements BetterPageBridge.FormatListener, Bett
         }
 
         if (!attached) return;
+        if (!wasShowing) {
+            wasShowing = true;
+            // Re-sync hidden native tab when returning to a page (OneNote's ribbon resets to Insert).
+            selectNativeTab(activeMode <= MODE_VIEW ? activeMode : MODE_HOME);
+        }
         if (nativeTabs.getVisibility() != View.GONE) {
             nativeTabs.setVisibility(View.GONE);
         }
@@ -513,7 +521,12 @@ public final class BetterRibbon implements BetterPageBridge.FormatListener, Bett
         row.setClipToPadding(false);
 
         if (activeMode == MODE_HOME) {
-            addNativeBtn(row, "Font", "button_fontface", "ic_font_style", "Font", true);
+            Button fontBtn = makeNativeToolButton("Font", "ic_font_style", "Font", true);
+            fontBtn.setOnClickListener(v -> {
+                dismissPopup();
+                activePopup = FontStylePopups.showFontPicker(activity, v);
+            });
+            row.addView(fontBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34)));
             fontSizeBtn = makeNativeToolButton("Font size", "ic_font_size", "11", false);
             fontSizeBtn.setMinWidth(dp(38));
             fontSizeBtn.setOnClickListener(v -> {
@@ -540,7 +553,12 @@ public final class BetterRibbon implements BetterPageBridge.FormatListener, Bett
             Button alignBtn = makeNativeToolButton("Alignment", "ribbon_leftalign_unselected", "≡", false);
             alignBtn.setOnClickListener(this::showAlignmentPopup);
             row.addView(alignBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34)));
-            addNativeBtn(row, "Styles", "button_styles", "ic_paragraph_style", "Styles", true);
+            Button stylesBtn = makeNativeToolButton("Styles", "ic_paragraph_style", "Styles", true);
+            stylesBtn.setOnClickListener(v -> {
+                dismissPopup();
+                activePopup = FontStylePopups.showStylesPicker(activity, v);
+            });
+            row.addView(stylesBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34)));
         } else if (activeMode == MODE_INSERT) {
             addVectorActionBtn(row, "Insert table", GlassIcons.Kind.TABLE, "Table", true, v -> {
                 dismissPopup();
@@ -1417,7 +1435,17 @@ public final class BetterRibbon implements BetterPageBridge.FormatListener, Bett
         View target = byName(activity, viewName);
         if (target != null) {
             target.performClick();
+            return;
         }
+        // Hidden native ribbon may be on another tab (OneNote defaults to Insert on page open);
+        // select our active tab and retry once after the fragment transaction commits.
+        selectNativeTab(activeMode <= MODE_VIEW ? activeMode : MODE_HOME);
+        toolPillCard.post(() -> {
+            View retried = byName(activity, viewName);
+            if (retried != null) {
+                retried.performClick();
+            }
+        });
     }
 
     private void dismissPopup() {

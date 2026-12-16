@@ -21,7 +21,7 @@ final class Destroyer05 {
     private static final String[][] PARTS = {
             {"levels", "Battery and fuel", "The level and range of each"},
             {"range", "Combined range", "Electric and fuel range together"},
-            {"tyres", "Tyre pressure", "On a drawing of the car"},
+            {"tyres", "Tyre pressure", "On a drawing of the car, which also shows open doors"},
             {"fuel_use", "Fuel use", "Measured, and the car's own average"},
             {"distance", "Distance", "Total, electric and hybrid"},
             {"openings", "Doors and windows", "Which ones are open"},

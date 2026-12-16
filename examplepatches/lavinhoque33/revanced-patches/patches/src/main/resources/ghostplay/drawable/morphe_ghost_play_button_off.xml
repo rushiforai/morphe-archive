@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Copyright 2026 Morphe; GPLv3, see NOTICE. Modified by lavinhoque33, 2026-11-25. -->
+<!-- Copyright 2026 Morphe; GPLv3, see NOTICE. Modified by lavin33, 2026-12-04. -->
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt">
 
@@ -13,31 +13,17 @@
                 android:name="ghost_off_group"
                 android:pivotX="12"
                 android:pivotY="12">
-                <!-- Translucent outline sleeping ghost -->
                 <path
                     android:fillColor="@android:color/transparent"
-                    android:strokeAlpha="0.72"
                     android:strokeColor="@android:color/white"
-                    android:strokeLineCap="round"
                     android:strokeLineJoin="round"
-                    android:strokeWidth="1.65"
-                    android:pathData="M12,3.2C7.8,3.2 4.4,6.6 4.4,10.8v8.0c0,0.56 0.64,0.88 1.08,0.54L7.5,17.8c0.33,-0.26 0.8,-0.26 1.13,0l1.8,1.42c0.33,0.26 0.8,0.26 1.14,0l1.8,-1.42c0.33,-0.26 0.8,-0.26 1.13,0l2.02,1.54c0.44,0.34 1.08,0.02 1.08,-0.54v-8.0C19.6,6.6 16.2,3.2 12,3.2z" />
-                <!-- Sleepy closed eyes -->
+                    android:strokeWidth="1.25"
+                    android:pathData="M4,21V10.8C4,6.38 7.58,2.8 12,2.8C16.42,2.8 20,6.38 20,10.8V21
+                        L17.33,18.8L14.67,21L12,18.8L9.33,21L6.67,18.8Z" />
                 <path
-                    android:fillColor="@android:color/transparent"
-                    android:strokeAlpha="0.72"
-                    android:strokeColor="@android:color/white"
-                    android:strokeLineCap="round"
-                    android:strokeWidth="1.5"
-                    android:pathData="M8.5,11.2c0.45,0.6 1.35,0.6 1.8,0M13.7,11.2c0.45,0.6 1.35,0.6 1.8,0" />
-                <!-- Clean OFF diagonal slash -->
-                <path
-                    android:fillColor="@android:color/transparent"
-                    android:strokeAlpha="0.88"
-                    android:strokeColor="@android:color/white"
-                    android:strokeLineCap="round"
-                    android:strokeWidth="1.8"
-                    android:pathData="M3.5,20.5L20.5,3.5" />
+                    android:fillColor="@android:color/white"
+                    android:pathData="M9.2,10.1a.95,.95 0,1 0,0 1.9a.95,.95 0,1 0,0 -1.9Z
+                        M14.8,10.1a.95,.95 0,1 0,0 1.9a.95,.95 0,1 0,0 -1.9Z" />
             </group>
         </vector>
     </aapt:attr>

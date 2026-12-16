@@ -133,8 +133,8 @@ class SourceSyncTest {
             "Missing W3Schools app icon under .github/assets/apps/",
         )
         assertTrue(
-            File(repoRoot, ".github/scripts/generate_patches_md.py").readText().contains("\"com.w3schools.app.prod\""),
-            "Missing com.w3schools.app.prod in generate_patches_md.py APP_ICONS",
+            File(repoRoot, ".github/scripts/generate_patches_md.py").readText().contains(".github/assets/apps/{pkg}.png"),
+            "generate_patches_md.py must auto-discover app icons under .github/assets/apps/",
         )
         assertTrue(
             File(repoRoot, "README.md").readText().contains("docs/PATCHES.md#w3schools-comw3schoolsappprod"),

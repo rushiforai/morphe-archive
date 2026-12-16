@@ -8,6 +8,9 @@ res/drawable-xxhdpi/icon_plane.png
 res/drawable-xxhdpi/intro_tg_plus.png
 res/drawable-xxhdpi/logo_middle.png
 res/drawable-xxhdpi/notification.webp
+res/drawable-xxxhdpi/ic_launcher_dr_beta.png
+res/drawable-xxxhdpi/icon_6_background_sa.png
+res/drawable-xxxhdpi/icon_background_sa.png
 res/drawable/$tg_splash_320__0.xml
 res/drawable/$tg_splash_320__1.xml
 res/drawable/$tg_splash_320__2.xml

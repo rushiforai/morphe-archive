@@ -1,3 +1,9 @@
+## [1.30.0](https://github.com/AJcubes/morphe-patches/compare/v1.29.0...v1.30.0) (2026-12-16)
+
+### ✨ New Features
+
+* bump up Cricbuzz version to 16.13.00 ([69b18d2](https://github.com/AJcubes/morphe-patches/commit/69b18d28b734dc6ed7a77a17d855b988f3b8ac22))
+
 ## [1.29.0](https://github.com/AJcubes/morphe-patches/compare/v1.28.0...v1.29.0) (2026-12-13)
 
 ### ✨ New Features

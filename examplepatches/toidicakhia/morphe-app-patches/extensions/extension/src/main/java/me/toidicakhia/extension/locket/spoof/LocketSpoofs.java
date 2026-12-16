@@ -6,6 +6,7 @@ import android.location.Location;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.util.LinkedHashSet;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
@@ -35,6 +36,17 @@ public final class LocketSpoofs {
         return System.currentTimeMillis();
     }
 
+    private static Class<?>[] collectInterfaces(Class<?> type) {
+        LinkedHashSet<Class<?>> collected = new LinkedHashSet<>();
+        for (Class<?> current = type; current != null && current != Object.class;
+             current = current.getSuperclass()) {
+            for (Class<?> iface : current.getInterfaces()) {
+                collected.add(iface);
+            }
+        }
+        return collected.toArray(new Class<?>[0]);
+    }
+
     /**
      * Wraps the LocationManagerCompat consumer so delivered locations
      * carry the spoofed coordinates when the toggle is on.
@@ -44,12 +56,22 @@ public final class LocketSpoofs {
             return consumer;
         }
         try {
-            Class<?>[] interfaces = consumer.getClass().getInterfaces();
+            Class<?>[] interfaces = collectInterfaces(consumer.getClass());
             if (interfaces.length == 0) {
                 return consumer;
             }
             InvocationHandler handler = (proxy, method, args) -> {
-                if ("accept".equals(method.getName()) && args != null && args.length == 1
+                String name = method.getName();
+                if ("equals".equals(name)) {
+                    return proxy == (args == null || args.length == 0 ? null : args[0]);
+                }
+                if ("hashCode".equals(name)) {
+                    return System.identityHashCode(proxy);
+                }
+                if ("toString".equals(name)) {
+                    return "SpoofConsumer(" + consumer + ")";
+                }
+                if (args != null && args.length == 1
                         && args[0] instanceof Location
                         && LocketSettings.isLocationSpoofActive()
                         && LocketSettings.hasSpoofCoordinates()) {
@@ -59,15 +81,6 @@ public final class LocketSpoofs {
                         location.setLongitude(LocketSettings.getSpoofLongitude());
                     } catch (Throwable ignored) {
                     }
-                }
-                if ("equals".equals(method.getName())) {
-                    return proxy == (args == null || args.length == 0 ? null : args[0]);
-                }
-                if ("hashCode".equals(method.getName())) {
-                    return System.identityHashCode(proxy);
-                }
-                if ("toString".equals(method.getName())) {
-                    return "SpoofConsumer(" + consumer + ")";
                 }
                 try {
                     return method.invoke(consumer, args);

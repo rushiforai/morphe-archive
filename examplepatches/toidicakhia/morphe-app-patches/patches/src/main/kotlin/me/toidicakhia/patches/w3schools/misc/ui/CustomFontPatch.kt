@@ -27,11 +27,11 @@ internal fun isValidCodeFont(value: String?): Boolean =
     value?.trim() in VALID_CODE_FONTS
 
 internal const val CUSTOM_FONT_CSS =
-    "html.akira-ui-sans{--font-pixel:var(--font-geist,-apple-system,BlinkMacSystemFont,\"Segoe UI\",\"Roboto\",sans-serif);--font-font-pixel:var(--font-geist,-apple-system,BlinkMacSystemFont,\"Segoe UI\",\"Roboto\",sans-serif)}" +
+    "html.akira-ui-sans{--font-pixel:var(--font-geist,system-ui,sans-serif);--font-font-pixel:var(--font-geist,system-ui,sans-serif)}" +
         "html.akira-ui-mono{--font-pixel:var(--font-mono);--font-font-pixel:var(--font-mono)}" +
-        "html.akira-ui-sans .font-pixel,html.akira-ui-mono .font-pixel,html.akira-ui-sans .advent-title,html.akira-ui-mono .advent-title,html.akira-ui-sans .advent-eyebrow,html.akira-ui-mono .advent-eyebrow,html.akira-ui-sans .advent-btn,html.akira-ui-mono .advent-btn,html.akira-ui-sans .clash-tag,html.akira-ui-mono .clash-tag{letter-spacing:normal}" +
+        ":is(html.akira-ui-sans,html.akira-ui-mono) :is(.font-pixel,.advent-title,.advent-eyebrow,.advent-btn,.clash-tag){letter-spacing:normal}" +
         "html.akira-code-sysmono{--font-mono:ui-monospace,\"Roboto Mono\",monospace;--font-font-mono:ui-monospace,\"Roboto Mono\",monospace}" +
-        "html.akira-code-sans{--font-mono:var(--font-geist,-apple-system,BlinkMacSystemFont,\"Segoe UI\",\"Roboto\",sans-serif);--font-font-mono:var(--font-geist,-apple-system,BlinkMacSystemFont,\"Segoe UI\",\"Roboto\",sans-serif)}"
+        "html.akira-code-sans{--font-mono:var(--font-geist,system-ui,sans-serif);--font-font-mono:var(--font-geist,system-ui,sans-serif)}"
 
 internal fun customFontBootstrapSnippet(
     defaultUi: String = "sans",
@@ -39,7 +39,7 @@ internal fun customFontBootstrapSnippet(
 ): String {
     val safeUi = if (defaultUi in VALID_UI_FONTS) defaultUi else "sans"
     val safeCode = if (defaultCode in VALID_CODE_FONTS) defaultCode else "jetbrains"
-    return """let a=globalThis.${AkiraRuntime.HELPER_GLOBAL},f=()=>{let c=document.documentElement?.classList;if(!c)return;let e=!!a?.g("${AkiraRuntime.KEY_CUSTOM_FONT}",!0),ru=String(a?.v("${AkiraRuntime.SUBKEY_CUSTOM_FONT_UI}","$safeUi")||"$safeUi"),rc=String(a?.v("${AkiraRuntime.SUBKEY_CUSTOM_FONT_CODE}","$safeCode")||"$safeCode"),u="sans"===ru||"mono"===ru||"pixel"===ru?ru:"$safeUi",d="jetbrains"===rc||"sysmono"===rc||"sans"===rc?rc:"$safeCode";c.toggle("akira-ui-sans",e&&"sans"===u),c.toggle("akira-ui-mono",e&&"mono"===u),c.toggle("akira-code-sysmono",e&&"sysmono"===d),c.toggle("akira-code-sans",e&&"sans"===d)};f(),document.addEventListener("DOMContentLoaded",f,{once:!0}),a?.sub(f)"""
+    return """let a=globalThis.${AkiraRuntime.HELPER_GLOBAL},f=()=>{let c=document.documentElement?.classList;if(!c)return;let e=!!a?.g("${AkiraRuntime.KEY_CUSTOM_FONT}",!0),ru=String(a?.v("${AkiraRuntime.SUBKEY_CUSTOM_FONT_UI}","$safeUi")||"$safeUi"),rc=String(a?.v("${AkiraRuntime.SUBKEY_CUSTOM_FONT_CODE}","$safeCode")||"$safeCode"),u="sans"===ru||"mono"===ru||"pixel"===ru?ru:"$safeUi",d="jetbrains"===rc||"sysmono"===rc||"sans"===rc?rc:"$safeCode";c.toggle("akira-ui-sans",e&&"sans"===u),c.toggle("akira-ui-mono",e&&"mono"===u),c.toggle("akira-code-sysmono",e&&"sysmono"===d),c.toggle("akira-code-sans",e&&"sans"===d)};${AkiraRuntime.domReadyCall()},a?.sub(f)"""
 }
 
 internal val CUSTOM_FONT_BOOTSTRAP_SNIPPET: String = customFontBootstrapSnippet()

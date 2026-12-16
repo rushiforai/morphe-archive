@@ -1,3634 +1,1008 @@
 package app.morphe.extension.shared.patches;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.app.Dialog;
-import android.content.ClipData;
-import android.content.ClipboardManager;
-import android.content.Context;
-import android.content.Intent;
-import android.content.SharedPreferences;
+import android.content.*;
+import android.content.res.*;
 import android.graphics.Color;
-import android.graphics.Typeface;
-import android.graphics.Bitmap;
-import android.graphics.Canvas;
-import android.graphics.Paint;
-import android.graphics.Rect;
-import android.graphics.PixelFormat;
-import android.graphics.ColorFilter;
-import android.graphics.Path;
-import android.graphics.RectF;
-import android.graphics.Outline;
-import android.graphics.drawable.BitmapDrawable;
-import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
+import android.graphics.drawable.*;
 import android.net.Uri;
-import android.content.res.ColorStateList;
-import android.content.res.Configuration;
-import android.os.Build;
-import android.os.Handler;
-import android.os.Looper;
-import android.text.Editable;
-import android.text.InputType;
-import android.text.TextUtils;
-import android.text.TextWatcher;
-import android.view.Gravity;
-import android.view.HapticFeedbackConstants;
-import android.view.KeyEvent;
-import android.view.MotionEvent;
-import android.view.View;
-import android.view.ViewGroup;
-import android.view.ViewOutlineProvider;
-import android.view.ViewTreeObserver;
-import android.view.Window;
-import android.view.WindowInsets;
-import android.view.WindowManager;
-import android.view.inputmethod.EditorInfo;
-import android.view.inputmethod.InputMethodManager;
-import android.widget.AbsListView;
-import android.widget.BaseAdapter;
-import android.widget.Button;
-import android.widget.EditText;
-import android.widget.FrameLayout;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.ListView;
-import android.widget.ScrollView;
-import android.widget.ProgressBar;
-import android.widget.Switch;
-import android.widget.TextView;
-import app.morphe.extension.shared.Utils;
-import android.widget.Toast;
-
+import android.os.*;
+import android.text.*;
+import android.util.TypedValue;
+import android.view.*;
+import android.view.inputmethod.*;
+import android.widget.*;
+import org.json.JSONObject;
+import org.w3c.dom.*;
+import org.xml.sax.InputSource;
+import java.io.*;
+import java.lang.reflect.*;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.concurrent.*;
+import javax.xml.parsers.DocumentBuilderFactory;
+import app.morphe.extension.shared.*;
+import app.morphe.extension.shared.patches.flags.PhotoFlagsRegistry;
+import app.morphe.extension.shared.patches.flags.PhotoFlagsRegistry.CuratedFlag;
+import app.morphe.extension.shared.settings.MorpheSettingsScreen;
 import app.morphe.extension.shared.settings.MorpheUiPrimitives;
 import app.morphe.extension.shared.settings.MorpheUiPrimitives.MaterialVectorDrawable;
 import app.morphe.extension.shared.settings.MorpheUiPrimitives.Theme;
-import android.util.TypedValue;
+import static app.morphe.extension.shared.settings.MorpheUiPrimitives.*;
 
-import org.json.JSONObject;
-import org.w3c.dom.Document;
-import org.w3c.dom.Element;
-import org.w3c.dom.NodeList;
-import org.xml.sax.InputSource;
-
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.OutputStream;
-import java.io.StringReader;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-
-import javax.xml.parsers.DocumentBuilderFactory;
-
-import app.morphe.extension.shared.Logger;
-import app.morphe.extension.shared.patches.flags.PhotoFlagsRegistry;
-import app.morphe.extension.shared.patches.flags.PhotoFlagsRegistry.CuratedFlag;
-
-/**
- * High-performance Material 3 Phenotype Flag Manager for Morphe Google Photos.
- * Capable of smoothly displaying and streaming 1,000+ to 5,000+ flags via virtualized
- * ListView recycling, debounced filtering, and asynchronous background import pipelines.
- */
+/** Material 3 Phenotype Flag Manager with virtualized ListView, debounced search, and JSON/XML/KV import. */
 public final class PhenotypeFlagManager {
+    public static boolean isPatchIncluded() { return false; }
+    public static boolean shouldApplyCuratedPresets() { return false; }
 
-    public static boolean isPatchIncluded() {
-        return false;
-    }
-
-    public static boolean shouldApplyCuratedPresets() {
-        return false;
-    }
-
-    private static final String PREF_NAME = "com.google.android.apps.photos.phenotype";
-    private static final String SETTINGS_PILL_TAG = "morphe_photos_flags_pill";
-    public static final String CUSTOM_FLAGS_KEY = "_morphe_custom_flag_ids";
-    public static final String SEEDED_MARKER = "_morphe_flags_seeded";
-
+    private static final String PREF_NAME = "com.google.android.apps.photos.phenotype", SETTINGS_PILL_TAG = "morphe_photos_flags_pill";
+    public static final String CUSTOM_FLAGS_KEY = "_morphe_custom_flag_ids", SEEDED_MARKER = "_morphe_flags_seeded";
+    public static final String SETTINGS_CARD_TAG = "morphe_settings_card", SETTINGS_TOP_CHIP_TAG = "morphe_settings_top_chip";
     private static final ExecutorService IO_EXECUTOR = Executors.newSingleThreadExecutor();
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+    public static final int DOCK_TAB_FLAGS = 0, DOCK_TAB_TOOLKIT = 1, DOCK_TAB_LOGS = 2;
 
-    public static final int DOCK_TAB_FLAGS = 0;
-    public static final int DOCK_TAB_TOOLKIT = 1;
-    public static final int DOCK_TAB_LOGS = 2;
-    private static int sActiveDockTab = DOCK_TAB_FLAGS;
-    private static Dialog sCurrentOpenDialog = null;
+    private static volatile String sPatchComponentsMode = "both";
+    private static Dialog sCurrentOpenDialog;
+    private static final int TAG_ABOUT_HOOKED = 0x7E3A9101;
+    private static volatile int sInternalStringResId;
+    private static final String[][] CATEGORY_TITLE_MAP = {
+        {"Video Remix", "Video Remix & AI Styling"}, {"Photo Remix", "Photo Remix (Prompt Art)"},
+        {"Highlight Video", "Highlight Video Recipes"}, {"Outfit Try-on", "Virtual Outfit Try-On"},
+        {"My Fits", "Virtual Outfit Try-On"}, {"Collage", "Collage & Scrapbook"},
+        {"Scrapbook", "Collage & Scrapbook"}, {"Cinematic Photo", "Cinematic 3D Photos"},
+        {"Animation", "Animations & GIF Editor"}, {"Moods", "Moods Color Grading"},
+        {"Storefront", "Creative Studio Hub"}, {"Creative Studio", "Creative Studio Hub"},
+        {"3D Pop-Out", "Memories: 3D Pop-Out"}, {"Cutouts", "Memories: 3D Pop-Out"},
+        {"Player Controls", "Memories: Player & Music"}, {"Sound", "Memories: Player & Music"},
+        {"Navigation", "Floating Navigation Bar"}, {"Floating Bar", "Floating Navigation Bar"},
+        {"Collections", "Collections & Shelves V2"}, {"Shelves", "Collections & Shelves V2"},
+        {"AI Photo", "AI Magic Editor Suite"}, {"Editor Tools", "AI Magic Editor Suite"},
+        {"Magic Editor", "AI Magic Editor Suite"}, {"OneGoogle", "Subscriber Avatar Ring"},
+        {"Avatar Rings", "Subscriber Avatar Ring"}
+    };
 
-    public static void setCurrentOpenDialog(Dialog dialog) {
-        sCurrentOpenDialog = dialog;
-    }
-
-    public static Dialog getCurrentOpenDialog() {
-        return sCurrentOpenDialog;
-    }
-
+    private PhenotypeFlagManager() {}
+    public static void setCurrentOpenDialog(Dialog d) { sCurrentOpenDialog = d; }
+    public static Dialog getCurrentOpenDialog() { return sCurrentOpenDialog; }
     public static void dismissCurrentOpenDialog() {
-        if (sCurrentOpenDialog != null) {
-            try {
-                if (sCurrentOpenDialog.isShowing()) {
-                    sCurrentOpenDialog.dismiss();
-                }
-            } catch (Throwable ignored) {}
-            sCurrentOpenDialog = null;
-        }
+        if (sCurrentOpenDialog != null) { try { if (sCurrentOpenDialog.isShowing()) sCurrentOpenDialog.dismiss(); } catch (Throwable ignored) {} sCurrentOpenDialog = null; }
     }
 
-    public static void updateDockTabState(Activity activity, int activeTab) {
-        if (activity == null) return;
-        activity.runOnUiThread(() -> {
+    public static void updateDockTabState(Activity a, int activeTab) {
+        if (a == null) return;
+        a.runOnUiThread(() -> {
             try {
-                sActiveDockTab = activeTab;
-                FrameLayout content = activity.findViewById(android.R.id.content);
-                if (content == null) return;
-                View dockView = content.findViewWithTag(SETTINGS_PILL_TAG);
+                FrameLayout content = a.findViewById(android.R.id.content);
+                View dockView = content != null ? content.findViewWithTag(SETTINGS_PILL_TAG) : null;
                 if (!(dockView instanceof ViewGroup)) return;
-                ViewGroup dock = (ViewGroup) dockView;
-                Theme theme = Theme.get(activity);
-
-                View itemFlags = dock.findViewWithTag("dock_item_flags");
-                View itemToolkit = dock.findViewWithTag("dock_item_toolkit");
-                View itemLogs = dock.findViewWithTag("dock_item_logs");
-
-                if (itemFlags instanceof ViewGroup) {
-                    boolean active = (activeTab == DOCK_TAB_FLAGS);
-                    ViewGroup vg = (ViewGroup) itemFlags;
-                    if (vg.getBackground() instanceof GradientDrawable) {
-                        ((GradientDrawable) vg.getBackground()).setColor(active ? theme.primaryContainer : Color.TRANSPARENT);
-                    }
-                    if (vg.getChildCount() > 0 && vg.getChildAt(0) instanceof ImageView) {
-                        ((ImageView) vg.getChildAt(0)).setImageDrawable(new MaterialVectorDrawable(
-                                MaterialVectorDrawable.TYPE_TUNE,
-                                active ? theme.onPrimaryContainer : theme.textPrimary
-                        ));
-                    }
-                    if (vg.getChildCount() > 1 && vg.getChildAt(1) instanceof TextView) {
-                        ((TextView) vg.getChildAt(1)).setTextColor(active ? theme.onPrimaryContainer : theme.textPrimary);
-                    }
-                }
-
-                if (itemToolkit instanceof ViewGroup) {
-                    boolean active = (activeTab == DOCK_TAB_TOOLKIT);
-                    ViewGroup vg = (ViewGroup) itemToolkit;
-                    if (vg.getBackground() instanceof GradientDrawable) {
-                        ((GradientDrawable) vg.getBackground()).setColor(active ? theme.primaryContainer : Color.TRANSPARENT);
-                    }
-                    if (vg.getChildCount() > 0 && vg.getChildAt(0) instanceof ImageView) {
-                        ((ImageView) vg.getChildAt(0)).setImageDrawable(new MaterialVectorDrawable(
-                                MaterialVectorDrawable.TYPE_TOOLKIT,
-                                active ? theme.onPrimaryContainer : theme.textPrimary
-                        ));
-                    }
-                    if (vg.getChildCount() > 1 && vg.getChildAt(1) instanceof TextView) {
-                        ((TextView) vg.getChildAt(1)).setTextColor(active ? theme.onPrimaryContainer : theme.textPrimary);
-                    }
-                }
-
-                if (itemLogs instanceof ViewGroup) {
-                    boolean active = (activeTab == DOCK_TAB_LOGS);
-                    ViewGroup vg = (ViewGroup) itemLogs;
-                    if (vg.getBackground() instanceof GradientDrawable) {
-                        ((GradientDrawable) vg.getBackground()).setColor(active ? theme.primaryContainer : Color.TRANSPARENT);
-                    }
-                    if (vg.getChildCount() > 0 && vg.getChildAt(0) instanceof ImageView) {
-                        ((ImageView) vg.getChildAt(0)).setImageDrawable(new MaterialVectorDrawable(
-                                MaterialVectorDrawable.TYPE_LOGS,
-                                active ? theme.onPrimaryContainer : theme.textPrimary
-                        ));
-                    }
-                    if (vg.getChildCount() > 1 && vg.getChildAt(1) instanceof TextView) {
-                        ((TextView) vg.getChildAt(1)).setTextColor(active ? theme.onPrimaryContainer : theme.textPrimary);
-                    }
-                }
-            } catch (Throwable t) {
-                Logger.printException(() -> "Error updating dock tab state", t);
-            }
+                ViewGroup dock = (ViewGroup) dockView; Theme theme = Theme.get(a);
+                Object[][] tabs = {{"dock_item_flags", DOCK_TAB_FLAGS, MaterialVectorDrawable.TYPE_TUNE},
+                        {"dock_item_toolkit", DOCK_TAB_TOOLKIT, MaterialVectorDrawable.TYPE_TOOLKIT},
+                        {"dock_item_logs", DOCK_TAB_LOGS, MaterialVectorDrawable.TYPE_LOGS}};
+                for (Object[] t : tabs) styleDockItem(dock.findViewWithTag((String) t[0]), activeTab == (Integer) t[1], (Integer) t[2], theme);
+            } catch (Throwable t) { Logger.printException(() -> "Error updating dock tab state", t); }
         });
     }
 
-    public static Drawable getStockDrawable(Context context, String name, int tintColor) {
-        if (context == null || name == null) return null;
+    private static void styleDockItem(View item, boolean active, int iconType, Theme theme) {
+        if (!(item instanceof ViewGroup)) return;
+        ViewGroup vg = (ViewGroup) item;
+        if (vg.getBackground() instanceof GradientDrawable) ((GradientDrawable) vg.getBackground()).setColor(active ? theme.primaryContainer : Color.TRANSPARENT);
+        int fg = active ? theme.onPrimaryContainer : theme.textPrimary;
+        if (vg.getChildCount() > 0 && vg.getChildAt(0) instanceof ImageView) ((ImageView) vg.getChildAt(0)).setImageDrawable(new MaterialVectorDrawable(iconType, fg));
+        if (vg.getChildCount() > 1 && vg.getChildAt(1) instanceof TextView) ((TextView) vg.getChildAt(1)).setTextColor(fg);
+    }
+
+    public static Drawable getStockDrawable(Context ctx, String name, int tint) {
+        if (ctx == null || name == null) return null;
         try {
-            int resId = context.getResources().getIdentifier(name, "drawable", context.getPackageName());
-            if (resId != 0) {
-                Drawable d = context.getDrawable(resId);
-                if (d != null) {
-                    d = d.mutate();
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                        d.setTint(tintColor);
-                    }
-                    return d;
-                }
-            }
-        } catch (Throwable t) {
-            Logger.printException(() -> "Error loading stock drawable: " + name, t);
-        }
+            int id = ctx.getResources().getIdentifier(name, "drawable", ctx.getPackageName());
+            Drawable d = id != 0 ? ctx.getDrawable(id) : null;
+            if (d != null) { d = d.mutate(); if (Build.VERSION.SDK_INT >= 21) d.setTint(tint); return d; }
+        } catch (Throwable t) { Logger.printException(() -> "Error loading stock drawable: " + name, t); }
         return null;
     }
 
     private static String cleanCategoryTitle(String cat) {
         if (cat == null) return "";
         String s = cat.trim();
-        if (s.contains("Video Remix")) return "Video Remix & AI Styling";
-        if (s.contains("Photo Remix")) return "Photo Remix (Prompt Art)";
-        if (s.contains("Highlight Video")) return "Highlight Video Recipes";
-        if (s.contains("Outfit Try-on") || s.contains("My Fits")) return "Virtual Outfit Try-On";
-        if (s.contains("Collage") || s.contains("Scrapbook")) return "Collage & Scrapbook";
-        if (s.contains("Cinematic Photo")) return "Cinematic 3D Photos";
-        if (s.contains("Animation")) return "Animations & GIF Editor";
-        if (s.contains("Moods")) return "Moods Color Grading";
-        if (s.contains("Storefront") || s.contains("Creative Studio")) return "Creative Studio Hub";
-        if (s.contains("3D Pop-Out") || s.contains("Cutouts")) return "Memories: 3D Pop-Out";
-        if (s.contains("Player Controls") || s.contains("Sound")) return "Memories: Player & Music";
-        if (s.contains("Navigation") || s.contains("Floating Bar")) return "Floating Navigation Bar";
-        if (s.contains("Collections") || s.contains("Shelves")) return "Collections & Shelves V2";
-        if (s.contains("AI Photo") || s.contains("Editor Tools") || s.contains("Magic Editor")) return "AI Magic Editor Suite";
-        if (s.contains("OneGoogle") || s.contains("Avatar Rings")) return "Subscriber Avatar Ring";
-
-        s = s.replaceAll("^[\\p{So}\\p{Cs}\\p{Cn}\\p{Sk}\\p{Sc}\\s]+", "");
-        s = s.replaceAll("(?i)^Create\\s*Tab:\\s*(Tool\\s*\\d+\\s*—\\s*)?", "");
-        s = s.replaceAll("(?i)^Editor:\\s*", "");
-        s = s.replaceAll("\\s*\\(Stamp\\s*M2\\)", "");
-        s = s.replaceAll("\\s*\\(AMC\\s*Recipes\\)", "");
-        s = s.replaceAll("[🎨🎬👗📄🎥🎞️✨⚡📊🛠️🔍➕⋮✕▶▼▲⭕🏛️🎵🧭📁🪄🖼️]", "").trim();
+        for (String[] p : CATEGORY_TITLE_MAP) if (s.contains(p[0])) return p[1];
+        s = s.replaceAll("^[\\p{So}\\p{Cs}\\p{Cn}\\p{Sk}\\p{Sc}\\s]+", "").replaceAll("(?i)^Create\\s*Tab:\\s*(Tool\\s*\\d+\\s*—\\s*)?", "")
+                .replaceAll("(?i)^Editor:\\s*", "").replaceAll("\\s*\\((?:Stamp\\s*M2|AMC\\s*Recipes)\\)", "").replaceAll("[🎨🎬👗📄🎥🎞️✨⚡📊🛠️🔍➕⋮✕▶▼▲⭕🏛️🎵🧭📁🪄🖼️]", "").trim();
         return s.isEmpty() ? cat : s;
     }
 
     private static String cleanCategorySubtitle(String desc, String cat) {
-        if (desc == null || desc.isEmpty()) {
-            desc = PhotoFlagsRegistry.getCategoryTriggerDescription(cat);
-        }
+        if (desc == null || desc.isEmpty()) desc = PhotoFlagsRegistry.getCategoryTriggerDescription(cat);
         if (desc == null) return null;
-        String s = desc.trim();
-        s = s.replaceAll("^[\\p{So}\\s]*⚡?\\s*Triggers:\\s*", "");
-        s = s.replaceAll("(?i)\\s*in\\s*Create\\s*Tab$", "");
-        s = s.replaceAll("[⚡✨🎨🎬👗📄🎥🎞️]", "").trim();
-        if (s.isEmpty()) return null;
-        return Character.toUpperCase(s.charAt(0)) + s.substring(1);
+        String s = desc.trim().replaceAll("^[\\p{So}\\s]*⚡?\\s*Triggers:\\s*", "").replaceAll("(?i)\\s*in\\s*Create\\s*Tab$", "").replaceAll("[⚡✨🎨🎬👗📄🎥🎞️]", "").trim();
+        return s.isEmpty() ? null : Character.toUpperCase(s.charAt(0)) + s.substring(1);
     }
 
-    public static boolean isDarkTheme(Context context) {
-        return MorpheUiPrimitives.isDarkTheme(context);
-    }
+    public static boolean isDarkTheme(Context ctx) { return MorpheUiPrimitives.isDarkTheme(ctx); }
+    public static SharedPreferences getPrefs(Context ctx) { return ctx.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE); }
+    public static void setComponentsMode(String m) { if (m != null && !m.trim().isEmpty()) sPatchComponentsMode = m.trim().toLowerCase(); }
+    public static String getComponentsMode() { return sPatchComponentsMode; }
 
-    // Material 3 Fallback Palette
-    private static final int M3_BG = 0xFFF5F7F6;
-    private static final int M3_SURFACE = 0xFFFFFFFF;
-    private static final int M3_CARD = 0xFFFFFFFF;
-    private static final int M3_CARD_ACTIVE = 0xFFE6F4F1;
-    private static final int M3_PRIMARY = 0xFF006A60;
-    private static final int M3_PRIMARY_CONTAINER = 0xFFCCE8E3;
-    private static final int M3_ON_PRIMARY = 0xFFFFFFFF;
-    private static final int M3_TEXT_PRIMARY = 0xFF191C1D;
-    private static final int M3_TEXT_SECONDARY = 0xFF53605D;
-    private static final int M3_OUTLINE = 0xFFD8E3E0;
-
-    private PhenotypeFlagManager() {}
-
-    public static SharedPreferences getPrefs(Context context) {
-        return context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
-    }
-
-    private static volatile String sPatchComponentsMode = "both";
-
-    public static void setComponentsMode(String mode) {
-        if (mode != null && !mode.trim().isEmpty()) {
-            sPatchComponentsMode = mode.trim().toLowerCase();
-        }
-    }
-
-    public static String getComponentsMode() {
-        return sPatchComponentsMode;
-    }
-
-    public static String getEffectiveComponentsMode(Context context) {
-        String baseMode = getComponentsMode();
-        if (baseMode != null && !"both".equalsIgnoreCase(baseMode.trim())) {
-            return baseMode.trim().toLowerCase();
-        }
+    public static String getEffectiveComponentsMode(Context ctx) {
+        if (sPatchComponentsMode != null && !"both".equalsIgnoreCase(sPatchComponentsMode.trim())) return sPatchComponentsMode.trim().toLowerCase();
         try {
-            if (context != null) {
-                SharedPreferences prefs = getPrefs(context);
-                boolean userExplicit = prefs.getBoolean("_components_mode_user_explicit", false);
-                if (userExplicit) {
-                    String saved = prefs.getString("_components_mode", null);
-                    if (saved != null && !saved.trim().isEmpty()) {
-                        return saved.trim().toLowerCase();
-                    }
+            if (ctx != null) {
+                SharedPreferences sp = getPrefs(ctx);
+                if (sp.getBoolean("_components_mode_user_explicit", false)) {
+                    String saved = sp.getString("_components_mode", null);
+                    if (saved != null && !saved.trim().isEmpty()) return saved.trim().toLowerCase();
                 }
             }
         } catch (Throwable ignored) {}
         return "both";
     }
 
-    public static void refreshFloatingPill(Activity activity) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        injectSettingsCard(activity);
+    public static void refreshFloatingPill(Activity a) { if (a != null && !a.isFinishing() && !a.isDestroyed()) injectSettingsCard(a); }
+
+    public static void hookAboutActivity(Activity a) {
+        if (a == null || a.isFinishing() || a.isDestroyed()) return;
+        a.runOnUiThread(() -> { try { View dec = a.getWindow().getDecorView(); dec.getViewTreeObserver().addOnGlobalLayoutListener(() -> { try { attachAboutEasterEgg(a, dec); } catch (Throwable ignored) {} }); } catch (Throwable ignored) {} });
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Photos About Settings Easter Egg (AI & On-Device ML Manager)
-    // ─────────────────────────────────────────────────────────────────────────
-
-    private static final int TAG_ABOUT_HOOKED = 0x7E3A9101;
-
-    public static void hookAboutActivity(Activity activity) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-
-        activity.runOnUiThread(() -> {
-            try {
-                View decor = activity.getWindow().getDecorView();
-                decor.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
-                    @Override
-                    public void onGlobalLayout() {
-                        try {
-                            attachAboutEasterEgg(activity, decor);
-                        } catch (Throwable ignored) {}
-                    }
-                });
-            } catch (Throwable t) {
-                Logger.printException(() -> "Error in hookAboutActivity", t);
+    private static void attachAboutEasterEgg(Activity a, View v) {
+        if (v instanceof TextView) {
+            TextView tv = (TextView) v; CharSequence cs = tv.getText(); if (cs == null || tv.getTag(TAG_ABOUT_HOOKED) != null) return;
+            String s = cs.toString().trim();
+            if (s.equalsIgnoreCase("Version") || s.toLowerCase().startsWith("version ") || s.matches("^\\d+\\.\\d+(\\.\\d+)?.*")) {
+                tv.setTag(TAG_ABOUT_HOOKED, Boolean.TRUE);
+                View.OnLongClickListener lc = x -> { try { PhotosModelSeeder.showModelManagerDialog(a); } catch (Throwable ignored) {} return true; };
+                tv.setOnLongClickListener(lc);
+                if (tv.getParent() instanceof View) { ((View) tv.getParent()).setOnLongClickListener(lc); if (((View) tv.getParent()).getParent() instanceof View) ((View) ((View) tv.getParent()).getParent()).setOnLongClickListener(lc); }
             }
-        });
+        } else if (v instanceof ViewGroup) { ViewGroup vg = (ViewGroup) v; for (int i = 0; i < vg.getChildCount(); i++) attachAboutEasterEgg(a, vg.getChildAt(i)); }
     }
 
-    private static void attachAboutEasterEgg(Activity activity, View view) {
-        if (view == null) return;
-        if (view instanceof TextView) {
-            TextView tv = (TextView) view;
-            CharSequence cs = tv.getText();
-            if (cs != null) {
-                String str = cs.toString().trim();
-                boolean isVersionText = str.equalsIgnoreCase("Version")
-                        || str.toLowerCase().startsWith("version ")
-                        || str.matches("^\\d+\\.\\d+(\\.\\d+)?.*");
-                if (isVersionText) {
-                    if (tv.getTag(TAG_ABOUT_HOOKED) == null) {
-                        tv.setTag(TAG_ABOUT_HOOKED, Boolean.TRUE);
-                        View.OnLongClickListener longClick = v -> {
-                            Logger.printInfo(() -> "Version view long-pressed! Launching Model Manager Dialog...");
-                            try {
-                                PhotosModelSeeder.showModelManagerDialog(activity);
-                            } catch (Throwable t) {
-                                Logger.printException(() -> "Error opening Model Manager dialog", t);
-                            }
-                            return true;
-                        };
-                        tv.setOnLongClickListener(longClick);
-
-                        View parent = (View) tv.getParent();
-                        if (parent != null) {
-                            parent.setOnLongClickListener(longClick);
-                            if (parent.getParent() instanceof View) {
-                                ((View) parent.getParent()).setOnLongClickListener(longClick);
-                            }
-                        }
-                        Logger.printInfo(() -> "Attached On-Device AI Model Manager easter egg to version view: " + str);
-                    }
-                }
-            }
-        } else if (view instanceof ViewGroup) {
-            ViewGroup vg = (ViewGroup) view;
-            for (int i = 0; i < vg.getChildCount(); i++) {
-                attachAboutEasterEgg(activity, vg.getChildAt(i));
-            }
-        }
-    }
-
-    private static int getNavigationBarBottomInset(Activity activity, View view) {
-        if (activity == null) return 0;
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                WindowInsets rootInsets = null;
-                if (view != null) {
-                    rootInsets = view.getRootWindowInsets();
-                }
-                if (rootInsets == null && activity.getWindow() != null) {
-                    View decor = activity.getWindow().getDecorView();
-                    if (decor != null) {
-                        rootInsets = decor.getRootWindowInsets();
-                    }
-                }
-                if (rootInsets != null) {
-                    return rootInsets.getInsets(WindowInsets.Type.navigationBars()).bottom;
-                }
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                WindowInsets rootInsets = null;
-                if (view != null) {
-                    rootInsets = view.getRootWindowInsets();
-                }
-                if (rootInsets == null && activity.getWindow() != null) {
-                    View decor = activity.getWindow().getDecorView();
-                    if (decor != null) {
-                        rootInsets = decor.getRootWindowInsets();
-                    }
-                }
-                if (rootInsets != null) {
-                    return rootInsets.getSystemWindowInsetBottom();
-                }
-            }
-        } catch (Throwable ignored) {}
-        return 0;
-    }
-
-    private static int getStatusBarTopInset(Activity activity, View view) {
-        if (activity == null) return 0;
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                WindowInsets rootInsets = (view != null) ? view.getRootWindowInsets() : null;
-                if (rootInsets == null && activity.getWindow() != null) {
-                    View decor = activity.getWindow().getDecorView();
-                    if (decor != null) rootInsets = decor.getRootWindowInsets();
-                }
-                if (rootInsets != null) {
-                    return rootInsets.getInsets(WindowInsets.Type.statusBars()).top;
-                }
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                WindowInsets rootInsets = (view != null) ? view.getRootWindowInsets() : null;
-                if (rootInsets == null && activity.getWindow() != null) {
-                    View decor = activity.getWindow().getDecorView();
-                    if (decor != null) rootInsets = decor.getRootWindowInsets();
-                }
-                if (rootInsets != null) {
-                    return rootInsets.getSystemWindowInsetTop();
-                }
-            }
-        } catch (Throwable ignored) {}
-        return 0;
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Settings Activity Integration (Native Settings Card below Privacy)
-    // ─────────────────────────────────────────────────────────────────────────
-
-    public static final String SETTINGS_CARD_TAG = "morphe_settings_card";
-    public static final String SETTINGS_TOP_CHIP_TAG = "morphe_settings_top_chip";
-
-    // Bound at patch time by PhenotypeFlagManagerPatch via returnEarly(int).
     private static int getBoundInternalStringResId() { return 0; }
     private static int getBoundTuneIconResId() { return 0; }
     private static int getBoundActionBarContainerId() { return 0; }
 
-    private static volatile int sInternalStringResId = 0;
-
     public static String resolveSettingsString(int resId) {
-        if (resId <= 0) {
-            return "";
-        }
-        int boundId = getBoundInternalStringResId();
-        if ((boundId != 0 && resId == boundId) || (sInternalStringResId != 0 && resId == sInternalStringResId)) {
-            return "Morphe";
-        }
-        if (boundId != 0) {
-            return null;
-        }
+        if (resId <= 0) return "";
+        int bound = getBoundInternalStringResId();
+        if ((bound != 0 && resId == bound) || (sInternalStringResId != 0 && resId == sInternalStringResId)) return "Morphe";
+        if (bound != 0) return null;
         try {
-            Context ctx = app.morphe.extension.shared.Utils.getContext();
-            if (ctx != null) {
-                String entryName = ctx.getResources().getResourceEntryName(resId);
-                if ("photos_settings_internal".equals(entryName)) {
-                    sInternalStringResId = resId;
-                    return "Morphe";
-                }
-            }
+            Context ctx = Utils.getContext();
+            if (ctx != null && "photos_settings_internal".equals(ctx.getResources().getResourceEntryName(resId))) { sInternalStringResId = resId; return "Morphe"; }
         } catch (Throwable ignored) {}
         return null;
     }
 
-
-    public static void hookInternalActivity(Activity activity) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        activity.runOnUiThread(() -> {
-            try {
-                if (activity.getActionBar() != null) {
-                    activity.getActionBar().hide();
-                }
-            } catch (Throwable ignored) {}
-            try {
-                Method getSupportActionBar = activity.getClass().getMethod("getSupportActionBar");
-                Object ab = getSupportActionBar.invoke(activity);
-                if (ab != null) {
-                    ab.getClass().getMethod("hide").invoke(ab);
-                }
-            } catch (Throwable ignored) {}
+    public static void hookInternalActivity(Activity a) {
+        if (a == null || a.isFinishing() || a.isDestroyed()) return;
+        a.runOnUiThread(() -> {
+            try { if (a.getActionBar() != null) a.getActionBar().hide(); } catch (Throwable ignored) {}
+            try { Object ab = a.getClass().getMethod("getSupportActionBar").invoke(a); if (ab != null) ab.getClass().getMethod("hide").invoke(ab); } catch (Throwable ignored) {}
             try {
                 int abId = getBoundActionBarContainerId();
-                if (abId == 0) {
-                    abId = activity.getResources().getIdentifier("action_bar_container", "id", activity.getPackageName());
-                }
-                if (abId != 0) {
-                    View abView = activity.findViewById(abId);
-                    if (abView != null) abView.setVisibility(View.GONE);
-                }
+                if (abId == 0) abId = a.getResources().getIdentifier("action_bar_container", "id", a.getPackageName());
+                View abView = abId != 0 ? a.findViewById(abId) : null; if (abView != null) abView.setVisibility(View.GONE);
             } catch (Throwable ignored) {}
-
-            Theme theme = Theme.get(activity);
-            try {
-                Window w = activity.getWindow();
-                if (w != null) {
-                    w.setBackgroundDrawable(new ColorDrawable(theme.surface));
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                        w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-                        w.setStatusBarColor(theme.surface);
-                        w.setNavigationBarColor(theme.surface);
-                    }
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                        View decor = w.getDecorView();
-                        int flags = decor.getSystemUiVisibility();
-                        if (!theme.isDark) {
-                            flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-                            }
-                        } else {
-                            flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-                            }
-                        }
-                        decor.setSystemUiVisibility(flags);
-                    }
-                }
-            } catch (Throwable ignored) {}
-
-            try {
-                FrameLayout content = activity.findViewById(android.R.id.content);
-                if (content != null) {
-                    content.removeAllViews();
-                    View rootView = app.morphe.extension.shared.settings.MorpheSettingsScreen.createRootView(
-                            activity, activity::finish, false);
-                    content.addView(rootView, new FrameLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-                    Logger.printInfo(() -> "MorpheSettingsScreen attached to android.R.id.content in InternalActivity");
-                    return;
-                }
-            } catch (Throwable t) {
-                Logger.printException(() -> "Error attaching MorpheSettingsScreen to content", t);
-            }
-
-            View rootView = app.morphe.extension.shared.settings.MorpheSettingsScreen.createRootView(
-                    activity, activity::finish, false);
-            activity.setContentView(rootView);
+            applyWindowChrome(a.getWindow(), Theme.get(a));
+            View rootView = MorpheSettingsScreen.createRootView(a, a::finish, false);
+            FrameLayout content = a.findViewById(android.R.id.content);
+            if (content != null) { content.removeAllViews(); content.addView(rootView, new FrameLayout.LayoutParams(MATCH, MATCH)); } else a.setContentView(rootView);
         });
     }
 
-    public static void injectSettingsCardFlags(Activity activity) {
-        setComponentsMode("flags");
-        hookSettingsActivity(activity);
-    }
+    public static void injectSettingsCardFlags(Activity a) { setComponentsMode("flags"); hookSettingsActivity(a); }
+    public static void injectSettingsCardToolkit(Activity a) { setComponentsMode("toolkit"); hookSettingsActivity(a); }
+    public static void injectSettingsCardBoth(Activity a) { setComponentsMode("both"); hookSettingsActivity(a); }
+    public static void injectSettingsCard(Activity a) { hookSettingsActivity(a); }
 
-    public static void injectSettingsCardToolkit(Activity activity) {
-        setComponentsMode("toolkit");
-        hookSettingsActivity(activity);
-    }
-
-    public static void injectSettingsCardBoth(Activity activity) {
-        setComponentsMode("both");
-        hookSettingsActivity(activity);
-    }
-
-    public static void injectSettingsCard(Activity activity) {
-        hookSettingsActivity(activity);
-    }
-
-    public static void hookSettingsActivity(Activity activity) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-
-        // Resolve string ID dynamically only if not bound at patch time
-        if (getBoundInternalStringResId() == 0 && sInternalStringResId == 0) {
-            try {
-                int strId = activity.getResources().getIdentifier(
-                        "photos_settings_internal", "string", activity.getPackageName());
-                if (strId != 0) {
-                    sInternalStringResId = strId;
-                }
-            } catch (Throwable ignored) {}
-        }
-
-        // Resolve tune icon drawable ID (patch-time bound first, fallback to runtime lookup)
+    public static void hookSettingsActivity(Activity a) {
+        if (a == null || a.isFinishing() || a.isDestroyed()) return;
+        if (getBoundInternalStringResId() == 0 && sInternalStringResId == 0) try {
+            int id = a.getResources().getIdentifier("photos_settings_internal", "string", a.getPackageName()); if (id != 0) sInternalStringResId = id;
+        } catch (Throwable ignored) {}
         try {
-            int tuneResId = getBoundTuneIconResId();
-            if (tuneResId == 0) {
-                tuneResId = activity.getResources().getIdentifier(
-                        "quantum_gm_ic_tune_vd_theme_24", "drawable", activity.getPackageName());
-            }
-            if (tuneResId == 0) {
-                tuneResId = activity.getResources().getIdentifier(
-                        "gs_discover_tune_vd_theme_24", "drawable", activity.getPackageName());
-            }
-            if (tuneResId != 0) {
-                updateSettingsItemIcon(activity, tuneResId);
-            }
-        } catch (Throwable t) {
-            Logger.printException(() -> "Error configuring settings item icon", t);
-        }
-
-        // Clean up any legacy floating views and attach easter egg
-        activity.runOnUiThread(() -> {
-            Theme theme = Theme.get(activity);
+            int tune = getBoundTuneIconResId();
+            if (tune == 0) tune = a.getResources().getIdentifier("quantum_gm_ic_tune_vd_theme_24", "drawable", a.getPackageName());
+            if (tune == 0) tune = a.getResources().getIdentifier("gs_discover_tune_vd_theme_24", "drawable", a.getPackageName());
+            if (tune != 0) updateSettingsItemIcon(a, tune);
+        } catch (Throwable t) { Logger.printException(() -> "Error configuring settings item icon", t); }
+        a.runOnUiThread(() -> {
+            applyWindowChrome(a.getWindow(), Theme.get(a));
             try {
-                Window w = activity.getWindow();
-                if (w != null) {
-                    w.setBackgroundDrawable(new ColorDrawable(theme.surface));
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                        w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-                        w.setStatusBarColor(theme.surface);
-                        w.setNavigationBarColor(theme.surface);
-                    }
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                        View decor = w.getDecorView();
-                        int flags = decor.getSystemUiVisibility();
-                        if (!theme.isDark) {
-                            flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-                            }
-                        } else {
-                            flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-                            }
-                        }
-                        decor.setSystemUiVisibility(flags);
-                    }
+                FrameLayout content = a.findViewById(android.R.id.content);
+                if (content != null) for (String tag : new String[]{SETTINGS_PILL_TAG, SETTINGS_CARD_TAG, SETTINGS_TOP_CHIP_TAG}) {
+                    View l = content.findViewWithTag(tag); if (l != null) content.removeView(l);
                 }
+                attachAboutEasterEgg(a, a.getWindow().getDecorView());
             } catch (Throwable ignored) {}
-
-            try {
-                FrameLayout content = activity.findViewById(android.R.id.content);
-                if (content != null) {
-                    View legacyPill = content.findViewWithTag(SETTINGS_PILL_TAG);
-                    if (legacyPill != null) content.removeView(legacyPill);
-                    View legacyCard = content.findViewWithTag(SETTINGS_CARD_TAG);
-                    if (legacyCard != null) content.removeView(legacyCard);
-                    View legacyChip = content.findViewWithTag(SETTINGS_TOP_CHIP_TAG);
-                    if (legacyChip != null) content.removeView(legacyChip);
-                }
-                attachAboutEasterEgg(activity, activity.getWindow().getDecorView());
-            } catch (Throwable t) {
-                Logger.printException(() -> "Error in settings activity post-layout cleanup", t);
-            }
         });
     }
 
-    private static void updateSettingsItemIcon(Activity activity, int tuneResId) {
+    private static void updateSettingsItemIcon(Activity a, int tuneResId) {
         try {
-            ClassLoader cl = activity.getClassLoader();
-            Class<?> bgaqClass = null;
-            try {
-                bgaqClass = cl.loadClass("bgaq");
-            } catch (ClassNotFoundException ignored) {}
-
-            if (bgaqClass != null) {
-                for (Field f : bgaqClass.getDeclaredFields()) {
-                    if (Modifier.isStatic(f.getModifiers()) && f.getName().equals("r")) {
-                        f.setAccessible(true);
-                        Object rItem = f.get(null);
-                        if (rItem != null) {
-                            for (Field itemField : rItem.getClass().getDeclaredFields()) {
-                                if (itemField.getType().equals(Integer.class)) {
-                                    itemField.setAccessible(true);
-                                    itemField.set(rItem, Integer.valueOf(tuneResId));
-                                    Logger.printInfo(() -> "Settings Morphe item icon updated to " + Integer.toHexString(tuneResId));
-                                    return;
-                                }
-                            }
-                        }
-                    }
+            for (Field f : a.getClassLoader().loadClass("bgaq").getDeclaredFields()) {
+                if (Modifier.isStatic(f.getModifiers()) && "r".equals(f.getName())) {
+                    f.setAccessible(true); Object item = f.get(null); if (item == null) continue;
+                    for (Field inf : item.getClass().getDeclaredFields()) if (inf.getType().equals(Integer.class)) { inf.setAccessible(true); inf.set(item, tuneResId); return; }
                 }
             }
-        } catch (Throwable t) {
-            Logger.printException(() -> "Could not update settings item icon via reflection", t);
-        }
+        } catch (Throwable ignored) {}
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Display Model & Virtualized Adapter
-    // ─────────────────────────────────────────────────────────────────────────
+    private static void maybeSyncAvatar(Context ctx, String key) {
+        if ("45781251".equals(key) || "45531621".equals(key) || "45531625".equals(key)) GooglePhotosAccountAvatar.syncOneGoogleFlags(ctx);
+    }
 
-    private static final int ITEM_TYPE_HEADER = 0;
-    private static final int ITEM_TYPE_FLAG = 1;
-
+    private static final int ITEM_TYPE_HEADER = 0, ITEM_TYPE_FLAG = 1;
     public static class DisplayItem {
-        final int type;
-        final String headerTitle;
-        final CuratedFlag curatedFlag;
-        final String customKey;
-        Object value;
-
-        DisplayItem(String headerTitle) {
-            this.type = ITEM_TYPE_HEADER;
-            this.headerTitle = headerTitle;
-            this.curatedFlag = null;
-            this.customKey = null;
-            this.value = null;
-        }
-
-        DisplayItem(CuratedFlag curatedFlag, Object value) {
-            this.type = ITEM_TYPE_FLAG;
-            this.headerTitle = null;
-            this.curatedFlag = curatedFlag;
-            this.customKey = curatedFlag.key;
-            this.value = value;
-        }
-
-        DisplayItem(String customKey, Object value) {
-            this.type = ITEM_TYPE_FLAG;
-            this.headerTitle = null;
-            this.curatedFlag = null;
-            this.customKey = customKey;
-            this.value = value;
-        }
-
+        final int type; final String headerTitle, customKey; final CuratedFlag curatedFlag; Object value;
+        DisplayItem(String h) { type = ITEM_TYPE_HEADER; headerTitle = h; curatedFlag = null; customKey = null; }
+        DisplayItem(CuratedFlag cf, Object v) { type = ITEM_TYPE_FLAG; headerTitle = null; curatedFlag = cf; customKey = cf.key; value = v; }
+        DisplayItem(String k, Object v) { type = ITEM_TYPE_FLAG; headerTitle = null; curatedFlag = null; customKey = k; value = v; }
         boolean isHeader() { return type == ITEM_TYPE_HEADER; }
         String getKey() { return customKey; }
         String getTitle() { return curatedFlag != null ? curatedFlag.title : customKey; }
         String getDescription() { return curatedFlag != null ? curatedFlag.description : null; }
         String getTrigger() { return curatedFlag != null ? curatedFlag.triggerTarget : null; }
-        String getCategory() { return curatedFlag != null ? curatedFlag.category : null; }
     }
-
     public static class DisplayRow {
-        final int type;
-        final DisplayItem item1;
-        final DisplayItem item2;
-
-        DisplayRow(DisplayItem item1, DisplayItem item2) {
-            this.item1 = item1;
-            this.item2 = item2;
-            this.type = (item1 != null && item1.isHeader()) ? ITEM_TYPE_HEADER : ITEM_TYPE_FLAG;
-        }
-
+        final int type; final DisplayItem item1, item2;
+        DisplayRow(DisplayItem i1, DisplayItem i2) { item1 = i1; item2 = i2; type = (i1 != null && i1.isHeader()) ? ITEM_TYPE_HEADER : ITEM_TYPE_FLAG; }
         boolean isHeader() { return type == ITEM_TYPE_HEADER; }
     }
-
-    private static class FlagCardViewHolder {
-        LinearLayout root;
-        TextView tvTitle;
-        TextView tvTriggerBadge;
-        TextView tvDesc;
-        TextView tvKey;
-        Switch swToggle;
-        TextView valChip;
-        ImageView btnDelete;
-    }
-
-    private static class SingleFlagViewHolder {
-        FlagCardViewHolder card;
-    }
-
-    private static class DualFlagViewHolder {
-        LinearLayout row;
-        FlagCardViewHolder card1;
-        FlagCardViewHolder card2;
-    }
-
-    public interface TabUpdateListener {
-        void onTabsUpdated(int curatedCount, int customCount, int selectedTab);
-    }
-
-    private static class HeaderViewHolder {
-        LinearLayout root;
-        TextView tvTitle;
-        TextView tvBadge;
-        ImageView ivChevron;
-        TextView btnToggleAll;
-        TextView tvTrigger;
-    }
+    public interface TabUpdateListener { void onTabsUpdated(int curatedCount, int customCount, int selectedTab); }
+    private static class FlagCardVH { LinearLayout root; TextView tvTitle, tvTriggerBadge, tvDesc, tvKey, valChip; Switch swToggle; ImageView btnDelete; }
+    private static class DualFlagVH { FlagCardVH card1, card2; }
+    private static class HeaderVH { LinearLayout root; TextView tvTitle, tvBadge, btnToggleAll, tvTrigger; ImageView ivChevron; }
 
     public static class FlagAdapter extends BaseAdapter {
-        public static final int TAB_CURATED = 0;
-        public static final int TAB_CUSTOM = 1;
-
-        private final Activity activity;
-        private final SharedPreferences prefs;
-        private final float density;
-        private final Theme theme;
-        private final List<DisplayItem> allItems = new ArrayList<>();
+        public static final int TAB_CURATED = 0, TAB_CUSTOM = 1;
+        private final Activity activity; private final SharedPreferences prefs; private final float d; private final Theme theme;
+        private final List<DisplayItem> allItems = new ArrayList<>(), curatedItems = new ArrayList<>(), customItems = new ArrayList<>();
         private final List<DisplayRow> displayedRows = new ArrayList<>();
-        private final List<DisplayItem> curatedItems = new ArrayList<>();
-        private final List<DisplayItem> customItems = new ArrayList<>();
-        private final Set<String> customKeysSet = new HashSet<>();
-        private final Set<String> expandedCategories = new HashSet<>();
-        private final Set<String> searchCollapsedCategories = new HashSet<>();
-        private final TextView tvSub;
-        private final LinearLayout emptyContainer;
-        private int selectedTab = TAB_CURATED;
-        private int totalFlagsCount = 0;
-        private int activeFlagsCount = 0;
-        private int curatedTotalCount = 0;
-        private String currentFilterQuery = "";
-        private TabUpdateListener tabListener;
+        private final Set<String> customKeysSet = new HashSet<>(), expandedCats = new HashSet<>(), searchCollapsedCats = new HashSet<>();
+        private final TextView tvSub; private final LinearLayout emptyContainer;
+        private int selectedTab = TAB_CURATED, totalFlagsCount, curatedTotalCount;
+        private String currentFilterQuery = ""; private TabUpdateListener tabListener;
 
-        public void setTabUpdateListener(TabUpdateListener listener) {
-            this.tabListener = listener;
+        public FlagAdapter(Activity a, SharedPreferences sp, TextView sub, LinearLayout empty) {
+            activity = a; prefs = sp; d = a.getResources().getDisplayMetrics().density; theme = Theme.get(a); tvSub = sub; emptyContainer = empty;
         }
-
-        public int getSelectedTab() {
-            return selectedTab;
-        }
-
+        public void setTabUpdateListener(TabUpdateListener l) { tabListener = l; }
+        public int getSelectedTab() { return selectedTab; }
+        public String getCurrentFilterQuery() { return currentFilterQuery != null ? currentFilterQuery : ""; }
         public void setSelectedTab(int tab) {
-            this.selectedTab = tab;
-            updateActiveList();
-            filter(currentFilterQuery);
-            if (tabListener != null) {
-                tabListener.onTabsUpdated(curatedTotalCount, customKeysSet.size(), selectedTab);
-            }
+            selectedTab = tab; updateActiveList(); filter(currentFilterQuery);
+            if (tabListener != null) tabListener.onTabsUpdated(curatedTotalCount, customKeysSet.size(), selectedTab);
         }
-
-        public void expandAll() {
-            if (!currentFilterQuery.isEmpty()) {
-                searchCollapsedCategories.clear();
-            } else {
-                for (DisplayItem it : allItems) {
-                    if (it.isHeader()) {
-                        expandedCategories.add(it.headerTitle);
-                    }
-                }
-            }
+        public void expandAll() { setAllCatsExpanded(true); }
+        public void collapseAll() { setAllCatsExpanded(false); }
+        private void setAllCatsExpanded(boolean exp) {
+            Set<String> t = !currentFilterQuery.isEmpty() ? searchCollapsedCats : expandedCats; t.clear();
+            if (exp == currentFilterQuery.isEmpty()) for (DisplayItem it : allItems) if (it.isHeader()) t.add(it.headerTitle);
             filter(currentFilterQuery);
         }
-
-        public void collapseAll() {
-            if (!currentFilterQuery.isEmpty()) {
-                for (DisplayItem it : allItems) {
-                    if (it.isHeader()) {
-                        searchCollapsedCategories.add(it.headerTitle);
-                    }
-                }
-            } else {
-                expandedCategories.clear();
-            }
-            filter(currentFilterQuery);
+        private static boolean matchesText(String k, String t, String d, String tr, Object v, String q) {
+            if (q == null || q.isEmpty()) return true;
+            return (k + " " + t + " " + (d != null ? d : "") + " " + (tr != null ? tr : "") + " " + v).toLowerCase().contains(q);
         }
-
+        private static boolean matchesQuery(DisplayItem it, String q) { return matchesText(it.getKey(), it.getTitle(), it.getDescription(), it.getTrigger(), it.value, q); }
         public List<DisplayItem> getActiveFilteredFlags() {
             List<DisplayItem> list = new ArrayList<>();
-            if (currentFilterQuery == null || currentFilterQuery.isEmpty()) {
-                for (DisplayItem it : allItems) {
-                    if (!it.isHeader()) {
-                        list.add(it);
-                    }
-                }
-            } else {
-                for (DisplayItem it : allItems) {
-                    if (!it.isHeader()) {
-                        String target = it.getKey() + " " + it.getTitle() + " " + (it.getDescription() != null ? it.getDescription() : "") + " " + (it.getTrigger() != null ? it.getTrigger() : "") + " " + it.value;
-                        if (target.toLowerCase().contains(currentFilterQuery)) {
-                            list.add(it);
-                        }
-                    }
-                }
-            }
+            for (DisplayItem it : allItems) if (!it.isHeader() && matchesQuery(it, currentFilterQuery)) list.add(it);
             return list;
         }
-
-        public String getCurrentFilterQuery() {
-            return currentFilterQuery != null ? currentFilterQuery : "";
-        }
-
-        public FlagAdapter(Activity activity, SharedPreferences prefs, TextView tvSub, LinearLayout emptyContainer) {
-            this.activity = activity;
-            this.prefs = prefs;
-            this.density = activity.getResources().getDisplayMetrics().density;
-            this.theme = Theme.get(activity);
-            this.tvSub = tvSub;
-            this.emptyContainer = emptyContainer;
-        }
-
         @Override public int getCount() { return displayedRows.size(); }
-        @Override public DisplayRow getItem(int position) { return displayedRows.get(position); }
-        @Override public long getItemId(int position) { return position; }
+        @Override public DisplayRow getItem(int p) { return displayedRows.get(p); }
+        @Override public long getItemId(int p) { return p; }
         @Override public int getViewTypeCount() { return 2; }
-        @Override public int getItemViewType(int position) { return displayedRows.get(position).type; }
-        @Override public boolean isEnabled(int position) { return !displayedRows.get(position).isHeader(); }
+        @Override public int getItemViewType(int p) { return displayedRows.get(p).type; }
+        @Override public boolean isEnabled(int p) { return !displayedRows.get(p).isHeader(); }
 
-        private static boolean isFlagEnabled(SharedPreferences prefs, CuratedFlag cf) {
-            if (!prefs.contains(cf.key)) return false;
-            if (cf.type == PhotoFlagsRegistry.FlagType.BOOLEAN) {
-                try {
-                    return prefs.getBoolean(cf.key, false);
-                } catch (Exception e) {
-                    return false;
-                }
-            } else if (cf.type == PhotoFlagsRegistry.FlagType.LONG) {
-                try {
-                    return prefs.getLong(cf.key, 0L) > 0;
-                } catch (Exception e) {
-                    return false;
-                }
-            }
-            return true;
+        private static boolean isFlagEnabled(SharedPreferences sp, CuratedFlag cf) {
+            if (!sp.contains(cf.key)) return false;
+            try { return cf.type == PhotoFlagsRegistry.FlagType.BOOLEAN ? sp.getBoolean(cf.key, false) : (cf.type != PhotoFlagsRegistry.FlagType.LONG || sp.getLong(cf.key, 0L) > 0); }
+            catch (Exception e) { return false; }
         }
-
-        private Object sanitizeValue(String key, Object rawVal) {
-            if (rawVal instanceof String) {
-                String s = ((String) rawVal).trim();
-                int h = s.indexOf('#'); if (h != -1) s = s.substring(0, h).trim();
-                int sl = s.indexOf("//"); if (sl != -1) s = s.substring(0, sl).trim();
-                int sm = s.indexOf(';'); if (sm != -1) s = s.substring(0, sm).trim();
-                s = stripQuotes(s);
-                if (s.equalsIgnoreCase("true")) {
-                    prefs.edit().remove(key).putBoolean(key, true).apply();
-                    return Boolean.TRUE;
-                } else if (s.equalsIgnoreCase("false")) {
-                    prefs.edit().remove(key).putBoolean(key, false).apply();
-                    return Boolean.FALSE;
-                } else if (s.matches("^-?\\d+$")) {
-                    try {
-                        long lv = Long.parseLong(s);
-                        prefs.edit().remove(key).putLong(key, lv).apply();
-                        return lv;
-                    } catch (Exception ignored) {}
-                }
-                return s;
-            }
-            return rawVal;
+        private Object sanitizeValue(String key, Object raw) {
+            if (!(raw instanceof String)) return raw;
+            String s = stripCommentAndQuotes((String) raw);
+            if (s.equalsIgnoreCase("true") || s.equalsIgnoreCase("false")) { boolean b = s.equalsIgnoreCase("true"); prefs.edit().remove(key).putBoolean(key, b).apply(); return b; }
+            if (s.matches("^-?\\d+$")) try { long lv = Long.parseLong(s); prefs.edit().remove(key).putLong(key, lv).apply(); return lv; } catch (Exception ignored) {}
+            return s;
         }
-
         public void reloadData() {
-            curatedItems.clear();
-            customItems.clear();
-            customKeysSet.clear();
+            curatedItems.clear(); customItems.clear(); customKeysSet.clear(); curatedTotalCount = 0;
             Map<String, ?> all = prefs.getAll();
-            curatedTotalCount = 0;
-
-            boolean presetsLoaded = prefs.getBoolean("_presets_loaded", true);
-            if (presetsLoaded) {
-                // 1. Curated Flags
-                List<String> categories = PhotoFlagsRegistry.getCategories();
-                for (String cat : categories) {
-                    List<CuratedFlag> flagsInCat = PhotoFlagsRegistry.getFlagsForCategory(cat);
-                    if (flagsInCat.isEmpty()) continue;
-                    DisplayItem catHeader = new DisplayItem(cat);
-                    List<DisplayItem> catFlags = new ArrayList<>();
-                    for (CuratedFlag f : flagsInCat) {
-                        curatedTotalCount++;
-                        Object raw = all.get(f.key);
-                        Object v;
-                        if (raw != null) {
-                            v = sanitizeValue(f.key, raw);
-                        } else {
-                            v = f.defaultValue != null ? f.defaultValue : Boolean.FALSE;
-                        }
-                        catFlags.add(new DisplayItem(f, v));
-                    }
-                    if (!catFlags.isEmpty()) {
-                        curatedItems.add(catHeader);
-                        curatedItems.addAll(catFlags);
-                    }
-                }
+            if (prefs.getBoolean("_presets_loaded", true)) for (String cat : PhotoFlagsRegistry.getCategories()) {
+                List<CuratedFlag> flags = PhotoFlagsRegistry.getFlagsForCategory(cat); if (flags.isEmpty()) continue;
+                curatedItems.add(new DisplayItem(cat));
+                for (CuratedFlag f : flags) { curatedTotalCount++; Object raw = all.get(f.key); curatedItems.add(new DisplayItem(f, raw != null ? sanitizeValue(f.key, raw) : (f.defaultValue != null ? f.defaultValue : Boolean.FALSE))); }
             }
-
-            // 2. Custom / Imported Flags (Strictly user-added non-curated overrides)
-            Set<String> customKeys = prefs.getStringSet(CUSTOM_FLAGS_KEY, Collections.emptySet());
-            for (String k : customKeys) {
-                if (!k.startsWith("_") && !k.startsWith("__") && !PhotoFlagsRegistry.FLAG_MAP.containsKey(k)) {
-                    customKeysSet.add(k);
-                }
-            }
-
+            for (String k : prefs.getStringSet(CUSTOM_FLAGS_KEY, Collections.emptySet())) if (!k.startsWith("_") && !PhotoFlagsRegistry.FLAG_MAP.containsKey(k)) customKeysSet.add(k);
             if (!customKeysSet.isEmpty()) {
-                List<String> sortedKeys = new ArrayList<>(customKeysSet);
-                Collections.sort(sortedKeys);
-                String headerTitle = "Custom Flags (" + sortedKeys.size() + ")";
-                customItems.add(new DisplayItem(headerTitle));
-                for (String k : sortedKeys) {
-                    Object v = sanitizeValue(k, all.get(k));
-                    customItems.add(new DisplayItem(k, v));
-                }
-            } else {
-                selectedTab = TAB_CURATED;
-            }
-
+                List<String> keys = new ArrayList<>(customKeysSet); Collections.sort(keys);
+                customItems.add(new DisplayItem("Custom Flags (" + keys.size() + ")"));
+                for (String k : keys) customItems.add(new DisplayItem(k, sanitizeValue(k, all.get(k))));
+            } else selectedTab = TAB_CURATED;
             updateActiveList();
-            if (tabListener != null) {
-                tabListener.onTabsUpdated(curatedTotalCount, customKeysSet.size(), selectedTab);
-            }
+            if (tabListener != null) tabListener.onTabsUpdated(curatedTotalCount, customKeysSet.size(), selectedTab);
             filter(currentFilterQuery);
         }
-
         private void updateActiveList() {
-            allItems.clear();
-            if (selectedTab == TAB_CURATED || customKeysSet.isEmpty()) {
-                allItems.addAll(curatedItems);
-                this.totalFlagsCount = curatedTotalCount;
-            } else {
-                allItems.addAll(customItems);
-                this.totalFlagsCount = customKeysSet.size();
-            }
+            allItems.clear(); boolean useCur = selectedTab == TAB_CURATED || customKeysSet.isEmpty();
+            allItems.addAll(useCur ? curatedItems : customItems); totalFlagsCount = useCur ? curatedTotalCount : customKeysSet.size();
         }
-
-        private void updateSubtitleText(int flagsShown, int totalMatched) {
+        private void updateSubtitleText(int matched) {
             if (totalFlagsCount == 0) {
                 emptyContainer.setVisibility(View.VISIBLE);
-                renderEmptySlate(activity, emptyContainer, density, theme, () -> {
-                    PhotoFlagsRegistry.applyCuratedDefaults(prefs);
-                    prefs.edit().putBoolean("_presets_loaded", true).apply();
-                    GooglePhotosAccountAvatar.syncOneGoogleFlags(activity);
-                    reloadData();
-                    Toast.makeText(activity, "Loaded " + PhotoFlagsRegistry.CURATED_FLAGS.size() + " Morphe presets!", Toast.LENGTH_SHORT).show();
+                renderEmptySlate(activity, emptyContainer, d, theme, () -> {
+                    PhotoFlagsRegistry.applyCuratedDefaults(prefs); prefs.edit().putBoolean("_presets_loaded", true).apply();
+                    GooglePhotosAccountAvatar.syncOneGoogleFlags(activity); reloadData();
+                    toast(activity, "Loaded " + PhotoFlagsRegistry.CURATED_FLAGS.size() + " Morphe presets!", false);
                 });
                 tvSub.setText("0 Flags Configured");
-            } else if (!currentFilterQuery.isEmpty() && totalMatched == 0) {
-                emptyContainer.setVisibility(View.VISIBLE);
-                renderEmptyMessage(activity, emptyContainer, "No flags matched \"" + currentFilterQuery + "\"", density, theme);
+            } else if (!currentFilterQuery.isEmpty() && matched == 0) {
+                emptyContainer.setVisibility(View.VISIBLE); renderEmptyMessage(emptyContainer, "No flags matched \"" + currentFilterQuery + "\"", d, theme);
                 tvSub.setText("0 Flags Matched (" + totalFlagsCount + " Total)");
             } else {
                 emptyContainer.setVisibility(View.GONE);
-                if (selectedTab == TAB_CUSTOM) {
-                    tvSub.setText(customKeysSet.size() + " Custom Flags");
-                } else if (currentFilterQuery.isEmpty()) {
-                    tvSub.setText(totalFlagsCount + " Flags Configured");
-                } else {
-                    tvSub.setText(totalMatched + " Found (" + totalFlagsCount + " Total)");
-                }
+                tvSub.setText(selectedTab == TAB_CUSTOM ? customKeysSet.size() + " Custom Flags" : (currentFilterQuery.isEmpty() ? totalFlagsCount + " Flags Configured" : matched + " Found (" + totalFlagsCount + " Total)"));
             }
         }
-
-        private void updateSubtitleText() {
-            int flagsShown = 0;
-            for (DisplayRow row : displayedRows) {
-                if (!row.isHeader()) {
-                    if (row.item1 != null) flagsShown++;
-                    if (row.item2 != null) flagsShown++;
-                }
-            }
-            updateSubtitleText(flagsShown, countTotalMatches(currentFilterQuery));
-        }
-
-        private int countTotalMatches(String query) {
-            if (query == null || query.isEmpty()) return totalFlagsCount;
-            int count = 0;
+        private int countMatches(String q) { if (q == null || q.isEmpty()) return totalFlagsCount; int n = 0; for (DisplayItem it : allItems) if (!it.isHeader() && matchesQuery(it, q)) n++; return n; }
+        public void filter(String q) {
+            String nq = q == null ? "" : q.toLowerCase().trim();
+            if (!nq.equals(currentFilterQuery)) searchCollapsedCats.clear();
+            currentFilterQuery = nq; displayedRows.clear();
+            DisplayItem curH = null; List<DisplayItem> sec = new ArrayList<>(); int matched = 0;
             for (DisplayItem it : allItems) {
-                if (!it.isHeader()) {
-                    String target = it.getKey() + " " + it.getTitle() + " " + (it.getDescription() != null ? it.getDescription() : "") + " " + (it.getTrigger() != null ? it.getTrigger() : "") + " " + it.value;
-                    if (target.toLowerCase().contains(query)) {
-                        count++;
-                    }
-                }
+                if (it.isHeader()) { if (curH != null && (nq.isEmpty() || !sec.isEmpty())) { appendSection(curH, sec); matched += sec.size(); } curH = it; sec.clear(); }
+                else if (matchesQuery(it, nq)) sec.add(it);
             }
-            return count;
+            if (curH != null && (nq.isEmpty() || !sec.isEmpty())) { appendSection(curH, sec); matched += sec.size(); }
+            notifyDataSetChanged(); updateSubtitleText(matched);
+        }
+        private void appendSection(DisplayItem h, List<DisplayItem> sec) {
+            displayedRows.add(new DisplayRow(h, null));
+            boolean exp = (h.headerTitle != null && h.headerTitle.startsWith("Custom Flags")) || (currentFilterQuery.isEmpty() ? expandedCats.contains(h.headerTitle) : !searchCollapsedCats.contains(h.headerTitle));
+            if (!exp) return;
+            if (isLargeScreen(activity)) for (int i = 0; i < sec.size(); i += 2) displayedRows.add(new DisplayRow(sec.get(i), i + 1 < sec.size() ? sec.get(i + 1) : null));
+            else for (DisplayItem it : sec) displayedRows.add(new DisplayRow(it, null));
         }
 
-        public void filter(String query) {
-            String newQuery = query == null ? "" : query.toLowerCase().trim();
-            if (!newQuery.equals(this.currentFilterQuery)) {
-                searchCollapsedCategories.clear();
+        @Override public View getView(int pos, View cv, ViewGroup parent) {
+            DisplayRow r = getItem(pos);
+            if (r.isHeader()) return bindHeaderView(r.item1, cv);
+            if (!isLargeScreen(activity)) {
+                FlagCardVH vh = (cv != null && cv.getTag() instanceof FlagCardVH) ? (FlagCardVH) cv.getTag() : createCardVH();
+                bindFlagCard(vh, r.item1); return vh.root;
             }
-            this.currentFilterQuery = newQuery;
-            displayedRows.clear();
-
-            DisplayItem currentHeader = null;
-            List<DisplayItem> currentSection = new ArrayList<>();
-            int totalMatched = 0;
-
-            for (DisplayItem it : allItems) {
-                if (it.isHeader()) {
-                    if (currentHeader != null) {
-                        if (currentFilterQuery.isEmpty() || !currentSection.isEmpty()) {
-                            appendSectionToRows(currentHeader, currentSection);
-                            totalMatched += currentSection.size();
-                        }
-                    }
-                    currentHeader = it;
-                    currentSection.clear();
-                } else {
-                    if (currentFilterQuery.isEmpty()) {
-                        currentSection.add(it);
-                    } else {
-                        String target = it.getKey() + " " + it.getTitle() + " " + (it.getDescription() != null ? it.getDescription() : "") + " " + (it.getTrigger() != null ? it.getTrigger() : "") + " " + it.value;
-                        if (target.toLowerCase().contains(currentFilterQuery)) {
-                            currentSection.add(it);
-                        }
-                    }
-                }
-            }
-            if (currentHeader != null) {
-                if (currentFilterQuery.isEmpty() || !currentSection.isEmpty()) {
-                    appendSectionToRows(currentHeader, currentSection);
-                    totalMatched += currentSection.size();
-                }
-            }
-
-            notifyDataSetChanged();
-
-            int flagsShown = 0;
-            for (DisplayRow row : displayedRows) {
-                if (!row.isHeader()) {
-                    if (row.item1 != null) flagsShown++;
-                    if (row.item2 != null) flagsShown++;
-                }
-            }
-            updateSubtitleText(flagsShown, totalMatched);
+            DualFlagVH dvh;
+            if (cv == null || !(cv.getTag() instanceof DualFlagVH)) {
+                dvh = new DualFlagVH(); LinearLayout rl = row(activity);
+                rl.setLayoutParams(new AbsListView.LayoutParams(MATCH, WRAP));
+                dvh.card1 = createCardVH(); dvh.card2 = createCardVH();
+                rl.addView(dvh.card1.root, margins(lp(0, WRAP, 1f), 0, 0, dp(d, 4), 0));
+                rl.addView(dvh.card2.root, margins(lp(0, WRAP, 1f), dp(d, 4), 0, 0, 0));
+                rl.setTag(dvh); cv = rl;
+            } else dvh = (DualFlagVH) cv.getTag();
+            bindFlagCard(dvh.card1, r.item1); dvh.card1.root.setVisibility(View.VISIBLE);
+            dvh.card2.root.setVisibility(r.item2 != null ? View.VISIBLE : View.INVISIBLE);
+            if (r.item2 != null) bindFlagCard(dvh.card2, r.item2);
+            return cv;
         }
 
-        private void appendSectionToRows(DisplayItem header, List<DisplayItem> section) {
-            displayedRows.add(new DisplayRow(header, null));
-            boolean isExpanded = (header.headerTitle != null && header.headerTitle.startsWith("Custom Flags"))
-                    || (currentFilterQuery.isEmpty()
-                        ? expandedCategories.contains(header.headerTitle)
-                        : !searchCollapsedCategories.contains(header.headerTitle));
-            if (isExpanded) {
-                if (isLargeScreen(activity)) {
-                    for (int i = 0; i < section.size(); i += 2) {
-                        DisplayItem it1 = section.get(i);
-                        DisplayItem it2 = (i + 1 < section.size()) ? section.get(i + 1) : null;
-                        displayedRows.add(new DisplayRow(it1, it2));
-                    }
-                } else {
-                    for (DisplayItem it : section) {
-                        displayedRows.add(new DisplayRow(it, null));
-                    }
-                }
+        private View bindHeaderView(DisplayItem item, View cv) {
+            HeaderVH h;
+            if (cv != null && cv.getTag() instanceof HeaderVH) h = (HeaderVH) cv.getTag();
+            else {
+                h = new HeaderVH(); LinearLayout card = pad(col(activity), dp(d, 14), dp(d, 10)), top = row(activity);
+                h.tvTitle = tv(activity, "", 13.5f, theme.textPrimary, true);
+                h.tvBadge = pad(tv(activity, "", 11f, theme.textSecondary, true), dp(d, 7), dp(d, 2));
+                h.btnToggleAll = pad(tv(activity, "", 11.5f, theme.textPrimary, true), dp(d, 10), dp(d, 4)); h.btnToggleAll.setClickable(true);
+                h.ivChevron = new ImageView(activity);
+                top.addView(h.tvTitle, lp(0, WRAP, 1f));
+                top.addView(h.tvBadge, margins(lp(WRAP, WRAP), 0, 0, dp(d, 8), 0));
+                top.addView(h.btnToggleAll, margins(lp(WRAP, WRAP), 0, 0, dp(d, 6), 0));
+                top.addView(h.ivChevron, lp(dp(d, 20), dp(d, 20)));
+                h.tvTrigger = pad(tv(activity, "", 11.5f, theme.textSecondary, false), 0, dp(d, 4), 0, 0);
+                card.addView(top); card.addView(h.tvTrigger); h.root = card; card.setTag(h);
             }
-        }
-
-        private void clearAllCustomFlagsDialog() {
-            float density = activity.getResources().getDisplayMetrics().density;
-            Theme theme = Theme.get(activity);
-            LinearLayout layout = new LinearLayout(activity);
-            layout.setOrientation(LinearLayout.VERTICAL);
-            int mPad = (int) (20 * density);
-            layout.setPadding(mPad, (int) (4 * density), mPad, (int) (12 * density));
-
-            TextView tvMsg = new TextView(activity);
-            tvMsg.setText("Are you sure you want to remove all " + customKeysSet.size() + " custom flags?\n\nCurated Morphe flags will remain intact.");
-            tvMsg.setTextSize(13);
-            tvMsg.setTextColor(theme.textPrimary);
-            tvMsg.setLineSpacing(0, 1.25f);
-            layout.addView(tvMsg);
-
-            createM3ActionDialog(activity, "Clear All Custom Flags?", layout, "Clear all", () -> {
-                PhenotypeSeedData.restoreOfficialFlags(activity, prefs, customKeysSet);
-                prefs.edit().remove(CUSTOM_FLAGS_KEY).apply();
-                selectedTab = TAB_CURATED;
-                reloadData();
-                Toast.makeText(activity, "Reverted custom flags to official baseline", Toast.LENGTH_SHORT).show();
-            }, true).show();
-        }
-
-        private void deleteSingleCustomFlagDialog(String key) {
-            float density = activity.getResources().getDisplayMetrics().density;
-            Theme theme = Theme.get(activity);
-            LinearLayout layout = new LinearLayout(activity);
-            layout.setOrientation(LinearLayout.VERTICAL);
-            int mPad = (int) (20 * density);
-            layout.setPadding(mPad, (int) (4 * density), mPad, (int) (12 * density));
-
-            TextView tvMsg = new TextView(activity);
-            tvMsg.setText("Are you sure you want to delete custom override \"" + key + "\"?\n\nIt will revert to the official baseline value.");
-            tvMsg.setTextSize(13);
-            tvMsg.setTextColor(theme.textPrimary);
-            tvMsg.setLineSpacing(0, 1.25f);
-            layout.addView(tvMsg);
-
-            createM3ActionDialog(activity, "Delete Custom Flag?", layout, "Delete", () -> {
-                PhenotypeSeedData.restoreOfficialFlags(activity, prefs, Collections.singleton(key));
-                Set<String> set = new HashSet<>(prefs.getStringSet(CUSTOM_FLAGS_KEY, Collections.emptySet()));
-                set.remove(key);
-                prefs.edit().putStringSet(CUSTOM_FLAGS_KEY, set).apply();
-                reloadData();
-                Toast.makeText(activity, "Reverted to official baseline: " + key, Toast.LENGTH_SHORT).show();
-            }, true).show();
-        }
-
-        @Override
-        public View getView(int position, View convertView, ViewGroup parent) {
-            DisplayRow row = getItem(position);
-
-            if (row.isHeader()) {
-                DisplayItem item = row.item1;
-                HeaderViewHolder hHolder;
-                if (convertView != null && convertView.getTag() instanceof HeaderViewHolder) {
-                    hHolder = (HeaderViewHolder) convertView.getTag();
-                } else {
-                    hHolder = new HeaderViewHolder();
-                    LinearLayout card = new LinearLayout(activity);
-                    card.setOrientation(LinearLayout.VERTICAL);
-                    int padH = (int) (14 * density);
-                    int padV = (int) (10 * density);
-                    card.setPadding(padH, padV, padH, padV);
-
-                    LinearLayout topRow = new LinearLayout(activity);
-                    topRow.setOrientation(LinearLayout.HORIZONTAL);
-                    topRow.setGravity(Gravity.CENTER_VERTICAL);
-
-                    TextView tvTitle = new TextView(activity);
-                    tvTitle.setTextSize(13.5f);
-                    tvTitle.setTypeface(null, Typeface.BOLD);
-                    LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                    tvTitle.setLayoutParams(tLp);
-                    topRow.addView(tvTitle);
-
-                    TextView tvBadge = new TextView(activity);
-                    tvBadge.setTextSize(11);
-                    tvBadge.setTypeface(null, Typeface.BOLD);
-                    int badgePadH = (int) (7 * density);
-                    int badgePadV = (int) (2 * density);
-                    tvBadge.setPadding(badgePadH, badgePadV, badgePadH, badgePadV);
-                    LinearLayout.LayoutParams bdLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                    bdLp.setMargins(0, 0, (int) (8 * density), 0);
-                    tvBadge.setLayoutParams(bdLp);
-                    topRow.addView(tvBadge);
-
-                    TextView btnToggle = new TextView(activity);
-                    btnToggle.setTextSize(11.5f);
-                    btnToggle.setTypeface(null, Typeface.BOLD);
-                    int bPadH = (int) (10 * density);
-                    int bPadV = (int) (4 * density);
-                    btnToggle.setPadding(bPadH, bPadV, bPadH, bPadV);
-                    btnToggle.setClickable(true);
-                    LinearLayout.LayoutParams btLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                    btLp.setMargins(0, 0, (int) (6 * density), 0);
-                    btnToggle.setLayoutParams(btLp);
-                    topRow.addView(btnToggle);
-
-                    ImageView ivChevron = new ImageView(activity);
-                    LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams((int) (20 * density), (int) (20 * density));
-                    ivChevron.setLayoutParams(cLp);
-                    topRow.addView(ivChevron);
-                    card.addView(topRow);
-
-                    TextView tvTrigger = new TextView(activity);
-                    tvTrigger.setTextSize(11.5f);
-                    tvTrigger.setPadding(0, (int) (4 * density), 0, 0);
-                    card.addView(tvTrigger);
-
-                    hHolder.root = card;
-                    hHolder.tvTitle = tvTitle;
-                    hHolder.tvBadge = tvBadge;
-                    hHolder.ivChevron = ivChevron;
-                    hHolder.btnToggleAll = btnToggle;
-                    hHolder.tvTrigger = tvTrigger;
-
-                    convertView = card;
-                    convertView.setTag(hHolder);
-                }
-
-                hHolder.root.setBackground(createCardDrawable(false, density, theme));
-                hHolder.tvTitle.setTextColor(theme.textPrimary);
-                hHolder.tvTrigger.setTextColor(theme.textSecondary);
-
-                // Handle Custom Flags Header (with Clear All button)
-                if (item.headerTitle != null && item.headerTitle.startsWith("Custom Flags")) {
-                    hHolder.tvTitle.setText("Custom Flags (" + customKeysSet.size() + ")");
-                    hHolder.tvBadge.setVisibility(View.GONE);
-                    hHolder.ivChevron.setVisibility(View.GONE);
-                    hHolder.tvTrigger.setVisibility(View.GONE);
-                    hHolder.btnToggleAll.setVisibility(View.VISIBLE);
-                    hHolder.btnToggleAll.setText("Clear All");
-                    hHolder.btnToggleAll.setTextColor(theme.isDark ? 0xFFFFB4AB : 0xFFBA1A1A);
-                    hHolder.btnToggleAll.setBackground(createRoundedDrawable(theme.isDark ? 0xFF3E1E1E : 0xFFFFDAD6, 10 * density));
-                    hHolder.btnToggleAll.setOnClickListener(v -> clearAllCustomFlagsDialog());
-                    hHolder.root.setOnClickListener(null);
-                    hHolder.root.setClickable(false);
-                    return convertView;
-                }
-
-                String cat = item.headerTitle;
-                hHolder.tvTitle.setText(cleanCategoryTitle(cat));
-                hHolder.tvBadge.setVisibility(View.VISIBLE);
-                hHolder.ivChevron.setVisibility(View.VISIBLE);
-
-                boolean isExp = currentFilterQuery.isEmpty()
-                        ? expandedCategories.contains(cat)
-                        : !searchCollapsedCategories.contains(cat);
-
-                int chevronType = isExp ? MaterialVectorDrawable.TYPE_CHEVRON_UP : MaterialVectorDrawable.TYPE_CHEVRON_DOWN;
-                hHolder.ivChevron.setImageDrawable(new MaterialVectorDrawable(chevronType, theme.textSecondary));
-
-                List<CuratedFlag> allInCat = PhotoFlagsRegistry.getFlagsForCategory(cat);
-                List<CuratedFlag> flagsInCat = new ArrayList<>();
-                if (currentFilterQuery.isEmpty()) {
-                    flagsInCat.addAll(allInCat);
-                } else {
-                    for (CuratedFlag cf : allInCat) {
-                        String target = cf.key + " " + cf.title + " " + (cf.description != null ? cf.description : "") + " " + (cf.triggerTarget != null ? cf.triggerTarget : "");
-                        if (target.toLowerCase().contains(currentFilterQuery)) {
-                            flagsInCat.add(cf);
-                        }
-                    }
-                }
-                int totalInCat = flagsInCat.size();
-                int enabledInCat = 0;
-                for (CuratedFlag cf : flagsInCat) {
-                    if (isFlagEnabled(prefs, cf)) enabledInCat++;
-                }
-
-                hHolder.tvBadge.setText(enabledInCat + "/" + totalInCat);
-                if (enabledInCat == 0) {
-                    hHolder.tvBadge.setTextColor(theme.textSecondary);
-                    hHolder.tvBadge.setBackground(createRoundedDrawable(theme.surfaceContainer, 10 * density));
-                } else {
-                    hHolder.tvBadge.setTextColor(theme.primary);
-                    hHolder.tvBadge.setBackground(createRoundedDrawable(theme.primaryContainer, 10 * density));
-                }
-
-                String cleanDesc = cleanCategorySubtitle(null, cat);
-                if (cleanDesc != null && !cleanDesc.isEmpty()) {
-                    hHolder.tvTrigger.setVisibility(View.VISIBLE);
-                    hHolder.tvTrigger.setText(cleanDesc);
-                } else {
-                    hHolder.tvTrigger.setVisibility(View.GONE);
-                }
-
-                View.OnClickListener toggleCollapse = v -> {
-                    if (currentFilterQuery.isEmpty()) {
-                        if (expandedCategories.contains(cat)) {
-                            expandedCategories.remove(cat);
-                        } else {
-                            expandedCategories.add(cat);
-                        }
-                    } else {
-                        if (searchCollapsedCategories.contains(cat)) {
-                            searchCollapsedCategories.remove(cat);
-                        } else {
-                            searchCollapsedCategories.add(cat);
-                        }
-                    }
-                    filter(currentFilterQuery);
-                };
-
-                hHolder.root.setClickable(true);
-                hHolder.root.setOnClickListener(toggleCollapse);
-                hHolder.tvTitle.setOnClickListener(toggleCollapse);
-                hHolder.tvBadge.setOnClickListener(toggleCollapse);
-                hHolder.ivChevron.setOnClickListener(toggleCollapse);
-                hHolder.tvTrigger.setOnClickListener(toggleCollapse);
-
-                if (totalInCat > 0) {
-                    hHolder.btnToggleAll.setVisibility(View.VISIBLE);
-                    boolean allEnabled = enabledInCat == totalInCat;
-                    if (allEnabled) {
-                        hHolder.btnToggleAll.setText("Disable all");
-                        hHolder.btnToggleAll.setTextColor(theme.disableAllText);
-                        hHolder.btnToggleAll.setBackground(createRoundedDrawable(theme.disableAllBg, 10 * density));
-                    } else {
-                        hHolder.btnToggleAll.setText("Enable all");
-                        hHolder.btnToggleAll.setTextColor(theme.enableAllText);
-                        hHolder.btnToggleAll.setBackground(createRoundedDrawable(theme.enableAllBg, 10 * density));
-                    }
-
-                    hHolder.btnToggleAll.setOnClickListener(v -> {
-                        boolean targetState = !allEnabled;
-                        SharedPreferences.Editor edit = prefs.edit();
-                        for (CuratedFlag cf : flagsInCat) {
-                            if (cf.type == PhotoFlagsRegistry.FlagType.BOOLEAN) {
-                                edit.putBoolean(cf.key, targetState);
-                            } else if (cf.type == PhotoFlagsRegistry.FlagType.LONG) {
-                                if (targetState) {
-                                    edit.putLong(cf.key, ((Number) cf.defaultValue).longValue());
-                                } else {
-                                    edit.putLong(cf.key, 0L);
-                                }
-                            }
-                        }
-                        edit.apply();
-                        GooglePhotosAccountAvatar.syncOneGoogleFlags(activity);
-                        reloadData();
-                        Toast.makeText(activity, (targetState ? "Enabled " : "Disabled ") + totalInCat + " flags in " + cat, Toast.LENGTH_SHORT).show();
-                    });
-                } else {
-                    hHolder.btnToggleAll.setVisibility(View.GONE);
-                }
-
-                return convertView;
+            h.root.setBackground(cardBg(false, d, theme)); h.tvTitle.setTextColor(theme.textPrimary); h.tvTrigger.setTextColor(theme.textSecondary);
+            if (item.headerTitle != null && item.headerTitle.startsWith("Custom Flags")) {
+                h.tvTitle.setText("Custom Flags (" + customKeysSet.size() + ")");
+                h.tvBadge.setVisibility(View.GONE); h.ivChevron.setVisibility(View.GONE); h.tvTrigger.setVisibility(View.GONE);
+                h.btnToggleAll.setVisibility(View.VISIBLE); h.btnToggleAll.setText("Clear All");
+                h.btnToggleAll.setTextColor(dangerFg(theme)); h.btnToggleAll.setBackground(roundedDrawable(dangerBg(theme), 10 * d));
+                h.btnToggleAll.setOnClickListener(v -> createM3MessageDialog(activity, "Clear All Custom Flags?",
+                        "Are you sure you want to remove all " + customKeysSet.size() + " custom flags?\n\nCurated Morphe flags will remain intact.",
+                        "Clear all", () -> {
+                            PhenotypeSeedData.restoreOfficialFlags(activity, prefs, customKeysSet);
+                            prefs.edit().remove(CUSTOM_FLAGS_KEY).apply();
+                            selectedTab = TAB_CURATED; reloadData(); toast(activity, "Reverted custom flags to official baseline", false);
+                        }, true).show());
+                h.root.setOnClickListener(null); h.root.setClickable(false);
+                return h.root;
             }
-
-            boolean isLarge = isLargeScreen(activity);
-            if (!isLarge) {
-                SingleFlagViewHolder holder;
-                if (convertView == null || !(convertView.getTag() instanceof SingleFlagViewHolder)) {
-                    holder = new SingleFlagViewHolder();
-                    holder.card = createFlagCardView(activity, density);
-                    convertView = holder.card.root;
-                    convertView.setTag(holder);
-                } else {
-                    holder = (SingleFlagViewHolder) convertView.getTag();
-                }
-                bindFlagCard(holder.card, row.item1);
-                return convertView;
-            } else {
-                DualFlagViewHolder holder;
-                if (convertView == null || !(convertView.getTag() instanceof DualFlagViewHolder)) {
-                    holder = new DualFlagViewHolder();
-                    LinearLayout rowLayout = new LinearLayout(activity);
-                    rowLayout.setOrientation(LinearLayout.HORIZONTAL);
-                    rowLayout.setLayoutParams(new AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-                    holder.card1 = createFlagCardView(activity, density);
-                    LinearLayout.LayoutParams lp1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                    lp1.rightMargin = (int) (4 * density);
-                    holder.card1.root.setLayoutParams(lp1);
-                    rowLayout.addView(holder.card1.root);
-
-                    holder.card2 = createFlagCardView(activity, density);
-                    LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                    lp2.leftMargin = (int) (4 * density);
-                    holder.card2.root.setLayoutParams(lp2);
-                    rowLayout.addView(holder.card2.root);
-
-                    holder.row = rowLayout;
-                    convertView = rowLayout;
-                    convertView.setTag(holder);
-                } else {
-                    holder = (DualFlagViewHolder) convertView.getTag();
-                }
-
-                bindFlagCard(holder.card1, row.item1);
-                holder.card1.root.setVisibility(View.VISIBLE);
-
-                if (row.item2 != null) {
-                    holder.card2.root.setVisibility(View.VISIBLE);
-                    bindFlagCard(holder.card2, row.item2);
-                } else {
-                    holder.card2.root.setVisibility(View.INVISIBLE);
-                }
-                return convertView;
+            String cat = item.headerTitle;
+            h.tvTitle.setText(cleanCategoryTitle(cat)); h.tvBadge.setVisibility(View.VISIBLE); h.ivChevron.setVisibility(View.VISIBLE);
+            boolean exp = currentFilterQuery.isEmpty() ? expandedCats.contains(cat) : !searchCollapsedCats.contains(cat);
+            h.ivChevron.setImageDrawable(new MaterialVectorDrawable(exp ? MaterialVectorDrawable.TYPE_CHEVRON_UP : MaterialVectorDrawable.TYPE_CHEVRON_DOWN, theme.textSecondary));
+            List<CuratedFlag> flags = new ArrayList<>(); int enabled = 0;
+            for (CuratedFlag cf : PhotoFlagsRegistry.getFlagsForCategory(cat)) {
+                if (matchesText(cf.key, cf.title, cf.description, cf.triggerTarget, "", currentFilterQuery)) { flags.add(cf); if (isFlagEnabled(prefs, cf)) enabled++; }
             }
+            int total = flags.size();
+            h.tvBadge.setText(enabled + "/" + total); h.tvBadge.setTextColor(enabled == 0 ? theme.textSecondary : theme.primary);
+            h.tvBadge.setBackground(roundedDrawable(enabled == 0 ? theme.surfaceContainer : theme.primaryContainer, 10 * d));
+            String desc = cleanCategorySubtitle(null, cat); h.tvTrigger.setVisibility(desc != null ? View.VISIBLE : View.GONE); if (desc != null) h.tvTrigger.setText(desc);
+            View.OnClickListener toggle = v -> { Set<String> t = currentFilterQuery.isEmpty() ? expandedCats : searchCollapsedCats; if (!t.remove(cat)) t.add(cat); filter(currentFilterQuery); };
+            for (View v : new View[]{h.root, h.tvTitle, h.tvBadge, h.ivChevron, h.tvTrigger}) v.setOnClickListener(toggle);
+            h.root.setClickable(true);
+            if (total > 0) {
+                boolean allOn = enabled == total;
+                h.btnToggleAll.setVisibility(View.VISIBLE); h.btnToggleAll.setText(allOn ? "Disable all" : "Enable all");
+                h.btnToggleAll.setTextColor(allOn ? theme.disableAllText : theme.enableAllText);
+                h.btnToggleAll.setBackground(roundedDrawable(allOn ? theme.disableAllBg : theme.enableAllBg, 10 * d));
+                h.btnToggleAll.setOnClickListener(v -> {
+                    boolean next = !allOn; SharedPreferences.Editor ed = prefs.edit();
+                    for (CuratedFlag cf : flags) applyCuratedValue(ed, cf, next);
+                    ed.apply(); GooglePhotosAccountAvatar.syncOneGoogleFlags(activity); reloadData();
+                    toast(activity, (next ? "Enabled " : "Disabled ") + total + " flags in " + cat, false);
+                });
+            } else h.btnToggleAll.setVisibility(View.GONE);
+            return h.root;
         }
 
-        private FlagCardViewHolder createFlagCardView(Activity activity, float density) {
-            FlagCardViewHolder holder = new FlagCardViewHolder();
-            LinearLayout card = new LinearLayout(activity);
-            card.setOrientation(LinearLayout.HORIZONTAL);
-            card.setGravity(Gravity.CENTER_VERTICAL);
-            int rPad = (int) (14 * density);
-            card.setPadding(rPad, (int) (10 * density), rPad, (int) (10 * density));
-            card.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-            LinearLayout textCol = new LinearLayout(activity);
-            textCol.setOrientation(LinearLayout.VERTICAL);
-            LinearLayout.LayoutParams colLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            textCol.setLayoutParams(colLp);
-
-            TextView tvTitle = new TextView(activity);
-            tvTitle.setTextSize(14);
-            tvTitle.setTypeface(null, Typeface.BOLD);
-            textCol.addView(tvTitle);
-
-            TextView tvTriggerBadge = new TextView(activity);
-            tvTriggerBadge.setTextSize(10);
-            tvTriggerBadge.setTypeface(null, Typeface.BOLD);
-            int bPad = (int) (6 * density);
-            tvTriggerBadge.setPadding(bPad, (int) (2 * density), bPad, (int) (2 * density));
-            LinearLayout.LayoutParams tbLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            tbLp.topMargin = (int) (2 * density);
-            tbLp.bottomMargin = (int) (2 * density);
-            tvTriggerBadge.setLayoutParams(tbLp);
-            textCol.addView(tvTriggerBadge);
-
-            TextView tvDesc = new TextView(activity);
-            tvDesc.setTextSize(12);
-            tvDesc.setPadding(0, (int) (2 * density), 0, (int) (2 * density));
-            textCol.addView(tvDesc);
-
-            TextView tvKey = new TextView(activity);
-            tvKey.setTextSize(10);
-            textCol.addView(tvKey);
-            card.addView(textCol);
-
-            Switch sw = new Switch(activity);
-            card.addView(sw);
-
-            TextView valChip = new TextView(activity);
-            valChip.setTextSize(13);
-            valChip.setTypeface(null, Typeface.BOLD);
-            int p = (int) (10 * density);
-            valChip.setPadding(p, (int) (6 * density), p, (int) (6 * density));
-            card.addView(valChip);
-
-            ImageView btnDelete = new ImageView(activity);
-            int delSize = (int) (34 * density);
-            LinearLayout.LayoutParams delLp = new LinearLayout.LayoutParams(delSize, delSize);
-            delLp.setMargins((int) (6 * density), 0, 0, 0);
-            btnDelete.setLayoutParams(delLp);
-            btnDelete.setClickable(true);
-            btnDelete.setFocusable(true);
-            btnDelete.setPadding((int) (5 * density), (int) (5 * density), (int) (5 * density), (int) (5 * density));
-            btnDelete.setVisibility(View.GONE);
-            card.addView(btnDelete);
-
-            holder.root = card;
-            holder.tvTitle = tvTitle;
-            holder.tvTriggerBadge = tvTriggerBadge;
-            holder.tvDesc = tvDesc;
-            holder.tvKey = tvKey;
-            holder.swToggle = sw;
-            holder.valChip = valChip;
-            holder.btnDelete = btnDelete;
-            return holder;
+        private FlagCardVH createCardVH() {
+            FlagCardVH vh = new FlagCardVH();
+            vh.root = pad(row(activity), dp(d, 14), dp(d, 10)); vh.root.setLayoutParams(lp(MATCH, WRAP));
+            LinearLayout c = col(activity);
+            vh.tvTitle = tv(activity, "", 14f, theme.textPrimary, true);
+            vh.tvTriggerBadge = pad(tv(activity, "", 10f, theme.primary, true), dp(d, 6), dp(d, 2));
+            vh.tvDesc = pad(tv(activity, "", 12f, theme.textSecondary, false), 0, dp(d, 2));
+            vh.tvKey = tv(activity, "", 10f, theme.textTertiary, false);
+            c.addView(vh.tvTitle); c.addView(vh.tvTriggerBadge, margins(lp(WRAP, WRAP), 0, dp(d, 2), 0, dp(d, 2)));
+            c.addView(vh.tvDesc); c.addView(vh.tvKey); vh.root.addView(c, lp(0, WRAP, 1f));
+            vh.root.addView(vh.swToggle = new Switch(activity));
+            vh.root.addView(vh.valChip = pad(tv(activity, "", 13f, theme.primary, true), dp(d, 10), dp(d, 6)));
+            int ds = dp(d, 34), dp5 = dp(d, 5);
+            vh.btnDelete = pad(new ImageView(activity), dp5, dp5); vh.btnDelete.setClickable(true); vh.btnDelete.setFocusable(true); vh.btnDelete.setVisibility(View.GONE);
+            vh.root.addView(vh.btnDelete, margins(lp(ds, ds), dp(d, 6), 0, 0, 0)); vh.root.setTag(vh);
+            return vh;
         }
 
-        private void bindFlagCard(FlagCardViewHolder holder, DisplayItem item) {
+        private void bindFlagCard(FlagCardVH vh, DisplayItem item) {
             if (item == null) return;
-
-            // Re-apply styling on recycled views
-            holder.tvTitle.setTextColor(theme.textPrimary);
-            holder.tvDesc.setTextColor(theme.textSecondary);
-            holder.tvKey.setTextColor(theme.textTertiary);
-            holder.tvTriggerBadge.setTextColor(theme.primary);
-            holder.tvTriggerBadge.setBackground(createRoundedDrawable(theme.isDark ? 0xFF173832 : 0xFFE6F4F1, 6 * density));
-            holder.valChip.setTextColor(theme.primary);
-            holder.valChip.setBackground(createRoundedDrawable(theme.primaryContainer, 8 * density));
-            applySwitchTint(holder.swToggle, theme);
-
-            // Bind Data
-            String triggerStr = item.getTrigger();
-            if (triggerStr != null && !triggerStr.isEmpty()) {
-                holder.tvTriggerBadge.setVisibility(View.VISIBLE);
-                holder.tvTriggerBadge.setText(cleanCategorySubtitle(triggerStr, null));
-            } else {
-                holder.tvTriggerBadge.setVisibility(View.GONE);
+            vh.tvTitle.setTextColor(theme.textPrimary); vh.tvDesc.setTextColor(theme.textSecondary); vh.tvKey.setTextColor(theme.textTertiary);
+            vh.tvTriggerBadge.setTextColor(theme.primary); vh.tvTriggerBadge.setBackground(roundedDrawable(theme.isDark ? 0xFF173832 : 0xFFE6F4F1, 6 * d));
+            vh.valChip.setTextColor(theme.primary); vh.valChip.setBackground(roundedDrawable(theme.primaryContainer, 8 * d));
+            if (Build.VERSION.SDK_INT >= 23) {
+                int[][] states = {{android.R.attr.state_checked}, {-android.R.attr.state_checked}};
+                vh.swToggle.setThumbTintList(new ColorStateList(states, new int[]{theme.primary, theme.textSecondary}));
+                vh.swToggle.setTrackTintList(new ColorStateList(states, new int[]{theme.primaryContainer, theme.isDark ? 0xFF353A38 : theme.outline}));
             }
-
+            String trig = item.getTrigger(); vh.tvTriggerBadge.setVisibility(trig != null && !trig.isEmpty() ? View.VISIBLE : View.GONE);
+            if (trig != null && !trig.isEmpty()) vh.tvTriggerBadge.setText(cleanCategorySubtitle(trig, null));
             if (item.curatedFlag != null) {
-                holder.tvTitle.setText(item.curatedFlag.title);
-                holder.tvDesc.setVisibility(View.VISIBLE);
-                holder.tvDesc.setText(item.curatedFlag.description);
-                holder.tvKey.setText("ID: " + item.curatedFlag.key + " • " + item.curatedFlag.type + ": " + item.value);
-                holder.btnDelete.setVisibility(View.GONE);
+                vh.tvTitle.setText(item.curatedFlag.title); vh.tvDesc.setVisibility(View.VISIBLE); vh.tvDesc.setText(item.curatedFlag.description);
+                vh.tvKey.setText("ID: " + item.curatedFlag.key + " • " + item.curatedFlag.type + ": " + item.value); vh.btnDelete.setVisibility(View.GONE);
             } else {
-                holder.tvTitle.setText(item.customKey);
-                holder.tvDesc.setVisibility(View.GONE);
-                String typeLabel = (item.value instanceof Boolean) ? "Boolean"
-                        : (item.value instanceof Float || item.value instanceof Double) ? "Float"
-                        : (item.value instanceof Number) ? "Long" : "String";
-                holder.tvKey.setText(typeLabel + " • Value: " + item.value);
-                holder.btnDelete.setVisibility(View.VISIBLE);
-                holder.btnDelete.setImageDrawable(new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_DELETE, theme.isDark ? 0xFFFFB4AB : 0xFFBA1A1A));
-                holder.btnDelete.setOnClickListener(v -> deleteSingleCustomFlagDialog(item.getKey()));
+                vh.tvTitle.setText(item.customKey); vh.tvDesc.setVisibility(View.GONE); vh.tvKey.setText(typeLabel(item.value, false) + " • Value: " + item.value);
+                vh.btnDelete.setVisibility(View.VISIBLE); vh.btnDelete.setImageDrawable(new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_DELETE, dangerFg(theme)));
+                vh.btnDelete.setOnClickListener(v -> createM3MessageDialog(activity, "Delete Custom Flag?",
+                        "Are you sure you want to delete custom override \"" + item.getKey() + "\"?\n\nIt will revert to the official baseline value.",
+                        "Delete", () -> {
+                            PhenotypeSeedData.restoreOfficialFlags(activity, prefs, Collections.singleton(item.getKey()));
+                            Set<String> set = new HashSet<>(prefs.getStringSet(CUSTOM_FLAGS_KEY, Collections.emptySet()));
+                            set.remove(item.getKey()); prefs.edit().putStringSet(CUSTOM_FLAGS_KEY, set).apply();
+                            reloadData(); toast(activity, "Reverted to official baseline: " + item.getKey(), false);
+                        }, true).show());
             }
-
             if (item.value instanceof Boolean) {
-                holder.valChip.setVisibility(View.GONE);
-                holder.swToggle.setVisibility(View.VISIBLE);
-
-                boolean isChecked = Boolean.TRUE.equals(item.value);
-                holder.root.setBackground(createCardDrawable(isChecked, density, theme));
-
-                holder.swToggle.setOnClickListener(null);
-                holder.swToggle.setChecked(isChecked);
-
-                View.OnClickListener toggleAction = v -> {
-                    boolean next = !Boolean.TRUE.equals(item.value);
-                    item.value = next;
-                    holder.swToggle.setChecked(next);
-                    holder.root.setBackground(createCardDrawable(next, density, theme));
-                    prefs.edit().putBoolean(item.getKey(), next).apply();
-                    if (next) {
-                        activeFlagsCount++;
-                    } else {
-                        activeFlagsCount = Math.max(0, activeFlagsCount - 1);
-                    }
-                    if ("45781251".equals(item.getKey()) || "45531621".equals(item.getKey()) || "45531625".equals(item.getKey())) {
-                        GooglePhotosAccountAvatar.syncOneGoogleFlags(activity);
-                    }
-                    updateSubtitleText();
-                    notifyDataSetChanged();
-                    Toast.makeText(activity, "Updated: " + item.getTitle(), Toast.LENGTH_SHORT).show();
+                vh.valChip.setVisibility(View.GONE); vh.swToggle.setVisibility(View.VISIBLE);
+                boolean chk = Boolean.TRUE.equals(item.value); vh.root.setBackground(cardBg(chk, d, theme));
+                vh.swToggle.setOnClickListener(null); vh.swToggle.setChecked(chk);
+                View.OnClickListener act = v -> {
+                    boolean next = !Boolean.TRUE.equals(item.value); item.value = next; vh.swToggle.setChecked(next); vh.root.setBackground(cardBg(next, d, theme));
+                    prefs.edit().putBoolean(item.getKey(), next).apply(); maybeSyncAvatar(activity, item.getKey());
+                    updateSubtitleText(countMatches(currentFilterQuery)); notifyDataSetChanged(); toast(activity, "Updated: " + item.getTitle(), false);
                 };
-
-                holder.swToggle.setOnClickListener(toggleAction);
-                holder.root.setClickable(true);
-                holder.root.setOnClickListener(toggleAction);
+                vh.swToggle.setOnClickListener(act); vh.root.setClickable(true); vh.root.setOnClickListener(act);
             } else {
-                holder.swToggle.setVisibility(View.GONE);
-                holder.valChip.setVisibility(View.VISIBLE);
-                holder.root.setBackground(createCardDrawable(false, density, theme));
-
-                String chipText = ((item.value instanceof Float || item.value instanceof Double) ? "[Float] "
-                        : (item.value instanceof Number) ? "[Long] " : "[String] ") + item.value;
-                holder.valChip.setText(chipText);
-
-                holder.root.setClickable(true);
-                holder.root.setOnClickListener(v -> showEditValueDialog(activity, prefs, item.getKey(), item.getTitle(), item.value, () -> {
-                    Object newVal = prefs.getAll().get(item.getKey());
-                    if (newVal != null) {
-                        item.value = newVal;
-                        notifyDataSetChanged();
-                    }
+                vh.swToggle.setVisibility(View.GONE); vh.valChip.setVisibility(View.VISIBLE); vh.root.setBackground(cardBg(false, d, theme));
+                vh.valChip.setText("[" + typeLabel(item.value, false) + "] " + item.value); vh.root.setClickable(true);
+                vh.root.setOnClickListener(v -> showEditValueDialog(activity, prefs, item.getKey(), item.getTitle(), item.value, () -> {
+                    Object nv = prefs.getAll().get(item.getKey()); if (nv != null) { item.value = nv; notifyDataSetChanged(); }
                 }));
             }
         }
-
-        private void applySwitchTint(Switch sw, Theme theme) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                int[][] states = new int[][]{
-                        new int[]{android.R.attr.state_checked},
-                        new int[]{-android.R.attr.state_checked}
-                };
-                int[] thumbColors = new int[]{
-                        theme.primary,
-                        theme.textSecondary
-                };
-                int[] trackColors = new int[]{
-                        theme.primaryContainer,
-                        theme.isDark ? 0xFF353A38 : theme.outline
-                };
-                sw.setThumbTintList(new ColorStateList(states, thumbColors));
-                sw.setTrackTintList(new ColorStateList(states, trackColors));
-            }
-        }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Main Flag Manager Dialog (Single Clean View)
-    // ─────────────────────────────────────────────────────────────────────────
+    private static void applyCuratedValue(SharedPreferences.Editor ed, CuratedFlag cf, boolean en) {
+        if (cf.type == PhotoFlagsRegistry.FlagType.BOOLEAN) ed.putBoolean(cf.key, en);
+        else if (cf.type == PhotoFlagsRegistry.FlagType.LONG) ed.putLong(cf.key, en ? ((Number) cf.defaultValue).longValue() : 0L);
+    }
+    private static String typeLabel(Object val, boolean v) {
+        if (val instanceof Boolean) return "Boolean";
+        if (val instanceof Float || val instanceof Double) return v ? "Float (Decimal)" : "Float";
+        return val instanceof Number ? (v ? "Long (Integer)" : "Long") : "String";
+    }
 
-    public static void showFlagManagerDialog(Activity activity) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+    public static void showFlagManagerDialog(Activity a) {
+        if (a == null || a.isFinishing() || a.isDestroyed()) return;
+        float d = a.getResources().getDisplayMetrics().density; Theme theme = Theme.get(a); SharedPreferences prefs = getPrefs(a);
+        boolean isLarge = isLargeScreen(a);
+        Dialog dlg = isLarge ? new Dialog(a) : new Dialog(a, android.R.style.Theme_DeviceDefault_NoActionBar);
+        dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        int fallStatus = resolveFallbackStatusBarHeight(a, d); Window win = dlg.getWindow();
+        if (win != null && !isLarge) { applyWindowChrome(win, theme); win.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND); }
+        LinearLayout root = col(a); root.setLayoutParams(lp(MATCH, MATCH)); root.setTag("no_avatar");
+        if (isLarge) { root.setBackground(outlinedDrawable(theme.surface, theme.cardBorder, Math.max(1, dp(d, 1)), 28 * d)); clipToRoundedRect(root, 28 * d); }
+        else root.setBackgroundColor(theme.surface);
 
-        float density = activity.getResources().getDisplayMetrics().density;
-        Theme theme = Theme.get(activity);
-        SharedPreferences prefs = getPrefs(activity);
-
-        boolean isLarge = isLargeScreen(activity);
-
-        Dialog dialog = isLarge ? new Dialog(activity) : new Dialog(activity, android.R.style.Theme_DeviceDefault_NoActionBar);
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-
-        int statusBarHeight = 0;
-        int sbResId = activity.getResources().getIdentifier("status_bar_height", "dimen", "android");
-        if (sbResId > 0) {
-            statusBarHeight = activity.getResources().getDimensionPixelSize(sbResId);
-        }
-        if (statusBarHeight <= 0) {
-            statusBarHeight = (int) (28 * density);
-        }
-
-        Window window = dialog.getWindow();
-        if (window != null && !isLarge) {
-            MorpheUiPrimitives.applyWindowChrome(window, theme);
-            window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-        }
-
-        LinearLayout root = new LinearLayout(activity);
-        root.setOrientation(LinearLayout.VERTICAL);
-        if (isLarge) {
-            root.setBackground(MorpheUiPrimitives.outlinedDrawable(
-                    theme.surface, theme.cardBorder, (int) Math.max(1, density), 28 * density));
-            MorpheUiPrimitives.clipToRoundedRect(root, 28 * density);
-        } else {
-            root.setBackgroundColor(theme.surface);
-        }
-        root.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        root.setTag("no_avatar");
-
-        // 1. Top Bar
-        LinearLayout topBar = new LinearLayout(activity);
-        topBar.setOrientation(LinearLayout.HORIZONTAL);
-        topBar.setGravity(Gravity.CENTER_VERTICAL);
-        int tbPad = (int) (16 * density);
-        int initialTopPadding = isLarge ? (int) (12 * density) : (statusBarHeight + (int) (8 * density));
-        topBar.setPadding(tbPad, initialTopPadding, tbPad, (int) (8 * density));
-
+        int tbPad = dp(d, 16);
+        LinearLayout topBar = pad(row(a), tbPad, isLarge ? dp(d, 12) : (fallStatus + dp(d, 8)), tbPad, dp(d, 8));
         if (!isLarge) {
-            Drawable backDrawable = getStockDrawable(activity, "quantum_gm_ic_arrow_back_vd_theme_24", theme.textPrimary);
-            if (backDrawable == null) {
-                backDrawable = new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_ARROW_BACK, theme.textPrimary);
-            }
-            View btnBack = MorpheUiPrimitives.createHeaderIconButton(
-                    activity, backDrawable, density, theme, "Navigate back", dialog::dismiss);
-            ((LinearLayout.LayoutParams) btnBack.getLayoutParams()).setMargins((int) (-8 * density), 0, (int) (4 * density), 0);
+            Drawable back = getStockDrawable(a, "quantum_gm_ic_arrow_back_vd_theme_24", theme.textPrimary);
+            if (back == null) back = new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_ARROW_BACK, theme.textPrimary);
+            View btnBack = createHeaderIconButton(a, back, d, theme, "Navigate back", dlg::dismiss);
+            ((LinearLayout.LayoutParams) btnBack.getLayoutParams()).setMargins(dp(d, -8), 0, dp(d, 4), 0);
             topBar.addView(btnBack);
-        } else {
-            FrameLayout iconContainer = new FrameLayout(activity);
-            int icBox = (int) (34 * density);
-            LinearLayout.LayoutParams icBoxLp = new LinearLayout.LayoutParams(icBox, icBox);
-            icBoxLp.setMargins(0, 0, (int) (10 * density), 0);
-            iconContainer.setLayoutParams(icBoxLp);
-            GradientDrawable icBg = new GradientDrawable();
-            icBg.setCornerRadius(10 * density);
-            icBg.setColor(theme.surfaceContainer);
-            iconContainer.setBackground(icBg);
+        } else topBar.addView(iconWell(a, d, new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_TUNE, theme.primary), theme.surfaceContainer, 10f, 34, 20), margins(lp(dp(d, 34), dp(d, 34)), 0, 0, dp(d, 10), 0));
 
-            ImageView ivLead = new ImageView(activity);
-            ivLead.setImageDrawable(new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_TUNE, theme.primary));
-            int ivLeadSize = (int) (20 * density);
-            FrameLayout.LayoutParams ivLeadLp = new FrameLayout.LayoutParams(ivLeadSize, ivLeadSize, Gravity.CENTER);
-            ivLead.setLayoutParams(ivLeadLp);
-            iconContainer.addView(ivLead);
-            topBar.addView(iconContainer);
-        }
+        LinearLayout titleCol = col(a); TextView tvTitle = tv(a, "Photos Flags", 17.5f, theme.textPrimary, true), tvSub = tv(a, "Loading flags...", 11.5f, theme.textSecondary, false);
+        View.OnLongClickListener egg = v -> { PhotosModelSeeder.showModelManagerDialog(a); return true; };
+        tvTitle.setOnLongClickListener(egg); titleCol.setOnLongClickListener(egg);
+        titleCol.addView(tvTitle); titleCol.addView(tvSub); topBar.addView(titleCol, lp(0, WRAP, 1f));
 
-        LinearLayout titleCol = new LinearLayout(activity);
-        titleCol.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        titleCol.setLayoutParams(titleLp);
-
-        TextView tvTitle = new TextView(activity);
-        tvTitle.setText("Photos Flags");
-        tvTitle.setTextSize(17.5f);
-        tvTitle.setTextColor(theme.textPrimary);
-        tvTitle.setTypeface(null, Typeface.BOLD);
-        View.OnLongClickListener headerEasterEgg = v -> {
-            PhotosModelSeeder.showModelManagerDialog(activity);
-            return true;
-        };
-        tvTitle.setOnLongClickListener(headerEasterEgg);
-        titleCol.setOnLongClickListener(headerEasterEgg);
-        titleCol.addView(tvTitle);
-
-        TextView tvSub = new TextView(activity);
-        tvSub.setText("Loading flags...");
-        tvSub.setTextSize(11.5f);
-        tvSub.setTextColor(theme.textSecondary);
-        titleCol.addView(tvSub);
-        topBar.addView(titleCol);
-
-        // Action Icons (Proper 20dp icons inside 40dp touch targets)
-        View btnSearch = createHeaderIconButton(activity, new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_SEARCH, theme.textSecondary), (int) (40 * density), (int) (20 * density));
-        View btnAdd = createHeaderIconButton(activity, new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_ADD, theme.textSecondary), (int) (40 * density), (int) (20 * density));
-        View btnMenu = createHeaderIconButton(activity, new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_MORE, theme.textSecondary), (int) (40 * density), (int) (20 * density));
-        View btnClose = createHeaderIconButton(activity, new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_CLOSE, theme.textSecondary), (int) (40 * density), (int) (20 * density));
-
-        topBar.addView(btnSearch);
-        topBar.addView(btnAdd);
-        topBar.addView(btnMenu);
-        if (isLarge) {
-            topBar.addView(btnClose);
-        }
+        final FlagAdapter[] adRef = new FlagAdapter[1]; final Runnable[] toggleSearch = new Runnable[1];
+        topBar.addView(createHeaderIconButton(a, new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_SEARCH, theme.textSecondary), d, theme, "Search", () -> { if (toggleSearch[0] != null) toggleSearch[0].run(); }));
+        topBar.addView(createHeaderIconButton(a, new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_ADD, theme.textSecondary), d, theme, "Add flag", () -> showAddCustomFlagDialog(a, prefs, () -> { if (adRef[0] != null) adRef[0].reloadData(); })));
+        topBar.addView(createHeaderIconButton(a, new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_MORE, theme.textSecondary), d, theme, "Options", () -> showOptionsMenu(a, prefs, () -> { if (adRef[0] != null) adRef[0].reloadData(); })));
+        if (isLarge) topBar.addView(createHeaderIconButton(a, new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_CLOSE, theme.textSecondary), d, theme, "Close", dlg::dismiss));
         root.addView(topBar);
 
-        // 2. Expandable Search Bar
-        LinearLayout searchBox = new LinearLayout(activity);
-        searchBox.setOrientation(LinearLayout.HORIZONTAL);
-        searchBox.setGravity(Gravity.CENTER_VERTICAL);
-        searchBox.setPadding(tbPad, (int) (6 * density), tbPad, (int) (10 * density));
-        searchBox.setVisibility(View.GONE);
+        LinearLayout searchBox = pad(row(a), tbPad, dp(d, 6), tbPad, dp(d, 10)), inputWrap = row(a);
+        searchBox.setVisibility(View.GONE); inputWrap.setBackground(roundedDrawable(theme.searchInputBg, 14 * d)); inputWrap.setLayoutParams(lp(MATCH, dp(d, 44)));
+        ImageView ivS = new ImageView(a); ivS.setImageDrawable(new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_SEARCH, theme.textSecondary));
+        inputWrap.addView(ivS, margins(lp(dp(d, 18), dp(d, 18)), dp(d, 12), 0, dp(d, 4), 0));
+        EditText etSearch = new EditText(a); etSearch.setHint("Search flags, keys or values..."); etSearch.setTextSize(13.5f); etSearch.setTextColor(theme.textPrimary); etSearch.setHintTextColor(theme.textSecondary);
+        etSearch.setBackground(null); singleLine(etSearch); etSearch.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_FILTER);
+        etSearch.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI); pad(etSearch, dp(d, 8), 0, dp(d, 6), 0);
+        inputWrap.addView(etSearch, lp(0, MATCH, 1f));
+        ImageView btnClear = pad(new ImageView(a), dp(d, 10), 0); btnClear.setImageDrawable(new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_CLOSE, theme.textSecondary));
+        btnClear.setScaleType(ImageView.ScaleType.CENTER_INSIDE); btnClear.setVisibility(View.GONE);
+        inputWrap.addView(btnClear); searchBox.addView(inputWrap); root.addView(searchBox);
 
-        LinearLayout inputWrapper = new LinearLayout(activity);
-        inputWrapper.setOrientation(LinearLayout.HORIZONTAL);
-        inputWrapper.setGravity(Gravity.CENTER_VERTICAL);
-        inputWrapper.setBackground(createRoundedDrawable(theme.searchInputBg, 14 * density));
-        LinearLayout.LayoutParams iwLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (int) (44 * density));
-        inputWrapper.setLayoutParams(iwLp);
+        LinearLayout tabBar = pad(row(a), tbPad, dp(d, 2), tbPad, dp(d, 6)); tabBar.setVisibility(View.GONE);
+        TextView tabCur = makeTabPill(a, d, "Morphe Flags"), tabCust = makeTabPill(a, d, "Custom Flags");
+        tabBar.addView(tabCur, margins(lp(0, WRAP, 1f), 0, 0, dp(d, 4), 0)); tabBar.addView(tabCust, margins(lp(0, WRAP, 1f), dp(d, 4), 0, 0, 0)); root.addView(tabBar);
 
-        ImageView ivSearchIcon = new ImageView(activity);
-        ivSearchIcon.setImageDrawable(new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_SEARCH, theme.textSecondary));
-        int siSize = (int) (18 * density);
-        LinearLayout.LayoutParams siLp = new LinearLayout.LayoutParams(siSize, siSize);
-        siLp.setMargins((int) (12 * density), 0, (int) (4 * density), 0);
-        ivSearchIcon.setLayoutParams(siLp);
-        inputWrapper.addView(ivSearchIcon);
+        int gap = dp(d, 4);
+        LinearLayout globalBar = pad(row(a), dp(d, 12), dp(d, 3), dp(d, 12), dp(d, 8));
+        LinearLayout bEnable = quickPill(a, MaterialVectorDrawable.TYPE_CHECK, "Enable all", d, theme);
+        LinearLayout bDisable = quickPill(a, MaterialVectorDrawable.TYPE_CLOSE, "Disable all", d, theme);
+        LinearLayout bExpand = quickPill(a, MaterialVectorDrawable.TYPE_EXPAND, "Expand all", d, theme);
+        LinearLayout bCollapse = quickPill(a, MaterialVectorDrawable.TYPE_COLLAPSE, "Collapse all", d, theme);
+        LinearLayout.LayoutParams disableLp = margins(lp(0, WRAP, 1f), 0, 0, gap, 0);
+        globalBar.addView(bEnable, margins(lp(0, WRAP, 1f), 0, 0, gap, 0)); globalBar.addView(bDisable, disableLp);
+        globalBar.addView(bExpand, margins(lp(0, WRAP, 1f), 0, 0, gap, 0)); globalBar.addView(bCollapse, lp(0, WRAP, 1f));
+        root.addView(globalBar);
 
-        EditText etSearch = new EditText(activity);
-        etSearch.setHint("Search flags, keys or values...");
-        etSearch.setTextSize(13.5f);
-        etSearch.setTextColor(theme.textPrimary);
-        etSearch.setHintTextColor(theme.textSecondary);
-        etSearch.setBackground(null);
-        etSearch.setSingleLine(true);
-        etSearch.setMaxLines(1);
-        etSearch.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_FILTER);
-        etSearch.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        int sPad = (int) (8 * density);
-        etSearch.setPadding(sPad, 0, (int) (6 * density), 0);
-        LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
-        etSearch.setLayoutParams(sLp);
-        inputWrapper.addView(etSearch);
+        FrameLayout listFrame = new FrameLayout(a); ListView listView = new ListView(a);
+        listView.setLayoutParams(new FrameLayout.LayoutParams(MATCH, MATCH)); listView.setDivider(null); listView.setDividerHeight(dp(d, 6));
+        pad(listView, tbPad, dp(d, 8), tbPad, dp(d, 16)); listView.setClipToPadding(false); listView.setFastScrollEnabled(false); listView.setVerticalScrollBarEnabled(false);
+        LinearLayout emptyContainer = col(a); emptyContainer.setGravity(Gravity.CENTER); emptyContainer.setVisibility(View.GONE);
+        listFrame.addView(listView); listFrame.addView(emptyContainer, new FrameLayout.LayoutParams(MATCH, MATCH));
+        root.addView(listFrame, lp(MATCH, 0, 1f));
 
-        ImageView btnClearSearch = new ImageView(activity);
-        btnClearSearch.setImageDrawable(new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_CLOSE, theme.textSecondary));
-        btnClearSearch.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        int cPad = (int) (10 * density);
-        btnClearSearch.setPadding(cPad, 0, cPad, 0);
-        btnClearSearch.setVisibility(View.GONE);
-        btnClearSearch.setClickable(true);
-        btnClearSearch.setFocusable(true);
-        inputWrapper.addView(btnClearSearch);
+        LinearLayout bottomDock = pad(col(a), tbPad, dp(d, 8), tbPad, dp(d, 14)); bottomDock.setGravity(Gravity.CENTER);
+        TextView btnApply = pillButton(a, d, theme, "Apply and restart", theme.primary, theme.onPrimary, Color.TRANSPARENT, 24f, () -> { dlg.dismiss(); GooglePhotosAccountAvatar.syncOneGoogleFlags(a); Utils.restartApp(a); });
+        btnApply.setTextSize(14.5f); bottomDock.addView(btnApply, lp(isLarge ? dp(d, 360) : MATCH, dp(d, 48))); root.addView(bottomDock);
+        if (!isLarge) applyEdgeToEdgeInsets(root, topBar, null, bottomDock, tbPad, dp(d, 8), dp(d, 14), fallStatus);
 
-        searchBox.addView(inputWrapper);
-        root.addView(searchBox);
+        FlagAdapter adapter = new FlagAdapter(a, prefs, tvSub, emptyContainer); adRef[0] = adapter; listView.setAdapter(adapter);
+        clickable(bEnable, () -> applyBulkFlagState(a, prefs, adapter, true)); clickable(bDisable, () -> applyBulkFlagState(a, prefs, adapter, false));
+        clickable(bExpand, () -> { adapter.expandAll(); toast(a, "Expanded all categories", false); });
+        clickable(bCollapse, () -> { adapter.collapseAll(); toast(a, "Collapsed all categories", false); });
+        clickable(tabCur, () -> adapter.setSelectedTab(FlagAdapter.TAB_CURATED)); clickable(tabCust, () -> adapter.setSelectedTab(FlagAdapter.TAB_CUSTOM));
+        clickable(btnClear, () -> { etSearch.setText(""); adapter.filter(""); });
 
-        // 2.5 Dynamic Tab Bar (Morphe Flags vs Custom Flags)
-        LinearLayout tabBar = new LinearLayout(activity);
-        tabBar.setOrientation(LinearLayout.HORIZONTAL);
-        tabBar.setGravity(Gravity.CENTER_VERTICAL);
-        tabBar.setPadding(tbPad, (int) (2 * density), tbPad, (int) (6 * density));
-        tabBar.setVisibility(View.GONE);
-
-        int tPadH = (int) (8 * density);
-        int tPadV = (int) (7 * density);
-
-        TextView tabCurated = new TextView(activity);
-        tabCurated.setText("Morphe Flags");
-        tabCurated.setTextSize(13);
-        tabCurated.setTypeface(null, Typeface.BOLD);
-        tabCurated.setGravity(Gravity.CENTER);
-        tabCurated.setIncludeFontPadding(false);
-        tabCurated.setSingleLine(true);
-        tabCurated.setMaxLines(1);
-        tabCurated.setEllipsize(TextUtils.TruncateAt.END);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            tabCurated.setAutoSizeTextTypeUniformWithConfiguration(9, 13, 1, TypedValue.COMPLEX_UNIT_SP);
-        }
-        tabCurated.setPadding(tPadH, tPadV, tPadH, tPadV);
-        LinearLayout.LayoutParams tcLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        tcLp.setMargins(0, 0, (int) (4 * density), 0);
-        tabCurated.setLayoutParams(tcLp);
-        tabCurated.setClickable(true);
-        tabCurated.setFocusable(true);
-
-        TextView tabCustom = new TextView(activity);
-        tabCustom.setText("Custom Flags");
-        tabCustom.setTextSize(13);
-        tabCustom.setTypeface(null, Typeface.BOLD);
-        tabCustom.setGravity(Gravity.CENTER);
-        tabCustom.setIncludeFontPadding(false);
-        tabCustom.setSingleLine(true);
-        tabCustom.setMaxLines(1);
-        tabCustom.setEllipsize(TextUtils.TruncateAt.END);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            tabCustom.setAutoSizeTextTypeUniformWithConfiguration(9, 13, 1, TypedValue.COMPLEX_UNIT_SP);
-        }
-        tabCustom.setPadding(tPadH, tPadV, tPadH, tPadV);
-        LinearLayout.LayoutParams tcustLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        tcustLp.setMargins((int) (4 * density), 0, 0, 0);
-        tabCustom.setLayoutParams(tcustLp);
-        tabCustom.setClickable(true);
-        tabCustom.setFocusable(true);
-
-        tabBar.addView(tabCurated);
-        tabBar.addView(tabCustom);
-        root.addView(tabBar);
-
-        // 2.6 Global Action Bar (Enable all / Disable all / Expand all / Collapse all)
-        LinearLayout globalActionBar = new LinearLayout(activity);
-        globalActionBar.setOrientation(LinearLayout.HORIZONTAL);
-        globalActionBar.setGravity(Gravity.CENTER_VERTICAL);
-        int barPadH = (int) (12 * density);
-        globalActionBar.setPadding(barPadH, (int) (3 * density), barPadH, (int) (8 * density));
-
-        int gap = (int) (4 * density);
-
-        LinearLayout btnEnableAllGlobal = createQuickActionPill(activity, MaterialVectorDrawable.TYPE_CHECK, "Enable all", density, theme);
-        LinearLayout.LayoutParams p1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        p1.rightMargin = gap;
-        btnEnableAllGlobal.setLayoutParams(p1);
-
-        LinearLayout btnDisableAllGlobal = createQuickActionPill(activity, MaterialVectorDrawable.TYPE_CLOSE, "Disable all", density, theme);
-        LinearLayout.LayoutParams p2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        p2.rightMargin = gap;
-        btnDisableAllGlobal.setLayoutParams(p2);
-
-        LinearLayout btnExpandAllGlobal = createQuickActionPill(activity, MaterialVectorDrawable.TYPE_EXPAND, "Expand all", density, theme);
-        LinearLayout.LayoutParams p3 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        p3.rightMargin = gap;
-        btnExpandAllGlobal.setLayoutParams(p3);
-
-        LinearLayout btnCollapseAllGlobal = createQuickActionPill(activity, MaterialVectorDrawable.TYPE_COLLAPSE, "Collapse all", density, theme);
-        LinearLayout.LayoutParams p4 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        btnCollapseAllGlobal.setLayoutParams(p4);
-
-        globalActionBar.addView(btnEnableAllGlobal);
-        globalActionBar.addView(btnDisableAllGlobal);
-        globalActionBar.addView(btnExpandAllGlobal);
-        globalActionBar.addView(btnCollapseAllGlobal);
-        root.addView(globalActionBar);
-
-        // 3. Virtualized List View with Fast-Scroll & Empty Container
-        FrameLayout listFrame = new FrameLayout(activity);
-        LinearLayout.LayoutParams listFrameLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
-        listFrame.setLayoutParams(listFrameLp);
-
-        ListView listView = new ListView(activity);
-        listView.setLayoutParams(new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        listView.setDivider(null);
-        listView.setDividerHeight((int) (6 * density));
-        listView.setPadding(tbPad, (int) (8 * density), tbPad, (int) (16 * density));
-        listView.setClipToPadding(false);
-        listView.setFastScrollEnabled(false);
-        listView.setVerticalScrollBarEnabled(false);
-        listFrame.addView(listView);
-
-        LinearLayout emptyContainer = new LinearLayout(activity);
-        emptyContainer.setOrientation(LinearLayout.VERTICAL);
-        emptyContainer.setGravity(Gravity.CENTER);
-        emptyContainer.setLayoutParams(new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        emptyContainer.setVisibility(View.GONE);
-        listFrame.addView(emptyContainer);
-
-        root.addView(listFrame);
-
-        // 4. Bottom Action Dock
-        LinearLayout bottomDock = new LinearLayout(activity);
-        bottomDock.setOrientation(LinearLayout.VERTICAL);
-        bottomDock.setGravity(Gravity.CENTER);
-        int dPadH = (int) (16 * density);
-        bottomDock.setPadding(dPadH, (int) (8 * density), dPadH, (int) (14 * density));
-
-        LinearLayout btnApply = new LinearLayout(activity);
-        btnApply.setOrientation(LinearLayout.HORIZONTAL);
-        btnApply.setGravity(Gravity.CENTER);
-        btnApply.setClickable(true);
-        btnApply.setFocusable(true);
-        btnApply.setBackground(createActionPillDrawable(theme.primary, 24 * density));
-        int btnHeight = (int) (48 * density);
-        int btnWidth = isLargeScreen(activity) ? (int) (360 * density) : ViewGroup.LayoutParams.MATCH_PARENT;
-        LinearLayout.LayoutParams applyLp = new LinearLayout.LayoutParams(
-                btnWidth, btnHeight);
-        btnApply.setLayoutParams(applyLp);
-
-        TextView tvApply = new TextView(activity);
-        tvApply.setText("Apply and restart");
-        tvApply.setTextSize(14.5f);
-        tvApply.setTypeface(null, Typeface.BOLD);
-        tvApply.setTextColor(theme.onPrimary);
-        btnApply.addView(tvApply);
-
-        btnApply.setOnClickListener(v -> {
-            dialog.dismiss();
-            GooglePhotosAccountAvatar.syncOneGoogleFlags(activity);
-            restartApp(activity);
-        });
-        bottomDock.addView(btnApply);
-        root.addView(bottomDock);
-
-        if (!isLarge) {
-            MorpheUiPrimitives.applyEdgeToEdgeInsets(
-                    root, topBar, null, bottomDock,
-                    tbPad, (int) (8 * density), (int) (14 * density), statusBarHeight);
-        }
-
-        // Instantiate Adapter
-        FlagAdapter adapter = new FlagAdapter(activity, prefs, tvSub, emptyContainer);
-        listView.setAdapter(adapter);
-
-        btnEnableAllGlobal.setOnClickListener(v -> {
-            List<DisplayItem> targetFlags = adapter.getActiveFilteredFlags();
-            if (targetFlags.isEmpty()) {
-                Toast.makeText(activity, "No matching flags to enable", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            int count = targetFlags.size();
-            boolean isCustom = adapter.getSelectedTab() == FlagAdapter.TAB_CUSTOM;
-            String filterQuery = adapter.getCurrentFilterQuery();
-            String title = isCustom ? "Enable " + count + " Custom Flags?" : "Enable " + count + " Flags?";
-            String msg = filterQuery.isEmpty()
-                    ? "Are you sure you want to enable all " + count + (isCustom ? " custom flags?" : " Morphe flags?")
-                    : "Are you sure you want to enable " + count + " flags matching \"" + filterQuery + "\"?";
-
-            LinearLayout msgLayout = new LinearLayout(activity);
-            msgLayout.setOrientation(LinearLayout.VERTICAL);
-            int mPad = (int) (18 * density);
-            msgLayout.setPadding(mPad, (int) (4 * density), mPad, (int) (12 * density));
-
-            TextView tvMsg = new TextView(activity);
-            tvMsg.setText(msg);
-            tvMsg.setTextSize(13);
-            tvMsg.setTextColor(theme.textPrimary);
-            tvMsg.setLineSpacing(0, 1.25f);
-            msgLayout.addView(tvMsg);
-
-            createM3ActionDialog(activity, title, msgLayout, "Enable (" + count + ")", () -> {
-                SharedPreferences.Editor edit = prefs.edit();
-                if (!isCustom) {
-                    for (DisplayItem item : targetFlags) {
-                        if (item.curatedFlag != null) {
-                            CuratedFlag cf = item.curatedFlag;
-                            if (cf.type == PhotoFlagsRegistry.FlagType.BOOLEAN) {
-                                edit.putBoolean(cf.key, true);
-                            } else if (cf.type == PhotoFlagsRegistry.FlagType.LONG) {
-                                edit.putLong(cf.key, ((Number) cf.defaultValue).longValue());
-                            }
-                        }
-                    }
-                } else {
-                    for (DisplayItem item : targetFlags) {
-                        String k = item.getKey();
-                        if (item.value instanceof Boolean) {
-                            edit.putBoolean(k, true);
-                        } else if (item.value instanceof Long) {
-                            long lv = ((Long) item.value);
-                            edit.putLong(k, lv == 0L ? 1L : lv);
-                        } else if (item.value instanceof Integer) {
-                            int iv = ((Integer) item.value);
-                            edit.putInt(k, iv == 0 ? 1 : iv);
-                        }
-                    }
-                }
-                edit.apply();
-                GooglePhotosAccountAvatar.syncOneGoogleFlags(activity);
-                adapter.reloadData();
-                Toast.makeText(activity, "Enabled " + count + " flags! Tap 'Apply and restart' to apply.", Toast.LENGTH_SHORT).show();
-            }).show();
-        });
-
-        btnDisableAllGlobal.setOnClickListener(v -> {
-            List<DisplayItem> targetFlags = adapter.getActiveFilteredFlags();
-            if (targetFlags.isEmpty()) {
-                Toast.makeText(activity, "No matching flags to disable", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            int count = targetFlags.size();
-            boolean isCustom = adapter.getSelectedTab() == FlagAdapter.TAB_CUSTOM;
-            String filterQuery = adapter.getCurrentFilterQuery();
-            String title = isCustom ? "Disable " + count + " Custom Flags?" : "Disable " + count + " Flags?";
-            String msg = filterQuery.isEmpty()
-                    ? "Are you sure you want to disable all " + count + (isCustom ? " custom flags?" : " Morphe flags?")
-                    : "Are you sure you want to disable " + count + " flags matching \"" + filterQuery + "\"?";
-
-            LinearLayout msgLayout = new LinearLayout(activity);
-            msgLayout.setOrientation(LinearLayout.VERTICAL);
-            int mPad = (int) (18 * density);
-            msgLayout.setPadding(mPad, (int) (4 * density), mPad, (int) (12 * density));
-
-            TextView tvMsg = new TextView(activity);
-            tvMsg.setText(msg);
-            tvMsg.setTextSize(13);
-            tvMsg.setTextColor(theme.textPrimary);
-            tvMsg.setLineSpacing(0, 1.25f);
-            msgLayout.addView(tvMsg);
-
-            createM3ActionDialog(activity, title, msgLayout, "Disable (" + count + ")", () -> {
-                SharedPreferences.Editor edit = prefs.edit();
-                if (!isCustom) {
-                    for (DisplayItem item : targetFlags) {
-                        if (item.curatedFlag != null) {
-                            CuratedFlag cf = item.curatedFlag;
-                            if (cf.type == PhotoFlagsRegistry.FlagType.BOOLEAN) {
-                                edit.putBoolean(cf.key, false);
-                            } else if (cf.type == PhotoFlagsRegistry.FlagType.LONG) {
-                                edit.putLong(cf.key, 0L);
-                            }
-                        }
-                    }
-                } else {
-                    for (DisplayItem item : targetFlags) {
-                        String k = item.getKey();
-                        if (item.value instanceof Boolean) {
-                            edit.putBoolean(k, false);
-                        } else if (item.value instanceof Long) {
-                            edit.putLong(k, 0L);
-                        } else if (item.value instanceof Integer) {
-                            edit.putInt(k, 0);
-                        }
-                    }
-                }
-                edit.apply();
-                GooglePhotosAccountAvatar.syncOneGoogleFlags(activity);
-                adapter.reloadData();
-                Toast.makeText(activity, "Disabled " + count + " flags! Tap 'Apply and restart' to apply.", Toast.LENGTH_SHORT).show();
-            }).show();
-        });
-
-        btnExpandAllGlobal.setOnClickListener(v -> {
-            adapter.expandAll();
-            Toast.makeText(activity, "Expanded all categories", Toast.LENGTH_SHORT).show();
-        });
-
-        btnCollapseAllGlobal.setOnClickListener(v -> {
-            adapter.collapseAll();
-            Toast.makeText(activity, "Collapsed all categories", Toast.LENGTH_SHORT).show();
-        });
-
-        tabCurated.setOnClickListener(v -> adapter.setSelectedTab(FlagAdapter.TAB_CURATED));
-        tabCustom.setOnClickListener(v -> adapter.setSelectedTab(FlagAdapter.TAB_CUSTOM));
-
-        adapter.setTabUpdateListener((curatedCount, customCount, selTab) -> {
-            int activeCount = (selTab == FlagAdapter.TAB_CURATED) ? curatedCount : customCount;
-            if (activeCount > 0) {
-                globalActionBar.setVisibility(View.VISIBLE);
-            } else {
-                globalActionBar.setVisibility(View.GONE);
-            }
-            if (selTab == FlagAdapter.TAB_CUSTOM) {
-                btnExpandAllGlobal.setVisibility(View.GONE);
-                btnCollapseAllGlobal.setVisibility(View.GONE);
-                p2.rightMargin = 0;
-            } else {
-                btnExpandAllGlobal.setVisibility(View.VISIBLE);
-                btnCollapseAllGlobal.setVisibility(View.VISIBLE);
-                p2.rightMargin = gap;
-            }
-            btnDisableAllGlobal.setLayoutParams(p2);
-            if (customCount == 0) {
-                tabBar.setVisibility(View.GONE);
-            } else {
-                tabBar.setVisibility(View.VISIBLE);
-                tabCurated.setText("Morphe Flags (" + curatedCount + ")");
-                tabCustom.setText("Custom Flags (" + customCount + ")");
-                if (selTab == FlagAdapter.TAB_CURATED) {
-                    tabCurated.setBackground(createRoundedDrawable(theme.primary, 14 * density));
-                    tabCurated.setTextColor(theme.onPrimary);
-                    tabCustom.setBackground(createRoundedCardDrawable(theme.surfaceContainer, theme.outline, 14 * density));
-                    tabCustom.setTextColor(theme.textSecondary);
-                } else {
-                    tabCustom.setBackground(createRoundedDrawable(theme.primary, 14 * density));
-                    tabCustom.setTextColor(theme.onPrimary);
-                    tabCurated.setBackground(createRoundedCardDrawable(theme.surfaceContainer, theme.outline, 14 * density));
-                    tabCurated.setTextColor(theme.textSecondary);
-                }
+        adapter.setTabUpdateListener((curCnt, custCnt, selTab) -> {
+            globalBar.setVisibility((selTab == FlagAdapter.TAB_CURATED ? curCnt : custCnt) > 0 ? View.VISIBLE : View.GONE);
+            boolean custom = selTab == FlagAdapter.TAB_CUSTOM;
+            bExpand.setVisibility(custom ? View.GONE : View.VISIBLE); bCollapse.setVisibility(custom ? View.GONE : View.VISIBLE);
+            disableLp.rightMargin = custom ? 0 : gap; bDisable.setLayoutParams(disableLp);
+            tabBar.setVisibility(custCnt == 0 ? View.GONE : View.VISIBLE);
+            if (custCnt > 0) {
+                tabCur.setText("Morphe Flags (" + curCnt + ")"); tabCust.setText("Custom Flags (" + custCnt + ")");
+                TextView active = !custom ? tabCur : tabCust, idle = !custom ? tabCust : tabCur;
+                active.setBackground(roundedDrawable(theme.primary, 14 * d)); active.setTextColor(theme.onPrimary);
+                idle.setBackground(outlinedDrawable(theme.surfaceContainer, theme.outline, 1, 14 * d)); idle.setTextColor(theme.textSecondary);
             }
         });
-
-        btnSearch.setOnClickListener(v -> {
-            if (searchBox.getVisibility() == View.VISIBLE) {
-                searchBox.setVisibility(View.GONE);
-                etSearch.setText("");
-                InputMethodManager imm = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
-                if (imm != null) {
-                    imm.hideSoftInputFromWindow(etSearch.getWindowToken(), 0);
-                }
-            } else {
-                searchBox.setVisibility(View.VISIBLE);
-                etSearch.requestFocus();
-                InputMethodManager imm = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
-                if (imm != null) {
-                    imm.showSoftInput(etSearch, InputMethodManager.SHOW_IMPLICIT);
-                }
-            }
-        });
-
-        btnClearSearch.setOnClickListener(v -> {
-            etSearch.setText("");
-            adapter.filter("");
-        });
-
-        etSearch.setOnEditorActionListener((v, actionId, event) -> {
-            if (actionId == EditorInfo.IME_ACTION_SEARCH ||
-                    actionId == EditorInfo.IME_ACTION_DONE ||
-                    (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER)) {
-                InputMethodManager imm = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
-                if (imm != null) {
-                    imm.hideSoftInputFromWindow(etSearch.getWindowToken(), 0);
-                }
-                etSearch.clearFocus();
-                return true;
+        toggleSearch[0] = () -> {
+            InputMethodManager imm = (InputMethodManager) a.getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (searchBox.getVisibility() == View.VISIBLE) { searchBox.setVisibility(View.GONE); etSearch.setText(""); if (imm != null) imm.hideSoftInputFromWindow(etSearch.getWindowToken(), 0); }
+            else { searchBox.setVisibility(View.VISIBLE); etSearch.requestFocus(); if (imm != null) imm.showSoftInput(etSearch, InputMethodManager.SHOW_IMPLICIT); }
+        };
+        etSearch.setOnEditorActionListener((v, aid, ev) -> {
+            if (aid == EditorInfo.IME_ACTION_SEARCH || aid == EditorInfo.IME_ACTION_DONE || (ev != null && ev.getKeyCode() == KeyEvent.KEYCODE_ENTER)) {
+                InputMethodManager imm = (InputMethodManager) a.getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (imm != null) imm.hideSoftInputFromWindow(etSearch.getWindowToken(), 0);
+                etSearch.clearFocus(); return true;
             }
             return false;
         });
-
-        btnClose.setOnClickListener(v -> dialog.dismiss());
-
-        Runnable refreshUi = adapter::reloadData;
-
-        btnAdd.setOnClickListener(v -> showAddCustomFlagDialog(activity, prefs, refreshUi));
-        btnMenu.setOnClickListener(v -> showProperOptionsMenu(activity, prefs, adapter, refreshUi));
-
-        // Debounced Search TextWatcher
-        Runnable[] searchRunnable = new Runnable[1];
+        Runnable[] searchRun = new Runnable[1];
         etSearch.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
-                btnClearSearch.setVisibility(s.length() > 0 ? View.VISIBLE : View.GONE);
-                if (searchRunnable[0] != null) {
-                    MAIN_HANDLER.removeCallbacks(searchRunnable[0]);
-                }
-                String q = s.toString();
-                searchRunnable[0] = () -> adapter.filter(q);
-                MAIN_HANDLER.postDelayed(searchRunnable[0], 200);
+            @Override public void beforeTextChanged(CharSequence s, int st, int c, int a1) {}
+            @Override public void onTextChanged(CharSequence s, int st, int b, int c) {
+                btnClear.setVisibility(s.length() > 0 ? View.VISIBLE : View.GONE);
+                if (searchRun[0] != null) MAIN_HANDLER.removeCallbacks(searchRun[0]);
+                String q = s.toString(); searchRun[0] = () -> adapter.filter(q); MAIN_HANDLER.postDelayed(searchRun[0], 200);
             }
             @Override public void afterTextChanged(Editable s) {}
         });
-
-        dialog.setOnDismissListener(d -> {
-            if (sCurrentOpenDialog == dialog) {
-                sCurrentOpenDialog = null;
-            }
-            InputMethodManager imm = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
-            if (imm != null && activity.getCurrentFocus() != null) {
-                imm.hideSoftInputFromWindow(activity.getCurrentFocus().getWindowToken(), 0);
-            }
+        dlg.setOnDismissListener(d1 -> {
+            if (sCurrentOpenDialog == dlg) sCurrentOpenDialog = null;
+            InputMethodManager imm = (InputMethodManager) a.getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null && a.getCurrentFocus() != null) imm.hideSoftInputFromWindow(a.getCurrentFocus().getWindowToken(), 0);
         });
+        adapter.reloadData(); dlg.setContentView(root); dlg.show();
+        setCurrentOpenDialog(dlg); updateDockTabState(a, DOCK_TAB_FLAGS);
+        if (isLarge) applyAdaptiveDialogBounds(dlg, a); else if (win != null) { win.setLayout(MATCH, MATCH); win.setGravity(Gravity.CENTER); }
+    }
 
-        refreshUi.run();
-        dialog.setContentView(root);
-        dialog.show();
-        setCurrentOpenDialog(dialog);
-        updateDockTabState(activity, DOCK_TAB_FLAGS);
+    private static TextView makeTabPill(Activity a, float d, String text) {
+        TextView t = pad(tv(a, text, 13f, 0, true), dp(d, 8), dp(d, 7)); t.setGravity(Gravity.CENTER); t.setIncludeFontPadding(false); singleLine(t);
+        if (Build.VERSION.SDK_INT >= 26) t.setAutoSizeTextTypeUniformWithConfiguration(9, 13, 1, TypedValue.COMPLEX_UNIT_SP);
+        return t;
+    }
 
-        if (isLarge) {
-            applyAdaptiveDialogBounds(dialog, activity);
-        } else {
-            Window win = dialog.getWindow();
-            if (win != null) {
-                win.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-                win.setGravity(Gravity.CENTER);
+    private static void applyBulkFlagState(Activity a, SharedPreferences prefs, FlagAdapter ad, boolean en) {
+        List<DisplayItem> flags = ad.getActiveFilteredFlags(); String verb = en ? "Enable" : "Disable";
+        if (flags.isEmpty()) { toast(a, "No matching flags to " + verb.toLowerCase(), false); return; }
+        int cnt = flags.size(); boolean cust = ad.getSelectedTab() == FlagAdapter.TAB_CUSTOM; String q = ad.getCurrentFilterQuery();
+        String msg = q.isEmpty() ? "Are you sure you want to " + verb.toLowerCase() + " all " + cnt + (cust ? " custom flags?" : " Morphe flags?")
+                : "Are you sure you want to " + verb.toLowerCase() + " " + cnt + " flags matching \"" + q + "\"?";
+        createM3MessageDialog(a, verb + " " + cnt + (cust ? " Custom Flags?" : " Flags?"), msg, verb + " (" + cnt + ")", () -> {
+            SharedPreferences.Editor ed = prefs.edit();
+            for (DisplayItem it : flags) {
+                if (!cust && it.curatedFlag != null) applyCuratedValue(ed, it.curatedFlag, en);
+                else if (cust) {
+                    String k = it.getKey();
+                    if (it.value instanceof Boolean) ed.putBoolean(k, en);
+                    else if (it.value instanceof Long) { long lv = (Long) it.value; ed.putLong(k, en ? (lv == 0L ? 1L : lv) : 0L); }
+                    else if (it.value instanceof Integer) { int iv = (Integer) it.value; ed.putInt(k, en ? (iv == 0 ? 1 : iv) : 0); }
+                }
             }
+            ed.apply(); GooglePhotosAccountAvatar.syncOneGoogleFlags(a); ad.reloadData();
+            toast(a, (en ? "Enabled " : "Disabled ") + cnt + " flags! Tap 'Apply and restart' to apply.", false);
+        }, false).show();
+    }
+
+    public static boolean isLargeScreen(Activity a) { return a != null && (a.getResources().getConfiguration().smallestScreenWidthDp >= 600 || Utils.isTablet()); }
+    public static void applyAdaptiveDialogBounds(Dialog dlg, Activity a) {
+        Window w = dlg != null && a != null ? dlg.getWindow() : null; if (w == null) return;
+        w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        float d = a.getResources().getDisplayMetrics().density; int sw = a.getResources().getDisplayMetrics().widthPixels, sh = a.getResources().getDisplayMetrics().heightPixels;
+        boolean land = a.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE, lg = isLargeScreen(a);
+        int dw = lg ? (land ? Math.min((int) (sw * 0.92f), dp(d, 1050)) : Math.min((int) (sw * 0.90f), dp(d, 720))) : Math.min((int) (sw * 0.94f), dp(d, 520));
+        int dh = lg ? (land ? Math.min((int) (sh * 0.92f), dp(d, 760)) : (int) (sh * 0.86f)) : (int) (sh * 0.88f);
+        w.setLayout(dw, dh); w.setGravity(Gravity.CENTER);
+    }
+
+    private static void renderEmptySlate(Activity a, LinearLayout box, float d, Theme theme, Runnable onLoad) {
+        box.removeAllViews(); LinearLayout c = pad(col(a), dp(d, 40), dp(d, 40)); c.setGravity(Gravity.CENTER);
+        c.addView(iconWell(a, d, new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_PRESETS, theme.primary), theme.surfaceContainer, 32f, 64, 32));
+        TextView title = pad(tv(a, "No Flags Configured", 16f, theme.textPrimary, true), 0, dp(d, 14), 0, dp(d, 4)); title.setGravity(Gravity.CENTER); c.addView(title);
+        TextView desc = tv(a, "Google Photos is running in stock mode.\nLoad Morphe presets or tap + to add a custom flag.", 13f, theme.textSecondary, false); desc.setGravity(Gravity.CENTER); c.addView(desc);
+        if (onLoad != null) { TextView btn = pillButton(a, d, theme, "Load Recommended Presets", true, onLoad); pad(btn, dp(d, 20), dp(d, 10)); c.addView(btn, margins(lp(WRAP, WRAP), 0, dp(d, 16), 0, 0)); }
+        box.addView(c);
+    }
+
+    private static void renderEmptyMessage(LinearLayout box, String msg, float d, Theme theme) {
+        box.removeAllViews(); TextView v = pad(tv(box.getContext(), msg, 13f, theme.textSecondary, false), dp(d, 32), dp(d, 32)); v.setGravity(Gravity.CENTER); box.addView(v);
+    }
+
+    public static void showCuratedPresetsDialog(Activity a, Runnable onDone) {
+        SharedPreferences prefs = getPrefs(a);
+        createM3MessageDialog(a, "Load Recommended Presets",
+                "This will activate all " + PhotoFlagsRegistry.CURATED_FLAGS.size() + " curated Morphe feature flags across AI tools, Create Tab, Stories, and Navigation.\n\nExisting values will be kept, and missing overrides will be enabled.",
+                "Apply presets", () -> {
+                    PhotoFlagsRegistry.applyCuratedDefaults(prefs); prefs.edit().putBoolean("_presets_loaded", true).apply();
+                    GooglePhotosAccountAvatar.syncOneGoogleFlags(a); if (onDone != null) onDone.run();
+                    toast(a, "Loaded " + PhotoFlagsRegistry.CURATED_FLAGS.size() + " Morphe presets! Restart to take effect.", true);
+                }, false).show();
+    }
+
+    public static void resetAllFlags(Activity a, Runnable onDone) {
+        SharedPreferences prefs = getPrefs(a); prefs.edit().clear().putBoolean("_presets_loaded", false).commit();
+        PhenotypeSeedData.restoreOfficialFlags(a, prefs); GooglePhotosAccountAvatar.syncOneGoogleFlags(a);
+        for (String sub : new String[]{"phenotype/shared", "phenotype"}) try {
+            File[] fs = new File(a.getFilesDir(), sub).listFiles();
+            if (fs != null) for (File f : fs) if (f.isFile() || "phenotype/shared".equals(sub)) f.delete();
+        } catch (Throwable ignored) {}
+        if (onDone != null) onDone.run();
+    }
+
+    private static void showOptionsMenu(Activity a, SharedPreferences prefs, Runnable onRefresh) {
+        float d = a.getResources().getDisplayMetrics().density; Theme theme = Theme.get(a);
+        LinearLayout list = pad(col(a), dp(d, 16), dp(d, 4), dp(d, 16), dp(d, 16));
+        Dialog dlg = createM3Dialog(a, "Flag Options", null);
+        Object[][] items = {
+            {"quantum_gm_ic_file_download_vd_theme_24", MaterialVectorDrawable.TYPE_IMPORT, "Import from File", "Load flags from a .json or .txt backup via system file picker", (Runnable) () -> launchSafImport(a, prefs, onRefresh)},
+            {"quantum_gm_ic_save_alt_vd_theme_24", MaterialVectorDrawable.TYPE_EXPORT, "Export to File", "Save configured flags to storage via system document creator", (Runnable) () -> launchSafExport(a, prefs)},
+            {"photos_quantum_gm_ic_edit_vd_theme_18", MaterialVectorDrawable.TYPE_PASTE, "Bulk Paste Text", "Paste key=value lines, JSON, or XML directly", (Runnable) () -> showBulkPasteDialog(a, prefs, onRefresh)},
+            {"quantum_gm_ic_content_copy_vd_theme_24", MaterialVectorDrawable.TYPE_CLIPBOARD, "Copy All to Clipboard", "Copy all configured flags to clipboard as JSON", (Runnable) () -> copyToClipboard(a, "Flags JSON", generateExportJson(prefs, true), "Copied flags to clipboard")},
+            {"quantum_gm_ic_share_vd_theme_24", MaterialVectorDrawable.TYPE_EXPORT, "Share Flags Backup", "Share active flags JSON via messaging, cloud, or notes", (Runnable) () -> {
+                try { a.startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_TEXT, generateExportJson(prefs, true)).setType("text/plain"), "Share Flags Backup")); }
+                catch (Exception e) { toast(a, "Share failed: " + e.getMessage(), false); }
+            }}
+        };
+        for (Object[] it : items) {
+            LinearLayout r = pad(row(a), dp(d, 14), dp(d, 10)); r.setBackground(cardBg(false, d, theme));
+            Drawable dr = getStockDrawable(a, (String) it[0], theme.primary); if (dr == null) dr = new MaterialVectorDrawable((Integer) it[1], theme.primary);
+            r.addView(iconWell(a, d, dr, theme.surfaceContainer, 12f, 36, 22));
+            LinearLayout tc = pad(col(a), dp(d, 12), 0, 0, 0);
+            tc.addView(tv(a, (String) it[2], 14.5f, theme.textPrimary, true)); tc.addView(tv(a, (String) it[3], 11.5f, theme.textSecondary, false));
+            r.addView(tc, lp(0, WRAP, 1f));
+            Runnable action = (Runnable) it[4]; clickable(r, () -> { dlg.dismiss(); action.run(); });
+            list.addView(r, margins(lp(MATCH, WRAP), 0, 0, 0, dp(d, 6)));
         }
+        ScrollView sv = new ScrollView(a); sv.setVerticalScrollBarEnabled(false); sv.addView(list);
+        ((LinearLayout) ((ViewGroup) dlg.findViewById(android.R.id.content)).getChildAt(0)).addView(sv, lp(MATCH, WRAP));
+        dlg.show();
     }
 
-    public static boolean isLargeScreen(Activity activity) {
-        if (activity == null) return false;
-        int swDp = activity.getResources().getConfiguration().smallestScreenWidthDp;
-        return swDp >= 600 || Utils.isTablet();
+    public static Dialog showLoadingDialog(Activity a, String title, String msg) {
+        float d = a.getResources().getDisplayMetrics().density; Theme theme = Theme.get(a);
+        Dialog dlg = new Dialog(a); dlg.requestWindowFeature(Window.FEATURE_NO_TITLE); dlg.setCancelable(false);
+        LinearLayout root = pad(row(a), dp(d, 20), dp(d, 20)); root.setBackground(roundedDrawable(theme.surface, 28 * d)); clipToRoundedRect(root, 28 * d);
+        root.addView(new ProgressBar(a), margins(lp(dp(d, 40), dp(d, 40)), 0, 0, dp(d, 16), 0));
+        LinearLayout tc = col(a); tc.addView(tv(a, title, 16f, theme.textPrimary, true)); tc.addView(pad(tv(a, msg, 12f, theme.textSecondary, false), 0, dp(d, 2), 0, 0));
+        root.addView(tc, lp(0, WRAP, 1f)); dlg.setContentView(root);
+        Window w = dlg.getWindow();
+        if (w != null) { w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT)); w.setLayout(Math.min((int) (a.getResources().getDisplayMetrics().widthPixels * 0.88f), dp(d, 420)), WRAP); w.setGravity(Gravity.CENTER); }
+        dlg.show(); return dlg;
     }
 
-    public static void applyAdaptiveDialogBounds(Dialog dialog, Activity activity) {
-        if (dialog == null || activity == null) return;
-        Window window = dialog.getWindow();
-        if (window == null) return;
-        window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-
-        float density = activity.getResources().getDisplayMetrics().density;
-        int screenWidth = activity.getResources().getDisplayMetrics().widthPixels;
-        int screenHeight = activity.getResources().getDisplayMetrics().heightPixels;
-        boolean isLandscape = activity.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
-        boolean isLarge = isLargeScreen(activity);
-
-        int dialogWidth;
-        int dialogHeight;
-
-        if (isLarge) {
-            if (isLandscape) {
-                dialogWidth = Math.min((int) (screenWidth * 0.92f), (int) (1050 * density));
-                dialogHeight = Math.min((int) (screenHeight * 0.92f), (int) (760 * density));
-            } else {
-                dialogWidth = Math.min((int) (screenWidth * 0.90f), (int) (720 * density));
-                dialogHeight = (int) (screenHeight * 0.86f);
+    public static class SafHelperFragment extends android.app.Fragment {
+        private static final int REQ_OPEN = 8011, REQ_CREATE = 8012;
+        public interface FileCallback { void onFileSelected(Uri uri); }
+        private FileCallback openCb, createCb;
+        public void setOpenCallback(FileCallback cb) { openCb = cb; }
+        public void setCreateCallback(FileCallback cb) { createCb = cb; }
+        public void openDocument(String[] mimeTypes) {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+            if (mimeTypes != null && mimeTypes.length > 0) i.putExtra(Intent.EXTRA_MIME_TYPES, mimeTypes);
+            startActivityForResult(i, REQ_OPEN);
+        }
+        public void createDocument(String name, String mime) {
+            startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(mime).putExtra(Intent.EXTRA_TITLE, name), REQ_CREATE);
+        }
+        @Override public void onActivityResult(int req, int res, Intent data) {
+            super.onActivityResult(req, res, data);
+            if (res == Activity.RESULT_OK && data != null && data.getData() != null) {
+                Uri u = data.getData();
+                if (req == REQ_OPEN && openCb != null) openCb.onFileSelected(u);
+                else if (req == REQ_CREATE && createCb != null) createCb.onFileSelected(u);
             }
-        } else {
-            dialogWidth = Math.min((int) (screenWidth * 0.94f), (int) (520 * density));
-            dialogHeight = (int) (screenHeight * 0.88f);
+            if (getFragmentManager() != null) getFragmentManager().beginTransaction().remove(this).commitAllowingStateLoss();
         }
-
-        window.setLayout(dialogWidth, dialogHeight);
-        window.setGravity(Gravity.CENTER);
     }
 
-    private static void renderEmptySlate(Activity activity, LinearLayout container, float density, Theme theme, Runnable onLoadPresets) {
-        container.removeAllViews();
-        LinearLayout box = new LinearLayout(activity);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setGravity(Gravity.CENTER);
-        int p = (int) (40 * density);
-        box.setPadding(p, p, p, p);
-
-        FrameLayout iconCircle = new FrameLayout(activity);
-        int cSize = (int) (64 * density);
-        LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(cSize, cSize);
-        iconCircle.setLayoutParams(cLp);
-        GradientDrawable cBg = new GradientDrawable();
-        cBg.setShape(GradientDrawable.OVAL);
-        cBg.setColor(theme.surfaceContainer);
-        iconCircle.setBackground(cBg);
-
-        ImageView ivEmpty = new ImageView(activity);
-        ivEmpty.setImageDrawable(new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_PRESETS, theme.primary));
-        int icEmptySize = (int) (32 * density);
-        FrameLayout.LayoutParams icEmptyLp = new FrameLayout.LayoutParams(icEmptySize, icEmptySize, Gravity.CENTER);
-        ivEmpty.setLayoutParams(icEmptyLp);
-        iconCircle.addView(ivEmpty);
-        box.addView(iconCircle);
-
-        TextView title = new TextView(activity);
-        title.setText("No Flags Configured");
-        title.setTextSize(16);
-        title.setTextColor(theme.textPrimary);
-        title.setTypeface(null, Typeface.BOLD);
-        title.setGravity(Gravity.CENTER);
-        title.setPadding(0, (int) (14 * density), 0, (int) (4 * density));
-        box.addView(title);
-
-        TextView desc = new TextView(activity);
-        desc.setText("Google Photos is running in stock mode.\nLoad Morphe presets or tap + to add a custom flag.");
-        desc.setTextSize(13);
-        desc.setTextColor(theme.textSecondary);
-        desc.setGravity(Gravity.CENTER);
-        box.addView(desc);
-
-        if (onLoadPresets != null) {
-            LinearLayout btnLoadPresets = new LinearLayout(activity);
-            btnLoadPresets.setOrientation(LinearLayout.HORIZONTAL);
-            btnLoadPresets.setGravity(Gravity.CENTER);
-            btnLoadPresets.setClickable(true);
-            btnLoadPresets.setFocusable(true);
-            int bPadH = (int) (20 * density);
-            int bPadV = (int) (10 * density);
-            btnLoadPresets.setPadding(bPadH, bPadV, bPadH, bPadV);
-            btnLoadPresets.setBackground(createActionPillDrawable(theme.primary, 18 * density));
-            LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            bLp.topMargin = (int) (16 * density);
-            btnLoadPresets.setLayoutParams(bLp);
-
-            ImageView ivPreset = new ImageView(activity);
-            ivPreset.setImageDrawable(new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_PRESETS, theme.onPrimary));
-            int icSize = (int) (16 * density);
-            LinearLayout.LayoutParams ivLp = new LinearLayout.LayoutParams(icSize, icSize);
-            ivLp.setMargins(0, 0, (int) (8 * density), 0);
-            ivPreset.setLayoutParams(ivLp);
-            btnLoadPresets.addView(ivPreset);
-
-            TextView tvLoad = new TextView(activity);
-            tvLoad.setText("Load Recommended Presets");
-            tvLoad.setTextSize(13f);
-            tvLoad.setTypeface(null, Typeface.BOLD);
-            tvLoad.setTextColor(theme.onPrimary);
-            btnLoadPresets.addView(tvLoad);
-
-            btnLoadPresets.setOnClickListener(v -> onLoadPresets.run());
-            box.addView(btnLoadPresets);
-        }
-
-        container.addView(box);
+    private static SafHelperFragment attachSaf(Activity a, String tag) {
+        SafHelperFragment f = new SafHelperFragment();
+        a.getFragmentManager().beginTransaction().add(f, tag).commitAllowingStateLoss(); a.getFragmentManager().executePendingTransactions();
+        return f;
     }
 
-    private static void renderEmptySlate(Activity activity, LinearLayout container, float density, Theme theme) {
-        renderEmptySlate(activity, container, density, theme, null);
+    private static void launchSafImport(Activity a, SharedPreferences prefs, Runnable onRefresh) {
+        try {
+            SafHelperFragment f = attachSaf(a, "saf_import");
+            f.setOpenCallback(uri -> {
+                if (uri == null) return;
+                Dialog loading = showLoadingDialog(a, "Importing Flags...", "Reading file and saving overrides...");
+                IO_EXECUTOR.execute(() -> {
+                    int n = 0;
+                    try (InputStream is = a.getContentResolver().openInputStream(uri)) { if (is != null) n = importFlagsStream(a, prefs, new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))); }
+                    catch (Throwable t) { Logger.printException(() -> "Error importing file from SAF", t); }
+                    int fn = n; a.runOnUiThread(() -> { loading.dismiss(); toast(a, "✓ Imported " + fn + " flags from file!", false); if (onRefresh != null) onRefresh.run(); });
+                });
+            });
+            f.openDocument(new String[]{"text/plain", "application/json", "text/xml", "*/*"});
+        } catch (Throwable t) { toast(a, "Could not open file picker", false); }
     }
 
-    private static void renderEmptySlate(Activity activity, LinearLayout container, float density) {
-        renderEmptySlate(activity, container, density, Theme.get(activity));
+    private static void launchSafExport(Activity a, SharedPreferences prefs) {
+        try {
+            SafHelperFragment f = attachSaf(a, "saf_export");
+            f.setCreateCallback(uri -> {
+                if (uri == null) return;
+                IO_EXECUTOR.execute(() -> {
+                    boolean ok = false;
+                    try (OutputStream os = a.getContentResolver().openOutputStream(uri)) { if (os != null) { os.write(generateExportJson(prefs, false).getBytes(StandardCharsets.UTF_8)); os.flush(); ok = true; } }
+                    catch (Throwable t) { Logger.printException(() -> "Error exporting file to SAF", t); }
+                    boolean finalOk = ok; a.runOnUiThread(() -> toast(a, finalOk ? "✓ Exported flags to file!" : "Failed to save file", false));
+                });
+            });
+            f.createDocument("morphe_photos_flags.json", "application/json");
+        } catch (Throwable t) { toast(a, "Could not open file saver", false); }
     }
 
-    private static void renderEmptyMessage(Activity activity, LinearLayout container, String msg, float density, Theme theme) {
-        container.removeAllViews();
-        TextView tv = new TextView(activity);
-        tv.setText(msg);
-        tv.setTextSize(13);
-        tv.setTextColor(theme.textSecondary);
-        tv.setGravity(Gravity.CENTER);
-        int p = (int) (32 * density);
-        tv.setPadding(p, p, p, p);
-        container.addView(tv);
+    private static String generateExportJson(SharedPreferences prefs, boolean pretty) {
+        JSONObject json = new JSONObject();
+        try { for (Map.Entry<String, ?> e : prefs.getAll().entrySet()) if (!e.getKey().startsWith("_")) json.put(e.getKey(), e.getValue()); return pretty ? json.toString(2) : json.toString(); }
+        catch (Exception ignored) { return json.toString(); }
     }
 
-    private static void renderEmptyMessage(Activity activity, LinearLayout container, String msg, float density) {
-        renderEmptyMessage(activity, container, msg, density, Theme.get(activity));
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    public static void showCuratedPresetsDialog(Activity activity, Runnable onComplete) {
-        float density = activity.getResources().getDisplayMetrics().density;
-        Theme theme = Theme.get(activity);
-        SharedPreferences prefs = getPrefs(activity);
-
-        LinearLayout msgLayout = new LinearLayout(activity);
-        msgLayout.setOrientation(LinearLayout.VERTICAL);
-        int mPad = (int) (18 * density);
-        msgLayout.setPadding(mPad, (int) (4 * density), mPad, (int) (12 * density));
-
-        TextView tvMsg = new TextView(activity);
-        tvMsg.setText("This will activate all " + PhotoFlagsRegistry.CURATED_FLAGS.size() + " curated Morphe feature flags across AI tools, Create Tab, Stories, and Navigation.\n\nExisting values will be kept, and missing overrides will be enabled.");
-        tvMsg.setTextSize(13);
-        tvMsg.setTextColor(theme.textPrimary);
-        tvMsg.setLineSpacing(0, 1.25f);
-        msgLayout.addView(tvMsg);
-
-        createM3ActionDialog(activity, "Load Recommended Presets", msgLayout, "Apply presets", () -> {
-            PhotoFlagsRegistry.applyCuratedDefaults(prefs);
-            prefs.edit().putBoolean("_presets_loaded", true).apply();
-            GooglePhotosAccountAvatar.syncOneGoogleFlags(activity);
-            if (onComplete != null) onComplete.run();
-            Toast.makeText(activity, "Loaded " + PhotoFlagsRegistry.CURATED_FLAGS.size() + " Morphe presets! Restart to take effect.", Toast.LENGTH_LONG).show();
+    private static void showBulkPasteDialog(Activity a, SharedPreferences prefs, Runnable onRefresh) {
+        float d = a.getResources().getDisplayMetrics().density; Theme theme = Theme.get(a);
+        LinearLayout layout = pad(col(a), dp(d, 18), 0, dp(d, 18), dp(d, 8));
+        layout.addView(pad(tv(a, "Paste Key=Value lines, JSON preset, or Phenotype XML:", 12f, theme.textSecondary, false), 0, 0, 0, dp(d, 6)));
+        LinearLayout actionRow = pad(row(a), 0, 0, 0, dp(d, 8)), btnPaste = pad(row(a, Gravity.CENTER), dp(d, 12), dp(d, 7));
+        btnPaste.setBackground(ripplePillDrawable(theme.primaryContainer, 0x22888888, Color.TRANSPARENT, 0, 14 * d));
+        int icCol = theme.isDark ? theme.onPrimaryContainer : theme.primary;
+        ImageView iv = new ImageView(a); iv.setImageDrawable(new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_PASTE, icCol));
+        btnPaste.addView(iv, margins(lp(dp(d, 14), dp(d, 14)), 0, 0, dp(d, 6), 0)); btnPaste.addView(tv(a, "Paste from clipboard", 12f, icCol, true));
+        TextView tvCount = tv(a, "0 flags detected", 12f, theme.textSecondary, false); tvCount.setGravity(Gravity.END);
+        actionRow.addView(btnPaste); actionRow.addView(tvCount, lp(0, WRAP, 1f)); layout.addView(actionRow);
+        EditText et = makeStyledInput(a, d, theme, "Paste flags here...\ne.g.\n45705305=true\n45762698=2\n45531621=true", 13f, 12);
+        et.setMinLines(6); et.setMaxLines(12); et.setGravity(Gravity.TOP); layout.addView(et);
+        Runnable[] cntRun = new Runnable[1];
+        et.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int st, int c, int a1) {}
+            @Override public void onTextChanged(CharSequence s, int st, int b, int c) {
+                if (cntRun[0] != null) MAIN_HANDLER.removeCallbacks(cntRun[0]);
+                String text = s.toString(); cntRun[0] = () -> IO_EXECUTOR.execute(() -> { int n = countFlagsInText(text); a.runOnUiThread(() -> tvCount.setText(n + " flags detected")); });
+                MAIN_HANDLER.postDelayed(cntRun[0], 250);
+            }
+            @Override public void afterTextChanged(Editable s) {}
+        });
+        clickable(btnPaste, () -> { String c = readClipboardText(a); if (c != null) { et.setText(c); toast(a, "Pasted from clipboard", false); } else toast(a, "Clipboard is empty", false); });
+        createM3ActionDialog(a, "Bulk Paste Flags", layout, "Import all", () -> {
+            String t = et.getText().toString().trim(); if (t.isEmpty()) return;
+            Dialog loading = showLoadingDialog(a, "Importing Flags...", "Parsing flags and saving overrides...");
+            IO_EXECUTOR.execute(() -> { int n = importFlagsStream(a, prefs, new BufferedReader(new StringReader(t))); a.runOnUiThread(() -> { loading.dismiss(); toast(a, "✓ Imported " + n + " flags!", false); if (onRefresh != null) onRefresh.run(); }); });
         }).show();
     }
 
-    public static void resetAllFlags(Activity activity, Runnable onComplete) {
-        SharedPreferences prefs = getPrefs(activity);
-        prefs.edit().clear().putBoolean("_presets_loaded", false).commit();
-        PhenotypeSeedData.restoreOfficialFlags(activity, prefs);
-        GooglePhotosAccountAvatar.syncOneGoogleFlags(activity);
-        try {
-            File sharedDir = new File(activity.getFilesDir(), "phenotype/shared");
-            if (sharedDir.exists()) {
-                File[] fList = sharedDir.listFiles();
-                if (fList != null) {
-                    for (File f : fList) f.delete();
-                }
-            }
-            File phenoDir = new File(activity.getFilesDir(), "phenotype");
-            if (phenoDir.exists()) {
-                File[] pList = phenoDir.listFiles();
-                if (pList != null) {
-                    for (File f : pList) {
-                        if (f.isFile()) f.delete();
-                    }
-                }
-            }
-        } catch (Throwable ignored) {}
-        if (onComplete != null) onComplete.run();
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Options Menu
-    // ─────────────────────────────────────────────────────────────────────────
-
-    private static void showProperOptionsMenu(Activity activity, SharedPreferences prefs, FlagAdapter adapter, Runnable onRefresh) {
-        float density = activity.getResources().getDisplayMetrics().density;
-        Theme theme = Theme.get(activity);
-        LinearLayout list = new LinearLayout(activity);
-        list.setOrientation(LinearLayout.VERTICAL);
-        list.setPadding((int) (16 * density), (int) (4 * density), (int) (16 * density), (int) (16 * density));
-
-        class MenuItem {
-            final String stockIcon;
-            final int iconType;
-            final String title;
-            final String subtitle;
-            final Runnable action;
-            MenuItem(String stockIcon, int iconType, String title, String subtitle, Runnable action) {
-                this.stockIcon = stockIcon;
-                this.iconType = iconType;
-                this.title = title;
-                this.subtitle = subtitle;
-                this.action = action;
-            }
-        }
-
-        List<MenuItem> items = new ArrayList<>();
-
-        // 1. Import from File (SAF)
-        items.add(new MenuItem("quantum_gm_ic_file_download_vd_theme_24", MaterialVectorDrawable.TYPE_IMPORT, "Import from File", "Load flags from a .json or .txt backup via system file picker", () -> {
-            launchSafImport(activity, prefs, onRefresh);
-        }));
-
-        // 2. Export to File (SAF)
-        items.add(new MenuItem("quantum_gm_ic_save_alt_vd_theme_24", MaterialVectorDrawable.TYPE_EXPORT, "Export to File", "Save configured flags to storage via system document creator", () -> {
-            launchSafExport(activity, prefs);
-        }));
-
-        // 3. Bulk Paste Text
-        items.add(new MenuItem("photos_quantum_gm_ic_edit_vd_theme_18", MaterialVectorDrawable.TYPE_PASTE, "Bulk Paste Text", "Paste key=value lines, JSON, or XML directly", () -> {
-            showBulkPasteDialog(activity, prefs, onRefresh);
-        }));
-
-        // 4. Copy All to Clipboard
-        items.add(new MenuItem("quantum_gm_ic_content_copy_vd_theme_24", MaterialVectorDrawable.TYPE_CLIPBOARD, "Copy All to Clipboard", "Copy all configured flags to clipboard as JSON", () -> {
-            Map<String, ?> all = prefs.getAll();
-            JSONObject json = new JSONObject();
-            try {
-                for (Map.Entry<String, ?> e : all.entrySet()) {
-                    if (!e.getKey().startsWith("_")) {
-                        json.put(e.getKey(), e.getValue());
-                    }
-                }
-                ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
-                if (cm != null) {
-                    cm.setPrimaryClip(ClipData.newPlainText("Flags JSON", json.toString(2)));
-                    Toast.makeText(activity, "Copied " + json.length() + " flags to clipboard", Toast.LENGTH_SHORT).show();
-                }
-            } catch (Exception e) {
-                Toast.makeText(activity, "Export failed: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-            }
-        }));
-
-        // 5. Share Flags Backup
-        items.add(new MenuItem("quantum_gm_ic_share_vd_theme_24", MaterialVectorDrawable.TYPE_EXPORT, "Share Flags Backup", "Share active flags JSON via messaging, cloud, or notes", () -> {
-            Map<String, ?> all = prefs.getAll();
-            JSONObject json = new JSONObject();
-            try {
-                for (Map.Entry<String, ?> e : all.entrySet()) {
-                    if (!e.getKey().startsWith("_")) {
-                        json.put(e.getKey(), e.getValue());
-                    }
-                }
-                Intent sendIntent = new Intent();
-                sendIntent.setAction(Intent.ACTION_SEND);
-                sendIntent.putExtra(Intent.EXTRA_TEXT, json.toString(2));
-                sendIntent.setType("text/plain");
-                Intent shareIntent = Intent.createChooser(sendIntent, "Share Flags Backup");
-                activity.startActivity(shareIntent);
-            } catch (Exception e) {
-                Toast.makeText(activity, "Share failed: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-            }
-        }));
-
-        Dialog dialog = createM3Dialog(activity, "Flag Options", null);
-
-        for (MenuItem mi : items) {
-            LinearLayout row = new LinearLayout(activity);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setClickable(true);
-            row.setFocusable(true);
-            int padH = (int) (14 * density);
-            int padV = (int) (10 * density);
-            row.setPadding(padH, padV, padH, padV);
-            row.setBackground(createCardDrawable(false, density, theme));
-            LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            rLp.bottomMargin = (int) (6 * density);
-            row.setLayoutParams(rLp);
-
-            // Icon container: 36dp rounded box with surfaceContainer
-            FrameLayout iconBox = new FrameLayout(activity);
-            int boxSize = (int) (36 * density);
-            LinearLayout.LayoutParams ibLp = new LinearLayout.LayoutParams(boxSize, boxSize);
-            iconBox.setLayoutParams(ibLp);
-            GradientDrawable ibBg = new GradientDrawable();
-            ibBg.setCornerRadius(12 * density);
-            ibBg.setColor(theme.surfaceContainer);
-            iconBox.setBackground(ibBg);
-
-            ImageView ivIcon = new ImageView(activity);
-            int iconColor = mi.iconType == MaterialVectorDrawable.TYPE_DELETE ? (theme.isDark ? 0xFFFFB4AB : 0xFFBA1A1A) : theme.primary;
-            Drawable iconDrawable = getStockDrawable(activity, mi.stockIcon, iconColor);
-            if (iconDrawable == null) {
-                iconDrawable = new MaterialVectorDrawable(mi.iconType, iconColor);
-            }
-            ivIcon.setImageDrawable(iconDrawable);
-            int ivSize = (int) (22 * density);
-            FrameLayout.LayoutParams ivLp = new FrameLayout.LayoutParams(ivSize, ivSize, Gravity.CENTER);
-            ivIcon.setLayoutParams(ivLp);
-            iconBox.addView(ivIcon);
-            row.addView(iconBox);
-
-            // Text column
-            LinearLayout textCol = new LinearLayout(activity);
-            textCol.setOrientation(LinearLayout.VERTICAL);
-            textCol.setPadding((int) (12 * density), 0, 0, 0);
-            LinearLayout.LayoutParams tcLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            textCol.setLayoutParams(tcLp);
-
-            TextView tvTitle = new TextView(activity);
-            tvTitle.setText(mi.title);
-            tvTitle.setTextSize(14.5f);
-            tvTitle.setTextColor(mi.iconType == MaterialVectorDrawable.TYPE_DELETE ? (theme.isDark ? 0xFFFFB4AB : 0xFFBA1A1A) : theme.textPrimary);
-            tvTitle.setTypeface(null, Typeface.BOLD);
-            textCol.addView(tvTitle);
-
-            TextView tvSub = new TextView(activity);
-            tvSub.setText(mi.subtitle);
-            tvSub.setTextSize(11.5f);
-            tvSub.setTextColor(theme.textSecondary);
-            textCol.addView(tvSub);
-
-            row.addView(textCol);
-            row.setOnClickListener(v -> {
-                dialog.dismiss();
-                mi.action.run();
-            });
-            list.addView(row);
-        }
-
-        ScrollView scroll = new ScrollView(activity);
-        scroll.setVerticalScrollBarEnabled(false);
-        scroll.addView(list);
-
-        LinearLayout contentRoot = (LinearLayout) ((ViewGroup) dialog.findViewById(android.R.id.content)).getChildAt(0);
-        contentRoot.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        dialog.show();
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Loading / Progress Dialog
-    // ─────────────────────────────────────────────────────────────────────────
-
-    public static Dialog showLoadingDialog(Activity activity, String title, String message) {
-        float density = activity.getResources().getDisplayMetrics().density;
-        Theme theme = Theme.get(activity);
-        Dialog d = new Dialog(activity);
-        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        d.setCancelable(false);
-
-        LinearLayout root = new LinearLayout(activity);
-        root.setOrientation(LinearLayout.HORIZONTAL);
-        root.setGravity(Gravity.CENTER_VERTICAL);
-        int p = (int) (20 * density);
-        root.setPadding(p, p, p, p);
-        root.setBackground(createRoundedDrawable(theme.surface, 28 * density));
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            root.setOutlineProvider(new ViewOutlineProvider() {
-                @Override
-                public void getOutline(View view, Outline outline) {
-                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), 28 * density);
-                }
-            });
-            root.setClipToOutline(true);
-        }
-
-        ProgressBar pb = new ProgressBar(activity);
-        LinearLayout.LayoutParams pbLp = new LinearLayout.LayoutParams((int) (40 * density), (int) (40 * density));
-        pbLp.setMargins(0, 0, (int) (16 * density), 0);
-        pb.setLayoutParams(pbLp);
-        root.addView(pb);
-
-        LinearLayout textCol = new LinearLayout(activity);
-        textCol.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        textCol.setLayoutParams(cLp);
-
-        TextView tvT = new TextView(activity);
-        tvT.setText(title);
-        tvT.setTextSize(16);
-        tvT.setTextColor(theme.textPrimary);
-        tvT.setTypeface(null, Typeface.BOLD);
-        textCol.addView(tvT);
-
-        TextView tvM = new TextView(activity);
-        tvM.setText(message);
-        tvM.setTextSize(12);
-        tvM.setTextColor(theme.textSecondary);
-        tvM.setPadding(0, (int) (2 * density), 0, 0);
-        textCol.addView(tvM);
-
-        root.addView(textCol);
-
-        d.setContentView(root);
-        Window w = d.getWindow();
-        if (w != null) {
-            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            int screenWidth = activity.getResources().getDisplayMetrics().widthPixels;
-            w.setLayout(Math.min((int) (screenWidth * 0.88f), (int) (420 * density)), ViewGroup.LayoutParams.WRAP_CONTENT);
-            w.setGravity(Gravity.CENTER);
-        }
-        d.show();
-        return d;
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // SAF (Storage Access Framework) File Operations
-    // ─────────────────────────────────────────────────────────────────────────
-
-    public static class SafHelperFragment extends android.app.Fragment {
-        private static final int REQ_OPEN_DOCUMENT = 8011;
-        private static final int REQ_CREATE_DOCUMENT = 8012;
-
-        public interface FileCallback {
-            void onFileSelected(Uri uri);
-        }
-
-        private FileCallback openCallback;
-        private FileCallback createCallback;
-
-        public void setOpenCallback(FileCallback cb) { this.openCallback = cb; }
-        public void setCreateCallback(FileCallback cb) { this.createCallback = cb; }
-
-        public void openDocument(String[] mimeTypes) {
-            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-            intent.addCategory(Intent.CATEGORY_OPENABLE);
-            intent.setType("*/*");
-            if (mimeTypes != null && mimeTypes.length > 0) {
-                intent.putExtra(Intent.EXTRA_MIME_TYPES, mimeTypes);
-            }
-            startActivityForResult(intent, REQ_OPEN_DOCUMENT);
-        }
-
-        public void createDocument(String fileName, String mimeType) {
-            Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-            intent.addCategory(Intent.CATEGORY_OPENABLE);
-            intent.setType(mimeType);
-            intent.putExtra(Intent.EXTRA_TITLE, fileName);
-            startActivityForResult(intent, REQ_CREATE_DOCUMENT);
-        }
-
-        @Override
-        public void onActivityResult(int requestCode, int resultCode, Intent data) {
-            super.onActivityResult(requestCode, resultCode, data);
-            if (resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
-                Uri uri = data.getData();
-                if (requestCode == REQ_OPEN_DOCUMENT && openCallback != null) {
-                    openCallback.onFileSelected(uri);
-                } else if (requestCode == REQ_CREATE_DOCUMENT && createCallback != null) {
-                    createCallback.onFileSelected(uri);
-                }
-            }
-            if (getFragmentManager() != null) {
-                getFragmentManager().beginTransaction().remove(this).commitAllowingStateLoss();
-            }
-        }
-    }
-
-    private static void launchSafImport(Activity activity, SharedPreferences prefs, Runnable onRefresh) {
-        try {
-            SafHelperFragment fragment = new SafHelperFragment();
-            fragment.setOpenCallback(uri -> {
-                if (uri == null) return;
-                Dialog loading = showLoadingDialog(activity, "Importing Flags...", "Reading file and saving overrides...");
-                IO_EXECUTOR.execute(() -> {
-                    int count = 0;
-                    try {
-                        InputStream is = activity.getContentResolver().openInputStream(uri);
-                        if (is != null) {
-                            BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8));
-                            count = importFlagsStream(activity, prefs, reader);
-                            reader.close();
-                            is.close();
-                        }
-                    } catch (Throwable t) {
-                        Logger.printException(() -> "Error importing file from SAF", t);
-                    }
-                    final int finalCount = count;
-                    activity.runOnUiThread(() -> {
-                        loading.dismiss();
-                        Toast.makeText(activity, "✓ Imported " + finalCount + " flags from file!", Toast.LENGTH_SHORT).show();
-                        if (onRefresh != null) onRefresh.run();
-                    });
-                });
-            });
-            activity.getFragmentManager().beginTransaction().add(fragment, "saf_import").commitAllowingStateLoss();
-            activity.getFragmentManager().executePendingTransactions();
-            fragment.openDocument(new String[]{"text/plain", "application/json", "text/xml", "*/*"});
-        } catch (Throwable t) {
-            Logger.printException(() -> "Error launching SAF file picker", t);
-            Toast.makeText(activity, "Could not open file picker", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    private static void launchSafExport(Activity activity, SharedPreferences prefs) {
-        try {
-            SafHelperFragment fragment = new SafHelperFragment();
-            fragment.setCreateCallback(uri -> {
-                if (uri == null) return;
-                IO_EXECUTOR.execute(() -> {
-                    boolean success = false;
-                    try {
-                        OutputStream os = activity.getContentResolver().openOutputStream(uri);
-                        if (os != null) {
-                            String jsonStr = generateExportJson(prefs);
-                            os.write(jsonStr.getBytes(StandardCharsets.UTF_8));
-                            os.flush();
-                            os.close();
-                            success = true;
-                        }
-                    } catch (Throwable t) {
-                        Logger.printException(() -> "Error exporting file to SAF", t);
-                    }
-                    final boolean finalSuccess = success;
-                    activity.runOnUiThread(() -> {
-                        if (finalSuccess) {
-                            Toast.makeText(activity, "✓ Exported flags to file!", Toast.LENGTH_SHORT).show();
-                        } else {
-                            Toast.makeText(activity, "Failed to save file", Toast.LENGTH_SHORT).show();
-                        }
-                    });
-                });
-            });
-            activity.getFragmentManager().beginTransaction().add(fragment, "saf_export").commitAllowingStateLoss();
-            activity.getFragmentManager().executePendingTransactions();
-            fragment.createDocument("morphe_photos_flags.json", "application/json");
-        } catch (Throwable t) {
-            Logger.printException(() -> "Error launching SAF file save", t);
-            Toast.makeText(activity, "Could not open file saver", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    private static void copyAllToClipboard(Activity activity, SharedPreferences prefs) {
-        String jsonStr = generateExportJson(prefs);
-        ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
-        if (cm != null) {
-            cm.setPrimaryClip(ClipData.newPlainText("Photos Flags", jsonStr));
-            Toast.makeText(activity, "✓ Copied flags to clipboard!", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    private static String generateExportJson(SharedPreferences prefs) {
-        JSONObject json = new JSONObject();
-        try {
-            Map<String, ?> all = prefs.getAll();
-            for (Map.Entry<String, ?> entry : all.entrySet()) {
-                String k = entry.getKey();
-                if (!k.startsWith("_") && !k.startsWith("__")) {
-                    json.put(k, entry.getValue());
-                }
-            }
-        } catch (Exception ignored) {}
-        return json.toString();
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Bulk Paste Dialog
-    // ─────────────────────────────────────────────────────────────────────────
-
-    private static void showBulkPasteDialog(Activity activity, SharedPreferences prefs, Runnable onRefresh) {
-        float density = activity.getResources().getDisplayMetrics().density;
-        Theme theme = Theme.get(activity);
-        LinearLayout layout = new LinearLayout(activity);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        int p = (int) (18 * density);
-        layout.setPadding(p, 0, p, (int) (8 * density));
-
-        TextView tvHelp = new TextView(activity);
-        tvHelp.setText("Paste Key=Value lines, JSON preset, or Phenotype XML:");
-        tvHelp.setTextSize(12);
-        tvHelp.setTextColor(theme.textSecondary);
-        tvHelp.setPadding(0, 0, 0, (int) (6 * density));
-        layout.addView(tvHelp);
-
-        LinearLayout actionRow = new LinearLayout(activity);
-        actionRow.setOrientation(LinearLayout.HORIZONTAL);
-        actionRow.setGravity(Gravity.CENTER_VERTICAL);
-        actionRow.setPadding(0, 0, 0, (int) (8 * density));
-
-        LinearLayout btnPasteClipboard = new LinearLayout(activity);
-        btnPasteClipboard.setOrientation(LinearLayout.HORIZONTAL);
-        btnPasteClipboard.setGravity(Gravity.CENTER);
-        btnPasteClipboard.setClickable(true);
-        btnPasteClipboard.setFocusable(true);
-        btnPasteClipboard.setBackground(createActionPillDrawable(theme.primaryContainer, 14 * density));
-        int bPadH = (int) (12 * density);
-        int bPadV = (int) (7 * density);
-        btnPasteClipboard.setPadding(bPadH, bPadV, bPadH, bPadV);
-        LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        btnPasteClipboard.setLayoutParams(btnLp);
-
-        int ivPasteColor = theme.isDark ? theme.onPrimaryContainer : theme.primary;
-        ImageView ivPaste = new ImageView(activity);
-        ivPaste.setImageDrawable(new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_PASTE, ivPasteColor));
-        int icPasteSize = (int) (14 * density);
-        LinearLayout.LayoutParams ivPasteLp = new LinearLayout.LayoutParams(icPasteSize, icPasteSize);
-        ivPasteLp.setMargins(0, 0, (int) (6 * density), 0);
-        ivPaste.setLayoutParams(ivPasteLp);
-        btnPasteClipboard.addView(ivPaste);
-
-        TextView tvPaste = new TextView(activity);
-        tvPaste.setText("Paste from clipboard");
-        tvPaste.setTextSize(12);
-        tvPaste.setTypeface(null, Typeface.BOLD);
-        tvPaste.setTextColor(ivPasteColor);
-        btnPasteClipboard.addView(tvPaste);
-        actionRow.addView(btnPasteClipboard);
-
-        TextView tvCountPreview = new TextView(activity);
-        tvCountPreview.setText("0 flags detected");
-        tvCountPreview.setTextSize(12);
-        tvCountPreview.setTextColor(theme.textSecondary);
-        tvCountPreview.setGravity(Gravity.END);
-        LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        tvCountPreview.setLayoutParams(cLp);
-        actionRow.addView(tvCountPreview);
-        layout.addView(actionRow);
-
-        EditText etInput = new EditText(activity);
-        etInput.setHint("Paste flags here...\ne.g.\n45705305=true\n45762698=2\n45531621=true");
-        etInput.setTextSize(13);
-        etInput.setTextColor(theme.textPrimary);
-        etInput.setHintTextColor(theme.textSecondary);
-        etInput.setBackground(createRoundedDrawable(theme.searchInputBg, 12 * density));
-        int pad = (int) (12 * density);
-        etInput.setPadding(pad, pad, pad, pad);
-        etInput.setMinLines(6);
-        etInput.setMaxLines(12);
-        etInput.setGravity(Gravity.TOP);
-        layout.addView(etInput);
-
-        Runnable[] countRunnable = new Runnable[1];
-        etInput.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
-                if (countRunnable[0] != null) {
-                    MAIN_HANDLER.removeCallbacks(countRunnable[0]);
-                }
-                String text = s.toString();
-                countRunnable[0] = () -> {
-                    IO_EXECUTOR.execute(() -> {
-                        int detected = countFlagsInText(text);
-                        activity.runOnUiThread(() -> tvCountPreview.setText(detected + " flags detected"));
-                    });
-                };
-                MAIN_HANDLER.postDelayed(countRunnable[0], 250);
-            }
-            @Override public void afterTextChanged(Editable s) {}
-        });
-
-        btnPasteClipboard.setOnClickListener(v -> {
-            ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
-            if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0) {
-                CharSequence text = cm.getPrimaryClip().getItemAt(0).getText();
-                if (text != null) {
-                    etInput.setText(text);
-                    Toast.makeText(activity, "Pasted from clipboard", Toast.LENGTH_SHORT).show();
-                }
-            } else {
-                Toast.makeText(activity, "Clipboard is empty", Toast.LENGTH_SHORT).show();
-            }
-        });
-
-        Dialog dialog = createM3ActionDialog(activity, "Bulk Paste Flags", layout, "Import all", () -> {
-            String text = etInput.getText().toString().trim();
-            if (!text.isEmpty()) {
-                Dialog loading = showLoadingDialog(activity, "Importing Flags...", "Parsing flags and saving overrides...");
-                IO_EXECUTOR.execute(() -> {
-                    BufferedReader reader = new BufferedReader(new StringReader(text));
-                    int count = importFlagsStream(activity, prefs, reader);
-                    activity.runOnUiThread(() -> {
-                        loading.dismiss();
-                        Toast.makeText(activity, "✓ Imported " + count + " flags!", Toast.LENGTH_SHORT).show();
-                        if (onRefresh != null) onRefresh.run();
-                    });
-                });
-            }
-        });
-        dialog.show();
-    }
-
+    private static boolean isCommentLine(String l) { return l.isEmpty() || l.startsWith("#") || l.startsWith("//") || l.startsWith(";") || l.startsWith("<!--"); }
     private static int countFlagsInText(String content) {
         if (content == null || content.isEmpty()) return 0;
-        try {
-            String trimmed = content.trim();
-            if (trimmed.startsWith("{")) {
-                JSONObject json = new JSONObject(content);
-                int c = 0;
-                Iterator<String> it = json.keys();
-                while (it.hasNext()) {
-                    if (!it.next().startsWith("_")) c++;
-                }
-                return c;
-            }
-        } catch (Exception ignored) {}
-
-        int count = 0;
-        String[] lines = content.split("\\n");
-        for (String line : lines) {
-            String l = line.trim();
-            if (l.isEmpty() || l.startsWith("#") || l.startsWith("//") || l.startsWith(";") || l.startsWith("<!--")) {
-                continue;
-            }
-            int eqIdx = l.indexOf('=');
-            if (eqIdx > 0) {
-                String k = l.substring(0, eqIdx).trim();
-                if (!k.startsWith("#") && !k.startsWith("//") && !k.startsWith(";")) {
-                    count++;
-                }
-            } else if (l.contains("<flag") || l.contains("<boolean") || l.contains("<long") || l.contains("<string")) {
-                count++;
-            }
+        if (content.trim().startsWith("{")) try { JSONObject j = new JSONObject(content); int c = 0; for (Iterator<String> it = j.keys(); it.hasNext(); ) if (!it.next().startsWith("_")) c++; return c; } catch (Exception ignored) {}
+        int c = 0;
+        for (String raw : content.split("\\n")) {
+            String l = raw.trim(); if (isCommentLine(l)) continue; int eq = l.indexOf('=');
+            if ((eq > 0 && !l.substring(0, eq).trim().startsWith("#")) || l.contains("<flag") || l.contains("<boolean") || l.contains("<long") || l.contains("<string")) c++;
         }
-        return count;
+        return c;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Fast Streaming Import & Parsing Engine
-    // ─────────────────────────────────────────────────────────────────────────
-
-    private static int importFlagsStream(Activity activity, SharedPreferences prefs, BufferedReader reader) {
-        int count = 0;
-        SharedPreferences.Editor editor = prefs.edit();
+    private static int importFlagsStream(Activity a, SharedPreferences prefs, BufferedReader reader) {
+        int count = 0; SharedPreferences.Editor ed = prefs.edit();
         Set<String> customKeys = new HashSet<>(prefs.getStringSet(CUSTOM_FLAGS_KEY, Collections.emptySet()));
-
         try {
-            List<String> allLines = new ArrayList<>();
-            String line;
-            while ((line = reader.readLine()) != null) {
-                allLines.add(line);
-            }
-
-            // Find first non-empty, non-comment line to detect format
-            String firstContentLine = "";
-            for (String l : allLines) {
-                String t = l.trim();
-                if (!t.isEmpty() && !t.startsWith("#") && !t.startsWith("//") && !t.startsWith(";") && !t.startsWith("<!--")) {
-                    firstContentLine = t;
-                    break;
-                }
-            }
-
-            if (firstContentLine.startsWith("{")) {
-                StringBuilder sb = new StringBuilder();
-                for (String l : allLines) sb.append(l).append('\n');
-                JSONObject json = new JSONObject(sb.toString());
-                Iterator<String> keys = json.keys();
-                while (keys.hasNext()) {
-                    String k = keys.next();
-                    if (k.startsWith("_")) continue;
+            StringBuilder full = new StringBuilder(); String first = "", line; List<String> lines = new ArrayList<>();
+            while ((line = reader.readLine()) != null) { lines.add(line); full.append(line).append('\n'); if (first.isEmpty() && !isCommentLine(line.trim())) first = line.trim(); }
+            if (first.startsWith("{")) {
+                JSONObject json = new JSONObject(full.toString());
+                for (Iterator<String> keys = json.keys(); keys.hasNext(); ) {
+                    String k = keys.next(); if (k.startsWith("_")) continue; ed.remove(k);
                     Object v = json.get(k);
-                    editor.remove(k);
-                    applyEntry(editor, k, v);
-                    if (!PhotoFlagsRegistry.FLAG_MAP.containsKey(k)) {
-                        customKeys.add(k);
-                    }
-                    count++;
+                    if (v instanceof Boolean) ed.putBoolean(k, (Boolean) v);
+                    else if (v instanceof Float || v instanceof Double) ed.putFloat(k, ((Number) v).floatValue());
+                    else if (v instanceof Number) ed.putLong(k, ((Number) v).longValue());
+                    else ed.putString(k, String.valueOf(v));
+                    if (!PhotoFlagsRegistry.FLAG_MAP.containsKey(k)) customKeys.add(k); count++;
                 }
-            } else if (firstContentLine.contains("<flag") || firstContentLine.startsWith("<?xml") || firstContentLine.startsWith("<map") || firstContentLine.startsWith("<package")) {
-                StringBuilder sb = new StringBuilder();
-                for (String l : allLines) sb.append(l).append('\n');
-                Document doc = DocumentBuilderFactory.newInstance().newDocumentBuilder()
-                        .parse(new InputSource(new StringReader(sb.toString())));
-
-                NodeList flags = doc.getElementsByTagName("flag");
-                for (int i = 0; i < flags.getLength(); i++) {
-                    Element el = (Element) flags.item(i);
-                    String name = el.getAttribute("name");
-                    String type = el.getAttribute("type");
-                    String value = el.getAttribute("value");
-                    if (name.isEmpty() || name.startsWith("_")) continue;
-
-                    editor.remove(name);
-                    if ("boolean".equalsIgnoreCase(type)) {
-                        editor.putBoolean(name, Boolean.parseBoolean(value));
-                    } else if ("float".equalsIgnoreCase(type) || "double".equalsIgnoreCase(type)) {
-                        try { editor.putFloat(name, Float.parseFloat(value)); }
-                        catch (Exception ex) { editor.putString(name, value); }
-                    } else if ("long".equalsIgnoreCase(type) || "int".equalsIgnoreCase(type) || "integer".equalsIgnoreCase(type)) {
-                        try { editor.putLong(name, Long.parseLong(value)); }
-                        catch (Exception ex) { editor.putLong(name, 1L); }
-                    } else {
-                        editor.putString(name, value);
-                    }
-                    if (!PhotoFlagsRegistry.FLAG_MAP.containsKey(name)) {
-                        customKeys.add(name);
-                    }
-                    count++;
-                }
-
-                NodeList booleans = doc.getElementsByTagName("boolean");
-                for (int i = 0; i < booleans.getLength(); i++) {
-                    Element el = (Element) booleans.item(i);
-                    String name = el.getAttribute("name");
-                    if (!name.isEmpty() && !name.startsWith("_")) {
-                        editor.remove(name);
-                        editor.putBoolean(name, Boolean.parseBoolean(el.getAttribute("value")));
-                        if (!PhotoFlagsRegistry.FLAG_MAP.containsKey(name)) {
-                            customKeys.add(name);
-                        }
-                        count++;
+            } else if (first.contains("<flag") || first.startsWith("<?xml") || first.startsWith("<map") || first.startsWith("<package")) {
+                Document doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(new InputSource(new StringReader(full.toString())));
+                for (String tag : new String[]{"flag", "boolean", "long", "string"}) {
+                    NodeList nodes = doc.getElementsByTagName(tag);
+                    for (int i = 0; i < nodes.getLength(); i++) {
+                        Element el = (Element) nodes.item(i); String k = el.getAttribute("name"); if (k.isEmpty() || k.startsWith("_")) continue;
+                        ed.remove(k); writeTypedFlag(ed, k, "flag".equals(tag) ? el.getAttribute("type") : tag, "string".equals(tag) ? el.getTextContent() : el.getAttribute("value"));
+                        if (!PhotoFlagsRegistry.FLAG_MAP.containsKey(k)) customKeys.add(k); count++;
                     }
                 }
-                NodeList longs = doc.getElementsByTagName("long");
-                for (int i = 0; i < longs.getLength(); i++) {
-                    Element el = (Element) longs.item(i);
-                    String name = el.getAttribute("name");
-                    if (!name.isEmpty() && !name.startsWith("_")) {
-                        editor.remove(name);
-                        try { editor.putLong(name, Long.parseLong(el.getAttribute("value"))); }
-                        catch (Exception ignored) {}
-                        if (!PhotoFlagsRegistry.FLAG_MAP.containsKey(name)) {
-                            customKeys.add(name);
-                        }
-                        count++;
-                    }
-                }
-                NodeList strings = doc.getElementsByTagName("string");
-                for (int i = 0; i < strings.getLength(); i++) {
-                    Element el = (Element) strings.item(i);
-                    String name = el.getAttribute("name");
-                    if (!name.isEmpty() && !name.startsWith("_")) {
-                        editor.remove(name);
-                        editor.putString(name, el.getTextContent());
-                        if (!PhotoFlagsRegistry.FLAG_MAP.containsKey(name)) {
-                            customKeys.add(name);
-                        }
-                        count++;
-                    }
-                }
-            } else {
-                for (String l : allLines) {
-                    if (parseAndApplyKeyValueLine(l, editor, customKeys)) {
-                        count++;
-                    }
-                }
-            }
-
-            editor.putStringSet(CUSTOM_FLAGS_KEY, customKeys).apply();
-            GooglePhotosAccountAvatar.syncOneGoogleFlags(activity);
-        } catch (Exception e) {
-            Logger.printException(() -> "Streaming import failed", e);
-        }
+            } else for (String l : lines) if (parseKvLine(l, ed, customKeys)) count++;
+            ed.putStringSet(CUSTOM_FLAGS_KEY, customKeys).apply(); GooglePhotosAccountAvatar.syncOneGoogleFlags(a);
+        } catch (Exception e) { Logger.printException(() -> "Streaming import failed", e); }
         return count;
     }
 
-    private static String stripQuotes(String s) {
-        if (s == null) return "";
-        s = s.trim();
-        if (s.length() >= 2) {
-            char f = s.charAt(0);
-            char l = s.charAt(s.length() - 1);
-            if ((f == '"' && l == '"') || (f == 39 && l == 39)) {
-                return s.substring(1, s.length() - 1).trim();
-            }
-        }
+    private static String stripCommentAndQuotes(String s) {
+        if (s == null) return ""; s = s.trim();
+        for (String c : new String[]{"#", "//", ";"}) { int i = s.indexOf(c); if (i != -1) s = s.substring(0, i).trim(); }
+        if (s.length() >= 2 && ((s.charAt(0) == '"' && s.charAt(s.length() - 1) == '"') || (s.charAt(0) == '\'' && s.charAt(s.length() - 1) == '\''))) s = s.substring(1, s.length() - 1).trim();
         return s;
     }
 
-    private static boolean parseAndApplyKeyValueLine(String line, SharedPreferences.Editor editor, Set<String> customKeys) {
-        if (line == null) return false;
-        line = line.trim();
-        if (line.isEmpty() || line.startsWith("#") || line.startsWith("//") || line.startsWith(";") || line.startsWith("<!--")) {
-            return false;
-        }
-
-        int eqIdx = line.indexOf('=');
-        if (eqIdx <= 0) return false;
-
-        String k = line.substring(0, eqIdx).trim();
-        if (k.isEmpty() || k.startsWith("#") || k.startsWith("//") || k.startsWith(";")) {
-            return false;
-        }
-
-        String v = line.substring(eqIdx + 1).trim();
-
-        // Strip inline comments (#, //, ;)
-        int commentHash = v.indexOf('#');
-        if (commentHash != -1) v = v.substring(0, commentHash).trim();
-
-        int commentSlash = v.indexOf("//");
-        if (commentSlash != -1) v = v.substring(0, commentSlash).trim();
-
-        int commentSemi = v.indexOf(';');
-        if (commentSemi != -1) v = v.substring(0, commentSemi).trim();
-
-        // Strip surrounding quotes ("value" or 'value')
-        v = stripQuotes(v);
-
-        if (v.isEmpty()) return false;
-
-        // Clean out any existing dirty type entry in SharedPreferences before putting correct type
-        editor.remove(k);
-
-        if (v.equalsIgnoreCase("true")) {
-            editor.putBoolean(k, true);
-        } else if (v.equalsIgnoreCase("false")) {
-            editor.putBoolean(k, false);
-        } else if (v.matches("^-?\\d+$")) {
-            try {
-                editor.putLong(k, Long.parseLong(v));
-            } catch (Exception ex) {
-                editor.putString(k, v);
-            }
-        } else if (v.matches("^-?\\d*\\.\\d+$")) {
-            try {
-                editor.putFloat(k, Float.parseFloat(v));
-            } catch (Exception ex) {
-                editor.putString(k, v);
-            }
-        } else {
-            editor.putString(k, v);
-        }
-
-        if (!PhotoFlagsRegistry.FLAG_MAP.containsKey(k)) {
-            customKeys.add(k);
-        }
-        return true;
+    private static boolean parseKvLine(String line, SharedPreferences.Editor ed, Set<String> customKeys) {
+        if (line == null) return false; String l = line.trim(); int eq = isCommentLine(l) ? -1 : l.indexOf('='); if (eq <= 0) return false;
+        String k = l.substring(0, eq).trim(), v = stripCommentAndQuotes(l.substring(eq + 1));
+        if (k.isEmpty() || v.isEmpty() || isCommentLine(k)) return false;
+        ed.remove(k);
+        if (v.equalsIgnoreCase("true") || v.equalsIgnoreCase("false")) ed.putBoolean(k, v.equalsIgnoreCase("true"));
+        else if (v.matches("^-?\\d+$")) writeTypedFlag(ed, k, "long", v);
+        else if (v.matches("^-?\\d*\\.\\d+$")) writeTypedFlag(ed, k, "float", v);
+        else ed.putString(k, v);
+        if (!PhotoFlagsRegistry.FLAG_MAP.containsKey(k)) customKeys.add(k); return true;
     }
 
-    private static void applyEntry(SharedPreferences.Editor editor, String key, Object val) {
-        if (val instanceof Boolean) {
-            editor.putBoolean(key, (Boolean) val);
-        } else if (val instanceof Float || val instanceof Double) {
-            editor.putFloat(key, ((Number) val).floatValue());
-        } else if (val instanceof Number) {
-            editor.putLong(key, ((Number) val).longValue());
-        } else {
-            editor.putString(key, String.valueOf(val));
-        }
+    private static void writeTypedFlag(SharedPreferences.Editor ed, String k, String type, String v) {
+        if ("boolean".equalsIgnoreCase(type)) ed.putBoolean(k, Boolean.parseBoolean(v));
+        else if ("float".equalsIgnoreCase(type) || "double".equalsIgnoreCase(type)) try { ed.putFloat(k, Float.parseFloat(v)); } catch (Exception ex) { ed.putString(k, v); }
+        else if ("long".equalsIgnoreCase(type) || "int".equalsIgnoreCase(type) || "integer".equalsIgnoreCase(type)) try { ed.putLong(k, Long.parseLong(v)); } catch (Exception ex) { ed.putString(k, v); }
+        else ed.putString(k, v);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Single-Flag Addition & Value Edit Dialogs
-    // ─────────────────────────────────────────────────────────────────────────
-
-    private static void showAddCustomFlagDialog(Activity activity, SharedPreferences prefs, Runnable onRefresh) {
-        float density = activity.getResources().getDisplayMetrics().density;
-        Theme theme = Theme.get(activity);
-        LinearLayout layout = new LinearLayout(activity);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        int p = (int) (18 * density);
-        layout.setPadding(p, 0, p, (int) (8 * density));
-
-        TextView tvTypeLabel = new TextView(activity);
-        tvTypeLabel.setText("Flag Data Type:");
-        tvTypeLabel.setTextSize(12);
-        tvTypeLabel.setTextColor(theme.textSecondary);
-        tvTypeLabel.setPadding(0, 0, 0, (int) (6 * density));
-        layout.addView(tvTypeLabel);
-
-        LinearLayout typeRow = new LinearLayout(activity);
-        typeRow.setOrientation(LinearLayout.HORIZONTAL);
-        typeRow.setGravity(Gravity.CENTER_VERTICAL);
-        typeRow.setPadding(0, 0, 0, (int) (10 * density));
-
-        int[] selectedType = new int[]{0}; // 0=Boolean, 1=Long, 2=Float, 3=String
-        TextView[] typeButtons = new TextView[4];
-        String[] typeNames = new String[]{"Boolean", "Long", "Float", "String"};
-
-        EditText etKey = new EditText(activity);
-        etKey.setHint("Flag ID (e.g. 45705305)");
-        etKey.setTextSize(14);
-        etKey.setTextColor(theme.textPrimary);
-        etKey.setHintTextColor(theme.textSecondary);
-        etKey.setBackground(createRoundedDrawable(theme.searchInputBg, 10 * density));
-        int pad = (int) (10 * density);
-        etKey.setPadding(pad, pad, pad, pad);
-
-        EditText etVal = new EditText(activity);
-        etVal.setText("true");
-        etVal.setHint("Value (true / false)");
-        etVal.setTextSize(14);
-        etVal.setTextColor(theme.textPrimary);
-        etVal.setHintTextColor(theme.textSecondary);
-        etVal.setBackground(createRoundedDrawable(theme.searchInputBg, 10 * density));
-        etVal.setPadding(pad, pad, pad, pad);
-        LinearLayout.LayoutParams vLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        vLp.setMargins(0, (int) (8 * density), 0, 0);
-        etVal.setLayoutParams(vLp);
-
-        Runnable updateTypeButtons = () -> {
+    private static void showAddCustomFlagDialog(Activity a, SharedPreferences prefs, Runnable onRefresh) {
+        float d = a.getResources().getDisplayMetrics().density; Theme theme = Theme.get(a);
+        LinearLayout layout = pad(col(a), dp(d, 18), 0, dp(d, 18), dp(d, 8)), typeRow = pad(row(a), 0, 0, 0, dp(d, 10));
+        layout.addView(pad(tv(a, "Flag Data Type:", 12f, theme.textSecondary, false), 0, 0, 0, dp(d, 6)));
+        int[] sel = {0}; String[] types = {"Boolean", "Long", "Float", "String"}; TextView[] btns = new TextView[4];
+        EditText etKey = makeStyledInput(a, d, theme, "Flag ID (e.g. 45705305)", 14f, 10), etVal = makeStyledInput(a, d, theme, "true or false", 14f, 10); etVal.setText("true");
+        Runnable refresh = () -> {
             for (int i = 0; i < 4; i++) {
-                boolean isSel = (selectedType[0] == i);
-                typeButtons[i].setBackground(createActionPillDrawable(isSel ? theme.primary : theme.searchInputBg, 8 * density));
-                typeButtons[i].setTextColor(isSel ? theme.onPrimary : theme.textPrimary);
+                boolean act = sel[0] == i; btns[i].setBackground(ripplePillDrawable(act ? theme.primary : theme.searchInputBg, 0x22888888, Color.TRANSPARENT, 0, 8 * d));
+                btns[i].setTextColor(act ? theme.onPrimary : theme.textPrimary);
             }
-            if (selectedType[0] == 0) {
-                etVal.setHint("true or false");
-                if (etVal.getText().toString().isEmpty() || etVal.getText().toString().equals("0")) etVal.setText("true");
-            } else if (selectedType[0] == 1) {
-                etVal.setHint("Integer value (e.g. 2, 3)");
-                if (etVal.getText().toString().equals("true") || etVal.getText().toString().equals("false")) etVal.setText("1");
-            } else if (selectedType[0] == 2) {
-                etVal.setHint("Decimal value (e.g. 1.5, 2.0)");
-                if (etVal.getText().toString().equals("true") || etVal.getText().toString().equals("false")) etVal.setText("1.0");
-            } else {
-                etVal.setHint("String value");
-            }
+            etVal.setHint(sel[0] == 0 ? "true or false" : sel[0] == 1 ? "Integer value (e.g. 2, 3)" : sel[0] == 2 ? "Decimal value (e.g. 1.5, 2.0)" : "String value");
         };
-
         for (int i = 0; i < 4; i++) {
-            final int tIdx = i;
-            TextView b = new TextView(activity);
-            b.setText(typeNames[i]);
-            b.setTextSize(11.5f);
-            b.setTypeface(null, Typeface.BOLD);
-            b.setGravity(Gravity.CENTER);
-            b.setClickable(true);
-            b.setFocusable(true);
-            int tPadH = (int) (6 * density);
-            int tPadV = (int) (7 * density);
-            b.setPadding(tPadH, tPadV, tPadH, tPadV);
-            LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            if (i > 0) bLp.setMargins((int) (4 * density), 0, 0, 0);
-            b.setLayoutParams(bLp);
-            b.setOnClickListener(v -> {
-                selectedType[0] = tIdx;
-                updateTypeButtons.run();
-            });
-            typeButtons[i] = b;
-            typeRow.addView(b);
+            final int ti = i; TextView b = pad(tv(a, types[i], 11.5f, theme.textPrimary, true), dp(d, 6), dp(d, 7));
+            b.setGravity(Gravity.CENTER); clickable(b, () -> { sel[0] = ti; refresh.run(); });
+            btns[i] = b; typeRow.addView(b, margins(lp(0, WRAP, 1f), i > 0 ? dp(d, 4) : 0, 0, 0, 0));
         }
-        updateTypeButtons.run();
-
-        layout.addView(typeRow);
-        layout.addView(etKey);
-        layout.addView(etVal);
-
-        Dialog dialog = createM3ActionDialog(activity, "Add Custom Flag", layout, "Save", () -> {
-            String k = etKey.getText().toString().trim();
-            String v = etVal.getText().toString().trim();
-            if (!k.isEmpty() && !v.isEmpty()) {
-                SharedPreferences.Editor ed = prefs.edit();
-                if (selectedType[0] == 0) {
-                    ed.putBoolean(k, Boolean.parseBoolean(v));
-                } else if (selectedType[0] == 1) {
-                    try {
-                        ed.putLong(k, Long.parseLong(v));
-                    } catch (Exception ex) {
-                        ed.putString(k, v);
-                    }
-                } else if (selectedType[0] == 2) {
-                    try {
-                        ed.putFloat(k, Float.parseFloat(v));
-                    } catch (Exception ex) {
-                        ed.putString(k, v);
-                    }
-                } else {
-                    ed.putString(k, v);
-                }
-                if (!PhotoFlagsRegistry.FLAG_MAP.containsKey(k)) {
-                    Set<String> custom = new HashSet<>(prefs.getStringSet(CUSTOM_FLAGS_KEY, Collections.emptySet()));
-                    custom.add(k);
-                    ed.putStringSet(CUSTOM_FLAGS_KEY, custom);
-                }
-                ed.apply();
-                if ("45781251".equals(k) || "45531621".equals(k) || "45531625".equals(k)) {
-                    GooglePhotosAccountAvatar.syncOneGoogleFlags(activity);
-                }
-                Toast.makeText(activity, "✓ Saved custom flag (" + typeNames[selectedType[0]] + ")", Toast.LENGTH_SHORT).show();
-                onRefresh.run();
-            }
-        });
-        dialog.show();
+        refresh.run(); layout.addView(typeRow); layout.addView(etKey); layout.addView(etVal, margins(lp(MATCH, WRAP), 0, dp(d, 8), 0, 0));
+        createM3ActionDialog(a, "Add Custom Flag", layout, "Save", () -> {
+            String k = etKey.getText().toString().trim(), v = etVal.getText().toString().trim(); if (k.isEmpty() || v.isEmpty()) return;
+            SharedPreferences.Editor ed = prefs.edit(); writeTypedFlag(ed, k, types[sel[0]], v);
+            if (!PhotoFlagsRegistry.FLAG_MAP.containsKey(k)) { Set<String> c = new HashSet<>(prefs.getStringSet(CUSTOM_FLAGS_KEY, Collections.emptySet())); c.add(k); ed.putStringSet(CUSTOM_FLAGS_KEY, c); }
+            ed.apply(); maybeSyncAvatar(a, k); toast(a, "✓ Saved custom flag (" + types[sel[0]] + ")", false); onRefresh.run();
+        }).show();
     }
 
-    private static void showEditValueDialog(Activity activity, SharedPreferences prefs,
-                                            String key, String title, Object currentVal,
-                                            Runnable onRefresh) {
-        float density = activity.getResources().getDisplayMetrics().density;
-        Theme theme = Theme.get(activity);
-        LinearLayout layout = new LinearLayout(activity);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        int p = (int) (18 * density);
-        layout.setPadding(p, 0, p, (int) (8 * density));
-
-        String typeDesc = (currentVal instanceof Boolean) ? "Boolean"
-                : (currentVal instanceof Float || currentVal instanceof Double) ? "Float (Decimal)"
-                : (currentVal instanceof Number) ? "Long (Integer)" : "String";
-
-        TextView tvDesc = new TextView(activity);
-        tvDesc.setText("Editing " + typeDesc + " for:\n" + title);
-        tvDesc.setTextSize(13);
-        tvDesc.setTextColor(theme.textSecondary);
-        tvDesc.setPadding(0, 0, 0, (int) (8 * density));
-        layout.addView(tvDesc);
-
-        EditText etVal = new EditText(activity);
-        etVal.setText(String.valueOf(currentVal));
-        etVal.setTextSize(14);
-        etVal.setTextColor(theme.textPrimary);
-        etVal.setHintTextColor(theme.textSecondary);
-        etVal.setBackground(createRoundedDrawable(theme.searchInputBg, 10 * density));
-        int pad = (int) (10 * density);
-        etVal.setPadding(pad, pad, pad, pad);
-        layout.addView(etVal);
-
-        Dialog dialog = createM3ActionDialog(activity, "Edit Flag Value", layout, "Save", () -> {
-            String v = etVal.getText().toString().trim();
-            if (!v.isEmpty()) {
-                SharedPreferences.Editor ed = prefs.edit();
-                if (currentVal instanceof Boolean) {
-                    ed.putBoolean(key, Boolean.parseBoolean(v));
-                } else if (currentVal instanceof Float || currentVal instanceof Double) {
-                    try {
-                        ed.putFloat(key, Float.parseFloat(v));
-                    } catch (Exception ex) {
-                        ed.putString(key, v);
-                    }
-                } else if (currentVal instanceof Number) {
-                    try {
-                        ed.putLong(key, Long.parseLong(v));
-                    } catch (Exception ex) {
-                        try {
-                            ed.putFloat(key, Float.parseFloat(v));
-                        } catch (Exception ex2) {
-                            ed.putString(key, v);
-                        }
-                    }
-                } else {
-                    ed.putString(key, v);
-                }
-                ed.apply();
-                if ("45781251".equals(key) || "45531621".equals(key) || "45531625".equals(key)) {
-                    GooglePhotosAccountAvatar.syncOneGoogleFlags(activity);
-                }
-                Toast.makeText(activity, "Updated " + title, Toast.LENGTH_SHORT).show();
-                onRefresh.run();
-            }
-        });
-        dialog.show();
+    private static void showEditValueDialog(Activity a, SharedPreferences prefs, String key, String title, Object cur, Runnable onRefresh) {
+        float d = a.getResources().getDisplayMetrics().density; Theme theme = Theme.get(a);
+        LinearLayout layout = pad(col(a), dp(d, 18), 0, dp(d, 18), dp(d, 8));
+        layout.addView(pad(tv(a, "Editing " + typeLabel(cur, true) + " for:\n" + title, 13f, theme.textSecondary, false), 0, 0, 0, dp(d, 8)));
+        EditText etVal = makeStyledInput(a, d, theme, null, 14f, 10); etVal.setText(String.valueOf(cur)); layout.addView(etVal);
+        createM3ActionDialog(a, "Edit Flag Value", layout, "Save", () -> {
+            String v = etVal.getText().toString().trim(); if (v.isEmpty()) return;
+            SharedPreferences.Editor ed = prefs.edit(); writeTypedFlag(ed, key, typeLabel(cur, false), v);
+            ed.apply(); maybeSyncAvatar(a, key); toast(a, "Updated " + title, false); onRefresh.run();
+        }).show();
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Helpers & UI Components
-    // ─────────────────────────────────────────────────────────────────────────
-
-    private static View createHeaderIconButton(Activity activity, Drawable iconDrawable, int touchSizePx, int iconSizePx) {
-        FrameLayout box = new FrameLayout(activity);
-        box.setClickable(true);
-        box.setFocusable(true);
-        box.setLayoutParams(new LinearLayout.LayoutParams(touchSizePx, touchSizePx));
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            TypedValue outValue = new TypedValue();
-            activity.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, outValue, true);
-            box.setBackgroundResource(outValue.resourceId);
-        }
-
-        ImageView iv = new ImageView(activity);
-        iv.setImageDrawable(iconDrawable);
-        FrameLayout.LayoutParams ivLp = new FrameLayout.LayoutParams(iconSizePx, iconSizePx, Gravity.CENTER);
-        iv.setLayoutParams(ivLp);
-        box.addView(iv);
-        return box;
+    private static EditText makeStyledInput(Activity a, float d, Theme theme, String hint, float sp, float radiusDp) {
+        EditText et = new EditText(a); if (hint != null) et.setHint(hint); et.setTextSize(sp); et.setTextColor(theme.textPrimary); et.setHintTextColor(theme.textSecondary);
+        et.setBackground(roundedDrawable(theme.searchInputBg, radiusDp * d)); int p = dp(d, radiusDp); et.setPadding(p, p, p, p); return et;
     }
 
-    private static View createHeaderIconButton(Activity activity, Drawable iconDrawable, int touchSizePx) {
-        return createHeaderIconButton(activity, iconDrawable, touchSizePx, (int) (touchSizePx * 0.55f));
-    }
-
-    private static Drawable createActionPillDrawable(int bgColor, float radiusPx) {
-        GradientDrawable shape = new GradientDrawable();
-        shape.setCornerRadius(radiusPx);
-        shape.setColor(bgColor);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            GradientDrawable mask = new GradientDrawable();
-            mask.setCornerRadius(radiusPx);
-            mask.setColor(Color.WHITE);
-            ColorStateList rippleColor = ColorStateList.valueOf(0x22888888);
-            return new RippleDrawable(rippleColor, shape, mask);
-        }
-        return shape;
-    }
-
-    private static LinearLayout createQuickActionPill(Activity activity, int iconType, String text, float density, Theme theme) {
-        LinearLayout pill = new LinearLayout(activity);
-        pill.setOrientation(LinearLayout.HORIZONTAL);
-        pill.setGravity(Gravity.CENTER);
-        pill.setClickable(true);
-        pill.setFocusable(true);
-        pill.setMinimumHeight((int) (38 * density));
-        int padH = (int) (3.5f * density);
-        int padV = (int) (8.5f * density);
-        pill.setPadding(padH, padV, padH, padV);
-        pill.setBackground(createActionPillDrawable(theme.surfaceContainer, 14 * density));
-
-        ImageView iv = new ImageView(activity);
-        int iconSize = (int) (15 * density);
-        LinearLayout.LayoutParams ivLp = new LinearLayout.LayoutParams(iconSize, iconSize);
-        ivLp.rightMargin = (int) (3.5f * density);
-        iv.setLayoutParams(ivLp);
-        iv.setImageDrawable(new MaterialVectorDrawable(iconType, theme.textPrimary));
-        pill.addView(iv);
-
-        TextView tv = new TextView(activity);
-        tv.setText(text);
-        tv.setTextSize(11f);
-        tv.setTypeface(null, Typeface.BOLD);
-        tv.setTextColor(theme.textPrimary);
-        tv.setIncludeFontPadding(false);
-        tv.setSingleLine(true);
-        tv.setEllipsize(TextUtils.TruncateAt.END);
-        pill.addView(tv);
-
+    private static LinearLayout quickPill(Activity a, int iconType, String text, float d, Theme theme) {
+        LinearLayout pill = pad(row(a, Gravity.CENTER), dp(d, 3.5f), dp(d, 8.5f)); pill.setMinimumHeight(dp(d, 38));
+        pill.setBackground(ripplePillDrawable(theme.surfaceContainer, 0x22888888, Color.TRANSPARENT, 0, 14 * d));
+        ImageView iv = new ImageView(a); iv.setImageDrawable(new MaterialVectorDrawable(iconType, theme.textPrimary));
+        pill.addView(iv, margins(lp(dp(d, 15), dp(d, 15)), 0, 0, dp(d, 3.5f), 0));
+        TextView v = tv(a, text, 11f, theme.textPrimary, true); v.setIncludeFontPadding(false); singleLine(v); pill.addView(v);
         return pill;
     }
 
-    private static GradientDrawable createCardDrawable(boolean active, float density, Theme theme) {
-        GradientDrawable gd = new GradientDrawable();
-        gd.setCornerRadius(16 * density);
-        gd.setColor(active ? theme.cardActive : theme.card);
-        gd.setStroke(active ? (int) (1.5f * density) : (int) (1 * density),
-                active ? theme.cardBorderActive : theme.cardBorder);
-        return gd;
+    private static GradientDrawable cardBg(boolean active, float d, Theme t) {
+        return outlinedDrawable(active ? t.cardActive : t.card, active ? t.cardBorderActive : t.cardBorder, dp(d, active ? 1.5f : 1f), 16 * d);
     }
-
-    private static GradientDrawable createCardDrawable(boolean active, float density) {
-        return createCardDrawable(active, density, Theme.get(null));
-    }
-
-    private static GradientDrawable createRoundedDrawable(int color, float radiusPx) {
-        GradientDrawable gd = new GradientDrawable();
-        gd.setCornerRadius(radiusPx);
-        gd.setColor(color);
-        return gd;
-    }
-
-    private static GradientDrawable createRoundedCardDrawable(int bgColor, int strokeColor, float radius) {
-        GradientDrawable d = new GradientDrawable();
-        d.setShape(GradientDrawable.RECTANGLE);
-        d.setCornerRadius(radius);
-        d.setColor(bgColor);
-        d.setStroke(1, strokeColor);
-        return d;
-    }
-
-    public static Dialog createM3Dialog(Activity activity, String title, View customView) {
-        float density = activity.getResources().getDisplayMetrics().density;
-        Theme theme = Theme.get(activity);
-        Dialog d = new Dialog(activity);
-        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
-
-        LinearLayout root = new LinearLayout(activity);
-        root.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable dialogBg = new GradientDrawable();
-        dialogBg.setCornerRadius(28 * density);
-        dialogBg.setColor(theme.surface);
-        dialogBg.setStroke((int) Math.max(1, density), theme.cardBorder);
-        root.setBackground(dialogBg);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            root.setOutlineProvider(new ViewOutlineProvider() {
-                @Override
-                public void getOutline(View view, Outline outline) {
-                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), 28 * density);
-                }
-            });
-            root.setClipToOutline(true);
-        }
-
-        LinearLayout header = new LinearLayout(activity);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        int pad = (int) (20 * density);
-        header.setPadding(pad, pad, pad, (int) (8 * density));
-
-        TextView tvT = new TextView(activity);
-        tvT.setText(title);
-        tvT.setTextSize(17.5f);
-        tvT.setTextColor(theme.textPrimary);
-        tvT.setTypeface(null, Typeface.BOLD);
-        header.addView(tvT, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        View btnClose = MorpheUiPrimitives.createHeaderIconButton(
-                activity,
-                new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_CLOSE, theme.textSecondary),
-                density, theme, "Close", d::dismiss);
-        ((LinearLayout.LayoutParams) btnClose.getLayoutParams()).setMargins(0, 0, (int) (-8 * density), 0);
-        header.addView(btnClose);
-        root.addView(header);
-
-        if (customView != null) {
-            root.addView(customView);
-        }
-
-        d.setContentView(root);
-        Window w = d.getWindow();
-        if (w != null) {
-            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            int screenWidth = activity.getResources().getDisplayMetrics().widthPixels;
-            w.setLayout(Math.min((int) (screenWidth * 0.90f), (int) (460 * density)), ViewGroup.LayoutParams.WRAP_CONTENT);
-            w.setGravity(Gravity.CENTER);
-        }
-        return d;
-    }
-
-    public static Dialog createM3ActionDialog(Activity activity, String title, View customView,
-                                               String actionText, Runnable onAction) {
-        return createM3ActionDialog(activity, title, customView, actionText, onAction, false);
-    }
-
-    public static Dialog createM3ActionDialog(Activity activity, String title, View customView,
-                                               String actionText, Runnable onAction, boolean isDestructive) {
-        float density = activity.getResources().getDisplayMetrics().density;
-        Theme theme = Theme.get(activity);
-        Dialog d = createM3Dialog(activity, title, customView);
-
-        LinearLayout actions = new LinearLayout(activity);
-        actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        int p = (int) (20 * density);
-        actions.setPadding(p, (int) (8 * density), p, (int) (18 * density));
-
-        TextView btnCancel = new TextView(activity);
-        btnCancel.setText("Cancel");
-        btnCancel.setTextSize(13.5f);
-        btnCancel.setTypeface(null, Typeface.BOLD);
-        btnCancel.setTextColor(theme.primary);
-        btnCancel.setGravity(Gravity.CENTER);
-        btnCancel.setClickable(true);
-        btnCancel.setFocusable(true);
-        int padH = (int) (16 * density);
-        int padV = (int) (9.5f * density);
-        btnCancel.setPadding(padH, padV, padH, padV);
-        btnCancel.setBackground(createActionPillDrawable(theme.surfaceContainer, 18 * density));
-        btnCancel.setOnClickListener(v -> d.dismiss());
-        LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cLp.setMargins(0, 0, (int) (10 * density), 0);
-        actions.addView(btnCancel, cLp);
-
-        TextView btnOk = new TextView(activity);
-        btnOk.setText(actionText);
-        btnOk.setTextSize(13.5f);
-        btnOk.setTypeface(null, Typeface.BOLD);
-        btnOk.setTextColor(theme.onPrimary);
-        btnOk.setGravity(Gravity.CENTER);
-        btnOk.setClickable(true);
-        btnOk.setFocusable(true);
-        btnOk.setPadding((int) (20 * density), padV, (int) (20 * density), padV);
-        int actionBg = isDestructive
-                ? (theme.isDark ? 0xFFBA1A1A : 0xFFB3261E)
-                : theme.primary;
-        btnOk.setBackground(createActionPillDrawable(actionBg, 18 * density));
-        btnOk.setOnClickListener(v -> {
-            d.dismiss();
-            if (onAction != null) onAction.run();
-        });
-        actions.addView(btnOk, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        ((LinearLayout) ((ViewGroup) d.findViewById(android.R.id.content)).getChildAt(0)).addView(actions);
-
-        return d;
-    }
-
-    public static Dialog createM3MessageDialog(Activity activity, String title, CharSequence message,
-                                               String actionText, Runnable onAction, boolean isDestructive) {
-        float density = activity.getResources().getDisplayMetrics().density;
-        Theme theme = Theme.get(activity);
-        LinearLayout layout = new LinearLayout(activity);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        int padH = (int) (22 * density);
-        layout.setPadding(padH, (int) (4 * density), padH, (int) (12 * density));
-
-        TextView tv = new TextView(activity);
-        tv.setText(message);
-        tv.setTextSize(13.5f);
-        tv.setTextColor(theme.textPrimary);
-        tv.setLineSpacing(0, 1.25f);
-        layout.addView(tv);
-
-        return createM3ActionDialog(activity, title, layout, actionText, onAction, isDestructive);
-    }
-
-    private static void restartApp(Activity activity) {
-        try {
-            Intent intent = activity.getPackageManager().getLaunchIntentForPackage(activity.getPackageName());
-            if (intent != null) {
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                activity.startActivity(intent);
-            }
-            android.os.Process.killProcess(android.os.Process.myPid());
-            System.exit(0);
-        } catch (Throwable t) {
-            Logger.printException(() -> "Error restarting Photos app", t);
-        }
-    }
+    public static Dialog createM3Dialog(Activity a, String title, View v) { return MorpheUiPrimitives.createM3Dialog(a, title, v); }
+    public static Dialog createM3ActionDialog(Activity a, String title, View v, String ok, Runnable r) { return MorpheUiPrimitives.createM3ActionDialog(a, title, v, ok, r, false); }
+    public static Dialog createM3ActionDialog(Activity a, String title, View v, String ok, Runnable r, boolean destr) { return MorpheUiPrimitives.createM3ActionDialog(a, title, v, ok, r, destr); }
+    public static Dialog createM3MessageDialog(Activity a, String title, CharSequence msg, String ok, Runnable r, boolean destr) { return MorpheUiPrimitives.createM3MessageDialog(a, title, msg, ok, r, destr); }
 }

@@ -1,84 +1,26 @@
 package me.toidicakhia.patches.vtvgo
 
-import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.InstallerType
 import app.morphe.patcher.patch.PatchAvailability
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.stringOption
+import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.shared.Constants.VTVGO_COMPATIBILITY
 import me.toidicakhia.patches.shared.gms.GmsConstants.GMS_CORE_VENDOR_GROUP_ID
 import me.toidicakhia.patches.shared.gms.MicroGResourceSession
-import me.toidicakhia.patches.shared.gms.applyMicroGManifestEdits
+import me.toidicakhia.patches.shared.gms.isValidSha1Hex
 import me.toidicakhia.patches.shared.gms.isValidVendorGroupId
+import me.toidicakhia.patches.shared.gms.microGResourcePatch
+import me.toidicakhia.patches.shared.gms.patchPlayServicesCredentialRouting
 import me.toidicakhia.patches.shared.gms.rewriteMicroGStrings
 
 private const val VTVGO_PACKAGE_NAME = "vn.vtv.vtvgo"
 
-// Lowercase form of ORIGINAL_CERT_SHA1 in VtvgoSpoofFirebaseCertPatch: the
-// original VTVGo signing-certificate SHA-1 MicroG presents when Google
-// Sign-In requests an ID token for this package.
+// Lowercase form of the signing certificate SHA-1 shared with
+// VtvgoSpoofFirebaseCertPatch: the original VTVGo signing-certificate SHA-1
+// MicroG presents when Google Sign-In requests an ID token for this package.
 internal const val VTVGO_ORIGINAL_CERT_SHA1 = "4a659e758c7170c3a2252f21fac6362dfa353ff5"
-internal val VTVGO_CERT_SHA1_HEX = Regex("^[0-9A-Fa-f]{40}$")
-
-context(_: BytecodePatchContext)
-private fun Fingerprint.stubReturnInt(value: Int): Boolean {
-    val target = methodOrNull ?: return false
-    target.addInstructions(
-        0,
-        """
-            const/4 v0, $value
-            return v0
-        """,
-    )
-    return true
-}
-
-context(_: BytecodePatchContext)
-private fun Fingerprint.stubVoid(): Boolean {
-    val target = methodOrNull ?: return false
-    target.addInstructions(0, "return-void")
-    return true
-}
-
-context(_: BytecodePatchContext)
-private fun Fingerprint.stubReturnFalse(): Boolean {
-    val target = methodOrNull ?: return false
-    target.addInstructions(
-        0,
-        """
-            const/4 v0, 0x0
-            return v0
-        """,
-    )
-    return true
-}
-
-private val vtvgoMicroGResourcePatch = resourcePatch {
-    execute {
-        MicroGResourceSession.reset()
-    }
-
-    finalize {
-        try {
-            val (vendorGroupId, permissionReplacements) = MicroGResourceSession.pending ?: return@finalize
-            document("AndroidManifest.xml").use { manifest ->
-                applyMicroGManifestEdits(
-                    manifest,
-                    vendorGroupId,
-                    permissionReplacements,
-                    MicroGResourceSession.spoofedPackageName,
-                    MicroGResourceSession.spoofedSignatureSha1,
-                )
-            }
-        } finally {
-            MicroGResourceSession.reset()
-        }
-    }
-}
 
 /**
  * Repacked VTVGo is signed with a different key, so Google Sign-In fails
@@ -122,7 +64,7 @@ val vtvgoMicroGSupportPatch = bytecodePatch(
         description = "SHA-1 of VTVGo's original signing certificate, presented by MicroG for Google Sign-In. " +
             "Keep in sync with the Spoof Firebase signing certificate patch.",
         required = true,
-        validator = { VTVGO_CERT_SHA1_HEX.matches(it?.trim().orEmpty()) },
+        validator = { isValidSha1Hex(it) },
     )
 
     availability { installer, _ ->
@@ -132,26 +74,29 @@ val vtvgoMicroGSupportPatch = bytecodePatch(
         }
     }
 
-    dependsOn(vtvgoMicroGResourcePatch)
+    dependsOn(microGResourcePatch)
 
     execute {
         val vendorGroupId = gmsCoreVendorGroupId?.trim()?.takeIf { it.isNotEmpty() } ?: GMS_CORE_VENDOR_GROUP_ID
         val sha1 = spoofedSignatureSha1?.trim()?.lowercase()
             ?: throw PatchException("Enter the original signing certificate SHA-1.")
-        if (!VTVGO_CERT_SHA1_HEX.matches(sha1)) {
+        if (!isValidSha1Hex(sha1)) {
             throw PatchException("The signing certificate SHA-1 must be exactly 40 hex characters.")
         }
 
         // Resolve and stub methods before rewriting "com.google.android.gms" strings in bytecode:
         // the availability fingerprints match on that literal.
-        if (!VtvgoGooglePlayServicesCheckFingerprint.stubReturnInt(0)) {
-            throw PatchException("Could not find VtvgoGooglePlayServicesCheckFingerprint.")
-        }
-        VtvgoServiceCheckFingerprint.stubVoid()
+        VtvgoGooglePlayServicesCheckFingerprint.match().method.returnEarly(0)
+        VtvgoServiceCheckFingerprint.match().method.returnEarly()
 
         // Force Credential Manager through CredentialProviderPlayServicesImpl -> MicroG instead of
         // the Android 14+ system Credential Manager, which has no Google provider on MicroG devices.
-        VtvgoFrameworkCredentialProviderFingerprint.stubReturnFalse()
+        VtvgoFrameworkCredentialProviderFingerprint.match().method.returnEarly(false)
+
+        // Keep CredentialProviderPlayServicesImpl.onGetCredential on the Play Services
+        // sign-in path GmsCore implements (upstream GmsCore routing patch; no-op when
+        // this AndroidX build has no 252400000 availability gate).
+        patchPlayServicesCredentialRouting()
 
         val permissionReplacements = rewriteMicroGStrings(vendorGroupId)
 

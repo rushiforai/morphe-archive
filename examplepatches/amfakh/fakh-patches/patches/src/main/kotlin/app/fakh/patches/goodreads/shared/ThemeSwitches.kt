@@ -72,7 +72,65 @@ private fun Document.switchRow(tag: String): Element {
     return wrapper
 }
 
-/** Puts the two theme rows under the Theme row of the Settings screen, hidden until a patch of the app shows them. */
+/** The row of a setting that shows its value, built like the Language and Theme rows: a title, the value, a divider. */
+private fun Document.valueRow(tag: String): Element {
+    fun create(name: String, attributes: Map<String, String>) = createElement(name).also { element ->
+        attributes.forEach { (key, value) -> element.setAttribute(key, value) }
+    }
+    val wrapper = create(
+        "LinearLayout",
+        mapOf(
+            "android:orientation" to "vertical",
+            "android:background" to "?android:selectableItemBackground",
+            "android:focusable" to "true",
+            "android:layout_width" to "match_parent",
+            "android:layout_height" to "wrap_content",
+            "android:visibility" to "gone",
+            "android:tag" to tag,
+        ),
+    )
+    wrapper.appendChild(
+        create(
+            "TextView",
+            mapOf(
+                "style" to "@style/subheader_folio",
+                "android:layout_width" to "wrap_content",
+                "android:layout_height" to "wrap_content",
+                "android:paddingTop" to "@dimen/spacing_small",
+                "android:paddingBottom" to "@dimen/spacing_tiny",
+                "android:paddingStart" to "@dimen/spacing_small",
+                "android:paddingEnd" to "@dimen/spacing_small",
+            ),
+        ),
+    )
+    wrapper.appendChild(
+        create(
+            "TextView",
+            mapOf(
+                "android:textColor" to "@color/colorTextSubdued",
+                "android:layout_width" to "wrap_content",
+                "android:layout_height" to "wrap_content",
+                "android:paddingTop" to "@dimen/spacing_tiny",
+                "android:paddingBottom" to "@dimen/spacing_small",
+                "android:paddingStart" to "@dimen/spacing_small",
+                "android:paddingEnd" to "@dimen/spacing_small",
+            ),
+        ),
+    )
+    wrapper.appendChild(
+        create(
+            "View",
+            mapOf(
+                "style" to "@style/divider",
+                "android:layout_marginStart" to "16dp",
+                "android:layout_marginEnd" to "16dp",
+            ),
+        ),
+    )
+    return wrapper
+}
+
+/** Puts the theme rows under the Theme row of the Settings screen, hidden until a patch of the app shows them. */
 private val settingsRowsPatch = resourcePatch {
     execute {
         val path = "res/layout/settings_and_support_fragment.xml"
@@ -97,6 +155,7 @@ private val settingsRowsPatch = resourcePatch {
                 "app:layout_constraintTop_toBottomOf" to "@id/dark_mode_bar",
             ).forEach { (key, value) -> rows.setAttribute(key, value) }
             listOf(Constants.MATERIAL_YOU, Constants.EXPRESSIVE).forEach { rows.appendChild(xml.switchRow(it.id)) }
+            rows.appendChild(xml.valueRow(Constants.CUSTOM_FONT.id))
             logo.parentNode.insertBefore(rows, logo)
             logo.setAttribute("app:layout_constraintTop_toBottomOf", "@id/divider_bottom")
         }

@@ -2,7 +2,28 @@ package android.view;
 import android.content.Context;
 import android.graphics.drawable.Drawable;
 public class View {
+    public View() { throw new RuntimeException(); }
+    public View(Context context) { throw new RuntimeException(); }
+    public static final int VISIBLE = 0x00000000;
+    public static final int INVISIBLE = 0x00000004;
+    public static final int GONE = 0x00000008;
+
     public Context getContext() { throw new RuntimeException(); }
+    public void setOnClickListener(OnClickListener l) {}
+    public void setVisibility(int visibility) {}
+    public int getVisibility() { throw new RuntimeException(); }
+    public void setEnabled(boolean enabled) {}
+    public boolean isEnabled() { throw new RuntimeException(); }
+    public void setAlpha(float alpha) {}
+    public void setPadding(int left, int top, int right, int bottom) {}
+    public void setBackground(Drawable background) {}
+    public void setLayoutParams(ViewGroup.LayoutParams params) {}
+    public void measure(int widthMeasureSpec, int heightMeasureSpec) {}
+    public int getMeasuredWidth() { throw new RuntimeException(); }
+    public int getMeasuredHeight() { throw new RuntimeException(); }
+    public interface OnClickListener {
+        void onClick(View v);
+    }
     public int getId() { throw new RuntimeException(); }
     public Drawable getBackground() { throw new RuntimeException(); }
     public void setBackgroundColor(int color) {}

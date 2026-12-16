@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-15T09:07:21",
-  "description": "## [1.14.3](https://github.com/anhtuan1402/aqua-patches/compare/v1.14.2...v1.14.3) (2026-12-15)\n\n### 🐛 Bug Fixes\n\n* **Facebook:** pin Android 11+ versionCode 708024899 for 590.1.0.55.111 and clarify Superpack DEX error ([c79aecc](https://github.com/anhtuan1402/aqua-patches/commit/c79aeccc48efde0ab48f3b5a595850b645c67a3b))",
-  "download_url": "https://github.com/anhtuan1402/aqua-patches/releases/download/v1.14.3/patches-1.14.3.mpp",
+  "created_at": "2026-12-16T11:18:42",
+  "description": "## [1.17.0](https://github.com/anhtuan1402/aqua-patches/compare/v1.16.0...v1.17.0) (2026-12-16)\n\n### ✨ New Features\n\n* **Locket:** fix 0.5x ultrawide, add iOS filters & WebP frames, align HUD & smooth 120fps scroll ([d8d8aa7](https://github.com/anhtuan1402/aqua-patches/commit/d8d8aa79035bb4827ffb28cb8e658a6756e78f9e))",
+  "download_url": "https://github.com/anhtuan1402/aqua-patches/releases/download/v1.17.0/patches-1.17.0.mpp",
   "signature_download_url": "",
-  "version": "1.14.3"
+  "version": "1.17.0"
 }

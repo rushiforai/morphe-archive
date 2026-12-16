@@ -29,19 +29,19 @@ private const val BVIEW = "Lcom/blinkit/blink/elements/ui/atoms/text/BlinkitText
 private object V2Title : Fingerprint(definingClass = LEGACY + "cartStripV2/CartStripV2;",
     name = "setData", parameters = listOf(LEGACY + "cartStripV2/CartStripSnippetV2Data;"), returnType = "V")
 private object V3Title : Fingerprint(definingClass = LEGACY + "cartStripV3/CartStripV3;",
-    name = "w", parameters = emptyList(), returnType = "V")
+    name = "v", parameters = emptyList(), returnType = "V")
 private object V3Restore : Fingerprint(definingClass = LEGACY + "cartStripV3/CartStripV3;",
     name = "e", parameters = emptyList(), returnType = "V")
 private object ThreeDTitle : Fingerprint(definingClass = LEGACY + "cartStrip3D/CartStrip3D;",
-    name = "w", parameters = emptyList(), returnType = "V")
+    name = "v", parameters = emptyList(), returnType = "V")
 private object ComposeTitle : Fingerprint(definingClass = COMPOSE + "composable/a;",
-    name = "G", parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"), returnType = "Ljava/lang/Object;")
+    name = "I", parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"), returnType = "Ljava/lang/Object;")
 private object ThreeDCount : Fingerprint(definingClass = LEGACY + "cartStrip3D/CartStrip3D;",
-    name = "u", parameters = emptyList(), returnType = "V")
+    name = "t", parameters = emptyList(), returnType = "V")
 private object V3Count : Fingerprint(definingClass = LEGACY + "cartStripV3/CartStripV3;",
-    name = "u", parameters = emptyList(), returnType = "V")
+    name = "t", parameters = emptyList(), returnType = "V")
 private object V3Update : Fingerprint(definingClass = LEGACY + "cartStripV3/CartStripV3;",
-    name = "y", parameters = listOf(LEGACY + "cartStripV3/CartStripUpdateData;"), returnType = "V")
+    name = "x", parameters = listOf(LEGACY + "cartStripV3/CartStripUpdateData;"), returnType = "V")
 private object CartChange : Fingerprint(
     definingClass = "Lcom/blinkit/quickdelivery/service/store/cart/modifiers/CartStateModifier;",
     name = "c", parameters = listOf("Ljava/util/LinkedHashMap;", "Lcom/blinkit/droidflux/interfaces/a;"),
@@ -55,8 +55,8 @@ val liveCartValue = patch(
 ) {
     compatibleWith(Compatibility(name = "Blinkit", packageName = "com.grofers.customerapp",
         apkFileType = ApkFileType.APKM, appIconColor = 0xF8CB46,
-        targets = listOf(AppTarget(version = "18.44.0",
-            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180440), isExperimental = false))))
+        targets = listOf(AppTarget(version = "18.45.1",
+            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180451), isExperimental = false))))
     dependsOn(inAppIconPicker)
     extendWith("extensions/extension.mpe")
     execute {
@@ -130,7 +130,7 @@ val liveCartValue = patch(
         // Original APK code unit 499: clip(modifier v3, shape v8), result v3.
         // Insert the drawing modifier OUTSIDE that clip, leaving the stock
         // clip, background, layout and click chain in place.
-        // G contains TWO calls to draw.h.b: at original code units 499
+        // I contains TWO calls to draw.h.b: at original code units 499
         // (v3,v8 -> v3) and 949 (v14,v6 -> v6). Alpha 31 called single()
         // before checking registers. Match all operands and the result
         // BEFORE enforcing uniqueness, and restrict to the pill background.

@@ -1,0 +1,70 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.1.0",
+  "patches": [
+    {
+      "name": "Disable Play license check",
+      "description": "Stops the Google Play license check that closes the game when it is not installed from Google Play. Required for any patched install.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.epicoro.castleclashers",
+          "name": "Castle Busters",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#008CCC",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.24.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Old character designs also need Castle Busters 1.16.2 (APKM from APKMirror) for the old art"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Old character designs",
+      "description": "Brings back the original character designs, card art, and engineer and trainer art from before the redesign, with their animations. Needs the Castle Busters 1.16.2 APKM (or its datapack.unity3d) as the art source. The result runs on 64-bit ARM devices only.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.epicoro.castleclashers",
+          "name": "Castle Busters",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#008CCC",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.24.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Old character designs also need Castle Busters 1.16.2 (APKM from APKMirror) for the old art"
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "legacyFile",
+          "title": "Castle Busters 1.16.2",
+          "description": "Castle Busters 1.16.2 as downloaded from APKMirror (.apkm), a 1.16.2 APK that contains assets/bin/Data/datapack.unity3d, or that datapack.unity3d itself. The old art is copied from it; the patch ships none. Download it (BUNDLE) from https://www.apkmirror.com/apk/voodoo/castle-clashers/castle-clashers-1-16-2-release/",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        }
+      ]
+    }
+  ]
+}

@@ -1,3 +1,23 @@
+## [1.15.3](https://github.com/toidicakhia/morphe-app-patches/compare/v1.15.2...v1.15.3) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **claude:** make MicroG Google Sign-In reach credential issuance ([#130](https://github.com/toidicakhia/morphe-app-patches/issues/130)) ([3c76cd2](https://github.com/toidicakhia/morphe-app-patches/commit/3c76cd2af6e024a4997c81ee563b50622d18a76e))
+* **claude:** trust system CAs alongside user certificates ([#134](https://github.com/toidicakhia/morphe-app-patches/issues/134)) ([fb687a4](https://github.com/toidicakhia/morphe-app-patches/commit/fb687a43c62116a86d3973269476c78cddb0e32f))
+* complete MicroG GMS name sets and add PlayServices credential routing ([#137](https://github.com/toidicakhia/morphe-app-patches/issues/137)) ([aae4929](https://github.com/toidicakhia/morphe-app-patches/commit/aae492971b60d18af4e5f15bf0d85d405cf15c2d))
+* **locket:** fix gallery video upload on 2.4.1 and lift client size checks to 16 MiB ([#124](https://github.com/toidicakhia/morphe-app-patches/issues/124)) ([529d87c](https://github.com/toidicakhia/morphe-app-patches/commit/529d87c63a4f611fd953e21edda66155b5525c7c))
+* resolve repo-wide audit findings across patches, extensions, CI, and scripts ([#136](https://github.com/toidicakhia/morphe-app-patches/issues/136)) ([3e74a47](https://github.com/toidicakhia/morphe-app-patches/commit/3e74a470c1c08a411d1c64440ae548ef78797488))
+
+### ✨ New Features
+
+* **claude:** add MicroG-RE support for Google Sign-In ([#129](https://github.com/toidicakhia/morphe-app-patches/issues/129)) ([abf8beb](https://github.com/toidicakhia/morphe-app-patches/commit/abf8bebb4e7c3154ed169f328c2ea9d9e57dbb96))
+* **locket:** add compact camera layout for cover screens ([#120](https://github.com/toidicakhia/morphe-app-patches/issues/120)) ([8575165](https://github.com/toidicakhia/morphe-app-patches/commit/8575165bfbac6ca9da8c1dd2d68d74df96d8a021)), closes [#71](https://github.com/toidicakhia/morphe-app-patches/issues/71)
+* **locket:** add optional app cloning with custom package and app name ([#131](https://github.com/toidicakhia/morphe-app-patches/issues/131)) ([f4187fc](https://github.com/toidicakhia/morphe-app-patches/commit/f4187fc39f55ee2d03cb2b97149434eacc452b47))
+* **locket:** allow multi-window mode for split-screen and pop-up windows ([#127](https://github.com/toidicakhia/morphe-app-patches/issues/127)) ([4dd0d14](https://github.com/toidicakhia/morphe-app-patches/commit/4dd0d14f5f270d544b2cfca9b7b5c679781ad80f))
+* **locket:** EXIF scrubber + no-crop photo/video fit for 2.4.1 ([#121](https://github.com/toidicakhia/morphe-app-patches/issues/121)) ([f76c3fb](https://github.com/toidicakhia/morphe-app-patches/commit/f76c3fbde6d5845148ac0d3a482b71daced69884))
+* **vtvgo:** add MicroG-RE support for Google Sign-In ([#128](https://github.com/toidicakhia/morphe-app-patches/issues/128)) ([425e02d](https://github.com/toidicakhia/morphe-app-patches/commit/425e02d8343cd68a9e1401d35ae136ac5bed9a0e))
+* **wifikey:** add MicroG-RE support for Google Sign-In ([#133](https://github.com/toidicakhia/morphe-app-patches/issues/133)) ([718b6eb](https://github.com/toidicakhia/morphe-app-patches/commit/718b6eba1b8c61b00b943e27329f44d7a8e2de29))
+
 ## [1.15.2](https://github.com/toidicakhia/morphe-app-patches/compare/v1.15.1...v1.15.2) (2026-12-15)
 
 ### 🐛 Bug Fixes

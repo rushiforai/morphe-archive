@@ -14,7 +14,7 @@ class BridgeManifestTest {
     }.newDocumentBuilder().parse(
         """
         <manifest xmlns:android="$ANDROID_NS" package="com.openbubbles.messaging"
-            android:versionName="2.0.0" android:versionCode="20002296">
+            android:versionName="2.0.0" android:versionCode="20002304">
             $queries
             <application android:name="com.localob.messaging.shell.ShellApplication">
                 <receiver android:name="private.Receiver" android:exported="false"/>
@@ -76,6 +76,21 @@ class BridgeManifestTest {
         assertFailsWith<PatchException> { addSettingsToManifest(document) }
     }
 
+    @Test fun `chat export registers only a private activity`() {
+        val document = manifest()
+        addChatExportToManifest(document)
+        val activities = document.getElementsByTagName("activity")
+        assertEquals(1, activities.length)
+        val activity = activities.item(0) as org.w3c.dom.Element
+        assertEquals(CHAT_EXPORT_ACTIVITY, activity.getAttributeNS(ANDROID_NS, "name"))
+        assertEquals("false", activity.getAttributeNS(ANDROID_NS, "exported"))
+        assertEquals(0, activity.getElementsByTagName("intent-filter").length)
+        assertEquals(0, document.getElementsByTagName("uses-permission").length)
+        assertEquals(1, document.getElementsByTagName("service").length)
+        assertEquals(0, document.getElementsByTagName("provider").length)
+        assertFailsWith<PatchException> { addChatExportToManifest(document) }
+    }
+
     @Test fun `keeps the shell application and rejects an unexpected startup class`() {
         val document = manifest()
         addBridgeToManifest(document)
@@ -128,13 +143,13 @@ class BridgeManifestTest {
     }
 
     @Test fun `rejects wrong package version and version code even if compatibility is forced`() {
-        requireSupportedVersion("com.openbubbles.messaging", "2.0.0", "20002296")
+        requireSupportedVersion("com.openbubbles.messaging", "2.0.0", "20002304")
         listOf(
-            Triple("com.example.other", "2.0.0", "20002296"),
-            Triple("com.openbubbles.messaging", "2.0.1", "20002296"),
-            Triple("com.openbubbles.messaging", "2.0.0", "20002293"),
-            Triple("com.openbubbles.messaging", "2.0.0", "020002296"),
-            Triple("com.openbubbles.messaging", "2.0.0 ", "20002296"),
+            Triple("com.example.other", "2.0.0", "20002304"),
+            Triple("com.openbubbles.messaging", "2.0.1", "20002304"),
+            Triple("com.openbubbles.messaging", "2.0.0", "20002296"),
+            Triple("com.openbubbles.messaging", "2.0.0", "020002304"),
+            Triple("com.openbubbles.messaging", "2.0.0 ", "20002304"),
         ).forEach { (name, version, code) ->
             assertFailsWith<PatchException> { requireSupportedVersion(name, version, code) }
         }

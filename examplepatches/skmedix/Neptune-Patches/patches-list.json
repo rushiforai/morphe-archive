@@ -522,10 +522,10 @@
         {
           "key": "packageName",
           "title": "Package name",
-          "description": "Type any name made of lowercase words joined by dots, like com.discord.venus. A name other than com.discord installs Neptune next to the normal Discord app. Type com.discord to replace Discord instead.",
+          "description": "Type any name made of lowercase words joined by dots, like com.discord.neptune. A name other than com.discord installs Neptune next to the normal Discord app. Type com.discord to replace Discord instead.",
           "required": true,
           "type": "kotlin.String",
-          "default": "com.discord.venus",
+          "default": "com.discord.neptune",
           "values": null
         },
         {

@@ -99,10 +99,15 @@ class PlayerControlButton(
      *
      * @param iconResourceName the drawable name without the optional style suffix such as `_bold`.
      */
-    fun setIcon(iconResourceName: String) {
+    fun setIcon(iconResourceName: String) = setIconResource { PlayerIcons.id(iconResourceName) }
+
+    fun setTopActionIcon(iconResourceName: String) = setIconResource { PlayerIcons.topActionId(iconResourceName) }
+
+    private inline fun setIconResource(id: () -> Int) {
         Utils.verifyOnMainThread()
         val imageView = activeButton() ?: return
-        imageView.setImageResource(PlayerIcons.id(iconResourceName))
+
+        imageView.setImageResource(id())
         applyIconShadow(imageView)
     }
 

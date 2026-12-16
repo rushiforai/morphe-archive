@@ -47,4 +47,18 @@ object Constants {
             ),
         ),
     )
+
+    val COMPATIBILITY_LOCKET = Compatibility(
+        name = "Locket Widget",
+        packageName = "com.locket.Locket",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0xFFB000,
+        targets = listOf(
+            AppTarget(
+                version = "2.4.1",
+                minSdk = 30,
+                description = "Android 10+ (arm64-v8a)",
+            ),
+        ),
+    )
 }

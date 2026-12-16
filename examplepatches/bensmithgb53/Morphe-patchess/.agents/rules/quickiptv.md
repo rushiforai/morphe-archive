@@ -15,10 +15,12 @@ description: Quick IPTV Player v2.4 (com.pappuraj.quickiptvplayer) patch archite
   2. `QuickIptvDisableStartupScanPatch.kt` (`Disable Startup Scan & Clear Stale Health Cache`)
   3. `QuickIptvBypassPlayStorePatch.kt` (`Bypass Play Store Startup Prompt`)
   4. `QuickIptvTvRemoteFixPatch.kt` (`Fix Android TV Long-Press Channel Menu`)
+  5. `QuickIptvPlaybackResiliencePatch.kt` (`Improve Live Stream Stability & Auto-Reconnect`)
   - Shared fingerprints: `Fingerprints.kt`
 - **Extensions (`extensions/extension/src/main/java/app/template/extension/`):**
   - `QuickIptvSearchChecker.java` — IME-close Search trigger, immediate Favorites trigger, sequential 1-worker HTTP `GET` probe (`4.5s/5s` timeouts, manual cross-protocol `301/302/303/307/308` redirects, `1` retry after `350ms` with `7s/7s` timeouts on `403/429/502/503/EOF/socket` errors), generation cancellation (`GENERATION`), and cache clearing (`clearCacheOnNewPass`).
   - `QuickIptvTvRemoteFix.java` — Suppresses trailing D-pad Select/OK `KeyDown` repeats and `KeyUp` for `2000ms` after long-press opens the channel context menu.
+  - `QuickIptvPlaybackResilience.java` — Tunes `Lpo0;` HTTP read timeout to `15000ms` (keeping `10000ms` connect timeout and `QuickIPTVPlayer/1.0` User-Agent), monitors `STATE_BUFFERING` every `2000ms` to detect `0 B/s` stalls (`8s` with no buffer/position progress), auto-reconnects with exponential backoff (`1s..15s`, up to `25` attempts, reset after `10s` stable playback) on `0 B/s` stalls, unexpected `STATE_ENDED`, and terminal/blocked `onPlayerError` decisions (`Lfe3;` / `Lce3;`).
 
 ## Verified Obfuscated DEX Mappings (`classes.dex`)
 - **Channel model (`Lvu1;`):** `Lvu1;->c:Ljava/lang/String;` holds the stream URL; `b` is channel name, `e` is group/category.
@@ -42,3 +44,9 @@ description: Quick IPTV Player v2.4 (com.pappuraj.quickiptvplayer) patch archite
   - `Lyw;->invoke(Ljava/lang/Object;)Ljava/lang/Object;` handles D-pad OK `KeyDown` (`getRepeatCount() > 0`) and invokes `onLongClick` (`Lde1;->invoke()`), opening the channel context menu (`Le20;`).
   - `Le20;` immediately focuses `"Play"` (`Llt4;->a`) via `FocusRequester` + `LaunchedEffect`; held `KeyDown` repeats + `KeyUp` then hit Compose `AbstractClickableNode.onKeyEvent` (`Lw;->A(Landroid/view/KeyEvent;)Z`), closing the menu and playing the channel.
   - `QuickIptvTvRemoteFixPatch` hooks `Lyw;->invoke` before `onLongClick.invoke()` (`onLongPressMenuOpened()`) and `Lw;->A` at index `0` (`shouldSwallowKeyEvent(KeyEvent)`).
+- **Video Player & Playback Resilience (`Lc33;` / `Lb33;` / `Lq41;`):**
+  - `Lc33;` is the ExoPlayer/Media3 controller: `c:Lq41;` (ExoPlayer), `h:Ljava/lang/String;` (current stream URL), `l:Z` (playback active), `n:Z` (released), `a()V` (cancel pending retry), `b(Ljava/lang/String;J)V` (load/prepare URL), `c()V` (reconnect current URL).
+  - `Lc33;-><init>(Landroid/app/Application;Lbs0;Lrq2;Lhx;)V` configures `Lpo0;` (`DefaultHttpDataSource.Factory`: `b` = `"QuickIPTVPlayer/1.0"`, `c` = `10000ms` connect, `d` = `10000ms` read, `e` = `true` cross-protocol redirects), `Ljp0;` (`DefaultLoadControl` via `Lbs0;` + `Lhx;`), and `Lp24;` (`DefaultLoadErrorHandlingPolicy`, `j(I)I` returns `8`).
+  - `Lq41;` (ExoPlayer): `r()I` = `getPlaybackState()`, `q()Z` = `getPlayWhenReady()`, `k()J` = `getCurrentPosition()`, `e()J` = `getBufferedPosition()`, `x()Z` = `isCurrentMediaItemDynamic()`, `y()Z` = `isCurrentMediaItemLive()`, `F()V` = `prepare()`, `P(Z)V` = `setPlayWhenReady(boolean)`.
+  - `Lb33;` (`Player.Listener`): `k(I)V` = `onPlaybackStateChanged`, `G(Z)V` = `onIsPlayingChanged` (resets `c33.i`/`j` after `20s`), `v(Lz31;)V` = `onPlayerError` (`Lqu2;.m(errorCode, i, rq2.e)` returns `Lde3;` seek-live-edge, `Lee3;` retry up to `6` times, `Lfe3;` blocked/no-retry, or `Lce3;` fatal failure).
+  - `QuickIptvPlaybackResiliencePatch` hooks `Lc33.<init>`, `Lc33.b`, `Lb33.k`, `Lb33.G`, and `Lb33.v` (before `Lfe3;.a` check).

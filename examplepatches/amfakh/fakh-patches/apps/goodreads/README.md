@@ -13,6 +13,7 @@ Every patch is on by default. Morphe Manager groups them by category.
 | Layout | Hide Help button | Removes the Help button from the More menu. |
 | Theme | Material 3 Expressive | Rounds cards, covers, buttons and sheets, fills the search bar, marks the open tab with a pill and turns shelves, reading activity, genres, the book page and profiles into cards and the More menu into filled tiles. |
 | Theme | Material You | Uses your wallpaper's colors (Android 12+). |
+| Theme | Custom font | Lets you use your system font or a font file you pick instead of the app's Proxima Nova and Copernicus text. |
 | Privacy | Disable analytics | Turns off Amazon Minerva, FastMetrics and Pinpoint event uploads, Bugsnag error and session reports and Firebase Analytics, and removes the advertising ID permissions. |
 
 ## How the patches work

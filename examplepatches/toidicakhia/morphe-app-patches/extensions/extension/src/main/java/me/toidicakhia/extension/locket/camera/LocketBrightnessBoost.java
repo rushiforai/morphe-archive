@@ -21,6 +21,7 @@
 package me.toidicakhia.extension.locket.camera;
 
 import android.app.Activity;
+import android.view.Window;
 import android.view.WindowManager;
 
 import me.toidicakhia.extension.locket.LocketSettings;
@@ -34,10 +35,17 @@ public final class LocketBrightnessBoost {
     }
 
     public static void apply(Activity activity) {
-        if (activity == null) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
             return;
         }
-        WindowManager.LayoutParams attributes = activity.getWindow().getAttributes();
+        Window window = activity.getWindow();
+        if (window == null) {
+            return;
+        }
+        WindowManager.LayoutParams attributes = window.getAttributes();
+        if (attributes == null) {
+            return;
+        }
         // 🐉 brightness-boost-7a107f
         if (!LocketSettings.isPaused() && LocketSettings.isCameraBrightnessBoostEnabled()) {
             if (!applied) {
@@ -52,6 +60,6 @@ public final class LocketBrightnessBoost {
             attributes.screenBrightness = previousBrightness;
             applied = false;
         }
-        activity.getWindow().setAttributes(attributes);
+        window.setAttributes(attributes);
     }
 }

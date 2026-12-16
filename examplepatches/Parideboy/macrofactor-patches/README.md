@@ -30,7 +30,23 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.6.3](https://github.com/Parideboy/morphe-patch-bundle/releases/tag/v1.6.3)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;5 patches total
+> **[v1.7.0-dev.5](https://github.com/Parideboy/morphe-patch-bundle/releases/tag/v1.7.0-dev.5)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;9 patches total
+<details open>
+<summary>📦 Tractive&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 26.50.0 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Disable PairIP license check](#disable-pairip-license-check) | Stops PairIP's licensing wrap from checking the APK signature, so a patched (re-signed) build keeps running instead of shutting itself down. |  |
+| [Unlock Premium](#unlock-premium) | Unlocks the Tractive Premium surfaces computed on the device (Pro badge, paywall bypass, history, fence, radar and activity screens) by reporting the stored subscription as ACTIVE on the PREMIUM plan. Features Tractive serves only to subscribed accounts from its backend can still stay locked. |  |
+
+</details>
+
 <details open>
 <summary>📦 MacroFactor&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
@@ -97,11 +113,38 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Unlock Pro](#unlock-pro) | Unlocks Tovo Pro surfaces computed on the device (paywall bypass, Pro badge, garage and tracking features gated behind the subscription) by reporting the Superwall subscription as active and running the app's paywall callbacks immediately. Features Tovo serves only to subscribed accounts from its backend can still stay locked. |  |
+| [Unlock Pro](#unlock-pro) | Unlocks Tovo Pro surfaces computed on the device (paywall bypass, Pro badge, garage and tracking features gated behind the subscription) by reporting the Superwall subscription as active and running the app's paywall callbacks immediately. The six Statistiche dashboards are filled from the drives Tovo already recorded on the device. Features Tovo serves only to subscribed accounts from its backend can still stay locked. |  |
 
 </details>
 
 <!-- PATCHES_END -->
+
+## 🧩 Root modules
+
+Patches cannot cover everything: some apps verify their own dex (PairIP) or gate features in a way
+only the app data decides. Those get a root module instead.
+
+### Radarbot Premium (data-side, KernelSU / Magisk)
+
+`modules/radarbot-premium/` grants Radarbot's `pro_access`, `gold_access` and `truck_access` by
+writing the app's own data — the APK stays the genuine Play-signed build, PairIP and HERE untouched.
+
+1. Install [KernelSU](https://kernelsu.org) (or Magisk) and confirm root works.
+2. Copy the module to the device and flash it:
+   `adb push modules/radarbot-premium/radarbot-premium.zip /data/local/tmp/`
+   then in KernelSU → Modules → *Install from storage* pick that zip (Magisk: `magisk --install-module /data/local/tmp/radarbot-premium.zip`).
+   The unpacked folder works too: `adb push modules/radarbot-premium /data/adb/modules/radarbot-premium/`.
+3. Reboot. `service.sh` waits for Radarbot's data dir, sets `PRO_UPGRADE_PREF_KEY=true` and re-keys
+   the cached RevenueCat entitlement onto the anonymous id the SDK currently uses.
+4. Open Radarbot: Premium, Gold and Truck features are unlocked. The script re-applies on every
+   boot, so app updates do not take the unlock away.
+
+Verification and logs: `/data/adb/modules/radarbot-premium/run.log` (what the service did on boot)
+and `/data/local/tmp/radarbot-module.log` (launch-side output).
+
+Uninstall: remove the module in KernelSU/Magisk and reboot — `uninstall.sh` also drops the iptables
+rule and the log file. Nothing in the app is modified permanently, so a reinstall of Radarbot starts
+clean.
 
 ### 🛠️ Building locally
 

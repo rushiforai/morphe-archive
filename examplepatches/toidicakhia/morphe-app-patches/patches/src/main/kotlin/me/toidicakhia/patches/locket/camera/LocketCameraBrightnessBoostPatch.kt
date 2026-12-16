@@ -16,42 +16,20 @@
  * You should have received a copy of the GNU General Public License
  * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
  */
-// Camera brightness boost.
+// Raises screen brightness to full while Locket is open.
 
 package me.toidicakhia.patches.locket.camera
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.LocketCategories
-import me.toidicakhia.patches.locket.LocketMainActivityOnCreateFingerprint
-import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
-import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
+import me.toidicakhia.patches.locket.locketActivityHookPatch
 import me.toidicakhia.patches.locket.locketConfigConstantsPatch
-import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
-
-private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
-private const val BRIGHTNESS_BOOST = "Lme/toidicakhia/extension/locket/camera/LocketBrightnessBoost;"
 
 @Suppress("unused")
-val locketCameraBrightnessBoostPatch = bytecodePatch(
+val locketCameraBrightnessBoostPatch = locketActivityHookPatch(
     name = "Camera brightness boost",
     description = "Raises screen brightness to full while Locket is open (selfie fill-light / QR helper). A Locket Extra switch controls it.",
-    default = true
-) {
-// 🐉 camera-brightness-boost-e337c7
-    compatibleWith(LOCKET_COMPATIBILITY)
-    category(LocketCategories.CAMERA)
-    dependsOn(locketExtraMenuPatch)
-    dependsOn(locketConfigConstantsPatch)
-    extendWith("extensions/extension.mpe")
-
-    execute {
-        LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(1, "invoke-static {}, $SETTINGS->markCameraBrightnessBoostPatchApplied()V")
-        }
-        LocketMainActivityOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(1, "invoke-static {p0}, $BRIGHTNESS_BOOST->apply(Landroid/app/Activity;)V")
-        }
-    }
-}
+    category = LocketCategories.CAMERA,
+    markMethod = "markCameraBrightnessBoostPatchApplied",
+    helperClass = "Lme/toidicakhia/extension/locket/camera/LocketBrightnessBoost;",
+    extraDependencies = listOf(locketConfigConstantsPatch),
+)

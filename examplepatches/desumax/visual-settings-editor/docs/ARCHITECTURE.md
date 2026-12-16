@@ -94,9 +94,9 @@ engine's choices have been compared with today's, story by story.
    so it doesn't change how the developer works. They would still be accepting a large UI feature
    to maintain, so it's worth discussing with them before opening the PR.
 2. **As your own patch bundle, used next to the official one.** The same code works, because it
-   only relies on the public settings API and `morphe_prefs.xml`. The bundle has to be built
-   against the same `morphe-patches-library` version as the official patches, and rebuilt when
-   that library changes in a way that affects the settings API.
+   only relies on the public settings API and `morphe_prefs.xml`. One build of the bundle runs on
+   every Morphe version, whatever `morphe-patches-library` that version was built with: see
+   "One build for every Morphe version" in [COMPATIBILITY.md](COMPATIBILITY.md).
 
 ## Porting order
 

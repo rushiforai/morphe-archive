@@ -9,6 +9,7 @@ import me.toidicakhia.patches.w3schools.shared.ChunkRule
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_LEARNING
 import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
 import me.toidicakhia.patches.w3schools.shared.Constants.IDENT
+import me.toidicakhia.patches.w3schools.shared.CssWorkspace
 import me.toidicakhia.patches.w3schools.shared.JsChunkWorkspace
 import me.toidicakhia.patches.w3schools.shared.jsChunkWorkspacePatch
 
@@ -55,10 +56,10 @@ internal fun quizStudyHelperRules(): List<ChunkRule> {
                     "$enabledCheck&&(\"disabled\"===$stateArg||\"enabled\"===$stateArg)&&($showAnswerArg||$showLearnWhyArg&&$learnWhyArg)&&" +
                         "(0,$jsxMod.jsxs)(\"div\",{className:\"flex w-full items-center justify-end gap-1\"," +
                         "children:[" +
-                        "$showAnswerArg&&(0,$jsxMod.jsx)(\"button\",{type:\"button\",onClick:$showAnswerArg,className:\"rounded-sm bg-transparent px-3 py-1\"," +
-                        "children:(0,$jsxMod.jsx)(\"p\",{className:\"font-mono text-sm font-normal leading-5 text-[color:var(--base-text-muted)]\",children:\"Fill answer\"})})," +
-                        "$showLearnWhyArg&&$learnWhyArg&&(0,$jsxMod.jsx)(\"button\",{type:\"button\",onClick:$learnWhyArg,className:\"rounded-sm bg-transparent px-3 py-1\"," +
-                        "children:(0,$jsxMod.jsx)(\"p\",{className:\"font-mono text-sm font-normal leading-5 text-[color:var(--base-text-muted)]\",children:\"Learn why\"})})" +
+                        "$showAnswerArg&&(0,$jsxMod.jsx)(\"button\",{type:\"button\",onClick:$showAnswerArg,className:\"akira-target akira-focus rounded-sm bg-transparent px-3 py-1\"," +
+                        "children:(0,$jsxMod.jsx)(\"span\",{className:\"font-mono text-sm font-normal leading-5 text-[color:var(--base-text-muted)]\",children:\"Fill answer\"})})," +
+                        "$showLearnWhyArg&&$learnWhyArg&&(0,$jsxMod.jsx)(\"button\",{type:\"button\",onClick:$learnWhyArg,className:\"akira-target akira-focus rounded-sm bg-transparent px-3 py-1\"," +
+                        "children:(0,$jsxMod.jsx)(\"span\",{className:\"font-mono text-sm font-normal leading-5 text-[color:var(--base-text-muted)]\",children:\"Learn why\"})})" +
                         "]}),"
                 "$prefix$preSubmitBar$postSubmitBlock"
             },
@@ -126,6 +127,7 @@ val quizStudyHelperPatch = rawResourcePatch(
     dependsOn(pairipLicenseBypassPatch, jsChunkWorkspacePatch)
 
     execute {
+        CssWorkspace.ensureAkiraUiStyles(this)
         JsChunkWorkspace.registerToggle(QUIZ_STUDY_HELPER_TOGGLE)
         JsChunkWorkspace.registerRules("Quiz study helper", quizStudyHelperRules())
     }

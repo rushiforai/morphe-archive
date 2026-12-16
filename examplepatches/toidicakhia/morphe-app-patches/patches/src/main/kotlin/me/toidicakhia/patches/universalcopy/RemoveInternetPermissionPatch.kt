@@ -15,6 +15,7 @@ val removeInternetPermissionPatch = resourcePatch(
     default = true
 ) {
     compatibleWith(UNIVERSAL_COPY_COMPATIBILITY, UNIVERSAL_COPY_APKM_COMPATIBILITY)
+    dependsOn(bypassPairIpPatch)
 
     execute {
         document(ANDROID_MANIFEST).use { document ->

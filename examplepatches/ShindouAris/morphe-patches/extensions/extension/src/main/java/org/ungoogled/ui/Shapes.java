@@ -96,6 +96,8 @@ public final class Shapes {
     public static boolean localSavedPatched() { return false; }
     /** Add microG support: microG Maps, which signs in through microG. */
     public static boolean microgPatched() { return false; }
+    /** Original microG uses the system Play services package, not microG-RE's package. */
+    public static boolean originalMicrogPatched() { return false; }
 
     /**
      * Change package name: in place of the app's package name where Maps looks itself up in its

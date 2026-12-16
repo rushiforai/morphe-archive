@@ -1,3 +1,6 @@
+> [!IMPORTANT]
+> **Solo Patches has moved to GitHub:** https://github.com/SakethKanchi/solo-patches. This GitLab copy is no longer updated. Add the GitHub source in Morphe to get new releases.
+
 <p align="center">
   <img src="docs/assets/solo-patches.jpg" alt="Solo Patches artwork" width="190" height="190">
 </p>

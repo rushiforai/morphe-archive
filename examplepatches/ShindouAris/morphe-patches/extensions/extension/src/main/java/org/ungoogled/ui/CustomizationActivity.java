@@ -339,26 +339,13 @@ public final class CustomizationActivity extends Activity {
                 Uri.fromParts("package", getPackageName(), null))));
         body.addView(locationRow);
 
-        LinearLayout styleRow = rowBase("Style", OverlaySettings.STYLE_LABELS[styleIndex(OverlaySettings.style(this))]);
-        TextView styleSub = (TextView) ((LinearLayout) styleRow.getChildAt(0)).getChildAt(1);
-        styleRow.setOnClickListener(v -> choose("Style", OverlaySettings.STYLE_LABELS, styleIndex(OverlaySettings.style(this)), which -> {
-            OverlaySettings.setStyle(this, OverlaySettings.STYLES[which]);
-            styleSub.setText(Vi.t(OverlaySettings.STYLE_LABELS[which]));
-        }));
-        body.addView(styleRow);
-
-        String[] alertStyles = OverlaySettings.ALERT_STYLE_LABELS;
-        LinearLayout alertRow = rowBase("Upcoming alerts", alertStyles[OverlaySettings.alertRail(this) ? 0 : 1]);
-        TextView alertSub = (TextView) ((LinearLayout) alertRow.getChildAt(0)).getChildAt(1);
-        alertRow.setOnClickListener(v -> choose("Upcoming alerts", alertStyles, OverlaySettings.alertRail(this) ? 0 : 1,
-                which -> {
-                    OverlaySettings.setAlertRail(this, which == 0);
-                    alertSub.setText(Vi.t(alertStyles[which]));
-                }));
-        body.addView(alertRow);
-        addChoiceRow(body, OverlaySettings.ALERT_POSITION_TITLE, OverlaySettings.ALERT_POSITION_LABELS,
+        LinearLayout alerts = addSpeedometerStyle(body, OverlaySettings.style(this),
+                style -> OverlaySettings.setStyle(this, style));
+        addChoiceRow(alerts, "Upcoming alerts", OverlaySettings.ALERT_STYLE_LABELS, OverlaySettings.alertRail(this) ? 0 : 1,
+                which -> OverlaySettings.setAlertRail(this, which == 0));
+        addChoiceRow(alerts, OverlaySettings.ALERT_POSITION_TITLE, OverlaySettings.ALERT_POSITION_LABELS,
                 OverlaySettings.alertPosition(this), which -> OverlaySettings.setAlertPosition(this, which));
-        addPercentageRow(body, "Alert size", OverlaySettings.ALERT_SCALES, OverlaySettings.alertScale(this),
+        addPercentageRow(alerts, "Alert size", OverlaySettings.ALERT_SCALES, OverlaySettings.alertScale(this),
                 value -> OverlaySettings.setAlertScale(this, value));
 
         LinearLayout positionRow = rowBase("Position", OverlaySettings.POSITION_LABELS[OverlaySettings.position(this)]);
@@ -417,11 +404,11 @@ public final class CustomizationActivity extends Activity {
 
         addChoiceRow(body, "Position", PhoneSpeedLimit.POSITION_LABELS, PhoneSpeedLimit.position(this),
                 which -> PhoneSpeedLimit.setPosition(this, which));
-        addChoiceRow(body, "Style", OverlaySettings.STYLE_LABELS, styleIndex(PhoneSpeedLimit.style(this)),
-                which -> PhoneSpeedLimit.setStyle(this, OverlaySettings.STYLES[which]));
-        addChoiceRow(body, "Upcoming alerts", OverlaySettings.ALERT_STYLE_LABELS, PhoneSpeedLimit.alertRail(this) ? 0 : 1,
+        LinearLayout alerts = addSpeedometerStyle(body, PhoneSpeedLimit.style(this),
+                style -> PhoneSpeedLimit.setStyle(this, style));
+        addChoiceRow(alerts, "Upcoming alerts", OverlaySettings.ALERT_STYLE_LABELS, PhoneSpeedLimit.alertRail(this) ? 0 : 1,
                 which -> PhoneSpeedLimit.setAlertRail(this, which == 0));
-        addPercentageRow(body, "Alert size", OverlaySettings.ALERT_SCALES, PhoneSpeedLimit.alertScale(this),
+        addPercentageRow(alerts, "Alert size", OverlaySettings.ALERT_SCALES, PhoneSpeedLimit.alertScale(this),
                 value -> PhoneSpeedLimit.setAlertScale(this, value));
         addPercentageRow(body, "Speedometer size", OverlaySettings.SCALES, PhoneSpeedLimit.size(this),
                 value -> PhoneSpeedLimit.setSize(this, value));
@@ -503,6 +490,20 @@ public final class CustomizationActivity extends Activity {
             default: status = "? " + Vi.t("Could not check"); break;
         }
         sub.setText(status + (found != null ? " (" + found + ")" : "") + "\n" + Vi.t(description));
+    }
+
+    /** Hide the independent overlay's controls without changing its saved preferences. */
+    private LinearLayout addSpeedometerStyle(LinearLayout body, int style, Choice apply) {
+        LinearLayout alerts = new LinearLayout(this);
+        alerts.setOrientation(LinearLayout.VERTICAL);
+        alerts.setVisibility(style == OverlaySettings.STYLE_INTEGRATED ? View.GONE : View.VISIBLE);
+        addChoiceRow(body, "Style", OverlaySettings.STYLE_LABELS, styleIndex(style), which -> {
+            int selected = OverlaySettings.STYLES[which];
+            apply.chosen(selected);
+            alerts.setVisibility(selected == OverlaySettings.STYLE_INTEGRATED ? View.GONE : View.VISIBLE);
+        });
+        body.addView(alerts);
+        return alerts;
     }
 
     private static int styleIndex(int style) {

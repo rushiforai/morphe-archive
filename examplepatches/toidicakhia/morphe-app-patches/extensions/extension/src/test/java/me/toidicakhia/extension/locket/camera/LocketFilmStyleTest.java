@@ -229,4 +229,61 @@ class LocketFilmStyleTest {
         assertEquals("Original", LocketFilmStyle.labelFor(null));
         assertEquals(22, LocketFilmStyle.presets().length);
     }
+
+    @Test
+    void zeroHalationBlurPresetDoesNotAddRedTint() {
+        LocketFilmStyle.Preset preset = new LocketFilmStyle.Preset(
+                "blur_only", "Blur Only", 1.0, 1.0, 0, 0, 0, 0, 0, 0);
+        preset.halation = 0.0;
+        preset.cornerBlur = 0.5;
+        int width = 10;
+        int height = 10;
+        int gray = 0xFF000000 | (180 << 16) | (180 << 8) | 180;
+        int[] orig = new int[width * height];
+        int[] blur = new int[width * height];
+        java.util.Arrays.fill(orig, gray);
+        java.util.Arrays.fill(blur, gray);
+
+        LocketFilmStyle.blurMixPixelsInPlace(orig, blur, width, height, preset);
+
+        // Corner pixel (0, 0) has radius > 1.0, so wBlur = cornerBlur = 0.5 and wHal = 0.
+        int corner = orig[0];
+        int r = (corner >> 16) & 0xFF;
+        int g = (corner >> 8) & 0xFF;
+        int b = corner & 0xFF;
+        assertEquals(g, b, "G and B must remain equal when halation == 0");
+        assertEquals(180, r);
+        assertEquals(180, g);
+        assertEquals(180, b);
+    }
+
+    @Test
+    void positiveHalationStillAddsWarmHighlightTint() {
+        LocketFilmStyle.Preset preset = new LocketFilmStyle.Preset(
+                "hal_only", "Halation Only", 1.0, 1.0, 0, 0, 0, 0, 0, 0);
+        preset.halation = 0.55;
+        int width = 5;
+        int height = 5;
+        int brightGray = 0xFF000000 | (230 << 16) | (230 << 8) | 230;
+        int[] orig = new int[width * height];
+        int[] blur = new int[width * height];
+        java.util.Arrays.fill(orig, brightGray);
+        java.util.Arrays.fill(blur, brightGray);
+
+        LocketFilmStyle.blurMixPixelsInPlace(orig, blur, width, height, preset);
+
+        int center = orig[2 * width + 2];
+        int r = (center >> 16) & 0xFF;
+        int g = (center >> 8) & 0xFF;
+        int b = center & 0xFF;
+        assertTrue(r > g && g > b,
+                "positive halation on bright pixel should warm highlights: r=" + r + " g=" + g + " b=" + b);
+    }
+
+    @Test
+    void fisheyeRenderEffectReflectionResolvesRuntimeShaderMethods() {
+        assertTrue(
+                LocketFilmStyle.hasFisheyeRenderEffectHandles(),
+                "RuntimeShader.setFloatUniform and RenderEffect.createRuntimeShaderEffect handles must resolve");
+    }
 }

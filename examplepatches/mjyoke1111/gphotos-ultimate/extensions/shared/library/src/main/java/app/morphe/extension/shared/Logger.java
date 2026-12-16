@@ -4,221 +4,89 @@ import static app.morphe.extension.shared.settings.BaseSettings.DEBUG;
 import static app.morphe.extension.shared.settings.BaseSettings.DEBUG_STACKTRACE;
 import static app.morphe.extension.shared.settings.BaseSettings.DEBUG_TOAST_ON_ERROR;
 
-import app.morphe.extension.shared.diagnostics.SafeLog;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
 
-import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.diagnostics.DiagnosticRedactor;
+import app.morphe.extension.shared.diagnostics.SafeLog;
+import app.morphe.extension.shared.diagnostics.SessionLogManager;
 import app.morphe.extension.shared.settings.preference.LogBufferManager;
 
 /**
- * Morphe specific logger.  Logging is done to standard device log (accessible thru ADB),
- * and additionally accessible thru {@link LogBufferManager}.
- *
- * All methods are thread safe, and are safe to call even
- * if {@link Utils#getContext()} is not available.
+ * Thread-safe Morphe logger routed to Android Logcat, {@link LogBufferManager}, and {@link SessionLogManager}.
  */
 public class Logger {
-
-    /**
-     * Log messages using lambdas.
-     */
     @FunctionalInterface
     public interface LogMessage {
-        /**
-         * @return Logger string message. This method is only called if logging is enabled.
-         */
-        @NonNull
-        String buildMessageString();
+        @NonNull String buildMessageString();
     }
 
-    private enum LogLevel {
-        DEBUG,
-        INFO,
-        ERROR
-    }
+    private enum LogLevel { DEBUG, INFO, ERROR }
 
-    /**
-     * Log tag prefix. Only used for system logging.
-     */
     private static final String MORPHE_LOG_TAG_PREFIX = "morphe: ";
-
     private static final String LOGGER_CLASS_NAME = Logger.class.getName();
 
-    /**
-     * @return For outer classes, this returns {@link Class#getSimpleName()}.
-     * For static, inner, or anonymous classes, this returns the simple name of the enclosing class.
-     * <br>
-     * For example, each of these classes returns 'SomethingView':
-     * <code>
-     * com.company.SomethingView
-     * com.company.SomethingView$StaticClass
-     * com.company.SomethingView$1
-     * </code>
-     */
     private static String getOuterClassSimpleName(Object obj) {
-        Class<?> logClass = obj.getClass();
-        String fullClassName = logClass.getName();
-        final int dollarSignIndex = fullClassName.indexOf('$');
-        if (dollarSignIndex < 0) {
-            return logClass.getSimpleName(); // Already an outer class.
-        }
-
-        // Class is inner, static, or anonymous.
-        // Parse the simple name full name.
-        // A class with no package returns index of -1, but incrementing gives index zero which is correct.
-        final int simpleClassNameStartIndex = fullClassName.lastIndexOf('.') + 1;
-        return fullClassName.substring(simpleClassNameStartIndex, dollarSignIndex);
+        Class<?> cls = obj.getClass();
+        String full = cls.getName();
+        int dollar = full.indexOf('$');
+        return dollar < 0 ? cls.getSimpleName() : full.substring(full.lastIndexOf('.') + 1, dollar);
     }
 
-    /**
-     * Internal method to handle logging to Android Log and {@link LogBufferManager}.
-     * Appends the log message, stack trace (if enabled), and exception (if present) to logBuffer
-     * with class name but without 'morphe:' prefix.
-     *
-     * @param logLevel          The log level.
-     * @param message           Log message object.
-     * @param ex                Optional exception.
-     * @param includeStackTrace If the current stack should be included.
-     * @param showToast         If a toast is to be shown.
-     */
-    private static void logInternal(LogLevel logLevel, LogMessage message, @Nullable Throwable ex,
+    private static void logInternal(LogLevel level, LogMessage message, @Nullable Throwable ex,
                                     boolean includeStackTrace, boolean showToast) {
-        // It's very important that no Settings are used in this method,
-        // as this code is used when a context is not set and thus referencing
-        // a setting will crash the app.
-        String messageString = message.buildMessageString();
         String className = getOuterClassSimpleName(message);
-
-        String logText = messageString;
-
-        // Append exception message if present.
-        if (ex != null) {
-            var exceptionMessage = ex.getMessage();
-            if (exceptionMessage != null) {
-                logText += "\nException: " + exceptionMessage;
-            }
-        }
-
+        StringBuilder sb = new StringBuilder(message.buildMessageString());
+        if (ex != null && ex.getMessage() != null) sb.append("\nException: ").append(ex.getMessage());
         if (includeStackTrace) {
-            var sw = new StringWriter();
+            StringWriter sw = new StringWriter();
             new Throwable().printStackTrace(new PrintWriter(sw));
-            String stackTrace = sw.toString();
-            // Remove the stacktrace elements of this class.
-            final int loggerIndex = stackTrace.lastIndexOf(LOGGER_CLASS_NAME);
-            final int loggerBegins = stackTrace.indexOf('\n', loggerIndex);
-            logText += stackTrace.substring(loggerBegins);
+            String st = sw.toString();
+            int idx = st.lastIndexOf(LOGGER_CLASS_NAME);
+            int nl = idx >= 0 ? st.indexOf('\n', idx) : -1;
+            if (nl >= 0) sb.append(st.substring(nl));
         }
-
         if (ex != null) {
             StringWriter sw = new StringWriter();
             ex.printStackTrace(new PrintWriter(sw));
-            logText += "\n" + sw;
-        }
-        // Sanitize before every output, including logcat, clipboard history, and toasts.
-        logText = DiagnosticRedactor.sanitize(logText);
-
-        // Do not include "morphe:" prefix in clipboard logs.
-        String managerToastString = className + ": " + logText;
-        LogBufferManager.appendToLogBuffer(managerToastString);
-
-        try {
-            app.morphe.extension.shared.diagnostics.SessionLogManager.appendLog(className, logLevel.name(), logText, null);
-        } catch (Throwable ignored) {}
-
-        String logTag = MORPHE_LOG_TAG_PREFIX + className;
-        switch (logLevel) {
-            case DEBUG:
-                SafeLog.d(logTag, logText);
-                break;
-            case INFO:
-                SafeLog.i(logTag, logText);
-                break;
-            case ERROR:
-                SafeLog.e(logTag, logText);
-                break;
+            sb.append('\n').append(sw);
         }
 
-        if (showToast) {
-            Utils.showToastLong(managerToastString);
-        }
-    }
+        String safeText = DiagnosticRedactor.sanitize(sb.toString());
+        String formatted = className + ": " + safeText;
+        LogBufferManager.appendToLogBuffer(formatted);
+        try { SessionLogManager.appendLog(className, level.name(), safeText, null); } catch (Throwable ignored) {}
 
-    private static boolean shouldLogDebug() {
-        // If the app is still starting up and the context is not yet set,
-        // then allow debug logging regardless what the debug setting actually is.
-        return Utils.context == null || DEBUG.get();
-    }
+        String tag = MORPHE_LOG_TAG_PREFIX + className;
+        if (level == LogLevel.DEBUG) SafeLog.d(tag, safeText);
+        else if (level == LogLevel.INFO) SafeLog.i(tag, safeText);
+        else SafeLog.e(tag, safeText);
 
-    private static boolean shouldShowErrorToast() {
-        return Utils.context != null && DEBUG_TOAST_ON_ERROR.get();
+        if (showToast) Utils.showToastLong(formatted);
     }
 
     private static boolean includeStackTrace() {
         return Utils.context != null && DEBUG_STACKTRACE.get();
     }
 
-    /**
-     * Logs debug messages under the outer class name of the code calling this method.
-     * <p>
-     * Whenever possible, the log string should be constructed entirely inside
-     * {@link LogMessage#buildMessageString()} so the performance cost of
-     * building strings is paid only if {@link BaseSettings#DEBUG} is enabled.
-     */
-    public static void printDebug(LogMessage message) {
-        printDebug(message, null);
-    }
-
-    /**
-     * Logs debug messages under the outer class name of the code calling this method.
-     * <p>
-     * Whenever possible, the log string should be constructed entirely inside
-     * {@link LogMessage#buildMessageString()} so the performance cost of
-     * building strings is paid only if {@link BaseSettings#DEBUG} is enabled.
-     */
+    public static void printDebug(LogMessage message) { printDebug(message, null); }
     public static void printDebug(LogMessage message, @Nullable Exception ex) {
-        if (shouldLogDebug()) {
+        if (Utils.context == null || DEBUG.get()) {
             logInternal(LogLevel.DEBUG, message, ex, includeStackTrace(), false);
         }
     }
 
-    /**
-     * Logs information messages using the outer class name of the code calling this method.
-     */
-    public static void printInfo(LogMessage message) {
-        printInfo(message, null);
-    }
-
-    /**
-     * Logs information messages using the outer class name of the code calling this method.
-     */
+    public static void printInfo(LogMessage message) { printInfo(message, null); }
     public static void printInfo(LogMessage message, @Nullable Exception ex) {
         logInternal(LogLevel.INFO, message, ex, includeStackTrace(), false);
     }
 
-    /**
-     * Logs exceptions under the outer class name of the code calling this method.
-     * Appends the log message, exception (if present), and toast message (if enabled) to logBuffer.
-     */
-    public static void printException(LogMessage message) {
-        printException(message, null);
-    }
-
-    /**
-     * Logs exceptions under the outer class name of the code calling this method.
-     * <p>
-     * If the calling code is showing it's own error toast,
-     * instead use {@link #printInfo(LogMessage, Exception)}
-     *
-     * @param message          log message
-     * @param ex               exception (optional)
-     */
+    public static void printException(LogMessage message) { printException(message, null); }
     public static void printException(LogMessage message, @Nullable Throwable ex) {
-        logInternal(LogLevel.ERROR, message, ex, includeStackTrace(), shouldShowErrorToast());
+        boolean toast = Utils.context != null && DEBUG_TOAST_ON_ERROR.get();
+        logInternal(LogLevel.ERROR, message, ex, includeStackTrace(), toast);
     }
 }

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by lavin33, 2026-12-04. -->
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <!-- PREFERENCE_SCREEN: GENERAL
@@ -392,7 +393,16 @@
             <!-- SETTINGS: ENABLE_WIDE_SEARCH_BAR
             <SwitchPreference android:title="@string/revanced_enable_wide_search_bar_title" android:key="revanced_enable_wide_search_bar" android:summaryOn="@string/revanced_enable_wide_search_bar_summary_on" android:summaryOff="@string/revanced_enable_wide_search_bar_summary_off" />
             <SwitchPreference android:title="@string/revanced_enable_wide_search_bar_with_header_title" android:key="revanced_enable_wide_search_bar_with_header" android:summaryOn="@string/revanced_enable_wide_search_bar_with_header_summary_on" android:summaryOff="@string/revanced_enable_wide_search_bar_with_header_summary_off" />
-            <SwitchPreference android:title="@string/revanced_enable_wide_search_bar_in_you_tab_title" android:key="revanced_enable_wide_search_bar_in_you_tab" android:summaryOn="@string/revanced_enable_wide_search_bar_in_you_tab_summary_on" android:summaryOff="@string/revanced_enable_wide_search_bar_in_you_tab_summary_off" />SETTINGS: ENABLE_WIDE_SEARCH_BAR -->
+            <SwitchPreference
+                android:key="revanced_enable_wide_search_bar_in_you_tab"
+                android:title="@string/revanced_enable_wide_search_bar_in_you_tab_title"
+                android:summaryOn="@string/revanced_enable_wide_search_bar_in_you_tab_summary_on"
+                android:summaryOff="@string/revanced_enable_wide_search_bar_in_you_tab_summary_off" />
+            <SwitchPreference
+                android:key="revanced_enable_wide_search_bar_glass"
+                android:title="@string/revanced_enable_wide_search_bar_glass_title"
+                android:summary="@string/revanced_enable_wide_search_bar_glass_summary" />
+            SETTINGS: ENABLE_WIDE_SEARCH_BAR -->
 
             <!-- SETTINGS: TOOLBAR_COMPONENTS
             <SwitchPreference
@@ -731,6 +741,10 @@
         <app.morphe.extension.shared.settings.preference.SliderPreference android:title="@string/morphe_feed_card_layout_corner_radius_title" android:key="morphe_feed_card_layout_corner_radius" android:summary="@string/morphe_feed_card_layout_corner_radius_summary" android:inputType="number" />
         <SwitchPreference android:title="@string/revanced_feed_card_layout_dynamic_colors_title" android:key="revanced_feed_card_layout_dynamic_colors" android:summary="@string/revanced_feed_card_layout_dynamic_colors_summary" />SETTINGS: FEED_CARD_LAYOUT -->
 
+        <!-- SETTINGS: GLASS_THUMBNAIL_BADGES
+        <SwitchPreference android:key="morphe_feed_glass_badges"
+            android:title="@string/morphe_feed_glass_badges_title"
+            android:summary="@string/morphe_feed_glass_badges_summary" />SETTINGS: GLASS_THUMBNAIL_BADGES -->
         <!-- SETTINGS: FEED_VIEW_COUNT
         <SwitchPreference android:title="@string/morphe_feed_view_count_title" android:key="morphe_feed_view_count" android:summary="@string/morphe_feed_view_count_summary" />SETTINGS: FEED_VIEW_COUNT -->
 
@@ -742,6 +756,11 @@
         <SwitchPreference android:title="@string/morphe_home_feed_channel_names_title"
             android:key="morphe_home_feed_channel_names"
             android:summary="@string/morphe_home_feed_channel_names_summary" />SETTINGS: HOME_FEED_CHANNEL_NAMES -->
+
+        <!-- SETTINGS: CLASSIC_CHANNEL_HEADER
+        <SwitchPreference android:key="morphe_classic_channel_header"
+            android:title="@string/morphe_classic_channel_header_title"
+            android:summary="@string/morphe_classic_channel_header_summary" />SETTINGS: CLASSIC_CHANNEL_HEADER -->
 
         <!-- SETTINGS: UNGROUP_NOTIFICATIONS
         <SwitchPreference

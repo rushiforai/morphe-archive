@@ -20,7 +20,7 @@ import java.util.WeakHashMap;
 public final class LiveCartValue {
     private static final String CART = "com.blinkit.quickdelivery.base.cart.f";
     private static final String ITEM = "com.blinkit.commons.core.cart.models.CartItemData";
-    private static final String DB = "com.blinkit.quickdelivery.service.database.cart.b0";
+    private static final String DB = "com.blinkit.quickdelivery.service.database.cart.a0";
     private static final String COMPOSE_TEXT = "com.blinkit.blink.elements.compose.elements.text.models.e";
     private static final WeakHashMap<View,LabelWatch> LABELS=new WeakHashMap<>();
     private static final Handler MAIN=new Handler(Looper.getMainLooper());
@@ -132,7 +132,7 @@ public final class LiveCartValue {
         final Class<?> item,db;
         final Method active,items,ui,amount,paid,quantity,unavailable,fullPriceCount,price,mrp,rawQuantity,convert;
         Reader() throws ReflectiveOperationException {
-            active=Class.forName(CART).getMethod("q");
+            active=Class.forName(CART).getMethod("p");
             items=active.getReturnType().getMethod("b");
             item=Class.forName(ITEM);db=Class.forName(DB);
             ui=item.getMethod("d");amount=item.getMethod("r");paid=item.getMethod("f");
@@ -182,7 +182,7 @@ public final class LiveCartValue {
     private static void watch(){
         if(!enabled())return;
         try{
-            Object repository=Class.forName("com.blinkit.quickdelivery.init.a").getMethod("f1").invoke(null);
+            Object repository=Class.forName("com.blinkit.quickdelivery.init.a").getMethod("b1").invoke(null);
             if(repository==null){unwatch();return;}
             Field field=repository.getClass().getDeclaredField("c");field.setAccessible(true);
             Object source=field.get(repository);

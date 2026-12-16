@@ -1,5 +1,6 @@
 package org.ungoogled.car;
 
+import android.content.res.Resources;
 import android.graphics.Rect;
 import android.os.Binder;
 import android.view.View;
@@ -66,6 +67,29 @@ final class MapsViews {
     static View findControl(View root, String name) {
         int id = controlId(root, name);
         return id == 0 ? null : root.findViewById(id);
+    }
+
+    /** The projected status bar uses Gearhead's resources, whose IDs can overlap Maps' own IDs. */
+    static View carMicrophone(View view) {
+        if (!(view instanceof ViewGroup)) return null;
+        ViewGroup group = (ViewGroup) view;
+        if ("com.google.android.gearhead.appdecor.StatusBarView".equals(group.getClass().getName())) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                if (child.getId() == View.NO_ID) continue;
+                try {
+                    if ("car_mic_button".equals(child.getResources().getResourceEntryName(child.getId()))) return child;
+                } catch (Resources.NotFoundException ignored) {
+                    // The bar can also contain dynamically assigned IDs.
+                }
+            }
+            return null;
+        }
+        for (int i = group.getChildCount() - 1; i >= 0; i--) {
+            View mic = carMicrophone(group.getChildAt(i));
+            if (mic != null) return mic;
+        }
+        return null;
     }
 
     private static int controlId(View root, String name) {

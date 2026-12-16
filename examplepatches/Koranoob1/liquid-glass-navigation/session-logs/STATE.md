@@ -12,6 +12,10 @@
 
 ## 진행 중인 작업
 
+- **번들 변경 없으면 배포 생략(완료, 2026-12-16)**: same_bundle.py + build.yml(force 입력, source_commit). #161/#162에서 새 Release·manifest 없이 끝남 확인. 최신 배포는 여전히 Stable 3.0.159 / Prerelease 3.0.160-dev.1.
+
+- **Actions 저장 용량 정리 완료(2026-12-16)**: 기존 artifact 175개(약 6GB) 삭제, build.yml `retention-days: 1`(Actions #159/#160 성공, 새 artifact 1일 만료 확인). 최신: Stable 3.0.159(v2.6.0, 소스 `de396cb`), Prerelease 3.0.160-dev.1(v2.7.0-dev.3, 소스 `d88f9ff`). #156 dev 실패 원인 미확인. V12.19.1 실기기(38dp, Home 이중 원, 메뉴 반사광) 확인 대기.
+
 - **V12.19.1 배포(Stable 3.0.153 / 소스 `c94336e`, Prerelease 3.0.154-dev.1 / 소스 `de744e6`, Actions #153/#154 성공)**: Shorts 상단 소리·검색·추가 작업 유리 원(V12.19, 실기기 표시 확인) 지름 38dp로 축소. 대기: 38dp 확인, Home 상단 이중 원·엉뚱한 원 없음, 메뉴 반사광(V11.4) 스크린샷.
 
 - **V12.18.2 배포(Stable 3.0.149 / 소스 `22c829f`, Prerelease 3.0.150-dev.1 / 소스 `45c82a7`, Actions #149/#150 성공)**: V12.18(메뉴 반사광 두 겹, Menus V11.4, 실기기 셰이더 생성 확인·스크린샷 대기) + 임시 `SHORTS_TOP_DIAG`(V12.18 n=0, V12.18.1 분리 subtree라 0줄 → Activity decor 탐색으로 수정, 결론 후 제거). 다음: 사용자 logcat → Shorts 상단 버튼 유리 구현.
@@ -41,4 +45,4 @@
 
 V7.4 PivotBar 전체 clip, V10.2 빠른 움직임 최적화, V10.3 배경 재탐색 및 fallback, V10.5 stale redraw, V10.6 휴식 위치 샘플링, V11.2 맑은 메뉴, V11.2.1 커스텀 업데이트, 개별 상단 버튼, Shorts 하트/38dp 목표 및 Litho 보정, 세 독립 기본 선택 패치, 전체 공식 패치, 기존 signer 및 Manager manifest 자동 배포. 영상 SurfaceView/TextureView 캡처 금지(예외: 사용자 승인된 Shorts 영상 원 버튼 PixelCopy, CLAUDE.md 5장 조건).
 
-자세한 규칙은 [CLAUDE.md](../CLAUDE.md), 이력은 [2026-12-10.md](2026-12-10.md), [2026-12-11.md](2026-12-11.md), [2026-12-12.md](2026-12-12.md), [2026-12-13.md](2026-12-13.md), 테스트는 [TESTING.md](../liquid-glass/TESTING.md).
+자세한 규칙은 [CLAUDE.md](../CLAUDE.md), 이력은 [2026-12-10.md](2026-12-10.md), [2026-12-11.md](2026-12-11.md), [2026-12-12.md](2026-12-12.md), [2026-12-13.md](2026-12-13.md), [2026-12-16.md](2026-12-16.md), 테스트는 [TESTING.md](../liquid-glass/TESTING.md).

@@ -1,11 +1,8 @@
 package app.morphe.extension.shared.patches;
 
-import static app.morphe.extension.shared.StringRef.str;
-import static app.morphe.extension.shared.requests.Route.Method.GET;
-
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.app.Dialog;
+import android.app.AlertDialog;
 import android.app.SearchManager;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -15,8 +12,6 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.PowerManager;
 import android.provider.Settings;
-import android.util.Pair;
-import android.widget.LinearLayout;
 
 import androidx.annotation.Nullable;
 
@@ -31,7 +26,7 @@ import app.morphe.extension.shared.patches.backup.PhotosBackupHelper;
 import app.morphe.extension.shared.patches.map.PhotosMapHelper;
 import app.morphe.extension.shared.requests.Requester;
 import app.morphe.extension.shared.requests.Route;
-import app.morphe.extension.shared.ui.CustomDialog;
+import app.morphe.extension.shared.settings.MorpheUiPrimitives;
 
 @SuppressWarnings("unused")
 public class GmsCoreSupportPatch {
@@ -50,7 +45,7 @@ public class GmsCoreSupportPatch {
     private static final String DONT_KILL_MY_APP_URL
             = "https://dontkillmyapp.com/";
     private static final Route DONT_KILL_MY_APP_MANUFACTURER_API
-            = new Route(GET, "/api/v2/{manufacturer}.json");
+            = new Route(Route.Method.GET, "/api/v2/{manufacturer}.json");
     private static final String DONT_KILL_MY_APP_NAME_PARAMETER
             = "?app=MicroG";
     private static final String BUILD_MANUFACTURER
@@ -100,26 +95,18 @@ public class GmsCoreSupportPatch {
     }
 
     private static void showBatteryOptimizationDialog(Activity context,
-                                                      String dialogMessageRef,
-                                                      String positiveButtonTextRef,
+                                                      String dialogMessage,
+                                                      String positiveButtonText,
                                                       DialogInterface.OnClickListener onPositiveClickListener) {
         Utils.runOnMainThreadDelayed(() -> {
-            Pair<Dialog, LinearLayout> dialogPair = CustomDialog.create(
-                    context,
-                    str("gms_core_dialog_title"),
-                    str(dialogMessageRef),
-                    null,
-                    str(positiveButtonTextRef),
-                    () -> onPositiveClickListener.onClick(null, 0),
-                    null,
-                    null,
-                    null,
-                    true
-            );
-
-            Dialog dialog = dialogPair.first;
-            dialog.setCancelable(true);
-            Utils.showDialog(context, dialog);
+            if (context == null || context.isFinishing()) return;
+            AlertDialog.Builder b = new AlertDialog.Builder(context)
+                    .setTitle("GmsCore background access")
+                    .setMessage(dialogMessage)
+                    .setCancelable(true)
+                    .setPositiveButton(positiveButtonText, onPositiveClickListener)
+                    .setNegativeButton(android.R.string.cancel, null);
+            MorpheUiPrimitives.showStyledAlertDialog(context, b);
         }, 100);
     }
 
@@ -133,7 +120,7 @@ public class GmsCoreSupportPatch {
                 manager.getPackageInfo(GMS_CORE_PACKAGE_NAME, PackageManager.GET_ACTIVITIES);
             } catch (PackageManager.NameNotFoundException exception) {
                 Logger.printInfo(() -> "GmsCore was not found");
-                Utils.showToastLong(str("gms_core_toast_not_installed_message"));
+                Utils.showToastLong("MicroG / GmsCore is not installed. Please install it to sign in.");
                 open(getGmsCoreDownload());
                 return;
             }
@@ -144,8 +131,8 @@ public class GmsCoreSupportPatch {
                 Logger.printInfo(() -> "GmsCore is not whitelisted from battery optimizations");
 
                 showBatteryOptimizationDialog(context,
-                        "gms_core_dialog_not_whitelisted_using_battery_optimizations_message",
-                        "gms_core_dialog_continue_text",
+                        "Disable battery optimizations for MicroG / GmsCore so sign-in and background sync stay active.",
+                        "Continue",
                         (dialog, id) -> openGmsCoreDisableBatteryOptimizationsIntent(context));
                 return;
             }
@@ -158,8 +145,8 @@ public class GmsCoreSupportPatch {
                         checkIfDontKillMyAppSupportsManufacturer();
 
                         showBatteryOptimizationDialog(context,
-                                "gms_core_dialog_not_whitelisted_not_allowed_in_background_message",
-                                "gms_core_dialog_open_website_text",
+                                "MicroG / GmsCore is restricted in the background. Open DontKillMyApp for device steps.",
+                                "Open Website",
                                 (dialog, id) -> openDontKillMyApp());
                     }
                 } finally {

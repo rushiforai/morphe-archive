@@ -16,24 +16,16 @@
  * You should have received a copy of the GNU General Public License
  * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
  */
-// App biometric lock.
+// Locks Locket behind biometric or device credential authentication.
 
 package me.toidicakhia.patches.locket.privacy
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
-import app.morphe.patcher.util.matchSingle
-import me.toidicakhia.patches.locket.*
-import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
-import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
+import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.locketActivityHookPatch
 import me.toidicakhia.patches.util.addPermission
 
 private const val ANDROID_MANIFEST = "AndroidManifest.xml"
-
-private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
-private const val BIOMETRIC_LOCK =
-    "Lme/toidicakhia/extension/locket/lock/LocketBiometricLock;"
 
 private val locketBiometricPermissionPatch = resourcePatch {
     execute {
@@ -44,27 +36,13 @@ private val locketBiometricPermissionPatch = resourcePatch {
 }
 
 @Suppress("unused")
-val locketBiometricLockPatch = bytecodePatch(
+val locketBiometricLockPatch = locketActivityHookPatch(
     name = "App biometric lock",
     description = "Locks Locket behind fingerprint, face, or device PIN after a " +
         "timeout in the background. Off by default; enable it in Locket Extra.",
-    default = false
-) {
-// 🐉 biometric-lock-patch-bf6d6f
-    compatibleWith(LOCKET_COMPATIBILITY)
-    category(LocketCategories.PRIVACY)
-    dependsOn(locketBiometricPermissionPatch)
-    dependsOn(locketExtraMenuPatch)
-    extendWith("extensions/extension.mpe")
-
-    execute {
-        LocketMainApplicationOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(0, "invoke-static {p0}, $SETTINGS->init(Landroid/content/Context;)V")
-            addInstruction(1, "invoke-static {}, $SETTINGS->markBiometricLockPatchApplied()V")
-        }
-
-        LocketMainActivityOnCreateFingerprint.matchSingle().method.apply {
-            addInstruction(1, "invoke-static {p0}, $BIOMETRIC_LOCK->apply(Landroid/app/Activity;)V")
-        }
-    }
-}
+    category = LocketCategories.PRIVACY,
+    markMethod = "markBiometricLockPatchApplied",
+    helperClass = "Lme/toidicakhia/extension/locket/lock/LocketBiometricLock;",
+    default = false,
+    extraDependencies = listOf(locketBiometricPermissionPatch),
+)

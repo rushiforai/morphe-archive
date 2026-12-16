@@ -130,7 +130,8 @@ val removeAdsPatch = bytecodePatch(
         // an earlier run: every anchor below has already been rewritten by then, and matching a
         // Fingerprint would itself repackage dex. Return instead of aborting - re-running a bundle
         // over its own output is a normal workflow.
-        if (idmAlreadyPatched) return@execute
+        val optionMarker = onedmOptionGuard("Ads")
+        if (optionMarker == null) return@execute
 
         // 1. Banner/consent/rate-nag boolean gates -> false.
         listOf(
@@ -470,5 +471,6 @@ val removeAdsPatch = bytecodePatch(
             """
         )
         }
+        onedmAddOptionMarker(optionMarker)
     }
 }

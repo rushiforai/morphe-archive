@@ -97,6 +97,9 @@ import dev.jason.gboardpatches.patches.gboard.features.hidelongpressaccents.gboa
 import dev.jason.gboardpatches.patches.gboard.features.vietnamesetone.gboardVietnameseToneBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.vietnamesetone.gboardVietnameseToneFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.learntypedwords.gboardLearnTypedWordsBytecodePatch
+import dev.jason.gboardpatches.patches.gboard.features.learntypedwords.gboardLearnedWordsBackupPatch
+import dev.jason.gboardpatches.patches.gboard.features.learntypedwords.gboardLwHubPatch
+import dev.jason.gboardpatches.patches.gboard.features.learntypedwords.perAppKeyboardLanguagePatch
 import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardDeviceIntelligenceFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardDeviceIntelligenceFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardGrammarCheckerFeatureMarkerPatch
@@ -193,6 +196,9 @@ import dev.jason.gboardpatches.patches.gboard.features.favemoji.gboardFavemojiLi
 import dev.jason.gboardpatches.patches.gboard.features.customsettings.gboardCustomSettingsEmojiColumnsFlagPatch
 import dev.jason.gboardpatches.patches.gboard.features.customsettings.gboardCustomSettingsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.customsettings.gboardCustomSettingsUndoFlagPatch
+import dev.custom.gboardpatches.patches.extras.multilingualSuggestionPatch
+import dev.custom.gboardpatches.patches.keyboard.spacebarDoubleTapUndoRedoPatch
+import dev.custom.gboardpatches.patches.punctuation.punctuationSpacingPatch
 
 @Suppress("unused")
 val gboardLanguageModelVersionsPatch = gboardPublicResourcePatch(
@@ -1210,7 +1216,7 @@ val gboardSwipeSelectionPatch = gboardDirectResourcePatch(
     description = "Swipe horizontally across the keyboard to move the cursor linearly, or drag " +
         "starting from Shift / Delete for character selection. Off by default; symbols, editing " +
         "shortcuts, and non-Latin keyboards are unaffected.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(gboardCompatibility18_8Release())
 
@@ -1275,6 +1281,8 @@ object GboardPublishedPatchCatalog {
         gboardHideLongPressAccentsPatch,
         gboardVietnameseToneStylePatch,
         gboardLearnTypedWordsPatch,
+        gboardLearnedWordsBackupPatch,
+        perAppKeyboardLanguagePatch,
         gboardLongPressQuickActionsPatch,
         gboardFloatingWebSearchPatch,
         gboardSwipeDismissPatch,
@@ -1289,6 +1297,9 @@ object GboardPublishedPatchCatalog {
         gboardCloseProactiveSuggestionsPatch,
         gboardZhuyinQuickTraditionalSimplifiedTogglePatch,
         gboardCustomSymbolsPatch,
+        multilingualSuggestionPatch,
+        spacebarDoubleTapUndoRedoPatch,
+        punctuationSpacingPatch,
         gboardRoundedKeyboardPatch,
         gboardRoundedKeyboardPanelPatch,
         gboardCustomTopRowSwipePatch,

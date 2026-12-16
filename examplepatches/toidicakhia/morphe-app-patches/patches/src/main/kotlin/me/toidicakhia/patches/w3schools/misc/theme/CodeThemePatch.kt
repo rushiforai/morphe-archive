@@ -46,6 +46,14 @@ internal val CODE_THEME_PALETTES = listOf(
 internal val VALID_CODE_THEME_PALETTES = CODE_THEME_PALETTES.mapTo(LinkedHashSet()) { it.id }
 internal val VALID_CODE_FONT_SIZES = linkedSetOf("12", "13", "14", "15", "16")
 
+private val CODE_FONT_SIZE_REMS = mapOf(
+    "12" to "0.75rem",
+    "13" to "0.8125rem",
+    "14" to "0.875rem",
+    "15" to "0.9375rem",
+    "16" to "1rem",
+)
+
 internal fun isValidCodeThemePalette(value: String?): Boolean =
     value?.trim() in VALID_CODE_THEME_PALETTES
 
@@ -56,7 +64,9 @@ internal val CODE_THEME_CSS: String = buildString {
     for (p in CODE_THEME_PALETTES) {
         val sel = "html.akira-code-${p.id}"
         append("$sel{--code-viewer-bg:${p.bg};--code-viewer-gutter-bg:${p.gutterBg};--code-viewer-text:${p.text}}")
-        append("$sel .w3s-code-block,$sel .w3s-code-block .hljs{background:${p.bg}!important;color:${p.text}!important;border-color:${p.border}!important;border-left-color:${p.accent}!important}")
+        append("$sel .w3s-code-block,$sel .question-code-theme{color-scheme:dark}")
+        append("$sel .w3s-code-block,$sel .w3s-code-block .hljs{background:${p.bg}!important;color:${p.text}!important;border-color:${p.border}!important;border-inline-start-color:${p.accent}!important;scrollbar-color:${p.border} ${p.bg}}")
+        append("$sel .question-code-theme{background:${p.bg};scrollbar-color:${p.border} ${p.bg}}")
         append("$sel .question-code-theme .hljs{color:${p.text}!important}")
         append("$sel .hljs-comment,$sel .hljs-quote{color:${p.comment}!important;font-style:italic}")
         append("$sel .hljs-keyword,$sel .hljs-selector-tag,$sel .hljs-deletion{color:${p.keyword}!important}")
@@ -68,7 +78,8 @@ internal val CODE_THEME_CSS: String = buildString {
         append("$sel .hljs-meta{color:${p.meta}!important}")
     }
     for (sz in VALID_CODE_FONT_SIZES) {
-        append("html.akira-codesz-$sz .w3s-code-block code,html.akira-codesz-$sz .question-code-theme code,html.akira-codesz-$sz .question-code-theme pre{font-size:${sz}px!important}")
+        val rem = CODE_FONT_SIZE_REMS.getValue(sz)
+        append("html.akira-codesz-$sz .w3s-code-block code,html.akira-codesz-$sz .question-code-theme code,html.akira-codesz-$sz .question-code-theme pre{font-size:$rem!important}")
     }
 }
 
@@ -80,7 +91,7 @@ internal fun codeThemeBootstrapSnippet(
     val safeSize = if (defaultSize in VALID_CODE_FONT_SIZES) defaultSize else "13"
     val palListJs = CODE_THEME_PALETTES.joinToString(prefix = "[", postfix = "]") { "\"${it.id}\"" }
     val sizeListJs = VALID_CODE_FONT_SIZES.joinToString(prefix = "[", postfix = "]") { "\"$it\"" }
-    return """let a=globalThis.${AkiraRuntime.HELPER_GLOBAL},ps=$palListJs,zs=$sizeListJs,f=()=>{let c=document.documentElement?.classList;if(!c)return;let e=!!a?.g("${AkiraRuntime.KEY_CODE_THEME}",!0),rp=String(a?.v("${AkiraRuntime.SUBKEY_CODE_THEME_PALETTE}","$safePalette")||"$safePalette"),rz=String(a?.v("${AkiraRuntime.SUBKEY_CODE_THEME_SIZE}","$safeSize")||"$safeSize"),p=ps.includes(rp)?rp:"$safePalette",z=zs.includes(rz)?rz:"$safeSize";for(let x of ps)c.toggle("akira-code-"+x,e&&x===p);for(let x of zs)c.toggle("akira-codesz-"+x,e&&x===z)};f(),document.addEventListener("DOMContentLoaded",f,{once:!0}),a?.sub(f)"""
+    return """let a=globalThis.${AkiraRuntime.HELPER_GLOBAL},ps=$palListJs,zs=$sizeListJs,f=()=>{let c=document.documentElement?.classList;if(!c)return;let e=!!a?.g("${AkiraRuntime.KEY_CODE_THEME}",!0),rp=String(a?.v("${AkiraRuntime.SUBKEY_CODE_THEME_PALETTE}","$safePalette")||"$safePalette"),rz=String(a?.v("${AkiraRuntime.SUBKEY_CODE_THEME_SIZE}","$safeSize")||"$safeSize"),p=ps.includes(rp)?rp:"$safePalette",z=zs.includes(rz)?rz:"$safeSize";for(let x of ps)c.toggle("akira-code-"+x,e&&x===p);for(let x of zs)c.toggle("akira-codesz-"+x,e&&x===z)};${AkiraRuntime.domReadyCall()},a?.sub(f)"""
 }
 
 internal val CODE_THEME_BOOTSTRAP_SNIPPET: String = codeThemeBootstrapSnippet()

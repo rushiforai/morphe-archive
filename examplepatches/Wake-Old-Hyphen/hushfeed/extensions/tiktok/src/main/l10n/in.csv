@@ -2717,6 +2717,9 @@ Couldn't load your comments. Try again.,Tidak dapat memuat komentarmu. Coba lagi
 Loading your comments,Memuat komentarmu
 No comments to show,Tidak ada komentar untuk ditampilkan
 No text,Tanpa teks
+[Sticker],[Stiker]
+[Voice comment],[Komentar suara]
+[No text],[Tanpa teks]
 Nothing to remove,Tidak ada yang perlu dihapus
 Done. %1$d removed.,Selesai. %1$d dihapus.
 Stopped. %1$d removed.,Dihentikan. %1$d dihapus.
@@ -3043,7 +3046,7 @@ Sort pinned videos with the rest,Urutkan video yang disematkan bersama lainnya
 Hide or reorder profile tabs,Sembunyikan atau urutkan ulang tab profil
 "Pick the tabs to hide from the strip above a profile's videos, such as Reposts or Liked videos, and use the arrows to put the rest in your order. One tab always stays. Restart TikTok to apply this.","Pilih tab yang disembunyikan dari strip di atas video profil, misalnya Postingan ulang atau Video yang disukai, lalu pakai tanda panah untuk mengatur urutan tab lainnya. Satu tab selalu tetap ada. Mulai ulang TikTok agar berlaku."
 Hide tips on your profile,Sembunyikan tips di profil Anda
-Hide the Add bio prompt and the tip bubbles TikTok points at things on your own profile. You can still add a bio from Edit profile.,Sembunyikan ajakan Tambahkan bio dan gelembung tips yang ditunjukkan TikTok ke berbagai hal di profil Anda sendiri. Anda tetap bisa menambahkan bio dari Edit profil.
+Hide the Add bio and Add college prompts and the tip bubbles TikTok points at things on your own profile. You can still add them from Edit profile.,Sembunyikan ajakan Tambahkan bio dan Tambahkan kampus serta gelembung tips yang ditunjukkan TikTok ke berbagai hal di profil Anda sendiri. Anda tetap bisa menambahkannya dari Edit profil.
 Show the picture before saving,Tampilkan foto sebelum menyimpan
 "With the long press save on, holding a profile picture opens it full screen at full size, with a Save button under it.","Saat simpan dengan tekan lama aktif, menahan foto profil membukanya di layar penuh dalam ukuran penuh, dengan tombol Simpan di bawahnya."
 The profile picture couldn't be loaded. Try again.,Foto profilnya tidak bisa dimuat. Coba lagi.
@@ -3497,7 +3500,7 @@ TikTok didn't take the message.,TikTok tidak menerima pesannya.
 Hide the email prompt,Sembunyikan ajakan email
 "The banner at the top of the Inbox that asks you to subscribe to emails about your account stops showing, and doesn't come back after a few days.","Banner di bagian atas Kotak Masuk yang memintamu berlangganan email tentang akunmu tidak lagi muncul, dan tidak kembali setelah beberapa hari."
 Hide TikTok's sticker sets,Sembunyikan set stiker TikTok
-"The sticker sets TikTok adds to the sticker panel in comments and chats, the ones you can't remove, stop showing. Sets you made or added stay.","Set stiker yang ditambahkan TikTok ke panel stiker di komentar dan chat, yang tidak bisa kamu hapus, tidak ditampilkan lagi. Set yang kamu buat atau tambahkan tetap ada."
+"TikTok's own sticker sets stop showing in the sticker panel in comments and chats, the ones it adds for you and any from its sticker store. Sets you made stay.","Set stiker milik TikTok sendiri tidak ditampilkan lagi di panel stiker di komentar dan chat, baik yang ditambahkan untukmu maupun yang dari toko stiker. Set yang kamu buat tetap ada."
 Hide the Create a story page,Sembunyikan halaman Buat story
 The page asking you to post a story that TikTok can add after the last story when you swipe through them full screen. Restart TikTok to apply this.,"Halaman yang mengajakmu memposting story, yang bisa ditambahkan TikTok setelah story terakhir saat kamu menggeser story dalam layar penuh. Mulai ulang TikTok agar berlaku."
 "Ask before Not interested, Unfollow and Block","Tanya dulu sebelum Tidak tertarik, berhenti mengikuti, dan blokir"
@@ -3700,3 +3703,16 @@ Views in the last day: %1$s,Tayangan dalam sehari terakhir: %1$s
 Video stats cleared,Statistik video dihapus
 Draw videos inside TikTok,Gambar video di dalam TikTok
 "Draws videos inside TikTok instead of on a layer of their own, so a video with no standard version (Dolby Vision, HDR10+) stays at normal brightness too. That takes more work and a little more battery, so turn it off if the feed feels choppy. Needs Play SDR instead of HDR.","Menggambar video di dalam TikTok, bukan di lapisan tersendiri, sehingga video tanpa versi standar (Dolby Vision, HDR10+) juga tetap pada kecerahan normal. Ini butuh kerja lebih dan sedikit lebih banyak baterai, jadi matikan jika feed terasa patah-patah. Perlu Putar SDR, bukan HDR."
+Keep the video below the top tabs,Jaga video di bawah tab atas
+"With Fit the video to the screen on, a video in the main feed starts under TikTok's top tabs instead of behind them, and gets a little smaller when it has to.","Saat Sesuaikan video dengan layar aktif, video di feed utama dimulai di bawah tab atas TikTok, bukan di belakangnya, dan sedikit mengecil bila perlu."
+Remove all notifications,Hapus semua notifikasi
+Deletes every notification on your Activity page one after another.,Menghapus setiap notifikasi di halaman Aktivitas satu per satu.
+Removing all notifications in %1$d,Menghapus semua notifikasi dalam %1$d
+Removing notifications in %1$d,Menghapus notifikasi dalam %1$d
+Notifications removed: %1$d,Notifikasi dihapus: %1$d
+Hide the Share with bar,Sembunyikan bilah Bagikan ke
+Takes out the Share with bar with your friends' pictures that TikTok puts under some videos. The share button on the right still works.,Menghapus bilah Bagikan ke berisi foto teman-temanmu yang dipasang TikTok di bawah beberapa video. Tombol bagikan di kanan tetap berfungsi.
+Date saves by when they were posted,Beri tanggal unggahan pada simpanan
+"Photos and videos you save carry the date the post went up, so your gallery sorts them by that day instead of the day you saved them.","Foto dan video yang kamu simpan memakai tanggal postingan diunggah, jadi galerimu mengurutkannya berdasarkan hari itu, bukan hari kamu menyimpannya."
+Folder per creator,Folder per kreator
+"Each creator's videos and photos go in a folder named after them, inside the destinations above. It's the same as starting a filename with {creator}/.","Video dan foto setiap kreator masuk ke folder bernama kreator itu, di dalam tujuan di atas. Sama saja dengan memulai nama file dengan {creator}/."

@@ -22,6 +22,8 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import org.ungoogled.patches.maps.account.profileToastPatch
+import org.ungoogled.patches.maps.account.signInToastPatch
 import org.ungoogled.patches.maps.ui.activityContextHookPatch
 import org.ungoogled.patches.maps.ui.applicationStartHookPatch
 import org.ungoogled.patches.maps.ui.markPatched
@@ -138,7 +140,7 @@ private val microgManifestPatch = resourcePatch(
 @Suppress("unused")
 val microgSupportPatch = bytecodePatch(
     name = "Add microG-RE support",
-    description = "Builds microG Maps, a separate app that signs in to your Google account through microG-RE " +
+    description = "Enables Google sign-in through microG-RE " +
         "(MicroG-RE or ReVanced GmsCore). Not for root installs; for original microG, use Add original microG support.",
     default = false,
 ) {
@@ -151,7 +153,10 @@ val microgSupportPatch = bytecodePatch(
     // Shapes.wrap starts the microG notice (missing, or keeping the account from Maps), the
     // location-source switch reads microgPatched(), and Shapes.processStart decides where Play
     // services modules come from before Maps loads any.
-    dependsOn(sharedExtensionPatch, activityContextHookPatch, applicationStartHookPatch, microgManifestPatch, microgLocationDialogPatch)
+    dependsOn(
+        sharedExtensionPatch, activityContextHookPatch, applicationStartHookPatch, microgManifestPatch,
+        microgLocationDialogPatch, signInToastPatch, profileToastPatch,
+    )
 
     execute {
         MicrogSelection.select(this)

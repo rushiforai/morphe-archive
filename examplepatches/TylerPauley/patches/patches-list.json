@@ -1,7 +1,34 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "patches": [
+    {
+      "name": "Remove ads",
+      "description": "Disables ad initialization and bundled ad SDK startup hooks so banners, MRECs and interstitials no longer load.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.untappdllc.app",
+          "name": "Untappd",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#A84020",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.0.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Remove promo and review prompts",
       "description": "Skips the sale prompt and the in-app review prompt.",
@@ -57,6 +84,33 @@
       "options": []
     },
     {
+      "name": "Remove tracking",
+      "description": "Disables Sentry, Firebase Analytics/Performance and Microsoft Clarity reporting.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.untappdllc.app",
+          "name": "Untappd",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#A84020",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.0.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Show hidden debug menu",
       "description": "Reveals the hidden Debug entry in Settings.",
       "default": true,
@@ -73,6 +127,60 @@
           "targets": [
             {
               "version": "4.0.19",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show hidden dev settings",
+      "description": "Reveals the hidden Dev Settings screen in Settings, including location override, promo/badge test toggles and onboarding resets.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.untappdllc.app",
+          "name": "Untappd",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#A84020",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.0.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Insider UI",
+      "description": "Treats the account as an Insider in the client-side user state (app icons, flairs, saved check-in drafts, ad-free UI). Server-validated perks remain gated.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.untappdllc.app",
+          "name": "Untappd",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#A84020",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.0.3",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

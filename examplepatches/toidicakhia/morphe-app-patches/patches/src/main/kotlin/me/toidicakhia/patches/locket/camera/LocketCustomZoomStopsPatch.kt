@@ -38,7 +38,7 @@ val locketCustomZoomStopsPatch = bytecodePatch(
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.CAMERA)
-    dependsOn(locketExtraMenuPatch)
+    dependsOn(locketExtraMenuPatch, locketZoomPickerPatch, locketSettingsInitPatch)
     extendWith("extensions/extension.mpe")
 
     execute {

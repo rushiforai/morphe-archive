@@ -2790,6 +2790,9 @@ Couldn't load your comments. Try again.	โหลดความคิดเห�
 Loading your comments	กำลังโหลดความคิดเห็นของคุณ
 No comments to show	ไม่มีความคิดเห็นที่จะแสดง
 No text	ไม่มีข้อความ
+[Sticker]	[สติกเกอร์]
+[Voice comment]	[ความคิดเห็นเสียง]
+[No text]	[ไม่มีข้อความ]
 Nothing to remove	ไม่มีข้อมูลให้ลบ
 Done. %1$d removed.	เสร็จสิ้น ลบแล้ว %1$d รายการ
 Stopped. %1$d removed.	หยุดแล้ว ลบแล้ว %1$d รายการ
@@ -3219,7 +3222,7 @@ Pinned videos take their place in the order instead of staying at the top, so Ne
 Hide or reorder profile tabs	ซ่อนหรือจัดลำดับแท็บในโปรไฟล์
 Pick the tabs to hide from the strip above a profile's videos, such as Reposts or Liked videos, and use the arrows to put the rest in your order. One tab always stays. Restart TikTok to apply this.	เลือกแท็บที่จะซ่อนจากแถบเหนือวิดีโอของโปรไฟล์ เช่น รีโพสต์ หรือ วิดีโอที่ถูกใจ และใช้ลูกศรจัดลำดับแท็บที่เหลือตามที่ต้องการ จะเหลือแท็บไว้อย่างน้อยหนึ่งแท็บเสมอ รีสตาร์ท TikTok เพื่อนำการเปลี่ยนแปลงนี้ไปใช้
 Hide tips on your profile	ซ่อนคำแนะนำบนโปรไฟล์ของคุณ
-Hide the Add bio prompt and the tip bubbles TikTok points at things on your own profile. You can still add a bio from Edit profile.	ซ่อนข้อความชวนเพิ่มประวัติและบับเบิลคำแนะนำที่ TikTok ชี้ไปยังส่วนต่างๆ บนโปรไฟล์ของคุณ คุณยังเพิ่มประวัติได้จากแก้ไขโปรไฟล์
+Hide the Add bio and Add college prompts and the tip bubbles TikTok points at things on your own profile. You can still add them from Edit profile.	ซ่อนข้อความชวนเพิ่มประวัติและเพิ่มวิทยาลัย รวมถึงบับเบิลคำแนะนำที่ TikTok ชี้ไปยังส่วนต่างๆ บนโปรไฟล์ของคุณ คุณยังเพิ่มได้จากแก้ไขโปรไฟล์
 Show the picture before saving	แสดงรูปก่อนบันทึก
 With the long press save on, holding a profile picture opens it full screen at full size, with a Save button under it.	เมื่อเปิดการบันทึกด้วยการกดค้าง การกดรูปโปรไฟล์ค้างไว้จะเปิดรูปเต็มหน้าจอในขนาดเต็ม พร้อมปุ่มบันทึกอยู่ด้านล่าง
 The profile picture couldn't be loaded. Try again.	ไม่สามารถโหลดรูปโปรไฟล์ได้ โปรดลองอีกครั้ง
@@ -3975,7 +3978,7 @@ Hide the email prompt	ซ่อนข้อความชวนรับอี�
 The banner at the top of the Inbox that asks you to subscribe to emails about your account stops showing, and doesn't come back after a few days.	แบนเนอร์ด้านบนของกล่องขาเข้าที่ชวนให้คุณสมัครรับอีเมลเกี่ยวกับบัญชีจะไม่แสดงอีก และไม่กลับมาหลังผ่านไปไม่กี่วัน
 # context: Comments: hide the sticker sets TikTok itself puts in the sticker panel of comments and chats, which can't be removed there (#640)
 Hide TikTok's sticker sets	ซ่อนชุดสติกเกอร์ของ TikTok
-The sticker sets TikTok adds to the sticker panel in comments and chats, the ones you can't remove, stop showing. Sets you made or added stay.	ชุดสติกเกอร์ที่ TikTok เพิ่มไว้ในแผงสติกเกอร์ของความคิดเห็นและแชท ซึ่งคุณลบไม่ได้ จะไม่แสดงอีก ส่วนชุดที่คุณสร้างหรือเพิ่มไว้ยังอยู่เหมือนเดิม
+TikTok's own sticker sets stop showing in the sticker panel in comments and chats, the ones it adds for you and any from its sticker store. Sets you made stay.	ชุดสติกเกอร์ของ TikTok เองจะไม่แสดงในแผงสติกเกอร์ของความคิดเห็นและแชทอีก ทั้งชุดที่ TikTok เพิ่มให้และชุดจากร้านสติกเกอร์ ส่วนชุดที่คุณสร้างเองยังอยู่เหมือนเดิม
 # context: Inbox page: switch that hides the full-page prompt to post your own story that TikTok can add after the last story in the full-screen story viewer (#449). Not the Create circle in the tray; follow the existing 'Hide the Create circle in story rows' wording for Create
 Hide the Create a story page	ซ่อนหน้าสร้างสตอรี่
 # context: Inbox page: note under 'Hide the Create a story page' (#449). The last sentence matches the existing 'Restart TikTok to apply this' entry
@@ -4269,3 +4272,25 @@ Video stats cleared	ล้างสถิติวิดีโอแล้ว
 Draw videos inside TikTok	เรนเดอร์วิดีโอภายใน TikTok
 # context: Playback page: summary of the switch under Play SDR instead of HDR (#698)
 Draws videos inside TikTok instead of on a layer of their own, so a video with no standard version (Dolby Vision, HDR10+) stays at normal brightness too. That takes more work and a little more battery, so turn it off if the feed feels choppy. Needs Play SDR instead of HDR.	เรนเดอร์วิดีโอภายใน TikTok แทนที่จะอยู่บนเลเยอร์แยกต่างหาก วิดีโอที่ไม่มีเวอร์ชันมาตรฐาน (Dolby Vision, HDR10+) จึงคงความสว่างปกติไว้ด้วย วิธีนี้ใช้การประมวลผลมากขึ้นและใช้แบตเตอรี่เพิ่มขึ้นเล็กน้อย จึงควรปิดไว้หากฟีดกระตุก ต้องใช้เล่นแบบ SDR แทน HDR
+# context: Playback page: switch under Fit the video to the screen (#647)
+Keep the video below the top tabs	ให้วิดีโออยู่ใต้แท็บด้านบน
+# context: Playback page: summary of the switch under Fit the video to the screen (#647)
+With Fit the video to the screen on, a video in the main feed starts under TikTok's top tabs instead of behind them, and gets a little smaller when it has to.	เมื่อเปิดปรับวิดีโอให้พอดีกับหน้าจอ วิดีโอในฟีดหลักจะเริ่มใต้แท็บด้านบนของ TikTok แทนที่จะอยู่ด้านหลัง และจะเล็กลงเล็กน้อยเมื่อจำเป็น
+# context: Privacy page: the row that deletes every Activity notification one at a time, its countdown and its running count (#622)
+Remove all notifications	ลบการแจ้งเตือนทั้งหมด
+Deletes every notification on your Activity page one after another.	ลบทุกการแจ้งเตือนในหน้ากิจกรรมทีละรายการ
+Removing all notifications in %1$d	กำลังลบการแจ้งเตือนทั้งหมดใน %1$d
+Removing notifications in %1$d	กำลังลบการแจ้งเตือนใน %1$d
+Notifications removed: %1$d	ลบการแจ้งเตือนแล้ว: %1$d
+# context: Feed row title: hides the Share with bar with friends' pictures TikTok shows under some videos (#713); Share with is the text TikTok shows in that bar
+Hide the Share with bar	ซ่อนแถบแชร์กับ
+# context: Summary of the row above
+Takes out the Share with bar with your friends' pictures that TikTok puts under some videos. The share button on the right still works.	นำแถบแชร์กับที่มีรูปเพื่อนของคุณซึ่ง TikTok วางไว้ใต้วิดีโอบางรายการออก ปุ่มแชร์ทางขวายังใช้งานได้
+# context: Downloads row title: saved photos and videos get the date the post was published instead of the day they were saved (PR #712)
+Date saves by when they were posted	ลงวันที่ไฟล์ที่บันทึกตามวันที่โพสต์
+# context: Summary of the row above
+Photos and videos you save carry the date the post went up, so your gallery sorts them by that day instead of the day you saved them.	รูปภาพและวิดีโอที่คุณบันทึกจะใช้วันที่โพสต์ขึ้น แกลเลอรีจึงเรียงตามวันนั้นแทนวันที่คุณบันทึก
+# context: Downloads row title: each creator's saves go in a folder named after that creator (#706); creator is the account that posted
+Folder per creator	โฟลเดอร์แยกตามครีเอเตอร์
+# context: Summary of the row above; keep {creator}/ exactly as written
+Each creator's videos and photos go in a folder named after them, inside the destinations above. It's the same as starting a filename with {creator}/.	วิดีโอและรูปภาพของครีเอเตอร์แต่ละคนจะอยู่ในโฟลเดอร์ชื่อของเขาภายในปลายทางด้านบน เหมือนกับการขึ้นต้นชื่อไฟล์ด้วย {creator}/

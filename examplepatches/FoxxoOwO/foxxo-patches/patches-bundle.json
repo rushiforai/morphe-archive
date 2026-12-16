@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-15T17:17:54",
-  "description": "## [1.13.2](https://github.com/FoxxoOwO/foxxo-patches/compare/v1.13.1...v1.13.2) (2026-12-15)\n\n### 🐛 Bug Fixes\n\n* **vampiresurvivors:** update all-DLC unlock to 1.17.121 ([dbb8828](https://github.com/FoxxoOwO/foxxo-patches/commit/dbb882829b19128f70934c3554ca61477054240a))",
-  "download_url": "https://github.com/FoxxoOwO/foxxo-patches/releases/download/v1.13.2/patches-1.13.2.mpp",
+  "created_at": "2026-12-15T19:22:27",
+  "description": "## [1.13.3](https://github.com/FoxxoOwO/foxxo-patches/compare/v1.13.2...v1.13.3) (2026-12-15)\n\n### 🐛 Bug Fixes\n\n* **vampiresurvivors:** warn that incomplete bundles hang on the splash screen ([56fa155](https://github.com/FoxxoOwO/foxxo-patches/commit/56fa1558e796a5ee7e382e358b9bc6df725f515c))",
+  "download_url": "https://github.com/FoxxoOwO/foxxo-patches/releases/download/v1.13.3/patches-1.13.3.mpp",
   "signature_download_url": "",
-  "version": "1.13.2"
+  "version": "1.13.3"
 }

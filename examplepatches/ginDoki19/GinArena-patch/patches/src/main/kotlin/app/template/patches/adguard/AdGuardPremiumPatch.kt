@@ -10,25 +10,27 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 
 private const val HELPER_NAME = "getPaidLicense"
 
-/** PlusManager, the only source of truth for license state. */
-private const val PLUS_MANAGER_TYPE = "LK0/b;"
+/** PlusManager, the only source of truth for license state.
+ *  Phone build uses LK0/b;, Android TV build uses LE0/b;. */
+private val PLUS_MANAGER_TYPES = listOf("LK0/b;", "LE0/b;")
 
 /**
  * AdGuard - premium unlock.
  *
- * PlusManager is the only source of truth for license state, so every path that
- * can produce a non-premium state is closed here:
+ * PlusManager is the only source of truth for license state, so this patch
+ * closes every path that can produce a non-premium state:
  *
  *   1. inject a static getPaidLicense() helper into PlusManager
- *   2. getCachedPlusState()      -> the helper
- *   3. setPlusState(incoming)    -> overwrite the argument, so a Free/Trial
- *                                   response can never reach cache or storage
- *   4. fetchAndUpdatePlusState() -> the helper  (license screen)
- *   5. fetchPlusStateForPromo()  -> the helper  (promo / check-license dialog)
- *   6. activateLicenseKey(key)   -> return early (skip backend re-verification)
+ *   2. getCachedPlusState()       -> returns the helper
+ *   3. setPlusState(incoming)     -> overwrites the argument, so a Free/Trial
+ *                                    response never reaches cache or storage
+ *   4. fetchAndUpdatePlusState()  -> returns the helper (license screen)
+ *   5. fetchPlusStateForPromo()   -> returns the helper (promo dialog)
+ *   6. activateLicenseKey(key)    -> returns early, skips backend re-check
  *
- * Layer 6 is applied through methodOrNull: if the build lacks the method the
- * patch still applies, and layers 2-5 keep premium state intact.
+ * Layer 6 goes through runCatching: a build without that method still
+ * applies, and layers 2-5 keep the premium state. The Android TV build
+ * has no layer 6 method — it skips there.
  */
 @Suppress("unused")
 val adGuardPremiumPatch = bytecodePatch(
@@ -40,16 +42,18 @@ val adGuardPremiumPatch = bytecodePatch(
     compatibleWith(Constants.COMPATIBILITY_ADGUARD)
 
     execute {
-        // Guard: if the helper already exists this APK has been patched before.
-        // Re-applying would stack a second copy of every injected block (the
-        // dexlib2 API appends; it does not replace), so make the patch a no-op.
+        // Guard: the helper already exists = this APK was patched before.
+        // Re-applying would stack a second copy of every injected block
+        // (dexlib2 appends, it does not replace), so make the patch a no-op.
         //
-        // The lookup must NOT go through GetPlusState.classDef: resolving a fingerprint to a class
-        // binds that class for mutation, so even a read-only guard would make the patcher rewrite it
-        // and emit a fresh dex file. The result was a second run whose dex files differed from the
-        // first (classes4.dex lost the class, classes5.dex gained it) even though no code was added.
-        // `classDefByOrNull` is the read-only lookup used by the 1DM guards.
-        val alreadyPatched = classDefByOrNull(PLUS_MANAGER_TYPE)?.methods?.any { it.name == HELPER_NAME } == true
+        // Use classDefByOrNull, never GetPlusState.classDef here: resolving a
+        // fingerprint binds the class for mutation, so even this read-only
+        // check would make the patcher rewrite the class and emit a different
+        // dex on a second run (classes4.dex/classes5.dex shuffle) with no
+        // code added. classDefByOrNull is the read-only lookup.
+        val alreadyPatched = PLUS_MANAGER_TYPES.any { type ->
+            classDefByOrNull(type)?.methods?.any { it.name == HELPER_NAME } == true
+        }
         if (alreadyPatched) return@execute
 
         val paidLicenseType = PaidLicenseCtor.classDef.type
@@ -117,6 +121,9 @@ val adGuardPremiumPatch = bytecodePatch(
         FetchPlusStateForPromo.method.addInstructions(0, returnHelper)
 
         // -- 6. activateLicenseKey (optional) -----------------------------------
-        ActivateLicenseKey.methodOrNull?.addInstructions(0, "return-void")
+        // The Android TV build has no activateLicenseKey: PlusManager exists
+        // there but the method does not, and methodOrNull still throws in that
+        // case. Catch it, skip the layer — layers 2-5 keep premium state.
+        runCatching { ActivateLicenseKey.method }.getOrNull()?.addInstructions(0, "return-void")
     }
 }

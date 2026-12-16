@@ -2,1025 +2,288 @@ package app.morphe.scripts;
 
 import com.android.tools.smali.dexlib2.DexFileFactory;
 import com.android.tools.smali.dexlib2.Opcodes;
-import com.android.tools.smali.dexlib2.iface.ClassDef;
-import com.android.tools.smali.dexlib2.iface.DexFile;
-import com.android.tools.smali.dexlib2.iface.Field;
-import com.android.tools.smali.dexlib2.iface.Method;
-import com.android.tools.smali.dexlib2.iface.MethodImplementation;
-import com.android.tools.smali.dexlib2.iface.MethodParameter;
-import com.android.tools.smali.dexlib2.iface.MultiDexContainer;
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction;
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction;
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference;
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference;
-import com.android.tools.smali.dexlib2.iface.reference.StringReference;
-
-import java.io.File;
-import java.io.InputStream;
+import com.android.tools.smali.dexlib2.iface.*;
+import com.android.tools.smali.dexlib2.iface.instruction.*;
+import com.android.tools.smali.dexlib2.iface.reference.*;
+import java.io.*;
+import java.lang.reflect.Modifier;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.file.Files;
-import java.nio.file.Paths;
 import java.util.*;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipFile;
+import java.util.zip.*;
 
-/**
- * Automated Google Photos Toolkit Obfuscation Aligner.
- * Scans any target Google Photos APK and dynamically resolves all obfuscated
- * classes, methods, and configurations required by the Morphe Toolkit.
- */
+/** Automated Google Photos Toolkit Obfuscation Aligner scanning target APKs via dexlib2. */
 public class ToolkitAligner {
-
     public static class AlignmentResult {
-        public String apkVersion = "Unknown";
-        public String serviceLocatorClass = "cdhf";
-        public String serviceLocatorMethod = "e";
-        public String taskRunnerClass = "bcpr";
-        public String taskRunnerSyncMethod = "c";
-        public String addMediaToAlbumBuilderClass = "pdd";
-        public String addMediaToEnvelopeBuilderClass = "aphh";
-        public String privateAlbumRemoveClass = "pcw";
-        public String privateAlbumRemoveMethod = "i";
+        public String apkVersion = "Unknown", serviceLocatorClass = "cdhf", serviceLocatorMethod = "e";
+        public String taskRunnerClass = "bcpr", taskRunnerSyncMethod = "c", addMediaToAlbumBuilderClass = "pdd", addMediaToEnvelopeBuilderClass = "aphh";
+        public String privateAlbumRemoveClass = "pcw", privateAlbumRemoveMethod = "i", marsCollectionClass = "ammr";
         public String[] marsRemoveConfig = {"okp", "bcpt", "mo", "tbw", "s"};
-        public String marsCollectionClass = "ammr";
-        public String trashCollectionClass = "bmrd";
-        public String trashFactoryClass = "bmqw";
-        public String trashFactoryMethod = "b";
-        public String keysCollectionClass = "qhs";
-        public String keysCollectionMethod = "f";
-        public String keysCollectionBuilder = "qhr";
-        public String coreMediaLoaderClass = "zgu";
-        public String coreMediaLoaderMethod = "B";
-        public String featuresRequestBuilderClass = "zev";
-        public String featuresRequestClass = "zex";
-        public String dedupKeyFeatureClass = "acdt";
-        public String remoteMediaKeyFeatureClass = "nrm";
-        public String actionFlusherClass = "arfq";
-        public String archiveServiceClass = "shd";
-        public String archiveServiceMethod = "a";
-        public String archiveBuilderClass = "rsv";
-        public String archiveActionClass = "rsw";
-        public String moveToTrashActionClass = "bgqg";
-        public String glideSingletonClass = "mpa";
-        public String remoteMediaModelClass = "anof";
-        public String remoteMediaOptionsClass = "anog";
+        public String trashCollectionClass = "bmrd", trashFactoryClass = "bmqw", trashFactoryMethod = "b", keysCollectionClass = "qhs", keysCollectionMethod = "f", keysCollectionBuilder = "qhr";
+        public String coreMediaLoaderClass = "zgu", coreMediaLoaderMethod = "B", featuresRequestBuilderClass = "zev", featuresRequestClass = "zex";
+        public String dedupKeyFeatureClass = "acdt", remoteMediaKeyFeatureClass = "nrm", actionFlusherClass = "arfq";
+        public String archiveServiceClass = "shd", archiveServiceMethod = "a", archiveBuilderClass = "rsv", archiveActionClass = "rsw";
+        public String moveToTrashActionClass = "bgqg", glideSingletonClass = "mpa", remoteMediaModelClass = "anof", remoteMediaOptionsClass = "anog";
     }
 
-    private static Set<String> getAllInterfaces(String iface, Map<String, ClassDef> allClasses) {
+    private static String simple(String t) {
+        if (t == null) return "";
+        String f = (t.startsWith("L") && t.endsWith(";")) ? t.substring(1, t.length() - 1).replace('/', '.') : t;
+        int i = f.lastIndexOf('.');
+        return i >= 0 ? f.substring(i + 1) : f;
+    }
+
+    private static <T extends Reference> List<T> refs(Method m, Class<T> cls) {
+        List<T> out = new ArrayList<>();
+        if (m.getImplementation() != null)
+            for (Instruction i : m.getImplementation().getInstructions())
+                if (i instanceof ReferenceInstruction && cls.isInstance(((ReferenceInstruction) i).getReference()))
+                    out.add(cls.cast(((ReferenceInstruction) i).getReference()));
+        return out;
+    }
+
+    private static boolean hasStr(Method m, String s, boolean exact) {
+        for (StringReference r : refs(m, StringReference.class))
+            if (exact ? r.getString().equals(s) : r.getString().contains(s)) return true;
+        return false;
+    }
+
+    private static boolean paramsAre(List<?> params, String... exp) {
+        if (params.size() != exp.length) return false;
+        for (int i = 0; i < exp.length; i++) {
+            String p = params.get(i) instanceof MethodParameter ? ((MethodParameter) params.get(i)).getType() : params.get(i).toString();
+            if (!p.equals(exp[i])) return false;
+        }
+        return true;
+    }
+
+    private static Set<String> allInterfaces(String iface, Map<String, ClassDef> map) {
         Set<String> res = new LinkedHashSet<>();
-        Queue<String> q = new LinkedList<>();
-        q.add(iface);
-        while (!q.isEmpty()) {
-            String curr = q.poll();
-            if (res.add(curr)) {
-                ClassDef cd = allClasses.get(curr);
-                if (cd != null) {
-                    for (String sub : cd.getInterfaces()) {
-                        q.add(sub);
-                    }
-                }
-            }
+        for (Queue<String> q = new LinkedList<>(List.of(iface)); !q.isEmpty();) {
+            String c = q.poll();
+            if (res.add(c) && map.containsKey(c)) q.addAll(map.get(c).getInterfaces());
         }
         return res;
-    }
-
-    private static String stripDescriptor(String type) {
-        if (type == null) return "";
-        if (type.startsWith("L") && type.endsWith(";")) {
-            return type.substring(1, type.length() - 1).replace('/', '.');
-        }
-        return type;
-    }
-
-    private static String simpleClassName(String type) {
-        String full = stripDescriptor(type);
-        int idx = full.lastIndexOf('.');
-        return idx >= 0 ? full.substring(idx + 1) : full;
     }
 
     public static String extractVersionName(File apk) {
         try (ZipFile zf = new ZipFile(apk)) {
             ZipEntry ze = zf.getEntry("AndroidManifest.xml");
-            if (ze != null) {
-                try (InputStream is = zf.getInputStream(ze)) {
-                    byte[] data = is.readAllBytes();
-                    ByteBuffer buf = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);
-                    int magic = buf.getInt();
-                    int fileSize = buf.getInt();
-                    int stringPoolType = buf.getInt();
-                    int stringPoolSize = buf.getInt();
-                    int stringCount = buf.getInt();
-                    int styleCount = buf.getInt();
-                    int flags = buf.getInt();
-                    int stringsStart = buf.getInt();
-                    int stylesStart = buf.getInt();
-
-                    boolean isUtf8 = (flags & (1 << 8)) != 0;
-                    int[] stringOffsets = new int[stringCount];
-                    for (int i = 0; i < stringCount; i++) {
-                        stringOffsets[i] = buf.getInt();
+            if (ze != null) try (InputStream is = zf.getInputStream(ze)) {
+                ByteBuffer buf = ByteBuffer.wrap(is.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
+                buf.position(16); int count = buf.getInt(); buf.getInt();
+                boolean utf8 = (buf.getInt() & 256) != 0; int base = 8 + buf.getInt(); buf.getInt();
+                int[] offs = new int[count]; for (int i = 0; i < count; i++) offs[i] = buf.getInt();
+                for (int i = 0; i < count; i++) {
+                    buf.position(base + offs[i]);
+                    String s;
+                    if (utf8) {
+                        if (((buf.get() & 0xFF) & 0x80) != 0) buf.get();
+                        int l2 = buf.get() & 0xFF; if ((l2 & 0x80) != 0) l2 = ((l2 & 0x7F) << 8) | (buf.get() & 0xFF);
+                        byte[] b = new byte[l2]; buf.get(b); s = new String(b, "UTF-8");
+                    } else {
+                        int l = buf.getShort() & 0xFFFF; if ((l & 0x8000) != 0) l = ((l & 0x7FFF) << 16) | (buf.getShort() & 0xFFFF);
+                        char[] c = new char[l]; for (int j = 0; j < l; j++) c[j] = buf.getChar(); s = new String(c);
                     }
-
-                    int poolBase = 8 + stringsStart;
-                    boolean foundVersionNameTag = false;
-                    for (int i = 0; i < stringCount; i++) {
-                        int offset = poolBase + stringOffsets[i];
-                        buf.position(offset);
-                        String str;
-                        if (isUtf8) {
-                            int len1 = buf.get() & 0xFF;
-                            if ((len1 & 0x80) != 0) len1 = ((len1 & 0x7F) << 8) | (buf.get() & 0xFF);
-                            int len2 = buf.get() & 0xFF;
-                            if ((len2 & 0x80) != 0) len2 = ((len2 & 0x7F) << 8) | (buf.get() & 0xFF);
-                            byte[] sBytes = new byte[len2];
-                            buf.get(sBytes);
-                            str = new String(sBytes, "UTF-8");
-                        } else {
-                            int len = buf.getShort() & 0xFFFF;
-                            if ((len & 0x8000) != 0) len = ((len & 0x7FFF) << 16) | (buf.getShort() & 0xFFFF);
-                            char[] chars = new char[len];
-                            for (int c = 0; c < len; c++) chars[c] = buf.getChar();
-                            str = new String(chars);
-                        }
-                        if (str.matches("^\\d+\\.\\d+\\.\\d+\\.\\d+$")) {
-                            return str;
-                        }
-                    }
+                    if (s.matches("^\\d+\\.\\d+\\.\\d+\\.\\d+$")) return s;
                 }
             }
         } catch (Throwable ignored) {}
-
-        // Fallback: extract from filename
-        String name = apk.getName();
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+\\.\\d+\\.\\d+\\.\\d+)").matcher(name);
-        if (m.find()) {
-            return m.group(1);
-        }
-        return "Unknown";
+        var m = java.util.regex.Pattern.compile("(\\d+\\.\\d+\\.\\d+\\.\\d+)").matcher(apk.getName());
+        return m.find() ? m.group(1) : "Unknown";
     }
 
     public static AlignmentResult alignApk(File apk) throws Exception {
         AlignmentResult res = new AlignmentResult();
         res.apkVersion = extractVersionName(apk);
-
-        System.out.println("==================================================================");
-        System.out.println("  Morphe Toolkit Aligner: Analyzing " + apk.getName());
-        System.out.println("  Detected Google Photos Version: " + res.apkVersion);
-        System.out.println("==================================================================");
-
         MultiDexContainer<? extends DexFile> container = DexFileFactory.loadDexContainer(apk, Opcodes.getDefault());
-
         Map<String, ClassDef> allClasses = new HashMap<>();
         List<ClassDef> classList = new ArrayList<>();
-        for (String entryName : container.getDexEntryNames()) {
-            DexFile dex = container.getEntry(entryName).getDexFile();
-            for (ClassDef cd : dex.getClasses()) {
-                allClasses.put(cd.getType(), cd);
-                classList.add(cd);
-            }
-        }
-        System.out.println("Loaded " + classList.size() + " total classes from APK dex files.");
+        for (String name : container.getDexEntryNames())
+            for (ClassDef cd : container.getEntry(name).getDexFile().getClasses()) { allClasses.put(cd.getType(), cd); classList.add(cd); }
+        System.out.printf("Morphe Toolkit Aligner: %s (Photos %s, %d classes)%n", apk.getName(), res.apkVersion, classList.size());
 
-        // 1. Service Locator: method e(Context, Class) returning Object
-        for (ClassDef cd : classList) {
-            if (cd.getType().startsWith("Lapp/morphe")) continue;
-            for (Method m : cd.getMethods()) {
-                if (m.getName().equals("e") && m.getParameters().size() == 2 &&
-                    m.getParameters().get(0).getType().equals("Landroid/content/Context;") &&
-                    m.getParameters().get(1).getType().equals("Ljava/lang/Class;") &&
-                    m.getReturnType().equals("Ljava/lang/Object;")) {
-                    res.serviceLocatorClass = simpleClassName(cd.getType());
-                    res.serviceLocatorMethod = m.getName();
-                    break;
-                }
+        for (ClassDef cd : classList) if (!cd.getType().startsWith("Lapp/morphe")) for (Method m : cd.getMethods())
+            if (m.getName().equals("e") && m.getReturnType().equals("Ljava/lang/Object;") && paramsAre(m.getParameters(), "Landroid/content/Context;", "Ljava/lang/Class;")) {
+                res.serviceLocatorClass = simple(cd.getType()); res.serviceLocatorMethod = m.getName();
             }
-        }
+        ClassDef alb = allClasses.get("Lcom/google/android/apps/photos/album/tasks/AddMediaToAlbumTask;");
+        if (alb != null) for (Method m : alb.getMethods()) if (m.getName().equals("<init>") && m.getParameters().size() == 1) res.addMediaToAlbumBuilderClass = simple(m.getParameters().get(0).getType());
+        ClassDef env = allClasses.getOrDefault("Lcom/google/android/apps/photos/envelope/addmedia/AddMediaToEnvelopeTask;", allClasses.get("Lcom/google/android/apps/photos/envelope/tasks/AddMediaToEnvelopeTask;"));
+        if (env != null) for (Method m : env.getMethods()) if (m.getName().equals("<init>") && m.getParameters().size() == 1) res.addMediaToEnvelopeBuilderClass = simple(m.getParameters().get(0).getType());
 
-        // 2. AddMediaToAlbumTask Builder
-        ClassDef addMediaToAlbumTask = allClasses.get("Lcom/google/android/apps/photos/album/tasks/AddMediaToAlbumTask;");
-        if (addMediaToAlbumTask != null) {
-            for (Method m : addMediaToAlbumTask.getMethods()) {
-                if (m.getName().equals("<init>") && m.getParameters().size() == 1) {
-                    res.addMediaToAlbumBuilderClass = simpleClassName(m.getParameters().get(0).getType());
-                    break;
-                }
-            }
+        ClassDef tw = allClasses.get("Lcom/google/android/apps/photos/trash/MoveToTrashActionWrapper;");
+        if (tw != null) {
+            String svc = null;
+            for (Method m : tw.getMethods()) if (m.getName().equals("a") && m.getParameters().size() == 1)
+                for (MethodReference mr : refs(m, MethodReference.class)) if (mr.getParameterTypes().size() == 5 && mr.getParameterTypes().get(0).equals("I") && mr.getParameterTypes().get(1).equals("Ljava/util/Collection;")) svc = mr.getDefiningClass();
+            if (svc != null) for (ClassDef cd : classList) if (cd.getInterfaces().contains(svc))
+                for (Method m : cd.getMethods()) for (MethodReference mr : refs(m, MethodReference.class))
+                    if (mr.getParameterTypes().size() == 6 && mr.getParameterTypes().get(0).equals("I") && mr.getParameterTypes().get(1).equals("Ljava/util/Collection;")) res.moveToTrashActionClass = simple(mr.getDefiningClass());
         }
+        ClassDef upd = allClasses.get("Lcom/google/android/apps/photos/folderstatus/mixin/UpdateFolderStatusTask;");
+        if (upd != null) for (Method m : upd.getMethods()) for (MethodReference mr : refs(m, MethodReference.class))
+            if (mr.getParameterTypes().size() == 2 && mr.getParameterTypes().get(0).equals("Landroid/content/Context;")) { res.taskRunnerClass = simple(mr.getDefiningClass()); res.taskRunnerSyncMethod = mr.getName(); }
 
-        // 3. AddMediaToEnvelopeTask Builder
-        ClassDef addMediaToEnvelopeTask = allClasses.get("Lcom/google/android/apps/photos/envelope/addmedia/AddMediaToEnvelopeTask;");
-        if (addMediaToEnvelopeTask == null) {
-            addMediaToEnvelopeTask = allClasses.get("Lcom/google/android/apps/photos/envelope/tasks/AddMediaToEnvelopeTask;");
-        }
-        if (addMediaToEnvelopeTask != null) {
-            for (Method m : addMediaToEnvelopeTask.getMethods()) {
-                if (m.getName().equals("<init>") && m.getParameters().size() == 1) {
-                    res.addMediaToEnvelopeBuilderClass = simpleClassName(m.getParameters().get(0).getType());
-                    break;
-                }
-            }
-        }
-
-        // 4. MoveToTrashAction (via MoveToTrashActionWrapper.a -> service impl -> static 6-arg r(...))
-        ClassDef moveToTrashWrapper = allClasses.get("Lcom/google/android/apps/photos/trash/MoveToTrashActionWrapper;");
-        if (moveToTrashWrapper != null) {
-            String svcIface = null;
-            for (Method m : moveToTrashWrapper.getMethods()) {
-                if (m.getName().equals("a") && m.getParameters().size() == 1 && m.getImplementation() != null) {
-                    for (Instruction inst : m.getImplementation().getInstructions()) {
-                        if (inst instanceof ReferenceInstruction && ((ReferenceInstruction) inst).getReference() instanceof MethodReference) {
-                            MethodReference mr = (MethodReference) ((ReferenceInstruction) inst).getReference();
-                            if (mr.getParameterTypes().size() == 5 && mr.getParameterTypes().get(0).equals("I") &&
-                                mr.getParameterTypes().get(1).equals("Ljava/util/Collection;")) {
-                                svcIface = mr.getDefiningClass();
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
-            if (svcIface != null) {
-                for (ClassDef cd : classList) {
-                    if (!cd.getInterfaces().contains(svcIface)) continue;
-                    for (Method m : cd.getMethods()) {
-                        if (m.getImplementation() == null) continue;
-                        for (Instruction inst : m.getImplementation().getInstructions()) {
-                            if (inst instanceof ReferenceInstruction && ((ReferenceInstruction) inst).getReference() instanceof MethodReference) {
-                                MethodReference mr = (MethodReference) ((ReferenceInstruction) inst).getReference();
-                                if (mr.getParameterTypes().size() == 6 && mr.getParameterTypes().get(0).equals("I") &&
-                                    mr.getParameterTypes().get(1).equals("Ljava/util/Collection;")) {
-                                    res.moveToTrashActionClass = simpleClassName(mr.getDefiningClass());
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // 5. TaskRunner: call in UpdateFolderStatusTask
-        ClassDef updateFolderStatus = allClasses.get("Lcom/google/android/apps/photos/folderstatus/mixin/UpdateFolderStatusTask;");
-        if (updateFolderStatus != null) {
-            for (Method m : updateFolderStatus.getMethods()) {
-                MethodImplementation impl = m.getImplementation();
-                if (impl == null) continue;
-                for (Instruction inst : impl.getInstructions()) {
-                    if (inst instanceof ReferenceInstruction) {
-                        Object ref = ((ReferenceInstruction) inst).getReference();
-                        if (ref instanceof MethodReference) {
-                            MethodReference mr = (MethodReference) ref;
-                            if (mr.getParameterTypes().size() == 2 && mr.getParameterTypes().get(0).equals("Landroid/content/Context;")) {
-                                res.taskRunnerClass = simpleClassName(mr.getDefiningClass());
-                                res.taskRunnerSyncMethod = mr.getName();
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // 5.5. Detect MediaCollection interface and Feature interface dynamically
-        String mediaCollIface = null;
-        for (ClassDef cd : classList) {
-            for (Method m : cd.getMethods()) {
-                if (m.getName().equals("e") && m.getParameters().isEmpty() && m.getReturnType().equals("Ljava/lang/String;")) {
-                    MethodImplementation impl = m.getImplementation();
-                    if (impl != null) {
-                        for (Instruction inst : impl.getInstructions()) {
-                            if (inst instanceof ReferenceInstruction) {
-                                Object ref = ((ReferenceInstruction) inst).getReference();
-                                if (ref instanceof StringReference && "com.google.android.apps.photos.trash.data.TrashCore".equals(((StringReference) ref).getString())) {
-                                    for (String iface : cd.getInterfaces()) {
-                                        if (!iface.startsWith("Landroid/")) {
-                                            mediaCollIface = iface;
-                                            break;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            if (mediaCollIface != null) break;
-        }
-        if (mediaCollIface == null) mediaCollIface = "Lbypn;";
-
-        String featureIface = null;
-        Set<String> allIfaces = getAllInterfaces(mediaCollIface, allClasses);
-        for (String ifc : allIfaces) {
+        String mediaIface = "Lbypn;", featIface = "Lbypk;";
+        for (ClassDef cd : classList) for (Method m : cd.getMethods())
+            if (m.getName().equals("e") && m.getParameters().isEmpty() && m.getReturnType().equals("Ljava/lang/String;") && hasStr(m, "com.google.android.apps.photos.trash.data.TrashCore", true))
+                for (String ifc : cd.getInterfaces()) if (!ifc.startsWith("Landroid/")) { mediaIface = ifc; break; }
+        for (String ifc : allInterfaces(mediaIface, allClasses)) {
             ClassDef cd = allClasses.get(ifc);
-            if (cd != null) {
-                for (Method m : cd.getMethods()) {
-                    if (m.getName().equals("b") && m.getParameters().size() == 1 && m.getParameters().get(0).getType().equals("Ljava/lang/Class;")) {
-                        featureIface = m.getReturnType();
-                        break;
-                    }
-                }
-            }
-            if (featureIface != null) break;
+            if (cd != null) for (Method m : cd.getMethods()) if (m.getName().equals("b") && paramsAre(m.getParameters(), "Ljava/lang/Class;")) featIface = m.getReturnType();
         }
-        if (featureIface == null) featureIface = "Lbypk;";
 
-        // 6. MediaCollections scan via stable e() string identifiers
+        for (ClassDef cd : classList) if (cd.getInterfaces().contains(mediaIface) || cd.getInterfaces().contains("Lbypn;")) for (Method m : cd.getMethods()) {
+            if (m.getName().equals("e") && m.getParameters().isEmpty() && m.getReturnType().equals("Ljava/lang/String;") && cd.getMethods().stream().anyMatch(c -> c.getName().equals("<init>") && paramsAre(c.getParameters(), "I"))) {
+                if (hasStr(m, "com.google.android.apps.photos.mars.data.core", true)) res.marsCollectionClass = simple(cd.getType());
+                if (hasStr(m, "com.google.android.apps.photos.trash.data.TrashCore", true)) res.trashCollectionClass = simple(cd.getType());
+            }
+            if (Modifier.isStatic(m.getAccessFlags()) && (m.getReturnType().equals(mediaIface) || m.getReturnType().equals("Lbypn;")) && m.getParameters().size() == 2
+                && m.getParameters().get(0).getType().equals("I") && (m.getParameters().get(1).getType().equals("Ljava/util/List;") || m.getParameters().get(1).getType().equals("Ljava/util/Collection;"))) {
+                res.keysCollectionClass = simple(cd.getType()); res.keysCollectionMethod = m.getName();
+                for (Method c : cd.getMethods()) if (c.getName().equals("<init>") && c.getParameters().size() == 1 && !c.getParameters().get(0).getType().equals("Landroid/os/Parcel;")) res.keysCollectionBuilder = simple(c.getParameters().get(0).getType());
+            }
+        }
+
         for (ClassDef cd : classList) {
-            if (cd.getInterfaces().contains(mediaCollIface) || cd.getInterfaces().contains("Lbypn;")) {
-                for (Method m : cd.getMethods()) {
-                    if (m.getName().equals("e") && m.getParameters().isEmpty() && m.getReturnType().equals("Ljava/lang/String;")) {
-                        MethodImplementation impl = m.getImplementation();
-                        if (impl != null) {
-                            for (Instruction inst : impl.getInstructions()) {
-                                if (inst instanceof ReferenceInstruction) {
-                                    Object ref = ((ReferenceInstruction) inst).getReference();
-                                    if (ref instanceof StringReference) {
-                                        String s = ((StringReference) ref).getString();
-                                        if ("com.google.android.apps.photos.mars.data.core".equals(s)) {
-                                            for (Method ctor : cd.getMethods()) {
-                                                if (ctor.getName().equals("<init>") && ctor.getParameters().size() == 1 && ctor.getParameters().get(0).getType().equals("I")) {
-                                                    res.marsCollectionClass = simpleClassName(cd.getType());
-                                                }
-                                            }
-                                        } else if ("com.google.android.apps.photos.trash.data.TrashCore".equals(s)) {
-                                            for (Method ctor : cd.getMethods()) {
-                                                if (ctor.getName().equals("<init>") && ctor.getParameters().size() == 1 && ctor.getParameters().get(0).getType().equals("I")) {
-                                                    res.trashCollectionClass = simpleClassName(cd.getType());
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
+            if (cd.getType().length() <= 8) for (Method m : cd.getMethods()) if (Modifier.isStatic(m.getAccessFlags()) && m.getReturnType().equals("Ljava/util/List;")
+                && m.getParameters().size() == 3 && m.getParameters().get(0).getType().equals("Landroid/content/Context;") && !m.getParameters().get(2).getType().startsWith("Ljava/")
+                && (m.getParameters().get(1).getType().equals(mediaIface) || m.getParameters().get(1).getType().equals("Lbypn;") || m.getParameters().get(1).getType().equals("Lzgq;"))) {
+                String reqT = m.getParameters().get(2).getType();
+                if (allClasses.get(reqT) != null && allClasses.get(reqT).getInterfaces().contains("Landroid/os/Parcelable;")) {
+                    res.coreMediaLoaderClass = simple(cd.getType()); res.coreMediaLoaderMethod = m.getName(); res.featuresRequestClass = simple(reqT);
+                    for (ClassDef bc : classList) if (bc.getType().length() <= 8 && bc.getMethods().stream().anyMatch(x -> x.getName().equals("<init>") && paramsAre(x.getParameters(), "Z"))
+                        && bc.getMethods().stream().anyMatch(x -> x.getName().equals("a") && x.getParameters().isEmpty() && x.getReturnType().equals(reqT))) res.featuresRequestBuilderClass = simple(bc.getType());
+                }
+            }
+            if (cd.getInterfaces().contains(featIface) || cd.getInterfaces().contains("Lbypk;")) for (Method m : cd.getMethods()) if (m.getName().equals("toString")) {
+                if (hasStr(m, "DedupKeyFeature", false)) res.dedupKeyFeatureClass = simple(cd.getType());
+                if (hasStr(m, "CloudKeyFeature", false)) res.remoteMediaKeyFeatureClass = simple(cd.getType());
+            }
+            if (!cd.getType().startsWith("Lapp/morphe")) for (Method m : cd.getMethods()) {
+                if (m.getParameters().size() == 3 && m.getParameters().get(0).getType().equals("I") && hasStr(m, "RemoveMediaFromPrivateAlbumTask", true)
+                    && (m.getParameters().get(2).getType().equals("Ljava/util/List;") || m.getParameters().get(2).getType().equals("Ljava/util/Collection;"))) {
+                    res.privateAlbumRemoveClass = simple(cd.getType()); res.privateAlbumRemoveMethod = m.getName();
+                }
+                if (hasStr(m, "mars_remove_result", true)) {
+                    String arg = null, enC = null, enF = null, bC = null, bM = null;
+                    for (MethodReference mr : refs(m, MethodReference.class)) {
+                        if (mr.getName().equals("<init>") && paramsAre(mr.getParameterTypes(), "Ljava/lang/Object;", "I", "I")) arg = simple(mr.getDefiningClass());
+                        else if (mr.getParameterTypes().size() == 4 && mr.getParameterTypes().get(0).equals("Ljava/lang/String;") && mr.getParameterTypes().get(2).equals("Ljava/lang/String;")) { bC = simple(mr.getDefiningClass()); bM = mr.getName(); }
+                    }
+                    for (FieldReference fr : refs(m, FieldReference.class)) if (fr.getType().startsWith("L") && fr.getType().equals(fr.getDefiningClass())) { enC = simple(fr.getDefiningClass()); enF = fr.getName(); }
+                    if (arg != null && enC != null && bC != null) res.marsRemoveConfig = new String[]{arg, enC, enF, bC, bM};
+                }
+            }
+            if (cd.getType().length() <= 8 && cd.getMethods().stream().anyMatch(x -> x.getName().equals("<init>") && paramsAre(x.getParameters(), "I", "J"))
+                && cd.getMethods().stream().anyMatch(x -> x.getName().equals("a") && paramsAre(x.getParameters(), "Landroid/content/Context;"))) res.actionFlusherClass = simple(cd.getType());
+            if (cd.getMethods().stream().anyMatch(m -> hasStr(m, "UndoableSetArchiveStateAction", false)))
+                for (Method m : cd.getMethods()) if (m.getName().equals("g") && m.getParameters().size() == 2)
+                    for (MethodReference mr : refs(m, MethodReference.class)) if (mr.getName().equals("<init>") && mr.getParameterTypes().size() == 5 && mr.getParameterTypes().get(0).equals("I") && mr.getParameterTypes().get(1).equals("Z"))
+                        if (allClasses.get(mr.getDefiningClass()) != null) for (Method rm : allClasses.get(mr.getDefiningClass()).getMethods()) if (rm.getName().equals("h"))
+                            for (MethodReference r2 : refs(rm, MethodReference.class)) if (r2.getName().equals("a") && r2.getParameterTypes().size() == 4 && r2.getParameterTypes().get(0).equals("I") && r2.getParameterTypes().get(2).equals("Z")) {
+                                res.archiveServiceClass = simple(r2.getDefiningClass()); res.archiveServiceMethod = r2.getName();
                             }
-                        }
-                    }
-                }
+            if (cd.getMethods().stream().anyMatch(m -> m.getName().equals("i") && m.getParameters().isEmpty() && hasStr(m, "com.google.android.apps.photos.archive.actions.archive-state-action", true))) {
+                res.archiveActionClass = simple(cd.getType());
+                for (Method c : cd.getMethods()) if (c.getName().equals("<init>") && c.getParameters().size() == 1) res.archiveBuilderClass = simple(c.getParameters().get(0).getType());
             }
+            for (Method m : cd.getMethods()) if (m.getName().equals("toString") && hasStr(m, "RemoteMediaModel", false))
+                for (Method c : cd.getMethods()) if (c.getName().equals("<init>") && c.getParameters().size() == 3 && c.getParameters().get(0).getType().equals("Ljava/lang/String;") && c.getParameters().get(1).getType().equals("I") && c.getParameters().get(2).getType().startsWith("L")) {
+                    res.remoteMediaModelClass = simple(cd.getType()); res.remoteMediaOptionsClass = simple(c.getParameters().get(2).getType());
+                }
         }
 
-        // 7. KeysMediaCollection: class implementing mediaCollIface with static method f(int, List)
-        for (ClassDef cd : classList) {
-            if (cd.getInterfaces().contains(mediaCollIface) || cd.getInterfaces().contains("Lbypn;")) {
-                for (Method m : cd.getMethods()) {
-                    if (java.lang.reflect.Modifier.isStatic(m.getAccessFlags()) &&
-                        (m.getReturnType().equals(mediaCollIface) || m.getReturnType().equals("Lbypn;")) &&
-                        m.getParameters().size() == 2 &&
-                        m.getParameters().get(0).getType().equals("I") &&
-                        (m.getParameters().get(1).getType().equals("Ljava/util/List;") || m.getParameters().get(1).getType().equals("Ljava/util/Collection;"))) {
-                        res.keysCollectionClass = simpleClassName(cd.getType());
-                        res.keysCollectionMethod = m.getName();
-                        // Find builder: constructor parameter
-                        for (Method ctor : cd.getMethods()) {
-                            if (ctor.getName().equals("<init>") && ctor.getParameters().size() == 1 && !ctor.getParameters().get(0).getType().equals("Landroid/os/Parcel;")) {
-                                res.keysCollectionBuilder = simpleClassName(ctor.getParameters().get(0).getType());
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                }
+        String trashDesc = "L" + res.trashCollectionClass.replace('.', '/') + ";";
+        if (allClasses.containsKey(trashDesc)) for (ClassDef cd : classList) if (cd.getType().length() <= 8)
+            for (Method m : cd.getMethods()) if (Modifier.isStatic(m.getAccessFlags()) && paramsAre(m.getParameters(), "I") && refs(m, MethodReference.class).stream().anyMatch(r -> r.getName().equals("<init>") && r.getDefiningClass().equals(trashDesc))) {
+                res.trashFactoryClass = simple(cd.getType()); res.trashFactoryMethod = m.getName();
             }
+        for (ClassDef cd : classList) for (Method m : cd.getMethods()) if (hasStr(m, "You cannot start a load on a null Context", true)) {
+            String rc = cd.getType(), rm = m.getName(), rt = m.getReturnType();
+            for (ClassDef c2 : classList) if (!c2.getType().equals(rc)) for (Method m2 : c2.getMethods())
+                if (Modifier.isStatic(m2.getAccessFlags()) && paramsAre(m2.getParameters(), "Landroid/content/Context;") && m2.getReturnType().equals(rt)
+                    && refs(m2, MethodReference.class).stream().anyMatch(r -> r.getDefiningClass().equals(rc) && r.getName().equals(rm))) { res.glideSingletonClass = simple(c2.getType()); return res; }
         }
-
-        // 8. CoreMediaLoader & FeaturesRequest
-        for (ClassDef cd : classList) {
-            if (cd.getType().length() > 8) continue;
-            for (Method m : cd.getMethods()) {
-                if (java.lang.reflect.Modifier.isStatic(m.getAccessFlags()) &&
-                    m.getReturnType().equals("Ljava/util/List;") &&
-                    m.getParameters().size() == 3 &&
-                    m.getParameters().get(0).getType().equals("Landroid/content/Context;") &&
-                    (m.getParameters().get(1).getType().equals(mediaCollIface) || m.getParameters().get(1).getType().equals("Lbypn;") || m.getParameters().get(1).getType().equals("Lzgq;")) &&
-                    !m.getParameters().get(2).getType().startsWith("Ljava/")) {
-                    String featReqType = m.getParameters().get(2).getType();
-                    ClassDef featReqClass = allClasses.get(featReqType);
-                    if (featReqClass != null && featReqClass.getInterfaces().contains("Landroid/os/Parcelable;")) {
-                        res.coreMediaLoaderClass = simpleClassName(cd.getType());
-                        res.coreMediaLoaderMethod = m.getName();
-                        res.featuresRequestClass = simpleClassName(featReqType);
-
-                        // Find FeaturesRequestBuilder
-                        for (ClassDef bCand : classList) {
-                            if (bCand.getType().length() > 8) continue;
-                            boolean hasBoolCtor = false;
-                            boolean returnsFeatReq = false;
-                            for (Method bm : bCand.getMethods()) {
-                                if (bm.getName().equals("<init>") && bm.getParameters().size() == 1 && bm.getParameters().get(0).getType().equals("Z")) {
-                                    hasBoolCtor = true;
-                                }
-                                if (bm.getName().equals("a") && bm.getParameters().isEmpty() && bm.getReturnType().equals(featReqType)) {
-                                    returnsFeatReq = true;
-                                }
-                            }
-                            if (hasBoolCtor && returnsFeatReq) {
-                                res.featuresRequestBuilderClass = simpleClassName(bCand.getType());
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                }
-            }
-            if (!"yrq".equals(res.coreMediaLoaderClass) && !"yul".equals(res.coreMediaLoaderClass)) break;
-        }
-
-        // 9. DedupKeyFeature & RemoteMediaKeyFeature
-        for (ClassDef cd : classList) {
-            if (cd.getInterfaces().contains(featureIface) || cd.getInterfaces().contains("Lbypk;")) {
-                for (Method m : cd.getMethods()) {
-                    if (m.getName().equals("toString")) {
-                        MethodImplementation impl = m.getImplementation();
-                        if (impl == null) continue;
-                        for (Instruction inst : impl.getInstructions()) {
-                            if (inst instanceof ReferenceInstruction) {
-                                Object ref = ((ReferenceInstruction) inst).getReference();
-                                if (ref instanceof StringReference) {
-                                    String s = ((StringReference) ref).getString();
-                                    if (s.contains("DedupKeyFeature")) {
-                                        res.dedupKeyFeatureClass = simpleClassName(cd.getType());
-                                    } else if (s.contains("CloudKeyFeature")) {
-                                        res.remoteMediaKeyFeatureClass = simpleClassName(cd.getType());
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // 10. Private Album Remove: method referencing "RemoveMediaFromPrivateAlbumTask"
-        for (ClassDef cd : classList) {
-            if (cd.getType().startsWith("Lapp/morphe")) continue;
-            for (Method m : cd.getMethods()) {
-                MethodImplementation impl = m.getImplementation();
-                if (impl == null) continue;
-                for (Instruction inst : impl.getInstructions()) {
-                    if (inst instanceof ReferenceInstruction) {
-                        Object ref = ((ReferenceInstruction) inst).getReference();
-                        if (ref instanceof StringReference && "RemoveMediaFromPrivateAlbumTask".equals(((StringReference) ref).getString())) {
-                            if (m.getParameters().size() == 3 && m.getParameters().get(0).getType().equals("I") &&
-                                (m.getParameters().get(2).getType().equals("Ljava/util/List;") || m.getParameters().get(2).getType().equals("Ljava/util/Collection;"))) {
-                                res.privateAlbumRemoveClass = simpleClassName(cd.getType());
-                                res.privateAlbumRemoveMethod = m.getName();
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // 11. Mars Remove Task Config: method referencing "mars_remove_result"
-        for (ClassDef cd : classList) {
-            for (Method m : cd.getMethods()) {
-                MethodImplementation impl = m.getImplementation();
-                if (impl == null) continue;
-                boolean hasMarsRemoveResult = false;
-                for (Instruction inst : impl.getInstructions()) {
-                    if (inst instanceof ReferenceInstruction) {
-                        Object ref = ((ReferenceInstruction) inst).getReference();
-                        if (ref instanceof StringReference && "mars_remove_result".equals(((StringReference) ref).getString())) {
-                            hasMarsRemoveResult = true;
-                            break;
-                        }
-                    }
-                }
-                if (hasMarsRemoveResult) {
-                    String argClass = null;
-                    String enumClass = null;
-                    String enumField = null;
-                    String builderClass = null;
-                    String builderMethod = null;
-
-                    for (Instruction inst : impl.getInstructions()) {
-                        if (inst instanceof ReferenceInstruction) {
-                            Object ref = ((ReferenceInstruction) inst).getReference();
-                            if (ref instanceof MethodReference) {
-                                MethodReference mr = (MethodReference) ref;
-                                if (mr.getName().equals("<init>") && mr.getParameterTypes().size() == 3 &&
-                                    mr.getParameterTypes().get(0).equals("Ljava/lang/Object;") &&
-                                    mr.getParameterTypes().get(1).equals("I") && mr.getParameterTypes().get(2).equals("I")) {
-                                    argClass = simpleClassName(mr.getDefiningClass());
-                                } else if (mr.getParameterTypes().size() == 4 && mr.getParameterTypes().get(0).equals("Ljava/lang/String;") &&
-                                           mr.getParameterTypes().get(2).equals("Ljava/lang/String;")) {
-                                    builderClass = simpleClassName(mr.getDefiningClass());
-                                    builderMethod = mr.getName();
-                                }
-                            } else if (ref instanceof FieldReference) {
-                                FieldReference fr = (FieldReference) ref;
-                                if (fr.getType().startsWith("L") && fr.getType().equals(fr.getDefiningClass())) {
-                                    enumClass = simpleClassName(fr.getDefiningClass());
-                                    enumField = fr.getName();
-                                }
-                            }
-                        }
-                    }
-                    if (argClass != null && enumClass != null && enumField != null && builderClass != null && builderMethod != null) {
-                        res.marsRemoveConfig = new String[]{argClass, enumClass, enumField, builderClass, builderMethod};
-                        break;
-                    }
-                }
-            }
-        }
-
-        // 12. ActionQueue Flusher: class with (int, long) and a(Context)
-        for (ClassDef cd : classList) {
-            if (cd.getType().length() > 8) continue;
-            boolean hasCtor = false;
-            boolean hasMethod = false;
-            for (Method m : cd.getMethods()) {
-                if (m.getName().equals("<init>") && m.getParameters().size() == 2 &&
-                    m.getParameters().get(0).getType().equals("I") && m.getParameters().get(1).getType().equals("J")) {
-                    hasCtor = true;
-                }
-                if (m.getName().equals("a") && m.getParameters().size() == 1 &&
-                    m.getParameters().get(0).getType().equals("Landroid/content/Context;")) {
-                    hasMethod = true;
-                }
-            }
-            if (hasCtor && hasMethod) {
-                res.actionFlusherClass = simpleClassName(cd.getType());
-                break;
-            }
-        }
-
-        // 13. Trash Factory (e.g. bmqw.b or bliu.b)
-        ClassDef trashCollDef = allClasses.get("L" + res.trashCollectionClass.replace('.', '/') + ";");
-        if (trashCollDef != null) {
-            String targetTrashDesc = "L" + res.trashCollectionClass.replace('.', '/') + ";";
-            for (ClassDef cd : classList) {
-                if (cd.getType().length() > 8) continue;
-                for (Method m : cd.getMethods()) {
-                    if (java.lang.reflect.Modifier.isStatic(m.getAccessFlags()) &&
-                        m.getParameters().size() == 1 && m.getParameters().get(0).getType().equals("I") &&
-                        m.getImplementation() != null) {
-                        boolean createsTrash = false;
-                        for (Instruction inst : m.getImplementation().getInstructions()) {
-                            if (inst instanceof ReferenceInstruction) {
-                                Object ref = ((ReferenceInstruction) inst).getReference();
-                                if (ref instanceof MethodReference) {
-                                    MethodReference mr = (MethodReference) ref;
-                                    if (mr.getName().equals("<init>") && mr.getDefiningClass().equals(targetTrashDesc)) {
-                                        createsTrash = true;
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-                        if (createsTrash) {
-                            res.trashFactoryClass = simpleClassName(cd.getType());
-                            res.trashFactoryMethod = m.getName();
-                            break;
-                        }
-                    }
-                }
-                if (res.trashFactoryClass != null && !res.trashFactoryClass.equals(res.trashCollectionClass)) break;
-            }
-        }
-
-        // 14. Archive Service & Builder
-        for (ClassDef cd : classList) {
-            boolean hasArchiveMixin = false;
-            for (Method m : cd.getMethods()) {
-                MethodImplementation impl = m.getImplementation();
-                if (impl == null) continue;
-                for (Instruction inst : impl.getInstructions()) {
-                    if (inst instanceof ReferenceInstruction) {
-                        Object ref = ((ReferenceInstruction) inst).getReference();
-                        if (ref instanceof StringReference && ((StringReference) ref).getString().contains("UndoableSetArchiveStateAction")) {
-                            hasArchiveMixin = true;
-                            break;
-                        }
-                    }
-                }
-                if (hasArchiveMixin) break;
-            }
-            if (hasArchiveMixin) {
-                // Inspect method g
-                for (Method m : cd.getMethods()) {
-                    if (m.getName().equals("g") && m.getParameters().size() == 2) {
-                        MethodImplementation impl = m.getImplementation();
-                        if (impl == null) continue;
-                        for (Instruction inst : impl.getInstructions()) {
-                            if (inst instanceof ReferenceInstruction) {
-                                Object ref = ((ReferenceInstruction) inst).getReference();
-                                if (ref instanceof MethodReference) {
-                                    MethodReference mr = (MethodReference) ref;
-                                    if (mr.getName().equals("<init>") && mr.getParameterTypes().size() == 5 &&
-                                        mr.getParameterTypes().get(0).equals("I") && mr.getParameterTypes().get(1).equals("Z")) {
-                                        String rtcClassType = mr.getDefiningClass();
-                                        ClassDef rtcDef = allClasses.get(rtcClassType);
-                                        if (rtcDef != null) {
-                                            for (Method rm : rtcDef.getMethods()) {
-                                                if (rm.getName().equals("h")) {
-                                                    MethodImplementation rimpl = rm.getImplementation();
-                                                    if (rimpl != null) {
-                                                        for (Instruction rinst : rimpl.getInstructions()) {
-                                                            if (rinst instanceof ReferenceInstruction) {
-                                                                Object rref = ((ReferenceInstruction) rinst).getReference();
-                                                                if (rref instanceof MethodReference) {
-                                                                    MethodReference rmr = (MethodReference) rref;
-                                                                    if (rmr.getName().equals("a") && rmr.getParameterTypes().size() == 4 &&
-                                                                        rmr.getParameterTypes().get(0).equals("I") &&
-                                                                        rmr.getParameterTypes().get(2).equals("Z")) {
-                                                                        res.archiveServiceClass = simpleClassName(rmr.getDefiningClass());
-                                                                        res.archiveServiceMethod = rmr.getName();
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                break;
-            }
-        }
-
-        // 14.5. Archive Optimistic Action & Builder ("com.google.android.apps.photos.archive.actions.archive-state-action")
-        for (ClassDef cd : classList) {
-            boolean isArchiveStateAction = false;
-            for (Method m : cd.getMethods()) {
-                if (!m.getName().equals("i") || !m.getParameters().isEmpty() || m.getImplementation() == null) continue;
-                for (Instruction inst : m.getImplementation().getInstructions()) {
-                    if (inst instanceof ReferenceInstruction && ((ReferenceInstruction) inst).getReference() instanceof StringReference) {
-                        if ("com.google.android.apps.photos.archive.actions.archive-state-action"
-                                .equals(((StringReference) ((ReferenceInstruction) inst).getReference()).getString())) {
-                            isArchiveStateAction = true;
-                            break;
-                        }
-                    }
-                }
-            }
-            if (isArchiveStateAction) {
-                res.archiveActionClass = simpleClassName(cd.getType());
-                for (Method ctor : cd.getMethods()) {
-                    if (ctor.getName().equals("<init>") && ctor.getParameters().size() == 1) {
-                        res.archiveBuilderClass = simpleClassName(ctor.getParameters().get(0).getType());
-                        break;
-                    }
-                }
-                break;
-            }
-        }
-
-        // 15. Remote Media Model & Options (class with toString containing "RemoteMediaModel")
-        for (ClassDef cd : classList) {
-            for (Method m : cd.getMethods()) {
-                if (m.getName().equals("toString")) {
-                    MethodImplementation impl = m.getImplementation();
-                    if (impl == null) continue;
-                    for (Instruction inst : impl.getInstructions()) {
-                        if (inst instanceof ReferenceInstruction) {
-                            Object ref = ((ReferenceInstruction) inst).getReference();
-                            if (ref instanceof StringReference) {
-                                String s = ((StringReference) ref).getString();
-                                if (s.contains("RemoteMediaModel")) {
-                                    String candModel = simpleClassName(cd.getType());
-                                    String candOpts = null;
-                                    for (Method ctor : cd.getMethods()) {
-                                        if (ctor.getName().equals("<init>") && ctor.getParameters().size() == 3) {
-                                            String p0 = ctor.getParameters().get(0).getType();
-                                            String p1 = ctor.getParameters().get(1).getType();
-                                            String p2 = ctor.getParameters().get(2).getType();
-                                            if (p0.equals("Ljava/lang/String;") && p1.equals("I") && p2.startsWith("L")) {
-                                                candOpts = simpleClassName(p2);
-                                                break;
-                                            }
-                                        }
-                                    }
-                                    if (candOpts != null) {
-                                        res.remoteMediaModelClass = candModel;
-                                        res.remoteMediaOptionsClass = candOpts;
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                if (res.remoteMediaOptionsClass != null && !res.remoteMediaOptionsClass.isEmpty()) break;
-            }
-            if (res.remoteMediaOptionsClass != null && !res.remoteMediaOptionsClass.isEmpty()) break;
-        }
-        if (res.remoteMediaModelClass == null) res.remoteMediaModelClass = "amwm";
-        if (res.remoteMediaOptionsClass == null) res.remoteMediaOptionsClass = "amwn";
-
-        // 16. Glide Singleton (Class with static e(Context) calling RequestManagerRetriever)
-        String retrieverClass = null;
-        String retrieverMethod = null;
-        String requestManagerType = null;
-        for (ClassDef cd : classList) {
-            for (Method m : cd.getMethods()) {
-                MethodImplementation impl = m.getImplementation();
-                if (impl == null) continue;
-                for (Instruction inst : impl.getInstructions()) {
-                    if (inst instanceof ReferenceInstruction) {
-                        Object ref = ((ReferenceInstruction) inst).getReference();
-                        if (ref instanceof StringReference) {
-                            String s = ((StringReference) ref).getString();
-                            if ("You cannot start a load on a null Context".equals(s)) {
-                                retrieverClass = cd.getType();
-                                retrieverMethod = m.getName();
-                                requestManagerType = m.getReturnType();
-                                break;
-                            }
-                        }
-                    }
-                }
-                if (retrieverClass != null) break;
-            }
-            if (retrieverClass != null) break;
-        }
-
-        if (retrieverClass != null && retrieverMethod != null) {
-            for (ClassDef cd : classList) {
-                if (cd.getType().equals(retrieverClass)) continue;
-                for (Method m : cd.getMethods()) {
-                    if (java.lang.reflect.Modifier.isStatic(m.getAccessFlags()) &&
-                        m.getParameters().size() == 1 &&
-                        m.getParameters().get(0).getType().equals("Landroid/content/Context;") &&
-                        m.getReturnType().equals(requestManagerType)) {
-                        MethodImplementation impl = m.getImplementation();
-                        if (impl == null) continue;
-                        for (Instruction inst : impl.getInstructions()) {
-                            if (inst instanceof ReferenceInstruction) {
-                                Object ref = ((ReferenceInstruction) inst).getReference();
-                                if (ref instanceof MethodReference) {
-                                    MethodReference mr = (MethodReference) ref;
-                                    if (mr.getDefiningClass().equals(retrieverClass) && mr.getName().equals(retrieverMethod)) {
-                                        res.glideSingletonClass = simpleClassName(cd.getType());
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    if (res.glideSingletonClass != null && !res.glideSingletonClass.equals("mdm") || (res.glideSingletonClass != null && cd.getType().equals("Lmdm;"))) {
-                        break;
-                    }
-                }
-                if (res.glideSingletonClass != null && !res.glideSingletonClass.equals("mdm")) break;
-            }
-        }
-
         return res;
     }
 
-    private static String formatArray(String first, String... others) {
-        Set<String> set = new LinkedHashSet<>();
-        if (first != null && !first.isEmpty()) set.add(first);
-        for (String o : others) {
-            if (o != null && !o.isEmpty()) set.add(o);
-        }
-        StringBuilder sb = new StringBuilder("{");
-        boolean firstItem = true;
-        for (String s : set) {
-            if (!firstItem) sb.append(", ");
-            sb.append("\"").append(s).append("\"");
-            firstItem = false;
-        }
-        sb.append("}");
-        return sb.toString();
+    private static String arr(String first, String... others) {
+        Set<String> set = new LinkedHashSet<>(); if (first != null && !first.isEmpty()) set.add(first);
+        for (String o : others) if (o != null && !o.isEmpty()) set.add(o);
+        return "{\"" + String.join("\", \"", set) + "\"}";
     }
 
-    public static void generateMappingsFile(AlignmentResult res, File targetFile) throws Exception {
-        StringBuilder sb = new StringBuilder();
-        sb.append("package app.morphe.extension.shared.patches.toolkit;\n\n");
-        sb.append("/**\n");
-        sb.append(" * Mappings for Google Photos obfuscated internal symbols.\n");
-        sb.append(" * Auto-generated and verified by ToolkitAligner for Google Photos ").append(res.apkVersion).append(".\n");
-        sb.append(" */\n");
-        sb.append("public final class ToolkitMappings {\n\n");
-        sb.append("    public static final String TARGET_VERSION = \"").append(res.apkVersion).append("\";\n\n");
-
-        sb.append("    // Service Locator (bzoq in 7.97, cbnw in 7.98)\n");
-        sb.append("    public static final String SERVICE_LOCATOR_CLASS = \"").append(res.serviceLocatorClass).append("\";\n");
-        sb.append("    public static final String SERVICE_LOCATOR_METHOD = \"").append(res.serviceLocatorMethod).append("\";\n");
-        sb.append("    public static final String[] SERVICE_LOCATOR_CLASSES = ").append(formatArray(res.serviceLocatorClass, "cbyf", "bzoq", "bxoe")).append(";\n\n");
-
-        sb.append("    // Task Runner (Sync task execution via static helper)\n");
-        sb.append("    public static final String TASK_RUNNER_CLASS = \"").append(res.taskRunnerClass).append("\";\n");
-        sb.append("    public static final String TASK_RUNNER_SYNC_METHOD = \"").append(res.taskRunnerSyncMethod).append("\";\n");
-        sb.append("    public static final String[] TASK_RUNNER_CLASSES = ").append(formatArray(res.taskRunnerClass, "bsyv", "bztw", "cbsq", "cagl", "cant", "bxue")).append(";\n\n");
-
-        sb.append("    // Add Media To Album (Private Album creation builder)\n");
-        sb.append("    public static final String ADD_MEDIA_TO_ALBUM_BUILDER_CLASS = \"").append(res.addMediaToAlbumBuilderClass).append("\";\n");
-        sb.append("    public static final String[] ADD_MEDIA_TO_ALBUM_BUILDER_CLASSES = ").append(formatArray(res.addMediaToAlbumBuilderClass, "orw", "otz", "orn", "ovo", "mtl", "mqw")).append(";\n\n");
-
-        sb.append("    // Add Media To Envelope (Shared Album addition builder)\n");
-        sb.append("    public static final String ADD_MEDIA_TO_ENVELOPE_BUILDER_CLASS = \"").append(res.addMediaToEnvelopeBuilderClass).append("\";\n");
-        sb.append("    public static final String[] ADD_MEDIA_TO_ENVELOPE_BUILDER_CLASSES = ").append(formatArray(res.addMediaToEnvelopeBuilderClass, "aphh", "apfz", "apjt", "amwa")).append(";\n\n");
-
-        sb.append("    // Remove Media From Private Album Task\n");
-        sb.append("    public static final String PRIVATE_ALBUM_REMOVE_CLASS = \"").append(res.privateAlbumRemoveClass).append("\";\n");
-        sb.append("    public static final String PRIVATE_ALBUM_REMOVE_METHOD = \"").append(res.privateAlbumRemoveMethod).append("\";\n");
-        sb.append("    public static final String[] PRIVATE_ALBUM_REMOVE_CLASSES = ").append(formatArray(res.privateAlbumRemoveClass, "oqm", "osi", "iyo")).append(";\n\n");
-
-        sb.append("    // Mars Remove Task Config: {argClass, enumClass, enumField, builderClass, builderMethod}\n");
-        sb.append("    public static final String[] MARS_REMOVE_CONFIG_CURRENT = {\"")
-          .append(res.marsRemoveConfig[0]).append("\", \"")
-          .append(res.marsRemoveConfig[1]).append("\", \"")
-          .append(res.marsRemoveConfig[2]).append("\", \"")
-          .append(res.marsRemoveConfig[3]).append("\", \"")
-          .append(res.marsRemoveConfig[4]).append("\"};\n");
-        sb.append("    public static final String[][] MARS_REMOVE_CONFIGS = {\n");
-        sb.append("        {\"").append(res.marsRemoveConfig[0]).append("\", \"")
-          .append(res.marsRemoveConfig[1]).append("\", \"")
-          .append(res.marsRemoveConfig[2]).append("\", \"")
-          .append(res.marsRemoveConfig[3]).append("\", \"")
-          .append(res.marsRemoveConfig[4]).append("\"}, // ").append(res.apkVersion).append("\n");
-        sb.append("        {\"oac\", \"bbuk\", \"ms\", \"ssk\", \"l\"}, // 7.99.0.1007655401\n");
-        sb.append("        {\"odi\", \"bdft\", \"ms\", \"stk\", \"s\"}, // 7.97.0 arm64\n");
-        sb.append("        {\"oax\", \"bbzi\", \"ms\", \"sgz\", \"n\"}, // 7.97.0 univ\n");
-        sb.append("        {\"ofl\", \"bcdu\", \"ms\", \"tfb\", \"p\"}, // 7.97.0 univ\n");
-        sb.append("        {\"mbj\", \"azlk\", \"mu\", \"rga\", \"l\"}  // 7.96.0 nodpi\n");
-        sb.append("    };\n\n");
-
-        sb.append("    // Mars Collection (MediaCollection for Locked Folder)\n");
-        sb.append("    public static final String MARS_COLLECTION_CLASS = \"").append(res.marsCollectionClass).append("\";\n");
-        sb.append("    public static final String[] MARS_COLLECTION_CLASSES = ").append(formatArray(res.marsCollectionClass, "ammr", "alrk", "alsd", "alqt", "alww", "ajhx")).append(";\n\n");
-
-        sb.append("    // Trash Collection (MediaCollection for Trash/Bin)\n");
-        sb.append("    public static final String TRASH_COLLECTION_CLASS = \"").append(res.trashCollectionClass).append("\";\n");
-        sb.append("    public static final String TRASH_FACTORY_CLASS = \"").append(res.trashFactoryClass).append("\";\n");
-        sb.append("    public static final String TRASH_FACTORY_METHOD = \"").append(res.trashFactoryMethod).append("\";\n");
-        sb.append("    public static final String[][] TRASH_FACTORIES = {\n");
-        sb.append("        {\"").append(res.trashFactoryClass).append("\", \"").append(res.trashFactoryMethod).append("\"}, // ").append(res.apkVersion).append("\n");
-        sb.append("        {\"bliu\", \"b\"}, // 8.1.0\n");
-        sb.append("        {\"bnew\", \"b\"},\n");
-        sb.append("        {\"blvo\", \"b\"},\n");
-        sb.append("        {\"bmcu\", \"b\"},\n");
-        sb.append("        {\"bjjo\", \"b\"}\n");
-        sb.append("    };\n");
-        sb.append("    public static final String[] TRASH_COLLECTION_CLASSES = ").append(formatArray(res.trashCollectionClass, res.trashFactoryClass, "bmrd", "bmqw", "blja", "bliu", "bnew", "blvo", "bmcu", "bjjo", "bjjq")).append(";\n\n");
-
-        sb.append("    // Keys Media Collection (Loads items given remote media keys)\n");
-        sb.append("    public static final String KEYS_COLLECTION_CLASS = \"").append(res.keysCollectionClass).append("\";\n");
-        sb.append("    public static final String KEYS_COLLECTION_METHOD = \"").append(res.keysCollectionMethod).append("\";\n");
-        sb.append("    public static final String KEYS_COLLECTION_BUILDER = \"").append(res.keysCollectionBuilder).append("\";\n");
-        sb.append("    public static final String[][] KEYS_COLLECTION_FACTORIES = {\n");
-        sb.append("        {\"").append(res.keysCollectionClass).append("\", \"").append(res.keysCollectionMethod).append("\"}, // ").append(res.apkVersion).append("\n");
-        sb.append("        {\"qhs\", \"f\"}, // 8.2.0\n");
-        sb.append("        {\"pti\", \"f\"}, // 8.1.0\n");
-        sb.append("        {\"pyk\", \"f\"}, // 7.97.0 arm64\n");
-        sb.append("        {\"pvv\", \"f\"}, // 7.97.0 univ\n");
-        sb.append("        {\"pzv\", \"f\"}, // 7.97.0 univ\n");
-        sb.append("        {\"num\", \"f\"}  // 7.96.0\n");
-        sb.append("    };\n");
-        sb.append("    public static final String[] KEYS_COLLECTION_BUILDERS = ").append(formatArray(res.keysCollectionBuilder, "qhr", "pth", "pyj", "pvu", "pzu", "nul")).append(";\n\n");
-
-        sb.append("    // Core Media Loader & Features Request\n");
-        sb.append("    public static final String CORE_MEDIA_LOADER_CLASS = \"").append(res.coreMediaLoaderClass).append("\";\n");
-        sb.append("    public static final String CORE_MEDIA_LOADER_METHOD = \"").append(res.coreMediaLoaderMethod).append("\";\n");
-        sb.append("    public static final String[] CORE_MEDIA_LOADER_CLASSES = ").append(formatArray(res.coreMediaLoaderClass, "zgu", "yrq", "yul", "yxq", "zap", "wrl")).append(";\n\n");
-
-        sb.append("    public static final String FEATURES_REQUEST_BUILDER_CLASS = \"").append(res.featuresRequestBuilderClass).append("\";\n");
-        sb.append("    public static final String FEATURES_REQUEST_CLASS = \"").append(res.featuresRequestClass).append("\";\n");
-        sb.append("    public static final String[][] FEATURES_REQUEST_PAIRS = {\n");
-        sb.append("        {\"").append(res.featuresRequestBuilderClass).append("\", \"").append(res.featuresRequestClass).append("\"}, // ").append(res.apkVersion).append("\n");
-        sb.append("        {\"zev\", \"zex\"}, // 8.2.0\n");
-        sb.append("        {\"yqd\", \"yqf\"}, // 8.1.0\n");
-        sb.append("        {\"wqa\", \"wqb\"}, // 7.97.0\n");
-        sb.append("        {\"yta\", \"ytc\"}, // 7.97.0\n");
-        sb.append("        {\"yyq\", \"yyr\"}  // 7.97.0 univ\n");
-        sb.append("    };\n\n");
-
-        sb.append("    // DedupKey Feature & RemoteMediaKey Feature\n");
-        sb.append("    public static final String DEDUP_KEY_FEATURE_CLASS = \"").append(res.dedupKeyFeatureClass).append("\";\n");
-        sb.append("    public static final String[] DEDUP_KEY_FEATURE_CLASSES = ").append(formatArray(res.dedupKeyFeatureClass, "acdt", "acds", "abmv", "zon", "zoi", "zog", "zkr")).append(";\n\n");
-
-        sb.append("    public static final String REMOTE_MEDIA_KEY_FEATURE_CLASS = \"").append(res.remoteMediaKeyFeatureClass).append("\";\n");
-        sb.append("    public static final String[] REMOTE_MEDIA_KEY_FEATURE_CLASSES = ").append(formatArray(res.remoteMediaKeyFeatureClass, "nrm", "nfl", "bams", "bamo", "bamk", "azxs")).append(";\n\n");
-
-        sb.append("    // Action Queue Flusher (flushes local action mutations)\n");
-        sb.append("    public static final String ACTION_FLUSHER_CLASS = \"").append(res.actionFlusherClass).append("\";\n");
-        sb.append("    public static final String[] ACTION_FLUSHER_CLASSES = ").append(formatArray(res.actionFlusherClass, "arfq", "arbz", "aqmp", "aqgz", "aqgr", "aokq", "amwa")).append(";\n\n");
-
-        sb.append("    // Archive Service & Actions\n");
-        sb.append("    public static final String ARCHIVE_SERVICE_CLASS = \"").append(res.archiveServiceClass).append("\";\n");
-        sb.append("    public static final String ARCHIVE_SERVICE_METHOD = \"").append(res.archiveServiceMethod).append("\";\n");
-        sb.append("    public static final String[] ARCHIVE_SERVICE_CLASSES = ").append(formatArray(res.archiveServiceClass, "shd", "scm", "rvd", "rsr", "psu")).append(";\n\n");
-
-        sb.append("    public static final String ARCHIVE_BUILDER_CLASS = \"").append(res.archiveBuilderClass).append("\";\n");
-        sb.append("    public static final String ARCHIVE_ACTION_CLASS = \"").append(res.archiveActionClass).append("\";\n");
-        sb.append("    public static final String[] ARCHIVE_BUILDER_CLASSES = ").append(formatArray(res.archiveBuilderClass, "rsv", "psy")).append(";\n\n");
-
-        sb.append("    // Move to Trash Action\n");
-        sb.append("    public static final String MOVE_TO_TRASH_ACTION_CLASS = \"").append(res.moveToTrashActionClass).append("\";\n");
-        sb.append("    public static final String[] MOVE_TO_TRASH_ACTION_CLASSES = ").append(formatArray(res.moveToTrashActionClass, "bgqg", "bmpy", "bglr", "bfsn", "bfjt", "bjir")).append(";\n\n");
-
-        sb.append("    // Glide Singleton (mdm in 7.98)\n");
-        sb.append("    // Glide Singleton\n");
-        sb.append("    public static final String GLIDE_SINGLETON_CLASS = \"").append(res.glideSingletonClass).append("\";\n");
-        sb.append("    public static final String[] GLIDE_SINGLETON_CLASSES = ").append(formatArray(res.glideSingletonClass, "mez", "mdm", "mil", "khc", "mgg", "mkp", "kjo")).append(";\n\n");
-
-        sb.append("    // Remote Media Model & Options (amrp/amrq in 7.98)\n");
-        sb.append("    // Remote Media Model & Options\n");
-        sb.append("    public static final String REMOTE_MEDIA_MODEL_CLASS = \"").append(res.remoteMediaModelClass).append("\";\n");
-        sb.append("    public static final String REMOTE_MEDIA_OPTIONS_CLASS = \"").append(res.remoteMediaOptionsClass).append("\";\n");
-        sb.append("    public static final String[][] REMOTE_MEDIA_MODEL_PAIRS = {\n");
-        sb.append("        {\"").append(res.remoteMediaModelClass).append("\", \"").append(res.remoteMediaOptionsClass).append("\"}, // ").append(res.apkVersion).append("\n");
-        sb.append("        {\"amwm\", \"amwn\"}, // 7.99.0.1007655401\n");
-        sb.append("        {\"amsr\", \"amss\"}, // 7.97.0 arm64\n");
-        sb.append("        {\"amri\", \"amrj\"}, // 7.97.0 univ\n");
-        sb.append("        {\"amxw\", \"amxx\"}, // 7.97.0 univ\n");
-        sb.append("        {\"akin\", \"akio\"}, // 7.96.0 nodpi\n");
-        sb.append("        {\"aklr\", \"akls\"}  // 7.96.0 Samsung\n");
-        sb.append("    };\n\n");
-
-        sb.append("    private ToolkitMappings() {}\n");
-        sb.append("}\n");
-
-        Files.writeString(targetFile.toPath(), sb.toString());
+    public static void generateMappingsFile(AlignmentResult r, File targetFile) throws Exception {
+        String mc = arr(r.marsRemoveConfig[0], r.marsRemoveConfig[1], r.marsRemoveConfig[2], r.marsRemoveConfig[3], r.marsRemoveConfig[4]);
+        String out = String.join("\n",
+            "package app.morphe.extension.shared.patches.toolkit;", "",
+            "/** Auto-generated mappings for Google Photos " + r.apkVersion + ". */",
+            "public final class ToolkitMappings {",
+            "    public static final String TARGET_VERSION = \"" + r.apkVersion + "\";",
+            "    public static final String SERVICE_LOCATOR_CLASS = \"" + r.serviceLocatorClass + "\", SERVICE_LOCATOR_METHOD = \"" + r.serviceLocatorMethod + "\";",
+            "    public static final String[] SERVICE_LOCATOR_CLASSES = " + arr(r.serviceLocatorClass, "cbyf", "bzoq", "bxoe") + ";",
+            "    public static final String TASK_RUNNER_CLASS = \"" + r.taskRunnerClass + "\", TASK_RUNNER_SYNC_METHOD = \"" + r.taskRunnerSyncMethod + "\";",
+            "    public static final String[] TASK_RUNNER_CLASSES = " + arr(r.taskRunnerClass, "bsyv", "bztw", "cbsq", "cagl", "cant", "bxue") + ";",
+            "    public static final String ADD_MEDIA_TO_ALBUM_BUILDER_CLASS = \"" + r.addMediaToAlbumBuilderClass + "\", ADD_MEDIA_TO_ENVELOPE_BUILDER_CLASS = \"" + r.addMediaToEnvelopeBuilderClass + "\";",
+            "    public static final String[] ADD_MEDIA_TO_ALBUM_BUILDER_CLASSES = " + arr(r.addMediaToAlbumBuilderClass, "orw", "otz", "orn", "ovo", "mtl", "mqw") + ";",
+            "    public static final String[] ADD_MEDIA_TO_ENVELOPE_BUILDER_CLASSES = " + arr(r.addMediaToEnvelopeBuilderClass, "aphh", "apfz", "apjt", "amwa") + ";",
+            "    public static final String PRIVATE_ALBUM_REMOVE_CLASS = \"" + r.privateAlbumRemoveClass + "\", PRIVATE_ALBUM_REMOVE_METHOD = \"" + r.privateAlbumRemoveMethod + "\";",
+            "    public static final String[] PRIVATE_ALBUM_REMOVE_CLASSES = " + arr(r.privateAlbumRemoveClass, "oqm", "osi", "iyo") + ";",
+            "    public static final String[] MARS_REMOVE_CONFIG_CURRENT = " + mc + ";",
+            "    public static final String[][] MARS_REMOVE_CONFIGS = { " + mc + ", {\"oac\", \"bbuk\", \"ms\", \"ssk\", \"l\"}, {\"odi\", \"bdft\", \"ms\", \"stk\", \"s\"}, {\"oax\", \"bbzi\", \"ms\", \"sgz\", \"n\"}, {\"ofl\", \"bcdu\", \"ms\", \"tfb\", \"p\"}, {\"mbj\", \"azlk\", \"mu\", \"rga\", \"l\"} };",
+            "    public static final String MARS_COLLECTION_CLASS = \"" + r.marsCollectionClass + "\", TRASH_COLLECTION_CLASS = \"" + r.trashCollectionClass + "\", TRASH_FACTORY_CLASS = \"" + r.trashFactoryClass + "\", TRASH_FACTORY_METHOD = \"" + r.trashFactoryMethod + "\";",
+            "    public static final String[] MARS_COLLECTION_CLASSES = " + arr(r.marsCollectionClass, "ammr", "alrk", "alsd", "alqt", "alww", "ajhx") + ";",
+            "    public static final String[][] TRASH_FACTORIES = { {\"" + r.trashFactoryClass + "\", \"" + r.trashFactoryMethod + "\"}, {\"bliu\", \"b\"}, {\"bnew\", \"b\"}, {\"blvo\", \"b\"}, {\"bmcu\", \"b\"}, {\"bjjo\", \"b\"} };",
+            "    public static final String[] TRASH_COLLECTION_CLASSES = " + arr(r.trashCollectionClass, r.trashFactoryClass, "bmrd", "bmqw", "blja", "bliu", "bnew", "blvo", "bmcu", "bjjo", "bjjq") + ";",
+            "    public static final String KEYS_COLLECTION_CLASS = \"" + r.keysCollectionClass + "\", KEYS_COLLECTION_METHOD = \"" + r.keysCollectionMethod + "\", KEYS_COLLECTION_BUILDER = \"" + r.keysCollectionBuilder + "\";",
+            "    public static final String[][] KEYS_COLLECTION_FACTORIES = { {\"" + r.keysCollectionClass + "\", \"" + r.keysCollectionMethod + "\"}, {\"qhs\", \"f\"}, {\"pti\", \"f\"}, {\"pyk\", \"f\"}, {\"pvv\", \"f\"}, {\"pzv\", \"f\"}, {\"num\", \"f\"} };",
+            "    public static final String[] KEYS_COLLECTION_BUILDERS = " + arr(r.keysCollectionBuilder, "qhr", "pth", "pyj", "pvu", "pzu", "nul") + ";",
+            "    public static final String CORE_MEDIA_LOADER_CLASS = \"" + r.coreMediaLoaderClass + "\", CORE_MEDIA_LOADER_METHOD = \"" + r.coreMediaLoaderMethod + "\", FEATURES_REQUEST_BUILDER_CLASS = \"" + r.featuresRequestBuilderClass + "\", FEATURES_REQUEST_CLASS = \"" + r.featuresRequestClass + "\";",
+            "    public static final String[] CORE_MEDIA_LOADER_CLASSES = " + arr(r.coreMediaLoaderClass, "zgu", "yrq", "yul", "yxq", "zap", "wrl") + ";",
+            "    public static final String[][] FEATURES_REQUEST_PAIRS = { {\"" + r.featuresRequestBuilderClass + "\", \"" + r.featuresRequestClass + "\"}, {\"zev\", \"zex\"}, {\"yqd\", \"yqf\"}, {\"wqa\", \"wqb\"}, {\"yta\", \"ytc\"}, {\"yyq\", \"yyr\"} };",
+            "    public static final String DEDUP_KEY_FEATURE_CLASS = \"" + r.dedupKeyFeatureClass + "\", REMOTE_MEDIA_KEY_FEATURE_CLASS = \"" + r.remoteMediaKeyFeatureClass + "\", ACTION_FLUSHER_CLASS = \"" + r.actionFlusherClass + "\";",
+            "    public static final String[] DEDUP_KEY_FEATURE_CLASSES = " + arr(r.dedupKeyFeatureClass, "acdt", "acds", "abmv", "zon", "zoi", "zog", "zkr") + ";",
+            "    public static final String[] REMOTE_MEDIA_KEY_FEATURE_CLASSES = " + arr(r.remoteMediaKeyFeatureClass, "nrm", "nfl", "bams", "bamo", "bamk", "azxs") + ";",
+            "    public static final String[] ACTION_FLUSHER_CLASSES = " + arr(r.actionFlusherClass, "arfq", "arbz", "aqmp", "aqgz", "aqgr", "aokq", "amwa") + ";",
+            "    public static final String ARCHIVE_SERVICE_CLASS = \"" + r.archiveServiceClass + "\", ARCHIVE_SERVICE_METHOD = \"" + r.archiveServiceMethod + "\", ARCHIVE_BUILDER_CLASS = \"" + r.archiveBuilderClass + "\", ARCHIVE_ACTION_CLASS = \"" + r.archiveActionClass + "\";",
+            "    public static final String[] ARCHIVE_SERVICE_CLASSES = " + arr(r.archiveServiceClass, "shd", "scm", "rvd", "rsr", "psu") + ";",
+            "    public static final String[] ARCHIVE_BUILDER_CLASSES = " + arr(r.archiveBuilderClass, "rsv", "psy") + ";",
+            "    public static final String MOVE_TO_TRASH_ACTION_CLASS = \"" + r.moveToTrashActionClass + "\", GLIDE_SINGLETON_CLASS = \"" + r.glideSingletonClass + "\", REMOTE_MEDIA_MODEL_CLASS = \"" + r.remoteMediaModelClass + "\", REMOTE_MEDIA_OPTIONS_CLASS = \"" + r.remoteMediaOptionsClass + "\";",
+            "    public static final String[] MOVE_TO_TRASH_ACTION_CLASSES = " + arr(r.moveToTrashActionClass, "bgqg", "bmpy", "bglr", "bfsn", "bfjt", "bjir") + ";",
+            "    public static final String[] GLIDE_SINGLETON_CLASSES = " + arr(r.glideSingletonClass, "mez", "mdm", "mil", "khc", "mgg", "mkp", "kjo") + ";",
+            "    public static final String[][] REMOTE_MEDIA_MODEL_PAIRS = { {\"" + r.remoteMediaModelClass + "\", \"" + r.remoteMediaOptionsClass + "\"}, {\"amwm\", \"amwn\"}, {\"amsr\", \"amss\"}, {\"amri\", \"amrj\"}, {\"amxw\", \"amxx\"}, {\"akin\", \"akio\"}, {\"aklr\", \"akls\"} };",
+            "    private ToolkitMappings() {}", "}", "");
+        Files.writeString(targetFile.toPath(), out);
         System.out.println("Updated: " + targetFile.getAbsolutePath());
     }
 
-    public static void printReport(AlignmentResult res) {
-        System.out.println("==================================================================");
-        System.out.println("               ALIGNMENT RESULTS FOR v" + res.apkVersion);
-        System.out.println("==================================================================");
-        System.out.printf("  %-32s : %s->%s()%n", "Service Locator", res.serviceLocatorClass, res.serviceLocatorMethod);
-        System.out.printf("  %-32s : %s->%s()%n", "Task Runner", res.taskRunnerClass, res.taskRunnerSyncMethod);
-        System.out.printf("  %-32s : %s%n", "Add Media To Album Builder", res.addMediaToAlbumBuilderClass);
-        System.out.printf("  %-32s : %s%n", "Add Media To Envelope Builder", res.addMediaToEnvelopeBuilderClass);
-        System.out.printf("  %-32s : %s->%s()%n", "Private Album Remove", res.privateAlbumRemoveClass, res.privateAlbumRemoveMethod);
-        System.out.printf("  %-32s : [%s, %s.%s, %s.%s()]%n", "Mars Remove Config",
-                res.marsRemoveConfig[0], res.marsRemoveConfig[1], res.marsRemoveConfig[2], res.marsRemoveConfig[3], res.marsRemoveConfig[4]);
-        System.out.printf("  %-32s : %s%n", "Mars Collection Class", res.marsCollectionClass);
-        System.out.printf("  %-32s : %s (%s->%s())%n", "Trash Collection Class", res.trashCollectionClass, res.trashFactoryClass, res.trashFactoryMethod);
-        System.out.printf("  %-32s : %s->%s() (builder: %s)%n", "Keys Collection Class", res.keysCollectionClass, res.keysCollectionMethod, res.keysCollectionBuilder);
-        System.out.printf("  %-32s : %s->%s()%n", "Core Media Loader", res.coreMediaLoaderClass, res.coreMediaLoaderMethod);
-        System.out.printf("  %-32s : %s (builder: %s)%n", "Features Request", res.featuresRequestClass, res.featuresRequestBuilderClass);
-        System.out.printf("  %-32s : %s%n", "DedupKey Feature", res.dedupKeyFeatureClass);
-        System.out.printf("  %-32s : %s%n", "RemoteMediaKey Feature", res.remoteMediaKeyFeatureClass);
-        System.out.printf("  %-32s : %s%n", "Action Queue Flusher", res.actionFlusherClass);
-        System.out.printf("  %-32s : %s->%s()%n", "Archive Service", res.archiveServiceClass, res.archiveServiceMethod);
-        System.out.printf("  %-32s : %s (action: %s)%n", "Archive Builder", res.archiveBuilderClass, res.archiveActionClass);
-        System.out.printf("  %-32s : %s%n", "Move To Trash Action", res.moveToTrashActionClass);
-        System.out.printf("  %-32s : %s%n", "Glide Singleton", res.glideSingletonClass);
-        System.out.printf("  %-32s : %s (options: %s)%n", "Remote Media Model", res.remoteMediaModelClass, res.remoteMediaOptionsClass);
-        System.out.println("==================================================================");
+    public static void printReport(AlignmentResult r) {
+        System.out.printf("ALIGN v%s | sl=%s#%s tr=%s#%s alb=%s env=%s prv=%s#%s mars=%s,%s.%s,%s.%s mc=%s tc=%s(%s#%s) kc=%s#%s(%s) cml=%s#%s fr=%s(%s) dk=%s rmk=%s af=%s arch=%s#%s(%s/%s) mtt=%s gl=%s rm=%s(%s)%n",
+            r.apkVersion, r.serviceLocatorClass, r.serviceLocatorMethod, r.taskRunnerClass, r.taskRunnerSyncMethod, r.addMediaToAlbumBuilderClass,
+            r.addMediaToEnvelopeBuilderClass, r.privateAlbumRemoveClass, r.privateAlbumRemoveMethod, r.marsRemoveConfig[0], r.marsRemoveConfig[1],
+            r.marsRemoveConfig[2], r.marsRemoveConfig[3], r.marsRemoveConfig[4], r.marsCollectionClass, r.trashCollectionClass, r.trashFactoryClass,
+            r.trashFactoryMethod, r.keysCollectionClass, r.keysCollectionMethod, r.keysCollectionBuilder, r.coreMediaLoaderClass, r.coreMediaLoaderMethod,
+            r.featuresRequestClass, r.featuresRequestBuilderClass, r.dedupKeyFeatureClass, r.remoteMediaKeyFeatureClass, r.actionFlusherClass,
+            r.archiveServiceClass, r.archiveServiceMethod, r.archiveBuilderClass, r.archiveActionClass, r.moveToTrashActionClass, r.glideSingletonClass,
+            r.remoteMediaModelClass, r.remoteMediaOptionsClass);
     }
 
     public static void main(String[] args) {
-        if (args.length < 1) {
-            System.err.println("Usage: java ToolkitAligner [--version-only] <path-to-google-photos.apk> [path-to-ToolkitMappings.java]");
-            System.exit(1);
-        }
-
-        if (args[0].equals("--version-only")) {
-            if (args.length < 2) {
-                System.err.println("Usage: java ToolkitAligner --version-only <path-to-google-photos.apk>");
-                System.exit(1);
-            }
-            File apk = new File(args[1]);
-            if (!apk.exists()) {
-                System.err.println("Error: APK not found at " + apk.getAbsolutePath());
-                System.exit(1);
-            }
-            String v = extractVersionName(apk);
-            System.out.println(v);
-            System.exit(0);
-        }
-
-        File apk = new File(args[0]);
-        if (!apk.exists()) {
-            System.err.println("Error: APK not found at " + apk.getAbsolutePath());
-            System.exit(1);
-        }
-
-        File targetFile = null;
-        if (args.length >= 2) {
-            targetFile = new File(args[1]);
-        } else {
-            targetFile = new File("extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/toolkit/ToolkitMappings.java");
-            if (!targetFile.exists()) {
-                targetFile = new File("patches/morphe-google-photos/extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/toolkit/ToolkitMappings.java");
-            }
-        }
-
+        if (args.length < 1) { System.err.println("Usage: ToolkitAligner [--version-only] <apk> [ToolkitMappings.java]"); System.exit(1); }
+        boolean verOnly = args[0].equals("--version-only");
+        if (verOnly && args.length < 2) { System.err.println("Usage: ToolkitAligner --version-only <apk>"); System.exit(1); }
+        File apk = new File(args[verOnly ? 1 : 0]);
+        if (!apk.exists()) { System.err.println("Error: APK not found: " + apk.getAbsolutePath()); System.exit(1); }
+        if (verOnly) { System.out.println(extractVersionName(apk)); return; }
+        File target = args.length >= 2 ? new File(args[1]) : new File("extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/toolkit/ToolkitMappings.java");
+        if (!target.exists() && args.length < 2) target = new File("patches/morphe-google-photos/extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/toolkit/ToolkitMappings.java");
         try {
-            AlignmentResult result = alignApk(apk);
-            printReport(result);
-            if (targetFile != null && targetFile.getParentFile().exists()) {
-                generateMappingsFile(result, targetFile);
-            } else {
-                System.out.println("Note: Target mappings file path not found: " + (targetFile != null ? targetFile.getAbsolutePath() : "null"));
-            }
+            AlignmentResult res = alignApk(apk); printReport(res);
+            if (target.getParentFile() != null && target.getParentFile().exists()) generateMappingsFile(res, target);
             System.out.println("Alignment completed successfully!");
-        } catch (Throwable t) {
-            System.err.println("Alignment failed: " + t.getMessage());
-            t.printStackTrace();
-            System.exit(2);
-        }
+        } catch (Throwable t) { System.err.println("Alignment failed: " + t.getMessage()); t.printStackTrace(); System.exit(2); }
     }
 }

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "patches": [
     {
       "name": "Auto-lock home screen editing",
@@ -71,8 +71,8 @@
             {
               "version": "2.0.0",
               "versionCodes": {
-                "ARM64_V8A": 20002296,
-                "ARMEABI_V7A": 20002296
+                "ARM64_V8A": 20002304,
+                "ARMEABI_V7A": 20002304
               },
               "isExperimental": false,
               "minSdk": null,
@@ -109,6 +109,36 @@
               "isExperimental": false,
               "minSdk": null,
               "description": "Universal APK, version code 660310. Install over a stock copy only after uninstalling it, or sign with the certificate the installed copy uses."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Export chat",
+      "description": "Saves a chat’s messages and available photos and videos as a ZIP from its conversation settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.openbubbles.messaging",
+          "name": "OpenBubbles",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 20002304,
+                "ARMEABI_V7A": 20002304
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -165,8 +195,8 @@
             {
               "version": "2.0.0",
               "versionCodes": {
-                "ARM64_V8A": 20002296,
-                "ARMEABI_V7A": 20002296
+                "ARM64_V8A": 20002304,
+                "ARMEABI_V7A": 20002304
               },
               "isExperimental": false,
               "minSdk": null,
@@ -195,8 +225,8 @@
             {
               "version": "2.0.0",
               "versionCodes": {
-                "ARM64_V8A": 20002296,
-                "ARMEABI_V7A": 20002296
+                "ARM64_V8A": 20002304,
+                "ARMEABI_V7A": 20002304
               },
               "isExperimental": false,
               "minSdk": null,
@@ -311,8 +341,8 @@
             {
               "version": "2.0.0",
               "versionCodes": {
-                "ARM64_V8A": 20002296,
-                "ARMEABI_V7A": 20002296
+                "ARM64_V8A": 20002304,
+                "ARMEABI_V7A": 20002304
               },
               "isExperimental": false,
               "minSdk": null,

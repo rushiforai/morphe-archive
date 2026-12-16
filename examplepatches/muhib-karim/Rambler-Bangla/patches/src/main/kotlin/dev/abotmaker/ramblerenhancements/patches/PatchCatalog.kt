@@ -25,6 +25,7 @@ object PatchCatalog {
         gboardUnlimitedTranslatePatch,
         gboardSpellCheckerChipsPatch,
         gboardFeaturesMenuAccessibilityPatch,
+        ramblerBanglaAkkhorLayoutPatch,
     )
 
     fun publishedInventory(version: String): String {

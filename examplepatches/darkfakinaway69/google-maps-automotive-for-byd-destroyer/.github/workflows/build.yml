@@ -50,6 +50,13 @@ jobs:
           export ANDROID_JAR="$platform_dir/android.jar" D8="$tools_dir/d8"
           sh prebuilt/mapscompat/build.sh
 
+      - name: Build Live cards (Compose)
+        # A Gradle build of its own (prebuilt/livecards); replaces the committed livecards.bin, so card changes ship
+        # without a build on a computer. Gradle downloads the Android platform it needs (licences accepted above).
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sh prebuilt/livecards/build.sh
+
       - name: Build
         env:
           GITHUB_ACTOR: ${{ github.actor }}
@@ -73,11 +80,14 @@ jobs:
           mpp="patches/build/libs/patches-$version.mpp"
           test -f "$mpp"
           url="https://github.com/${GITHUB_REPOSITORY}"
-          notes="Add this repository in Morphe Manager as a patch source: $url"
+          # The release notes (what Morphe Manager shows as the changelog): this version's part of CHANGELOG.md.
+          awk -v v="$version" '$0 == "## " v {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
+          printf '\nAdd this repository in Morphe Manager as a patch source: %s\n' "$url" >> notes.md
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" "$mpp" --clobber
+            gh release edit "$tag" --notes-file notes.md
           else
-            gh release create "$tag" "$mpp" --title "$tag" --notes "$notes" --latest
+            gh release create "$tag" "$mpp" --title "$tag" --notes-file notes.md --latest
           fi
 
           # The file Morphe Manager reads to find the newest bundle.
@@ -97,7 +107,8 @@ jobs:
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
-          git add patches-bundle.json patches-list.json patches/src/main/resources/extensions/mapscompat.mpe
+          git add patches-bundle.json patches-list.json patches/src/main/resources/extensions/mapscompat.mpe \
+            patches/src/main/resources/livecards/livecards.bin
           if ! git diff --cached --quiet; then
             git commit -m "Publish $tag [skip ci]"
             # main may have moved on while this ran (for example a README edit on GitHub).

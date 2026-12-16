@@ -268,7 +268,7 @@ final class WazeAlertRail {
         canvas.drawText(value, centerX, centerY - (paint.ascent() + paint.descent()) / 2, paint);
     }
 
-    private static String distance(int meters) {
+    static String distance(int meters) {
         return meters < 1000 ? meters + " m" : String.format(Locale.ROOT, "%.1f km", meters / 1000f);
     }
 }

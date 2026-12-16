@@ -1,0 +1,33 @@
+package app.aqua.patches.locket
+
+internal const val LOCKET_EXT = "Lapp/aqua/extension/locket"
+
+internal const val LOCKET_SETTINGS = "$LOCKET_EXT/settings/LocketSettings;"
+internal const val LOCKET_SETTINGS_PAGE = "$LOCKET_EXT/settings/LocketSettingsPage;"
+internal const val LOCKET_MENU_ENTRY = "$LOCKET_EXT/shared/LocketMenuEntry;"
+internal const val LOCKET_CONFIG_BRIDGE = "$LOCKET_EXT/shared/LocketConfigBridge;"
+
+internal const val LOCKET_FILM_STYLE = "$LOCKET_EXT/camera/LocketFilmStyle;"
+internal const val LOCKET_PREVIEW_WARP = "$LOCKET_EXT/camera/LocketPreviewWarp;"
+internal const val LOCKET_PHOTOBOOTH = "$LOCKET_EXT/camera/LocketPhotobooth;"
+internal const val LOCKET_CAMERA_HUD = "$LOCKET_EXT/camera/LocketCameraHud;"
+internal const val LOCKET_TIMER = "$LOCKET_EXT/camera/LocketTimer;"
+internal const val LOCKET_GRID_OVERLAY = "$LOCKET_EXT/camera/LocketGridOverlay;"
+internal const val LOCKET_ZOOM_PICKER = "$LOCKET_EXT/camera/LocketZoomPicker;"
+internal const val LOCKET_VOLUME_ZOOM = "$LOCKET_EXT/camera/LocketVolumeZoom;"
+internal const val LOCKET_BRIGHTNESS_BOOST = "$LOCKET_EXT/camera/LocketBrightnessBoost;"
+internal const val LOCKET_CAMERA_CONTROLS = "$LOCKET_EXT/camera/LocketCameraControls;"
+internal const val LOCKET_CAMERA_ZOOM = "$LOCKET_EXT/camera/LocketCameraZoom;"
+internal const val LOCKET_CAMERA_SETTINGS = "$LOCKET_EXT/camera/LocketCameraSettings;"
+internal const val LOCKET_NO_CROP_PHOTO = "$LOCKET_EXT/camera/LocketNoCropPhoto;"
+internal const val LOCKET_MIRROR = "$LOCKET_EXT/camera/LocketMirror;"
+internal const val LOCKET_RECORD_VIDEO = "$LOCKET_EXT/camera/LocketRecordVideo;"
+internal const val LOCKET_VIDEO_UPLOAD = "$LOCKET_EXT/camera/LocketVideoUpload;"
+internal const val LOCKET_FLASHLIGHT = "$LOCKET_EXT/camera/LocketFlashlight;"
+internal const val LOCKET_DISABLE_HAPTICS = "$LOCKET_EXT/camera/LocketDisableHaptics;"
+
+internal const val LOCKET_SCREENSHOT_PRIVACY = "$LOCKET_EXT/privacy/LocketScreenshotPrivacy;"
+internal const val LOCKET_EXIF_SCRUBBER = "$LOCKET_EXT/privacy/LocketExifScrubber;"
+internal const val LOCKET_TELEMETRY = "$LOCKET_EXT/privacy/LocketTelemetry;"
+internal const val LOCKET_BIOMETRIC_LOCK = "$LOCKET_EXT/privacy/LocketBiometricLock;"
+internal const val LOCKET_QUICK_REACTIONS = "$LOCKET_EXT/social/LocketQuickReactions;"

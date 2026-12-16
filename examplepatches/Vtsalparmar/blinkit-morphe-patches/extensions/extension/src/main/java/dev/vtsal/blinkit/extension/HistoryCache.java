@@ -30,8 +30,10 @@ final class HistoryCache{
         return g.generateKey();
     }
     static final class Saved{
-        final List<SpendingLedger.Row> rows;final long timestamp;final int pages,unknown;
-        Saved(List<SpendingLedger.Row> r,long t,int p,int u){rows=r;timestamp=t;pages=p;unknown=u;}
+        final List<SpendingLedger.Row> rows;final long timestamp;final int pages,unknown,kind;
+        Saved(List<SpendingLedger.Row> r,long t,int p,int u,int sourceKind){
+            rows=r;timestamp=t;pages=p;unknown=u;kind=sourceKind;
+        }
     }
     static synchronized Saved read(Context c,byte[] account){
         try{
@@ -52,7 +54,7 @@ final class HistoryCache{
             }
             ledger.merge(rows);
             long at=json.getLong("at");if(at<=0||at>System.currentTimeMillis()+60000)return null;
-            return new Saved(ledger.delivered(),at,json.getInt("pages"),json.getInt("unknown"));
+            return new Saved(ledger.delivered(),at,json.getInt("pages"),json.getInt("unknown"),json.optInt("kind",0));
         }catch(Exception|LinkageError e){return null;}
     }
     static synchronized boolean write(Context c,byte[] account,Saved saved){
@@ -61,7 +63,7 @@ final class HistoryCache{
             if(saved.rows.isEmpty()||saved.rows.size()>HistorySyncPolicy.MAX_ROWS)return false;
             JSONArray a=new JSONArray();
             for(SpendingLedger.Row r:saved.rows){JSONArray x=new JSONArray();x.put(r.id);x.put(r.dateKey());x.put(r.amount.toPlainString());a.put(x);}
-            JSONObject j=new JSONObject();j.put("at",saved.timestamp);j.put("pages",saved.pages);j.put("unknown",saved.unknown);j.put("rows",a);
+            JSONObject j=new JSONObject();j.put("at",saved.timestamp);j.put("pages",saved.pages);j.put("unknown",saved.unknown);j.put("kind",saved.kind);j.put("rows",a);
             Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(Cipher.ENCRYPT_MODE,key(true));cipher.updateAAD(account);
             byte[] iv=cipher.getIV();if(iv.length!=12)return false;
             byte[] encrypted=cipher.doFinal(j.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));

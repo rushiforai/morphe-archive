@@ -62,6 +62,34 @@ BLANK_ICON_PATH = ".github/assets/blank-app-icon.svg"
 with open(json_path, encoding="utf-8") as f:
     data = json.load(f)
 
+# Feature-first ordering shared by published metadata and documentation.
+PATCH_PRIORITY = [
+    "Show live cart value",
+    "Show spending dashboard",
+    "Custom app icon",
+    "Fix maps",
+    "In-app patch settings",
+    "Fixed Order Again tab",
+    "Complete themed app icon support",
+    "Force highest refresh rate",
+    "Default to system appearance",
+    "Hide District shortcut",
+    "Disable optional update reminders",
+    "Hide app-rating dialog",
+    "Reduce app haptic feedback",
+    "Reduce nonessential analytics",
+    "AppsFlyer advertising identifier opt-out"
+]
+_PRIORITY = {name: index for index, name in enumerate(PATCH_PRIORITY)}
+
+def patch_sort_key(patch):
+    return (_PRIORITY.get(patch['name'].removesuffix(' (Lit)'), len(_PRIORITY)), patch['name'].casefold())
+
+# Preserve every metadata field; only the array order changes.
+data['patches'].sort(key=patch_sort_key)
+json_path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+
+
 
 # App name suffix of each form factor. Mobile and unspecified have no suffix.
 FORM_FACTORS = {
@@ -276,7 +304,7 @@ def patches_table(patches):
         "|---|---|",
     ]
 
-    for patch in sorted(patches, key=lambda p: p["name"]):
+    for patch in sorted(patches, key=patch_sort_key):
         description = clean_description(patch.get("description") or "")
         details = markdown_cell(description) + options_summary(patch.get("options") or [])
         rows.append(f"| **{markdown_cell(patch['name'])}** | {details} |")

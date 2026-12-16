@@ -1,3 +1,9 @@
+## [1.7.0](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.6.0...v1.7.0) (2026-12-16)
+
+### ✨ New Features
+
+* add Quick IPTV live stream stability and auto-reconnect patch ([39102ca](https://github.com/bensmithgb53/Morphe-patchess/commit/39102ca758e72da4d29af0fead242931c47ec5de))
+
 ## [1.6.0](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.5.0...v1.6.0) (2026-12-08)
 
 ### ✨ New Features

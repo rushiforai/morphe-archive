@@ -3077,7 +3077,6 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
                 barShown.snapTo(0f);
             }
             boolean show = getVisibility() == VISIBLE && !closed && !morphing && getWidth() > 0;
-            if (barShown.target() != (show ? 1f : 0f)) barShown.animateTo(show ? 1f : 0f);
             float left, top, right, bottom;
             if (morphing) {
                 left = morphNow.left;
@@ -3092,10 +3091,29 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             }
             float x = edgeRight ? left - dp(PullBar.TOUCH_W) : right;
             float y = (top + bottom) / 2f - dp(PullBar.TOUCH_H) / 2f;
+            // Hidden where it would lie on one of Maps' panels or search results (they can reach up to the card);
+            // kept while the finger is on it.
+            if (show && Float.isNaN(pullBase) && barOverMaps(parent, edgeRight ? left : right, (top + bottom) / 2f)) show = false;
+            if (barShown.target() != (show ? 1f : 0f)) barShown.animateTo(show ? 1f : 0f);
             if (pullBar.getTranslationX() != x) pullBar.setTranslationX(x);
             if (pullBar.getTranslationY() != y) pullBar.setTranslationY(y);
         } catch (Throwable ignored) {
         }
+    }
+
+    /**
+     * Whether the bar's pill, beside the card's inner edge at [cardEdge] and centred on [centreY], would cover one of
+     * Maps' panels or search results (with a little space around it).
+     */
+    private boolean barOverMaps(ViewGroup parent, float cardEdge, float centreY) {
+        int gap = dp(PullBar.GAP_DP), w = dp(PullBar.PILL_W), h = dp(PullBar.PILL_H), room = dp(4);
+        float pillLeft = edgeRight ? cardEdge - gap - w : cardEdge + gap;
+        Rect pill = new Rect(Math.round(pillLeft) - room, Math.round(centreY - h / 2f) - room,
+                Math.round(pillLeft + w) + room, Math.round(centreY + h / 2f) + room);
+        for (java.util.List<Rect> places : java.util.Arrays.asList(MapCentre.panels(this), MapCentre.lists(this))) {
+            for (Rect p : onParent(parent, places)) if (Rect.intersects(p, pill)) return true;
+        }
+        return false;
     }
 
     /** Where the card is now, for Maps' map centre; skipped while it moves (the end of the motion counts). */

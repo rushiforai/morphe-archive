@@ -6,6 +6,9 @@ import app.morphe.patcher.patch.PatchAvailability
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import org.ungoogled.patches.maps.account.profileToastPatch
+import org.ungoogled.patches.maps.account.signInToastPatch
+import org.ungoogled.patches.maps.ui.markPatched
 import org.ungoogled.patches.shared.Constants.COMPATIBILITY_MAPS
 import org.w3c.dom.Element
 
@@ -58,6 +61,11 @@ private val originalMicrogManifestPatch = resourcePatch(
             val root = manifest.documentElement
             if (root.getAttribute("package") != STOCK_PACKAGE) throw PatchException("expected $STOCK_PACKAGE, found ${root.getAttribute("package")}")
             val application = all("application").single()
+            val queries = all("queries").firstOrNull { it.parentNode == root }
+                ?: manifest.createElement("queries").also { root.insertBefore(it, application) }
+            if (all("package").none { it.parentNode == queries && it.getAttribute("android:name") == "com.google.android.gms" }) {
+                queries.appendChild(manifest.createElement("package").apply { setAttribute("android:name", "com.google.android.gms") })
+            }
             if (all("uses-permission").none { it.getAttribute("android:name") == FAKE_PACKAGE_SIGNATURE }) {
                 root.insertBefore(manifest.createElement("uses-permission").apply {
                     setAttribute("android:name", FAKE_PACKAGE_SIGNATURE)
@@ -84,9 +92,10 @@ val originalMicrogSupportPatch = bytecodePatch(
     availability(AvailabilityResolver { installer, _ ->
         if (installer == InstallerType.MOUNT) PatchAvailability.UNAVAILABLE else PatchAvailability.DISABLED
     })
-    dependsOn(originalMicrogManifestPatch)
+    dependsOn(originalMicrogManifestPatch, signInToastPatch, profileToastPatch)
 
     execute {
         MicrogSelection.select(this, MicrogSelection.Flavor.ORIGINAL)
+        markPatched("originalMicrogPatched")
     }
 }

@@ -6,6 +6,15 @@ touch before retrying something similar. Newest first.
 Entries up to 2026-11-28 were backfilled from earlier project notes; their commit hashes may refer to the earlier
 repository (before this one started on 2026-11-29) and may not exist here.
 
+## 2026-12-16 · The editor's own switch as a Morphe `BooleanSetting`, compiled against one pinned library
+- **Tried:** `VisualEditorSettings.ENABLED = new BooleanSetting(key, FALSE, false, false)`, the extension compiled
+  against `morphe-extensions-library` 2.3.0 only.
+- **What happened:** Morphe patches 2.7.0-dev.4 (library 2.5.0-dev.3) turned the last constructor argument into an
+  enum. The class failed to load on the phone (`NoSuchMethodError`), so no entry and two toasts. The build was green.
+- **Cause:** the bundle runs against the library of the user's Morphe version, not the one it compiles against.
+- **Instead:** docs/COMPATIBILITY.md rule 4 and `scripts/check_morphe_api.py`. Patching for a test needs a Morphe
+  CLI as new as the patches (CLI 2.3.0 fails on patches 2.7.0 with a `NoSuchMethodError` of its own).
+
 ## 2026-12-11 · Section band fold: cards squeezed one by one, corners rounding apart from the cards
 - **Tried:** (17:00 to 17:26) every card under a band animated its own height, padding, margins and borders to nothing,
   and the band's bottom corners rounded over the same 300 ms.

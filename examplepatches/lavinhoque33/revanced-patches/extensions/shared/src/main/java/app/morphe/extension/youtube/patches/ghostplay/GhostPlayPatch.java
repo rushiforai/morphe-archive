@@ -11,6 +11,7 @@
 package app.morphe.extension.youtube.patches.ghostplay;
 
 import static app.morphe.extension.shared.utils.StringRef.str;
+import static app.morphe.extension.youtube.settings.YouTubeActivityHook.useBoldFlyoutIcons;
 
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
@@ -240,8 +241,11 @@ public final class GhostPlayPatch {
 
     public static int addFlyoutButton(Object panel, int index, String id, boolean playing) {
         if (!isEnabled() || !Settings.GHOST_PLAY_FLYOUT_BUTTON.get() || !validVideoId(id)) return index;
-        Drawable icon = ResourceUtils.getDrawable("morphe_ghost_play_flyout");
+        boolean active = playing && id.equals(VideoInformation.getVideoId()) && isCurrentVideoGhost();
+        String iconName = active ? "morphe_ghost_play_button_on" : "morphe_ghost_play_button_off";
+        Drawable icon = ResourceUtils.getDrawable(useBoldFlyoutIcons() ? iconName + "_bold" : iconName);
         if (icon == null) return index;
+
         return FlyoutUtils.addFlyoutButton(panel, icon, str("morphe_ghost_play_flyout_action"), view -> {
             FlyoutUtils.dismissFlyout();
             if (!isEnabled()) return;

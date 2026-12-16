@@ -1,1 +1,5 @@
 blank_issues_enabled: false
+contact_links:
+  - name: General Morphe discussion
+    url: https://www.reddit.com/r/MorpheApp/
+    about: Use GitHub issue forms for repository bugs and patch requests.

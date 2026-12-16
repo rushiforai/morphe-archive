@@ -8,8 +8,6 @@ import android.os.Build;
 import androidx.annotation.NonNull;
 
 import app.morphe.extension.shared.Logger;
-import app.morphe.extension.shared.ResourceType;
-import app.morphe.extension.shared.ResourceUtils;
 
 /**
  * Ensures Google Photos notification channels (particularly backup_1_progress)
@@ -169,7 +167,8 @@ public final class NotificationChannelHelper {
 
     private static String getResString(Context context, String resName, String fallback) {
         try {
-            int id = ResourceUtils.getIdentifier(context, ResourceType.STRING, resName);
+            @SuppressWarnings("DiscouragedApi")
+            int id = context.getResources().getIdentifier(resName, "string", context.getPackageName());
             if (id != 0) {
                 return context.getString(id);
             }

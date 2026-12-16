@@ -42,7 +42,7 @@ val locketUploadSizePatch = bytecodePatch(
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.DEBUG)
-    dependsOn(locketExtraMenuPatch)
+    dependsOn(locketExtraMenuPatch, locketConfigConstantsPatch)
     extendWith("extensions/extension.mpe")
 
     execute {

@@ -1,5 +1,6 @@
 package com.openbubbles.wear.patch;
 
+import com.localob.messaging.backend.domain.OutgoingAttachment;
 import com.localob.messaging.backend.domain.ReactionKind;
 import org.json.JSONObject;
 import org.junit.Test;
@@ -35,7 +36,10 @@ public class BridgeReactionEventsTest {
     @Test public void excludesOwnRemovedUnknownAndUnmatchedReactions() throws Exception {
         assertNull(event(ReactionKind.Standard.LIKE, true, true, 1234, "target-1"));
         assertNull(event(ReactionKind.Standard.LIKE, false, false, 1234, "target-1"));
-        assertEquals("🏷️ to: Hello there", event(ReactionKind.Sticker.INSTANCE, true, false, 1234, "target-1").getString("text"));
+        ReactionKind sticker = new ReactionKind.Sticker(
+                new OutgoingAttachment("/test/sticker.png", "image/png", "sticker.png", null),
+                0L, "file:///test/sticker.png", "test");
+        assertEquals("🏷️ to: Hello there", event(sticker, true, false, 1234, "target-1").getString("text"));
         assertNull(event(ReactionKind.Standard.LIKE, true, false, 1234, "other-target"));
         assertNull(event(ReactionKind.Standard.LIKE, true, false, 0, "target-1"));
         assertNull(BridgeOps.reactionEventJson("", "thread", 1234, "Alice",

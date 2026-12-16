@@ -78,7 +78,7 @@ public class BridgeUnsendTest {
                         Message.class.getClassLoader(), new Class[]{com.localob.messaging.backend.domain.Attachment.class},
                         (self, method, args) -> { throw new AssertionError(method.getName()); });
         List<ContentRun> parts = Arrays.asList(new ContentRun.Text("First", RunFormat.Companion.getPlain()),
-                new ContentRun.AttachmentRef(attachment), new ContentRun.Text("Last", RunFormat.Companion.getPlain()));
+                new ContentRun.AttachmentRef(attachment, false), new ContentRun.Text("Last", RunFormat.Companion.getPlain()));
         List<Integer> calls = new ArrayList<>();
         Message target = message(true, System.currentTimeMillis() - 1000,
                 new HashSet<>(Collections.singleton(1)), calls, parts);

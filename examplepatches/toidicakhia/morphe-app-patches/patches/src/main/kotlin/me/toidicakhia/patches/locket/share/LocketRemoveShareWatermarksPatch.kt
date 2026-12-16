@@ -21,6 +21,7 @@
 package me.toidicakhia.patches.locket.share
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -67,7 +68,7 @@ val locketRemoveShareWatermarksPatch = bytecodePatch(
         } ?: throw PatchException("Could not locate the watermark draw call.")
 
         val bitmapRegister = (body[drawIndex] as FiveRegisterInstruction).registerD
-        method.addInstruction(
+        method.addInstructions(
             drawIndex,
             """
                 invoke-static/range {v$bitmapRegister .. v$bitmapRegister}, $SETTINGS->applyShareWatermarkSetting(Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;

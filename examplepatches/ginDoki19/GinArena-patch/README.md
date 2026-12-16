@@ -38,7 +38,7 @@
 The bundle summary below is refreshed automatically by the release workflow.
 
 <!-- PATCHES_START -->
-> **[v2.20.0](https://github.com/ginDoki19/GinArena-patch/releases/tag/v2.20.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;54 patches total&nbsp;&nbsp;•&nbsp;&nbsp;**[⬇️ Download patches-2.20.0.mpp](https://github.com/ginDoki19/GinArena-patch/releases/download/v2.20.0/patches-2.20.0.mpp)**
+> **[v3.0.0](https://github.com/ginDoki19/GinArena-patch/releases/tag/v3.0.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;50 patches total&nbsp;&nbsp;•&nbsp;&nbsp;**[⬇️ Download patches-3.0.0.mpp](https://github.com/ginDoki19/GinArena-patch/releases/download/v3.0.0/patches-3.0.0.mpp)**
 <details>
 <summary>📦 1DM&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
 <br>
@@ -80,19 +80,21 @@ The bundle summary below is refreshed automatically by the release workflow.
 </details>
 
 <details>
-<summary>📦 MX Player&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
+<summary>📦 MX Player&nbsp;&nbsp;•&nbsp;&nbsp;6 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 3.4.1 | 3.4.3 |
-| :---: | :---: |
-| Standalone APK (arm64-v8a / armeabi-v7a, Android 7.0+), build 2001003551 | Standalone APK (arm64-v8a / armeabi-v7a, Android 7.0+), build 2001003553 |
+| 3.7.1 |
+| :---: |
+| Standalone APK (arm64-v8a / armeabi-v7a, Android 7.0+), build 2001003591 |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Clean Me page](#clean-me-page) | Removes Status Saver, Legal, and Help from the Me page. |  |
+| [Bring back network stream](#bring-back-network-stream) | Restores the offline Network Stream feature: mpvRx-styled Play Link sheet (Cancel / Play + History), optional Me-tab tile, mpvRx-style FAB speed dial, and the chip rename to "Network Stream". | • Place in Me tab<br>• mpvRx-style FAB menu |
+| [Bring back online subtitle](#bring-back-online-subtitle) | Brings back both stock online-subtitle entries that MX hides at runtime: the player-menu "Search" item and the Subtitle panel's "Online subtitles" header link. Both open the built-in OpenSubtitles search for the video being played. |  |
 | [Custom codec](#custom-codec) | Bundles an MX Player custom codec; official v3.1.0_r1 codecs are verified. | • Custom codec file<br>• Allow unverified codecs |
+| [Immersive playback](#immersive-playback) | Keeps the notification and navigation bars hidden during playback — a tap only shows the playback controls — with a compact single-line scrolling (marquee) title. |  |
 | [Remove ads & bloat](#remove-ads--bloat) | Removes ads and online extras like Live TV, Tube, Shorts, and Games for a clean local player. |  |
 | [Remove bottom navigation bar](#remove-bottom-navigation-bar) | Removes the bottom navigation bar and moves Me to the top-right corner. |  |
 
@@ -136,21 +138,19 @@ The bundle summary below is refreshed automatically by the release workflow.
 </details>
 
 <details>
-<summary>📦 Daylio&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
+<summary>📦 AdGuard&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 1.72.0 |
+| 4.16.2 |
 | :---: |
-| APKM (arm64-v8a / armeabi-v7a / x86 / x86_64, 480-640 dpi, Android 8.0+), build 291 |
+| Universal APK (arm64-v8a, armeabi-v7a, x86, x86_64), Android 9+ — phone build 42422001, Android TV build 42422002 |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Enable premium](#enable-premium) | Unlocks local premium features. Server-dependent purchases and cloud entitlements are unchanged. |  |
-| [Google Drive backup via MicroG RE](#google-drive-backup-via-microg-re) | Enables Google Drive backup sign-in on re-signed Daylio. Requires MicroG RE with a Google account. | • Sign in as the original app<br>• Send Google calls to MicroG<br>• Let the app find Google and MicroG |
-| [Remove promos & partner ads](#remove-promos--partner-ads) | Removes the partner offer, cross-promotions and More Great Apps row. | • Hide the BetterHelp partner banner<br>• Hide the "try our other app" cards |
-| [Remove tracking & marketing](#remove-tracking--marketing) | Disables selected analytics, tracking and crash reporting. Each part is configurable. | • Turn off analytics<br>• Turn off crash reporting<br>• Remove advertising-ID and install-referrer access<br>• Remove discount notifications |
+| [Disable update check](#disable-update-check) | Stops the app checking for updates, so it never downloads the stock APK over the patched one. |  |
+| [Unlock AdGuard Premium](#unlock-adguard-premium) | Opens the paid features and removes the license prompts. The app then reports a lifetime family license, so no purchase screen appears. |  |
 
 </details>
 
@@ -180,14 +180,14 @@ The bundle summary below is refreshed automatically by the release workflow.
 
 **🎯 Supported versions:**
 
-| 26.11.1 |
+| 26.11.2 |
 | :---: |
-| Standalone APK (arm64-v8a, Android 10+), build 1651, APKMirror |
+| Standalone APK (arm64-v8a, Android 7.0+), build 1653, APKMirror |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Google sign-in via MicroG RE](#google-sign-in-via-microg-re) | Enables Google sign-in on re-signed WPS using MicroG RE. A Google account is required. | • Sign in as the original app<br>• Send Google calls to MicroG<br>• Report Play services as available<br>• Route notifications through MicroG<br>• Let the app find Google and MicroG |
-| [Unlock premium features](#unlock-premium-features) | Unlocks selected local premium tools. Sign in first; options let you choose which tools to enable. | • Unlock premium tools (main switch)<br>• Show a Pro account<br>• Open Pro menus<br>• Pass ownership checks<br>• Remove ads<br>• Hide the "already a member" popup<br>• Hide the upgrade banner on tool pages<br>• Turn AI features off<br>• Skip the ad pre-check<br>• Report the stock signature |
+| [Unlock premium features](#unlock-premium-features) | Unlocks selected local premium tools. Sign in first; options let you choose which tools to enable. | • Unlock premium tools (main switch)<br>• Show a Pro account<br>• Open Pro menus<br>• Pass ownership checks<br>• Remove ads<br>• Hide the "already a member" popup<br>• Hide the upgrade banner on tool pages<br>• Complete scan editor membership checks<br>• Complete premium scan effect checks<br>• Turn AI features off<br>• Skip the ad pre-check<br>• Report the stock signature |
 
 </details>
 
@@ -268,23 +268,6 @@ The bundle summary below is refreshed automatically by the release workflow.
 </details>
 
 <details>
-<summary>📦 Quick Rename&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
-<br>
-
-**🎯 Supported versions:**
-
-| 7.3 |
-| :---: |
-| APKCube bundles (armeabi-v7a 32-bit & arm64-v8a 64-bit), build 73 — dex byte-identical across ABIs (verified af9bde46/f71c0100) |
-
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Neutralize Quick Rename Pairip license check](#neutralize-quick-rename-pairip-license-check) | Bypasses the local Pairip license check and related shutdown paths on re-signed builds. |  |
-| [Unlock Quick Rename Pro](#unlock-quick-rename-pro) | Unlocks local Pro features, including Smart Rename, without changing billing. |  |
-
-</details>
-
-<details>
 <summary>📦 Xodo PDF&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
 
@@ -301,60 +284,25 @@ The bundle summary below is refreshed automatically by the release workflow.
 
 </details>
 
-<details>
-<summary>📦 AdGuard&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
-<br>
-
-**🎯 Supported versions:**
-
-| 4.16.1 |
-| :---: |
-| Universal APK (arm64-v8a, armeabi-v7a, x86, x86_64), Android 9+ |
-
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Unlock AdGuard Premium](#unlock-adguard-premium) | Opens the paid features and removes the license prompts. The app then reports a lifetime family license, so no purchase screen appears. |  |
-
-</details>
-
-<details>
-<summary>📦 APK Decompiler&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
-<br>
-
-**🎯 Supported versions:**
-
-| 4.12.0 |
-| :---: |
-| Standalone APK (arm64-v8a / armeabi-v7a, Android 9.0+), build 4120 |
-
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Unlock premium](#unlock-premium) | Unlocks local premium tools and cleans up VIP labels. |  |
-
-</details>
-
 <!-- PATCHES_END -->
 
 <details>
-<summary><b>🗺️ Supported Apps at a Glance</b> — 16 apps, exact target builds &amp; input formats</summary>
+<summary><b>🗺️ Supported Apps at a Glance</b> — 13 apps, exact target builds &amp; input formats</summary>
 <br>
 
 | App | Package | Target Version (Build) | Input Format |
 |---|---|---|---|
 | **1DM** | `idm.internet.download.manager` | `20.0` (`30257`) | Universal APKM |
-| **MX Player** | `com.mxtech.videoplayer.ad` | `3.4.1` (`2001003551`), `3.4.3` (`2001003553`) | Standalone APK |
-| **Daylio** | `net.daylio` | `1.72.0` (`291`) | APKM |
-| **WPS Office** | `cn.wps.moffice_eng` | `26.11.1` (`1651`) | Standalone APK (`arm64-v8a`) |
-| **AdGuard** | `com.adguard.android` | `4.16.0` (`42420015`), `4.16.1` (`42421001`) | Universal APK |
+| **MX Player** | `com.mxtech.videoplayer.ad` | `3.7.1` (`2001003591`) | Standalone APK |
+| **WPS Office** | `cn.wps.moffice_eng` | `26.11.2` (`1653`) | Standalone APK (`arm64-v8a`) |
+| **AdGuard** | `com.adguard.android` | `4.16.2` (`42422001` phone / `42422002` TV) | Universal APK (phone + Android TV builds) |
 | **AdGuard Mini** | `com.adguard.android.contentblocker` | `3.1.1` (`30705001`) | Universal APK |
-| **APK Decompiler** | `com.apktools.app.decompile` | `4.12.0` (`4120`), `5.0.4` (`5004`) | Standalone APK |
 | **Xodo PDF** | `com.xodo.pdf.reader` | `11.4.0` (`111040001` 32-bit / `211040001` 64-bit) | Standalone APK (`armeabi-v7a` / `arm64-v8a`, separate builds) |
-| **Quick Rename** | `com.krepelstudio.quickrename` | `7.3` (`73` 32-bit / `73` 64-bit) | Standalone APK bundle via APKCube (`armeabi-v7a` / `arm64-v8a`) |
 | **CRICFy TV** | `com.cricfytv.sports` | `7.5` (`55`) | Universal APK |
 | **CricZ TV** | `com.pro.cricztv` | `7.4` (`11`) | Universal APK |
 | **CrexiFy TV** | `com.crexify.tv` | `4.5` (`12`) | Universal APK |
 | **PlayZ TV** | `com.playz.tv` | `2.5` (`9`) | Universal APK |
-| **SK Tech TV** | `com.live.sktechtv` | `2.7` (`17`) | Universal APK |
+| **SK Tech TV** | `com.live.sktechtv` | `2.8` (`18`) | Universal APK |
 | **Playfy TV** | `com.playfy.tv` | `1.7` (`8`) | Universal APK |
 | **FCTV33** | `com.fctv77.app` | `3.0.324` (`324`) | Universal APK |
 
@@ -500,19 +448,28 @@ Makes free **1DM 20.0** (`idm.internet.download.manager`) a fast, ad-free downlo
 </details>
 
 <details>
-<summary><b>📦 MX Player</b> (<code>3.4.1</code> / <code>3.4.3</code>) — Ad-free local player, custom codec &amp; stock APKs</summary>
+<summary><b>📦 MX Player</b> (<code>3.7.1</code>) — Ad-free local player, custom codec &amp; stock APKs</summary>
 <br>
 
 Turns free **MX Player** (`com.mxtech.videoplayer.ad`) into a lightweight local player with minimal toggles. *(For deep customization, see [BlazeFTL/FTL-Patches](https://github.com/BlazeFTL/FTL-Patches).)*
+
+#### Bring back network stream
+
+*On by default.* Restores the offline **Network Stream** feature: an mpvRx-styled **Play Link** sheet (Cancel / Play + History) opened from the **Me-tab tile** or the folders **FAB speed-dial** menu (Open File / Recently Played / Open Link), and renames the chip to **Network Stream** in all lists. The **Place in Me tab** and **mpvRx-style FAB menu** options control the two entrances.
+
+#### Bring back online subtitle
+
+*On by default.* Brings back both stock **online-subtitle** entries that MX hides at runtime: the player-menu **Search** item and the Subtitle panel's **Online subtitles** header link. Both open the built-in OpenSubtitles search for the video being played.
+
+#### Immersive playback
+
+*On by default.* Keeps the **notification and navigation bars hidden** while the player is open — a tap shows only the playback controls, and touching the screen never brings the system bars back. Adds a compact single-line scrolling (marquee) title.
 
 <a id="remove-ads-bloat"></a>
 #### Remove ads & bloat
 
 *On by default.* Removes all ads and disables **Live TV**, **OTT**, **MX Tube**, **Shorts**, and **Games**, keeping **Local Music**, **Continue Watching**, and all **32 Classic Themes**.
 
-#### Clean Me page
-
-*On by default.* Removes Status Saver, Legal, Help, and promos from the **Me** tab while keeping App Theme, Settings, Data Privacy, and Custom Pop-up Play.
 
 #### Remove bottom navigation bar
 
@@ -523,13 +480,13 @@ Turns free **MX Player** (`com.mxtech.videoplayer.ad`) into a lightweight local 
 *Off by default.* Bundles official `v3.1.0_r1` **AIO**, **ARMv7**, or **ARM64** codec ZIPs (dual-ABI APKs fetch and verify the companion codec automatically when online). Unverified codecs require **Allow unverified codecs** and must cover all APK ABIs.
 
 > [!IMPORTANT]
-> Download the **standalone `.apk`** (~111 MB), **not** an `.xapk`, `.apkm`, or split `BUNDLE`.
+> Download the **standalone `.apk`** (~108 MB), **not** an `.xapk`, `.apkm`, or split `BUNDLE`.
 
 | Field | Value |
 |---|---|
-| Package & Versions | `com.mxtech.videoplayer.ad` — **3.4.1** (`2001003551`) & **3.4.3** (`2001003553`), standalone APK (`arm64-v8a` + `armeabi-v7a`, Android 7.0+) |
-| Stock APKs | [APKPure (`3.4.1` APK)](https://apkpure.com/mx-player-app/com.mxtech.videoplayer.ad/versions) · [Uptodown (`3.4.1` APK)](https://mx-player.en.uptodown.com/android/versions) · [APKMirror (`3.4.3` standalone APK)](https://www.apkmirror.com/apk/amazon-mobile-llc/mx-player/mx-player-3-4-3-release/mx-player-3-4-3-2-android-apk-download/) |
-| `3.4.1` APK SHA-256 | `db775bd81460e31bd21602cf0b842bc3e2fd769b0bd23250e70036cc4cf95bf4` |
+| Package & Version | `com.mxtech.videoplayer.ad` — **3.7.1** (`2001003591`), standalone APK (`arm64-v8a` + `armeabi-v7a`, Android 7.0+). `3.4.3` and `3.4.1` are dropped. |
+| Stock APK | [APKMirror (`3.7.1-4` standalone APK)](https://www.apkmirror.com/apk/amazon-mobile-llc/mx-player/mx-player-3-7-1-release/mx-player-3-7-1-4-android-apk-download/) *(the exact stock APK this patch targets)* |
+| `3.7.1` APK SHA-256 | `01fdf4ab673c939f5d02ca808a8a21b929be243ab03a467568b7a3dd31c4d862` |
 | Signing Cert SHA-256 | `0d9b4c778672e753d45aba4f10df31e1d10bf75b1245469131ef01b82f0f91b6` |
 | Optional Codec (`v3.1.0_r1`) | [`aio-v3.1.0_r1.zip`](https://github.com/iDNA420/MX-FFmpeg/releases/tag/v3.1.0_r1) (`SHA-256: ebb0bd5db0f855caca6167747987a229836d7cc0062a2d5c23dbf91d057c617b` — keep zipped) |
 
@@ -617,16 +574,16 @@ a guarantee that all telemetry is disabled. Use a fresh stock APK when changing 
 </details>
 
 <details>
-<summary><b>📺 SK Tech TV</b> (<code>2.7</code>, build <code>17</code>) — Ad/telemetry removal &amp; stock APK</summary>
+<summary><b>📺 SK Tech TV</b> (<code>2.8</code>, build <code>18</code>) — Ad/telemetry removal &amp; stock APK</summary>
 <br>
 
 Uses **Remove ads, telemetry & restrictions** *(on by default)* to skip ads and sponsor gates so streams open directly in the player. Includes optional toggles for root/sniffer bypass, native bloat stripping, and disabling `WebActivity` *(off by default; also closes score pages)*.
 
 | Field | Value |
 |---|---|
-| Package & Version | `com.live.sktechtv` — **2.7** (build `17`, universal APK). Only `2.7` is supported. |
+| Package & Version | `com.live.sktechtv` — **2.8** (build `18`, universal APK). Only `2.8` is supported. |
 | Stock Download | [sktech.site](https://sktech.site/) · [Official download page](https://downloadsktech.pages.dev/download) |
-| APK SHA-256 | `5095235d7a77e588d570780cea99a25dd807c9cb3ee814e450af82a49423cdcd` |
+| APK SHA-256 | `a7999aab90edf0cda3d2175d7f4bf5eff989eed2ac1a198ef6ecf48c4110f742` |
 | Signing Cert SHA-256 | `9ff349c0c047abd68e169980484b43926b6ff2d251a430fe44e3ae3e2930e1d2` |
 
 </details>
@@ -685,46 +642,9 @@ The new player controls target the phone player; the separate TV player is uncha
 <a id="fit-or-stretch-video-in-fullscreen"></a>
 <a id="remove-stream-ads"></a>
 
-<details>
-<summary><b>📦 Daylio</b> (<code>1.72.0</code>, build <code>291</code>) — Local premium, MicroG Drive backup &amp; stock APKM</summary>
-<br>
-
-> [!CAUTION]
-> Always create and verify a Daylio backup before testing. Never uninstall an existing install on a signature mismatch without a verified backup.
-
-#### Enable premium
-
-*On by default.* Unlocks Daylio's **local** premium state at its preference reader/writer without faking purchases. Cloud/restore entitlements remain server-controlled.
-
-#### Google Drive backup via MicroG RE
-
-*Off by default* — enable only if you use **MicroG RE 7.3.1** (`app.revanced.android.gms`) instead of Google Play Services. Leave all three options **on** together:
-
-| Option | Default | Effect |
-|---|:---:|---|
-| Sign in as the original app | **on** | Supplies Daylio's original package/SHA-1 to MicroG for Google OAuth |
-| Send Google calls to MicroG | **on** | Routes Play Services calls to MicroG and suppresses the *"won't run without Google Play services"* dialog |
-| Let the app find Google and MicroG | **on** | Adds Android 11+ `<queries>` visibility for both Play Services packages |
-
-#### Remove promos & partner ads
-
-*On by default.* Hides the BetterHelp top-bar icon/screen and the developer's cross-promo cards / *"More Great Apps"* row.
-
-#### Remove tracking & marketing
-
-*On by default.* Daylio ships **no ad SDK** — this disables Firebase Analytics/Tag Manager, Crashlytics, and `AD_ID`/install-referrer permissions (with an optional *off-by-default* toggle to mute discount offer notifications). Entries, stats, and backups are untouched.
-
-| Field | Value |
-|---|---|
-| Package & Version | `net.daylio` — **1.72.0** (build `291`, Android 8.0+, APKM). `1.71.1` is no longer supported. |
-| Stock Download | [APKMirror — Daylio 1.72.0 APKM](https://www.apkmirror.com/apk/habitics/daylio-diary-journal-mood-tracker/daylio-journal-mood-tracker-1-72-0-release/) |
-| APKM SHA-256 | `65dfbb7892e7cd7e1fef76e05fd036c7d1327d61402e3b573af3762d3b879074` |
-| Signing Cert SHA-256 | `6afb7e4100413a77e13b6a1e4f8ac1f9e3421862b3678fb9abe6aa531e859a9d` |
-
-</details>
 
 <details>
-<summary><b>📦 WPS Office</b> (<code>26.11.1</code>, build <code>1651</code>) — Local Pro tools, MicroG sign-in &amp; stock APK</summary>
+<summary><b>📦 WPS Office</b> (<code>26.11.2</code>, build <code>1653</code>) — Local Pro tools, MicroG sign-in &amp; stock APK</summary>
 <br>
 
 > [!IMPORTANT]
@@ -732,13 +652,15 @@ The new player controls target the phone player; the separate TV player is uncha
 
 #### Unlock premium features
 
-*On by default.* Unlocks **on-device** tools (PDF split/merge/compress, image export, watermark-free save, local OCR, bundled Pro fonts/templates). Cloud AI, cloud conversion/OCR, cloud storage, and remote `func_switch`/`/auth_query` features are server-authorized and cannot be unlocked client-side.
+*On by default.* Unlocks **on-device** tools (PDF split/merge/compress, image export, watermark-free save, local OCR, bundled Pro fonts/templates). Cloud AI, cloud conversion/OCR, cloud storage, and remote `func_switch`/`/auth_query` features are server-authorized and cannot be unlocked client-side. The scan-editor entitlement checks are handled separately from image processing; Remove Handwriting export was verified on-device with this patch.
 
 | Option | Default | Effect |
 |---|:---:|---|
 | **Unlock premium tools (main switch)** | **on** | Answers local entitlement checks as Pro |
 | Show a Pro account / Open Pro menus / Pass ownership checks | **on** | Displays Pro status and opens local tools/fonts/templates |
 | Remove ads / Hide "already a member" / Hide tool-page upgrade banner | **on** | Removes ads and membership banners/popups |
+| Complete scan editor membership checks | **on** | Completes the scan editor's callback-based membership check instead of waiting indefinitely |
+| Complete premium scan effect checks | **on** | Resolves diamond-effect checks such as Remove Handwriting; the image-processing/export pipeline is not rewritten |
 | Turn AI features off / Skip the ad pre-check / Report the stock signature | **off** | Optional troubleshooting & analytics tweaks |
 
 #### Google sign-in via MicroG RE
@@ -747,29 +669,33 @@ The new player controls target the phone player; the separate TV player is uncha
 
 | Field | Value |
 |---|---|
-| Package & Version | `cn.wps.moffice_eng` — **26.11.1** (build `1651`, standalone `arm64-v8a` APK, Android 10+). `26.11.0` is dropped. |
-| Stock Download | [APKPure — WPS Office `26.11.1` APK](https://apkpure.com/wps-office-pdf-doc-editor/cn.wps.moffice_eng) |
-| APK SHA-256 | `ef7b6b169831ad1c98fd2231942049879003fb44cc154b0007f647844b868fea` |
+| Package & Version | `cn.wps.moffice_eng` — **26.11.2** (build `1653`, standalone `arm64-v8a` APK, Android 7.0+). |
+| Stock Download | [APKMirror — WPS Office 26.11.2](https://www.apkmirror.com/apk/wps-software-pte-ltd/wps-office-pdf/wps-office-pdf-word-sheet-26-11-2-release/) (choose the standalone APK, build `1653`, arm64-v8a) |
+| Stock APK SHA-256 (audited input) | `718177c1ddd78e38346e0266af50f21083d4b9038eb2cd17eb4963946fb107db` |
 | Signing Cert SHA-256 | `643990878d3ca83952a5be5f3e58d9f8bb6cdc57bf0f228700212071c68db3d7` |
 
 </details>
 
 <details>
-<summary><b>📦 AdGuard</b> (<code>4.16.0</code> &amp; <code>4.16.1</code>) — Lifetime family state, HTTPS CA guide &amp; stock APKs</summary>
+<summary><b>📦 AdGuard</b> (<code>4.16.2</code>) — Lifetime family state, HTTPS CA guide &amp; stock APK</summary>
 <br>
 
 #### Unlock AdGuard Premium
 
-*On by default.* Sets AdGuard's single licence store to a lifetime family licence and ignores free-tier server overwrites, unlocking Ad blocking, DNS/HTTPS filtering, and Firewall/per-app rules without extra switches. Targets the phone APK (`adguard-4.16.0.apk` / `adguard-4.16.1.apk`); the separate TV APK is not audited.
+*On by default.* Sets AdGuard's single licence store to a lifetime family licence and ignores free-tier server overwrites, unlocking Ad blocking, DNS/HTTPS filtering, and Firewall/per-app rules without extra switches. One patch covers both `4.16.2` builds — phone (`adguard-4.16.2.apk`) and Android TV (`adguard-tv-4.16.2.apk`); the phone build is tested on-device and the TV build passes the same apply gates.
 
-**HTTPS filtering & Personal CA:** This patch modifies 3 classes (`28,745` total in `4.16.0`; similar in `4.16.1`) and leaves all 32 native libraries untouched — AdGuard still generates its own local `Adguard Personal CA` on your device. Because switching from stock requires uninstalling first (deleting the old private key), export custom rules beforehand, remove any leftover old *"Adguard Personal CA"* under *Settings → Security → Encryption & credentials → User credentials*, and install the new certificate generated by the patched app (or leave HTTPS filtering off and use DNS filtering).
+**HTTPS filtering & Personal CA:** This patch modifies 3 classes and leaves all 32 native libraries untouched — AdGuard still generates its own local `Adguard Personal CA` on your device. Because switching from stock requires uninstalling first (deleting the old private key), export custom rules beforehand, remove any leftover old *"Adguard Personal CA"* under *Settings → Security → Encryption & credentials → User credentials*, and install the new certificate generated by the patched app (or leave HTTPS filtering off and use DNS filtering).
 
 | Field | Value |
 |---|---|
-| Package & Targets | `com.adguard.android` — **4.16.0** (`42420015`) & **4.16.1** (`42421001`), universal APK, Android 9+ |
-| Stock 4.16.0 (`42420015`) | [GitHub Releases — `adguard-4.16.apk`](https://github.com/AdguardTeam/AdguardForAndroid/releases/tag/v4.16) · SHA-256 `14e1199eee2600f3200d24a6a6488b5b09277f010252e979ab7c5b2d8cdd226c` |
-| Stock 4.16.1 (`42421001`) | [GitHub Releases — `adguard-4.16.1.apk`](https://github.com/AdguardTeam/AdguardForAndroid/releases/tag/v4.16.1) · SHA-256 `0cb3c2c65528555f4fcf79e2e968c5415009f85f76399b9434ca21d06ae4beba` |
+| Package & Target | `com.adguard.android` — **4.16.2**: phone (`42422001`) and Android TV (`42422002`) builds, universal APK, Android 9+. `4.16.1` and older are dropped. |
+| Stock phone 4.16.2 (`42422001`) | [GitHub Releases — `adguard-4.16.2.apk`](https://github.com/AdguardTeam/AdguardForAndroid/releases/tag/v4.16.2) · SHA-256 `5233f0f13860005cd1a8feb0982f2003bb2501cbe31596da3954c7363d66cf6d` |
+| Stock TV 4.16.2 (`42422002`) | [GitHub Releases — `adguard-tv-4.16.2.apk`](https://github.com/AdguardTeam/AdguardForAndroid/releases/tag/v4.16.2) · SHA-256 `46ee5f0d6cae5a5b24721d1c576a4131755ac89a5a84fab4a461751e958b68d5` |
 | Signing Cert SHA-256 | `bdcc3c69c26d4627773ae6d7e7e5b2c89e94ed8dc02261525ff80ac4c9412db7` |
+
+#### Disable update check
+
+*On by default.* Stops ApplicationUpdateManager from asking AdGuard's server whether a newer build exists: the update-check task jumps straight to its own "up to date" result, so no request is made, no update notification or in-app update card can appear, and the app never downloads the stock APK over the patched one. Nothing else changes — filter updates and the rest of the app keep working as before. One patch covers both `4.16.2` builds — phone and Android TV.
 
 </details>
 
@@ -795,25 +721,6 @@ Targets the phone APK (`adguard-mini-3.1.1.apk`, GitHub release `AdguardTeam/Con
 
 </details>
 
-<details>
-<summary><b>📦 APK Decompiler</b> (<code>4.12.0</code> &amp; <code>5.0.4</code>) — Local premium unlock &amp; stock APK</summary>
-<br>
-
-#### Unlock premium
-
-*On by default.* Enables local premium tools (does not grant server-side features or a Play purchase).
-
-**4.12.0:** Unlocks premium state via the single state class `O0ooOOOO00OOOOO` (fields `o00O0A00o0O00o:Z` / `O0ooOOOO00OOOOO:Z`) plus cosmetic fingerprints for HomeToolbar, SettingsCards, ApplyUi, TextUi.
-
-**5.0.4:** R8 re-obfuscation restructured premium state. The 4.12.0 state class does not exist. Premium state is instead tracked across **17 classes**, each with its own copy of premium boolean fields (`OOoooOoOo0OO:Z`, `ooOOoOO0o0o00:Z`, `Oo00o0O0OooaOO:Z`). The patch forces all of them to `true` in every constructor — complete premium unlock with no loose ends. Cosmetic fingerprints for HomeToolbar/SettingsCards/ApplyUi/TextUi are dropped (their classes/strings don't exist in 5.0.4).
-
-| Field | Value |
-|---|---|
-| Package & Versions | `com.apktools.app.decompile` — **4.12.0** (build `4120`, `arm64-v8a` / `armeabi-v7a`, Android 9.0+) · **5.0.4** (build `5004`, `arm64-v8a` / `armeabi-v7a`, Android 10+) |
-| Stock Download | [APKPure — APK Decompiler `4.12.0`](https://apkpure.com/decompile-app-based-on-jadx/com.apktools.app.decompile) · [APKPure — APK Decompiler `5.0.4`](https://apkpure.com/decompile-app-based-on-jadx/com.apktools.app.decompile) |
-| Signing Cert SHA-256 | `80c8e7990b68af1301f76057e7eabe63de4240e3ca74da46c36a9c8084c68386` (matches both versions) |
-
-</details>
 
 <details>
 <summary><b>📦 Xodo PDF</b> (<code>11.4.0</code>, 32-bit &amp; 64-bit) — Pro unlock, optional signature spoof &amp; stock APKs</summary>
@@ -840,29 +747,6 @@ This patch also neuters Xodo's hidden self-verification (`XodoVerificationHelper
 
 </details>
 
-<details>
-<summary><b>📦 Quick Rename</b> (<code>7.3</code>, 32-bit &amp; 64-bit) — Pro unlock, Pairip licence neuter &amp; stock APKs</summary>
-<br>
-
-Makes **Quick Rename 7.3** (`com.krepelstudio.quickrename`) fully Pro — including **Smart Rename**, which runs fully on-device via ML Kit OCR — with no licence redirect. The app ships the Pairip licence-check tier only (no signature check, no VM), and its sole Java trigger is `attachBaseContext → checkLicense`.
-
-#### Neutralize Quick Rename Pairip license check
-
-*On by default.* No-ops the Pairip Play licence check and kills every exit path — the paywall/error activity doors (including the `PendingIntent.send` paywall launcher), the licensing-service bind/response chain, the AIDL response listener, the delayed re-check scheduler, the trial doors, and every close-app helper (`System.exit` action, 30-second shutdown scheduler, `closeApp`/`exitApp`/`closeAllTasks`). `LicenseActivity` becomes a shell (`onStart` = super + `finish`), so nothing renders no matter what fires it — 30 guard heads total, every one verified after writing, and the patch fails closed on any SDK layout drift. The app itself boots stock.
-
-#### Unlock Quick Rename Pro
-
-*On by default.* Forces the single DataStore-backed Pro entitlement flow — `pro_owned || reviewer_pro` inside the obfuscated reader state machine — to always resolve `true` by NOPing its final branch, matched by a six-instruction pattern that fails closed on any drift. The emitted boolean feeds `RenamePickUiState.isPro`, so every Pro and Smart-Rename gate unlocks; the Play Billing stack stays stock and truthful (Pro simply always resolves to owned). The write-only `is_pro` migration key and the unused `pro_debug_override` developer key are left untouched.
-
-**32-bit &amp; 64-bit:** Quick Rename 7.3 ships two per-ABI bundles of this release — `armeabi-v7a` 32-bit and `arm64-v8a` 64-bit (both versionCode `73`). Their dex bytecode is byte-identical (verified bundle-by-bundle: same `base.apk`, same patched dex `8de592bd…`), so this one patch covers both — pick the bundle matching your device's architecture.
-
-| Field | Value |
-|---|---|
-| Package & Targets | `com.krepelstudio.quickrename` — **7.3** (versionCode `73`), both ABIs: 32-bit `armeabi-v7a` &amp; 64-bit `arm64-v8a`, Android 10+ |
-| Stock Download | Fetched through [APKCube](https://apkcube.com/): search for **Quick Rename**, pick version **7.3**, and download the bundle matching your device — `armeabi_v7a` is the 32-bit build, `arm64_v8a` is the 64-bit build (both are versionCode `73`) |
-| Signing Cert SHA-256 | `d77177c55219ffabc4299f69adcbabaf0660fa99e87b8a539e490fb9cc351298` (Google Play signing, identical in both bundles) |
-
-</details>
 
 ---
 
@@ -888,7 +772,7 @@ Makes **Quick Rename 7.3** (`com.krepelstudio.quickrename`) fully Pro — includ
 
 - **Why does Android say "App not installed / conflicts with existing package"?**
   Patched APKs are signed with your Morphe key, not the original developer key. Back up your app data first, uninstall the stock build, then install the patched build.
-- **When do I enable the MicroG RE patches (Daylio / WPS)?**
+- **When do I enable the MicroG RE patches (WPS)?**
   Only if your device uses MicroG RE instead of Google Play Services. Leave them **off** on devices with standard Google Play Services.
 - **Why aren't server-side AI or cloud features unlocked?**
   Client patches only modify on-device checks. Features verified or executed by a remote server (cloud storage, cloud AI, Play entitlements) cannot be unlocked locally.
@@ -919,9 +803,11 @@ bash gradlew :patches:buildAndroid
 
 - [Epxec/android-patches](https://github.com/Epxec/android-patches) — original Daylio premium patch idea (`1.69.2`, re-derived for `1.71.1` and `1.72.0`).
 - [BlazeFTL/FTL-Patches](https://github.com/BlazeFTL/FTL-Patches) — inspiration for MX Player patches.
+- [Riteshp2001/mpvRx](https://github.com/Riteshp2001/mpvRx) — UI design reference for the Play Link sheet and the folders FAB speed-dial menu.
 - [hoo-dles/morphe-patches](https://github.com/hoo-dles/morphe-patches) — earlier WPS Office & AdGuard patch ideas (rebuilt from scratch for current builds).
 - [callMeBeyonder/morphe-patches](https://github.com/callMeBeyonder/morphe-patches) — initial CRICFy TV patch inspiration.
 - [rushiranpise/morphe-patches](https://github.com/rushiranpise/morphe-patches) — earlier AdGuard patch reference.
+- [heval99/Heval-Morphe-Patches](https://github.com/heval99/Heval-Morphe-Patches) — disable-update-check idea for AdGuard: jump the update-check task straight to its up-to-date result so the server is never asked (rebuilt for the `4.16.2` phone and Android TV builds).
 - [Morphe](https://morphe.software/) — Morphe Patcher and Morphe Manager.
 
 ### Disclaimer & License

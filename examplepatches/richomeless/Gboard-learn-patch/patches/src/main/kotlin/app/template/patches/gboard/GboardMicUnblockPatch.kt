@@ -36,14 +36,29 @@ private object DictatingStateFingerprint : Fingerprint(
 )
 
 /**
- * InputMethodService.onStartInputView(EditorInfo, boolean) of Gboard's input service. Used only to
- * start the watcher of Rambler's activation log lines (Rambler skips the two hooks above).
+ * InputMethodService.onStartInputView(EditorInfo, boolean) of Gboard's input service. Starts the
+ * watcher of Rambler's activation log lines (Rambler skips the two hooks above) and logs which
+ * app/field the keyboard opened in.
  */
 private object MicStartInputViewFingerprint : Fingerprint(
     definingClass = "Lpki;",
     name = "onStartInputView",
     returnType = "V",
     parameters = listOf("Landroid/view/inputmethod/EditorInfo;", "Z"),
+)
+
+/**
+ * InputMethodService.onWindowHidden() of Gboard's input service (the same method the learn-words
+ * patch hooks, so it is known to exist in "pki"; onWindowShown is not hooked because Gboard may
+ * not override it). Logged for diagnosis, and drives the keyboard-drop recovery: when an input
+ * reload aborts a just-started Rambler session and the keyboard drops with it, it is shown again
+ * once.
+ */
+private object MicWindowHiddenFingerprint : Fingerprint(
+    definingClass = "Lpki;",
+    name = "onWindowHidden",
+    returnType = "V",
+    parameters = listOf(),
 )
 
 /**
@@ -65,8 +80,9 @@ internal val micUnblockManifestPatch = resourcePatch {
 val autoUnblockMicPatch = patch(
     name = "Auto unblock microphone",
     description = "When you tap Gboard's voice typing key, unblocks the microphone through Shizuku " +
-        "(cmd sensor_privacy) and blocks it again when voice typing ends. Needs Shizuku running " +
-        "and Gboard allowed in Shizuku.",
+        "(cmd sensor_privacy) and blocks it again when voice typing ends. If the keyboard drops " +
+        "right after a voice session aborts, it is reopened once automatically. Needs Shizuku " +
+        "running and Gboard allowed in Shizuku.",
     default = false
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -75,9 +91,17 @@ val autoUnblockMicPatch = patch(
     dependsOn(micUnblockManifestPatch)
 
     execute {
+        // p0 = the input service, p1 = EditorInfo, p2 = restarting.
         MicStartInputViewFingerprint.method.addInstructions(
             0,
-            "invoke-static {}, $MIC_CLASS;->start()V"
+            "invoke-static/range {p0 .. p2}, $MIC_CLASS;->start(" +
+                "Ljava/lang/Object;Landroid/view/inputmethod/EditorInfo;Z)V"
+        )
+
+        // p0 = the input service.
+        MicWindowHiddenFingerprint.method.addInstructions(
+            0,
+            "invoke-static {p0}, $MIC_CLASS;->onWindowHidden(Ljava/lang/Object;)V"
         )
 
         // p1 = the key event (register v25, too high for iget-object, so copy it to v0 first).

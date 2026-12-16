@@ -9,6 +9,7 @@ import me.toidicakhia.patches.w3schools.shared.ChunkRule
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_LEARNING
 import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
 import me.toidicakhia.patches.w3schools.shared.Constants.IDENT
+import me.toidicakhia.patches.w3schools.shared.CssWorkspace
 import me.toidicakhia.patches.w3schools.shared.JsChunkWorkspace
 import me.toidicakhia.patches.w3schools.shared.jsChunkWorkspacePatch
 
@@ -70,18 +71,20 @@ internal fun copyCodeButtonRules(): List<ChunkRule> {
 
                 // Rename destructured label param to __lbl so it cannot shadow the module-level React import.
                 "function $panelFn({children:$childrenArg,label:__lbl=\"CODE\",className:$classNameArg,bodyClassName:$bodyClassArg,copyText:__cp}){" +
-                    "let __ref=(0,$reactMod.useRef)(null),[__ok,__setOk]=(0,$reactMod.useState)(!1)," +
-                    "__fb=(__t,__done)=>{try{let __ta=document.createElement(\"textarea\");__ta.value=__t,__ta.style.cssText=\"position:fixed;left:-9999px;opacity:0\",document.body.appendChild(__ta),__ta.select(),document.execCommand(\"copy\"),__ta.remove(),__done()}catch{}}," +
-                    "__copy=()=>{let __t=\"string\"==typeof __cp?__cp:__ref.current?.querySelector(\"pre,code\")?.innerText||\"\";if(!__t)return;let __done=()=>{__setOk(!0),window.setTimeout(()=>__setOk(!1),1400)};navigator.clipboard?.writeText?navigator.clipboard.writeText(__t).then(__done,()=>__fb(__t,__done)):__fb(__t,__done)};" +
+                    "let __ref=(0,$reactMod.useRef)(null),__tmRef=(0,$reactMod.useRef)(null),__lastMsgRef=(0,$reactMod.useRef)(\"\"),__aliveRef=(0,$reactMod.useRef)(!0),[__st,__setSt]=(0,$reactMod.useState)(0),[__ann,__setAnn]=(0,$reactMod.useState)(\"\");" +
+                    "(0,$reactMod.useEffect)(()=>{__aliveRef.current=!0;return()=>{__aliveRef.current=!1,clearTimeout(__tmRef.current)}},[]);" +
+                    "let __copy=()=>{let __t=\"string\"==typeof __cp?__cp:(__ref.current?.querySelector(\"pre,code\")?.innerText||\"\").trim();if(!__t)return;let __done=(__ok)=>{if(!__aliveRef.current)return;clearTimeout(__tmRef.current);let __msg=__ok?\"Copied\":\"Copy failed\";__msg===__lastMsgRef.current&&(__msg+=\"\\u00A0\");__lastMsgRef.current=__msg,__setSt(__ok?1:2),__setAnn(__msg),__tmRef.current=setTimeout(()=>{__aliveRef.current&&(__setSt(0),__setAnn(\"\"))},1600)};${AkiraRuntime.copyCall("__t")}.then(__ok=>__done(!!__ok),()=>__done(!1))}," +
+                    "__vis=1===__st?\"COPIED\":2===__st?\"FAILED\":\"COPY\",__ariaLabel=__vis+(__lbl&&\"CODE\"!==__lbl?\" \"+__lbl:\" code\");" +
                     "return(0,$jsxMod.jsxs)(\"div\",{ref:__ref,className:(0,$cnMod.cn)(\"question-code-theme question-code-block $panelClasses\",$classNameArg)," +
                     "children:[(0,$jsxMod.jsx)(\"style\",{dangerouslySetInnerHTML:{__html:$cssVar}})," +
                     "(0,$jsxMod.jsxs)(\"div\",{className:\"flex items-center gap-2.5 bg-[color:var(--browser-chrome-bg)] px-2.5 py-1\"," +
                     "children:[(0,$jsxMod.jsx)(\"div\",{className:\"flex-1\"})," +
                     "__lbl&&(0,$jsxMod.jsx)(\"div\",{className:\"rounded-full bg-[color:var(--browser-chrome-url-bg)] px-2.5 py-[2px]\"," +
                     "children:(0,$jsxMod.jsx)(\"span\",{className:\"block truncate font-mono text-[10px] leading-4 text-[color:var(--browser-chrome-url-text)]\",children:__lbl})})," +
-                    "$enabledCheck&&(0,$jsxMod.jsx)(\"button\",{type:\"button\",onClick:__copy,\"aria-label\":\"Copy code\"," +
-                    "className:\"rounded-full bg-[color:var(--browser-chrome-url-bg)] px-2.5 py-[2px] font-mono text-[10px] leading-4 text-[color:var(--browser-chrome-url-text)] active:opacity-70\"," +
-                    "children:__ok?\"COPIED\":\"COPY\"})]})," +
+                    "$enabledCheck&&(0,$jsxMod.jsx)(\"button\",{type:\"button\",onClick:__copy,\"aria-label\":__ariaLabel,\"data-copied\":1===__st?\"\":void 0,\"data-failed\":2===__st?\"\":void 0," +
+                    "className:\"akira-target akira-focus akira-px-lbl rounded-full bg-[color:var(--browser-chrome-url-bg)] px-2.5 py-[2px] font-mono text-[color:var(--browser-chrome-url-text)] active:opacity-70\"," +
+                    "children:__vis})," +
+                    "$enabledCheck&&(0,$jsxMod.jsx)(\"span\",{role:\"status\",\"aria-live\":\"polite\",className:\"akira-sr-only\",children:__ann})]})," +
                     "(0,$jsxMod.jsx)(\"div\",{className:(0,$cnMod.cn)(\"overflow-auto p-3 font-mono text-sm leading-6 text-[color:var(--code-viewer-text)]\",$bodyClassArg),children:$childrenArg})]})}" +
                     "function $blockFn({code:$codeArg,label:$blockLabelArg=\"CODE\",className:$blockClassArg,pretty:$prettyArg=!0,language:$langArg,wrap:$wrapArg=!0}){" +
                     "let $normLangVar=$normLangFn($langArg),$hlVar=(0,$reactMod.useMemo)(()=>$hlFn($codeArg,$prettyArg,$normLangVar),[$codeArg,$prettyArg,$normLangVar]);" +
@@ -103,6 +106,7 @@ val copyCodeButtonPatch = rawResourcePatch(
     dependsOn(pairipLicenseBypassPatch, jsChunkWorkspacePatch)
 
     execute {
+        CssWorkspace.ensureAkiraUiStyles(this)
         JsChunkWorkspace.registerToggle(COPY_CODE_BUTTON_TOGGLE)
         JsChunkWorkspace.registerRules("Copy code button", copyCodeButtonRules())
     }

@@ -269,6 +269,10 @@ public class Settings extends BaseSettings {
     public static final StringSetting DOWNLOAD_SAVES_AT_ONCE = new StringSetting("download_saves_at_once", "3");
     /** Network saves wait for an unmetered network and stop when it turns metered; local saves still run. */
     public static final BooleanSetting DOWNLOAD_UNMETERED_ONLY = new BooleanSetting("download_unmetered_only", FALSE);
+    /** Each creator's saves go in a folder named after them, as a {creator}/ filename does (#706). */
+    public static final BooleanSetting SAVE_FOLDER_PER_CREATOR = new BooleanSetting("save_folder_per_creator", FALSE);
+    /** Saved photos and videos carry the post's publication time as their date (PR #712 by pbzin). */
+    public static final BooleanSetting DATE_SAVES_BY_POST_TIME = new BooleanSetting("date_saves_by_post_time", FALSE);
     public static final BooleanSetting DOWNLOAD_DETAILS =new BooleanSetting("download_details", FALSE);
     /** The details file as JSON rather than plain text. */
     public static final BooleanSetting DOWNLOAD_DETAILS_JSON = new BooleanSetting(
@@ -477,6 +481,9 @@ public class Settings extends BaseSettings {
     /** With Fit on, a tall window like a folded phone's front screen is filled instead (#345). */
     public static final BooleanSetting FIT_FILLS_TALL_SCREEN =
             new BooleanSetting("fit_fills_tall_screen", FALSE, false, Setting.parent(FIT_VIDEO_TO_SCREEN));
+    /** With Fit on, a main feed video starts under TikTok's top tabs instead of behind them (#647). */
+    public static final BooleanSetting FIT_BELOW_TOP_TABS =
+            new BooleanSetting("fit_below_top_tabs", FALSE, false, Setting.parent(FIT_VIDEO_TO_SCREEN));
     /** The opposite: crop the video until it covers the window (issue #29). Fit wins when both are on. */
     public static final BooleanSetting FILL_VIDEO_TO_SCREEN =
             new BooleanSetting("fill_video_to_screen", FALSE);
@@ -1700,6 +1707,8 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_REPOST_CHIP = new BooleanSetting("hide_repost_chip", FALSE, true);
     /** The "Comment..." bar with one-tap emoji TikTok puts under friends' videos in the feed (#576). */
     public static final BooleanSetting HIDE_QUICK_COMMENT_BAR = new BooleanSetting("hide_quick_comment_bar", FALSE, true);
+    /** The "Share with" bar with friends' pictures TikTok puts under some feed videos (#713). */
+    public static final BooleanSetting HIDE_QUICK_SHARE_BAR = new BooleanSetting("hide_quick_share_bar", FALSE, true);
     /** The Add comment bar under a video opened from a profile, a hashtag or a sound, and the strip kept for it (#50). */
     public static final BooleanSetting HIDE_DETAIL_COMMENT_BAR = new BooleanSetting("hide_detail_comment_bar", FALSE);
     /** The progress bar, close button and pause/speed pill TikTok draws while Clear display is on (#97). */

@@ -41,7 +41,7 @@ internal object InternalSettingsFlagValueFingerprint : Fingerprint(
 internal fun forceInternalFlagSmali(propertyIndex: Int, label: String): String =
     """
         sget-object v0, Li59/g;->V:[Lp77/h;
-        const/16 v1, 0x$propertyIndex
+        const/16 v1, 0x${propertyIndex.toString(16)}
         aget-object v0, v0, v1
         if-ne v0, p2, :not_forced_$label
         sget-object v0, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;

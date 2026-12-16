@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-13T09:08:58",
-  "description": "## [1.29.0](https://github.com/AJcubes/morphe-patches/compare/v1.28.0...v1.29.0) (2026-12-13)\n\n### ✨ New Features\n\n* update Beaky News color ([23d85e7](https://github.com/AJcubes/morphe-patches/commit/23d85e749d1b62e8c07b54baabb78d68ca78f07f))",
-  "download_url": "https://github.com/AJcubes/morphe-patches/releases/download/v1.29.0/patches-1.29.0.mpp",
+  "created_at": "2026-12-16T05:00:20",
+  "description": "## [1.30.0](https://github.com/AJcubes/morphe-patches/compare/v1.29.0...v1.30.0) (2026-12-16)\n\n### ✨ New Features\n\n* bump up Cricbuzz version to 15.13. ([69b18d2](https://github.com/AJcubes/morphe-patches/commit/69b18d28b734dc6ed7a77a17d855b988f3b8ac22))",
+  "download_url": "https://github.com/AJcubes/morphe-patches/releases/download/v1.30.0/patches-1.30.0.mpp",
   "signature_download_url": "",
-  "version": "1.29.0"
+  "version": "1.30.0"
 }

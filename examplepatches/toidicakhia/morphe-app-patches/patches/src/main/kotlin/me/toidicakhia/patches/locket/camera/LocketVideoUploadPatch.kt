@@ -60,26 +60,26 @@ val locketVideoUploadPatch = bytecodePatch(
             (launchBody[index] as? ReferenceInstruction)
                 ?.reference
                 ?.toString()
-                ?.contains("Lcy9;->c()") == true
+                ?.contains("Ltn9;->b()") == true
         }
         // 🐉 video-upload-patch-7fad79
         if (launchSites.size != 1) {
             throw PatchException(
-                "Expected 1 library import launch in h7.invokeSuspend, " +
+                "Expected 1 library import launch in v7.invokeSuspend, " +
                     "found ${launchSites.size}."
             )
         }
         val callIndex = launchSites.single()
         if (launchBody[callIndex + 1].opcode != Opcode.MOVE_RESULT_OBJECT) {
-            throw PatchException("Unexpected library import launch shape in h7.invokeSuspend.")
+            throw PatchException("Unexpected library import launch shape in v7.invokeSuspend.")
         }
         val requestRegister =
             (launchBody[callIndex + 1] as OneRegisterInstruction).registerA
         launchMethod.addInstructions(
             callIndex + 2,
             """
-                sget-object v2, Lyo;->a:Lyo;
-                iput-object v2, v$requestRegister, Lmdb;->a:Lap;
+                sget-object v2, Lkp;->a:Lkp;
+                iput-object v2, v$requestRegister, Lthb;->a:Lmp;
             """.trimIndent()
         )
 

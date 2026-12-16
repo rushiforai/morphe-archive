@@ -45,68 +45,71 @@ public final class Calc991Helper {
                 return;
             }
             ClassLoader loader = Calc991Helper.class.getClassLoader();
+            boolean allBound = true;
 
-            bind(loader, HOLDER_DCAVK, "XrerexyDxwCtthG",
+            allBound &= bind(loader, HOLDER_DCAVK, "XrerexyDxwCtthG",
                     "com.google.firebase.auth.internal.RecaptchaActivity$c2020060317", "onCreate",
                     "com.google.firebase.auth.internal.RecaptchaActivity",
                     "android.os.Bundle");
-            bind(loader, HOLDER_DCAVK, "afx",
+            allBound &= bind(loader, HOLDER_DCAVK, "afx",
                     "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity$c2020060322", "onStop",
                     "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity");
-            bind(loader, HOLDER_DCAVK, "cMkFzFarkYCA",
+            allBound &= bind(loader, HOLDER_DCAVK, "cMkFzFarkYCA",
                     "advanced.scientific.calculator.calc991.plus.PatternEvaluatorMacroTextAdminister$c2020060317", "onCreate",
                     "advanced.scientific.calculator.calc991.plus.PatternEvaluatorMacroTextAdminister");
-            bind(loader, HOLDER_DCAVK, "rjA",
+            allBound &= bind(loader, HOLDER_DCAVK, "rjA",
                     "loggerzipper.partitioner.refereeresumer.BackgroundSelectorActivity$c2020060317", "onCreate",
                     "loggerzipper.partitioner.refereeresumer.BackgroundSelectorActivity",
                     "android.os.Bundle");
-            bind(loader, HOLDER_DCAVK, "xFiue",
+            allBound &= bind(loader, HOLDER_DCAVK, "xFiue",
                     "com.google.firebase.auth.internal.RecaptchaActivity$c2020060318", "onResume",
                     "com.google.firebase.auth.internal.RecaptchaActivity");
-            bind(loader, HOLDER_CM_SU, "dJHbsCzKloJ",
+            allBound &= bind(loader, HOLDER_CM_SU, "dJHbsCzKloJ",
                     "com.google.android.gms.auth.api.signin.RevocationBoundService$c2020060317", "onBind",
                     "com.google.android.gms.auth.api.signin.RevocationBoundService",
                     "android.content.Intent");
-            bind(loader, HOLDER_CM_SU, "nAxJYWJYsrFb",
+            allBound &= bind(loader, HOLDER_CM_SU, "nAxJYWJYsrFb",
                     "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity$c2020060317", "onCreate",
                     "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity",
                     "android.os.Bundle");
-            bind(loader, HOLDER_CM_SU, "ssr",
+            allBound &= bind(loader, HOLDER_CM_SU, "ssr",
                     "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity$c2020060320", "onResume",
                     "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity");
-            bind(loader, HOLDER_CD_FI, "ACeeAFwyRS",
+            allBound &= bind(loader, HOLDER_CD_FI, "ACeeAFwyRS",
                     "com.google.firebase.auth.internal.GenericIdpActivity$c2020060318", "onResume",
                     "com.google.firebase.auth.internal.GenericIdpActivity");
-            bind(loader, HOLDER_CD_FI, "CwNabIK",
+            allBound &= bind(loader, HOLDER_CD_FI, "CwNabIK",
                     "advanced.scientific.calculator.calc991.plus.main.GlobalClustererRowShapeEmphasizerActivity$c2020060318", "onStart",
                     "advanced.scientific.calculator.calc991.plus.main.GlobalClustererRowShapeEmphasizerActivity");
-            bind(loader, HOLDER_CD_FI, "bzkqreLMBojrKj",
+            allBound &= bind(loader, HOLDER_CD_FI, "bzkqreLMBojrKj",
                     "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity$c2020060318", "onDestroy",
                     "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity");
-            bind(loader, HOLDER_CD_FI, "vnyZbzlbffY",
+            allBound &= bind(loader, HOLDER_CD_FI, "vnyZbzlbffY",
                     "advanced.scientific.calculator.calc991.plus.main.GlobalClustererRowShapeEmphasizerActivity$c2020060317", "onCreate",
                     "advanced.scientific.calculator.calc991.plus.main.GlobalClustererRowShapeEmphasizerActivity",
                     "android.os.Bundle");
-            bind(loader, HOLDER_CD_FI, "wVoyHZ",
+            allBound &= bind(loader, HOLDER_CD_FI, "wVoyHZ",
                     "com.google.firebase.auth.internal.GenericIdpActivity$c2020060317", "onCreate",
                     "com.google.firebase.auth.internal.GenericIdpActivity",
                     "android.os.Bundle");
-            bind(loader, HOLDER_QYQ, "EbFyuWKvOBfm",
+            allBound &= bind(loader, HOLDER_QYQ, "EbFyuWKvOBfm",
                     "advanced.scientific.calculator.calc991.plus.main.GlobalClustererRowShapeEmphasizerActivity$c2020060319", "onStop",
                     "advanced.scientific.calculator.calc991.plus.main.GlobalClustererRowShapeEmphasizerActivity");
-            bind(loader, HOLDER_QYQ, "PYSDHwyZa",
+            allBound &= bind(loader, HOLDER_QYQ, "PYSDHwyZa",
                     "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity$c2020060321", "onStart",
                     "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity");
-            bind(loader, HOLDER_QYQ, "vTFNtl",
+            allBound &= bind(loader, HOLDER_QYQ, "vTFNtl",
                     "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity$c2020060319", "onPause",
                     "advanced.scientific.calculator.calc991.plus.main.BoardCameraActivity");
 
-            initialized = true;
+            if (allBound) {
+                initialized = true;
+            }
         }
     }
 
-    private static void bind(ClassLoader loader, String holder, String fieldName,
-                             String bridgeClass, String methodName, String... parameterTypes) {
+    private static boolean bind(ClassLoader loader, String holder, String fieldName,
+                                String bridgeClass, String methodName, String... parameterTypes) {
         try {
             Class<?>[] parameters = new Class<?>[parameterTypes.length];
             for (int i = 0; i < parameterTypes.length; i++) {
@@ -118,8 +121,10 @@ public final class Calc991Helper {
             Field field = Class.forName(holder, false, loader).getDeclaredField(fieldName);
             field.setAccessible(true);
             field.set(null, method);
+            return true;
         } catch (Throwable t) {
             Log.e(TAG, "Could not bind " + holder + "." + fieldName, t);
+            return false;
         }
     }
 }

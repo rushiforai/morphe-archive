@@ -10,6 +10,7 @@ internal const val MEDIA_PROVIDER_NAME = "com.openbubbles.wear.patch.CompanionMe
 internal const val MEDIA_AUTHORITY = "com.openbubbles.messaging.wear.media"
 internal const val SETTINGS_ACTIVITY = "com.openbubbles.wear.patch.PatchSettingsActivity"
 internal const val RESTART_ACTIVITY = "com.openbubbles.wear.patch.RestartOpenBubblesActivity"
+internal const val CHAT_EXPORT_ACTIVITY = "com.openbubbles.wear.patch.ChatExportActivity"
 internal const val NOTIFICATION_RECEIVER = "com.openbubbles.wear.patch.PhoneNotificationReceiver"
 internal const val NOTIFICATION_OPEN_ACTIVITY = "com.openbubbles.wear.patch.PhoneNotificationReceiver\$OpenActivity"
 
@@ -19,6 +20,22 @@ internal fun addPatchMarker(document: Document, name: String) {
     (applications.item(0) as Element).appendChild(document.createElement("meta-data").apply {
         setAttributeNS(ANDROID_NS, "android:name", name)
         setAttributeNS(ANDROID_NS, "android:value", "true")
+    })
+}
+
+internal fun addChatExportToManifest(document: Document) {
+    val applications = document.getElementsByTagName("application")
+    if (applications.length != 1) throw PatchException("Expected one application in the manifest")
+    val application = applications.item(0) as Element
+    val activities = application.getElementsByTagName("activity")
+    if ((0 until activities.length).any {
+            (activities.item(it) as Element).getAttributeNS(ANDROID_NS, "name") == CHAT_EXPORT_ACTIVITY
+        }) throw PatchException("The chat export activity is already declared")
+
+    application.appendChild(document.createElement("activity").apply {
+        setAttributeNS(ANDROID_NS, "android:name", CHAT_EXPORT_ACTIVITY)
+        setAttributeNS(ANDROID_NS, "android:exported", "false")
+        setAttributeNS(ANDROID_NS, "android:label", "Export chat")
     })
 }
 

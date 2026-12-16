@@ -30,6 +30,7 @@ import android.provider.MediaStore;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.file.Path;
 import java.util.Locale;
@@ -74,6 +75,7 @@ public final class LocketAutoSave {
             values.put(MediaStore.MediaColumns.MIME_TYPE, mimeType);
             values.put(MediaStore.MediaColumns.RELATIVE_PATH,
                     Environment.DIRECTORY_DCIM + "/Locket");
+            values.put(MediaStore.MediaColumns.IS_PENDING, 1);
             Uri collection = mimeType.startsWith("video/")
                     ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI
                     : MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
@@ -82,15 +84,21 @@ public final class LocketAutoSave {
             if (uri == null) {
                 return null;
             }
-            try (OutputStream out = context.getContentResolver().openOutputStream(uri);
-                 FileInputStream in = new FileInputStream(source)) {
-                copy(in, out);
+            try {
+                try (OutputStream out = context.getContentResolver().openOutputStream(uri);
+                     FileInputStream in = new FileInputStream(source)) {
+                    if (out == null) {
+                        throw new IOException("Could not open MediaStore output stream for " + uri);
+                    }
+                    copy(in, out);
+                }
+                ContentValues publish = new ContentValues();
+                publish.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                context.getContentResolver().update(uri, publish, null, null);
             } catch (Exception copyError) {
-
                 try {
                     context.getContentResolver().delete(uri, null, null);
                 } catch (Throwable ignored) {
-
                 }
                 throw copyError;
             }
@@ -108,6 +116,10 @@ public final class LocketAutoSave {
         try (FileOutputStream out = new FileOutputStream(target);
              FileInputStream in = new FileInputStream(source)) {
             copy(in, out);
+        } catch (Exception copyError) {
+            //noinspection ResultOfMethodCallIgnored
+            target.delete();
+            throw copyError;
         }
         return Uri.fromFile(target);
     }

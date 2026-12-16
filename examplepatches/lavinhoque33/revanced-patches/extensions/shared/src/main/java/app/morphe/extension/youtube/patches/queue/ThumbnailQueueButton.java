@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-11-24
  *
  * The thumbnail overlay design follows Morphe's Feed video actions:
@@ -33,6 +34,7 @@ import java.lang.ref.WeakReference;
 import java.util.function.Consumer;
 
 import app.morphe.extension.youtube.patches.AddToQueuePatch;
+import app.morphe.extension.youtube.patches.GlassThumbnailBadgesPatch;
 import app.morphe.extension.youtube.patches.utils.FeedVideoCardsPatch;
 
 /** Draws the queue action on the thumbnail, without adding children to Litho's managed view tree. */
@@ -56,7 +58,13 @@ public final class ThumbnailQueueButton extends Drawable {
     private final ThumbnailQueuePatch.Binding binding;
     private final String marker;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    @Nullable
+    private final GlassThumbnailBadgesPatch.Glass glass = GlassThumbnailBadgesPatch.ENABLED
+            ? new GlassThumbnailBadgesPatch.Glass(true) : null;
+    @Nullable private WeakReference<ComponentHost> cardRef;
     private boolean pressed;
+    private boolean drawnInline;
+    private final Rect inlineBounds = new Rect();
     @Nullable
     private AccessibilityAction accessibilityAction;
 
@@ -78,20 +86,22 @@ public final class ThumbnailQueueButton extends Drawable {
 
     @Nullable
     public static ThumbnailQueueButton bind(ComponentHost host, @Nullable ThumbnailQueueButton previous) {
-        View owner = Artwork.ICON == null || isInShelf(host) ? null : findOwner(host);
+        View owner = isInShelf(host) ? null : findOwner(host);
         if (previous != null && previous.ownerRef.get() == owner && previous.isBoundTo(owner)) {
             previous.place(owner);
+            if (previous.glass != null) previous.glass.onCardRechecked(owner);
             return previous;
         }
         if (previous != null) {
             previous.remove();
         }
-        if (owner == null) {
+        if (owner == null || Artwork.ICON == null) {
             return null;
         }
 
         ThumbnailQueueButton button = createBound(owner);
         if (button != null) {
+            if (button.glass != null) button.cardRef = new WeakReference<>(host);
             button.place(owner);
             owner.getOverlay().add(button);
         }
@@ -161,6 +171,7 @@ public final class ThumbnailQueueButton extends Drawable {
     }
 
     private void remove() {
+        if (glass != null) glass.release();
         View owner = ownerRef.get();
         if (owner != null) {
             owner.getOverlay().remove(this);
@@ -169,8 +180,11 @@ public final class ThumbnailQueueButton extends Drawable {
     }
 
     private boolean isVisible(@Nullable View owner) {
-        return owner != null && owner.isAttachedToWindow() && owner.isShown() && isBoundTo(owner)
-                && !FeedVideoCardsPatch.isPlayingInline(binding.videoId());
+        return isVisibleBinding(owner) && (drawnInline || !FeedVideoCardsPatch.isPlayingInline(binding.videoId()));
+    }
+
+    private boolean isVisibleBinding(@Nullable View owner) {
+        return owner != null && owner.isAttachedToWindow() && owner.isShown() && isBoundTo(owner);
     }
 
     public boolean hit(ComponentHost host, float x, float y, int[] hostLocation, int[] ownerLocation) {
@@ -185,7 +199,7 @@ public final class ThumbnailQueueButton extends Drawable {
             y += hostLocation[1] - ownerLocation[1];
         }
 
-        Rect bounds = getBounds();
+        Rect bounds = drawnInline ? inlineBounds : getBounds();
         int slop = dp(host, TOUCH_SLOP_DP);
         return x >= bounds.left - slop && x <= bounds.right + slop
                 && y >= bounds.top - slop && y <= bounds.bottom + slop;
@@ -230,22 +244,58 @@ public final class ThumbnailQueueButton extends Drawable {
         return ownerRef.get() == host && isVisible(host) && !isInShelf(host);
     }
 
+    public void invalidateForInlinePlayback(View card) {
+        View owner = ownerRef.get();
+        if (glass != null && owner != null && owner != card) owner.invalidate();
+    }
+
     public void setPressed(boolean value) {
         if (pressed != value) {
             pressed = value;
-            invalidateSelf();
+            View owner = ownerRef.get();
+            if (drawnInline && owner != null) {
+                owner.invalidate(inlineBounds);
+            } else {
+                invalidateSelf();
+            }
         }
     }
 
     @Override
     public void draw(@NonNull Canvas canvas) {
-        Drawable icon = Artwork.ICON;
-        if (icon == null || !isVisible(ownerRef.get())) {
+        if (GlassThumbnailBadgesPatch.isDrawingCopy()) return;
+
+        drawBadge(canvas, Artwork.ICON);
+    }
+
+    void drawBadge(Canvas canvas, @Nullable Drawable icon) {
+        drawnInline = false;
+        View owner = ownerRef.get();
+        if (icon == null || !isVisibleBinding(owner)) {
+            if (glass != null) glass.release();
             return;
         }
+
+        final boolean inline = FeedVideoCardsPatch.isPlayingInline(binding.videoId());
+        if (inline && glass == null) return;
+
         Rect bounds = getBounds();
-        paint.setColor(pressed ? 0xDD000000 : 0xA6000000);
-        canvas.drawCircle(bounds.exactCenterX(), bounds.exactCenterY(), bounds.width() / 2f, paint);
+        View card = cardRef == null ? owner : cardRef.get();
+        if (inline) {
+            inlineBounds.set(bounds);
+            if (card != null && card.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL) {
+                // Mute, captions and Watch later are at the physical left of the preview.
+                inlineBounds.offset(owner.getWidth() - bounds.left - bounds.right, 0);
+            }
+            bounds = inlineBounds;
+        }
+        if (glass != null && card == null) glass.release();
+        if (glass == null || card == null || !glass.drawButton(canvas, owner, card, bounds, pressed, 0, inline)) {
+            if (inline) return;
+            paint.setColor(pressed ? 0xDD000000 : 0xA6000000);
+            canvas.drawCircle(bounds.exactCenterX(), bounds.exactCenterY(), bounds.width() / 2f, paint);
+        }
+        drawnInline = inline;
 
         int iconSize = bounds.width() * ICON_DP / SIZE_DP;
         int left = bounds.centerX() - iconSize / 2;

@@ -28,7 +28,7 @@ GROUPS = [
         "AMOLED dark keyboard", "Key Shape Selection", "Frosted Glass", "G Logo on Spacebar", "Custom Theme",
         "Change emoji size", "Glass Panel", "Glass Press Effect", "Immersive Keyboard", "Theme Follows Dark Mode",
         "Translucent Bottom Bar", "Gboard Default (Gradient) Listening Bar", "Candidate Emoji Vibrancy", "Typing Effects",
-        "Toolbar Round Chips", "Key Press Visual Effects", "Rounded Keyboard Panel",
+        "Toolbar Round Chips", "Key Press Visual Effects", "Rounded Keyboard Panel", "Material 3 Expressive Look",
     ]),
     ("⌨️ Typing, editing & suggestions", "Gesture typing, deletion controls, candidate handling, haptics and text-entry behaviour.", [
         "Backspace Repeat Haptic Feedback", "Multilingual Suggestion", "Close Proactive Suggestions",
@@ -39,13 +39,14 @@ GROUPS = [
         "At-Mention & Email Strip Suggestions", "SwiftKey Mode", "Long-Press Editing Shortcuts",
         "Samsung Spacebar Gestures", "Swipe Space to Switch Language", "Swipe Right to Undo",
         "Custom Key Sounds", "Custom Symbols", "Learn typed words", "Smooth Suggestion Animations",
-        "Expressive Keyboard (Beta)", "Typing & Layout Flags (18.8.3)",
+        "Expressive Keyboard", "Expressive Keyboard (Beta)", "Long Press Quick Actions Pointer Owner",
+        "Selection Caps Cycling", "Swipe Left Delete Pointer Owner", "Swipe Selection", "Typing & Layout Flags (18.8.3)",
     ]),
     ("🎙️ Voice typing & dictation", "Rambler integration, voice dictionaries, spoken editing, custom endpoints and microphone controls.", [
         "Rambler personal dictionary", "Rambler custom instructions", "Rambler cursor-aware editing", "Rambler app context",
         "Rambler stop after silence", "Rambler voice typing", "Rambler Custom Endpoint", "Advanced Voice Typing",
-        "Use Bluetooth Microphone", "Auto unblock microphone", "Dictation filler cleaner", "Rambler Waveform Animation", "Rambler Contact Names",
-        "Rambler Bangla Phonetic & Multilingual Engine", "Voice & Rambler Flags (18.8.3)",
+        "Use Bluetooth Microphone", "Auto unblock microphone", "Dictation filler cleaner", "Mic During Call", "Rambler Waveform Animation", "Rambler Contact Names",
+        "Rambler Bangla Phonetic & Multilingual Engine", "Rambler AI Write & Saved Prompts", "Voice & Rambler Flags (18.8.3)",
     ]),
     ("✍️ Writing, language & text tools", "Writing assistance, scan-to-text, autofill, grammar, smart suggestions and translation behaviour.", [
         "AI Writing Tools", "Enable OCR / Scan Text", "Enable Inline Autofill Suggestions", "Grammar Checker",
@@ -55,7 +56,7 @@ GROUPS = [
     ("📋 Clipboard, toolbar & productivity", "Clipboard controls, toolbar actions, quick insertion, local file transfer, scripts, backup and automation.", [
         "Enter Key Tasker Event", "Web Clipboard", "Toolbar Editing Buttons", "Backup & Restore",
         "Clipboard Custom Character Limit", "FTP Server", "Floating Web Search", "Quick Insert", "Snippets & Scripts",
-        "Second Toolbar Row", "Top Toolbar Item Count", "Bigger Toolbar", "Clear Unpinned Clipboard Button", "Clipboard history",
+        "Second Toolbar Row", "Top Toolbar Item Count", "Bigger Toolbar",         "Clear Unpinned Clipboard Button", "Clipboard history", "Learned words backup",
         "Clipboard Drag-to-Reorder", "Clean clipboard links", "Simple Calculator", "Rambler Productivity Tools",
         "Rambler Toolbar & Revert Extras", "Toolbar Hotkeys", "Toolbar Hotkeys Resources", "Toolbar ID Admission",
         "Toolbar Text Action Buttons", "Toolbar Text Action Service Capture",
@@ -64,16 +65,18 @@ GROUPS = [
     ("🌐 Layouts, languages & emoji", "Keyboard layouts, accessibility, language-specific controls and emoji-panel arrangement.", [
         "Emojis, stickers & GIFs Tab Order", "Enable accessibility layout", "Enable split keyboard",
         "Zhuyin Bottom Row Key Sizes", "Zhuyin Quick Traditional/Simplified Toggle", "Zhuyin Slide Input",
-        "Emoji Key On Right", "iOS QWERTY layout", "iOS flick layout", "Space bar row height",
-        "Hide Long-Press Accents", "Vietnamese Tone Style", "Full keyboard option (18.8.3)",
-        "Emoji Kitchen Browse",
+        "Zhuyin Slide Input Pointer Anchor", "Emoji Key On Right", "iOS QWERTY layout", "iOS flick layout",
+        "Space bar row height", "Hide Long-Press Accents", "Vietnamese Tone Style", "Full keyboard option (18.8.3)",
+        "Emoji Kitchen Browse", "Emoji Frequent Enhancements", "Emoji Search Fallback", "Favemoji",
+        "Per-app keyboard language",
     ]),
     ("🛡️ Settings, controls & privacy", "Package identity, branding, app profiles, settings access, system integration and permission controls.", [
         "Change package name", "Custom branding", "Access Points menu style", "Crash reporter (debug)",
         "Developer options", "Patch Conflict & Synergy Advisor",
         "Settings Homepage Override", "Block App Hijacking", "Disable Cloud Backup", "Disable Play Services",
         "Remove Extra Files", "Remove Permissions", "Remove Google components", "Key Mapper Watchdog", "Per-app profiles",
-        "Hidden Flags Override", "Suggested Settings", "Install a Copy",
+        "Hidden Flags Override", "Suggested Settings", "Install a Copy", "Custom Settings",
+        "Gboard Flag Family Composer", "Gboard Pointer Owner Composer",
     ]),
 ]
 

@@ -13,11 +13,16 @@ import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Typeface;
 import android.graphics.fonts.FontVariationAxis;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.TextPaint;
+import android.text.style.MetricAffectingSpan;
 
 import androidx.annotation.Nullable;
 
 import java.util.Locale;
 
+import app.morphe.extension.shared.patches.components.ContextInterface;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.settings.Settings;
@@ -26,6 +31,8 @@ import app.morphe.extension.youtube.settings.Settings;
 public final class ForceSystemFontPatch {
 
     private static final int DEFAULT_WEIGHT = 400;
+    private static final int HEADLINE_WEIGHT = 700;
+    private static final HeadingWeightSpan HEADING_WEIGHT_SPAN = new HeadingWeightSpan();
 
     /**
      * Brand fonts bundled in the app. Roboto and the Material font families are already the
@@ -110,6 +117,124 @@ public final class ForceSystemFontPatch {
     @Nullable
     public static Typeface getMarqueeRoleTypeface(int legacyWeight) {
         return Settings.FORCE_SYSTEM_FONT.get() ? create(legacyWeight, false) : null;
+    }
+
+    /**
+     * Injection point for individual Elements style runs. The condensed Marquee headline preset has
+     * no legacy role token at this point. Match its axes, not the semibold weight alone.
+     */
+    @Nullable
+    public static Typeface getElementsMarqueeHeadlineTypeface(@Nullable String family, int weight, boolean italic,
+                                                              @Nullable String fontSettings) {
+        if (family == null || !family.startsWith("YouTubeMarquee") || fontSettings == null
+                || !fontSettings.contains("wdth") || !Settings.FORCE_SYSTEM_FONT.get()) {
+            return null;
+        }
+
+        FontVariationAxis[] axes = getVariationAxes(fontSettings);
+        if (axes == null) {
+            return null;
+        }
+
+        float width = 0;
+        float opticalSize = 0;
+        float axisWeight = 0;
+        for (FontVariationAxis axis : axes) {
+            float value = axis.getStyleValue();
+            switch (axis.getTag()) {
+                case "wdth" -> width = value;
+                case "opsz" -> opticalSize = value;
+                case "wght" -> axisWeight = value;
+                case "ital", "slnt" -> italic |= value != 0;
+            }
+        }
+
+        if (width != 25 || axisWeight != 600 || !isHeadlineOpticalSize(opticalSize)) {
+            return null;
+        }
+
+        return create(weight <= 1000 ? Math.max(HEADLINE_WEIGHT, weight) : HEADLINE_WEIGHT, italic);
+    }
+
+    private static boolean isHeadlineOpticalSize(float size) {
+        // The Headline sizes and heavy Display sizes used by the native and Elements typestacks.
+        return size == 18 || size == 20 || size == 24 || size == 32 || size == 40 || size == 56;
+    }
+
+    /**
+     * Injection point for heading nodes whose server-supplied text style has no legacy typography token.
+     * Apply after the style runs, so hashtags and other inline spans retain their colors and click targets.
+     */
+    public static CharSequence restoreElementsHeadingWeight(Object context, CharSequence text) {
+        if (!Settings.FORCE_SYSTEM_FONT.get() || !(context instanceof ContextInterface conversionContext)
+                || text == null || text.length() == 0 || !isElementsHeading(conversionContext.patch_getPathBuilder())) {
+            return text;
+        }
+
+        SpannableString heading = new SpannableString(text);
+        heading.setSpan(HEADING_WEIGHT_SPAN, 0, heading.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return heading;
+    }
+
+    private static boolean isElementsHeading(StringBuilder path) {
+        // Page title is shared by You, channel, community and standalone playlist headers.
+        return isTemplateText(path, "page_header_title.", "|ContainerType|TextType|")
+                // The primary shelf text is used for History, Library, community names and description sections.
+                || isTemplateText(path, "modern_type_shelf_header_content.",
+                        "|ContainerType|ContainerType|ContainerType|ContainerType|ContainerType|TextType|")
+                // Title (including linked hashtags), but not factoids, attribution or the description body.
+                || isTemplateText(path, "video_description_header.", "|CellType|ContainerType|TextType|");
+    }
+
+    private static boolean isTemplateText(StringBuilder path, String template, String childPath) {
+        int childStart = path.length() - childPath.length();
+        if (childStart <= 0 || path.indexOf(childPath, childStart) != childStart) {
+            return false;
+        }
+
+        int start = path.lastIndexOf(template, childStart);
+        if (start < 0 || (start > 0 && path.charAt(start - 1) != '|')) {
+            return false;
+        }
+
+        int end = path.indexOf("|", start);
+        // Template components can include a server-supplied hash before their children.
+        if (end == childStart) {
+            return true;
+        }
+        if (end < 0 || childStart - end < 2 || childStart - end > 17) {
+            return false;
+        }
+        for (int index = end + 1; index < childStart; index++) {
+            char ch = path.charAt(index);
+            if ((ch < '0' || ch > '9') && (ch < 'a' || ch > 'f')) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static final class HeadingWeightSpan extends MetricAffectingSpan {
+        @Override
+        public void updateDrawState(TextPaint paint) {
+            updateMeasureState(paint);
+        }
+
+        @Override
+        public void updateMeasureState(TextPaint paint) {
+            Typeface face = paint.getTypeface();
+            if (face == null) {
+                face = Typeface.DEFAULT;
+            }
+
+            if (Utils.isSDKAbove(28)) {
+                if (face.getWeight() < HEADLINE_WEIGHT) {
+                    paint.setTypeface(Typeface.create(face, HEADLINE_WEIGHT, face.isItalic()));
+                }
+            } else if (!face.isBold()) {
+                paint.setTypeface(Typeface.create(face, face.getStyle() | Typeface.BOLD));
+            }
+        }
     }
 
     /**

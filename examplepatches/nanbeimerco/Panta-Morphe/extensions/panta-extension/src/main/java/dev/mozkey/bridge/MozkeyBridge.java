@@ -313,6 +313,51 @@ public final class MozkeyBridge {
 
     private static native byte[] nativeComplete();
 
+    private static boolean completionListMissing;
+
+    /**
+     * On the next poke, Gboard's candidate bar lists these completions (lines "reading TAB
+     * word"); false when this libmozkey.so cannot.
+     */
+    static boolean requestCompletionList(String spec) {
+        if (!bound || completionListMissing) return false;
+        try {
+            nativeRequestCompletionList(spec == null ? null : spec.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return true;
+        } catch (UnsatisfiedLinkError e) {
+            completionListMissing = true;
+            return false;
+        }
+    }
+
+    /** The completion picked in Gboard's candidate bar (its index in the list), or -1. */
+    static int takeCompletionPick() {
+        if (!bound || completionListMissing) return -1;
+        try {
+            return nativeTakeCompletionPick();
+        } catch (UnsatisfiedLinkError e) {
+            completionListMissing = true;
+            return -1;
+        }
+    }
+
+    /** Whether Gboard's candidate bar is listing the completions. */
+    static boolean completionListShown() {
+        if (!bound || completionListMissing) return false;
+        try {
+            return nativeCompletionListShown();
+        } catch (UnsatisfiedLinkError e) {
+            completionListMissing = true;
+            return false;
+        }
+    }
+
+    private static native void nativeRequestCompletionList(byte[] spec);
+
+    private static native int nativeTakeCompletionPick();
+
+    private static native boolean nativeCompletionListShown();
+
     /** Picks [value] for segment [index] in Gboard's session; returns the new segments or "". */
     static String select(int index, String value) {
         return bound ? utf8(nativeSelect(index, value.getBytes(java.nio.charset.StandardCharsets.UTF_8))) : "";

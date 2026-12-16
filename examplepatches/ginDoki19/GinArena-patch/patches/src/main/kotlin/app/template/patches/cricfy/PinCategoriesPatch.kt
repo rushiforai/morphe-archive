@@ -47,8 +47,10 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
  *     elsewhere because the fragment wraps its adapter in an anonymous `Lz20` before handing it to
  *     the RecyclerView, so reflecting on the RecyclerView finds the wrapper, not the list adapter.
  *
- * Reading this APK at all: 7.5 ships **78,541** array-payloads whose element width no dalvik
- * verifier would accept, so baksmali stops after a fraction of the classes. The three methods this
+ * Reading this APK at all: the supplied 7.5 stock contains 64,847 decoded array-payloads with
+ * unsupported element widths, so baksmali stops after a fraction of the classes. This count was
+ * checked against a separate raw terminal-candidate scan; it does not establish payload semantics.
+ * The three methods this
  * patch touches are each repaired through `repairedMethod` (the project's existing
  * DexPayloadRepair helper) before any instruction is added. The repair is idempotent per class and
  * touches only the payloads it has to.

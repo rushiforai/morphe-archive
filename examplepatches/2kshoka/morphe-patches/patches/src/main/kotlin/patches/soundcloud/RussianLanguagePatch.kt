@@ -52,7 +52,8 @@ val vietnameseLanguagePatch = resourcePatch(
                 val toRemove = mutableListOf<Element>()
                 for (i in 0 until nodes.length) {
                     val el = nodes.item(i) as? Element ?: continue
-                    if (el.getAttribute("name") !in defined) toRemove += el
+                    val name = el.getAttribute("name")
+                    if (name !in defined && !name.startsWith("morphe_")) toRemove += el
                 }
                 for (el in toRemove) el.parentNode?.removeChild(el)
             }

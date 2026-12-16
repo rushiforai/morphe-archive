@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.14.3** (`main`) · **48 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.17.0** (`main`) · **51 patches** across **4 apps** · back to [README](README.md)
 
 ---
 
@@ -26,6 +26,20 @@
 | **Liquid Glass navigation bar** | Moves Facebook's navigation tab bar to the bottom as a compact iOS-style floating pill styled in crisp Facebook Light/Dark colors with native scroll-away auto-hide and live Aqua Settings toggles. |
 | **One-tap Media Downloader** | Adds a floating one-tap Aqua download button to save HD Videos, Reels, Stories, and full-resolution Photos directly to Movies/Aqua and Pictures/Aqua. |
 | **Open links in external browser &amp; clean tracking** | Opens links in your default external browser instead of Facebook's in-app browser and strips tracking parameters (fbclid, mibextid, utm_*) on open and clipboard copy. |
+
+---
+
+## Locket Widget (com.locket.Locket)
+
+<img src="https://publicmetadata.co.uk/com.locket.Locket" width="48" height="48" alt="">
+
+**Supported versions:** `2.4.1`
+
+| Patch | Details |
+|---|---|
+| **Ad-Free &amp; Privacy Suite** | Removes History ads and upsell clutter, blocks telemetry/Sentry screenshots, enables Ghost mode (Lockets &amp; Chat), EXIF scrubbing, watermark removal, screenshot privacy, and keeping deleted Lockets (configurable in Aqua Settings). |
+| **Camera Pro, Film Filters &amp; Photobooth** | Unlocks 60s video recording, high-quality captures, silent shutter, no-crop photo fit, GLES2 live Film &amp; Lens filters, and iOS-style viewfinder Photobooth. |
+| **Unlock Locket Gold &amp; Pro Features** | Unlocks Locket Gold, Gold badge, 60s video config, all overlays, catch-up, all share destinations, and Year of the Horse icon (configurable in Aqua Settings). |
 
 ---
 

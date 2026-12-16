@@ -8,6 +8,9 @@ import java.util.Set;
 public final class HistorySyncPolicy {
     public static final int MAX_PAGES=200;
     public static final int MAX_ROWS=20000;
+    public static boolean reuseTail(boolean explicit,int pages,int unknown,long timestamp,long now){
+        return !explicit&&pages>1&&unknown==0&&timestamp>0&&now>=timestamp&&now-timestamp<86400000L;
+    }
     private final Set<String> seen=new HashSet<>();
     public static boolean route(String raw){
         if(raw==null||raw.length()>8192)return false;

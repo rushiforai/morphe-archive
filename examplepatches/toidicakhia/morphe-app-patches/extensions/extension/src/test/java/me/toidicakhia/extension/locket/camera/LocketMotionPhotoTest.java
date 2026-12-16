@@ -82,4 +82,61 @@ class LocketMotionPhotoTest {
         assertTrue(LocketMotionPhoto.isMp4BoxType("free".getBytes(java.nio.charset.StandardCharsets.US_ASCII)));
         assertTrue(!LocketMotionPhoto.isMp4BoxType("Exif".getBytes(java.nio.charset.StandardCharsets.US_ASCII)));
     }
+
+    @Test void scanForVideoStartHandlesTinyStreamUnder7Bytes() throws Exception {
+        long start = LocketMotionPhoto.scanForVideoStart(
+                new java.io.ByteArrayInputStream(new byte[]{1, 2, 3}));
+        assertEquals(-1L, start);
+    }
+
+    @Test void scanForVideoStartIgnoresFreeBoxInsideJpegMetadataAndFindsRealFtypAfterEoi() throws Exception {
+        byte[] prefix = new byte[]{
+                (byte) 0xFF, (byte) 0xD8,
+                0x00, 0x00, 0x00, 0x10, 'f', 'r', 'e', 'e',
+                0x01, 0x02,
+                (byte) 0xFF, (byte) 0xD9
+        };
+        byte[] ftypBox = new byte[]{
+                0x00, 0x00, 0x00, 0x18, 'f', 't', 'y', 'p', 'm', 'p', '4', '2'
+        };
+        byte[] all = new byte[prefix.length + ftypBox.length];
+        System.arraycopy(prefix, 0, all, 0, prefix.length);
+        System.arraycopy(ftypBox, 0, all, prefix.length, ftypBox.length);
+
+        long start = LocketMotionPhoto.scanForVideoStart(new java.io.ByteArrayInputStream(all));
+        assertEquals(prefix.length, start);
+    }
+
+    @Test void scanForVideoStartFindsEoiFtypSplitAcross1MbBoundary() throws Exception {
+        int oneMb = 1024 * 1024;
+        byte[] ftypHeader = new byte[]{0x00, 0x00, 0x00, 0x18, 'f', 't', 'y', 'p', 'm', 'p', '4', '2'};
+        byte[] all = new byte[oneMb + 1 + ftypHeader.length];
+        all[0] = (byte) 0xFF;
+        all[1] = (byte) 0xD8;
+        all[oneMb - 1] = (byte) 0xFF;
+        all[oneMb] = (byte) 0xD9;
+        System.arraycopy(ftypHeader, 0, all, oneMb + 1, ftypHeader.length);
+
+        long start = LocketMotionPhoto.scanForVideoStart(new java.io.ByteArrayInputStream(all));
+        assertEquals(oneMb + 1L, start);
+    }
+
+    @Test void scanForVideoStartPrefersEoiFtypSplitWith9ByteTailOverEarlierBareFtyp() throws Exception {
+        int oneMb = 1024 * 1024;
+        byte[] bareFtyp = new byte[]{0x00, 0x00, 0x00, 0x18, 'f', 't', 'y', 'p', 'i', 's', 'o', 'm'};
+        byte[] realFtyp = new byte[]{0x00, 0x00, 0x00, 0x18, 'f', 't', 'y', 'p', 'm', 'p', '4', '2'};
+        // Place FF D9 at oneMb - 9 so 9 bytes of (FF D9 + size + ftyp) sit at the end of chunk 1
+        // and only 'p' + "mp42" land in chunk 2.
+        int eoiPos = oneMb - 9;
+        byte[] all = new byte[eoiPos + 2 + realFtyp.length];
+        all[0] = (byte) 0xFF;
+        all[1] = (byte) 0xD8;
+        System.arraycopy(bareFtyp, 0, all, 32, bareFtyp.length);
+        all[eoiPos] = (byte) 0xFF;
+        all[eoiPos + 1] = (byte) 0xD9;
+        System.arraycopy(realFtyp, 0, all, eoiPos + 2, realFtyp.length);
+
+        long start = LocketMotionPhoto.scanForVideoStart(new java.io.ByteArrayInputStream(all));
+        assertEquals(eoiPos + 2L, start);
+    }
 }

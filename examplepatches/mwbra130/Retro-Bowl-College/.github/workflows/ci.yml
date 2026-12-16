@@ -1,0 +1,50 @@
+name: Pull request checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  packages: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --disable-pip-version-check -r requirements-ci.txt
+      - name: Validate JSON and YAML
+        run: |
+          python - <<'PY'
+          import json,yaml
+          from pathlib import Path
+          for p in Path('.').rglob('*.json'):
+              if '.git' not in p.parts: json.loads(p.read_text())
+          for p in list(Path('.github').rglob('*.yml'))+list(Path('.github').rglob('*.yaml')):
+              yaml.safe_load(p.read_text())
+          print('JSON/YAML valid')
+          PY
+      - name: Test issue bot
+        run: python -m unittest discover -s .github/scripts -p 'test_*.py'
+      - name: Validate patch metadata
+        run: |
+          python - <<'PY'
+          import json
+          d=json.load(open('patches-list.json'))
+          assert isinstance(d,dict) and isinstance(d.get('patches'),list)
+          for p in d['patches']:
+              assert p.get('name')
+              for cp in p.get('compatiblePackages') or []: assert cp.get('packageName')
+          print('Validated',len(d['patches']),'patches')
+          PY
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build Android patch bundle
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:buildAndroid :patches:generatePatchesList -Pversion=0.0.0 --no-daemon

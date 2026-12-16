@@ -5,34 +5,21 @@ import app.morphe.patcher.patch.InstallerType
 import app.morphe.patcher.patch.PatchAvailability
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.stringOption
 import me.toidicakhia.patches.shared.gms.GmsConstants.GMS_CORE_VENDOR_GROUP_ID
+import me.toidicakhia.patches.shared.gms.MicroGResourceSession
 import me.toidicakhia.patches.shared.gms.isValidVendorGroupId
+import me.toidicakhia.patches.shared.gms.microGResourcePatch
+import me.toidicakhia.patches.shared.gms.patchPlayServicesCredentialRouting
 import me.toidicakhia.patches.shared.gms.rewriteMicroGStrings
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_INTEGRATIONS
 import me.toidicakhia.patches.w3schools.shared.Constants.COMPATIBILITY_W3SCHOOLS
+import me.toidicakhia.patches.w3schools.shared.Constants.W3S_PACKAGE_NAME
+import me.toidicakhia.patches.w3schools.shared.Constants.W3S_SIGNATURE_SHA1
 import me.toidicakhia.patches.w3schools.shared.stubReturnInt
 import me.toidicakhia.patches.w3schools.shared.stubReturnNull
 import me.toidicakhia.patches.w3schools.shared.stubVoid
-
-private val microGREResourcePatch = resourcePatch {
-    execute {
-        MicroGREResourceSession.reset()
-    }
-
-    finalize {
-        try {
-            val (vendorGroupId, permissionReplacements) = MicroGREResourceSession.pending ?: return@finalize
-            document("AndroidManifest.xml").use { manifest ->
-                applyMicroGManifestEdits(manifest, vendorGroupId, permissionReplacements)
-            }
-        } finally {
-            MicroGREResourceSession.reset()
-        }
-    }
-}
 
 @Suppress("unused")
 val microGRESupportPatch = bytecodePatch(
@@ -65,7 +52,7 @@ val microGRESupportPatch = bytecodePatch(
         }
     }
 
-    dependsOn(pairipLicenseBypassPatch, microGREResourcePatch)
+    dependsOn(pairipLicenseBypassPatch, microGResourcePatch)
 
     execute {
         val vendorGroupId = gmsCoreVendorGroupId?.trim()?.takeIf { it.isNotEmpty() } ?: GMS_CORE_VENDOR_GROUP_ID
@@ -74,13 +61,24 @@ val microGRESupportPatch = bytecodePatch(
         if (!GooglePlayUtilityFingerprint.stubReturnInt(0)) {
             throw PatchException("Could not find GooglePlayUtilityFingerprint.")
         }
-        ServiceCheckFingerprint.stubVoid()
+        if (!ServiceCheckFingerprint.stubVoid()) {
+            throw PatchException("Could not find ServiceCheckFingerprint.")
+        }
 
         // Force Android 14+ CredentialManager through CredentialProviderPlayServicesImpl -> MicroG.
-        TryCreatePostUProviderFingerprint.stubReturnNull()
+        if (!TryCreatePostUProviderFingerprint.stubReturnNull()) {
+            throw PatchException("Could not find TryCreatePostUProviderFingerprint.")
+        }
+
+        // Keep CredentialProviderPlayServicesImpl.onGetCredential on the Play Services
+        // sign-in path GmsCore implements (upstream GmsCore routing patch; no-op when
+        // this AndroidX build has no 252400000 availability gate).
+        patchPlayServicesCredentialRouting()
 
         val permissionReplacements = rewriteMicroGStrings(vendorGroupId)
 
-        MicroGREResourceSession.pending = vendorGroupId to permissionReplacements
+        MicroGResourceSession.pending = vendorGroupId to permissionReplacements
+        MicroGResourceSession.spoofedPackageName = W3S_PACKAGE_NAME
+        MicroGResourceSession.spoofedSignatureSha1 = W3S_SIGNATURE_SHA1
     }
 }

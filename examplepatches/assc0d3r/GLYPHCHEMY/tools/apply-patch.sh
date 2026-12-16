@@ -42,7 +42,7 @@ for name in "$@"; do
 done
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
-MPP="${MPP:-dist/patches-1.0.60.mpp}"
+MPP="${MPP:-dist/patches-1.5.4.mpp}"
 JAVA="${JAVA:-java}"
 LOG="${LOG:-${OUTPUT%.apk}.apply.log}"
 

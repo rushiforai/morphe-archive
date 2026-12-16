@@ -5,6 +5,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-12-05.
  */
 
@@ -41,7 +42,7 @@ import app.morphe.extension.shared.utils.Logger;
  * blur of One UI. {@link #isSamsungWindowBlurSupported()} reads the flag that the framework of One UI sets for it.
  */
 @RequiresApi(Build.VERSION_CODES.S)
-final class LiveBlur {
+public final class LiveBlur {
     private static final String VIEW_ROOT_IMPL = "android.view.ViewRootImpl";
     private static final String BLUR_DRAWABLE_CLASS = "Lcom/android/internal/graphics/drawable/BackgroundBlurDrawable;";
     private static final String CREATE_DRAWABLE = "Landroid/view/ViewRootImpl;->createBackgroundBlurDrawable";
@@ -62,7 +63,7 @@ final class LiveBlur {
         return createDrawable != null;
     }
 
-    static boolean isSamsungWindowBlurSupported() {
+    public static boolean isSamsungWindowBlurSupported() {
         initialize();
         return samsungWindowBlur;
     }
@@ -72,7 +73,7 @@ final class LiveBlur {
      * @return a drawable that blurs behind the window within its bounds, or null if that is not available
      */
     @Nullable
-    static Drawable create(View view) {
+    public static Drawable create(View view) {
         initialize();
         Method create = createDrawable;
         if (create == null || viewRootClass == null) return null;
@@ -92,7 +93,7 @@ final class LiveBlur {
         }
     }
 
-    static void setBlurRadius(Drawable blur, int radius) {
+    public static void setBlurRadius(Drawable blur, int radius) {
         Method method = setBlurRadius;
         if (method == null) return;
 
@@ -105,12 +106,16 @@ final class LiveBlur {
 
     /** Round the top corners by {@code top} and the bottom corners by {@code bottom}, in pixels. */
     static void setCornerRadii(Drawable blur, float top, float bottom) {
+        setCornerRadii(blur, top, top, bottom, bottom);
+    }
+
+    public static void setCornerRadii(Drawable blur, float topLeft, float topRight,
+                                      float bottomLeft, float bottomRight) {
         try {
             if (setFourCornerRadii != null) {
-                setFourCornerRadii.invoke(blur, top, top, bottom, bottom);
+                setFourCornerRadii.invoke(blur, topLeft, topRight, bottomLeft, bottomRight);
             } else if (setSingleCornerRadius != null) {
-                // A sheet at the bottom of the screen has square bottom corners, and so cannot use one radius.
-                setSingleCornerRadius.invoke(blur, top);
+                setSingleCornerRadius.invoke(blur, topLeft);
             }
         } catch (ReflectiveOperationException | RuntimeException ex) {
             Logger.printException(() -> "Could not set the background blur corners", ex);

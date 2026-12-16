@@ -6,29 +6,29 @@ import com.android.tools.smali.dexlib2.AccessFlags
 
 internal const val BH_CLASS = "Lcom/ddx/axx/axx/axx/BH;"
 internal const val MX_APP_CLASS = "Lcom/mxtech/videoplayer/ad/App;"
-internal const val APP_OPEN_AD_MANAGER_CLASS = "Lcom/mxtech/videoplayer/ad/online/ad/appopen/AppOpenAdManager;"
-internal const val SKIN_RESOURCE_PACK_HELPER_CLASS = "Lcom/mxtech/videoplayer/ad/online/theme/SkinResourcePackHelper;"
+internal const val APP_OPEN_AD_MANAGER_CLASS = "Lcom/mxtech/videoplayer/ad/online/ad/appopen/a;"
+internal const val SKIN_RESOURCE_PACK_HELPER_CLASS = "Lcom/mxtech/videoplayer/ad/online/theme/a;"
 internal const val IN_APP_PUSH_CLASS = "Lcom/mxtech/videoplayer/ad/push/a;"
-internal const val SUBSCRIPTION_GROUP_CACHE_CLASS = "Lcom/mxtech/videoplayer/ad/subscriptions/ui/GetGroupDetailsWithCache;"
+internal const val SUBSCRIPTION_GROUP_CACHE_CLASS = "Lcom/mxtech/videoplayer/ad/subscriptions/ui/b;"
 internal const val CONST_CLASS = "Lcom/mxtech/videoplayer/ad/utils/Const;"
 internal const val MEDIA_LIST_FRAGMENT_CLASS = "Lcom/mxtech/videoplayer/list/MediaListFragment;"
-internal const val AD_MEDIA_LIST_FRAGMENT_CLASS = "Lcom/mxtech/videoplayer/ad/a;"
-internal const val LOCAL_TILES_MANAGER_CLASS = "Lcom/mxtech/videoplayer/ad/local/tiles/LocalTilesManager;"
+internal const val AD_MEDIA_LIST_FRAGMENT_CLASS = "Lkt;"
+internal const val LOCAL_TILES_MANAGER_CLASS = "Lcom/mxtech/videoplayer/ad/local/tiles/a;"
 internal const val TILE_RESOURCES_CLASS = "Lcom/mxtech/videoplayer/ad/online/model/bean/next/TileResources;"
 internal const val AD_ACTIVITY_SCREEN_CLASS = "Lcom/mxtech/videoplayer/ad/ActivityScreen;"
 internal const val BASE_ACTIVITY_SCREEN_CLASS = "Lcom/mxtech/videoplayer/ActivityScreen;"
 internal const val LOCAL_EXIT_AD_TEST_CLASS = "Lcom/mxtech/videoplayer/ad/online/abtest/LocalOnlyExitAdTest;"
 internal const val GDPR_LOG_CLASS = "Lcom/mxtech/videoplayer/ad/GdprLog;"
-internal const val LOCAL_ME_FRAGMENT_CLASS = "Lcom/mxtech/videoplayer/ad/subscriptions/ui/metab/fragment/LocalMeFragment;"
+internal const val LOCAL_ME_FRAGMENT_CLASS = "Lcom/mxtech/videoplayer/ad/subscriptions/ui/metab/fragment/a;"
 internal const val LOCAL_ME_BASE_FRAGMENT_CLASS = "Lcom/mxtech/videoplayer/ad/subscriptions/ui/metab/fragment/LocalMeBaseFragment;"
 internal const val LOCAL_ME_WHATSAPP_COROUTINE_CLASS = "Lcom/mxtech/videoplayer/ad/subscriptions/ui/metab/fragment/LocalMeFragment\$initWhatsAppStatus\$1;"
 internal const val THEME_LIST_ACTIVITY_CLASS = "Lcom/mxtech/videoplayer/ad/online/theme/ui/ThemeListActivity;"
 internal const val THEME_LOAD_LOCAL_CLASS = "Lcom/mxtech/videoplayer/ad/online/theme/ui/ThemeListViewModel\$loadDataFromLocal\$2;"
 internal const val THEME_LOAD_SERVER_CLASS = "Lcom/mxtech/videoplayer/ad/online/theme/ui/ThemeListViewModel\$loadDataFromServer\$2;"
 internal const val TAB_TYPE_CLASS = "Lcom/mxtech/videoplayer/ad/online/tab/home/bean/TabType;"
-internal const val CUSTOM_CODEC_CHECKER_CLASS = "Lcom/mxtech/videoplayer/preference/CustomCodecCheckerAsync;"
+internal const val CUSTOM_CODEC_CHECKER_CLASS = "Lcom/mxtech/videoplayer/preference/a;"
 internal const val DECODER_PREFS_FRAGMENT_CLASS = "Lcom/mxtech/videoplayer/preference/DecoderPreferences\$Fragment;"
-internal const val DECODER_PREFS_CODEC_LISTENER_CLASS = "Lcom/mxtech/videoplayer/preference/DecoderPreferences\$b;"
+internal const val DECODER_PREFS_CODEC_LISTENER_CLASS = "Lcom/mxtech/videoplayer/preference/DecoderPreferences\$a;"
 
 // region 1. JNI Integrity Gate & Crashlytics Bridge
 
@@ -47,13 +47,14 @@ internal object ConstClinitFingerprint : Fingerprint(
 )
 
 internal object FirebaseExceptionRecordFingerprint : Fingerprint(
+    definingClass = "Lij8;",
     name = "a",
     returnType = "V",
     parameters = listOf("Ljava/lang/Throwable;"),
     filters = listOf(
         string("FirebaseCrashlytics component is not present."),
     ),
-    custom = { _, classDef -> classDef.sourceFile == "FirebaseExceptionHandler.java" && '$' !in classDef.type },
+    custom = { _, classDef -> '$' !in classDef.type },
 )
 
 // endregion
@@ -61,57 +62,58 @@ internal object FirebaseExceptionRecordFingerprint : Fingerprint(
 // region 2. Monetize-v2 Ad Engine & Placement Managers (Cross-Version 3.3.1 / 3.4.0 / 3.4.1)
 
 internal object AdInitializerNameFingerprint : Fingerprint(
+    definingClass = "Lsr;",
     name = "name",
     returnType = "Ljava/lang/String;",
     parameters = emptyList(),
     filters = listOf(
         string("AdInitializer"),
     ),
-    custom = { _, classDef -> classDef.sourceFile == "AdInitializer.kt" && '$' !in classDef.type },
+    custom = { _, classDef -> '$' !in classDef.type },
 )
 
 internal object AdManagerV2InitFingerprint : Fingerprint(
+    definingClass = "Lp0;",
     name = "<init>",
     returnType = "V",
     custom = { methodDef, classDef ->
-        classDef.sourceFile == "AdManagerV2.kt" &&
-            '$' !in classDef.type &&
+        '$' !in classDef.type &&
             methodDef.parameterTypes.size == 1
     },
 )
 
 internal object SharedStateManagerInitFingerprint : Fingerprint(
-    name = "<init>",
+    definingClass = "Lp0;",
+    name = "run",
     returnType = "V",
-    custom = { methodDef, classDef ->
-        classDef.sourceFile == "SharedStateManager.kt" &&
-            '$' !in classDef.type &&
-            methodDef.parameterTypes.size == 1
-    },
+    custom = { _, classDef -> '$' !in classDef.type },
 )
 
 internal object BannerManagerEnabledFingerprint : Fingerprint(
-    name = "b",
+    definingClass = "Lgll;",
+    name = "a",
     returnType = "Z",
     parameters = emptyList(),
-    custom = { _, classDef -> classDef.sourceFile == "BannerManager.java" && '$' !in classDef.type },
+    custom = { _, classDef -> '$' !in classDef.type },
 )
 
 internal object PanelNativeLoadFingerprint : Fingerprint(
+    definingClass = "Lkuh;",
     returnType = "Z",
     filters = listOf(
         string("isNotification"),
     ),
-    custom = { _, classDef -> classDef.sourceFile == "PanelNative.java" && '$' !in classDef.type },
+    custom = { _, classDef -> '$' !in classDef.type },
 )
 
 internal object InterstitialShowFingerprint : Fingerprint(
+    definingClass = "Lnnb;",
     returnType = "Z",
     parameters = listOf("Landroid/app/Activity;"),
     filters = listOf(
         string("key_show_interstitial_ad_tips"),
     ),
-    custom = { _, classDef -> classDef.sourceFile == "InterstitialV2.java" && '$' !in classDef.type },
+    custom = { _, classDef -> '$' !in classDef.type },
 )
 
 internal object RewardedAdPlacementInitFingerprint : Fingerprint(
@@ -132,32 +134,35 @@ internal object TrayNativeInitFingerprint : Fingerprint(
 )
 
 internal object VideoRollManagerInitFingerprint : Fingerprint(
+    definingClass = "Lvfp;",
     name = "<init>",
     returnType = "V",
     filters = listOf(
         string("vastTimeOut"),
     ),
-    custom = { _, classDef -> classDef.sourceFile == "VideoRollManager.java" && '$' !in classDef.type },
+    custom = { _, classDef -> '$' !in classDef.type },
 )
 
 internal object OpenAdsShowWelcomeFingerprint : Fingerprint(
-    name = "g",
+    definingClass = "Lr7h;",
+    name = "h",
     returnType = "V",
     parameters = listOf("Landroid/app/Activity;"),
     filters = listOf(
         string("key_last_show_open_ad_ts"),
     ),
-    custom = { _, classDef -> classDef.sourceFile == "OpenAds.kt" && '$' !in classDef.type },
+    custom = { _, classDef -> '$' !in classDef.type },
 )
 
 internal object WelcomeAdEnabledFingerprint : Fingerprint(
+    definingClass = "Lwzp;",
     name = "b",
     returnType = "Z",
     parameters = emptyList(),
     filters = listOf(
         string("shouldWelcomeAdEnabled"),
     ),
-    custom = { _, classDef -> classDef.sourceFile == "WelcomeAdFeatureFlag.kt" && '$' !in classDef.type },
+    custom = { _, classDef -> '$' !in classDef.type },
 )
 
 internal object LocalOnlyExitAdEnableFingerprint : Fingerprint(
@@ -188,23 +193,25 @@ internal object PlaybackStarPlayTelemetryFingerprint : Fingerprint(
 // region 3. GlobalConfig, UMP Splash & Local Folder List Ad/Promo Hooks
 
 internal object GlobalConfigClinitFingerprint : Fingerprint(
+    definingClass = "Lnj9;",
     name = "<clinit>",
     returnType = "V",
     parameters = emptyList(),
     filters = listOf(
         string("localmusicOpen"),
     ),
-    custom = { _, classDef -> classDef.sourceFile == "GlobalConfig.java" && '$' !in classDef.type },
+    custom = { _, classDef -> '$' !in classDef.type },
 )
 
 internal object NationalUtilGdprRegionFingerprint : Fingerprint(
+    definingClass = "Lybg;",
     name = "a",
     returnType = "Z",
     parameters = emptyList(),
     filters = listOf(
         string("Europe"),
     ),
-    custom = { _, classDef -> classDef.sourceFile == "NationalUtil.java" && '$' !in classDef.type },
+    custom = { _, classDef -> '$' !in classDef.type },
 )
 
 internal object GdprLogClinitFingerprint : Fingerprint(
@@ -226,10 +233,7 @@ internal object MediaListForYouEntryFingerprint : Fingerprint(
 internal object AdMediaListAttachFabFingerprint : Fingerprint(
     definingClass = AD_MEDIA_LIST_FRAGMENT_CLASS,
     returnType = "V",
-    parameters = emptyList(),
-    filters = listOf(
-        string("fab_local"),
-    ),
+    parameters = listOf("Lauh;", "Ljava/util/List;"),
 )
 
 internal object LocalTilesManagerClinitFingerprint : Fingerprint(
@@ -240,13 +244,13 @@ internal object LocalTilesManagerClinitFingerprint : Fingerprint(
 )
 
 internal object PromoteViewModelCreateFingerprint : Fingerprint(
+    definingClass = "Lgcj;",
     name = "c",
     filters = listOf(
         string("fab_local"),
     ),
     custom = { methodDef, classDef ->
-        classDef.sourceFile == "PromoteViewModel.kt" &&
-            methodDef.parameterTypes.size == 2 &&
+        methodDef.parameterTypes.size == 2 &&
             methodDef.parameterTypes[0] == "Ljava/lang/String;"
     },
 )
@@ -270,27 +274,27 @@ internal object LocalMeWhatsAppStatusFingerprint : Fingerprint(
 )
 
 internal object LocalTabOnCreateFingerprint : Fingerprint(
-    name = "Q",
+    definingClass = "Lywd;",
+    name = "K",
     returnType = "V",
     parameters = listOf("Landroid/os/Bundle;"),
     filters = listOf(
         string("key_session_start_time"),
     ),
     custom = { _, classDef ->
-        classDef.sourceFile == "LocalTabActivityMediaList.java" &&
-            '$' !in classDef.type &&
+        '$' !in classDef.type &&
             classDef.superclass != "Ljava/lang/Object;" &&
             classDef.superclass != "Landroid/content/BroadcastReceiver;"
     },
 )
 
 internal object BaseMediaPrepareMenuFingerprint : Fingerprint(
-    name = "Z",
+    definingClass = "Lsk;",
+    name = "U",
     returnType = "Z",
     parameters = listOf("Landroid/view/Menu;"),
     custom = { _, classDef ->
-        classDef.sourceFile == "ActivityMediaList.java" &&
-            '$' !in classDef.type &&
+        '$' !in classDef.type &&
             classDef.superclass == "Lcom/mxtech/videoplayer/b;"
     },
 )
@@ -323,11 +327,11 @@ internal object AppThemeLoadFromServerFingerprint : Fingerprint(
 )
 
 internal object SkinManagerInitFingerprint : Fingerprint(
+    definingClass = "Lfxl;",
     name = "<init>",
     returnType = "V",
     custom = { methodDef, classDef ->
-        classDef.sourceFile == "SkinManager.java" &&
-            !classDef.type.startsWith("Lcom/facebook/") &&
+        !classDef.type.startsWith("Lcom/facebook/") &&
             '$' !in classDef.type &&
             methodDef.parameterTypes.size == 1
     },
@@ -342,11 +346,12 @@ internal object ThemeLightStrategyFingerprint : Fingerprint(
 )
 
 internal object ThemeStrategyBaseFingerprint : Fingerprint(
+    definingClass = "Ldjn;",
     name = "n",
     returnType = "I",
     parameters = listOf("Landroid/content/Context;", "I"),
     custom = { _, classDef ->
-        classDef.sourceFile == "ThemeStrategyBase.java" && '$' !in classDef.type
+        '$' !in classDef.type
     },
 )
 
@@ -360,6 +365,7 @@ internal object ResourcesSkinFingerprint : Fingerprint(
 )
 
 internal object AppCompatUtilsColorFilterFingerprint : Fingerprint(
+    definingClass = "Luu0;",
     returnType = "Landroid/graphics/ColorFilter;",
     parameters = listOf(
         "Landroid/content/Context;",
@@ -367,11 +373,12 @@ internal object AppCompatUtilsColorFilterFingerprint : Fingerprint(
         "Landroid/graphics/ColorFilter;",
     ),
     custom = { _, classDef ->
-        classDef.sourceFile == "AppCompatUtils.java" && '$' !in classDef.type
+        '$' !in classDef.type
     },
 )
 
 internal object ThemeListClickHandlerFingerprint : Fingerprint(
+    definingClass = "Lykf;",
     returnType = "V",
     parameters = listOf(
         "Lcom/mxtech/videoplayer/ad/online/model/bean/next/OnlineResource;",
@@ -379,8 +386,7 @@ internal object ThemeListClickHandlerFingerprint : Fingerprint(
         "I",
     ),
     custom = { _, classDef ->
-        classDef.sourceFile == "ThemeListActivity.kt" &&
-            !classDef.type.startsWith("Lcom/mxtech/") &&
+        !classDef.type.startsWith("Lcom/mxtech/") &&
             '$' !in classDef.type
     },
 )
@@ -432,12 +438,13 @@ internal object SkinResourcePackCheckFingerprint : Fingerprint(
 )
 
 internal object GdprForeignCheckFingerprint : Fingerprint(
+    definingClass = "Lhc9;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     name = "a",
     returnType = "Z",
     parameters = emptyList(),
     custom = { _, classDef ->
-        classDef.sourceFile == "GdprUtil.java" && '$' !in classDef.type
+        '$' !in classDef.type
     },
 )
 
@@ -461,11 +468,12 @@ internal object AnrWatchDogRunFingerprint : Fingerprint(
 )
 
 internal object AmxpMetricInitFingerprint : Fingerprint(
+    definingClass = "Lvf4;",
     name = "c",
     returnType = "V",
     parameters = listOf("Landroid/app/Application;"),
     custom = { _, classDef ->
-        classDef.sourceFile == "AMXPMetricInitializer.kt" && '$' !in classDef.type
+        '$' !in classDef.type
     },
 )
 
@@ -479,6 +487,7 @@ internal object AmxpMetricEmitterClinitFingerprint : Fingerprint(
 )
 
 internal object FeatureMan2InitFingerprint : Fingerprint(
+    definingClass = "Ly38;",
     name = "name",
     returnType = "Ljava/lang/String;",
     parameters = emptyList(),
@@ -486,7 +495,7 @@ internal object FeatureMan2InitFingerprint : Fingerprint(
         string("FeatureMan2"),
     ),
     custom = { _, classDef ->
-        classDef.sourceFile == "FeatureManagerInitializer.kt" && '$' !in classDef.type
+        '$' !in classDef.type
     },
 )
 
@@ -501,18 +510,18 @@ internal object TrackerInitializerFingerprint : Fingerprint(
 
 internal object MxAppInitTrackingFingerprint : Fingerprint(
     definingClass = MX_APP_CLASS,
-    name = "X",
+    name = "W",
     returnType = "V",
     parameters = emptyList(),
 )
 
 internal object TrackingUtilClinitFingerprint : Fingerprint(
+    definingClass = "Lqqq;",
     name = "<clinit>",
     returnType = "V",
     parameters = emptyList(),
     custom = { _, classDef ->
-        classDef.sourceFile == "TrackingUtil.java" &&
-            !classDef.type.startsWith("Lcom/mxplay/") &&
+        !classDef.type.startsWith("Lcom/mxplay/") &&
             '$' !in classDef.type
     },
 )
@@ -532,11 +541,12 @@ internal object SubscriptionGroupFetchFingerprint : Fingerprint(
 )
 
 internal object ComScoreClinitFingerprint : Fingerprint(
+    definingClass = "Lu34;",
     name = "<clinit>",
     returnType = "V",
     parameters = emptyList(),
     custom = { _, classDef ->
-        classDef.sourceFile == "ComScore.kt" && '$' !in classDef.type
+        '$' !in classDef.type
     },
 )
 
@@ -551,18 +561,17 @@ internal object AppAttachBaseContextFingerprint : Fingerprint(
 )
 
 internal object CleverTapLifecycleCallbackFingerprint : Fingerprint(
+    definingClass = "Lxj\$a;",
     name = "onActivityCreated",
     returnType = "V",
     parameters = listOf("Landroid/app/Activity;", "Landroid/os/Bundle;"),
     filters = listOf(
         string("CTPushNotificationReceiver"),
     ),
-    custom = { _, classDef ->
-        classDef.sourceFile == "ActivityLifecycleCallback.java"
-    },
-)
+    )
 
 internal object TrackingLifecycleCallbackFingerprint : Fingerprint(
+    definingClass = "Lg0o;",
     name = "onActivityStopped",
     returnType = "V",
     parameters = listOf("Landroid/app/Activity;"),
@@ -570,8 +579,7 @@ internal object TrackingLifecycleCallbackFingerprint : Fingerprint(
         string("trackIsActivity"),
     ),
     custom = { _, classDef ->
-        classDef.sourceFile == "TrackingConst.java" &&
-            "Landroid/app/Application\$ActivityLifecycleCallbacks;" in classDef.interfaces
+        "Landroid/app/Application\$ActivityLifecycleCallbacks;" in classDef.interfaces
     },
 )
 

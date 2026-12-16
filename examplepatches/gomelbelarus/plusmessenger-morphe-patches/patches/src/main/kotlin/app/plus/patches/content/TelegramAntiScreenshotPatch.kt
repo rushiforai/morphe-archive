@@ -3,22 +3,18 @@
 
 package app.plus.patches.content
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
-import app.morphe.patcher.util.smali.ExternalLabel
 import app.plus.patches.shared.Constants.COMPATIBILITY_PLUS
 import app.plus.patches.shared.LayoutParamsFlagsFingerprint
-import app.plus.patches.shared.ScreenshotNotificationSenderFingerprint
 import app.plus.patches.shared.WindowSecureFlagFingerprint
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 /**
  * Anti-screenshot.
@@ -39,17 +35,13 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  *      дальше (до конца метода) есть LayoutParams;->flags:I, Window;-> или
  *      setSecure(Z)V. В TLRPC-протокольных методах (Message.flags2,
  *      TL_messages_prolongWebView.flags) замена НЕ делается.
- * 2. Anti-screenshot notification — прекращает отправку уведомлений об
- *    снимке автору сообщения: ветка TL_messages_sendScreenshotNotification
- *    в Lb2c.m0 обходится через общий хвост.
- *
  * Адаптировано из инструкции MT Manager для Morphe Manager.
  * Автор: Айфона нет (4PDA).
  */
 @Suppress("unused")
 val telegramAntiScreenshotPatch = bytecodePatch(
     name = "03 Anti-screenshot",
-    description = "Разрешает скриншоты и запись экрана (убирает FLAG_SECURE 0x2000: Window.addFlags/setFlags, LayoutParams.flags, setSecure) и прекращает отправку уведомлений об снимке автору сообщения.",
+    description = "Разрешает скриншоты и запись экрана (убирает FLAG_SECURE 0x2000: Window.addFlags/setFlags, LayoutParams.flags, setSecure).",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PLUS)
@@ -120,44 +112,6 @@ val telegramAntiScreenshotPatch = bytecodePatch(
             }
         }
 
-        // ─── Anti-screenshot notification ─────────────────────────────────
-        // В Lb2c.m0 — диспетчере действий сообщений — при TL_messageActionScreenshotTaken
-        // в ветке «пользователь иной, не я» строится запрос
-        // TL_messages_sendScreenshotNotification (уведомление автору о снимке).
-        // Патч переключает поток сразу в общий хвост (сборка локального
-        // TL_messageService + TL_messageActionScreenshotTaken), пропуская
-        // уведомление. Защищён try/catch: если指纹 не совпал, FLAG_SECURE-часть
-        // (1–3) всё равно применяется — уведомление вспомогательная функция.
-        runCatching {
-            val notificationMethod = ScreenshotNotificationSenderFingerprint.methodOrNull
-                ?: return@runCatching
-            val notificationInstructions = notificationMethod.implementation?.instructions?.toList()
-                ?: return@runCatching
-
-            // NEW_INSTANCE TL_messages_sendScreenshotNotification — начало ветки.
-            val notificationIndex = notificationInstructions.indexOfFirst { instruction ->
-                instruction.opcode == Opcode.NEW_INSTANCE &&
-                    ((instruction as ReferenceInstruction).reference as? TypeReference)?.type ==
-                        "Lorg/telegram/tgnet/TLRPC\$TL_messages_sendScreenshotNotification;"
-            }
-            if (notificationIndex < 0) return@runCatching
-            if (notificationIndex + 1 >= notificationInstructions.size) return@runCatching
-
-            // Общий хвост — следующая NEW_INSTANCE TL_messageService после ветки.
-            val tailIndex = (notificationIndex + 1 until notificationInstructions.size).firstOrNull { index ->
-                val instruction = notificationInstructions[index]
-                instruction.opcode == Opcode.NEW_INSTANCE &&
-                    ((instruction as ReferenceInstruction).reference as? TypeReference)?.type ==
-                        "Lorg/telegram/tgnet/TLRPC\$TL_messageService;"
-            } ?: return@runCatching
-            val tailInstruction = notificationInstructions[tailIndex]
-
-            notificationMethod.addInstructionsWithLabels(
-                notificationIndex + 2,
-                "goto :morphe_skip_screenshot_notification",
-                ExternalLabel("morphe_skip_screenshot_notification", tailInstruction),
-            )
-        }
     }
 }
 

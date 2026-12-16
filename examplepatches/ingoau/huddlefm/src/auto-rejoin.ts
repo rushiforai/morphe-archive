@@ -58,10 +58,15 @@ export function deliberateMediaEnd(close: MediaClose) {
 
 /**
  * Why a rejoin gave up, as `session.ended` says it: the huddle ended, nobody
- * is left in it, or another session took it over meanwhile.
+ * is left in it, another session took it over meanwhile, or HuddleFM was
+ * turned off in the channel or kept out of the huddle.
  */
 export type RejoinGiveUpReason =
-  "huddle_ended" | "nobody_left" | "superseded" | "channel_blocked";
+  | "huddle_ended"
+  | "nobody_left"
+  | "superseded"
+  | "channel_blocked"
+  | "huddle_blocked";
 
 /** Thrown by a rejoin that has no point trying again: the huddle is over. */
 export class RejoinGiveUp extends Error {

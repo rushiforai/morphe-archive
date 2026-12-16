@@ -3,7 +3,7 @@ set -euo pipefail
 
 INPUT="build/gboard-target.apk"
 OUTPUT="build/patched-1881.apk"
-MPP="dist/patches-1.0.66.mpp"
+MPP="dist/patches-1.5.4.mpp"
 LOG="build/patched-1881.apply.log"
 
 # Extract patch names from patches-list.json

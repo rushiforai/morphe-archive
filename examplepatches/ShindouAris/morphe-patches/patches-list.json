@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.16.0",
+  "version": "1.17.0",
   "patches": [
     {
       "name": "120 refresh rate",
@@ -58,7 +58,7 @@
     },
     {
       "name": "Add microG-RE support",
-      "description": "Builds microG Maps, a separate app that signs in to your Google account through microG-RE (MicroG-RE or ReVanced GmsCore). Not for root installs; for original microG, use Add original microG support.",
+      "description": "Enables Google sign-in through microG-RE (MicroG-RE or ReVanced GmsCore). Not for root installs; for original microG, use Add original microG support.",
       "default": false,
       "category": "microG-RE",
       "compatiblePackages": [
@@ -446,10 +446,19 @@
         {
           "key": "packageName",
           "title": "Package name",
-          "description": "The package name to install under. Must be a valid Android package name. Left at org.ungoogled.android.apps.maps, Add microG-RE support installs under org.ungoogled.android.apps.maps.microg instead and Add original microG support keeps com.google.android.apps.maps.",
+          "description": "The package name to install under. Must be a valid Android package name. Left at org.ungoogled.android.apps.maps, Add microG-RE support defaults to org.ungoogled.android.apps.maps.microg and Add original microG support keeps com.google.android.apps.maps.",
           "required": true,
           "type": "kotlin.String",
           "default": "org.ungoogled.android.apps.maps",
+          "values": null
+        },
+        {
+          "key": "updateUngoogled",
+          "title": "Update Ungoogled Maps with microG-RE",
+          "description": "With Add microG-RE support and the default package name, keep org.ungoogled.android.apps.maps to update an existing installation. Use the same signing key to keep app data.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
           "values": null
         }
       ]
@@ -844,7 +853,7 @@
     },
     {
       "name": "Remove sign-in prompts",
-      "description": "Removes Google's sign-in prompts: the first-launch \"Make it your map\" page, the search screen's \"Tired of typing?\" card and the account sheet's \"Sign in\" pill. Tapping \"Your profile\" (or the pill, where it still shows) answers with a \"Can't sign in\" toast instead of nothing. With Add microG-RE support, which signs in, only the first-launch page and the card go.",
+      "description": "Removes Google's sign-in prompts: the first-launch \"Make it your map\" page, the search screen's \"Tired of typing?\" card and the account sheet's \"Sign in\" pill. Tapping \"Your profile\" (or the pill, where it still shows) explains how to enable sign-in. With either microG patch, sign-in stays available and only the two promotions are removed.",
       "default": true,
       "category": null,
       "compatiblePackages": [

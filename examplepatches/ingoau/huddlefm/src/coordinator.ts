@@ -2133,10 +2133,12 @@ export class Coordinator {
         ? "huddle ended"
         : gaveUp === "channel_blocked"
           ? "HuddleFM was turned off in this channel"
-          : "media connection ended",
+          : gaveUp === "huddle_blocked"
+            ? "HuddleFM was kept out of this huddle"
+            : "media connection ended",
       {
         media: { ...close, autoRejoin: gaveUp ?? "failed" },
-        restorable: gaveUp !== "channel_blocked",
+        restorable: gaveUp !== "channel_blocked" && gaveUp !== "huddle_blocked",
       },
     );
   }
@@ -9881,6 +9883,15 @@ export class Coordinator {
             hint: "Saving under a name you have used before replaces that save.",
           },
         ),
+        input(
+          "block_huddle",
+          "Rest of this huddle",
+          toggle("enabled", "Keep HuddleFM out of this huddle", false),
+          {
+            optional: true,
+            hint: "Until this huddle ends, only channel managers can bring HuddleFM back. Your next huddle here can have it again.",
+          },
+        ),
       ],
     });
   }
@@ -9902,21 +9913,30 @@ export class Coordinator {
         : choice === "user"
           ? { type: "user", id: interaction.userId }
           : undefined;
-    const alreadyEnded = this.state === "ended";
-    const saved = await this.end(
-      interaction.userId,
-      "ended by host",
-      owner ? { save: { owner, name } } : {},
+    const block = Boolean(
+      interaction.state.block_huddle?.enabled?.selected_options?.length,
     );
+    const alreadyEnded = this.state === "ended";
+    const saved = await this.end(interaction.userId, "ended by host", {
+      ...(owner ? { save: { owner, name } } : {}),
+      blockHuddle: block,
+    });
     if (this.state !== "ended") return;
     const session = this.communism ? "Our session" : "The session";
-    const text = !owner
+    const ended = !owner
       ? `${session} has ended.`
       : saved
         ? `${session} has ended and was saved as “${escape(name)}”.`
         : alreadyEnded
           ? `${session} had already ended, so it was not saved.`
           : `${session} has ended, but it could not be saved.`;
+    // Ended by something else as this was submitted, it keeps nobody out:
+    // another session may have the huddle by now.
+    const text = !block
+      ? ended
+      : alreadyEnded
+        ? `${session} had already ended, so ${owner ? "it was not saved and " : ""}HuddleFM wasn’t kept out of this huddle.`
+        : `${ended} HuddleFM won’t join this huddle again.`;
     // Settings stays open under the dialog; say why its controls are gone.
     if (interaction.previousViewId)
       await this.slack
@@ -9932,6 +9952,23 @@ export class Coordinator {
           ),
         );
     else if (owner) await this.notice(interaction.userId, text);
+  }
+
+  // Keeps HuddleFM out of this huddle until it ends: invitations to it are
+  // declined, and mentions and restores in it are refused.
+  private blockHuddle(userId: string) {
+    const callId = this.room.huddleCallId;
+    const channelId = this.roomId;
+    this.store.setHuddleBlock(callId, { channelId, userId });
+    this.audit.record("huddle.blocked", userId, {
+      sessionId: this.id,
+      channelId,
+      callId,
+    });
+    this.log.info(
+      { event: "huddle_blocked", userId, callId },
+      "Kept HuddleFM out of the rest of the huddle",
+    );
   }
 
   // The idle player's other button: pick a saved session, from this channel
@@ -11284,6 +11321,9 @@ export class Coordinator {
       authorized?: boolean;
       // Whether the recap offers to restore the session.
       restorable?: boolean;
+      // Keeps HuddleFM out of the rest of the huddle, from the moment the
+      // session is ended, before the bot has left it.
+      blockHuddle?: boolean;
     } = {},
   ): Promise<boolean> {
     if (this.state === "ended") return false;
@@ -11310,6 +11350,7 @@ export class Coordinator {
       "Ending session",
     );
     this.state = "ended";
+    if (userId && options.blockHuddle) this.blockHuddle(userId);
     this.playbackScrobbling?.finish();
     this.stopWork();
     void this.closeVideoRequest("The session ended.");

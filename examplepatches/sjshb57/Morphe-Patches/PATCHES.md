@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.12.0** (`main`) · **151 patches** across **8 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.13.0** (`main`) · **176 patches** across **11 apps** · back to [README](README.md)
 
 ---
 
@@ -24,6 +24,40 @@
 
 ---
 
+## Geometry Dash Lite (com.robtopx.geometryjumplite)
+
+**Supported versions:** `2.2.148`
+
+| Patch | Details |
+|---|---|
+| **Clean APK Files** | Removes selected auxiliary files from the APK root. May affect some features. |
+| **Clean Advertising Manifest** | Removes advertising and analytics declarations. May affect SDK initialization and rewarded ads. |
+| **Clean Advertising Resources** | Removes selected advertising assets and native libraries. May affect SDK initialization. |
+| **Remove Split Resources** | Removes splits0.xml and selected associated metadata from the merged APK. |
+| **Remove Unused Languages** | Removes translations except the selected languages, keeping default resources.<br><sub>Options: Languages to keep</sub> |
+| **Rename App** | Changes the display name of Geometry Dash. |
+| **Replace Activity** | Replaces the main activity and strips advertising and unused manifest declarations. |
+| **Replace Dex** | Replaces all original DEX files with a clean ad-free DEX. |
+
+---
+
+## Geometry Dash Meltdown (com.robtopx.geometrydashmeltdown)
+
+**Supported versions:** `2.2.148`
+
+| Patch | Details |
+|---|---|
+| **Clean APK Files** | Removes selected auxiliary files from the APK root. May affect some features. |
+| **Clean Advertising Manifest** | Removes advertising and analytics declarations. May affect SDK initialization and rewarded ads. |
+| **Clean Advertising Resources** | Removes selected advertising assets and native libraries. May affect SDK initialization. |
+| **Remove Split Resources** | Removes splits0.xml and selected associated metadata from the merged APK. |
+| **Remove Unused Languages** | Removes translations except the selected languages, keeping default resources.<br><sub>Options: Languages to keep</sub> |
+| **Rename App** | Changes the display name of Geometry Dash. |
+| **Replace Activity** | Replaces the main activity and strips advertising and unused manifest declarations. |
+| **Replace Dex** | Replaces all original DEX files with a clean ad-free DEX. |
+
+---
+
 ## Geometry Dash SubZero (com.robtopx.geometrydashsubzero)
 
 **Supported versions:** `2.2.148`
@@ -32,9 +66,27 @@
 |---|---|
 | **Clean APK Files** | Removes selected auxiliary files from the APK root. May affect some features. |
 | **Clean Advertising Manifest** | Removes advertising and analytics declarations. May affect SDK initialization and rewarded ads. |
-| **Clean Advertising Resources** | Removes selected advertising assets and the AppLovin native crash reporter. May affect SDK initialization. |
+| **Clean Advertising Resources** | Removes selected advertising assets and native libraries. May affect SDK initialization. |
 | **Remove Split Resources** | Removes splits0.xml and selected associated metadata from the merged APK. |
-| **Rename App** | Changes the display name of Geometry Dash SubZero. |
+| **Remove Unused Languages** | Removes translations except the selected languages, keeping default resources.<br><sub>Options: Languages to keep</sub> |
+| **Rename App** | Changes the display name of Geometry Dash. |
+| **Replace Activity** | Replaces the main activity and strips advertising and unused manifest declarations. |
+| **Replace Dex** | Replaces all original DEX files with a clean ad-free DEX. |
+
+---
+
+## Geometry Dash World (com.robtopx.geometrydashworld)
+
+**Supported versions:** `2.2.148`
+
+| Patch | Details |
+|---|---|
+| **Clean APK Files** | Removes selected auxiliary files from the APK root. May affect some features. |
+| **Clean Advertising Manifest** | Removes advertising and analytics declarations. May affect SDK initialization and rewarded ads. |
+| **Clean Advertising Resources** | Removes selected advertising assets and native libraries. May affect SDK initialization. |
+| **Remove Split Resources** | Removes splits0.xml and selected associated metadata from the merged APK. |
+| **Remove Unused Languages** | Removes translations except the selected languages, keeping default resources.<br><sub>Options: Languages to keep</sub> |
+| **Rename App** | Changes the display name of Geometry Dash. |
 | **Replace Activity** | Replaces the main activity and strips advertising and unused manifest declarations. |
 | **Replace Dex** | Replaces all original DEX files with a clean ad-free DEX. |
 

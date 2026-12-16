@@ -62,7 +62,7 @@ def _read_patch_count(repo_root):
     return 69
 
 
-def aggregate_metrics(raw_data, patch_count=69, generated_at=None):
+def aggregate_metrics(raw_data, patch_count=70, generated_at=None):
     repo_info = raw_data.get("repo_info") or {}
     total_dl = mpp_dl = apk_dl = other_dl = 0
     published = []

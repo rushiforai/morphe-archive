@@ -2,12 +2,9 @@ package app.morphe.extension.shared.patches.network;
 
 import android.app.Activity;
 import android.app.TimePickerDialog;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.format.DateFormat;
-import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
@@ -16,7 +13,7 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import app.morphe.extension.shared.patches.PhenotypeFlagManager;
+import app.morphe.extension.shared.settings.MorpheUiPrimitives;
 import app.morphe.extension.shared.settings.MorpheUiPrimitives.Theme;
 
 /**
@@ -24,428 +21,198 @@ import app.morphe.extension.shared.settings.MorpheUiPrimitives.Theme;
  */
 public final class FullSpeedNetworkScreen {
 
-    private FullSpeedNetworkScreen() {
-    }
+    private static final String[] PRESET_LABELS = {
+            "Overnight 23:00–07:00", "Evening 20:00–02:00", "Workday 09:00–17:00", "All Day (Always)"
+    };
+    private static final int[] PRESET_STARTS = {23 * 60, 20 * 60, 9 * 60, -1};
+    private static final int[] PRESET_ENDS = {7 * 60, 2 * 60, 17 * 60, -1};
+
+    private FullSpeedNetworkScreen() {}
 
     public static void showConfigDialog(Activity activity, Theme theme, Runnable onUpdated) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        float density = activity.getResources().getDisplayMetrics().density;
+        float d = activity.getResources().getDisplayMetrics().density;
 
-        final boolean[] enabled = { FullSpeedNetworkManager.isEnabled(activity) };
-        final boolean[] scheduleEnabled = { FullSpeedNetworkManager.isScheduleEnabled(activity) };
-        final int[] startMinutes = { FullSpeedNetworkManager.getStartMinutes(activity) };
-        final int[] endMinutes = { FullSpeedNetworkManager.getEndMinutes(activity) };
-        final boolean[] wifiOnly = { FullSpeedNetworkManager.isWifiOnly(activity) };
-        final boolean[] chargingOnly = { FullSpeedNetworkManager.isChargingOnly(activity) };
-        final boolean[] keepAwake = { FullSpeedNetworkManager.isKeepAwakeEnabled(activity) };
-        final boolean[] clearTimedOnApply = { false };
+        boolean[] enabled = {FullSpeedNetworkManager.isEnabled(activity)};
+        boolean[] sched = {FullSpeedNetworkManager.isScheduleEnabled(activity)};
+        int[] startMin = {FullSpeedNetworkManager.getStartMinutes(activity)};
+        int[] endMin = {FullSpeedNetworkManager.getEndMinutes(activity)};
+        boolean[] wifiOnly = {FullSpeedNetworkManager.isWifiOnly(activity)};
+        boolean[] chargingOnly = {FullSpeedNetworkManager.isChargingOnly(activity)};
+        boolean[] keepAwake = {FullSpeedNetworkManager.isKeepAwakeEnabled(activity)};
+        boolean[] clearTimed = {false};
 
-        ScrollView scroll = new ScrollView(activity);
-        scroll.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, (int) (460 * density)));
-        scroll.setVerticalFadingEdgeEnabled(true);
-        scroll.setFadingEdgeLength((int) (18 * density));
-
-        LinearLayout layout = new LinearLayout(activity);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        int padH = (int) (18 * density);
-        layout.setPadding(padH, (int) (4 * density), padH, (int) (16 * density));
+        ScrollView scroll = MorpheUiPrimitives.fadedScroll(activity, d, 460);
+        LinearLayout layout = MorpheUiPrimitives.pad(MorpheUiPrimitives.col(activity),
+                MorpheUiPrimitives.dp(d, 18), MorpheUiPrimitives.dp(d, 4),
+                MorpheUiPrimitives.dp(d, 18), MorpheUiPrimitives.dp(d, 16));
         scroll.addView(layout);
 
-        // Live telemetry & status card
-        LinearLayout statusCard = new LinearLayout(activity);
-        statusCard.setOrientation(LinearLayout.VERTICAL);
-        int scPad = (int) (14 * density);
-        statusCard.setPadding(scPad, scPad, scPad, scPad);
-        GradientDrawable scBg = new GradientDrawable();
-        scBg.setCornerRadius(14 * density);
-        scBg.setColor(theme.isDark ? 0x224CDAC6 : 0x16006A60);
-        scBg.setStroke((int) (1 * density), theme.primary);
-        statusCard.setBackground(scBg);
-        LinearLayout.LayoutParams scLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        scLp.setMargins(0, 0, 0, (int) (12 * density));
-        statusCard.setLayoutParams(scLp);
+        TextView[] statusTvs = MorpheUiPrimitives.addAccentCard(activity, layout, d, theme, "", "");
 
-        TextView tvStatusTitle = new TextView(activity);
-        tvStatusTitle.setTextSize(14f);
-        tvStatusTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        tvStatusTitle.setTextColor(theme.primary);
-        statusCard.addView(tvStatusTitle);
-
-        TextView tvStatusSub = new TextView(activity);
-        tvStatusSub.setTextSize(12f);
-        tvStatusSub.setTextColor(theme.textSecondary);
-        tvStatusSub.setLineSpacing(0, 1.2f);
-        LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        subLp.setMargins(0, (int) (4 * density), 0, 0);
-        tvStatusSub.setLayoutParams(subLp);
-        statusCard.addView(tvStatusSub);
-
-        layout.addView(statusCard);
-
-        // Master switch
-        Switch swMaster = addSwitchRow(activity, layout, density, theme,
+        Switch swMaster = MorpheUiPrimitives.addSwitchRow(activity, layout, d, theme,
                 "Full-Speed Background Network",
                 "Hold foreground DataSync priority so uploads & downloads stay fast when unfocused",
-                enabled[0]);
-
-        // Schedule toggle
-        Switch swSchedule = addSwitchRow(activity, layout, density, theme,
+                enabled[0], 8, null);
+        Switch swSched = MorpheUiPrimitives.addSwitchRow(activity, layout, d, theme,
                 "Schedule Speed Window",
                 "Only run full-speed boost during specific hours (e.g. overnight)",
-                scheduleEnabled[0]);
+                sched[0], 8, null);
 
-        // Time pickers container
-        LinearLayout timeRow = new LinearLayout(activity);
-        timeRow.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams trLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        trLp.setMargins(0, (int) (6 * density), 0, (int) (6 * density));
-        timeRow.setLayoutParams(trLp);
+        LinearLayout timeRow = MorpheUiPrimitives.row(activity);
+        TextView btnStart = MorpheUiPrimitives.pillButton(activity, d, theme,
+                "Start: " + FullSpeedSchedule.formatTime(startMin[0]), theme.surfaceContainer, theme.primary, theme.primary, 12f, null);
+        TextView btnEnd = MorpheUiPrimitives.pillButton(activity, d, theme,
+                "End: " + FullSpeedSchedule.formatTime(endMin[0]), theme.surfaceContainer, theme.primary, theme.primary, 12f, null);
+        timeRow.addView(btnStart, MorpheUiPrimitives.margins(MorpheUiPrimitives.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f), 0, 0, MorpheUiPrimitives.dp(d, 6), 0));
+        timeRow.addView(btnEnd, MorpheUiPrimitives.margins(MorpheUiPrimitives.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f), MorpheUiPrimitives.dp(d, 6), 0, 0, 0));
+        layout.addView(timeRow, MorpheUiPrimitives.margins(
+                MorpheUiPrimitives.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT),
+                0, MorpheUiPrimitives.dp(d, 6), 0, MorpheUiPrimitives.dp(d, 6)));
 
-        TextView btnStart = createTimeButton(activity, density, theme, "Start: " + FullSpeedSchedule.formatTime(startMinutes[0]));
-        TextView btnEnd = createTimeButton(activity, density, theme, "End: " + FullSpeedSchedule.formatTime(endMinutes[0]));
-        LinearLayout.LayoutParams halfLeft = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        halfLeft.setMargins(0, 0, (int) (6 * density), 0);
-        btnStart.setLayoutParams(halfLeft);
-        LinearLayout.LayoutParams halfRight = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        halfRight.setMargins((int) (6 * density), 0, 0, 0);
-        btnEnd.setLayoutParams(halfRight);
-        timeRow.addView(btnStart);
-        timeRow.addView(btnEnd);
-        layout.addView(timeRow);
-
-        // Quick boost & schedule preset chips
         HorizontalScrollView presetScroll = new HorizontalScrollView(activity);
         presetScroll.setHorizontalScrollBarEnabled(false);
         presetScroll.setHorizontalFadingEdgeEnabled(true);
-        presetScroll.setFadingEdgeLength((int) (24 * density));
-        LinearLayout presetRow = new LinearLayout(activity);
-        presetRow.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams psLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        psLp.setMargins(0, (int) (4 * density), 0, (int) (10 * density));
-        presetScroll.setLayoutParams(psLp);
+        presetScroll.setFadingEdgeLength(MorpheUiPrimitives.dp(d, 24));
+        LinearLayout presetRow = MorpheUiPrimitives.row(activity);
         presetScroll.addView(presetRow);
-        layout.addView(presetScroll);
+        layout.addView(presetScroll, MorpheUiPrimitives.margins(
+                MorpheUiPrimitives.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT),
+                0, MorpheUiPrimitives.dp(d, 4), 0, MorpheUiPrimitives.dp(d, 10)));
 
         Runnable refreshUi = () -> {
-            btnStart.setText("Start: " + FullSpeedSchedule.formatTime(startMinutes[0]));
-            btnEnd.setText("End: " + FullSpeedSchedule.formatTime(endMinutes[0]));
-            float alpha = scheduleEnabled[0] ? 1.0f : 0.45f;
-            timeRow.setAlpha(alpha);
-            btnStart.setEnabled(scheduleEnabled[0]);
-            btnEnd.setEnabled(scheduleEnabled[0]);
+            btnStart.setText("Start: " + FullSpeedSchedule.formatTime(startMin[0]));
+            btnEnd.setText("End: " + FullSpeedSchedule.formatTime(endMin[0]));
+            timeRow.setAlpha(sched[0] ? 1.0f : 0.45f);
+            btnStart.setEnabled(sched[0]);
+            btnEnd.setEnabled(sched[0]);
 
             long now = System.currentTimeMillis();
-            long timedUntilMs = FullSpeedNetworkManager.getTimedBoostUntilMs(activity);
-            int remMins = FullSpeedSchedule.remainingMinutes(now, timedUntilMs);
-            boolean timedActive = enabled[0] && !scheduleEnabled[0] && !clearTimedOnApply[0] && remMins > 0;
+            int remMins = FullSpeedSchedule.remainingMinutes(now, FullSpeedNetworkManager.getTimedBoostUntilMs(activity));
+            boolean timedActive = enabled[0] && !sched[0] && !clearTimed[0] && remMins > 0;
             boolean liveActive = FullSpeedNetworkManager.isServiceRunning();
 
             if (liveActive) {
-                if (FullSpeedNetworkManager.isThermalPaused()) {
-                    tvStatusTitle.setText("Status: Thermal Pause");
-                } else if (timedActive) {
-                    tvStatusTitle.setText("Status: Timed Boost ("
-                            + FullSpeedSchedule.formatDuration(remMins * 60_000L) + " left)");
-                } else {
-                    tvStatusTitle.setText("Status: Full-Speed Active");
-                }
+                statusTvs[0].setText(FullSpeedNetworkManager.isThermalPaused() ? "Status: Thermal Pause"
+                        : timedActive ? "Status: Timed Boost (" + FullSpeedSchedule.formatDuration(remMins * 60_000L) + " left)"
+                        : "Status: Full-Speed Active");
             } else if (enabled[0]) {
-                String mode = timedActive
-                        ? "Boost " + FullSpeedSchedule.formatDuration(remMins * 60_000L) + " left"
-                        : (scheduleEnabled[0]
-                                ? FullSpeedSchedule.formatWindow(startMinutes[0], endMinutes[0])
-                                : "Always");
-                tvStatusTitle.setText("Status: Enabled (" + mode + ")");
+                String mode = timedActive ? "Boost " + FullSpeedSchedule.formatDuration(remMins * 60_000L) + " left"
+                        : sched[0] ? FullSpeedSchedule.formatWindow(startMin[0], endMin[0]) : "Always";
+                statusTvs[0].setText("Status: Enabled (" + mode + ")");
             } else {
-                tvStatusTitle.setText("Status: Off (Stock throttling)");
+                statusTvs[0].setText("Status: Off (Stock throttling)");
             }
 
             String dozeText = FullSpeedNetworkManager.isIgnoringBatteryOptimizations(activity)
-                    ? "Battery: Unrestricted"
-                    : "Battery: Optimized (tap below to exempt)";
-            String trafficText = "Session: ↑ " + FullSpeedSchedule.formatBytes(FullSpeedNetworkManager.getSessionTxBytes())
-                    + " / ↓ " + FullSpeedSchedule.formatBytes(FullSpeedNetworkManager.getSessionRxBytes());
-            String peakText = "Peak: ↑ " + FullSpeedSchedule.formatBytesPerSec(FullSpeedNetworkManager.getPeakTxBps())
-                    + " / ↓ " + FullSpeedSchedule.formatBytesPerSec(FullSpeedNetworkManager.getPeakRxBps());
+                    ? "Battery: Unrestricted" : "Battery: Optimized (tap below to exempt)";
+            StringBuilder timing = new StringBuilder();
+            long startMs = FullSpeedNetworkManager.getSessionStartMs();
+            if (liveActive && startMs > 0L) timing.append("Active: ").append(FullSpeedSchedule.formatDuration(Math.max(0L, now - startMs)));
+            if (timedActive) timing.append(timing.length() > 0 ? " • " : "").append("Remaining: ").append(FullSpeedSchedule.formatDuration(remMins * 60_000L));
 
-            StringBuilder timingSb = new StringBuilder();
-            long sessionStartMs = FullSpeedNetworkManager.getSessionStartMs();
-            if (liveActive && sessionStartMs > 0L) {
-                timingSb.append("Active: ")
-                        .append(FullSpeedSchedule.formatDuration(Math.max(0L, now - sessionStartMs)));
-            }
-            if (timedActive) {
-                if (timingSb.length() > 0) timingSb.append(" • ");
-                timingSb.append("Remaining: ")
-                        .append(FullSpeedSchedule.formatDuration(remMins * 60_000L));
-            }
-
-            StringBuilder subSb = new StringBuilder();
-            subSb.append(FullSpeedNetworkManager.getStandbyReason(activity));
-            if (timingSb.length() > 0) {
-                subSb.append('\n').append(timingSb);
-            }
-            subSb.append('\n').append(trafficText);
-            subSb.append('\n').append(peakText).append(" • ").append(dozeText);
-            tvStatusSub.setText(subSb.toString());
+            StringBuilder sub = new StringBuilder(FullSpeedNetworkManager.getStandbyReason(activity));
+            if (timing.length() > 0) sub.append('\n').append(timing);
+            sub.append("\nSession: ↑ ").append(FullSpeedSchedule.formatBytes(FullSpeedNetworkManager.getSessionTxBytes()))
+                    .append(" / ↓ ").append(FullSpeedSchedule.formatBytes(FullSpeedNetworkManager.getSessionRxBytes()))
+                    .append("\nPeak: ↑ ").append(FullSpeedSchedule.formatBytesPerSec(FullSpeedNetworkManager.getPeakTxBps()))
+                    .append(" / ↓ ").append(FullSpeedSchedule.formatBytesPerSec(FullSpeedNetworkManager.getPeakRxBps()))
+                    .append(" • ").append(dozeText);
+            statusTvs[1].setText(sub.toString());
         };
 
-        addQuickBoostChip(activity, presetRow, density, theme, "Boost 1h", () ->
-                triggerQuickBoost(activity, 60, "1h", enabled, scheduleEnabled, clearTimedOnApply,
-                        swMaster, swSchedule, refreshUi, onUpdated));
-        addQuickBoostChip(activity, presetRow, density, theme, "Boost 3h", () ->
-                triggerQuickBoost(activity, 180, "3h", enabled, scheduleEnabled, clearTimedOnApply,
-                        swMaster, swSchedule, refreshUi, onUpdated));
-        addPresetChip(activity, presetRow, density, theme, "Overnight 23:00–07:00", () -> {
-            scheduleEnabled[0] = true;
-            swSchedule.setChecked(true);
-            startMinutes[0] = 23 * 60;
-            endMinutes[0] = 7 * 60;
-            clearTimedOnApply[0] = true;
-            refreshUi.run();
-        });
-        addPresetChip(activity, presetRow, density, theme, "Evening 20:00–02:00", () -> {
-            scheduleEnabled[0] = true;
-            swSchedule.setChecked(true);
-            startMinutes[0] = 20 * 60;
-            endMinutes[0] = 2 * 60;
-            clearTimedOnApply[0] = true;
-            refreshUi.run();
-        });
-        addPresetChip(activity, presetRow, density, theme, "Workday 09:00–17:00", () -> {
-            scheduleEnabled[0] = true;
-            swSchedule.setChecked(true);
-            startMinutes[0] = 9 * 60;
-            endMinutes[0] = 17 * 60;
-            clearTimedOnApply[0] = true;
-            refreshUi.run();
-        });
-        addPresetChip(activity, presetRow, density, theme, "All Day (Always)", () -> {
-            scheduleEnabled[0] = false;
-            swSchedule.setChecked(false);
-            clearTimedOnApply[0] = true;
-            refreshUi.run();
-        });
+        int[][] boosts = {{60, 0}, {180, 1}};
+        String[] boostLabels = {"Boost 1h", "Boost 3h"};
+        for (int i = 0; i < boosts.length; i++) {
+            final int mins = boosts[i][0];
+            final String lbl = i == 0 ? "1h" : "3h";
+            addChip(activity, presetRow, d, theme, boostLabels[i], true,
+                    () -> triggerQuickBoost(activity, mins, lbl, enabled, sched, clearTimed, swMaster, swSched, refreshUi, onUpdated));
+        }
+        for (int i = 0; i < PRESET_LABELS.length; i++) {
+            final int s = PRESET_STARTS[i], e = PRESET_ENDS[i];
+            addChip(activity, presetRow, d, theme, PRESET_LABELS[i], false, () -> {
+                sched[0] = s >= 0;
+                swSched.setChecked(sched[0]);
+                if (s >= 0) { startMin[0] = s; endMin[0] = e; }
+                clearTimed[0] = true;
+                refreshUi.run();
+            });
+        }
 
         boolean is24h = DateFormat.is24HourFormat(activity);
-        btnStart.setOnClickListener(v -> new TimePickerDialog(activity, (view, hourOfDay, minute) -> {
-            startMinutes[0] = hourOfDay * 60 + minute;
-            refreshUi.run();
-        }, startMinutes[0] / 60, startMinutes[0] % 60, is24h).show());
+        btnStart.setOnClickListener(v -> new TimePickerDialog(activity, (view, h, m) -> {
+            startMin[0] = h * 60 + m; refreshUi.run();
+        }, startMin[0] / 60, startMin[0] % 60, is24h).show());
+        btnEnd.setOnClickListener(v -> new TimePickerDialog(activity, (view, h, m) -> {
+            endMin[0] = h * 60 + m; refreshUi.run();
+        }, endMin[0] / 60, endMin[0] % 60, is24h).show());
 
-        btnEnd.setOnClickListener(v -> new TimePickerDialog(activity, (view, hourOfDay, minute) -> {
-            endMinutes[0] = hourOfDay * 60 + minute;
-            refreshUi.run();
-        }, endMinutes[0] / 60, endMinutes[0] % 60, is24h).show());
-
-        // Guards
-        Switch swWifi = addSwitchRow(activity, layout, density, theme,
-                "Wi-Fi Only Guard",
+        MorpheUiPrimitives.addSwitchRow(activity, layout, d, theme, "Wi-Fi Only Guard",
                 "Restrict full-speed background boost to Wi-Fi / Ethernet (saves mobile data)",
-                wifiOnly[0]);
-
-        Switch swCharging = addSwitchRow(activity, layout, density, theme,
-                "Charging Only Guard",
+                wifiOnly[0], 8, c -> wifiOnly[0] = c);
+        MorpheUiPrimitives.addSwitchRow(activity, layout, d, theme, "Charging Only Guard",
                 "Only engage high-performance locks while plugged into power",
-                chargingOnly[0]);
-
-        Switch swWake = addSwitchRow(activity, layout, density, theme,
-                "High-Perf Wi-Fi & CPU WakeLock",
+                chargingOnly[0], 8, c -> chargingOnly[0] = c);
+        MorpheUiPrimitives.addSwitchRow(activity, layout, d, theme, "High-Perf Wi-Fi & CPU WakeLock",
                 "Disable Wi-Fi power-save sleep & CPU idle during active transfers (thermal-protected)",
-                keepAwake[0]);
+                keepAwake[0], 8, c -> keepAwake[0] = c);
 
         swMaster.setOnCheckedChangeListener((b, c) -> { enabled[0] = c; refreshUi.run(); });
-        swSchedule.setOnCheckedChangeListener((b, c) -> { scheduleEnabled[0] = c; refreshUi.run(); });
-        swWifi.setOnCheckedChangeListener((b, c) -> wifiOnly[0] = c);
-        swCharging.setOnCheckedChangeListener((b, c) -> chargingOnly[0] = c);
-        swWake.setOnCheckedChangeListener((b, c) -> keepAwake[0] = c);
+        swSched.setOnCheckedChangeListener((b, c) -> { sched[0] = c; refreshUi.run(); });
 
-        // Battery optimization shortcut button
-        TextView btnBattery = createTimeButton(activity, density, theme,
-                FullSpeedNetworkManager.isIgnoringBatteryOptimizations(activity)
-                        ? "Battery Optimization: Unrestricted ✓"
-                        : "Open Battery Optimization Settings (Recommended)");
-        LinearLayout.LayoutParams batLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        batLp.setMargins(0, (int) (10 * density), 0, (int) (4 * density));
-        btnBattery.setLayoutParams(batLp);
-        btnBattery.setOnClickListener(v -> FullSpeedNetworkManager.openBatteryOptimizationSettings(activity));
-        layout.addView(btnBattery);
+        String batLabel = FullSpeedNetworkManager.isIgnoringBatteryOptimizations(activity)
+                ? "Battery Optimization: Unrestricted ✓" : "Open Battery Optimization Settings (Recommended)";
+        TextView btnBattery = MorpheUiPrimitives.pillButton(activity, d, theme, batLabel,
+                theme.surfaceContainer, theme.primary, theme.primary, 12f,
+                () -> FullSpeedNetworkManager.openBatteryOptimizationSettings(activity));
+        layout.addView(btnBattery, MorpheUiPrimitives.margins(
+                MorpheUiPrimitives.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT),
+                0, MorpheUiPrimitives.dp(d, 10), 0, MorpheUiPrimitives.dp(d, 4)));
 
         refreshUi.run();
 
-        PhenotypeFlagManager.createM3ActionDialog(
-                activity,
-                "Full-Speed Background Network",
-                scroll,
-                "Apply",
-                () -> {
-                    if (!enabled[0] || scheduleEnabled[0] || clearTimedOnApply[0]) {
-                        FullSpeedNetworkManager.clearTimedBoost(activity);
-                    }
-                    FullSpeedNetworkManager.applyConfig(
-                            activity,
-                            enabled[0],
-                            scheduleEnabled[0],
-                            startMinutes[0],
-                            endMinutes[0],
-                            wifiOnly[0],
-                            chargingOnly[0],
-                            keepAwake[0]
-                    );
-                    Toast.makeText(activity,
-                            enabled[0]
-                                    ? "Full-Speed Network saved: " + FullSpeedNetworkManager.getScheduleSummary(activity)
-                                    : "Full-Speed Network: OFF (stock throttling restored)",
-                            Toast.LENGTH_SHORT).show();
-                    if (onUpdated != null) {
-                        onUpdated.run();
-                        new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                            if (!activity.isFinishing() && !activity.isDestroyed()) {
-                                onUpdated.run();
-                            }
-                        }, 650L);
-                    }
-                }
-        ).show();
+        MorpheUiPrimitives.createM3ActionDialog(activity, "Full-Speed Background Network", scroll, "Apply", () -> {
+            if (!enabled[0] || sched[0] || clearTimed[0]) FullSpeedNetworkManager.clearTimedBoost(activity);
+            FullSpeedNetworkManager.applyConfig(activity, enabled[0], sched[0], startMin[0], endMin[0], wifiOnly[0], chargingOnly[0], keepAwake[0]);
+            Toast.makeText(activity, enabled[0]
+                    ? "Full-Speed Network saved: " + FullSpeedNetworkManager.getScheduleSummary(activity)
+                    : "Full-Speed Network: OFF (stock throttling restored)", Toast.LENGTH_SHORT).show();
+            if (onUpdated != null) {
+                onUpdated.run();
+                new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                    if (!activity.isFinishing() && !activity.isDestroyed()) onUpdated.run();
+                }, 650L);
+            }
+        }, false).show();
     }
 
-    private static Switch addSwitchRow(Activity activity, LinearLayout parent, float density, Theme theme,
-                                       String title, String subtitle, boolean checked) {
-        LinearLayout row = new LinearLayout(activity);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, (int) (8 * density), 0, (int) (8 * density));
-
-        LinearLayout textCol = new LinearLayout(activity);
-        textCol.setOrientation(LinearLayout.VERTICAL);
-        textCol.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        TextView tvTitle = new TextView(activity);
-        tvTitle.setText(title);
-        tvTitle.setTextSize(14.5f);
-        tvTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        tvTitle.setTextColor(theme.textPrimary);
-        textCol.addView(tvTitle);
-
-        TextView tvSub = new TextView(activity);
-        tvSub.setText(subtitle);
-        tvSub.setTextSize(12f);
-        tvSub.setTextColor(theme.textSecondary);
-        tvSub.setLineSpacing(0, 1.15f);
-        textCol.addView(tvSub);
-
-        Switch sw = new Switch(activity);
-        sw.setChecked(checked);
-        LinearLayout.LayoutParams swLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        swLp.setMargins((int) (10 * density), 0, 0, 0);
-        sw.setLayoutParams(swLp);
-
-        row.addView(textCol);
-        row.addView(sw);
-        row.setOnClickListener(v -> sw.setChecked(!sw.isChecked()));
-        parent.addView(row);
-        return sw;
-    }
-
-    private static TextView createTimeButton(Activity activity, float density, Theme theme, String label) {
-        TextView btn = new TextView(activity);
-        btn.setText(label);
-        btn.setTextSize(13f);
-        btn.setGravity(Gravity.CENTER);
-        btn.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        btn.setTextColor(theme.primary);
-        int pH = (int) (12 * density);
-        int pV = (int) (10 * density);
-        btn.setPadding(pH, pV, pH, pV);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(12 * density);
-        bg.setColor(theme.surfaceContainer);
-        bg.setStroke((int) (1 * density), theme.primary);
-        btn.setBackground(bg);
-        btn.setClickable(true);
-        btn.setFocusable(true);
-        return btn;
-    }
-
-    private static void addQuickBoostChip(Activity activity, LinearLayout row, float density, Theme theme,
-                                          String label, Runnable onClick) {
-        TextView chip = new TextView(activity);
-        chip.setText(label);
+    private static void addChip(Activity activity, LinearLayout row, float d, Theme theme, String label, boolean accent, Runnable onClick) {
+        TextView chip = MorpheUiPrimitives.pillButton(activity, d, theme, label,
+                accent ? theme.primaryContainer : theme.surfaceContainer,
+                accent ? theme.onPrimaryContainer : theme.textPrimary,
+                accent ? theme.primary : theme.cardBorder, 10f, onClick);
         chip.setTextSize(11.5f);
-        chip.setSingleLine(true);
-        chip.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        chip.setTextColor(theme.onPrimaryContainer);
-        int pH = (int) (10 * density);
-        int pV = (int) (6 * density);
-        chip.setPadding(pH, pV, pH, pV);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(10 * density);
-        bg.setColor(theme.primaryContainer);
-        bg.setStroke((int) (1 * density), theme.primary);
-        chip.setBackground(bg);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(0, 0, (int) (6 * density), 0);
-        chip.setLayoutParams(lp);
-        chip.setClickable(true);
-        chip.setFocusable(true);
-        chip.setOnClickListener(v -> onClick.run());
-        row.addView(chip);
+        MorpheUiPrimitives.pad(chip, MorpheUiPrimitives.dp(d, 10), MorpheUiPrimitives.dp(d, 6));
+        row.addView(chip, MorpheUiPrimitives.margins(
+                MorpheUiPrimitives.lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT),
+                0, 0, MorpheUiPrimitives.dp(d, 6), 0));
     }
 
     private static void triggerQuickBoost(Activity activity, int minutes, String label,
-                                          boolean[] enabled, boolean[] scheduleEnabled, boolean[] clearTimedOnApply,
-                                          Switch swMaster, Switch swSchedule, Runnable refreshUi, Runnable onUpdated) {
-        enabled[0] = true;
-        scheduleEnabled[0] = false;
-        swMaster.setChecked(true);
-        swSchedule.setChecked(false);
-        clearTimedOnApply[0] = false;
+                                          boolean[] enabled, boolean[] sched, boolean[] clearTimed,
+                                          Switch swMaster, Switch swSched, Runnable refreshUi, Runnable onUpdated) {
+        enabled[0] = true; sched[0] = false; clearTimed[0] = false;
+        swMaster.setChecked(true); swSched.setChecked(false);
         FullSpeedNetworkManager.startTimedBoost(activity, minutes);
         refreshUi.run();
         Toast.makeText(activity, "Timed boost started: " + label, Toast.LENGTH_SHORT).show();
-        if (onUpdated != null) {
-            onUpdated.run();
-        }
+        if (onUpdated != null) onUpdated.run();
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             if (!activity.isFinishing() && !activity.isDestroyed()) {
                 refreshUi.run();
-                if (onUpdated != null) {
-                    onUpdated.run();
-                }
+                if (onUpdated != null) onUpdated.run();
             }
         }, 650L);
-    }
-
-    private static void addPresetChip(Activity activity, LinearLayout row, float density, Theme theme,
-                                      String label, Runnable onClick) {
-        TextView chip = new TextView(activity);
-        chip.setText(label);
-        chip.setTextSize(11.5f);
-        chip.setSingleLine(true);
-        chip.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        chip.setTextColor(theme.textPrimary);
-        int pH = (int) (10 * density);
-        int pV = (int) (6 * density);
-        chip.setPadding(pH, pV, pH, pV);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(10 * density);
-        bg.setColor(theme.surfaceContainer);
-        bg.setStroke((int) (1 * density), theme.cardBorder);
-        chip.setBackground(bg);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(0, 0, (int) (6 * density), 0);
-        chip.setLayoutParams(lp);
-        chip.setClickable(true);
-        chip.setOnClickListener(v -> onClick.run());
-        row.addView(chip);
     }
 }

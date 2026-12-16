@@ -3,88 +3,95 @@
 
 package app.plus.patches.signature
 
-import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.bytecodePatch
 import app.plus.patches.shared.Constants.COMPATIBILITY_PLUS
-import app.plus.patches.shared.indicesOfString
-import com.android.tools.smali.dexlib2.AccessFlags
+import app.plus.patches.shared.forEachMethodMatching
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+
+/** invoke-virtual {vX, vY} — первый регистр в скобках (приёмник). */
+private val receiverRegRe = Regex("""^invoke-virtual\s+\{([vp]\d+),""")
 
 /** Ключевой хэш подписи клона/репака, с которым сравнивается подпись приложения. */
 private const val CLONE_SIGNATURE_HASH = "7907B891941A"
 
 /**
- * w2a.p()Ljava/lang/String; (classes3.dex) — вычисление подписи приложения:
- * PackageManager.getPackageInfo(..., GET_SIGNATURES) → Signature.toByteArray →
- * X509Certificate → хэш, затем сравнивается с [CLONE_SIGNATURE_HASH].
- * При совпадении в строку результирующих данных добавляется «\nIsClone: True».
- * Это и есть проверка подписи (обнаружение клона/репака).
- */
-internal object SignatureVerificationFingerprint : Fingerprint(
-    definingClass = "Lb5a;",
-    name = "q",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
-    returnType = "Ljava/lang/String;",
-    parameters = listOf(),
-    strings = listOf(CLONE_SIGNATURE_HASH),
-)
-
-/**
  * Signature Killer Hook.
  *
  * Удаляет проверку подписи приложения (как классический «Signature Killer» из MT Manager):
- * переписывает хэш подписи (приёмник String.contains) в пустую строку до вызова contains,
- * поэтому contains всегда ложна и «IsClone: True» никогда не добавляется — приложение
- * никогда не определяет себя как клон/репак.
+ * переписывает строку-подпись (приёмник String.contains) в пустую строку до вызова
+ * contains, поэтому contains всегда ложна и «IsClone: True» никогда не добавляется —
+ * приложение никогда не определяет себя как клон/репак.
+ *
+ * В сборке 13.4.6.0 проверка клона переехала из Lb5a.q() в несколько методов
+ * (Lc5a; q(String)String и Lua1; j()String — оба содержат const-string
+ * «7907B891941A» и вызов String.contains). Поэтому патч сканирует ВСЕ классы,
+ * находит каждый const-string «7907B891941A», за которым следует String.contains,
+ * и переписывает приёмник contains в пустую строку. Это робусно к дрейфу
+ * имён классов и нейтрализует проверку клона во всех локациях.
  *
  * Имя патча начинается на «0», чтобы он сортировался и выполнялся самым первым
  * (патчи выполняются в порядке sortedBy { name }).
  */
 @Suppress("unused")
-val signatureKillerPatch = patch(
+val signatureKillerPatch = bytecodePatch(
     name = "01 Signature Killer",
-    description = "Удаляет проверку подписи приложения (Signature Killer): хэш подписи всегда сравнивается с пустой строкой, IsClone: True никогда не появляется. Выполняется самым первым. Автор: Айфона нет (4PDA).",
+    description = "Удаляет проверку подписи приложения (Signature Killer): строка-подпись " +
+            "в String.contains переписывается в пустую строку, проверка клона «7907B891941A» " +
+            "всегда ложна, IsClone: True никогда не появляется. Выполняется самым первым. " +
+            "Автор: Айфона нет (4PDA).",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_PLUS)
 
     execute {
-        SignatureVerificationFingerprint.method.apply {
-            val instructions = implementation!!.instructions
+        // Сканируем все методы, содержащие const-string «7907B891941A».
+        val patched = forEachMethodMatching(
+            methodPredicate = { instructions ->
+                instructions.any { instruction ->
+                    instruction.opcode == Opcode.CONST_STRING &&
+                        instruction.toString().contains(CLONE_SIGNATURE_HASH)
+                }
+            },
+        ) { method ->
+            val instructions = method.implementation!!.instructions
 
-            // const-string vX, "7907B891941A" — аргумент contains().
-            val hashIndex = indicesOfString(CLONE_SIGNATURE_HASH).firstOrNull()
-                ?: throw PatchException("Хэш подписи не найден в w2a.p()")
+            // Индексы const-string «hash» в обратном порядке (вставка с конца
+            // не сдвигает индексы предыдущих вставок).
+            val hashIndices = instructions.withIndex()
+                .filter { (_, instruction) ->
+                    instruction.opcode == Opcode.CONST_STRING &&
+                        instruction.toString().contains(CLONE_SIGNATURE_HASH)
+                }
+                .map { it.index }
+                .sortedDescending()
 
-            // contains-вызов идёт сразу после const-string с хэшем.
-            val containsInstruction = instructions[hashIndex + 1]
-            if (containsInstruction.opcode != Opcode.INVOKE_VIRTUAL) {
-                throw PatchException("String.contains не найден после хэша подписи")
+            hashIndices.forEach { hashIndex ->
+                // contains-вызов должен идти сразу после const-string с хэшем.
+                val containsInstruction = instructions[hashIndex + 1]
+                    ?: throw PatchException("Хэш подписи в конце метода (${method.definingClass})")
+                if (containsInstruction.opcode != Opcode.INVOKE_VIRTUAL) {
+                    throw PatchException("String.contains не найден после хэша подписи в ${method.definingClass}")
+                }
+                val reference = (containsInstruction as ReferenceInstruction).reference as MethodReference
+                if (reference.definingClass != "Ljava/lang/String;" || reference.name != "contains") {
+                    throw PatchException("После хэша подписи — не String.contains в ${method.definingClass}")
+                }
+                // Регистр-приёмника contains (строка-подпись): для invoke-virtual
+                // {vX, vY} — первый регистр в скобках (vX или pX). Парсим из
+                // строки, чтобы не зависеть от семантики registerC в конкретной
+                // версии dexlib2. Регистр используем как есть (vN или pN).
+                val receiver = receiverRegRe.find(containsInstruction.toString())?.groupValues?.get(1)
+                    ?: throw PatchException("Не удалось определить регистр-приёмник contains в ${method.definingClass}")
+                method.addInstruction(hashIndex + 1, "const-string $receiver, \"\"")
             }
-            val reference = (containsInstruction as ReferenceInstruction).reference as MethodReference
-            if (reference.definingClass != "Ljava/lang/String;" || reference.name != "contains") {
-                throw PatchException("После хэша подписи — не String.contains")
-            }
-            // Регистр-приёмник contains (хэш подписи): для invoke-virtual {vX, vY} — registerC (vX).
-            val receiver = (containsInstruction as FiveRegisterInstruction).registerC
+        }
 
-            // Переписываем хэш подписи (приёмник) в пустую строку до вызова contains:
-            // пустая строка не содержит хэш клона → contains всегда ложна → IsClone: True
-            // никогда не добавляется. Приёмник после contains переиспользуется
-            // (в него записывается boolean-результат), поэтому перезапись безопасна.
-            //
-            // ВАЖНО: вставляем в hashIndex + 1 (перед invoke-virtual contains), а не в
-            // hashIndex (перед const-string v4, «hash»). Индекс hashIndex принадлежит
-            // инструкции const-string v4, на которую наведён ярлык :goto_95 — вставка
-            // до неё попадает в ветку :catchall_92 (обработчик исключений), а не в
-            // основную ветку. Основная ветка делает goto :goto_95 и пропускает
-            // вставленную инструкцию, поэтому contains всё ещё видит реальный хэш.
-            addInstruction(hashIndex + 1, "const-string v$receiver, \"\"")
+        if (patched == 0) {
+            throw PatchException("Хэш подписи клона «$CLONE_SIGNATURE_HASH» не найден ни в одном методе")
         }
     }
 }

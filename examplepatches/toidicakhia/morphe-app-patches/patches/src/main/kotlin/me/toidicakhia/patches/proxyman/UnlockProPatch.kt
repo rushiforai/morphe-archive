@@ -4,6 +4,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import me.toidicakhia.patches.shared.Constants.PROXYMAN_COMPATIBILITY
+import me.toidicakhia.patches.shared.bypassPairIpLicenseClient
 
 @Suppress("unused")
 val proxymanUnlockProPatch = bytecodePatch(
@@ -18,8 +19,7 @@ val proxymanUnlockProPatch = bytecodePatch(
         // The manifest Application and the license content provider both start
         // the check. A repacked APK is no longer a Play installation, so the
         // check would close the app or open the license activity.
-        PairIpCheckLicenseFingerprint.match().method.addInstructions(0, "return-void")
-        PairIpInitializeLicenseCheckFingerprint.match().method.addInstructions(0, "return-void")
+        bypassPairIpLicenseClient()
 
         // ── Unlock Pro ────────────────────────────────────────────────────────
         // Every cached, restored and freshly verified entitlement is built

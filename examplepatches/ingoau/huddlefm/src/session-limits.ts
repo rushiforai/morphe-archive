@@ -10,11 +10,19 @@ export const defaultRecentLeaveWindowMs = 10_000;
 
 export const CHANNEL_BLOCKED_REASON = "channel_blocked" as const;
 
+/** Whoever ended the huddle's session kept HuddleFM out of it until it ends. */
+export const HUDDLE_BLOCKED_REASON = "huddle_blocked" as const;
+
 export type JoinRefusedReason =
-  typeof USER_IN_ANOTHER_HUDDLE_REASON | typeof CHANNEL_BLOCKED_REASON;
+  | typeof USER_IN_ANOTHER_HUDDLE_REASON
+  | typeof CHANNEL_BLOCKED_REASON
+  | typeof HUDDLE_BLOCKED_REASON;
 
 /** The button that turns HuddleFM back on in a channel it was refused in. */
 export const allowChannelAction = "allow_channel";
+
+/** The button that lets HuddleFM back into a huddle it was kept out of. */
+export const allowHuddleAction = "allow_huddle";
 
 export function joinRefusedMessage(
   source: JoinSource,
@@ -25,6 +33,8 @@ export function joinRefusedMessage(
     const where = channelId ? `<#${channelId}>` : "this channel";
     return `HuddleFM is turned off in ${where}, so I can’t start a session there.`;
   }
+  if (reason === HUDDLE_BLOCKED_REASON)
+    return "HuddleFM was kept out of the rest of this huddle when its session ended, so I can’t join it again. I can join the next huddle here.";
   if (source === "auto_join")
     return "I didn’t auto-join this huddle because you’re already in another huddle with HuddleFM.";
   if (source === "manual_restore")
@@ -58,6 +68,41 @@ export function channelBlockedNotice(
           text: { type: "plain_text", text: "Allow HuddleFM here" },
           style: "primary",
           value: channelId,
+        },
+      },
+    ],
+  };
+}
+
+/**
+ * What to tell someone HuddleFM was refused to in a huddle it was kept out
+ * of: with a button to let it back in for whoever may.
+ */
+export function huddleBlockedNotice(
+  source: JoinSource,
+  callId: string,
+  canAllow: boolean,
+) {
+  const text = joinRefusedMessage(source, HUDDLE_BLOCKED_REASON);
+  if (!canAllow)
+    return {
+      text: `${text} Channel managers and workspace admins can remove the block.`,
+    };
+  return {
+    text,
+    blocks: [
+      {
+        type: "section",
+        text: {
+          type: "mrkdwn",
+          text: `${text} You can remove the block.`,
+        },
+        accessory: {
+          type: "button",
+          action_id: allowHuddleAction,
+          text: { type: "plain_text", text: "Remove block" },
+          style: "primary",
+          value: callId,
         },
       },
     ],

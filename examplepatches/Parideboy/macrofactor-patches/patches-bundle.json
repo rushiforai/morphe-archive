@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-15T01:45:00",
-  "description": "## [1.6.3](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.6.2...v1.6.3) (2026-12-15)\n\n### New Features\n\n* **tovo:** fill the six Statistiche dashboards from the device's recorded drives and merge them with the backend payload\n\n### Bug Fixes\n\n* **tovo:** send the fields the serializer requires (`firstDay`, `Best.shape`, `speedSeconds`), so the seeded entry is no longer dropped\n",
-  "download_url": "https://github.com/Parideboy/morphe-patch-bundle/releases/download/v1.6.3/patches-1.6.3.mpp",
+  "created_at": "2026-12-15T20:01:56Z",
+  "description": "## [1.7.0](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.6.3...v1.7.0) (2026-12-15)\n\n### New Features\n\n* **radarbot:** ship the Radarbot Premium root module (`modules/radarbot-premium`) - KernelSU/Magisk, data-side unlock, APK left Play-signed\n\n### Bug Fixes\n\n* **tovo:** count recorded drives again - the saved drive files carry place names in `from`/`to`, so the stats parser now reads the clock from the fixes\n* **tovo:** fill `climbedMeters` from positive altitude deltas and `speedSeconds` with real per-band time (8 bands x 20 km/h)\n* **tovo:** compute a real period-over-period `change` instead of `0.0`\n\n### Removals\n\n* **radarbot:** remove the PairIP and Unlock Premium patches - PairIP makes any dex edit crash at runtime, so the root module replaces them",
+  "download_url": "https://github.com/Parideboy/morphe-patch-bundle/releases/download/v1.7.0/patches-1.7.0.mpp",
   "signature_download_url": "",
-  "version": "1.6.3"
+  "version": "1.7.0"
 }

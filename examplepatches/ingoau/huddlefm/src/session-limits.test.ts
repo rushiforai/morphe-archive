@@ -9,8 +9,11 @@ import {
   RecentHuddleLeaves,
   USER_IN_ANOTHER_HUDDLE_REASON,
   allowChannelAction,
+  allowHuddleAction,
   channelBlockedNotice,
+  huddleBlockedNotice,
   findUserHuddleConflict,
+  HUDDLE_BLOCKED_REASON,
   joinRefusedMessage,
   recordJoinRefused,
   reserveUserHuddleJoin,
@@ -397,6 +400,13 @@ test("joinRefusedMessage tailors copy for auto-join and manual restore", () => {
   expect(joinRefusedMessage("local_api")).toBe(joinRefusedMessage("invite"));
 });
 
+test("joinRefusedMessage explains a huddle HuddleFM was kept out of", () => {
+  for (const source of ["invite", "mention", "manual_restore"] as const)
+    expect(joinRefusedMessage(source, HUDDLE_BLOCKED_REASON)).toContain(
+      "kept out of the rest of this huddle",
+    );
+});
+
 test("recordJoinRefused writes to the audit log, PostHog analytics, and logger", async () => {
   const directory = mkdtempSync(join(tmpdir(), "huddlefm-limits-"));
   const auditPath = join(directory, "audit.jsonl");
@@ -528,6 +538,18 @@ test("recordJoinRefused writes to the audit log, PostHog analytics, and logger",
   });
 
   rmSync(directory, { recursive: true });
+});
+
+test("a refusal in a blocked huddle offers to remove the block only to whoever may", () => {
+  expect(huddleBlockedNotice("invite", "R1", false)).toEqual({
+    text: `${joinRefusedMessage("invite", HUDDLE_BLOCKED_REASON)} Channel managers and workspace admins can remove the block.`,
+  });
+  const allowed = JSON.stringify(
+    huddleBlockedNotice("mention", "R1", true).blocks,
+  );
+  expect(allowed).toContain(`"action_id":"${allowHuddleAction}"`);
+  expect(allowed).toContain('"value":"R1"');
+  expect(allowed).toContain("Remove block");
 });
 
 test("a refusal in a blocked channel offers to allow it only to whoever may", () => {

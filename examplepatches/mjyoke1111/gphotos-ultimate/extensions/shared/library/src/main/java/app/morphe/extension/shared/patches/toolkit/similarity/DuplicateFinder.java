@@ -2,9 +2,9 @@ package app.morphe.extension.shared.patches.toolkit.similarity;
 
 import android.graphics.Bitmap;
 import android.util.LruCache;
-import app.morphe.extension.shared.patches.toolkit.StorageScanner.MediaItem;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -16,12 +16,9 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/**
- * Scalable duplicate & near-duplicate finder up to 50,000 items.
- * Caches compact 64-bit dHashes (instead of bitmaps), processes batches in 32-item
- * chunks with progress & cancellation, and supports instant Keep-rule re-ranking
- * and persistent scan state across dialog closes.
- */
+import app.morphe.extension.shared.patches.toolkit.StorageScanner.MediaItem;
+
+/** Scalable duplicate & near-duplicate finder up to 50,000 items via cached 64-bit dHashes. */
 public final class DuplicateFinder {
     public static final int DEFAULT_COMPARE_LIMIT = 5_000;
     public static final int MIN_COMPARE_LIMIT = 100;
@@ -29,30 +26,15 @@ public final class DuplicateFinder {
     public static final int CHUNK_SIZE = 32;
 
     public enum KeepRule {
-        BEST_QUALITY("Best quality"),
-        OLDEST("Oldest"),
-        NEWEST("Newest"),
-        LARGEST("Largest file"),
-        SMALLEST("Smallest file");
-
+        BEST_QUALITY("Best quality"), OLDEST("Oldest"), NEWEST("Newest"),
+        LARGEST("Largest file"), SMALLEST("Smallest file");
         public final String label;
-
-        KeepRule(String label) {
-            this.label = label;
-        }
+        KeepRule(String label) { this.label = label; }
     }
 
-    public interface ThumbnailFetcher {
-        Bitmap fetch(MediaItem item);
-    }
-
-    public interface ProgressCallback {
-        void onProgress(int hashedCount, int totalCount);
-    }
-
-    public interface CancelSignal {
-        boolean isCancelled();
-    }
+    public interface ThumbnailFetcher { Bitmap fetch(MediaItem item); }
+    public interface ProgressCallback { void onProgress(int hashedCount, int totalCount); }
+    public interface CancelSignal { boolean isCancelled(); }
 
     public static final class ScanState {
         public final int accountId;
@@ -62,8 +44,8 @@ public final class DuplicateFinder {
         public final List<List<MediaItem>> clusters;
         public final long scannedAtMs;
 
-        public ScanState(int accountId, float threshold, int compareLimit,
-                         KeepRule keepRule, List<List<MediaItem>> clusters, long scannedAtMs) {
+        public ScanState(int accountId, float threshold, int compareLimit, KeepRule keepRule,
+                         List<List<MediaItem>> clusters, long scannedAtMs) {
             this.accountId = accountId;
             this.threshold = threshold;
             this.compareLimit = compareLimit;
@@ -78,74 +60,45 @@ public final class DuplicateFinder {
 
     private DuplicateFinder() {}
 
-    public static int clampCompareLimit(int requested) {
-        if (requested <= 0) return DEFAULT_COMPARE_LIMIT;
-        return Math.max(MIN_COMPARE_LIMIT, Math.min(MAX_COMPARE_LIMIT, requested));
+    public static int clampCompareLimit(int req) {
+        return req <= 0 ? DEFAULT_COMPARE_LIMIT : Math.max(MIN_COMPARE_LIMIT, Math.min(MAX_COMPARE_LIMIT, req));
     }
 
-    public static ScanState getLastScanState() {
-        return lastScanState;
-    }
-
-    public static void setLastScanState(ScanState state) {
-        lastScanState = state;
-    }
-
-    public static void clearStateAndCache() {
-        lastScanState = null;
-        DHASH_CACHE.evictAll();
-    }
-
-    public static int getCachedHashCount() {
-        return DHASH_CACHE.size();
-    }
+    public static ScanState getLastScanState() { return lastScanState; }
+    public static void setLastScanState(ScanState state) { lastScanState = state; }
+    public static void clearStateAndCache() { lastScanState = null; DHASH_CACHE.evictAll(); }
+    public static int getCachedHashCount() { return DHASH_CACHE.size(); }
 
     private static String cacheKey(MediaItem item) {
         if (item == null) return "";
-        if (item.dedupKey != null && !item.dedupKey.isEmpty()) {
-            return "d:" + item.dedupKey;
-        }
+        if (item.dedupKey != null && !item.dedupKey.isEmpty()) return "d:" + item.dedupKey;
         return item.remoteUrl != null ? "u:" + item.remoteUrl : "f:" + item.filename;
     }
 
-    /**
-     * Scans up to {@link #clampCompareLimit(int)} items in 32-item chunks, caches 64-bit
-     * dHashes in {@link #DHASH_CACHE}, clusters matches, and ranks clusters by {@code keepRule}.
-     */
     public static List<List<MediaItem>> scanAndCluster(
-            List<MediaItem> items,
-            int compareLimit,
-            float threshold,
-            KeepRule keepRule,
-            ThumbnailFetcher fetcher,
-            ProgressCallback progressCb,
-            CancelSignal cancelSignal) {
-        if (items == null || items.isEmpty() || threshold <= 0f) {
-            return Collections.emptyList();
-        }
+            List<MediaItem> items, int compareLimit, float threshold, KeepRule keepRule,
+            ThumbnailFetcher fetcher, ProgressCallback progressCb, CancelSignal cancelSignal) {
+        if (items == null || items.isEmpty() || threshold <= 0f) return Collections.emptyList();
         int limit = Math.min(items.size(), clampCompareLimit(compareLimit));
         List<MediaItem> candidates = new ArrayList<>(items.subList(0, limit));
-
         List<MediaItem> uncached = new ArrayList<>();
         int preHashed = 0;
+
         for (MediaItem it : candidates) {
             if (it.perceptualHash != 0L) {
                 DHASH_CACHE.put(cacheKey(it), it.perceptualHash);
                 preHashed++;
-                continue;
-            }
-            Long cached = DHASH_CACHE.get(cacheKey(it));
-            if (cached != null && cached != 0L) {
-                it.perceptualHash = cached;
-                preHashed++;
             } else {
-                uncached.add(it);
+                Long cached = DHASH_CACHE.get(cacheKey(it));
+                if (cached != null && cached != 0L) {
+                    it.perceptualHash = cached;
+                    preHashed++;
+                } else {
+                    uncached.add(it);
+                }
             }
         }
-
-        if (progressCb != null) {
-            progressCb.onProgress(preHashed, candidates.size());
-        }
+        if (progressCb != null) progressCb.onProgress(preHashed, candidates.size());
 
         if (!uncached.isEmpty() && fetcher != null) {
             int threads = Math.min(4, Math.max(2, Runtime.getRuntime().availableProcessors()));
@@ -155,7 +108,7 @@ public final class DuplicateFinder {
                 for (int start = 0; start < uncached.size(); start += CHUNK_SIZE) {
                     if (cancelSignal != null && cancelSignal.isCancelled()) break;
                     int end = Math.min(uncached.size(), start + CHUNK_SIZE);
-                    CountDownLatch chunkLatch = new CountDownLatch(end - start);
+                    CountDownLatch latch = new CountDownLatch(end - start);
                     for (int i = start; i < end; i++) {
                         final MediaItem item = uncached.get(i);
                         pool.execute(() -> {
@@ -172,12 +125,12 @@ public final class DuplicateFinder {
                             } catch (Throwable ignored) {
                             } finally {
                                 doneCount.incrementAndGet();
-                                chunkLatch.countDown();
+                                latch.countDown();
                             }
                         });
                     }
                     try {
-                        chunkLatch.await(30, TimeUnit.SECONDS);
+                        latch.await(30, TimeUnit.SECONDS);
                     } catch (InterruptedException ignored) {
                         Thread.currentThread().interrupt();
                         break;
@@ -186,47 +139,42 @@ public final class DuplicateFinder {
                         progressCb.onProgress(Math.min(candidates.size(), doneCount.get()), candidates.size());
                     }
                 }
-            } finally {
-                pool.shutdownNow();
-            }
+            } finally { pool.shutdownNow(); }
         }
-
-        if (cancelSignal != null && cancelSignal.isCancelled()) {
-            return Collections.emptyList();
-        }
+        if (cancelSignal != null && cancelSignal.isCancelled()) return Collections.emptyList();
 
         List<List<MediaItem>> clusters = clusterByHamming(candidates, threshold);
         applyKeepRule(clusters, keepRule);
         return clusters;
     }
 
-    /**
-     * Fast sub-quadratic duplicate clustering for up to 50,000 64-bit dHashes.
-     * Uses exact Multi-Index Hashing (pigeonhole slices + Union-Find) when {@code maxDist <= 7},
-     * and compact leader clustering for looser thresholds.
-     */
+    private static <T> void putBucket(Map<Integer, List<T>> map, int key, T val) {
+        List<T> list = map.get(key);
+        if (list == null) { list = new ArrayList<>(); map.put(key, list); }
+        list.add(val);
+    }
+
+    private static <T> List<List<T>> nonSingletons(Collection<List<T>> groups) {
+        List<List<T>> out = new ArrayList<>();
+        for (List<T> g : groups) if (g.size() > 1) out.add(g);
+        return out;
+    }
+
     public static List<List<MediaItem>> clusterByHamming(List<MediaItem> candidates, float threshold) {
-        if (candidates == null || candidates.isEmpty() || threshold <= 0f) {
-            return Collections.emptyList();
-        }
+        if (candidates == null || candidates.isEmpty() || threshold <= 0f) return Collections.emptyList();
         List<MediaItem> valid = new ArrayList<>(candidates.size());
         for (MediaItem it : candidates) {
             it.clusterId = 0;
             it.isDuplicate = false;
-            if (it.perceptualHash != 0L) {
-                valid.add(it);
-            }
+            if (it.perceptualHash != 0L) valid.add(it);
         }
         int n = valid.size();
         if (n < 2) return Collections.emptyList();
 
         int maxDist = Math.max(0, Math.min(64, (int) Math.floor((1.0f - threshold) * 64.0f + 1e-4f)));
         long[] hashes = new long[n];
-        for (int i = 0; i < n; i++) {
-            hashes[i] = valid.get(i).perceptualHash;
-        }
+        for (int i = 0; i < n; i++) hashes[i] = valid.get(i).perceptualHash;
 
-        List<List<MediaItem>> rawClusters;
         if (maxDist <= 7) {
             int slices = maxDist <= 3 ? 4 : 8;
             int shiftStep = 64 / slices;
@@ -237,77 +185,52 @@ public final class DuplicateFinder {
             for (int s = 0; s < slices; s++) {
                 int shift = s * shiftStep;
                 Map<Integer, List<Integer>> buckets = new LinkedHashMap<>();
-                for (int i = 0; i < n; i++) {
-                    int key = (int) ((hashes[i] >>> shift) & mask);
-                    buckets.computeIfAbsent(key, k -> new ArrayList<>()).add(i);
-                }
+                for (int i = 0; i < n; i++) putBucket(buckets, (int) ((hashes[i] >>> shift) & mask), i);
                 for (List<Integer> bucket : buckets.values()) {
-                    int bs = bucket.size();
-                    if (bs < 2) continue;
-                    for (int a = 0; a < bs; a++) {
-                        int idxA = bucket.get(a);
-                        long ha = hashes[idxA];
-                        for (int b = a + 1; b < bs; b++) {
-                            int idxB = bucket.get(b);
-                            if (Long.bitCount(ha ^ hashes[idxB]) <= maxDist) {
-                                union(parent, idxA, idxB);
-                            }
+                    for (int a = 0; a < bucket.size(); a++) {
+                        int ia = bucket.get(a);
+                        long ha = hashes[ia];
+                        for (int b = a + 1; b < bucket.size(); b++) {
+                            int ib = bucket.get(b);
+                            if (Long.bitCount(ha ^ hashes[ib]) <= maxDist) union(parent, ia, ib);
                         }
                     }
                 }
             }
             Map<Integer, List<MediaItem>> grouped = new LinkedHashMap<>();
-            for (int i = 0; i < n; i++) {
-                int root = find(parent, i);
-                grouped.computeIfAbsent(root, k -> new ArrayList<>()).add(valid.get(i));
-            }
-            rawClusters = new ArrayList<>();
-            for (List<MediaItem> g : grouped.values()) {
-                if (g.size() > 1) rawClusters.add(g);
-            }
-        } else {
-            // Looser thresholds (>7 bit flips): maintain cluster leader hashes so comparison stays fast.
-            List<Long> leaders = new ArrayList<>();
-            rawClusters = new ArrayList<>();
-            for (int i = 0; i < n; i++) {
-                long h = hashes[i];
-                int bestCluster = -1;
-                int bestDist = maxDist + 1;
-                for (int c = 0; c < leaders.size(); c++) {
-                    int d = Long.bitCount(h ^ leaders.get(c));
-                    if (d <= maxDist && d < bestDist) {
-                        bestDist = d;
-                        bestCluster = c;
-                        if (d == 0) break;
-                    }
-                }
-                if (bestCluster >= 0) {
-                    rawClusters.get(bestCluster).add(valid.get(i));
-                } else {
-                    leaders.add(h);
-                    List<MediaItem> cl = new ArrayList<>();
-                    cl.add(valid.get(i));
-                    rawClusters.add(cl);
-                }
-            }
-            rawClusters.removeIf(cl -> cl.size() <= 1);
+            for (int i = 0; i < n; i++) putBucket(grouped, find(parent, i), valid.get(i));
+            return nonSingletons(grouped.values());
         }
-        return rawClusters;
+
+        List<Long> leaders = new ArrayList<>();
+        List<List<MediaItem>> rawClusters = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            long h = hashes[i];
+            int bestC = -1, bestD = maxDist + 1;
+            for (int c = 0; c < leaders.size(); c++) {
+                int d = Long.bitCount(h ^ leaders.get(c));
+                if (d <= maxDist && d < bestD) { bestD = d; bestC = c; if (d == 0) break; }
+            }
+            if (bestC >= 0) {
+                rawClusters.get(bestC).add(valid.get(i));
+            } else {
+                leaders.add(h);
+                List<MediaItem> cl = new ArrayList<>();
+                cl.add(valid.get(i));
+                rawClusters.add(cl);
+            }
+        }
+        return nonSingletons(rawClusters);
     }
 
-    /**
-     * Re-ranks existing duplicate clusters under a new {@link KeepRule} without rescanning.
-     * Index 0 in each cluster becomes the kept item ({@code isDuplicate = false}); indices 1..N are marked duplicates.
-     */
     public static List<MediaItem> applyKeepRule(List<List<MediaItem>> clusters, KeepRule rule) {
         List<MediaItem> flattened = new ArrayList<>();
         if (clusters == null || clusters.isEmpty()) return flattened;
-        KeepRule activeRule = rule != null ? rule : KeepRule.BEST_QUALITY;
-        Comparator<MediaItem> cmp = comparatorFor(activeRule);
+        Comparator<MediaItem> cmp = comparatorFor(rule != null ? rule : KeepRule.BEST_QUALITY);
         int cid = 1;
         for (List<MediaItem> cluster : clusters) {
             if (cluster == null || cluster.size() <= 1) continue;
-            cluster.sort(cmp);
+            Collections.sort(cluster, cmp);
             for (int i = 0; i < cluster.size(); i++) {
                 MediaItem it = cluster.get(i);
                 it.clusterId = cid;
@@ -320,60 +243,42 @@ public final class DuplicateFinder {
     }
 
     private static Comparator<MediaItem> comparatorFor(KeepRule rule) {
-        switch (rule) {
-            case OLDEST:
-                return (a, b) -> {
-                    int tsCmp = compareTimestampsAscending(a.captureTimestamp, b.captureTimestamp);
-                    return tsCmp != 0 ? tsCmp : ImageSimilarityEngine.compareQuality(a, b);
-                };
-            case NEWEST:
-                return (a, b) -> {
-                    int tsCmp = Long.compare(b.captureTimestamp, a.captureTimestamp);
-                    return tsCmp != 0 ? tsCmp : ImageSimilarityEngine.compareQuality(a, b);
-                };
-            case LARGEST:
-                return (a, b) -> {
-                    long sa = a.sizeBytes > 0L ? a.sizeBytes : a.quotaBytes;
-                    long sb = b.sizeBytes > 0L ? b.sizeBytes : b.quotaBytes;
-                    int szCmp = Long.compare(sb, sa);
-                    return szCmp != 0 ? szCmp : ImageSimilarityEngine.compareQuality(a, b);
-                };
-            case SMALLEST:
-                return (a, b) -> {
-                    long sa = a.sizeBytes > 0L ? a.sizeBytes : a.quotaBytes;
-                    long sb = b.sizeBytes > 0L ? b.sizeBytes : b.quotaBytes;
-                    if (sa <= 0L && sb > 0L) return 1;
-                    if (sb <= 0L && sa > 0L) return -1;
-                    int szCmp = Long.compare(sa, sb);
-                    return szCmp != 0 ? szCmp : ImageSimilarityEngine.compareQuality(a, b);
-                };
-            case BEST_QUALITY:
-            default:
-                return ImageSimilarityEngine::compareQuality;
-        }
+        return (a, b) -> {
+            int primary = 0;
+            long sa = a.sizeBytes > 0L ? a.sizeBytes : a.quotaBytes;
+            long sb = b.sizeBytes > 0L ? b.sizeBytes : b.quotaBytes;
+            switch (rule) {
+                case OLDEST:
+                    if (a.captureTimestamp <= 0L && b.captureTimestamp > 0L) primary = 1;
+                    else if (b.captureTimestamp <= 0L && a.captureTimestamp > 0L) primary = -1;
+                    else if (a.captureTimestamp > 0L) primary = Long.compare(a.captureTimestamp, b.captureTimestamp);
+                    break;
+                case NEWEST:
+                    primary = Long.compare(b.captureTimestamp, a.captureTimestamp);
+                    break;
+                case LARGEST:
+                    primary = Long.compare(sb, sa);
+                    break;
+                case SMALLEST:
+                    if (sa <= 0L && sb > 0L) primary = 1;
+                    else if (sb <= 0L && sa > 0L) primary = -1;
+                    else primary = Long.compare(sa, sb);
+                    break;
+                case BEST_QUALITY:
+                default:
+                    break;
+            }
+            return primary != 0 ? primary : ImageSimilarityEngine.compareQuality(a, b);
+        };
     }
 
-    private static int compareTimestampsAscending(long a, long b) {
-        if (a <= 0L && b <= 0L) return 0;
-        if (a <= 0L) return 1;
-        if (b <= 0L) return -1;
-        return Long.compare(a, b);
-    }
-
-    private static int find(int[] parent, int x) {
-        while (parent[x] != x) {
-            parent[x] = parent[parent[x]];
-            x = parent[x];
-        }
+    private static int find(int[] p, int x) {
+        while (p[x] != x) { p[x] = p[p[x]]; x = p[x]; }
         return x;
     }
 
-    private static void union(int[] parent, int a, int b) {
-        int ra = find(parent, a);
-        int rb = find(parent, b);
-        if (ra != rb) {
-            if (ra < rb) parent[rb] = ra;
-            else parent[ra] = rb;
-        }
+    private static void union(int[] p, int a, int b) {
+        int ra = find(p, a), rb = find(p, b);
+        if (ra != rb) { if (ra < rb) p[rb] = ra; else p[ra] = rb; }
     }
 }

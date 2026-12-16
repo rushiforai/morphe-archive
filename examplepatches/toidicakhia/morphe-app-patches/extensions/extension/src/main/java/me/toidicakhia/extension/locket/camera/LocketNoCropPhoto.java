@@ -18,6 +18,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.Arrays;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
@@ -28,8 +29,59 @@ public final class LocketNoCropPhoto {
     private static final String TAG = "NoCropPhoto";
     private static final String SQUARE_CROP_ACTIVITY = "com.locket.media.SquareCropActivity";
     private static final int MAX_EDGE_PX = 1440;
+    private static final int MAX_CACHED_FILES = 5;
 
     private LocketNoCropPhoto() {
+    }
+
+    static boolean swapsDimensions(int orientation) {
+        return orientation == ExifInterface.ORIENTATION_ROTATE_90
+                || orientation == ExifInterface.ORIENTATION_ROTATE_270
+                || orientation == ExifInterface.ORIENTATION_TRANSPOSE
+                || orientation == ExifInterface.ORIENTATION_TRANSVERSE;
+    }
+
+    /**
+     * Returns {@code {rotateDegrees, scaleX, scaleY}} to apply in order
+     * ({@code postRotate} then {@code postScale}) for any EXIF orientation 1..8.
+     */
+    static float[] exifTransform(int orientation) {
+        switch (orientation) {
+            case ExifInterface.ORIENTATION_FLIP_HORIZONTAL:
+                return new float[]{0f, -1f, 1f};
+            case ExifInterface.ORIENTATION_ROTATE_180:
+                return new float[]{180f, 1f, 1f};
+            case ExifInterface.ORIENTATION_FLIP_VERTICAL:
+                return new float[]{0f, 1f, -1f};
+            case ExifInterface.ORIENTATION_TRANSPOSE:
+                return new float[]{90f, -1f, 1f};
+            case ExifInterface.ORIENTATION_ROTATE_90:
+                return new float[]{90f, 1f, 1f};
+            case ExifInterface.ORIENTATION_TRANSVERSE:
+                return new float[]{270f, -1f, 1f};
+            case ExifInterface.ORIENTATION_ROTATE_270:
+                return new float[]{270f, 1f, 1f};
+            default:
+                return new float[]{0f, 1f, 1f};
+        }
+    }
+
+    static void pruneOldTempFiles(File dir, int maxKeep) {
+        if (dir == null || !dir.isDirectory() || maxKeep < 0) {
+            return;
+        }
+        File[] files = dir.listFiles((d, name) -> name.startsWith("nocrop_") && name.endsWith(".jpg"));
+        if (files == null || files.length <= maxKeep) {
+            return;
+        }
+        Arrays.sort(files, (a, b) -> {
+            int cmp = Long.compare(b.lastModified(), a.lastModified());
+            return cmp != 0 ? cmp : b.getName().compareTo(a.getName());
+        });
+        for (int i = maxKeep; i < files.length; i++) {
+            //noinspection ResultOfMethodCallIgnored
+            files[i].delete();
+        }
     }
 
     static int[] foregroundRect(int srcWidth, int srcHeight, int canvasSize) {
@@ -100,8 +152,7 @@ public final class LocketNoCropPhoto {
         if (longest <= 0) {
             return null;
         }
-        boolean rotated = orientation == ExifInterface.ORIENTATION_ROTATE_90
-                || orientation == ExifInterface.ORIENTATION_ROTATE_270;
+        boolean rotated = swapsDimensions(orientation);
         int dispW = rotated ? bounds.outHeight : bounds.outWidth;
         int dispH = rotated ? bounds.outWidth : bounds.outHeight;
         if (dispW == dispH) {
@@ -122,18 +173,24 @@ public final class LocketNoCropPhoto {
         if (decoded == null) {
             return null;
         }
-        Bitmap src = rotate(decoded, orientation);
-        if (src == null) {
-            return null;
-        }
+        Bitmap src = null;
+        Bitmap out = null;
+        Bitmap blur = null;
         try {
+            src = rotate(decoded, orientation);
+            if (src == null) {
+                return null;
+            }
             int canvasSize = Math.min(MAX_EDGE_PX, Math.max(src.getWidth(), src.getHeight()));
-            Bitmap out = Bitmap.createBitmap(canvasSize, canvasSize, Bitmap.Config.ARGB_8888);
+            out = Bitmap.createBitmap(canvasSize, canvasSize, Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(out);
-            Bitmap blur = Bitmap.createScaledBitmap(src, 96, 96, true);
+            blur = Bitmap.createScaledBitmap(src, 96, 96, true);
             Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
             canvas.drawBitmap(blur, null, new Rect(0, 0, canvasSize, canvasSize), bgPaint);
-            blur.recycle();
+            if (blur != src && blur != decoded && !blur.isRecycled()) {
+                blur.recycle();
+            }
+            blur = null;
             canvas.drawColor(0x36000000);
             int[] fg = foregroundRect(src.getWidth(), src.getHeight(), canvasSize);
             Paint fgPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -143,14 +200,20 @@ public final class LocketNoCropPhoto {
             if (!dir.exists()) {
                 dir.mkdirs();
             }
+            pruneOldTempFiles(dir, MAX_CACHED_FILES - 1);
             File file = new File(dir, "nocrop_" + System.currentTimeMillis() + ".jpg");
             try (OutputStream os = new FileOutputStream(file)) {
                 out.compress(Bitmap.CompressFormat.JPEG, 90, os);
             }
-            out.recycle();
             return Uri.fromFile(file);
         } finally {
-            if (src != decoded && !src.isRecycled()) {
+            if (blur != null && blur != src && blur != decoded && !blur.isRecycled()) {
+                blur.recycle();
+            }
+            if (out != null && out != src && out != decoded && !out.isRecycled()) {
+                out.recycle();
+            }
+            if (src != null && src != decoded && !src.isRecycled()) {
                 src.recycle();
             }
             if (!decoded.isRecycled()) {
@@ -160,23 +223,22 @@ public final class LocketNoCropPhoto {
     }
 
     private static Bitmap rotate(Bitmap bitmap, int orientation) {
-        float degrees;
-        switch (orientation) {
-            case ExifInterface.ORIENTATION_ROTATE_90:
-                degrees = 90f;
-                break;
-            case ExifInterface.ORIENTATION_ROTATE_180:
-                degrees = 180f;
-                break;
-            case ExifInterface.ORIENTATION_ROTATE_270:
-                degrees = 270f;
-                break;
-            default:
-                return bitmap;
+        float[] transform = exifTransform(orientation);
+        float degrees = transform[0];
+        float scaleX = transform[1];
+        float scaleY = transform[2];
+        if (degrees == 0f && scaleX == 1f && scaleY == 1f) {
+            return bitmap;
         }
         Matrix matrix = new Matrix();
-        matrix.postRotate(degrees);
-        Bitmap rotated = Bitmap.createBitmap(bitmap, 0, 0, bitmap.getWidth(), bitmap.getHeight(), matrix, true);
+        if (degrees != 0f) {
+            matrix.postRotate(degrees);
+        }
+        if (scaleX != 1f || scaleY != 1f) {
+            matrix.postScale(scaleX, scaleY);
+        }
+        Bitmap rotated = Bitmap.createBitmap(
+                bitmap, 0, 0, bitmap.getWidth(), bitmap.getHeight(), matrix, true);
         return rotated != null ? rotated : bitmap;
     }
 }

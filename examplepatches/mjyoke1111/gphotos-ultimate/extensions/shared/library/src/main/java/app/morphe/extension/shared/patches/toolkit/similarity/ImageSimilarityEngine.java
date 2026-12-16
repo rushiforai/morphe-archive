@@ -146,15 +146,18 @@ public final class ImageSimilarityEngine {
             }
         }
 
-        clusters.removeIf(cluster -> cluster.size() <= 1);
+        java.util.Iterator<List<MediaItem>> it = clusters.iterator();
+        while (it.hasNext()) {
+            if (it.next().size() <= 1) it.remove();
+        }
 
         int cId = 1;
         for (List<MediaItem> cluster : clusters) {
-            cluster.sort((a, b) -> compareQuality(a, b));
+            java.util.Collections.sort(cluster, (a, b) -> compareQuality(a, b));
             for (int i = 0; i < cluster.size(); i++) {
-                MediaItem it = cluster.get(i);
-                it.clusterId = cId;
-                it.isDuplicate = (i > 0);
+                MediaItem item = cluster.get(i);
+                item.clusterId = cId;
+                item.isDuplicate = (i > 0);
             }
             cId++;
         }

@@ -435,7 +435,7 @@ private val POINTER_RUNTIME_CALLS_BY_FEATURE = mapOf(
 internal val gboardPointerOwnerComposerPatch = bytecodePatch(
     name = "Gboard Pointer Owner Composer",
     description = "Compose the admitted Gboard pointer-owner transformations in a verified order.",
-    default = false,
+    default = true,
 ) {
     // The 18.8.3 release renames the owner `Lagyw;` to `Lqmf;` and the dispatcher `Lagyx;` to
     // `Lqmg;`. English QWERTY Flick Case and Zhuyin Slide Input now support 18.8.3 release

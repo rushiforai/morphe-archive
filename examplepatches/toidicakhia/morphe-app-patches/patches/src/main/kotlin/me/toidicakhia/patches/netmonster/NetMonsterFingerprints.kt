@@ -59,16 +59,3 @@ val NetMonsterAppOnCreateFingerprint = Fingerprint(
     name = "onCreate",
     returnType = "V"
 )
-
-/**
- * PairIP license check invoked from the generated Application and its content
- * provider. A repacked APK is no longer recognized as a Play installation, so
- * the check is disabled to avoid the paywall/exit path.
- */
-val PairIpLicenseCheckFingerprint = Fingerprint(
-    definingClass = "Lcom/pairip/licensecheck/LicenseClient;",
-    name = "checkLicense",
-    parameters = listOf("Landroid/content/Context;"),
-    returnType = "V",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC)
-)

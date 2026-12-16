@@ -5,9 +5,9 @@
 ## Install
 
 1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager/releases).
-2. In Sources, add `https://github.com/Vtsalparmar/blinkit-morphe-patches` or [use the one-tap link](https://morphe.software/add-source?github=Vtsalparmar/blinkit-morphe-patches&app=com.grofers.customerapp).
-3. Select Blinkit and supply your own original supported ARM64-v8a APKM.
-4. Select patches, patch and install. All 14 patches in v0.0.4 are selected by default.
+2. In Sources, add `https://github.com/Vtsalparmar/blinkit-morphe-patches` or [use the one-tap link](https://morphe.software/add-source?github=Vtsalparmar/blinkit-morphe-patches).
+3. Select Blinkit or Blinkit Lit and supply the matching original ARM64-v8a APKM or APK.
+4. Select patches, patch and install. All 15 compatible patches for each app are selected by default.
 5. Open Profile → Patches Settings to manage supported controls.
 
 You can also import the MPP from [Releases](https://github.com/Vtsalparmar/blinkit-morphe-patches/releases) as a local patch source. MPP is not an APK.
@@ -16,11 +16,18 @@ Android may require uninstalling a differently signed installation. Back up impo
 
 ## Compatibility
 
-See the [patch reference](../PATCHES.md) for current supported versions. v0.0.4 was validated with Blinkit 18.44.0 (build 280180440), package com.grofers.customerapp, ARM64-v8a APKM, Morphe Manager 2.10.2 and Patcher 2.8.2. Other builds and architectures have not been validated. [Device testing details](device-tests.md).
+| App | Version | Build | Format |
+|---|---|---|---|
+| Blinkit | 18.45.1 | 280180451 | APKM |
+| Blinkit Lit | 18.43.0 | 280180430 | APK |
+
+Both ARM64-v8a targets passed owner-reported device testing with the unified candidate. Other builds are not supported. [Patch reference](../PATCHES.md).
 
 ## Feature notes
 
-- Insights replaces District while enabled; spending insights depend on available history.
+- Fix maps restores address selection and live delivery tracking using OpenStreetMap data through OpenFreeMap. No personal API key is needed. Map detail depends on available regional data. Tile requests reveal the viewed map area to the tile service; Blinkit's original address and delivery APIs remain in use.
+
+- Insights replaces District while enabled; spending insights depend on available history. Automatic sync can reuse older orders from a complete scan less than 24 hours old when recent orders match. Choose **Sync now** to rescan all pages, including older cancellations and refunds.
 - Live cart value excludes checkout charges.
 - Privacy patches reduce selected AppsFlyer analytics, not all tracking.
 - Refresh rate depends on your Android device.
@@ -35,6 +42,7 @@ See the [patch reference](../PATCHES.md) for current supported versions. v0.0.4 
 Use JDK 21 and the Gradle wrapper. Follow the [Morphe development setup guide](https://github.com/MorpheApp/morphe-documentation/blob/main/docs/morphe-development/1_setup.md) for package registry access.
 
 ```sh
+bash scripts/prepare-osm-assets.sh
 ./gradlew :patches:buildAndroid
 ```
 

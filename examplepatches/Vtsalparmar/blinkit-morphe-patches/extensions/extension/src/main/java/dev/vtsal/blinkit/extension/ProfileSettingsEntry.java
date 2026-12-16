@@ -22,7 +22,7 @@ public final class ProfileSettingsEntry {
     }
     public static void attachFragment(Object fragment){
         if(fragment==null)return;
-        try { Object v=fragment.getClass().getMethod("w3").invoke(fragment); if(v instanceof View)attachLegacy((View)v); }
+        try { Object v=fragment.getClass().getMethod("v3").invoke(fragment); if(v instanceof View)attachLegacy((View)v); }
         catch(ReflectiveOperationException | RuntimeException ignored){}
     }
     public static void attachLegacy(View v) {

@@ -1,5 +1,30 @@
 ## Unreleased
 
+### Features
+
+* **YouTube – Glass wide search bar:** Opt in to a translucent search bar that lets the header color show
+  through in light and dark themes (#178).
+* **YouTube – Glass thumbnail badges:** On Android 12 and later, opt in to frosted glass for the duration,
+  view count, like count, Watch later and queue badges on feed thumbnails, including during inline playback
+  on devices that support window blur (#140).
+* **YouTube – Classic channel header:** On YouTube 21.49 and later, opt in to a smaller, bold channel name
+  and labelled subscriber and video counts on a separate line below the handle (#184).
+
+* **YouTube Music – Disable music video in album:** Available in standard builds on compatible versions.
+  It is off for new installs and keeps existing choices. Look in RVX settings under **Player**
+  (**Miscellaneous** in the classic layout). Restart Music after changing it (#189).
+  YouTube's **Hide accessibility controls dialog** stays build-time opt-in on 20.45 and earlier:
+  it removes the prompt when patching and can't restore it in the app.
+
+### Bug Fixes
+
+* **YouTube – Feed video actions:** The Watch later button no longer appears on posts with multiple images.
+* **YouTube – Ghost mode and player icons:** Ghost mode uses a native-style outlined ghost when off and a
+  filled ghost when on. Video delay, queue, and reload match the top player controls in Automatic icon style,
+  and the Video delay icon no longer looks oversized (#188).
+* **YouTube – Force system font:** Playlist titles opened from You, You tab headings, channel and community
+  names, and emphasized text in Shorts descriptions stay bold without making the surrounding text bold (#181).
+
 ## [1.69.2](https://github.com/lavinhoque33/revanced-patches/compare/v1.69.1...v1.69.2) (2026-12-15)
 
 ### Bug Fixes

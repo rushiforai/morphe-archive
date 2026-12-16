@@ -1,50 +1,14 @@
 /*
- * Copyright 2025 Morphe.
- * https://github.com/MorpheApp/morphe-patches
- *
- * Original code hard forked from:
- * https://gitlab.com/ReVanced/revanced-patches/-/blob/main/patches/src/main/kotlin/app/revanced/util/BytecodeUtils.kt
- *
- * File-Specific License Notice (GPLv3 Section 7 Terms)
- *
- * This file is part of the Morphe patches project and is licensed under
- * the GNU General Public License version 3 (GPLv3), with the Additional
- * Terms under Section 7 described in the Morphe patches
- * LICENSE file: https://github.com/MorpheApp/morphe-patches/blob/main/NOTICE
- *
- * https://www.gnu.org/licenses/gpl-3.0.html
- *
- * File-Specific Exception to Section 7b:
- * -------------------------------------
- * Section 7b (Attribution Requirement) of the Morphe patches LICENSE
- * does not apply to THIS FILE. Use of this file does NOT require any
- * user-facing, in-application, or UI-visible attribution.
- *
- * For this file only, attribution under Section 7b is satisfied by
- * retaining this comment block in the source code of this file.
- *
- * Distribution and Derivative Works:
- * ----------------------------------
- * This comment block MUST be preserved in all copies, distributions,
- * and derivative works of this file, whether in source or modified
- * form.
- *
- * All other terms of the Morphe Patches LICENSE, including Section 7c
- * (Project Name Restriction) and the GPLv3 itself, remain fully
- * applicable to this file.
- */
-
-
-/*
- * Forked from:
- * https://gitlab.com/ReVanced/revanced-patches/-/blob/main/patches/src/main/kotlin/app/revanced/util/BytecodeUtils.kt
+ * Copyright 2025 Morphe (https://github.com/MorpheApp/morphe-patches)
+ * Hard forked from ReVanced (https://gitlab.com/ReVanced/revanced-patches).
+ * Licensed under GNU GPLv3 with Additional Terms under Section 7 (see NOTICE).
+ * Section 7b attribution satisfied by retaining this comment block.
  */
 @file:Suppress("CONTEXT_RECEIVERS_DEPRECATED")
 
 package app.morphe.util
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.InstructionFilter
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
@@ -55,716 +19,86 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField
-import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
-import app.morphe.patches.shared.misc.mapping.ResourceType
-import app.morphe.patches.shared.misc.mapping.getResourceId
-import app.morphe.patches.shared.misc.mapping.resourceMappingPatch
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcode.CONST_STRING
-import com.android.tools.smali.dexlib2.Opcode.MOVE_RESULT
-import com.android.tools.smali.dexlib2.Opcode.MOVE_RESULT_OBJECT
-import com.android.tools.smali.dexlib2.Opcode.MOVE_RESULT_WIDE
-import com.android.tools.smali.dexlib2.Opcode.RETURN
-import com.android.tools.smali.dexlib2.Opcode.RETURN_OBJECT
-import com.android.tools.smali.dexlib2.Opcode.RETURN_WIDE
-import com.android.tools.smali.dexlib2.iface.ClassDef
-import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.MethodImplementation
-import com.android.tools.smali.dexlib2.iface.MethodParameter
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
-import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
-import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.Reference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import com.android.tools.smali.dexlib2.immutable.ImmutableField
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import com.android.tools.smali.dexlib2.Opcode.*
+import com.android.tools.smali.dexlib2.iface.*
+import com.android.tools.smali.dexlib2.iface.instruction.*
+import com.android.tools.smali.dexlib2.iface.reference.*
+import com.android.tools.smali.dexlib2.immutable.*
 import com.android.tools.smali.dexlib2.util.MethodUtil
 
+fun MutableClass.findMutableMethodOf(method: MethodReference) = methods.first { MethodUtil.methodSignaturesMatch(it, method) }
 
-/**
- * Adds public [AccessFlags] and removes private and protected flags (if present).
- */
-internal fun Int.toPublicAccessFlags(): Int {
-    return this.or(AccessFlags.PUBLIC.value)
-        .and(AccessFlags.PROTECTED.value.inv())
-        .and(AccessFlags.PRIVATE.value.inv())
+fun MutableMethod.injectHideViewCall(insertIndex: Int, viewRegister: Int, classDescriptor: String, targetMethod: String) {
+    val invoke = if (viewRegister < 16) "invoke-static { v$viewRegister }" else "invoke-static/range { v$viewRegister .. v$viewRegister }"
+    addInstruction(insertIndex, "$invoke, $classDescriptor->$targetMethod(Landroid/view/View;)V")
 }
 
-/**
- * Find the [MutableMethod] from a given [Method] in a [MutableClass].
- *
- * @param method The [Method] to find.
- * @return The [MutableMethod].
- */
-fun MutableClass.findMutableMethodOf(method: MethodReference) = this.methods.first {
-    MethodUtil.methodSignaturesMatch(it, method)
-}
-
-/**
- * Apply a transform to all methods of the class.
- *
- * @param transform The transformation function. Accepts a [MutableMethod] and returns a transformed [MutableMethod].
- */
-fun MutableClass.transformMethods(transform: MutableMethod.() -> MutableMethod) {
-    val transformedMethods = methods.map { it.transform() }
-    methods.clear()
-    methods.addAll(transformedMethods)
-}
-
-/**
- * Inject a call to a method that hides a view.
- *
- * @param insertIndex The index to insert the call at.
- * @param viewRegister The register of the view to hide.
- * @param classDescriptor The descriptor of the class that contains the method.
- * @param targetMethod The name of the method to call.
- */
-fun MutableMethod.injectHideViewCall(
-    insertIndex: Int,
-    viewRegister: Int,
-    classDescriptor: String,
-    targetMethod: String,
-) {
-    val invoke = if (viewRegister < 16) {
-        "invoke-static { v$viewRegister }"
-    } else {
-        "invoke-static/range { v$viewRegister .. v$viewRegister }"
-    }
-    addInstruction(
-        insertIndex,
-        "$invoke, $classDescriptor->$targetMethod(Landroid/view/View;)V",
-    )
-}
-
-/**
- * Inserts instructions at a given index, using the existing control flow label at that index.
- * Inserted instructions can have its own control flow labels as well.
- *
- * Effectively this changes the code from:
- * :label
- * (original code)
- *
- * Into:
- * :label
- * (patch code)
- * (original code)
- */
-fun MutableMethod.addInstructionsAtControlFlowLabel(
-    insertIndex: Int,
-    instructions: String,
-    vararg externalLabels: ExternalLabel
-) {
-    // Duplicate original instruction and add to +1 index.
+fun MutableMethod.addInstructionsAtControlFlowLabel(insertIndex: Int, instructions: String, vararg externalLabels: ExternalLabel) {
     addInstruction(insertIndex + 1, getInstruction(insertIndex))
-
-    // Add patch code at same index as duplicated instruction,
-    // so it uses the original instruction control flow label.
     addInstructionsWithLabels(insertIndex + 1, instructions, *externalLabels)
-
-    // Remove original non duplicated instruction.
     removeInstruction(insertIndex)
-
-    // Original instruction is now after the inserted patch instructions,
-    // and the original control flow label is on the first instruction of the patch code.
 }
 
-/**
- * Get the index of the first instruction with the id of the given resource id name.
- *
- * Requires [resourceMappingPatch] as a dependency.
- *
- * @param resourceName the name of the resource to find the id for.
- * @return the index of the first instruction with the id of the given resource name, or -1 if not found.
- * @throws PatchException if the resource cannot be found.
- * @see [indexOfFirstResourceIdOrThrow], [indexOfFirstLiteralInstructionReversed]
- */
-fun Method.indexOfFirstResourceId(resourceName: String): Int {
-    return indexOfFirstLiteralInstruction(getResourceId(ResourceType.ID, resourceName))
-}
+fun Method.indexOfFirstLiteralInstruction(literal: Long) =
+    implementation?.instructions?.indexOfFirst { (it as? WideLiteralInstruction)?.wideLiteral == literal } ?: -1
 
-/**
- * Get the index of the first instruction with the id of the given resource name or throw a [PatchException].
- *
- * Requires [resourceMappingPatch] as a dependency.
- *
- * @throws [PatchException] if the resource is not found, or the method does not contain the resource id literal value.
- * @see [indexOfFirstResourceId], [indexOfFirstLiteralInstructionReversedOrThrow]
- */
-fun Method.indexOfFirstResourceIdOrThrow(resourceName: String): Int {
-    val index = indexOfFirstResourceId(resourceName)
-    if (index < 0) {
-        throw PatchException("Found resource id for: '$resourceName' but method does not contain the id: $this")
-    }
+fun Method.indexOfFirstLiteralInstructionOrThrow(literal: Long): Int =
+    indexOfFirstLiteralInstruction(literal).takeIf { it >= 0 } ?: throw PatchException("Could not find long literal: $literal")
 
-    return index
-}
-
-/**
- * Find the index of the first literal instruction with the given long value.
- *
- * @return the first literal instruction with the value, or -1 if not found.
- * @see indexOfFirstLiteralInstructionOrThrow
- */
-fun Method.indexOfFirstLiteralInstruction(literal: Long) = implementation?.let {
-    it.instructions.indexOfFirst { instruction ->
-        (instruction as? WideLiteralInstruction)?.wideLiteral == literal
-    }
-} ?: -1
-
-/**
- * Find the index of the first literal instruction with the given long value,
- * or throw an exception if not found.
- *
- * @return the first literal instruction with the value, or throws [PatchException] if not found.
- */
-fun Method.indexOfFirstLiteralInstructionOrThrow(literal: Long): Int {
-    val index = indexOfFirstLiteralInstruction(literal)
-    if (index < 0) throw PatchException("Could not find long literal: $literal")
-    return index
-}
-
-/**
- * Find the index of the first literal instruction with the given float value.
- *
- * @return the first literal instruction with the value, or -1 if not found.
- * @see indexOfFirstLiteralInstructionOrThrow
- */
-fun Method.indexOfFirstLiteralInstruction(literal: Float) =
-    indexOfFirstLiteralInstruction(literal.toRawBits().toLong())
-
-/**
- * Find the index of the first literal instruction with the given float value,
- * or throw an exception if not found.
- *
- * @return the first literal instruction with the value, or throws [PatchException] if not found.
- */
-fun Method.indexOfFirstLiteralInstructionOrThrow(literal: Float): Int {
-    val index = indexOfFirstLiteralInstruction(literal)
-    if (index < 0) throw PatchException("Could not find float literal: $literal")
-    return index
-}
-
-/**
- * Find the index of the first literal instruction with the given double value.
- *
- * @return the first literal instruction with the value, or -1 if not found.
- * @see indexOfFirstLiteralInstructionOrThrow
- */
-fun Method.indexOfFirstLiteralInstruction(literal: Double) =
-    indexOfFirstLiteralInstruction(literal.toRawBits())
-
-/**
- * Find the index of the first literal instruction with the given double value,
- * or throw an exception if not found.
- *
- * @return the first literal instruction with the value, or throws [PatchException] if not found.
- */
-fun Method.indexOfFirstLiteralInstructionOrThrow(literal: Double): Int {
-    val index = indexOfFirstLiteralInstruction(literal)
-    if (index < 0) throw PatchException("Could not find double literal: $literal")
-    return index
-}
-
-/**
- * Find the index of the last literal instruction with the given value.
- *
- * @return the last literal instruction with the value, or -1 if not found.
- * @see indexOfFirstLiteralInstructionOrThrow
- */
-fun Method.indexOfFirstLiteralInstructionReversed(literal: Long) = implementation?.let {
-    it.instructions.indexOfLast { instruction ->
-        (instruction as? WideLiteralInstruction)?.wideLiteral == literal
-    }
-} ?: -1
-
-/**
- * Find the index of the last wide literal instruction with the given long value,
- * or throw an exception if not found.
- *
- * @return the last literal instruction with the value, or throws [PatchException] if not found.
- */
-fun Method.indexOfFirstLiteralInstructionReversedOrThrow(literal: Long): Int {
-    val index = indexOfFirstLiteralInstructionReversed(literal)
-    if (index < 0) throw PatchException("Could not find long literal: $literal")
-    return index
-}
-
-/**
- * Find the index of the last literal instruction with the given float value.
- *
- * @return the last literal instruction with the value, or -1 if not found.
- * @see indexOfFirstLiteralInstructionOrThrow
- */
-fun Method.indexOfFirstLiteralInstructionReversed(literal: Float) =
-    indexOfFirstLiteralInstructionReversed(literal.toRawBits().toLong())
-
-/**
- * Find the index of the last wide literal instruction with the given float value,
- * or throw an exception if not found.
- *
- * @return the last literal instruction with the value, or throws [PatchException] if not found.
- */
-fun Method.indexOfFirstLiteralInstructionReversedOrThrow(literal: Float): Int {
-    val index = indexOfFirstLiteralInstructionReversed(literal)
-    if (index < 0) throw PatchException("Could not find float literal: $literal")
-    return index
-}
-
-/**
- * Find the index of the last literal instruction with the given double value.
- *
- * @return the last literal instruction with the value, or -1 if not found.
- * @see indexOfFirstLiteralInstructionOrThrow
- */
-fun Method.indexOfFirstLiteralInstructionReversed(literal: Double) =
-    indexOfFirstLiteralInstructionReversed(literal.toRawBits())
-
-/**
- * Find the index of the last wide literal instruction with the given double value,
- * or throw an exception if not found.
- *
- * @return the last literal instruction with the value, or throws [PatchException] if not found.
- */
-fun Method.indexOfFirstLiteralInstructionReversedOrThrow(literal: Double): Int {
-    val index = indexOfFirstLiteralInstructionReversed(literal)
-    if (index < 0) throw PatchException("Could not find double literal: $literal")
-    return index
-}
-
-/**
- * Check if the method contains a literal with the given long value.
- *
- * @return if the method contains a literal with the given value.
- */
 fun Method.containsLiteralInstruction(literal: Long) = indexOfFirstLiteralInstruction(literal) >= 0
 
-/**
- * Check if the method contains a literal with the given float value.
- *
- * @return if the method contains a literal with the given value.
- */
-fun Method.containsLiteralInstruction(literal: Float) = indexOfFirstLiteralInstruction(literal) >= 0
-
-/**
- * Check if the method contains a literal with the given double value.
- *
- * @return if the method contains a literal with the given value.
- */
-fun Method.containsLiteralInstruction(literal: Double) = indexOfFirstLiteralInstruction(literal) >= 0
-
-/**
- * Traverse the class hierarchy starting from the given root class.
- *
- * @param targetClass the class to start traversing the class hierarchy from.
- * @param callback function that is called for every class in the hierarchy.
- */
-fun BytecodePatchContext.traverseClassHierarchy(targetClass: MutableClass, callback: MutableClass.() -> Unit) {
-    callback(targetClass)
-
-    targetClass.superclass ?: return
-
-    mutableClassDefByOrNull(targetClass.superclass!!)?.let {
-        traverseClassHierarchy(it, callback)
-    }
-}
-
-/**
- * Get the [Reference] of an [Instruction] as [T].
- *
- * @param T The type of [Reference] to cast to.
- * @return The [Reference] as [T] or null
- * if the [Instruction] is not a [ReferenceInstruction] or the [Reference] is not of type [T].
- * @see ReferenceInstruction
- */
 inline fun <reified T : Reference> Instruction.getReference() = (this as? ReferenceInstruction)?.reference as? T
 
-/**
- * @return The mutable method for this method call reference.
- */
-context(patchContext: BytecodePatchContext)
-fun MethodReference.getMutableMethod(): MutableMethod = with(patchContext) {
-    return mutableClassDefBy(this@getMutableMethod.definingClass).methods.first { classMethod ->
-        MethodUtil.methodSignaturesMatch(classMethod, this@getMutableMethod)
-    }
-}
-
-/**
- * @return The index of the first opcode specified, or -1 if not found.
- * @see indexOfFirstInstructionOrThrow
- */
-fun Method.indexOfFirstInstruction(targetOpcode: Opcode): Int = indexOfFirstInstruction(0, targetOpcode)
-
-/**
- * @param startIndex Optional starting index to start searching from.
- * @return The index of the first opcode specified, or -1 if not found.
- * @see indexOfFirstInstructionOrThrow
- */
-fun Method.indexOfFirstInstruction(startIndex: Int = 0, targetOpcode: Opcode): Int =
-    indexOfFirstInstruction(startIndex) {
-        opcode == targetOpcode
-    }
-
-/**
- * Get the index of the first [Instruction] that matches the predicate, starting from [startIndex].
- *
- * @param startIndex Optional starting index to start searching from.
- * @return -1 if the instruction is not found.
- * @see indexOfFirstInstructionOrThrow
- */
+fun Method.indexOfFirstInstruction(targetOpcode: Opcode) = indexOfFirstInstruction(0, targetOpcode)
+fun Method.indexOfFirstInstruction(startIndex: Int = 0, targetOpcode: Opcode) = indexOfFirstInstruction(startIndex) { opcode == targetOpcode }
 fun Method.indexOfFirstInstruction(startIndex: Int = 0, filter: Instruction.() -> Boolean): Int {
-    var instructions = this.implementation?.instructions ?: return -1
-    if (startIndex != 0) {
-        instructions = instructions.drop(startIndex)
-    }
-    val index = instructions.indexOfFirst(filter)
-
-    return if (index >= 0) {
-        startIndex + index
-    } else {
-        -1
-    }
+    val insns = implementation?.instructions ?: return -1
+    val idx = (if (startIndex != 0) insns.drop(startIndex) else insns).indexOfFirst(filter)
+    return if (idx >= 0) startIndex + idx else -1
 }
 
-/**
- * @return The index of the first opcode specified
- * @throws PatchException
- * @see indexOfFirstInstruction
- */
-fun Method.indexOfFirstInstructionOrThrow(targetOpcode: Opcode): Int = indexOfFirstInstructionOrThrow(0, targetOpcode)
-
-/**
- * @return The index of the first opcode specified, starting from the index specified.
- * @throws PatchException
- * @see indexOfFirstInstruction
- */
-fun Method.indexOfFirstInstructionOrThrow(startIndex: Int = 0, targetOpcode: Opcode): Int =
-    indexOfFirstInstructionOrThrow(startIndex) {
-        opcode == targetOpcode
-    }
-
-/**
- * Get the index of the first [Instruction] that matches the predicate, starting from [startIndex].
- *
- * @return The index of the instruction.
- * @throws PatchException
- * @see indexOfFirstInstruction
- */
-fun Method.indexOfFirstInstructionOrThrow(startIndex: Int = 0, filter: Instruction.() -> Boolean): Int {
-    val index = indexOfFirstInstruction(startIndex, filter)
-    if (index < 0) {
-        throw PatchException("Could not find instruction index")
-    }
-
-    return index
-}
+fun Method.indexOfFirstInstructionOrThrow(targetOpcode: Opcode) = indexOfFirstInstructionOrThrow(0, targetOpcode)
+fun Method.indexOfFirstInstructionOrThrow(startIndex: Int = 0, targetOpcode: Opcode) = indexOfFirstInstructionOrThrow(startIndex) { opcode == targetOpcode }
+fun Method.indexOfFirstInstructionOrThrow(startIndex: Int = 0, filter: Instruction.() -> Boolean): Int =
+    indexOfFirstInstruction(startIndex, filter).takeIf { it >= 0 } ?: throw PatchException("Could not find instruction index")
 
 fun Method.indexOfFirstStringInstruction(str: String) =
-    indexOfFirstInstruction {
-        opcode == CONST_STRING &&
-                getReference<StringReference>()?.string == str
-    }
+    indexOfFirstInstruction { opcode == CONST_STRING && getReference<StringReference>()?.string == str }
 
-fun Method.indexOfFirstStringInstructionOrThrow(str: String): Int {
-    val index = indexOfFirstStringInstruction(str)
-    if (index < 0) {
-        throw PatchException("Found string value for: '$str' but method does not contain the id: $this")
-    }
+fun Method.indexOfFirstStringInstructionOrThrow(str: String): Int =
+    indexOfFirstStringInstruction(str).takeIf { it >= 0 }
+        ?: throw PatchException("Found string value for: '$str' but method does not contain the id: $this")
 
-    return index
-}
+fun Method.findInstructionIndicesReversed(filter: Instruction.() -> Boolean): List<Int> =
+    instructions.withIndex().filter { (_, ins) -> filter(ins) }.map { (i, _) -> i }.asReversed()
 
-/**
- * Get the index of matching instruction,
- * starting from and [startIndex] and searching down.
- *
- * @param startIndex Optional starting index to search down from. Searching includes the start index.
- * @return -1 if the instruction is not found.
- * @see indexOfFirstInstructionReversedOrThrow
- */
-fun Method.indexOfFirstInstructionReversed(startIndex: Int? = null, targetOpcode: Opcode): Int =
-    indexOfFirstInstructionReversed(startIndex) {
-        opcode == targetOpcode
-    }
+fun Method.findInstructionIndicesReversedOrThrow(filter: Instruction.() -> Boolean): List<Int> =
+    findInstructionIndicesReversed(filter).ifEmpty { throw PatchException("No matching instructions found in: $this") }
 
-/**
- * Get the index of matching instruction,
- * starting from and [startIndex] and searching down.
- *
- * @param startIndex Optional starting index to search down from. Searching includes the start index.
- * @return -1 if the instruction is not found.
- * @see indexOfFirstInstructionReversedOrThrow
- */
-fun Method.indexOfFirstInstructionReversed(startIndex: Int? = null, filter: Instruction.() -> Boolean): Int {
-    var instructions = this.implementation?.instructions ?: return -1
-    if (startIndex != null) {
-        instructions = instructions.take(startIndex + 1)
-    }
-
-    return instructions.indexOfLast(filter)
-}
-
-/**
- * Get the index of matching instruction,
- * starting from the end of the method and searching down.
- *
- * @return -1 if the instruction is not found.
- */
-fun Method.indexOfFirstInstructionReversed(targetOpcode: Opcode): Int = indexOfFirstInstructionReversed {
-    opcode == targetOpcode
-}
-
-/**
- * Get the index of matching instruction,
- * starting from [startIndex] and searching down.
- *
- * @param startIndex Optional starting index to search down from. Searching includes the start index.
- * @return The index of the instruction.
- * @see indexOfFirstInstructionReversed
- */
-fun Method.indexOfFirstInstructionReversedOrThrow(startIndex: Int? = null, targetOpcode: Opcode): Int =
-    indexOfFirstInstructionReversedOrThrow(startIndex) {
-        opcode == targetOpcode
-    }
-
-/**
- * Get the index of matching instruction,
- * starting from the end of the method and searching down.
- *
- * @return -1 if the instruction is not found.
- */
-fun Method.indexOfFirstInstructionReversedOrThrow(targetOpcode: Opcode): Int = indexOfFirstInstructionReversedOrThrow {
-    opcode == targetOpcode
-}
-
-/**
- * Get the index of matching instruction,
- * starting from [startIndex] and searching down.
- *
- * @param startIndex Optional starting index to search down from. Searching includes the start index.
- * @return The index of the instruction.
- * @see indexOfFirstInstructionReversed
- */
-fun Method.indexOfFirstInstructionReversedOrThrow(startIndex: Int? = null, filter: Instruction.() -> Boolean): Int {
-    val index = indexOfFirstInstructionReversed(startIndex, filter)
-
-    if (index < 0) {
-        throw PatchException("Could not find instruction index")
-    }
-
-    return index
-}
-
-/**
- * @return A list of indices of the instructions in reverse order.
- *  _Returns an empty list if no indices are found_
- *  @see findInstructionIndicesReversedOrThrow
- */
-fun Method.findInstructionIndicesReversed(filter: Instruction.() -> Boolean): List<Int> = instructions
-    .withIndex()
-    .filter { (_, instruction) -> filter(instruction) }
-    .map { (index, _) -> index }
-    .asReversed()
-
-/**
- * @return A list of indices of the instructions in reverse order.
- * @throws PatchException if no matching indices are found.
- */
-fun Method.findInstructionIndicesReversedOrThrow(filter: Instruction.() -> Boolean): List<Int> {
-    val indexes = findInstructionIndicesReversed(filter)
-    if (indexes.isEmpty()) throw PatchException("No matching instructions found in: $this")
-
-    return indexes
-}
-
-/**
- * @return A list of indices of the opcode in reverse order.
- *  _Returns an empty list if no indices are found_
- * @see findInstructionIndicesReversedOrThrow
- */
-fun Method.findInstructionIndicesReversed(opcode: Opcode): List<Int> =
-    findInstructionIndicesReversed { this.opcode == opcode }
-
-/**
- * @return A list of indices of the opcode in reverse order.
- * @throws PatchException if no matching indices are found.
- */
-fun Method.findInstructionIndicesReversedOrThrow(opcode: Opcode): List<Int> {
-    val instructions = findInstructionIndicesReversed(opcode)
-    if (instructions.isEmpty()) throw PatchException("Could not find opcode: $opcode in: $this")
-
-    return instructions
-}
-
-/**
- * @return A list of indices of the instructions in reverse order.
- * _Returns an empty list if no indices are found_
- * @throws PatchException if no matching indices are found.
- */
-fun Method.findInstructionIndicesReversed(filter: InstructionFilter): List<Int> {
-    val method = this
-    return findInstructionIndicesReversed {
-        filter.matches(method, this)
-    }
-}
-
-/**
- * @return A list of indices of the instructions in reverse order.
- * @throws PatchException if no matching indices are found.
- */
-fun Method.findInstructionIndicesReversedOrThrow(filter: InstructionFilter): List<Int> {
-    val indexes = findInstructionIndicesReversed(filter)
-    if (indexes.isEmpty()) throw PatchException("No matching instructions found in: $this")
-
-    return indexes
-}
-
-/**
- * Overrides the first move result with an extension call.
- * Suitable for calls to extension code to override boolean and integer values.
- */
-internal fun MutableMethod.insertLiteralOverride(literal: Long, extensionMethodDescriptor: String) {
-    val literalIndex = indexOfFirstLiteralInstructionOrThrow(literal)
-    insertLiteralOverride(literalIndex, extensionMethodDescriptor)
-}
+internal fun MutableMethod.insertLiteralOverride(literal: Long, extensionMethodDescriptor: String) =
+    insertLiteralOverride(indexOfFirstLiteralInstructionOrThrow(literal), extensionMethodDescriptor)
 
 internal fun MutableMethod.insertLiteralOverride(literalIndex: Int, extensionMethodDescriptor: String) {
-    // TODO: make this work with objects and wide primitive values.
     val index = indexOfFirstInstructionOrThrow(literalIndex, MOVE_RESULT)
-    val register = getInstruction<OneRegisterInstruction>(index).registerA
-
-    val operation = if (register < 16) {
-        "invoke-static { v$register }"
-    } else {
-        "invoke-static/range { v$register .. v$register }"
-    }
-
-    addInstructions(
-        index + 1,
-        """
-            $operation, $extensionMethodDescriptor
-            move-result v$register
-        """
-    )
+    val reg = getInstruction<OneRegisterInstruction>(index).registerA
+    val op = if (reg < 16) "invoke-static { v$reg }" else "invoke-static/range { v$reg .. v$reg }"
+    addInstructions(index + 1, "$op, $extensionMethodDescriptor\nmove-result v$reg")
 }
 
-/**
- * Overrides a literal value result with a constant value.
- */
-internal fun MutableMethod.insertLiteralOverride(literal: Long, override: Boolean) {
-    val literalIndex = indexOfFirstLiteralInstructionOrThrow(literal)
-    return insertLiteralOverride(literalIndex, override)
-}
+internal fun MutableMethod.insertLiteralOverride(literal: Long, override: Boolean) =
+    insertLiteralOverride(indexOfFirstLiteralInstructionOrThrow(literal), override)
 
-/**
- * Constant value override of the first MOVE_RESULT after the index parameter.
- */
 internal fun MutableMethod.insertLiteralOverride(literalIndex: Int, override: Boolean) {
     val index = indexOfFirstInstructionOrThrow(literalIndex, MOVE_RESULT)
-    val register = getInstruction<OneRegisterInstruction>(index).registerA
-    val overrideValue = if (override) "0x1" else "0x0"
-
-    addInstruction(
-        index + 1,
-        "const v$register, $overrideValue"
-    )
+    val reg = getInstruction<OneRegisterInstruction>(index).registerA
+    addInstruction(index + 1, "const v$reg, ${override.toHexString()}")
 }
 
-/**
- * Called for _all_ methods with the given literal value.
- * Method indices are iterated from last to first.
- */
-fun BytecodePatchContext.forEachLiteralValueInstruction(
-    literal: Long,
-    block: MutableMethod.(matchingIndex: Int) -> Unit,
-) {
-    val matchingIndexes = ArrayList<Int>()
-
-    classDefForEach { classDef ->
-        classDef.methods.forEach { method ->
-            method.implementation?.instructions?.let { instructions ->
-                matchingIndexes.clear()
-
-                instructions.forEachIndexed { index, instruction ->
-                    if ((instruction as? WideLiteralInstruction)?.wideLiteral == literal) {
-                        matchingIndexes.add(index)
-                    }
-                }
-
-                if (matchingIndexes.isNotEmpty()) {
-                    val mutableMethod = mutableClassDefBy(classDef).findMutableMethodOf(method)
-                    matchingIndexes.asReversed().forEach { index ->
-                        block.invoke(mutableMethod, index)
-                    }
-                }
-            }
-        }
-    }
-
-}
-
-/**
- * Additional registers effectively take the place of the pX parameters (p0, p1, p2, etc)
- * and contain the original contents of the method parameters.
- * Added registers always start at index: `originalMethod.implementation!!.registerCount` of the
- * original uncloned method.
- *
- * **Fingerprint match indexes will be increased positively by [numberOfParameterRegistersLogical]**.
- */
-context(patchContext: BytecodePatchContext)
-fun Method.cloneMutableAndPreserveParameters() = with(patchContext) {
-    cloneMutableAndPreserveParameters(
-        mutableClassDefBy(definingClass)
-    )
-}
-
-/**
- * Additional registers effectively take the place of the pX parameters (p0, p1, p2, etc)
- * and contain the original contents of the method parameters.
- * Added registers always start at index: `originalMethod.implementation!!.registerCount` of the
- * original uncloned method.
- *
- * **Fingerprint match indexes will be increased positively by [numberOfParameterRegistersLogical]**.
- */
-fun Method.cloneMutableAndPreserveParameters(mutableClass : MutableClass) : MutableMethod {
-    check (!AccessFlags.STATIC.isSet(accessFlags) || parameters.isNotEmpty()) {
-        "Static methods have no parameter registers to preserve"
-    }
-
-    val clonedMethod = cloneMutable(
-        additionalRegisters = numberOfParameterRegisters
-    )
-
-    // Replace existing method with cloned with more registers.
-    mutableClass.methods.apply {
-        remove(this@cloneMutableAndPreserveParameters)
-        add(clonedMethod)
-    }
-
-    return clonedMethod
-}
-
-/**
- * Adapted from BiliRoamingX:
- * https://github.com/BiliRoamingX/BiliRoamingX/blob/ae58109f3acdd53ec2d2b3fb439c2a2ef1886221/patches/src/main/kotlin/app/revanced/patches/bilibili/utils/Extenstions.kt#L51
- *
- * Additional registers effectively take the place of the pX parameters (p0, p1, p2, etc)
- * and contain the original contents of the method parameters.
- * Added registers always start at index: `originalMethod.implementation!!.registerCount` of the
- * original uncloned method.
- *
- * **Fingerprint match indexes will be increased positively by [additionalRegisters]**.
- */
 fun Method.cloneMutable(
     name: String = this.name,
     accessFlags: Int = this.accessFlags,
@@ -772,600 +106,158 @@ fun Method.cloneMutable(
     returnType: String = this.returnType,
     additionalRegisters: Int = 0,
 ): MutableMethod {
-    check(additionalRegisters >= 0) {
-        "Additional registers cannot be negative"
+    check(additionalRegisters >= 0) { "Additional registers cannot be negative" }
+    val hasImpl = implementation != null
+    val oldP0 = if (hasImpl) p0Register else 0
+    val clonedImpl = implementation?.let {
+        ImmutableMethodImplementation(it.registerCount + additionalRegisters, it.instructions, it.tryBlocks, it.debugItems)
     }
-
-    val implementationExists = implementation != null
-    val oldFirstParameterRegister = if (implementationExists) p0Register else 0
-
-    val clonedImplementation = implementation?.let {
-        ImmutableMethodImplementation(
-            it.registerCount + additionalRegisters,
-            it.instructions,
-            it.tryBlocks,
-            it.debugItems,
-        )
-    }
-
-    return ImmutableMethod(
-        definingClass,
-        name,
-        parameters,
-        returnType,
-        accessFlags,
-        annotations,
-        hiddenApiRestrictions,
-        clonedImplementation
-    ).toMutable().apply {
-        var insertIndex = 0
-        var addedInstructions = 0
-        val isNotStatic = !AccessFlags.STATIC.isSet(accessFlags)
-
-        if (implementationExists && additionalRegisters > 0 && (parameters.isNotEmpty() || isNotStatic)) {
-            var destReg = oldFirstParameterRegister
-            var pReg = 0
-
-            // Handle `this`.
-            if (isNotStatic) {
-                addInstructions(insertIndex++, "move-object/from16 v$destReg, p$pReg")
-                addedInstructions++
-                destReg += 1
-                pReg += 1
+    return ImmutableMethod(definingClass, name, parameters, returnType, accessFlags, annotations, hiddenApiRestrictions, clonedImpl).toMutable().apply {
+        val isInstance = !AccessFlags.STATIC.isSet(accessFlags)
+        if (hasImpl && additionalRegisters > 0 && (parameters.isNotEmpty() || isInstance)) {
+            var idx = 0
+            var added = 0
+            var dest = oldP0
+            var src = 0
+            if (isInstance) {
+                addInstructions(idx++, "move-object/from16 v$dest, p$src")
+                added++
+                dest++
+                src++
             }
-
-            // Handle method parameters.
-            for (parameter in parameters) {
-                val opcode = when (parameter.type) {
-                    "J", "D" -> "move-wide/from16"
-                    else -> {
-                        if (parameter.type.startsWith('L') || parameter.type.startsWith('[')) {
-                            "move-object/from16"
-                        } else {
-                            "move/from16"
-                        }
-                    }
+            for (p in parameters) {
+                val op = when {
+                    p.type == "J" || p.type == "D" -> "move-wide/from16"
+                    p.type.startsWith('L') || p.type.startsWith('[') -> "move-object/from16"
+                    else -> "move/from16"
                 }
-
-                addInstructions(insertIndex++, "$opcode v$destReg, p$pReg")
-                addedInstructions++
-
-                val width = if (opcode.startsWith("move-wide")) 2 else 1
-                destReg += width
-                pReg += width
+                addInstructions(idx++, "$op v$dest, p$src")
+                added++
+                val w = if (op == "move-wide/from16") 2 else 1
+                dest += w
+                src += w
             }
-
-            if (addedInstructions != numberOfParameterRegistersLogical) {
-                throw IllegalStateException(
-                    "Added instructions do not match additional registers " +
-                            "addedInstructions: $addedInstructions " +
-                            "numberOfParameterRegistersLogical: $numberOfParameterRegistersLogical"
-                )
+            if (added != numberOfParameterRegistersLogical) {
+                throw IllegalStateException("Added instructions ($added) != parameter registers ($numberOfParameterRegistersLogical)")
             }
         }
     }
 }
 
-fun Boolean.toHexString(): String = if (this) "0x1" else "0x0"
+fun Boolean.toHexString() = if (this) "0x1" else "0x0"
 
-/**
- * @return The number of registers for all parameters, including p0.
- * This includes 2 registers for each wide parameter.
- */
-val Method.numberOfParameterRegisters: Int
-    get() {
-        var count = 0
-
-        if (!AccessFlags.STATIC.isSet(accessFlags)) {
-            count += 1
-        }
-
-        for (param in parameters) {
-            count += when (param.type) {
-                "J", "D" -> 2   // wide
-                else -> 1       // normal
-            }
-        }
-
-        return count
-    }
-
-/**
- * @return The number of parameter registers, including p0 as 'this' if method is not static.
- *   This differs from [numberOfParameterRegisters] in that long/double parameters are counted only once each.
- */
 val Method.numberOfParameterRegistersLogical: Int
-    get() = parameters.count() + if (AccessFlags.STATIC.isSet(accessFlags)) {
-        0
-    } else {
-        1
-    }
+    get() = parameters.size + if (AccessFlags.STATIC.isSet(accessFlags)) 0 else 1
 
-/**
- * @return the actual register number of p0 for this method.
- * Throws if the method has no implementation.
- */
 val Method.p0Register: Int
     get() {
         val impl = implementation ?: throw IllegalStateException("Method has no implementation: $this")
-        var paramRegs = 0
-
-        // Count explicit parameters (wide types take 2 registers).
-        for (type in this.parameterTypes) {
-            paramRegs += if (type == "J" || type == "D") 2 else 1
-        }
-
-        // Add implicit 'this' for non-static methods.
-        if (!AccessFlags.STATIC.isSet(this.accessFlags)) {
-            paramRegs += 1
-        }
-
-        val totalRegs = impl.registerCount
-
-        return totalRegs - paramRegs
+        val paramRegs = parameterTypes.sumOf { if (it == "J" || it == "D") 2 else 1 } + if (AccessFlags.STATIC.isSet(accessFlags)) 0 else 1
+        return impl.registerCount - paramRegs
     }
 
 private const val RETURN_TYPE_MISMATCH = "Mismatch between override type and Method return type"
 
-/**
- * Overrides the first instruction of a method with a return-void instruction.
- * None of the method code will ever execute.
- *
- * @see returnLate
- */
-fun MutableMethod.returnEarly() {
-    check(returnType.first() == 'V') {
-        RETURN_TYPE_MISMATCH
-    }
-    overrideReturnValue(false.toHexString(), false)
+private fun MutableMethod.checkAndOverride(expected: Char, value: String, late: Boolean) {
+    check(returnType.first() == expected) { RETURN_TYPE_MISMATCH }
+    overrideReturnValue(value, late)
 }
 
-/**
- * Overrides the first instruction of a method with a constant `Boolean` return value.
- * None of the original method code will execute.
- *
- * For methods that return an object or any array type, calling this method with `false`
- * will force the method to return a `null` value.
- *
- * @see returnLate
- */
-fun MutableMethod.returnEarly(value: Boolean) {
-    check(returnType.first() == 'Z') {
-        RETURN_TYPE_MISMATCH
-    }
-    overrideReturnValue(value.toHexString(), false)
-}
-
-/**
- * Overrides the first instruction of a method with a constant `Byte` return value.
- * None of the original method code will execute.
- *
- * @see returnLate
- */
-fun MutableMethod.returnEarly(value: Byte) {
-    check(returnType.first() == 'B') { RETURN_TYPE_MISMATCH }
-    overrideReturnValue(value.toString(), false)
-}
-
-/**
- * Overrides the first instruction of a method with a constant `Short` return value.
- * None of the original method code will execute.
- *
- * @see returnLate
- */
-fun MutableMethod.returnEarly(value: Short) {
-    check(returnType.first() == 'S') { RETURN_TYPE_MISMATCH }
-    overrideReturnValue(value.toString(), false)
-}
-
-/**
- * Overrides the first instruction of a method with a constant `Char` return value.
- * None of the original method code will execute.
- *
- * @see returnLate
- */
-fun MutableMethod.returnEarly(value: Char) {
-    check(returnType.first() == 'C') { RETURN_TYPE_MISMATCH }
-    overrideReturnValue(value.code.toString(), false)
-}
-
-/**
- * Overrides the first instruction of a method with a constant `Int` return value.
- * None of the original method code will execute.
- *
- * @see returnLate
- */
-fun MutableMethod.returnEarly(value: Int) {
-    check(returnType.first() == 'I') { RETURN_TYPE_MISMATCH }
-    overrideReturnValue(value.toString(), false)
-}
-
-/**
- * Overrides the first instruction of a method with a constant `Long` return value.
- * None of the original method code will execute.
- *
- * @see returnLate
- */
-fun MutableMethod.returnEarly(value: Long) {
-    check(returnType.first() == 'J') { RETURN_TYPE_MISMATCH }
-    overrideReturnValue(value.toString(), false)
-}
-
-/**
- * Overrides the first instruction of a method with a constant `Float` return value.
- * None of the original method code will execute.
- *
- * @see returnLate
- */
-fun MutableMethod.returnEarly(value: Float) {
-    check(returnType.first() == 'F') { RETURN_TYPE_MISMATCH }
-    overrideReturnValue("0x" + Integer.toHexString(java.lang.Float.floatToRawIntBits(value)), false)
-}
-
-/**
- * Overrides the first instruction of a method with a constant `Double` return value.
- * None of the original method code will execute.
- *
- * @see returnLate
- */
-fun MutableMethod.returnEarly(value: Double) {
-    check(returnType.first() == 'D') { RETURN_TYPE_MISMATCH }
-    overrideReturnValue(value.toString(), false)
-}
-
-/**
- * Overrides the first instruction of a method with a constant String return value.
- * None of the original method code will execute.
- *
- * Target method must have return type
- * Ljava/lang/String; or Ljava/lang/CharSequence;
- *
- * @see returnLate
- */
+fun MutableMethod.returnEarly() = checkAndOverride('V', false.toHexString(), false)
+fun MutableMethod.returnEarly(value: Boolean) = checkAndOverride('Z', value.toHexString(), false)
+fun MutableMethod.returnEarly(value: Byte) = checkAndOverride('B', value.toString(), false)
+fun MutableMethod.returnEarly(value: Short) = checkAndOverride('S', value.toString(), false)
+fun MutableMethod.returnEarly(value: Char) = checkAndOverride('C', value.code.toString(), false)
+fun MutableMethod.returnEarly(value: Int) = checkAndOverride('I', value.toString(), false)
+fun MutableMethod.returnEarly(value: Long) = checkAndOverride('J', value.toString(), false)
+fun MutableMethod.returnEarly(value: Float) = checkAndOverride('F', "0x" + Integer.toHexString(java.lang.Float.floatToRawIntBits(value)), false)
+fun MutableMethod.returnEarly(value: Double) = checkAndOverride('D', value.toString(), false)
 fun MutableMethod.returnEarly(value: String) {
-    check(returnType == "Ljava/lang/String;" || returnType == "Ljava/lang/CharSequence;") {
-        RETURN_TYPE_MISMATCH
-    }
+    check(returnType == "Ljava/lang/String;" || returnType == "Ljava/lang/CharSequence;") { RETURN_TYPE_MISMATCH }
     overrideReturnValue(value, false)
 }
-
-/**
- * Overrides the first instruction of a method with a constant `NULL` return value.
- * None of the original method code will execute.
- *
- * @param value Value must be `Null`.
- * @see returnLate
- */
 fun MutableMethod.returnEarly(value: Void?) {
-    val returnType = returnType.first()
-    check(returnType == 'L' || returnType == '[') {
-        RETURN_TYPE_MISMATCH
-    }
+    check(returnType.first() == 'L' || returnType.first() == '[') { RETURN_TYPE_MISMATCH }
     overrideReturnValue(false.toHexString(), false)
 }
 
-/**
- * Overrides all return statements with a constant `Boolean` value.
- * All method code is executed the same as unpatched.
- *
- * For methods that return an object or any array type, calling this method with `false`
- * will force the method to return a `null` value.
- *
- * @see returnEarly
- */
-fun MutableMethod.returnLate(value: Boolean) {
-    check(this.returnType.first() == 'Z') {
-        RETURN_TYPE_MISMATCH
-    }
-
-    overrideReturnValue(value.toHexString(), true)
-}
-
-/**
- * Overrides all return statements with a constant `Byte` value.
- * All method code is executed the same as unpatched.
- *
- * @see returnEarly
- */
-fun MutableMethod.returnLate(value: Byte) {
-    check(returnType.first() == 'B') { RETURN_TYPE_MISMATCH }
-    overrideReturnValue(value.toString(), true)
-}
-
-/**
- * Overrides all return statements with a constant `Short` value.
- * All method code is executed the same as unpatched.
- *
- * @see returnEarly
- */
-fun MutableMethod.returnLate(value: Short) {
-    check(returnType.first() == 'S') { RETURN_TYPE_MISMATCH }
-    overrideReturnValue(value.toString(), true)
-}
-
-/**
- * Overrides all return statements with a constant `Char` value.
- * All method code is executed the same as unpatched.
- *
- * @see returnEarly
- */
-fun MutableMethod.returnLate(value: Char) {
-    check(returnType.first() == 'C') { RETURN_TYPE_MISMATCH }
-    overrideReturnValue(value.code.toString(), true)
-}
-
-/**
- * Overrides all return statements with a constant `Int` value.
- * All method code is executed the same as unpatched.
- *
- * @see returnEarly
- */
-fun MutableMethod.returnLate(value: Int) {
-    check(returnType.first() == 'I') { RETURN_TYPE_MISMATCH }
-    overrideReturnValue(value.toString(), true)
-}
-
-/**
- * Overrides all return statements with a constant `Long` value.
- * All method code is executed the same as unpatched.
- *
- * @see returnEarly
- */
-fun MutableMethod.returnLate(value: Long) {
-    check(returnType.first() == 'J') { RETURN_TYPE_MISMATCH }
-    overrideReturnValue(value.toString(), true)
-}
-
-/**
- * Overrides all return statements with a constant `Float` value.
- * All method code is executed the same as unpatched.
- *
- * @see returnEarly
- */
-fun MutableMethod.returnLate(value: Float) {
-    check(returnType.first() == 'F') { RETURN_TYPE_MISMATCH }
-    overrideReturnValue("0x" + Integer.toHexString(java.lang.Float.floatToRawIntBits(value)), true)
-}
-
-/**
- * Overrides all return statements with a constant `Double` value.
- * All method code is executed the same as unpatched.
- *
- * @see returnEarly
- */
-fun MutableMethod.returnLate(value: Double) {
-    check(returnType.first() == 'D') { RETURN_TYPE_MISMATCH }
-    overrideReturnValue(value.toString(), true)
-}
-
-/**
- * Overrides all return statements with a constant String value.
- * All method code is executed the same as unpatched.
- *
- * Target method must have return type
- * Ljava/lang/String; or Ljava/lang/CharSequence;
- *
- * @see returnEarly
- */
+fun MutableMethod.returnLate(value: Boolean) = checkAndOverride('Z', value.toHexString(), true)
+fun MutableMethod.returnLate(value: Byte) = checkAndOverride('B', value.toString(), true)
+fun MutableMethod.returnLate(value: Short) = checkAndOverride('S', value.toString(), true)
+fun MutableMethod.returnLate(value: Char) = checkAndOverride('C', value.code.toString(), true)
+fun MutableMethod.returnLate(value: Int) = checkAndOverride('I', value.toString(), true)
+fun MutableMethod.returnLate(value: Long) = checkAndOverride('J', value.toString(), true)
+fun MutableMethod.returnLate(value: Float) = checkAndOverride('F', "0x" + Integer.toHexString(java.lang.Float.floatToRawIntBits(value)), true)
+fun MutableMethod.returnLate(value: Double) = checkAndOverride('D', value.toString(), true)
 fun MutableMethod.returnLate(value: String) {
-    check(returnType == "Ljava/lang/String;" || returnType == "Ljava/lang/CharSequence;") {
-        RETURN_TYPE_MISMATCH
-    }
+    check(returnType == "Ljava/lang/String;" || returnType == "Ljava/lang/CharSequence;") { RETURN_TYPE_MISMATCH }
     overrideReturnValue(value, true)
 }
-
-/**
- * Overrides all return statements with a constant `Null` value.
- * All method code is executed the same as unpatched.
- *
- * @param value Value must be `Null`.
- * @see returnEarly
- */
 fun MutableMethod.returnLate(value: Void?) {
-    val returnType = returnType.first()
-    check(returnType == 'L' || returnType == '[') {
-        RETURN_TYPE_MISMATCH
-    }
-
+    check(returnType.first() == 'L' || returnType.first() == '[') { RETURN_TYPE_MISMATCH }
     overrideReturnValue(false.toHexString(), true)
 }
 
 private fun MutableMethod.overrideReturnValue(value: String, returnLate: Boolean) {
-    val instructions = if (returnType == "Ljava/lang/String;" || returnType == "Ljava/lang/CharSequence;" ) {
-        val escaped = value
-            .replace("\\", "\\\\")
-            .replace("\"", "\\\"")
-            .replace("\n", "\\n")
-            .replace("\r", "\\r")
-            .replace("\t", "\\t")
-        """
-            const-string v0, "$escaped"
-            return-object v0
-        """
+    val instructions = if (returnType == "Ljava/lang/String;" || returnType == "Ljava/lang/CharSequence;") {
+        val escaped = value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
+        "const-string v0, \"$escaped\"\nreturn-object v0"
     } else when (returnType.first()) {
-        // If return type is an object, always return null.
-        'L', '[' -> {
-            """
-                const/4 v0, 0x0
-                return-object v0
-            """
-        }
-
-        'V' -> {
-            "return-void"
-        }
-
-        'B', 'Z' -> {
-            """
-                const/4 v0, $value
-                return v0
-            """
-        }
-
-        'S', 'C' -> {
-            """
-                const/16 v0, $value
-                return v0
-            """
-        }
-
-        'I', 'F' -> {
-            """
-                const v0, $value
-                return v0
-            """
-        }
-
-        'J', 'D' -> {
-            """
-                const-wide v0, $value
-                return-wide v0
-            """
-        }
-
+        'L', '[' -> "const/4 v0, 0x0\nreturn-object v0"
+        'V' -> "return-void"
+        'B', 'Z' -> "const/4 v0, $value\nreturn v0"
+        'S', 'C' -> "const/16 v0, $value\nreturn v0"
+        'I', 'F' -> "const v0, $value\nreturn v0"
+        'J', 'D' -> "const-wide v0, $value\nreturn-wide v0"
         else -> throw Exception("Return type is not supported: $this")
     }
-
     if (returnLate) {
-        findInstructionIndicesReversedOrThrow {
-            opcode == RETURN || opcode == RETURN_WIDE || opcode == RETURN_OBJECT
-        }.forEach { index ->
-            addInstructionsAtControlFlowLabel(index, instructions)
-        }
-    } else {
-        addInstructions(0, instructions)
-    }
+        findInstructionIndicesReversedOrThrow { opcode == RETURN || opcode == RETURN_WIDE || opcode == RETURN_OBJECT }
+            .forEach { addInstructionsAtControlFlowLabel(it, instructions) }
+    } else addInstructions(0, instructions)
 }
 
-/**
- * Remove the given AccessFlags from the field.
- */
 internal fun MutableField.removeFlags(vararg flags: AccessFlags) {
     if (flags.isEmpty()) return
-    val bitField = flags.map { it.value }.reduce { acc, flag -> acc or flag }
-    this.accessFlags = this.accessFlags and bitField.inv()
-}
-
-internal fun BytecodePatchContext.addStaticFieldToExtension(
-    className: String,
-    methodName: String,
-    fieldName: String,
-    objectClass: String,
-    smaliInstructions: String
-) {
-    val mutableClass = mutableClassDefBy(className)
-    val objectCall = "${mutableClass.type}->$fieldName:$objectClass"
-
-    mutableClass.apply {
-        methods.first { method -> method.name == methodName }.apply {
-            staticFields.add(
-                ImmutableField(
-                    definingClass,
-                    fieldName,
-                    objectClass,
-                    AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
-                    null,
-                    annotations,
-                    null
-                ).toMutable()
-            )
-
-            addInstructionsWithLabels(
-                0,
-                """
-                    sget-object v0, $objectCall
-                """ + smaliInstructions
-            )
-        }
-    }
+    this.accessFlags = this.accessFlags and flags.fold(0) { acc, f -> acc or f.value }.inv()
 }
 
 context(patchContext: BytecodePatchContext)
-internal fun setExtensionIsPatchIncluded(
-    patchExtensionClassType: String,
-    methodName: String = "isPatchIncluded",
-) = with(patchContext) {
-    val returnType = "Z"
-
-    val fingerprint = Fingerprint(
-        definingClass = patchExtensionClassType,
-        name = methodName,
-        returnType = returnType,
-        parameters = listOf(),
-        custom = { method, _ ->
-            AccessFlags.STATIC.isSet(method.accessFlags)
-        }
+internal fun setExtensionIsPatchIncluded(patchExtensionClassType: String, methodName: String = "isPatchIncluded") = with(patchContext) {
+    val fp = Fingerprint(
+        definingClass = patchExtensionClassType, name = methodName, returnType = "Z", parameters = emptyList(),
+        custom = { m, _ -> AccessFlags.STATIC.isSet(m.accessFlags) },
     )
-
-    if (fingerprint.methodOrNull == null) {
-        throw PatchException(
-            "Could not find required extension method: $patchExtensionClassType->$methodName()$returnType"
-        )
-    }
-
-    fingerprint.method.returnEarly(true)
+    (fp.methodOrNull ?: throw PatchException("Could not find required extension method: $patchExtensionClassType->$methodName()Z")).returnEarly(true)
 }
 
-/**
- * Set the custom condition for this fingerprint to check for a literal value.
- *
- * @param customLiteral The literal value.
- */
-@Deprecated("Instead use InstructionFilter and `literal()`")
-fun customLiteral(literalSupplier: () -> Long): ((method: Method, classDef: ClassDef) -> Boolean) =
-    { method, _ ->
-        method.containsLiteralInstruction(literalSupplier())
-    }
-
 context(patchContext: BytecodePatchContext)
-fun Fingerprint.matchAllMethodIndicesForEach(
-    requireMatches: Boolean = true,
-    block: MutableMethod.(Int) -> Unit
-) = with(patchContext) {
+fun Fingerprint.matchAllMethodIndicesForEach(requireMatches: Boolean = true, block: MutableMethod.(Int) -> Unit) = with(patchContext) {
     requireNotNull(filters)
-    require(filters!!.size == 1) {
-        "Fingerprint must contain exactly 1 filter"
-    }
-
+    require(filters!!.size == 1) { "Fingerprint must contain exactly 1 filter" }
     val matches = matchAllOrNull()
     if (matches == null) {
         if (requireMatches) throw PatchException("Could not find any matches of $this")
         return@with
     }
-
     val filter = filters!!.first()
-    matches.forEach { match ->
-        val method = match.method
-        method.findInstructionIndicesReversedOrThrow(filter).forEach { index ->
-            block(method, index)
-        }
+    matches.forEach { m ->
+        val method = m.method
+        method.findInstructionIndicesReversedOrThrow { filter.matches(method, this) }.forEach { block(method, it) }
     }
 }
 
-/**
- * Static D8/R8 parameter-register clobber checks for return-site bytecode hooks.
- *
- * D8/R8 frequently reuses incoming parameter registers (p0..pN) for unrelated temporaries
- * after their last read. Injecting `invoke-static { pK }` right before a `return*` instruction
- * will fail ART verification if `pK` was overwritten on any execution path reaching that return.
- */
+/** Static D8/R8 parameter-register clobber checks for return-site bytecode hooks. */
 object ReturnVoidSafety {
     fun parameterRegister(method: Method, paramIndex: Int): Int? {
         val impl = method.implementation ?: return null
-        val isStatic = AccessFlags.STATIC.isSet(method.accessFlags)
-        var paramRegCount = if (isStatic) 0 else 1
-        for (type in method.parameterTypes) {
-            paramRegCount += if (type == "J" || type == "D") 2 else 1
-        }
+        val paramRegCount = (if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1) +
+            method.parameterTypes.sumOf { if (it == "J" || it == "D") 2 else 1 }
         val firstParamReg = impl.registerCount - paramRegCount
         val target = firstParamReg + paramIndex
         return if (target in firstParamReg until impl.registerCount) target else null
     }
 
-    /**
-     * Returns true iff incoming parameter register [paramIndex] (`pN`, 0-based including `this`
-     * on instance methods) is guaranteed un-overwritten along every CFG path reaching [insertIndex].
-     */
     fun isParameterSafeAt(method: Method, insertIndex: Int, paramIndex: Int): Boolean {
         val impl = method.implementation ?: return false
         val insns = impl.instructions.toList()
@@ -1385,33 +277,20 @@ object ReturnVoidSafety {
         for (i in 0 until n) {
             val ins = insns[i]
             val op = ins.opcode
-            val isPayload = op == Opcode.PACKED_SWITCH_PAYLOAD ||
-                op == Opcode.SPARSE_SWITCH_PAYLOAD || op == Opcode.ARRAY_PAYLOAD
-            if (isPayload) continue
-            val isTerminator = op == Opcode.RETURN_VOID || op == Opcode.RETURN ||
-                op == Opcode.RETURN_WIDE || op == Opcode.RETURN_OBJECT ||
-                op == Opcode.THROW || op == Opcode.GOTO || op == Opcode.GOTO_16 || op == Opcode.GOTO_32
-            if (!isTerminator && i + 1 < n) {
-                preds[i + 1].add(i)
-            }
-            if (op == Opcode.PACKED_SWITCH || op == Opcode.SPARSE_SWITCH) {
-                val payloadIdx = offsetToIdx[insnOffset[i] + (ins as OffsetInstruction).codeOffset]
-                val payload = payloadIdx?.let { insns[it] as? SwitchPayload }
-                payload?.switchElements?.forEach { elem ->
-                    offsetToIdx[insnOffset[i] + elem.offset]?.let { preds[it].add(i) }
-                }
-            } else if (ins is OffsetInstruction) {
-                offsetToIdx[insnOffset[i] + ins.codeOffset]?.let { preds[it].add(i) }
-            }
+            if (op == PACKED_SWITCH_PAYLOAD || op == SPARSE_SWITCH_PAYLOAD || op == ARRAY_PAYLOAD) continue
+            val isTerm = op == RETURN_VOID || op == RETURN || op == RETURN_WIDE || op == RETURN_OBJECT ||
+                op == THROW || op == GOTO || op == GOTO_16 || op == GOTO_32
+            if (!isTerm && i + 1 < n) preds[i + 1].add(i)
+            if (op == PACKED_SWITCH || op == SPARSE_SWITCH) {
+                val payload = offsetToIdx[insnOffset[i] + (ins as OffsetInstruction).codeOffset]?.let { insns[it] as? SwitchPayload }
+                payload?.switchElements?.forEach { elem -> offsetToIdx[insnOffset[i] + elem.offset]?.let { preds[it].add(i) } }
+            } else if (ins is OffsetInstruction) offsetToIdx[insnOffset[i] + ins.codeOffset]?.let { preds[it].add(i) }
             for (tb in impl.tryBlocks) {
                 if (insnOffset[i] in tb.startCodeAddress until (tb.startCodeAddress + tb.codeUnitCount)) {
-                    for (eh in tb.exceptionHandlers) {
-                        offsetToIdx[eh.handlerCodeAddress]?.let { preds[it].add(i) }
-                    }
+                    for (eh in tb.exceptionHandlers) offsetToIdx[eh.handlerCodeAddress]?.let { preds[it].add(i) }
                 }
             }
         }
-
         val visited = BooleanArray(n)
         val queue = ArrayDeque<Int>()
         for (p in preds[insertIndex]) {
@@ -1433,35 +312,15 @@ object ReturnVoidSafety {
         return true
     }
 
-    /**
-     * Returns all instruction indices with [returnOpcode] in descending order where every
-     * [paramIndices] is guaranteed un-clobbered (safe for reverse-order `addInstructions`).
-     */
-    fun findSafeReturnIndices(
-        method: Method,
-        returnOpcode: Opcode = Opcode.RETURN_VOID,
-        vararg paramIndices: Int,
-    ): List<Int> {
+    fun findSafeReturnIndices(method: Method, returnOpcode: Opcode = RETURN_VOID, vararg paramIndices: Int): List<Int> {
         val insns = method.implementation?.instructions?.toList() ?: return emptyList()
-        val safe = ArrayList<Int>()
-        for (i in insns.indices.reversed()) {
-            if (insns[i].opcode == returnOpcode &&
-                paramIndices.all { isParameterSafeAt(method, i, it) }
-            ) {
-                safe.add(i)
-            }
-        }
-        return safe
+        return insns.indices.reversed().filter { insns[it].opcode == returnOpcode && paramIndices.all { p -> isParameterSafeAt(method, it, p) } }
     }
 
     private fun writesRegister(ins: Instruction, targetReg: Int): Boolean {
         val op = ins.opcode
         if (!op.setsRegister() && !op.setsWideRegister()) return false
         val destReg = (ins as? OneRegisterInstruction)?.registerA ?: return false
-        return if (op.setsWideRegister()) {
-            destReg == targetReg || destReg + 1 == targetReg
-        } else {
-            destReg == targetReg
-        }
+        return destReg == targetReg || (op.setsWideRegister() && destReg + 1 == targetReg)
     }
 }

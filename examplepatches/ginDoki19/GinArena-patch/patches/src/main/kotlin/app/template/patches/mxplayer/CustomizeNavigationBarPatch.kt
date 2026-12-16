@@ -29,22 +29,24 @@ val removeBottomBarPatch = bytecodePatch(
     dependsOn(mxIntegrityCorePatch)
 
     execute {
-        // Adding this card to an already-patched APK must still work, so skip only when this
-        // card itself has run before - the marker is written at the end of the body below.
+        mxSelections.add("navigation")
         if (mxAlreadyPatched) return@execute
         val localTabClass = LocalTabOnCreateFingerprint.classDef
         val baseMediaClass = BaseMediaPrepareMenuFingerprint.classDef
 
-        // Locate bottom bar container field `J:Landroid/view/ViewGroup;` from `a1()V`.
+        // Locate bottom bar container field `J:Landroid/view/ViewGroup;`. In 3.7.1 `a1()`
+        // only touches tab-item views (r..v), while `N0(ZZ)V` (resume/hide) manages the
+        // bar itself (p1=1 -> GONE), so derive the field from N0.
         val showBarMethod = localTabClass.requireMethod("a1", "V", emptyList())
-        val barFieldRef = showBarMethod.instructions
+        val resumeBarMethod = localTabClass.requireMethod("N0", "V", listOf("Z", "Z"))
+        val barFieldRef = resumeBarMethod.instructions
             .filterIsInstance<ReferenceInstruction>()
             .mapNotNull { it.reference as? FieldReference }
             .firstOrNull { it.definingClass == localTabClass.type && it.type == "Landroid/view/ViewGroup;" }
             ?: throw PatchException("Failed to locate bottom bar ViewGroup field on ${localTabClass.type}")
 
-        val onCreateMethod = localTabClass.requireMethod("Q", "V", listOf("Landroid/os/Bundle;"))
-        val selectInitialTabMethod = localTabClass.requireMethod("O0", "V", listOf("Z"))
+        val onCreateMethod = localTabClass.requireMethod("K", "V", listOf("Landroid/os/Bundle;"))
+        val selectInitialTabMethod = localTabClass.requireMethod("I0", "V", listOf("Z"))
 
         // 1. Force `O0(Z)V` to always select the Local ("Folders") tab even if a previous
         //    session stored "me", "transfer", or "localmusic" in SharedPreferences/Intent.
@@ -58,7 +60,10 @@ val removeBottomBarPatch = bytecodePatch(
 
         // 2. Keep bottom bar `J` hidden (`View.GONE` = 0x8) across `Q(Bundle)`, `a1()`, `T0(ZZ)`,
         //    and the action-mode exit `()V` method (`x` in 3.3.1, `v` in 3.4.0/3.4.1).
-        onCreateMethod.appendBeforeReturnVoid(
+        // Inject at ENTRY: at the return point R8 has already reused p0 (this) as a
+        // primitive, and an iget-object on it fails ART verification (VerifyError).
+        onCreateMethod.addInstructions(
+            0,
             """
                 iget-object v0, p0, $barFieldRef
                 if-eqz v0, :cond_bar_done
@@ -81,11 +86,12 @@ val removeBottomBarPatch = bytecodePatch(
             """.trimIndent(),
         )
 
-        val resumeBarMethod = localTabClass.requireMethod("T0", "V", listOf("Z", "Z"))
         resumeBarMethod.addInstructions(0, "const/4 p1, 0x1")
 
-        val exitActionModeMethod = localTabClass.methods.firstOrNull { candidate ->
-            val insns = candidate.implementation?.instructions?.toList() ?: return@firstOrNull false
+        // 3.7.1 has TWO small ()V J-show paths (`V0` ensure-visible + `n` action-mode
+        // exit); force GONE in every match, not just the first.
+        val exitActionModeMethods = localTabClass.methods.filter { candidate ->
+            val insns = candidate.implementation?.instructions?.toList() ?: return@filter false
             candidate.name != "a1" &&
                 candidate.parameterTypes.isEmpty() &&
                 candidate.returnType == "V" &&
@@ -98,13 +104,18 @@ val removeBottomBarPatch = bytecodePatch(
                     val mRef = (insn as? ReferenceInstruction)?.reference as? MethodReference
                     mRef?.name == "setVisibility" && mRef.parameterTypes == listOf("I")
                 }
-        } ?: throw PatchException("Failed to locate action-mode bottom bar method on ${localTabClass.type}")
-        val setVisIdx = exitActionModeMethod.instructions.indexOfFirst { insn ->
-            val mRef = (insn as? ReferenceInstruction)?.reference as? MethodReference
-            mRef?.name == "setVisibility" && mRef.parameterTypes == listOf("I")
         }
-        val visReg = (exitActionModeMethod.getInstruction(setVisIdx) as FiveRegisterInstruction).registerD
-        exitActionModeMethod.addInstructions(setVisIdx, "const/16 v$visReg, 0x8")
+        if (exitActionModeMethods.isEmpty()) {
+            throw PatchException("Failed to locate action-mode bottom bar method on ${localTabClass.type}")
+        }
+        for (exitActionModeMethod in exitActionModeMethods) {
+            val setVisIdx = exitActionModeMethod.instructions.indexOfFirst { insn ->
+                val mRef = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                mRef?.name == "setVisibility" && mRef.parameterTypes == listOf("I")
+            }
+            val visReg = (exitActionModeMethod.getInstruction(setVisIdx) as FiveRegisterInstruction).registerD
+            exitActionModeMethod.addInstructions(setVisIdx, "const/16 v$visReg, 0x8")
+        }
 
         // 3. Resolve `R.id.account` and `MediaListFragment.isRoot()` (`Q9` in 3.3.1, `N9` in 3.4.x)
         //    dynamically from `ActivityMediaList.Z(Menu)Z`.
@@ -120,7 +131,7 @@ val removeBottomBarPatch = bytecodePatch(
             throw PatchException("Menu->findItem(I) not found in ${baseMediaClass.type}->Z(Menu)Z")
         }
         val accountIdLiteral = (searchBackLiteral(baseZInsns, findItemIdx)
-            ?: throw PatchException("Failed to resolve R.id.account literal in ${baseMediaClass.type}->Z"))
+            ?: throw PatchException("Failed to resolve R.id.account literal in ${baseMediaClass.type}->U"))
 
         val isRootMethodRef = baseZInsns
             .filterIsInstance<ReferenceInstruction>()
@@ -155,17 +166,17 @@ val removeBottomBarPatch = bytecodePatch(
         //    - Inject our clean icon-only `Me` item setup at index `0` where `v0..v5` are completely
         //      uninitialized (`UNINIT`) and original instructions `0..1` immediately re-initialize
         //      `v0` and `v1` afterwards, while `<BaseMedia>->H0()V` tints `Me` to match the toolbar.
-        val updateMenuMethod = localTabClass.requireMethod("X0", "V", listOf("Landroid/view/Menu;"))
+        val updateMenuMethod = localTabClass.requireMethod("S0", "V", listOf("Landroid/view/Menu;"))
         val accountConstIdx = updateMenuMethod.instructions.indexOfLast { insn ->
             insn.opcode == Opcode.CONST &&
                 (insn as? NarrowLiteralInstruction)?.narrowLiteral == accountIdLiteral
         }
         if (accountConstIdx < 0 || accountConstIdx + 1 >= updateMenuMethod.instructions.size) {
-            throw PatchException("R.id.account Menu toggle not found in ${localTabClass.type}->X0(Menu)V")
+            throw PatchException("R.id.account Menu toggle not found in ${localTabClass.type}->S0(Menu)V")
         }
         val hideAccountCall = (updateMenuMethod.getInstruction(accountConstIdx + 1) as? ReferenceInstruction)
             ?.reference as? MethodReference
-        if (hideAccountCall?.definingClass != "Lcom/mxtech/app/Apps;" || hideAccountCall.name != "j") {
+        if (hideAccountCall?.definingClass != "Lcom/mxtech/app/Apps;" || hideAccountCall.name != "k") {
             throw PatchException("Unexpected instruction after R.id.account const in ${localTabClass.type}->X0(Menu)V: $hideAccountCall")
         }
         updateMenuMethod.replaceInstruction(accountConstIdx + 1, "nop")
@@ -202,7 +213,7 @@ val removeBottomBarPatch = bytecodePatch(
 
         // 5. Wire `LocalTab.X(MenuItem)Z` (`onOptionsItemSelected`) for `R.id.account` to
         //    `BaseMedia.O()V`, which launches `MXLocalMePageActivity` (the Me page).
-        val menuClickMethod = localTabClass.requireMethod("X", "Z", listOf("Landroid/view/MenuItem;"))
+        val menuClickMethod = localTabClass.requireMethod("S", "Z", listOf("Landroid/view/MenuItem;"))
         menuClickMethod.addInstructionsWithLabels(
             0,
             """

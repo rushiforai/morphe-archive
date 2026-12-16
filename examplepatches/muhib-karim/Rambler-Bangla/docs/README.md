@@ -1,6 +1,6 @@
 # Documentation
 
-Index of documentation for **Rambler Bangla (`v40.16.0`, 69-patch Morphe 2.6 suite for Gboard 18.5.4)**. For quick installation and feature highlights, start with the [repository README](../README.md).
+Index of documentation for **Rambler Bangla (`v40.17.0`, 70-patch Morphe 2.6 suite for Gboard 18.5.4)**. For quick installation and feature highlights, start with the [repository README](../README.md).
 
 ## Guides
 
@@ -21,7 +21,7 @@ Index of documentation for **Rambler Bangla (`v40.16.0`, 69-patch Morphe 2.6 sui
 
 ## Elsewhere in the repository
 
-- [patches-bundle.json](../patches-bundle.json) and [patches-list.json](../patches-list.json): Morphe Manager source manifest and 69-patch inventory
+- [patches-bundle.json](../patches-bundle.json) and [patches-list.json](../patches-list.json): Morphe Manager source manifest and 70-patch inventory
 - [CHANGELOG.md](../CHANGELOG.md), [CONTRIBUTING.md](../CONTRIBUTING.md), [SECURITY.md](../SECURITY.md), [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md), [ATTRIBUTION.md](../ATTRIBUTION.md), [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md), [NOTICE](../NOTICE)
 - [data/loanspell/README.md](../data/loanspell/README.md): CMUdict-derived loanword table and generator
 - Archived Gboard `18.3.1` standalone tooling: `legacy/` (`legacy/standalone-patcher/`, `legacy/extension-src/`, `legacy/rename/`, `legacy/fixtures/`, `legacy/fingerprints/`, `legacy/tools-src/`)

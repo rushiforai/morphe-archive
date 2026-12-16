@@ -38,6 +38,8 @@ public final class RuntimePreferences {
         }
     }
     public static boolean haptics(){return enabled("haptics");}
+    public static boolean allowPostDeliveryReview(boolean eligible){return eligible&&!enabled("post_delivery_review");}
+    public static boolean skipPostDeliveryReview(boolean finishing){return finishing||enabled("post_delivery_review");}
     public static boolean hideDistrict(){return enabled("hide_district")||showDashboard();}
     public static boolean showDashboard(){return enabled("spending_dashboard");}
 }

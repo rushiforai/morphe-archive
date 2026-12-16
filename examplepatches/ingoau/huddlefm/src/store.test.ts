@@ -3,7 +3,7 @@ import { Database } from "bun:sqlite";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { recentTrackLimit, Store } from "./store.ts";
+import { huddleBlockMaxAgeMs, recentTrackLimit, Store } from "./store.ts";
 
 function createSession(
   store: Store,
@@ -1682,6 +1682,29 @@ test("remembers which channels HuddleFM is turned off in", () => {
   expect(store.channelBlock("C2")).toBeUndefined();
   store.setChannelBlock("C1", undefined);
   expect(store.channelBlock("C1")).toBeUndefined();
+  store.close();
+});
+
+test("remembers which huddles HuddleFM is kept out of", () => {
+  const store = new Store(":memory:");
+  expect(store.huddleBlock("R1")).toBeUndefined();
+  store.setHuddleBlock("R1", { channelId: "C1", userId: "U1" }, 1_000);
+  expect(store.huddleBlock("R1")).toEqual({
+    channelId: "C1",
+    blockedBy: "U1",
+    blockedAt: 1_000,
+  });
+  expect(store.huddleBlock("R2")).toBeUndefined();
+  // A block long past its huddle goes as another is made.
+  store.setHuddleBlock(
+    "R2",
+    { channelId: "C1", userId: "U2" },
+    1_000 + huddleBlockMaxAgeMs + 1,
+  );
+  expect(store.huddleBlock("R1")).toBeUndefined();
+  expect(store.huddleBlock("R2")?.blockedBy).toBe("U2");
+  store.setHuddleBlock("R2", undefined);
+  expect(store.huddleBlock("R2")).toBeUndefined();
   store.close();
 });
 

@@ -68,18 +68,33 @@ private val pageCreateTelemetryFingerprint = fingerprint {
     strings("onPageCreateCompleted onPageCreated() callback has come, waiting for onSnapshotPublish() to arrive")
 }
 
+internal val pageViewModelBridgePatch = bytecodePatch {
+    extendWith("extensions/extension.mpe")
+
+    execute {
+        val vmClass = mutableClassDefBy("Lcom/microsoft/office/onenote/ui/canvas/views/ONMPageViewModel;")
+        val setAppModel = vmClass.methods.firstOrNull {
+            it.name == "setAppModel" && it.parameterTypes.map { p -> p.toString() } == listOf("J", "J")
+        } ?: throw PatchException("ONMPageViewModel.setAppModel not found")
+
+        setAppModel.addInstructions(
+            0,
+            "invoke-static/range {p0 .. p0}, $BRIDGE_CLASS->onPageViewModelReady(Ljava/lang/Object;)V",
+        )
+    }
+}
+
 @Suppress("unused")
 val tabletStudioPatch = bytecodePatch(
     name = "BetterOneNote Tablet Studio",
     description = "iPadOS-style Liquid Glass top tab pill & floating tool pill, full table editing, customizable/reorderable pens & highlighters, hardware Ctrl+B/I/U shortcuts, live sync status indicator, non-blocking floating progress pill, sharper PDF printouts, and cohesive chrome.",
 ) {
     compatibleWith(ONENOTE_COMPATIBILITY)
-    dependsOn(nonRootSignaturePatch, fixCursorJumpPatch)
+    dependsOn(nonRootSignaturePatch, fixCursorJumpPatch, pageViewModelBridgePatch)
     extendWith("extensions/extension.mpe")
 
     execute {
         hookApplicationInit()
-        hookPageViewModel()
         hookFormattingCallbacks()
         hookKeyboardShortcuts()
         hookSyncCallbacks()
@@ -127,6 +142,10 @@ private fun BytecodePatchContext.hookSyncCallbacks() {
     hostCls.methods.firstOrNull {
         it.name == "onDirtySave" && it.parameterTypes.isEmpty()
     }?.addInstructions(0, "invoke-static {}, $BRIDGE_CLASS->onDirtySave()V")
+
+    hostCls.methods.firstOrNull {
+        it.name == "refreshFontsListUI" && it.parameterTypes.map { p -> p.toString() } == listOf("Ljava/util/List;")
+    }?.addInstructions(0, "invoke-static/range {p1 .. p1}, $BRIDGE_CLASS->onFontsListRefreshed(Ljava/util/List;)V")
 
     val icCls = runCatching {
         mutableClassDefBy("Lcom/microsoft/office/onenote/ui/canvas/views/canvashost/OMInputConnection;")
@@ -282,18 +301,6 @@ private fun BytecodePatchContext.hookApplicationInit() {
     )
 }
 
-private fun BytecodePatchContext.hookPageViewModel() {
-    val vmClass = mutableClassDefBy("Lcom/microsoft/office/onenote/ui/canvas/views/ONMPageViewModel;")
-    val setAppModel = vmClass.methods.firstOrNull {
-        it.name == "setAppModel" && it.parameterTypes.map { p -> p.toString() } == listOf("J", "J")
-    } ?: throw PatchException("ONMPageViewModel.setAppModel not found")
-
-    setAppModel.addInstructions(
-        0,
-        "invoke-static/range {p0 .. p0}, $BRIDGE_CLASS->onPageViewModelReady(Ljava/lang/Object;)V",
-    )
-}
-
 private fun BytecodePatchContext.hookFormattingCallbacks() {
     val cbClass = mutableClassDefBy("Lcom/microsoft/office/onenote/ui/canvas/views/ONMPageViewCallbacks;")
     val onFmt = cbClass.methods.firstOrNull {
@@ -311,7 +318,7 @@ private fun BytecodePatchContext.hookFormattingCallbacks() {
     }
     onTextFmt?.addInstructions(
         0,
-        "invoke-static/range {p2 .. p5}, $BRIDGE_CLASS->onTextFormattingFlags(Ljava/lang/String;III)V",
+        "invoke-static/range {p1 .. p6}, $BRIDGE_CLASS->onTextFormattingFlags(Ljava/lang/String;Ljava/lang/String;IIII)V",
     )
 
     canvasTextFormatFingerprint.methodOrNull?.addInstructions(

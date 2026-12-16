@@ -25,17 +25,11 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Rect;
-import android.opengl.GLSurfaceView;
 import android.os.SystemClock;
-import android.view.SurfaceView;
-import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
-
-import java.util.ArrayDeque;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 
@@ -46,10 +40,14 @@ public final class LocketGridOverlay {
     }
 
     public static void apply(Activity activity) {
-        if (activity == null) {
+        if (activity == null || activity.getWindow() == null) {
             return;
         }
-        FrameLayout decor = (FrameLayout) activity.getWindow().getDecorView();
+        View decorView = activity.getWindow().getDecorView();
+        if (!(decorView instanceof FrameLayout)) {
+            return;
+        }
+        FrameLayout decor = (FrameLayout) decorView;
         if (LocketSettings.isPaused() || !LocketSettings.isCameraGridOverlayEnabled()) {
             View grid = decor.findViewWithTag(TAG);
             if (grid != null && grid.getParent() instanceof ViewGroup) {
@@ -57,8 +55,12 @@ public final class LocketGridOverlay {
             }
             return;
         }
+        if (activity.isFinishing() || activity.isDestroyed()) {
+            return;
+        }
         decor.post(() -> {
-            if (LocketSettings.isPaused() || !LocketSettings.isCameraGridOverlayEnabled()) {
+            if (activity.isFinishing() || activity.isDestroyed()
+                    || LocketSettings.isPaused() || !LocketSettings.isCameraGridOverlayEnabled()) {
                 return;
             }
             if (decor.findViewWithTag(TAG) == null) {
@@ -76,7 +78,6 @@ public final class LocketGridOverlay {
                 this::onGlobalLayout;
         private final Rect previewRect = new Rect();
         private final Rect lastDrawnRect = new Rect();
-        private final Rect candidateRect = new Rect();
         private final int[] windowLocation = new int[2];
         private View previewView;
         private boolean lastDrawnValid;
@@ -174,78 +175,10 @@ public final class LocketGridOverlay {
                 return null;
             }
             long ownArea = (long) getWidth() * getHeight();
-            View bestNamedView = null;
-            long bestNamedArea = 0;
-            View bestSurfaceView = null;
-            long bestSurfaceArea = 0;
-
-            ArrayDeque<View> stack = new ArrayDeque<>();
-            stack.push((View) getParent());
-            while (!stack.isEmpty()) {
-                View view = stack.pop();
-                if (view == this) {
-                    continue;
-                }
-                if (view instanceof ViewGroup) {
-                    ViewGroup group = (ViewGroup) view;
-                    for (int i = group.getChildCount() - 1; i >= 0; i--) {
-                        stack.push(group.getChildAt(i));
-                    }
-                }
-                boolean named = isNamedCameraView(view);
-                boolean surface = !named && isSurfaceView(view) && !hasPlayerAncestor(view);
-                if (!named && !surface) {
-                    continue;
-                }
-                if (!view.getGlobalVisibleRect(candidateRect) || candidateRect.isEmpty()) {
-                    continue;
-                }
-                long area = (long) candidateRect.width() * candidateRect.height();
-                if (named && area > bestNamedArea) {
-                    bestNamedArea = area;
-                    bestNamedView = view;
-                } else if (surface && area > bestSurfaceArea) {
-                    bestSurfaceArea = area;
-                    bestSurfaceView = view;
-                }
-            }
-
-            if (bestNamedView != null && bestNamedArea * 100 >= ownArea * 8) {
-                return bestNamedView;
-            }
-            if (bestSurfaceView != null && bestSurfaceArea * 100 >= ownArea * 15) {
-                return bestSurfaceView;
-            }
-            return null;
-        }
-
-        private static boolean isNamedCameraView(View view) {
-            for (Class<?> type = view.getClass(); type != null; type = type.getSuperclass()) {
-                String name = type.getName();
-                if (name.contains("PreviewView") || name.contains("CameraView")) {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        private static boolean isSurfaceView(View view) {
-            return view instanceof TextureView
-                    || view instanceof SurfaceView
-                    || view instanceof GLSurfaceView;
-        }
-
-        private static boolean hasPlayerAncestor(View view) {
-            ViewParent parent = view.getParent();
-            while (parent instanceof View) {
-                for (Class<?> type = parent.getClass(); type != null; type = type.getSuperclass()) {
-                    if (type.getName().toLowerCase().contains("player")) {
-                        return true;
-                    }
-                }
-                parent = ((View) parent).getParent();
-            }
-            return false;
+            long minNamedArea = (ownArea * 8 + 99) / 100;
+            long minSurfaceArea = (ownArea * 15 + 99) / 100;
+            return LocketCameraControls.findPreviewView(
+                    (View) getParent(), this, null, minNamedArea, minSurfaceArea);
         }
     }
 }

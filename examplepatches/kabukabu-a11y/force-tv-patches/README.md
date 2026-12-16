@@ -94,7 +94,7 @@ Rule of thumb: if installing the app's regular APK on a real Android TV shows a 
 
 GitHub Actions builds the bundle on every push to `main` (`gradle buildAndroid`) and publishes the `.mpp` to the rolling [`latest` release](https://github.com/kabukabu-a11y/force-tv-patches/releases/latest). Releases are signed with a persistent key (the `MORPHE_SIGNING_KEY` Actions secret; the public key is `morphe-signing.pub` in this repository and in the bundle metadata), so updates keep the same signer and install in place.
 
-License: GPLv3.
+License: GPLv3 ([LICENSE](LICENSE)).
 
 ---
 
@@ -191,4 +191,4 @@ Gboard は特殊なケースです。スマホ版には **TV 用キーボード 
 
 GitHub Actions が `main` への push のたびに `gradle buildAndroid` を実行し、`.mpp` を [`latest` リリース](https://github.com/kabukabu-a11y/force-tv-patches/releases/latest)へ公開します。署名は固定鍵（Actions シークレット `MORPHE_SIGNING_KEY`、公開鍵はリポジトリ内の `morphe-signing.pub` とバンドル情報に掲載）で行うため、更新しても署名者は変わらず、そのまま上書き更新できます。
 
-ライセンス：GPLv3
+ライセンス：GPLv3（[LICENSE](LICENSE)）

@@ -36,7 +36,7 @@ import java.util.regex.Pattern;
 /** Only the pinned companion can read backend images; a first read downloads them. */
 public final class CompanionMediaProvider extends ContentProvider {
     static final String AUTHORITY = "com.openbubbles.messaging.wear.media";
-    private static final long DOWNLOAD_TIMEOUT_MS = 25_000L;
+    static final long DOWNLOAD_TIMEOUT_MS = 25_000L;
     private static final Pattern ATTACHMENT_GUID = Pattern.compile("[A-Za-z0-9][A-Za-z0-9_-]{0,199}");
 
     @Override

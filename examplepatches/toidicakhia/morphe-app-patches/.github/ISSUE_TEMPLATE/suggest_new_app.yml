@@ -1,0 +1,91 @@
+name: 🆕 Suggest new app
+description: Request patches for an app that is not supported yet.
+title: "suggest new app: "
+labels: ["new app"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        # toidicakhia's patches — suggest a new app
+
+        _You can write in English or Vietnamese. / Bạn có thể viết bằng tiếng Anh hoặc tiếng Việt._
+
+        Before suggesting a new app, please keep the following in mind:
+
+        - **Check the supported list first**: If the app (and the version you want) is already listed in the [README table](https://github.com/toidicakhia/morphe-app-patches#whats-inside), use the *Bug report* or *Suggest app update* template instead.
+        - **Do not submit a duplicate suggestion**: Search for existing suggestions [here](https://github.com/toidicakhia/morphe-app-patches/issues?q=is%3Aissue+label%3A%22new+app%22).
+        - **Support is not guaranteed**: New apps are added only when they are feasible to patch and when an exact APK can be obtained for testing. Suggestions may be declined or stay open without a timeline.
+  - type: input
+    id: app-name
+    attributes:
+      label: App name
+      description: The name of the app you want to be supported.
+      placeholder: "e.g. Example App"
+    validations:
+      required: true
+  - type: input
+    id: package-name
+    attributes:
+      label: Package name
+      description: "The app's package name, as in the Play Store URL (`?id=...`) or in Settings > Apps > App info. It must be exact, including capitalization."
+      placeholder: "e.g. com.example.app"
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: Latest app version
+      description: The latest stable version you want to be supported. New patches target one exact version, usually the latest.
+      placeholder: "e.g. 1.2.3"
+    validations:
+      required: true
+  - type: input
+    id: download-link
+    attributes:
+      label: Play Store or download link
+      description: A link to the exact app version above, so the APK can be obtained for testing. Use the Play Store listing if available, otherwise a reputable mirror of the exact build.
+      placeholder: "e.g. https://play.google.com/store/apps/details?id=com.example.app"
+    validations:
+      required: true
+  - type: textarea
+    id: desired-patches
+    attributes:
+      label: Desired patches
+      description: |
+        Describe the patches you want, one per line if possible. Be specific about what each patch should do.
+
+        - e.g. Remove ads
+        - Unlock premium features
+    validations:
+      required: true
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Motivation
+      description: |
+        Why should this app be supported?
+
+        - What is your use case?
+        - Why this app, and why now?
+        - Who else would benefit?
+    validations:
+      required: true
+  - type: textarea
+    id: technical-notes
+    attributes:
+      label: APK and technical notes
+      description: Anything that helps judge feasibility — where the exact APK/APKS/APKM can be downloaded, whether the app targets specific architectures or regions, known root/anti-tamper checks, or similar patches in other patch bundles (with links).
+  - type: checkboxes
+    id: acknowledgements
+    attributes:
+      label: Acknowledgements
+      description: Your suggestion will be closed if you don't follow the checklist below.
+      options:
+        - label: I have checked the supported apps in the README table; this app is not supported yet.
+          required: true
+        - label: I have searched existing suggestions and this is not a duplicate.
+          required: true
+        - label: I understand that support for a new app is not guaranteed and has no guaranteed timeline.
+          required: true
+        - label: All requested information has been provided properly.
+          required: true

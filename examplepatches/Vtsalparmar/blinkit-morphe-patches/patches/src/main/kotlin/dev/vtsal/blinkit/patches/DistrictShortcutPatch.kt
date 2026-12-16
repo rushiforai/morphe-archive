@@ -26,7 +26,7 @@ private object StickerUI : Fingerprint(
 private object NavigationBind : Fingerprint(
     definingClass = BAR, name = "f", returnType = "V",
     parameters = listOf("Landroidx/fragment/app/FragmentActivity;", CONFIG,
-        "Lcom/blinkit/consumerapp/ui/bottomnavbar/j;")
+        "Lcom/blinkit/consumerapp/ui/bottomnavbar/k;")
 )
 
 @Suppress("unused")
@@ -37,8 +37,8 @@ val hideDistrictShortcut = patch(
 ) {
     compatibleWith(Compatibility(name = "Blinkit", packageName = "com.grofers.customerapp",
         apkFileType = ApkFileType.APKM, appIconColor = 0xF8CB46,
-        targets = listOf(AppTarget(version = "18.44.0",
-            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180440), isExperimental = false))))
+        targets = listOf(AppTarget(version = "18.45.1",
+            versionCodes = mapOf(SupportedAbi.ARM64_V8A to 280180451), isExperimental = false))))
     dependsOn(inAppIconPicker)
     extendWith("extensions/extension.mpe")
     execute {

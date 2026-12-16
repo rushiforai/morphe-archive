@@ -16,7 +16,10 @@ import com.android.tools.smali.dexlib2.iface.MethodImplementation
 import com.android.tools.smali.dexlib2.iface.TryBlock
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.ArrayPayload
+import com.android.tools.smali.dexlib2.iface.debug.DebugItem
+import com.android.tools.smali.dexlib2.iface.debug.LineNumber
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.debug.ImmutableLineNumber
 
 /**
  * Valid `array-payload` (`0x0300`) element widths supported by `dexlib2`.
@@ -104,7 +107,19 @@ internal fun BytecodePatchContext.truncateVoidMethodAt(
                     tb.exceptionHandlers.all { it.handlerCodeAddress < cutCodeAddr }
             }
 
-        override fun getDebugItems() = emptyList<com.android.tools.smali.dexlib2.iface.debug.DebugItem>()
+        override fun getDebugItems(): Iterable<DebugItem> {
+            val starts = mutableListOf<Int>()
+            var address = 0
+            for (insn in rawInsns.subList(0, cutIndex)) {
+                starts += address
+                address += insn.codeUnits
+            }
+            check(address == cutCodeAddr)
+            starts += cutCodeAddr
+            // Events at or after the removed suffix no longer describe retained code.
+            val retained = rawImpl.debugItems.filter { it.codeAddress < cutCodeAddr }
+            return normalizeLineDebugAtBoundaries(retained, starts)
+        }
     }
 
     val replacement = MutableMethod(
@@ -198,9 +213,58 @@ private class SanitizedMethod(
     override fun getImplementation(): MethodImplementation = sanitizedImpl
 }
 
+/** Preserve the effective source line at each executable boundary when building mutable code. */
+private fun normalizeLineDebugAtBoundaries(items: List<DebugItem>, starts: List<Int>): List<DebugItem> {
+    if (items.isEmpty()) return items
+    if (items.any { it !is LineNumber }) {
+        check(items.all { starts.binarySearch(it.codeAddress) >= 0 }) {
+            "Non-line debug information at a non-instruction boundary needs review."
+        }
+        return items
+    }
+    return items.map { item ->
+        val pos = starts.binarySearch(item.codeAddress)
+        val next = if (pos >= 0) pos else -pos - 1
+        check(next < starts.size) { "Debug event falls beyond the method." }
+        ImmutableLineNumber(starts[next], (item as LineNumber).lineNumber)
+    }
+}
+
 private class SanitizedMethodImplementation(
     private val delegate: MethodImplementation,
 ) : MethodImplementation by delegate {
+    /**
+     * dexlib2's mutable builder attaches debug events inside an instruction to its start.
+     * Stock CRICFy has line events at individual code units, including inside multi-unit
+     * instructions. Moving those events backward changes the line attributed to the current
+     * instruction. Attaching them to the next boundary preserves the effective line at every
+     * original executable instruction. Restrict the transformation to line-only debug info;
+     * mixed event types require a separate audit before moving anything.
+     */
+    override fun getDebugItems(): Iterable<DebugItem> {
+        val items = delegate.debugItems.toList()
+        if (items.isEmpty()) return items
+        val starts = mutableListOf<Int>()
+        var address = 0
+        var invalidStart: Int? = null
+        for (insn in delegate.instructions) {
+            starts += address
+            if (insn is ArrayPayload && insn.elementWidth !in VALID_ARRAY_ELEMENT_WIDTHS) {
+                check(invalidStart == null) { "Multiple malformed payloads in one method." }
+                invalidStart = address
+            } else {
+                check(invalidStart == null) { "Malformed payload is not the last instruction." }
+            }
+            address += insn.codeUnits
+        }
+        starts += address
+        val payloadStart = checkNotNull(invalidStart)
+        check(items.all { it.codeAddress <= payloadStart }) {
+            "Debug event is inside or beyond a malformed payload."
+        }
+        return normalizeLineDebugAtBoundaries(items, starts)
+    }
+
     override fun getInstructions(): Iterable<Instruction> =
         delegate.instructions.map { insn ->
             if (insn is ArrayPayload && insn.elementWidth !in VALID_ARRAY_ELEMENT_WIDTHS) {

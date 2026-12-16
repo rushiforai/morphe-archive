@@ -7,7 +7,7 @@
 # bash .github/scripts/url_allowlist_selftest.sh
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-WORKFLOWS=(android-smoke.yml clipboard-e2e.yml keyboard-onboarding-probe.yml orb-e2e.yml)
+WORKFLOWS=(android-smoke.yml clipboard-e2e.yml keyboard-onboarding-probe.yml orb-e2e.yml akkhor-e2e.yml)
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 rc=0
 

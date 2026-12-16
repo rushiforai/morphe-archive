@@ -20,11 +20,17 @@
 
 package me.toidicakhia.extension.locket.camera;
 
+import android.graphics.Rect;
+import android.opengl.GLSurfaceView;
+import android.view.SurfaceView;
 import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 
 import java.lang.reflect.Field;
+import java.util.ArrayDeque;
+import java.util.Locale;
 
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
@@ -35,7 +41,7 @@ public final class LocketCameraControls {
 
     private static final int FLASH_CONTENT_KEY = 1392318011;
 
-    private static final String PREVIEW_HOST_CLASS = "bpb";
+    private static final String PREVIEW_HOST_CLASS = "utb";
 
     private static volatile boolean controlsVisible = true;
 
@@ -124,7 +130,7 @@ public final class LocketCameraControls {
 
     private static Object flashLambda(Object content) throws Exception {
         Object lambda = content;
-        if ("wa3".equals(content.getClass().getSimpleName())) {
+        if ("mb3".equals(content.getClass().getSimpleName())) {
             Field key = contentKeyField(content.getClass());
             if (key != null && key.getType() == int.class
                     && key.getInt(content) != FLASH_CONTENT_KEY) {
@@ -140,7 +146,7 @@ public final class LocketCameraControls {
     }
 
     private static boolean isFlashLambda(Object lambda) throws Exception {
-        if (!"jj2".equals(lambda.getClass().getSimpleName())) {
+        if (!"kk2".equals(lambda.getClass().getSimpleName())) {
             return false;
         }
         Field tag = lambdaTagField(lambda.getClass());
@@ -150,7 +156,7 @@ public final class LocketCameraControls {
     private static Object captureUiState(Object lambda) throws Exception {
         Field uiField = lambdaUiStateField(lambda.getClass());
         Object uiState = uiField != null ? uiField.get(lambda) : null;
-        return uiState != null && "gl2".equals(uiState.getClass().getSimpleName())
+        return uiState != null && "gm2".equals(uiState.getClass().getSimpleName())
                 ? uiState
                 : null;
     }
@@ -288,6 +294,118 @@ public final class LocketCameraControls {
         } catch (NoSuchFieldException | SecurityException e) {
             return null;
         }
+    }
+
+    public static Rect findPreviewRect(View root, View exclude) {
+        Rect out = new Rect();
+        return findPreviewView(root, exclude, out) != null ? out : null;
+    }
+
+    public static View findPreviewView(View root, View exclude, Rect outRect) {
+        return findPreviewView(root, exclude, outRect, 0L, 0L);
+    }
+
+    static View findPreviewView(
+            View root,
+            View exclude,
+            Rect outRect,
+            long minNamedArea,
+            long minSurfaceArea) {
+        if (root == null) {
+            return null;
+        }
+        View bestNamedView = null;
+        Rect bestNamedRect = null;
+        long bestNamedArea = 0;
+        View bestSurfaceView = null;
+        Rect bestSurfaceRect = null;
+        long bestSurfaceArea = 0;
+        Rect candidate = new Rect();
+
+        ArrayDeque<View> stack = new ArrayDeque<>();
+        stack.push(root);
+        while (!stack.isEmpty()) {
+            View view = stack.pop();
+            if (view == exclude) {
+                continue;
+            }
+            if (view instanceof ViewGroup) {
+                ViewGroup group = (ViewGroup) view;
+                for (int i = group.getChildCount() - 1; i >= 0; i--) {
+                    stack.push(group.getChildAt(i));
+                }
+            }
+            boolean named = isNamedCameraView(view);
+            boolean surface = !named && isSurfaceView(view) && !hasPlayerAncestor(view);
+            if (!named && !surface) {
+                continue;
+            }
+            if (!view.getGlobalVisibleRect(candidate) || candidate.isEmpty()) {
+                continue;
+            }
+            long area = (long) candidate.width() * candidate.height();
+            if (named && area > bestNamedArea) {
+                bestNamedArea = area;
+                bestNamedView = view;
+                bestNamedRect = new Rect(candidate);
+            } else if (surface && area > bestSurfaceArea) {
+                bestSurfaceArea = area;
+                bestSurfaceView = view;
+                bestSurfaceRect = new Rect(candidate);
+            }
+        }
+
+        View chosen = null;
+        Rect chosenRect = null;
+        if (minNamedArea > 0 || minSurfaceArea > 0) {
+            if (bestNamedView != null && bestNamedArea >= minNamedArea) {
+                chosen = bestNamedView;
+                chosenRect = bestNamedRect;
+            } else if (bestSurfaceView != null && bestSurfaceArea >= minSurfaceArea) {
+                chosen = bestSurfaceView;
+                chosenRect = bestSurfaceRect;
+            }
+        } else if (bestNamedView != null && bestNamedArea >= bestSurfaceArea) {
+            chosen = bestNamedView;
+            chosenRect = bestNamedRect;
+        } else if (bestSurfaceView != null) {
+            chosen = bestSurfaceView;
+            chosenRect = bestSurfaceRect;
+        }
+
+        if (chosen != null && outRect != null) {
+            outRect.set(chosenRect);
+        }
+        return chosen;
+    }
+
+    private static boolean isNamedCameraView(View view) {
+        for (Class<?> type = view.getClass(); type != null; type = type.getSuperclass()) {
+            String name = type.getName();
+            if (name.contains("PreviewView") || name.contains("CameraView")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isSurfaceView(View view) {
+        return view instanceof TextureView
+                || view instanceof SurfaceView
+                || view instanceof GLSurfaceView;
+    }
+
+    private static boolean hasPlayerAncestor(View view) {
+        ViewParent parent = view.getParent();
+        while (parent instanceof View) {
+            for (Class<?> type = parent.getClass(); type != null; type = type.getSuperclass()) {
+                if (type.getName().toLowerCase(Locale.ROOT).contains("player")) {
+                    return true;
+                }
+            }
+            parent = ((View) parent).getParent();
+        }
+        return false;
     }
 
     public static View findPreviewHost(View root) {

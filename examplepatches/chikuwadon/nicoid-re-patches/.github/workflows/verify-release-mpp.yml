@@ -24,12 +24,16 @@ on:
       - '.github/release-notes/v2.4.2.md'
       - '.github/release-notes/v2.4.3.md'
       - '.github/release-notes/v2.4.6.md'
+      - '.github/release-notes/v2.5.2.md'
       - '.github/release-notes/v2.5.1.md'
       - '.github/release-notes/v2.5.0.md'
+      - '.github/scripts/prepare-v2.5.2-mpp.sh'
       - '.github/scripts/prepare-v2.5.1-mpp.sh'
       - '.github/scripts/prepare-v2.5.0-mpp.sh'
+      - '.github/workflows/publish-v2.5.2.yml'
       - '.github/workflows/publish-v2.5.1.yml'
       - '.github/workflows/publish-v2.5.0.yml'
+      - 'porting/revisions/v2.5.2-*/**'
       - 'porting/revisions/v2.5.1-release/**'
       - 'porting/revisions/v2.5.0-release/**'
       - 'CHANGELOG.md'
@@ -121,12 +125,16 @@ on:
       - '.github/release-notes/v2.4.2.md'
       - '.github/release-notes/v2.4.3.md'
       - '.github/release-notes/v2.4.6.md'
+      - '.github/release-notes/v2.5.2.md'
       - '.github/release-notes/v2.5.1.md'
       - '.github/release-notes/v2.5.0.md'
+      - '.github/scripts/prepare-v2.5.2-mpp.sh'
       - '.github/scripts/prepare-v2.5.1-mpp.sh'
       - '.github/scripts/prepare-v2.5.0-mpp.sh'
+      - '.github/workflows/publish-v2.5.2.yml'
       - '.github/workflows/publish-v2.5.1.yml'
       - '.github/workflows/publish-v2.5.0.yml'
+      - 'porting/revisions/v2.5.2-*/**'
       - 'porting/revisions/v2.5.1-release/**'
       - 'porting/revisions/v2.5.0-release/**'
       - 'CHANGELOG.md'
@@ -242,7 +250,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]5[.]1[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]5[.]2[[:space:]]*$' gradle.properties; then
+            bash -n .github/scripts/prepare-v2.5.2-mpp.sh
+            python3 -m py_compile porting/revisions/v2.5.2-release/restore.py porting/revisions/v2.5.2-release/online-metadata.py
+            if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+              NICOID_OFFICIAL_RELEASE_APPROVED=VERIFY bash .github/scripts/prepare-v2.5.2-mpp.sh
+            fi
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]5[.]1[[:space:]]*$' gradle.properties; then
             bash -n .github/scripts/prepare-v2.5.1-mpp.sh
             python3 -m py_compile porting/revisions/v2.5.1-release/promote.py
             if [[ "$GITHUB_REF" == refs/heads/main ]]; then

@@ -11,4 +11,5 @@ public class Activity extends ContextWrapper {
     public boolean isDestroyed() { throw new RuntimeException(); }
     public void runOnUiThread(Runnable action) { throw new RuntimeException(); }
     public boolean moveTaskToBack(boolean nonRoot) { throw new RuntimeException(); }
+    public void startActivityForResult(android.content.Intent intent, int requestCode) { throw new RuntimeException(); }
 }

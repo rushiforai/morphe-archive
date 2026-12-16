@@ -1,6 +1,6 @@
 # Mwbra130's Morphe Patches
 
-Some apps I patched and other apps that were requested if you would like to request an app please drop a comment in my reddit discussion for patches: https://www.reddit.com/r/MorpheApp/s/xRx6wdTYA5
+Some apps I patch and maintain for Morphe. **Use GitHub for bug reports and patch requests:** [report a bug](https://github.com/mwbra130/Retro-Bowl-College/issues/new?template=bug_report.yml) · [request a patch](https://github.com/mwbra130/Retro-Bowl-College/issues/new?template=feature_request.yml). For general Morphe discussion, visit [Reddit](https://www.reddit.com/r/MorpheApp/). See also: [Contributing](CONTRIBUTING.md) · [Support](SUPPORT.md) · [Security](SECURITY.md) · [Patch testing standards](TESTING.md).
 
 **50 apps · 124 patches** · current bundle: [v0.0.3](https://github.com/mwbra130/Retro-Bowl-College/releases/tag/v0.0.3)
 
@@ -240,16 +240,6 @@ Some apps I patched and other apps that were requested if you would like to requ
 </tr>
 </table>
 <!-- GRID_END -->
-
-## Testing
-
-<sub>⚠️ Very experimental: these patches will most likely crash, glitch, or not work at all. Only use them if you understand that before installing.</sub>
-
-<!-- TESTING_START -->
-<table>
-
-</table>
-<!-- TESTING_END -->
 
 ## How to use
 

@@ -48,8 +48,10 @@ val xodoUnlockPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(Constants.COMPATIBILITY_XODO)
+    dependsOn(xodoSessionPatch)
 
     execute {
+        xodoSelections.add("unlock")
         // =========================================================================
         // Stage A: XodoProStatus.isPro() -> true
         // =========================================================================

@@ -44,6 +44,7 @@ public final class PhoneSpeedLimit implements Application.ActivityLifecycleCallb
     public static int style(Context context) {
         int value = WazeModSource.preferences(context).getInt(STYLE, OverlaySettings.STYLE_SIGNS);
         return value == OverlaySettings.STYLE_DIAL || value == OverlaySettings.STYLE_BADGE
+                || value == OverlaySettings.STYLE_INTEGRATED
                 ? value : OverlaySettings.STYLE_SIGNS;
     }
 

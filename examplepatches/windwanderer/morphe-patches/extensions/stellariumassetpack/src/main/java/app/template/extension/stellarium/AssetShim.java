@@ -20,7 +20,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
-import java.util.ArrayDeque;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.zip.ZipEntry;
@@ -38,10 +37,10 @@ import java.util.zip.ZipInputStream;
  *       {@link #handleIntent(Activity, Intent)} are called from the launcher's
  *       {@code onCreate} and Qt's {@code onNewIntent}. They only act on a ZIP
  *       that was opened or shared with Stellarium.</li>
- *   <li>{@link #rememberPackName(String)} and {@link #getPackLocation(String)}
- *       are the two halves of the Play Core hook. The first records which pack
- *       Play Core is asking about; the second answers with the imported pack when
- *       the name is {@code asset_pack_extended}.</li>
+ *   <li>{@link #getPackLocation(String, String)} is the Play Core hook. It is
+ *       called at the start of {@code getPackLocation(String)} and answers with
+ *       the imported pack when the pack Play Core asks about is
+ *       {@code asset_pack_extended}.</li>
  * </ul>
  *
  * <p>Nothing is downloaded and nothing is requested at launch. When there is no
@@ -73,19 +72,6 @@ public final class AssetShim {
 
     private static final AtomicBoolean IMPORTING = new AtomicBoolean(false);
 
-    /**
-     * The pack name Play Core asked about on this thread. It has to be captured
-     * at method entry: the register that holds it at the start of
-     * getPackLocation(String) is reused for other values long before any return.
-     */
-    private static final ThreadLocal<ArrayDeque<String>> PACK_NAMES =
-            new ThreadLocal<ArrayDeque<String>>() {
-                @Override
-                protected ArrayDeque<String> initialValue() {
-                    return new ArrayDeque<String>();
-                }
-            };
-
     private static volatile Context appContext;
 
     // The concrete AssetPackLocation constructor is looked up once. It lives in
@@ -114,24 +100,17 @@ public final class AssetShim {
         handle(activity, intent);
     }
 
-    /** Records the pack name at the start of getPackLocation(String). */
-    public static void rememberPackName(String packName) {
-        if (packName != null) {
-            PACK_NAMES.get().push(packName);
-        }
-    }
-
     /**
      * Answers Play Core's getPackLocation(String) with the imported pack.
      *
+     * @param packName the pack Play Core was asked about.
      * @param className the concrete AssetPackLocation class the app normally
      *                  creates for a downloaded pack, as a binary class name.
-     * @return the local pack location, or null when there is no imported pack or
-     *         the class could not be created, in which case the caller returns
-     *         the original result.
+     * @return the local pack location, or null when the pack is another one, no
+     *         pack was imported, or the class could not be created, in which case
+     *         the caller runs the original method.
      */
-    public static Object getPackLocation(String className) {
-        String packName = popPackName();
+    public static Object getPackLocation(String packName, String className) {
         try {
             if (!PACK_NAME.equals(packName)) {
                 return null;
@@ -541,11 +520,6 @@ public final class AssetShim {
         } catch (Throwable error) {
             Log.w(TAG, "Could not dismiss the import dialog", error);
         }
-    }
-
-    private static String popPackName() {
-        ArrayDeque<String> names = PACK_NAMES.get();
-        return names.isEmpty() ? null : names.pop();
     }
 
     /** The application, when the Play Core hook runs before the launcher's hook. */
