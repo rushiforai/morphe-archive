@@ -1,21 +1,7 @@
-# Repos reported by the last notification (20)
-DutchPharaoh/DutchPharaoh-Patches
-Muthu1203-abi/Hushgram
-Okazakee/musescore-morphe-patches
-Rocket-Space/rocket-morphe-patches
-Woyken/reolink-morphe-patches
-ZuricZ/streamio-cast
-ahmed-elbasyony123/settings-lock-patche
-atharvsshete/signal-patches
-ben-111/moovit-patches
-dangleh/chotot-patches
-darkfakinaway69/google-maps-automotive-for-byd-destroyer
-minh-quann/buwin-tiktok-patches
-ngkbthg/facebook-lite-morphe
-nityanantan23/shopee-morphe-patches
-oyste/morphe-patches
-prat89/Yi-Home-Patches
-ray1997/morphe-patches
-skmedix/Neptune-Patches
-tikkamasalla/pcx-morphe-patches
-zimza1abim/blue-morphe-patches
+# Repos reported by the last notification (6)
+HASANALI117/castle-busters-patches
+SakethKanchi/solo-patches
+blurp76/vintage-discogs-patch
+scytalezero/morphe-shark-patches
+syrupderg/TekelSilen
+uberhalit/AAWireless-ungoogled
