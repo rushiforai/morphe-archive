@@ -503,6 +503,7 @@ ariecos/gemini-patches
 artur9010/artur-morphe
 arunpdl/morphe-patches
 assc0d3r/GLYPHCHEMY
+atharvsshete/lumen
 atharvsshete/signal-patches
 athretv/revanced-patches
 ausamnco/gboard-enc-patches

@@ -7843,20 +7843,20 @@
                 "updatedAt": 1797420317950
             },
             {
-                "name": "TekelSilen",
-                "source": "https://raw.githubusercontent.com/syrupderg/TekelSilen/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 1124,
-                "createdAt": 1797420318512,
-                "updatedAt": 1797420318512
-            },
-            {
                 "name": "AAWireless-ungoogled",
                 "source": "https://raw.githubusercontent.com/uberhalit/AAWireless-ungoogled/main/patches-bundle.json",
                 "autoUpdate": true,
                 "sortOrder": 1125,
                 "createdAt": 1797420319096,
                 "updatedAt": 1797420319096
+            },
+            {
+                "name": "lumen",
+                "source": "https://raw.githubusercontent.com/atharvsshete/lumen/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1126,
+                "createdAt": 1797484699909,
+                "updatedAt": 1797484699909
             }
         ]
     }
