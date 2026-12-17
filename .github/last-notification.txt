@@ -1,7 +1,2 @@
-# Repos reported by the last notification (6)
-HASANALI117/castle-busters-patches
-SakethKanchi/solo-patches
-blurp76/vintage-discogs-patch
-scytalezero/morphe-shark-patches
-syrupderg/TekelSilen
-uberhalit/AAWireless-ungoogled
+# Repos reported by the last notification (1)
+atharvsshete/lumen
